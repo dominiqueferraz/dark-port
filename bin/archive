@@ -78,7 +78,11 @@ def run(command):
 
 def verify_archive(archive, version, number):
     with (archive / "Info.plist").open("rb") as metadata:
-        app_path = plistlib.load(metadata)["ApplicationProperties"]["ApplicationPath"]
+        archive_info = plistlib.load(metadata)
+    for key in ("Name", "SchemeName"):
+        if archive_info.get(key) != "DarkPort":
+            raise ValueError(f"Expected archive {key}=DarkPort, got {archive_info.get(key)}")
+    app_path = archive_info["ApplicationProperties"]["ApplicationPath"]
     if app_path != "Applications/DarkPort.app":
         raise ValueError(f"Unexpected archived product: {app_path}")
     app = archive / "Products" / app_path
@@ -143,11 +147,11 @@ def archive_app(args, history):
     try:
         print(f"Preparing Flutter release {version} ({number})", flush=True)
         flutter = os.environ.get("FLUTTER", "flutter")
-        run([flutter, "build", "ios", "--release", "--config-only", "--no-codesign",
+        run([flutter, "build", "ios", "--release", "--config-only", "--flavor", "DarkPort",
              f"--build-name={version}", f"--build-number={number}"])
         print("Archiving DarkPort with automatic development signing", flush=True)
-        run(["xcodebuild", "-quiet", "-workspace", "ios/DarkPort.xcworkspace", "-scheme", "Runner",
-             "-configuration", "Release", "-destination", "generic/platform=iOS",
+        run(["xcodebuild", "-quiet", "-workspace", "ios/DarkPort.xcworkspace", "-scheme", "DarkPort",
+             "-destination", "generic/platform=iOS",
              "-derivedDataPath", str(ROOT / "build/ios/archive-derived"),
              "-archivePath", str(archive), "-allowProvisioningUpdates", "archive"])
         verify_archive(archive, version, number)

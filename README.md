@@ -32,9 +32,9 @@ Author the fixture with the existing optical or wired board types. Register a st
 
 ## Play on iPhone
 
-Run `flutter pub get` and `flutter devices` from this directory. With an iPhone connected and Developer Mode enabled, sign in to the developer team in Xcode Settings → Accounts and run `flutter run -d <device-id>`. The iOS bundle ID and Android application ID are both `group.kleinfour.games.darkport`.
+Run `flutter pub get` and `flutter devices` from this directory. With an iPhone connected and Developer Mode enabled, sign in to the developer team in Xcode Settings → Accounts and run `flutter run --flavor DarkPort -d <device-id>`. The iOS bundle ID and Android application ID are both `group.kleinfour.games.darkport`.
 
-The same `flutter run -d <device-id>` command targets a booted iOS simulator or an Android device listed by Flutter.
+Use the same command for a booted iOS simulator. For Android, run `flutter run -d <device-id>`.
 
 ## Archive for iPhone and iPad
 
@@ -42,13 +42,13 @@ Open `ios/DarkPort.xcworkspace` in Xcode. Device builds use automatic developmen
 
 Run `bin/archive` from the checkout. It builds and verifies a development-signed release archive in `build/ios/archives/`. Use `--open` to open it in Organizer for App Store Connect distribution. The shared history in the main checkout's `build/ios/archive-history.jsonl` records attempts and successful archives across worktrees.
 
-The next build number follows the highest saved or successfully archived number. Successful automatic increments update `pubspec.yaml`. Use `--major`, `--minor`, or `--patch` to increment the release version. Explicit `--version` and `--build-number` overrides persist only with `--save-version`. The shared scheme is named `Runner` so Flutter commands work without a flavor argument.
+The next build number follows the highest saved or successfully archived number. Successful automatic increments update `pubspec.yaml`. Use `--major`, `--minor`, or `--patch` to increment the release version. Explicit `--version` and `--build-number` overrides persist only with `--save-version`.
 
 ## Verify
 
 Run `flutter analyze` and `flutter test`. The checks cover the full tutorial and optional branch, unlocking and replay, interrupted alarms, legacy saves, serialized file writes and write retries. The Endless tests exercise levels 1.1–1.20, enumerate every authored arrangement for 1.11–1.20, exhaust the legal optical Workbench arrangements on 1.21–1.26, and verify insertion, blueprint reuse, and alternative wired designs on 1.27–1.28.
 
-Run the walkthroughs in `integration_test/` with `flutter test <test-file> -d <device-id>`. Use `onboarding_test.dart` for the Tutorial, `endless_test.dart` for Signal Routing, or `workbench_test.dart` for the Workbench tutorial and blueprint reuse. All three exercise local save storage.
+Run the walkthroughs in `integration_test/` on iOS with `flutter test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. Use `onboarding_test.dart` for the Tutorial, `endless_test.dart` for Signal Routing, or `workbench_test.dart` for the Workbench tutorial and blueprint reuse. All three exercise local save storage.
 
 ## Design references
 
