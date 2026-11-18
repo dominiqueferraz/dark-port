@@ -722,9 +722,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final alarmWarning = alarmAtRisk
         ? context.t('This placement would interrupt the alarm blocker.')
         : null;
-    final inspector = _inspected == null || drag != null
+    final inspected = _inspected == null || drag != null
         ? null
-        : _inspector(_device(_inspected!));
+        : _device(_inspected!);
+    final inspector = inspected == null ? null : _inspector(inspected);
     final selectedOutput = _selectedOutput;
     final rangePart = _board.device(drag?.id ?? _inspected ?? '');
     final range = selectedOutput != null
@@ -780,6 +781,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             _movablePart(device, geometry, visibleDeliveries),
       ),
       readings: _partsList(deliveries, positions),
+      adjustments: inspected != null && inspected.adjustableOutput
+          ? _transmitterControls(inspected)
+          : null,
       inventory: _inventory(),
       canLeave: drag == null,
       onHelp: () => showPartGuide(
@@ -1263,9 +1267,8 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           _ => null,
         };
     final blocker = device == _board.alarm?.blocker;
-    final adjustsLoss = device.adjustableOutput;
     final previewType = _preview?.type;
-    if (detail == null && !adjustsLoss && !blocker && cables.isEmpty) {
+    if (detail == null && !blocker && cables.isEmpty) {
       return null;
     }
     return Column(
@@ -1294,7 +1297,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               ],
             ),
           ),
-        if (adjustsLoss) _transmitterControls(device),
         if (blocker) _alarmFeeds(device),
         for (final cable in cables) _cableReading(cable, device),
       ],

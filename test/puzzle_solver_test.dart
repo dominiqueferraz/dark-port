@@ -5,12 +5,17 @@ import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_board_state.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/alarm_replay.dart';
 import 'support/assembly_arrangements.dart';
 import 'support/board_arrangements.dart';
+import 'support/memory_store.dart';
 import 'support/optical_replay.dart';
+import 'support/pump_silent_game.dart';
+import 'support/puzzle_announcement.dart';
+import 'support/signal_cable.dart';
 
 void main() {
   for (final lesson in lessonsById.values) {
@@ -46,6 +51,109 @@ void main() {
     });
   }
 
+  for (final (lesson, size, scale) in [
+    (keepalive, const Size(667, 375), 1.0),
+    (testLine, const Size(667, 375), 1.0),
+    (keepalive, const Size(568, 320), 1.5),
+  ]) {
+    testWidgets(
+      'plays a solver-found handoff for ${lesson.title} at ${size.width.toInt()} wide and ${(scale * 100).toInt()}% text',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        final route = _alarmWins(lesson).first.replay;
+        final store = MemoryStore();
+        await store.write(
+          TutorialProgress(
+            completed: {
+              for (final step in requiredLessons.takeWhile(
+                (step) => step != lesson,
+              ))
+                step.id,
+            },
+            opened: {lesson.id},
+            boards: {lesson.id: GameSave.fromSignal(lesson, route.first)},
+          ),
+        );
+        await pumpSilentGame(tester, store);
+        await tester.pumpAndSettle();
+        final tutorial = find.text('Tutorial');
+        await tester.ensureVisible(tutorial);
+        await tester.pumpAndSettle();
+        await tester.tap(tutorial);
+        await tester.pumpAndSettle();
+        final row = find.byKey(ValueKey('lesson-${lesson.id}'));
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        for (var index = 1; index < route.length; index++) {
+          final before = route[index - 1];
+          final after = route[index];
+          final newLink = after.links
+              .where((link) => !before.links.contains(link))
+              .singleOrNull;
+          final removed = before.links.where(
+            (link) => !after.links.contains(link),
+          );
+          final String action;
+          if (newLink != null) {
+            action = 'connect $newLink';
+            await _tapJack(
+              tester,
+              before,
+              newLink.from,
+              SignalBoard.outputPort(
+                newLink.output,
+                flipped: before.flipped.contains(newLink.from),
+              ),
+            );
+            await _tapJack(
+              tester,
+              before,
+              newLink.to,
+              SignalBoard.inputPort(
+                newLink.input,
+                flipped: before.flipped.contains(newLink.to),
+              ),
+            );
+          } else if (removed.isNotEmpty) {
+            action = 'disconnect ${removed.single}';
+            await doubleTapSignalCable(tester, removed.single);
+          } else {
+            final device = lesson.board.devices.singleWhere(
+              (device) =>
+                  (before.losses[device.id] ?? 0) !=
+                  (after.losses[device.id] ?? 0),
+            );
+            final loss = after.losses[device.id] ?? 0;
+            action = 'set ${device.id} loss to $loss';
+            await tester.tap(
+              find.byKey(ValueKey('signal-device-${device.id}')),
+            );
+            await tester.pumpAndSettle();
+            final adjustment = find.byTooltip('$loss u loss').hitTestable();
+            expect(adjustment, findsOneWidget, reason: action);
+            await tester.tap(adjustment);
+            await tester.pumpAndSettle();
+          }
+          final saved = (await store.load())!.boards[lesson.id]!;
+          expect(saved.alarmFailed, isFalse, reason: action);
+          expect(saved.links, unorderedEquals(after.links), reason: action);
+          expect(saved.deliveries, after.deliveries, reason: action);
+        }
+        final restored = (await store.load())!;
+        expect(restored.isComplete(lesson), isTrue);
+        expect(restored.boards[lesson.id]!.solved, isTrue);
+        await dismissPuzzleAnnouncement(tester);
+      },
+    );
+  }
+
   for (final level in EndlessLevel.values) {
     test('solver finds the registered stars for $level', () {
       final lesson = level.lesson;
@@ -67,6 +175,26 @@ void main() {
       expect(stars, unorderedEquals(level.solutionIds));
     });
   }
+}
+
+Future<void> _tapJack(
+  WidgetTester tester,
+  SignalBoardState state,
+  String device,
+  SignalPoint offset,
+) async {
+  final field = tester.getSize(find.byKey(const ValueKey('signal-playfield')));
+  final center = tester.getCenter(
+    find.byKey(ValueKey('signal-device-$device')),
+  );
+  await tester.tapAt(
+    center +
+        Offset(
+          offset.x * field.width / state.board.size,
+          offset.y * field.height / state.board.height,
+        ),
+  );
+  await tester.pumpAndSettle();
 }
 
 void _checkSave(GameSave save) {
@@ -117,7 +245,7 @@ Iterable<GameSave> _winningSaves(TutorialLesson lesson) sync* {
     case WiredLesson(:final board):
       final states = board.alarm == null
           ? wiredArrangements(board)
-          : _alarmStates(lesson);
+          : _alarmWins(lesson).map((step) => step.state);
       for (final state in states.where((state) => state.solved)) {
         yield GameSave.fromSignal(lesson, state);
       }
@@ -129,10 +257,11 @@ Iterable<GameSave> _winningSaves(TutorialLesson lesson) sync* {
   }
 }
 
-Iterable<SignalBoardState> _alarmStates(WiredLesson lesson) sync* {
+Iterable<LiveWiringStep> _alarmWins(WiredLesson lesson) sync* {
   final board = lesson.board;
   if (lesson == keepalive) {
-    yield* liveWiring(SignalBoardState(board));
+    yield* liveWiring(SignalBoardState(board))
+        .where((step) => step.state.solved);
     return;
   }
   if (lesson != testLine) fail('Declare a search domain for ${lesson.title}');
@@ -187,7 +316,7 @@ Iterable<SignalBoardState> _alarmStates(WiredLesson lesson) sync* {
         ('pilot', 'alarmBlocker'),
         ('pilot', 'service'),
       },
-    ).where((state) => state.solved);
+    ).where((step) => step.state.solved);
     var found = false;
     for (final win in wins) {
       found = true;

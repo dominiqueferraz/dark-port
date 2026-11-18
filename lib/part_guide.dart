@@ -97,7 +97,7 @@ enum GuidePart {
   alarmBlocker(
     _PartCategory.wired,
     'Alarm blocker',
-    'Adds its two inputs. To bypass the last pad on a feed, tap the output feeding the pad and the blocker jack fed by it. The total must stay in band.',
+    'Adds its two inputs. To bypass the last pad on a feed, tap the occupied output feeding the pad, then the blocker jack fed by that pad. The total must stay in band.',
   ),
   broadcaster(
     _PartCategory.radio,

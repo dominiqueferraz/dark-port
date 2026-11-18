@@ -5,9 +5,24 @@ import 'package:dark_port/signal_board_state.dart';
 
 import 'board_arrangements.dart';
 
+class LiveWiringStep {
+  const LiveWiringStep(this.state, this.previous);
+
+  final SignalBoardState state;
+  final LiveWiringStep? previous;
+
+  List<SignalBoardState> get replay {
+    final states = <SignalBoardState>[];
+    for (LiveWiringStep? step = this; step != null; step = step.previous) {
+      states.add(step.state);
+    }
+    return states.reversed.toList();
+  }
+}
+
 /// Visits states reachable by individual patch-lead edits and loss changes
 /// while the alarm stays live. An open board can bound the search by part pair.
-Iterable<SignalBoardState> liveWiring(
+Iterable<LiveWiringStep> liveWiring(
   SignalBoardState start, {
   Set<(String, String)>? connections,
 }) sync* {
@@ -23,20 +38,23 @@ Iterable<SignalBoardState> liveWiring(
   final settings = lossSettings(board).toList();
   final adjustable = settings.expand((losses) => losses.keys).toSet();
   final seen = <(String, int)>{};
-  final frontier = Queue<(SignalBoardState, int)>();
+  final frontier = Queue<(LiveWiringStep, int)>();
 
-  void add(SignalBoardState state, int setting) {
+  void add(SignalBoardState state, int setting, LiveWiringStep? previous) {
     final key = (
       links.map((link) => state.links.contains(link) ? '1' : '0').join(),
       setting,
     );
-    if (seen.add(key) && !state.alarmFailed) frontier.add((state, setting));
+    if (seen.add(key) && !state.alarmFailed) {
+      frontier.add((LiveWiringStep(state, previous), setting));
+    }
   }
 
-  add(start, settings.indexWhere((losses) => losses.isEmpty));
+  add(start, settings.indexWhere((losses) => losses.isEmpty), null);
   while (frontier.isNotEmpty) {
-    final (state, setting) = frontier.removeFirst();
-    yield state;
+    final (step, setting) = frontier.removeFirst();
+    final state = step.state;
+    yield step;
     for (final link in links) {
       if (state.links.contains(link)) {
         add(
@@ -44,6 +62,7 @@ Iterable<SignalBoardState> liveWiring(
             links: state.links.where((other) => other != link).toList(),
           ),
           setting,
+          step,
         );
         continue;
       }
@@ -62,13 +81,13 @@ Iterable<SignalBoardState> liveWiring(
         flipped: state.flipped,
       );
       if (issue == null) {
-        add(state.copyWith(links: [...remaining, link]), setting);
+        add(state.copyWith(links: [...remaining, link]), setting, step);
       }
     }
     for (final (index, losses) in settings.indexed) {
       if (adjustable.where((id) => losses[id] != state.losses[id]).length ==
           1) {
-        add(state.copyWith(losses: losses), index);
+        add(state.copyWith(losses: losses), index, step);
       }
     }
   }

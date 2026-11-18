@@ -143,8 +143,9 @@ final keepalive = WiredLesson(
   notes: [
     'The alarm blocker must stay within its band at every step. If it drops out, the attempt fails. Undo or reset to recover.',
     'The alarm blocker has two inputs. Signals on both add together.',
-    'The two 10 u pads are wired in series, bringing Beacon down to 5 u.',
-    'Lower Pilot’s output one step at a time. After each step, tap the output feeding a pad and then the blocker input fed by that pad to bypass it in one move.',
+    'The two 10 u pads reduce Beacon to 5 u. Connect the pad closest to the blocker to input B. The blocker should read 35 u.',
+    'Tap Pilot and select −10. To bypass the last pad, tap the output feeding it, then blocker input B. Repeat at −20 to connect Beacon directly.',
+    'Double-tap Pilot’s cable to input A to remove it. Connect Pilot to Service and select 0 to restore 30 u.',
   ],
 );
 final testLine = WiredLesson(
@@ -155,7 +156,7 @@ final testLine = WiredLesson(
   goal: 'Deliver 45–60 u to Terminal, 90–110 u to Recorder and 30 u from Pilot to Service. Keep the alarm blocker at 25–35 u and finish with Beacon as its only source.',
   notes: [
     'Use splitter shares and fixed-loss pads to match the loads’ readings. Wire pads in series to add their losses.',
-    'As you lower Pilot, bypass one pad at a time by tapping its upstream output and the blocker jack it feeds.',
+    'Tap Pilot to reveal its output controls. Each time you lower Pilot, bypass the last pad by tapping the output feeding it, then the blocker jack fed by that pad.',
     'The alarm blocker must stay within range after every edit, including while you change its feed.',
   ],
 );
