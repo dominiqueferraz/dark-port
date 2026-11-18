@@ -178,7 +178,8 @@ class _GameShellState extends State<GameShell> {
     if (board.opticsAlarmFailed && !previous.opticsAlarmFailed) {
       return 'Alarm line interrupted. Undo or reset to try again.';
     }
-    if (board.assemblyInstalled &&
+    if (board.lesson is AssemblyLesson &&
+        board.assemblyInstalled &&
         (!previous.assemblyInstalled || board.assembly != previous.assembly)) {
       return 'The fitted assembly missed its targets. Fit another blueprint to try again.';
     }
@@ -306,8 +307,12 @@ class _GameShellState extends State<GameShell> {
       _endlessFocus = endlessLevel;
       _replaying = replay;
       _showLessonGuide =
-          endlessLevel == null && !previous.opened.contains(lesson.id);
-      _showOpticalSection = false;
+          (endlessLevel == null ||
+              endlessLevel == EndlessLevel.cornerMirrorBridge ||
+              endlessLevel == EndlessLevel.edgeOfCoverageBridge) &&
+          !previous.opened.contains(lesson.id);
+      _showOpticalSection =
+          lesson is OpticalLesson && lesson.wiredFeeds.isNotEmpty;
       _board = replay ? GameSave(lesson) : saved ?? GameSave(lesson);
       _lessonSession++;
     });
@@ -341,11 +346,36 @@ class _GameShellState extends State<GameShell> {
   }) => Navigator.of(context).push<SplitterBlueprint>(
     MaterialPageRoute(
       builder: (_) => WorkbenchScreen(
-        blueprints: _progress?.blueprints ?? const {},
+        blueprints: {
+          ...?_progress?.blueprints,
+          if (insert && _endlessFocus == EndlessLevel.routingDiagonal)
+            SplitterBlueprint(SplitterPort.straight, SplitterPort.right45),
+        },
         opticalSocket: socket,
         startWithBlueprints: insert,
         assemblies: _progress?.assemblies ?? const {},
         onSaveAssembly: _saveAssembly,
+      ),
+    ),
+  );
+
+  Future<AssemblyBlueprint?> _openWiredWorkbench(
+    AssemblyFixture fixture, {
+    required bool insert,
+  }) => Navigator.of(context).push<AssemblyBlueprint>(
+    MaterialPageRoute(
+      builder: (context) => WorkbenchScreen(
+        blueprints: _progress?.blueprints ?? const {},
+        assemblies: _progress?.assemblies ?? const {},
+        fixture: fixture,
+        startWithBlueprints: insert,
+        editingForPuzzle: true,
+        assembly: _board?.assembly,
+        assemblyInstalled: _board?.assemblyInstalled ?? false,
+        onSaveAssembly: _saveAssembly,
+        onAssemblyChange: (design, {required installed}) {
+          if (installed) Navigator.pop(context, design);
+        },
       ),
     ),
   );
@@ -410,6 +440,7 @@ class _GameShellState extends State<GameShell> {
       onOpenSettings: _openSettings,
       backIcon: _endless ? Icons.account_tree_outlined : Icons.arrow_back,
       onStartLesson: _showLessonGuide ? _startLesson : null,
+      startLessonLabel: _endless ? 'Start puzzle' : 'Start lesson',
       circuits: board.opticalBoard != null && board.signal != null
           ? (
               opticalSelected: _showOpticalSection,
@@ -505,12 +536,17 @@ class _GameShellState extends State<GameShell> {
           ],
         );
       case WiredLesson():
+        final fixture = lesson.board.fabrication;
         return SignalRoom(
           key: ValueKey(_lessonSession),
           boardState: board.signal!,
           brief: brief,
           navigation: navigation,
           revealedParts: revealedParts,
+          openAssembly: fixture == null
+              ? null
+              : ({required insert}) =>
+                    _openWiredWorkbench(fixture, insert: insert),
           onChange: (state) => _changed(GameSave.fromSignal(lesson, state)),
         );
     }

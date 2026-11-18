@@ -462,7 +462,7 @@ void main() {
 
     (legacySolved['positions'] as Map)['fourWay'] = {'x': 4.5, 'y': 1.5};
     final progress = TutorialProgress.fromJson({
-      'version': 12,
+      'version': TutorialProgress.saveVersion,
       'completed': requiredLessons.map((lesson) => lesson.id).toList(),
       'boards': [legacySolved],
     });

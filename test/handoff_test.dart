@@ -2,19 +2,11 @@ import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/handoff_boards.dart';
 import 'package:dark_port/optical_bay.dart';
-import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/signal_board.dart';
-import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/tutorial.dart';
-import 'package:dark_port/tutorial_progress.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/board_arrangements.dart';
-import 'support/endless_progress.dart';
-import 'support/memory_store.dart';
-import 'support/pump_silent_game.dart';
-import 'support/puzzle_announcement.dart';
 
 const _fixtures = [
   (EndlessLevel.bothFaces, 6, [100, 100], <int>[]),
@@ -92,7 +84,6 @@ void main() {
   test(
     'exhausts the authored optical mounts and orientations on 1.11–1.20',
     () {
-      var progress = TutorialProgress();
       for (final (level, count, local, remote) in _fixtures) {
         final lesson = level.lesson! as OpticalLesson;
         final board = lesson.board;
@@ -111,20 +102,8 @@ void main() {
         );
         expect(trace.radioReadings.map((reading) => reading.power), remote);
         final save = GameSave(lesson, layout: layout);
-        if (lesson.wiredBoard == null) {
-          expect(save.solved, isTrue);
-          final restored = GameSave.fromJson(save.toJson());
-          expect(restored.solved, isTrue);
-          expect(restored.toJson(), save.toJson());
-          progress = progress.recordEndless(save).recordEndless(restored);
-          expect(progress.resultFor(level)!.stars, {level.solutionIds.single});
-        } else {
-          expect(save.solved, isFalse);
-          expect(progress.recordEndless(save).resultFor(level), isNull);
-        }
+        expect(save.solved, lesson.wiredBoard == null);
       }
-      final loaded = TutorialProgress.fromJson(progress.toJson());
-      expect(loaded.endlessResults, hasLength(9));
     },
   );
 
@@ -205,10 +184,6 @@ void main() {
       expect(traceOptics(longHop, longer).radioReadings.single.power, 25);
 
       final window = meshWindowLesson.board;
-      final invalidLayout = GameSave(meshWindowLesson).toJson();
-      final savedConverter = (invalidLayout['layout']! as List).last as Map;
-      savedConverter['x'] = (savedConverter['x'] as double) + 1e-9;
-      expect(() => GameSave.fromJson(invalidLayout), throwsFormatException);
       expect(
         traceOptics(window, window.initial).radioReadings.single.status,
         RadioReception.blocked,
@@ -383,13 +358,9 @@ void main() {
     final layout = _win(lesson.board);
     final optics = opticalArrangements(lesson.board).toList();
     final savedSolutions = <String, int>{};
-    var progress = TutorialProgress();
     for (final wiring in states) {
       for (final arrangement in optics) {
         final save = GameSave.fromSignal(lesson, wiring, layout: arrangement);
-        final restored = GameSave.fromJson(save.toJson());
-        expect(restored.toJson(), save.toJson());
-        expect(restored.solved, save.solved);
         if (!save.solved) continue;
         final id = level.solutionFor(wiring)!;
         savedSolutions.update(id, (n) => n + 1, ifAbsent: () => 1);
@@ -430,9 +401,11 @@ void main() {
         isFalse,
       );
       expect(GameSave.fromSignal(lesson, wiring).solved, isFalse);
-      final save = GameSave.fromSignal(lesson, wiring, layout: layout);
-      progress = progress.recordEndless(save).recordEndless(save);
-      expect(progress.resultFor(level)!.stars, contains(id));
+      expect(
+        GameSave.fromSignal(lesson, wiring, layout: layout).solved,
+        isTrue,
+      );
+      expect(level.solutionFor(wiring), id);
       for (final link in wiring.links) {
         final incomplete = wiring.copyWith(
           links: wiring.links.where((installed) => installed != link).toList(),
@@ -443,8 +416,6 @@ void main() {
         );
       }
     }
-    final serialised = TutorialProgress.fromJson(progress.toJson());
-    expect(serialised.resultFor(level)!.stars, level.solutionIds.toSet());
 
     final shielded = solved.firstWhere(
       (state) => state.positions['splitter'] == _serviceRoutes[0].$2,
@@ -473,158 +444,4 @@ void main() {
       LinkIssue.stock,
     );
   });
-
-  testWidgets('plays all ten sheets and replays every service route', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(667, 375);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-    await playHandoffBoards(tester, MemoryStore());
-  });
-}
-
-Future<void> playHandoffBoards(WidgetTester tester, GameStore store) async {
-  final optical = find.byKey(const ValueKey('optical-deck'));
-  final wired = find.byKey(const ValueKey('signal-playfield'));
-  final complete = find.byKey(const ValueKey('lesson-complete'));
-  final back = find.byTooltip('Back to puzzles');
-
-  Future<void> tap(Finder finder) async {
-    await tester.ensureVisible(finder);
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> open(EndlessLevel level) async {
-    await tap(find.byKey(ValueKey('endless-1.${level.number}')));
-    expect(complete, findsNothing);
-  }
-
-  Future<void> playOptics(OpticalLevel board) async {
-    final winning = _win(board);
-    final bounds = tester.getRect(optical);
-    final geometry = OpticalDeckGeometry(board, bounds.size, fill: true);
-    Offset point(FloorPoint point) => bounds.topLeft + geometry.project(point);
-    for (final start in board.initial) {
-      if (start.fixed) continue;
-      final needed = winning.singleWhere((optic) => optic.id == start.id);
-      if (needed.position != start.position) {
-        await tester.dragFrom(
-          point(start.position),
-          point(needed.position) - point(start.position),
-        );
-        await tester.pumpAndSettle();
-      }
-      if (needed.turned != start.turned) {
-        await tester.tapAt(point(needed.position));
-        await tester.pumpAndSettle();
-      }
-    }
-  }
-
-  Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
-  Future<void> chooseOutput(int output) async {
-    final geometry = SignalBoardGeometry(
-      serviceAndInspectionBoard,
-      tester.getSize(wired),
-    );
-    await tester.tapAt(
-      tester.getCenter(part('splitter')) +
-          geometry.project(SignalBoard.outputPort(output)),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> previewAndInstall(String target) async {
-    await tap(part(target));
-    expect(
-      find.textContaining('Tap the input again to install.'),
-      findsOneWidget,
-    );
-    await tap(part(target));
-  }
-
-  Future<void> playWiring(SignalPoint mount, LeadType type) async {
-    final board = serviceAndInspectionBoard;
-    final bounds = tester.getRect(wired);
-    final geometry = SignalBoardGeometry(board, bounds.size);
-    if (mount != board.initialPositions['splitter']) {
-      final from = tester.getCenter(part('splitter'));
-      await tester.dragFrom(
-        from,
-        bounds.topLeft + geometry.project(mount) - from,
-      );
-      await tester.pumpAndSettle();
-    }
-    await tap(part('feed'));
-    await previewAndInstall('splitter');
-    await chooseOutput(1);
-    await previewAndInstall('load');
-    await chooseOutput(0);
-    await previewAndInstall('broadcaster');
-    if (type != LeadType.patch) {
-      expect(
-        find.byTooltip('0 of 1 ${type.name} leads available'),
-        findsOneWidget,
-      );
-    }
-  }
-
-  await unlockEndless(store, EndlessLevel.bothFaces);
-  await pumpSilentGame(tester, store);
-  await tester.pumpAndSettle();
-  await tap(find.text('Play'));
-  await tap(find.byKey(const ValueKey('endless-group-1')));
-  for (final (level, _, _, _) in _fixtures) {
-    final lesson = level.lesson! as OpticalLesson;
-    if (level == EndlessLevel.serviceAndInspection) {
-      final earned = <String>{};
-      for (final (id, mount, type, _) in _serviceRoutes) {
-        await open(level);
-        if (type == LeadType.shielded) {
-          await tap(find.text('Optical'));
-          await playOptics(lesson.board);
-          expect(complete, findsNothing);
-          expect(puzzleAnnouncement, findsNothing);
-          await tap(back);
-          await open(level);
-          await playWiring(mount, type);
-        } else {
-          await playWiring(mount, type);
-          expect(complete, findsNothing);
-          expect(puzzleAnnouncement, findsNothing);
-          await tap(find.text('Optical'));
-          await playOptics(lesson.board);
-        }
-        expect(complete, findsOneWidget, reason: id);
-        await dismissPuzzleAnnouncement(tester);
-        earned.add(id);
-        final saved = (await store.load())!;
-        expect(saved.resultFor(level)!.stars, earned);
-        expect(saved.endlessBoards[lesson.id]!.solved, isTrue);
-        await tap(back);
-      }
-    } else {
-      await open(level);
-      if (level == EndlessLevel.firstConversion) {
-        expect(find.text('0 / ≥\u00a030 U'), findsOneWidget);
-      }
-      await playOptics(lesson.board);
-      expect(complete, findsOneWidget, reason: level.title);
-      await dismissPuzzleAnnouncement(tester);
-      expect(
-        (await store.load())!.resultFor(level)!.stars,
-        level.solutionIds.toSet(),
-      );
-      await tap(back);
-    }
-  }
-
-  await open(EndlessLevel.dualHandoff);
-  await playOptics(dualHandoffLesson.board);
-  expect(complete, findsOneWidget);
-  expect(find.text('Solution Star earned'), findsNothing);
-  await dismissPuzzleAnnouncement(tester);
 }

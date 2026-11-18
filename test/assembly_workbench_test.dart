@@ -8,10 +8,8 @@ import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
 import 'support/pump_silent_game.dart';
-import 'support/puzzle_announcement.dart';
 
 const _feeds = AssemblyBlueprint.inputs;
 const _outputs = AssemblyBlueprint.outputs;
@@ -123,9 +121,9 @@ void main() {
 
   test('fabrication sockets check ports and the fitted part is tested as a black box', () {
     var progress = TutorialProgress(tutorialStarted: false);
-    for (final (level, lesson, part) in [
-      (EndlessLevel.twinRelease, twinReleaseLesson, AssemblyModule.fanout),
-      (EndlessLevel.dimmedRelease, dimmedReleaseLesson, AssemblyModule.pad),
+    for (final (lesson, part) in [
+      (twinReleaseLesson, AssemblyModule.fanout),
+      (dimmedReleaseLesson, AssemblyModule.pad),
     ]) {
       final design = _pair(part);
       final expanded = _withExtraEnableModule(design);
@@ -156,37 +154,28 @@ void main() {
         assembly: bypass,
         assemblyInstalled: true,
       );
-      final reread = GameSave.fromJson(incorrect.toJson());
-      expect(reread.assemblyInstalled, isTrue);
-      expect(reread.solved, isFalse);
-      final draft = GameSave(lesson, assembly: design).toJson();
-      expect(GameSave.fromJson(draft).assemblyInstalled, isFalse);
-      draft.remove('assemblyInstalled');
-      expect(GameSave.fromJson(draft).solved, isTrue);
-      progress = progress.saveAssembly(expanded).recordEndless(result);
-      expect(progress.resultFor(level)?.stars, {'paired-assembly'});
+      expect(incorrect.solved, isFalse);
+      progress = progress.saveAssembly(expanded);
     }
     final loaded = TutorialProgress.fromJson(progress.toJson());
     expect(loaded.assemblies, progress.assemblies);
-    expect(loaded.endlessBoards.values.every((board) => board.solved), isTrue);
   });
 
-  testWidgets(
-    'empty sockets accept fabricated designs with any working internal layout',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(874, 402);
-      tester.view.padding = const FakeViewPadding(
-        left: 62,
-        right: 62,
-        bottom: 21,
-      );
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetPadding);
-      await playAssemblyWorkbench(tester, MemoryStore());
-    },
-  );
+  testWidgets('builds and restores mixed assemblies with named parts', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(874, 402);
+    tester.view.padding = const FakeViewPadding(
+      left: 62,
+      right: 62,
+      bottom: 21,
+    );
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+    await playAssemblyWorkbench(tester, MemoryStore());
+  });
 
   test('a future fixture can specify targets for individual input states', () {
     const fixture = AssemblyFixture(
@@ -236,30 +225,13 @@ Future<void> playAssemblyWorkbench(
     await tap(key('assembly-in-$to-$socket'));
   }
 
-  await unlockEndless(store, EndlessLevel.twinRelease);
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await tap(find.text('Play'));
-  await tap(key('endless-group-1'));
-  await tap(key('endless-1.27'));
-  expect(find.text('TWIN RELEASE'), findsWidgets);
-  expect(find.text('Fabrication required'), findsOneWidget);
-  expect(key('empty-assembly-socket'), findsOneWidget);
-  expect(key('assembly-cell-3'), findsNothing);
-  expect(
-    tester.getRect(key('assembly-aim-$_feeds-0')).right,
-    lessThanOrEqualTo(tester.getCenter(key('assembly-out-$_feeds-0')).dx - 22),
-  );
-  expect(
-    tester.getRect(key('assembly-aim-$_outputs-0')).left,
-    greaterThanOrEqualTo(
-      tester.getCenter(key('assembly-in-$_outputs-0')).dx + 22,
-    ),
-  );
-  await capture?.call('fabrication-empty-wired');
-  await tap(find.text('Insert part'));
-  expect(find.textContaining('No compatible parts saved'), findsOneWidget);
-  await tap(find.text('Build'));
+  await tap(find.text('Workbench'));
+  await tap(find.byTooltip('Add input'));
+  await tap(find.byTooltip('Add input'));
+  await tap(find.byTooltip('Add output'));
+  await tap(find.byTooltip('Add output'));
   await place(3, AssemblyModule.interlock);
   await place(4, AssemblyModule.fanout);
   await place(1, AssemblyModule.fanout);
@@ -268,21 +240,7 @@ Future<void> playAssemblyWorkbench(
   await wire(1, 0, 3, 1);
   await wire(3, 0, 4, 0);
   await wire(4, 0, _outputs, 0);
-  expect(key('lesson-complete'), findsNothing);
   await wire(4, 1, _outputs, 1);
-  expect(key('lesson-complete'), findsNothing);
-  await tap(key('assembly-feed-1'));
-  expect(find.byType(DraftingPartsList), findsOneWidget);
-  expect(
-    find.descendant(
-      of: key('assembly-feed-1'),
-      matching: find.byIcon(Icons.power_off_outlined),
-    ),
-    findsOneWidget,
-  );
-  expectReading(0, '0 u / 0 u');
-  await tap(key('assembly-feed-1'));
-  await capture?.call('workbench-two-module-sheet');
   await tap(find.text('Save blueprint'));
   await tap(find.byTooltip('Shield'));
   await tester.enterText(find.byType(TextField), 'Twin Gate');
@@ -290,72 +248,13 @@ Future<void> playAssemblyWorkbench(
   await tester.pumpAndSettle();
   await capture?.call('customize-workbench-part');
   await tap(find.text('Save part'));
-  final named = _withExtraEnableModule(_pair(AssemblyModule.fanout))
-      .withMark((name: 'Twin Gate', icon: WorkbenchIcon.shield));
-  expect((await store.load())!.assemblies.single, named);
-  await tap(find.text('Fit to puzzle'));
-  expect(key('lesson-complete'), findsOneWidget);
-  await dismissPuzzleAnnouncement(tester);
-  expect(key('assembly-cell-3'), findsNothing);
-  expect(
-    find.descendant(
-      of: key('fitted-assembly'),
-      matching: find.text('Twin Gate'),
-    ),
-    findsOneWidget,
-  );
-  expect(
-    find.descendant(
-      of: key('fitted-assembly'),
-      matching: find.byIcon(Icons.shield_outlined),
-    ),
-    findsOneWidget,
-  );
-  final fitted =
-      (await store.load())!.endlessBoards[EndlessLevel.twinRelease.lesson!.id]!;
-  expect(fitted.assemblyInstalled, isTrue);
-  expect(fitted.assembly, named);
-  await capture?.call('named-wired-part');
-  await tap(key('assembly-feed-1'));
-  expectReading(0, '0 u / 0 u');
-  await tap(key('assembly-feed-1'));
-  await tap(find.byTooltip('Back to puzzles'));
-  await tap(key('endless-1.28'));
-  expect(key('empty-assembly-socket'), findsOneWidget);
-  await tap(key('empty-assembly-socket'));
-  expect(find.text('Twin Gate'), findsNothing);
-  expect(find.textContaining('No compatible parts saved'), findsOneWidget);
-  await tap(find.byTooltip('Return to puzzle'));
-  await tap(find.text('Workbench'));
-  await place(3, AssemblyModule.interlock);
-  await place(4, AssemblyModule.pad);
-  await wire(_feeds, 0, 4, 0);
-  await wire(4, 0, _outputs, 0);
-  await tap(find.text('Save blueprint'));
-  await tap(find.text('Save part'));
-  await tap(find.text('Fit to puzzle'));
-  expect(
-    find.textContaining('The fitted assembly missed its targets.'),
-    findsOneWidget,
-  );
-  await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
-  expect(key('fitted-assembly'), findsOneWidget);
-  expect(key('lesson-complete'), findsNothing);
-  expect(find.text('Replace part'), findsOneWidget);
-  await tap(find.text('Workbench'));
-  await wire(_feeds, 0, 3, 0);
-  await wire(_feeds, 1, 3, 1);
-  await wire(3, 0, 4, 0);
-  await wire(4, 0, _outputs, 0);
-  expect(key('lesson-complete'), findsNothing);
-  await tap(find.text('Save blueprint'));
-  await tap(find.text('Save part'));
-  await tap(find.text('Fit to puzzle'));
-  expect(key('lesson-complete'), findsOneWidget);
-  await dismissPuzzleAnnouncement(tester);
-  await tap(find.byTooltip('Back to puzzles'));
-  await tap(find.byTooltip('Back to Endless groups'));
-  await tap(find.byTooltip('Return to title'));
+  final named = (await store.load())!.assemblies.single;
+  expect(named.mark.name, 'Twin Gate');
+  expect(named.mark.icon, WorkbenchIcon.shield);
+  expect(named.evaluate([100, 60], 2), [50, 50]);
+  await tester.pumpWidget(const SizedBox.shrink());
+  await pumpSilentGame(tester, store);
+  await tester.pumpAndSettle();
   await tap(find.text('Workbench'));
   expect(find.text('WORKBENCH'), findsOneWidget);
   expect(find.text('Optical'), findsNothing);

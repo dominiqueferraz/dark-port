@@ -1,4 +1,5 @@
 import 'assembly.dart';
+import 'endless_boards.dart' show antennaTestBoard;
 import 'optical_bay.dart';
 import 'signal_board.dart';
 import 'wired_boards.dart';
@@ -33,10 +34,14 @@ class OpticalLesson extends TutorialLesson {
     required super.goal,
     super.notes,
     this.wiredBoard,
+    this.wiredFeeds = const {},
   }) : super(title: board.title);
 
   final OpticalLevel board;
   final SignalBoard? wiredBoard;
+
+  /// A wired pickup's transmitter ID and the optical receiver that powers it.
+  final Map<String, int> wiredFeeds;
 }
 
 class WiredLesson extends TutorialLesson {
@@ -105,8 +110,9 @@ final patchLead = WiredLesson(
   objective: 'Power Lamp II.',
   goal: 'Power Lamp II with 90–110 u.',
   notes: [
-    'Tap an output and an input in either order to attach a cable.',
-    'The shaded diamond shows the selected output’s cable reach.',
+    'Tap the two sockets in either order. On this sheet the second tap shows a preview with the lead type and distance. Tap that same socket again to install it.',
+    'On ordinary sheets the lead attaches as soon as you choose both sockets. When a preview appears, tap again to confirm or tap the board background to cancel.',
+    'The shaded diamond shows the output’s cable reach while you select it or move the part.',
     'A dashed cable is out of reach and carries no signal. Drag loose parts closer to bring a cable within reach.',
     'Double-tap a cable on the board to detach it.',
   ],
@@ -172,6 +178,19 @@ final fanOut = WiredLesson(
   ],
 );
 
+final tutorialAntennaTest = WiredLesson(
+  'line.antenna',
+  antennaTestBoard,
+  title: 'Antenna Test',
+  objective: 'Bring the test antenna online.',
+  goal: 'Deliver at least 30 u on channel 12 to the test antenna.',
+  notes: const [
+    'Connect the feed to the broadcaster with a patch lead.',
+    'Both marks have cable reach. Move the broadcaster to bring the antenna inside its four-step coverage diamond.',
+    'Radio loses 5 u per grid step. Read the arriving strength at the antenna.',
+  ],
+);
+
 final requiredLessons = List<TutorialLesson>.unmodifiable([
   firstReflection,
   dividedBeam,
@@ -181,6 +200,7 @@ final requiredLessons = List<TutorialLesson>.unmodifiable([
   benchPad,
   keepalive,
   testLine,
+  tutorialAntennaTest,
 ]);
 
 final practiceLessons = Map<TutorialLesson, TutorialLesson>.unmodifiable({

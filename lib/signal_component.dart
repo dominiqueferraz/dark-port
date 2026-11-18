@@ -14,11 +14,13 @@ class SignalComponent extends StatelessWidget {
     this.highlighted = false,
     this.flipped = false,
     this.poweredPorts = const {},
+    this.lightPowered = false,
   });
 
   final SignalDevice device;
   final bool highlighted;
   final bool flipped;
+  final bool lightPowered;
   final Map<({bool output, int index}), Color> poweredPorts;
 
   @override
@@ -28,6 +30,7 @@ class SignalComponent extends StatelessWidget {
       highlighted: highlighted,
       flipped: flipped,
       poweredPorts: poweredPorts,
+      lightPowered: lightPowered,
       sheet: context.sheet,
       symbols: context.symbols,
     ),
@@ -40,6 +43,7 @@ class _ComponentDrawing extends CustomPainter {
     required this.highlighted,
     required this.flipped,
     required this.poweredPorts,
+    required this.lightPowered,
     required this.sheet,
     required this.symbols,
   });
@@ -47,12 +51,27 @@ class _ComponentDrawing extends CustomPainter {
   final SignalDevice device;
   final bool highlighted;
   final bool flipped;
+  final bool lightPowered;
   final Map<({bool output, int index}), Color> poweredPorts;
   final SheetStyle sheet;
   final PartSymbols symbols;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (device.opticKind case final kind?) {
+      symbols.paintOptic(
+        canvas,
+        OpticGlyph(
+          center: size.center(Offset.zero),
+          radius: size.shortestSide * .28,
+          kind: kind,
+          turned: flipped,
+          fixed: device.fixed,
+        ),
+        sheet,
+      );
+      return;
+    }
     const unit = .012;
     final scale = size.shortestSide / SignalBoard.partSize * unit;
     canvas.translate(size.width / 2, size.height / 2);
@@ -204,6 +223,35 @@ class _ComponentDrawing extends CustomPainter {
         canvas.drawLine(mount, const Offset(6, 9), marking);
         canvas.drawLine(const Offset(2, 9), const Offset(10, 9), marking);
         canvas.drawCircle(feed, 2.1, Paint()..color = glyph);
+      case SignalDeviceKind.lightEmitter:
+      case SignalDeviceKind.lightPickup:
+        final aperture = jack(device.lightApertureOffset);
+        final emitting = device.kind == SignalDeviceKind.lightEmitter;
+        final forward = aperture / aperture.distance * (emitting ? 1 : -1);
+        final side = Offset(-forward.dy, forward.dx);
+        final tip = emitting ? aperture - forward * 3 : Offset.zero;
+        canvas.drawLine(emitting ? Offset.zero : aperture, tip, marking);
+        canvas.drawLine(tip, tip - forward * 6 + side * 4, marking);
+        canvas.drawLine(tip, tip - forward * 6 - side * 4, marking);
+        canvas.drawCircle(
+          aperture,
+          2.6,
+          Paint()..color = lightPowered ? sheet.beam : sheet.paper,
+        );
+        canvas.drawCircle(aperture, 2.6, marking);
+      case SignalDeviceKind.mirror:
+      case SignalDeviceKind.opticalSplitter:
+        break;
+      case SignalDeviceKind.assemblyCase:
+        canvas.drawPath(
+          Path()..addPolygon(const [
+            Offset(-10, 0),
+            Offset(0, -8),
+            Offset(10, 0),
+            Offset(0, 8),
+          ], true),
+          marking,
+        );
       case SignalDeviceKind.attenuator:
         canvas.drawPath(
           Path()..addPolygon(const [
@@ -236,6 +284,7 @@ class _ComponentDrawing extends CustomPainter {
   bool shouldRepaint(_ComponentDrawing oldDelegate) =>
       device != oldDelegate.device ||
       highlighted != oldDelegate.highlighted ||
+      lightPowered != oldDelegate.lightPowered ||
       flipped != oldDelegate.flipped ||
       !mapEquals(poweredPorts, oldDelegate.poweredPorts) ||
       sheet != oldDelegate.sheet ||

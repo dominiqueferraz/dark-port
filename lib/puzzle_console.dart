@@ -49,6 +49,7 @@ class PuzzleNavigation {
     required this.onBack,
     this.backIcon = Icons.arrow_back,
     this.onStartLesson,
+    this.startLessonLabel = 'Start lesson',
     this.onOpenSettings,
     this.advance,
     this.circuits,
@@ -58,6 +59,7 @@ class PuzzleNavigation {
   final VoidCallback onBack;
   final IconData backIcon;
   final VoidCallback? onStartLesson;
+  final String startLessonLabel;
   final VoidCallback? onOpenSettings;
   final ({String label, IconData icon, VoidCallback onPressed})? advance;
   final ({
@@ -119,6 +121,7 @@ class PuzzleConsole extends StatelessWidget {
             goal: brief.goal,
             notes: brief.notes,
             onStart: startLesson,
+            startLabel: navigation.startLessonLabel,
           );
     return DraftingScaffold(
       balanceVerticalInsets: true,
@@ -214,7 +217,11 @@ class PuzzleConsole extends StatelessWidget {
   );
 
   Widget _controls(BuildContext context) {
-    final scrollTogether = usesLargeText(context);
+    final scrollTogether =
+        usesLargeText(context) ||
+        (navigation.circuits != null &&
+            inventory != null &&
+            MediaQuery.sizeOf(context).height < 360);
     const readingsKey = ValueKey('landscape-lesson-readings');
     const detailsKey = ValueKey('landscape-lesson-details');
     final objective = brief.sheet == null ? _objective() : null;

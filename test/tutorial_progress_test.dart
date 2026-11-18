@@ -1,52 +1,61 @@
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
-import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('legacy scenes open the matching part of the tutorial', () {
-    TutorialProgress migrate(String scene) => TutorialProgress.fromJson({
-      'version': 1,
-      'journey': scene,
-      'verified': false,
-      'layout': [],
-    });
-    final arrival = migrate('arrival');
-    expect(arrival.isUnlocked(firstReflection), isTrue);
-    expect(arrival.isUnlocked(dividedBeam), isFalse);
-    final bayOpen = migrate('bayOpen');
-    expect(bayOpen.isComplete(opticalInterlock), isTrue);
-    expect(bayOpen.isUnlocked(patchLead), isTrue);
-    expect(bayOpen.isUnlocked(splitRatings), isFalse);
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('prior progress versions cannot be restored as current progress', () {
+    for (final version in [1, 11, 12]) {
+      final old = TutorialProgress(completed: {firstReflection.id}).toJson()
+        ..['version'] = version;
+      expect(() => TutorialProgress.fromJson(old), throwsFormatException);
+    }
   });
 
-  test('legacy Test Line keeps its arrangement behind the wiring lessons', () {
-    final board = GameSave(
-      testLine,
-      positions: {
-        ...testLine.board.initialPositions,
-        'beacon': const FloorPoint(1.5, 1.5),
-      },
-      flipped: {'attenuator'},
+  test('default storage starts fresh alongside an incompatible save', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'dark-port-upgrade-',
     );
-    final legacy = board.toJson()
-      ..remove('board')
-      ..addAll({'version': 11, 'journey': 'testLine'});
-    (legacy['positions'] as Map).remove('secondAttenuator');
-    final migrated = TutorialProgress.fromJson(legacy);
-    expect(migrated.isUnlocked(patchLead), isTrue);
-    expect(migrated.isUnlocked(testLine), isFalse);
-    final restored = TutorialProgress.fromJson(
-      jsonDecode(jsonEncode(migrated.toJson())),
+    addTearDown(() => directory.delete(recursive: true));
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'getApplicationSupportDirectory');
+      return directory.path;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    final previous = File('${directory.path}/journey.json');
+    final old = jsonEncode(
+      TutorialProgress(completed: {firstReflection.id}).toJson()
+        ..['version'] = 12,
     );
-    final savedBoard = restored.boards[testLine.id]!;
-    expect(savedBoard.positions, board.positions);
-    expect(savedBoard.links, board.links);
-    expect(savedBoard.flipped, board.flipped);
+    await previous.writeAsString(old);
+    final store = GameStore();
+    expect(await store.load(), isNull);
+    final corrupt = 'interrupted previous save';
+    await previous.writeAsString(corrupt);
+    expect(await store.load(), isNull);
+    await previous.writeAsString(old);
+
+    final fresh = TutorialProgress.empty.restartTutorial().open(
+      firstReflection,
+    );
+    await store.write(fresh);
+    expect(await previous.readAsString(), old);
+    expect(await File('${directory.path}/journey-v13.json').exists(), isTrue);
+    final restored = (await GameStore().load())!;
+    expect(restored.toJson(), fresh.toJson());
+    expect(restored.completed, isEmpty);
+    expect(restored.endlessBoards, isEmpty);
   });
 
   test('pending or optional work never bypasses a required lesson', () {
@@ -69,28 +78,25 @@ void main() {
     expect(afterSplit.isUnlocked(keepalive), isFalse);
   });
 
-  test(
-    'legacy saves reveal components from completion and saved board evidence',
-    () {
-      final progress = TutorialProgress(
-        completed: {firstReflection.id},
-        boards: {dividedBeam.id: GameSave(dividedBeam)},
-        endlessBoards: {relayShelfLesson.id: GameSave(relayShelfLesson)},
-      );
-      final old = progress.toJson()..remove('opened');
-      final loaded = TutorialProgress.fromJson(jsonDecode(jsonEncode(old)));
-      expect(loaded.openedLessons.toSet(), {
-        firstReflection,
-        dividedBeam,
-        relayShelfLesson,
-      });
-      expect(loaded.open(twoMastsLesson).opened, {
-        ...loaded.opened,
-        twoMastsLesson.id,
-      });
-      expect(loaded.open(relayShelfLesson), same(loaded));
-    },
-  );
+  test('saved boards reveal their parts', () {
+    final progress = TutorialProgress(
+      completed: {firstReflection.id},
+      boards: {dividedBeam.id: GameSave(dividedBeam)},
+      endlessBoards: {relayLightLesson.id: GameSave(relayLightLesson)},
+    );
+    final old = progress.toJson()..remove('opened');
+    final loaded = TutorialProgress.fromJson(jsonDecode(jsonEncode(old)));
+    expect(loaded.openedLessons.toSet(), {
+      firstReflection,
+      dividedBeam,
+      relayLightLesson,
+    });
+    expect(loaded.open(mobileMastsLesson).opened, {
+      ...loaded.opened,
+      mobileMastsLesson.id,
+    });
+    expect(loaded.open(relayLightLesson), same(loaded));
+  });
 
   test('Bench Pad requires a flip at every legal placement dot', () {
     const link = (from: 'attenuator', to: 'meter', input: 0, output: 0);

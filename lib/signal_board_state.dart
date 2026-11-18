@@ -1,3 +1,4 @@
+import 'assembly.dart';
 import 'signal_board.dart';
 
 /// An immutable wired board snapshot for play, history, previews or storage.
@@ -9,6 +10,8 @@ class SignalBoardState {
     Set<String>? flipped,
     Map<String, int> losses = const {},
     Map<SignalLink, LeadType> leadTypes = const {},
+    this.sourceStrengths = const {},
+    this.assembly,
   }) : links = List.unmodifiable(links ?? board.initialLinks),
        positions = Map.unmodifiable(positions ?? board.initialPositions),
        flipped = Set.unmodifiable(flipped ?? board.initialFlipped),
@@ -30,18 +33,41 @@ class SignalBoardState {
   final Set<String> flipped;
   final Map<String, int> losses;
   final Map<SignalLink, LeadType> leadTypes;
+  final Map<String, double> sourceStrengths;
+  final AssemblyBlueprint? assembly;
 
   LeadType leadType(SignalLink link) => leadTypes[link] ?? LeadType.patch;
 
-  late final Map<SignalLink, SignalDelivery> deliveries = board.evaluate(
-    links,
-    positions: positions,
-    flipped: flipped,
-    losses: losses,
-    leadTypes: leadTypes,
-  );
+  late final SignalLightTrace? light = board.lightTrace(positions, flipped);
+
+  late final Map<SignalLink, SignalDelivery> deliveries = _evaluate();
+
+  Map<SignalLink, SignalDelivery> _evaluate({String? mutedSource}) =>
+      board.evaluate(
+        links,
+        positions: positions,
+        flipped: flipped,
+        losses: losses,
+        leadTypes: leadTypes,
+        light: light,
+        sourceStrengths: sourceStrengths,
+        assembly: assembly,
+        mutedSource: mutedSource,
+      );
   late final bool alarmFailed = board.interruptsAlarm(deliveries);
-  late final bool solved = board.solves(deliveries);
+  late final bool assemblyPasses =
+      assembly != null &&
+      board.fabrication?.solves(assembly!) == true &&
+      board.testFeeds.every((feed) {
+        final disabled = _evaluate(mutedSource: feed);
+        return !disabled.keys.any(
+          (link) =>
+              board.device(link.from)?.kind == SignalDeviceKind.assemblyCase ||
+              board.goals.any((goal) => goal.id == link.to),
+        );
+      });
+  late final bool solved =
+      board.solves(deliveries) && (board.fabrication == null || assemblyPasses);
 
   SignalBoardState copyWith({
     List<SignalLink>? links,
@@ -49,6 +75,8 @@ class SignalBoardState {
     Set<String>? flipped,
     Map<String, int>? losses,
     Map<SignalLink, LeadType>? leadTypes,
+    Map<String, double>? sourceStrengths,
+    AssemblyBlueprint? assembly,
   }) => SignalBoardState(
     board,
     links: links ?? this.links,
@@ -56,5 +84,7 @@ class SignalBoardState {
     flipped: flipped ?? this.flipped,
     losses: losses ?? this.losses,
     leadTypes: leadTypes ?? this.leadTypes,
+    sourceStrengths: sourceStrengths ?? this.sourceStrengths,
+    assembly: assembly ?? this.assembly,
   );
 }

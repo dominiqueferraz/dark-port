@@ -6,6 +6,7 @@ import 'drafting_annotations.dart';
 import 'drafting_grid.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
+import 'optical_bay.dart' show BarrierMaterial;
 import 'placement_marks.dart';
 import 'placement_nodes.dart';
 import 'sheet_style.dart';
@@ -105,9 +106,13 @@ class SignalPlayfield extends StatelessWidget {
       final sheet = context.sheet;
       final drag = placement;
       final routes = _routes(geometry);
-      final previewPath = preview == null
+      final candidate = preview;
+      final previewPath = candidate == null
           ? null
-          : _board.corridorFor(preview!, positions, flipped: state.flipped);
+          : _routes(
+              geometry,
+              included: {...state.links, candidate},
+            ).firstWhere((route) => route.link == candidate).path;
       final radio = [
         for (final mast in _board.devices)
           if (mast.radioRange > 0) _radioCoverage(mast, geometry, sheet),
@@ -145,10 +150,18 @@ class SignalPlayfield extends StatelessWidget {
                     ),
                   ),
                 _wiring(context, geometry, sheet, routes),
+                if (state.light case final light?)
+                  IgnorePointer(
+                    child: CustomPaint(
+                      key: const ValueKey('signal-light-path'),
+                      painter: _SignalLight(geometry, sheet, light, deliveries),
+                    ),
+                  ),
                 if (previewPath != null)
                   IgnorePointer(
                     child: CustomPaint(
-                      painter: _CablePreview(geometry, previewPath, sheet),
+                      key: const ValueKey('signal-cable-preview'),
+                      painter: _CablePreview(previewPath, sheet),
                     ),
                   ),
                 IgnorePointer(
@@ -160,7 +173,13 @@ class SignalPlayfield extends StatelessWidget {
                       state: state,
                       positions: positions,
                       routes: routes,
-                      preview: previewPath,
+                      preview: candidate == null
+                          ? null
+                          : _board.corridorFor(
+                              candidate,
+                              positions,
+                              flipped: state.flipped,
+                            ),
                       radioSpans: [
                         for (final coverage in radio)
                           for (final target in [
@@ -307,13 +326,17 @@ class SignalPlayfield extends StatelessWidget {
     );
   }
 
-  List<SignalCablePath> _routes(SignalBoardGeometry display) {
+  List<SignalCablePath> _routes(
+    SignalBoardGeometry display, {
+    Iterable<SignalLink>? included,
+  }) {
+    final links = included ?? state.links;
     // Route on square cells, then project the result to the displayed grid.
     final step = display.tile.shortestSide;
     final size = Size(step * _board.size, step * _board.height);
     final geometry = SignalBoardGeometry(_board, size);
     final ports = {
-      for (final link in state.links)
+      for (final link in links)
         link: _board.linkPorts(link, positions, flipped: state.flipped),
     };
     final routes = layoutSignalCables(
@@ -324,8 +347,8 @@ class SignalPlayfield extends StatelessWidget {
         )),
       ),
       [
-        ...state.links.where(beyondReach.contains),
-        ...state.links.where((link) => !beyondReach.contains(link)),
+        ...links.where(beyondReach.contains),
+        ...links.where((link) => !beyondReach.contains(link)),
       ],
       bounds: (Offset.zero & size).deflate(1),
       parts: positions.values.map(geometry.partBounds).toList(),
@@ -335,7 +358,7 @@ class SignalPlayfield extends StatelessWidget {
           ..._deviceJacks(device).map(geometry.project),
       ],
       directions: {
-        for (final link in state.links)
+        for (final link in links)
           link: (
             from: _direction(
               SignalBoard.outputDirection(
@@ -347,7 +370,7 @@ class SignalPlayfield extends StatelessWidget {
           ),
       },
       corridors: {
-        for (final link in state.links)
+        for (final link in links)
           if (_board.corridorFor(link, positions, flipped: state.flipped)
               case final corridor?)
             link: corridor.points.map(geometry.project).toList(),
@@ -376,6 +399,42 @@ class SignalPlayfield extends StatelessWidget {
   }
 
   static Offset _direction(SignalPoint point) => Offset(point.x, point.y);
+}
+
+class _SignalLight extends CustomPainter {
+  const _SignalLight(this.geometry, this.sheet, this.light, this.deliveries);
+
+  final SignalBoardGeometry geometry;
+  final SheetStyle sheet;
+  final SignalLightTrace light;
+  final Map<SignalLink, SignalDelivery> deliveries;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final powered = {
+      for (final link in deliveries.keys)
+        if (link.output >= 0) link.to,
+    };
+    Offset project(SignalPoint point) =>
+        geometry.project(SignalPoint(point.x, -point.y));
+    final paint = Paint()
+      ..color = sheet.beam
+      ..strokeCap = StrokeCap.round;
+    for (final beam in light.paths.segments) {
+      if (!powered.contains(light.emitters[beam.source].id)) continue;
+      final end = project(beam.to);
+      paint.strokeWidth = 1 + 2 * beam.strength;
+      canvas.drawLine(project(beam.from), end, paint);
+      if (beam.blocked) canvas.drawCircle(end, 2.5, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SignalLight oldDelegate) =>
+      geometry != oldDelegate.geometry ||
+      sheet != oldDelegate.sheet ||
+      light != oldDelegate.light ||
+      deliveries != oldDelegate.deliveries;
 }
 
 class _CableTouchTarget extends CustomPainter {
@@ -646,11 +705,22 @@ class _SignalGrid extends CustomPainter {
       size: 10,
     );
     for (final wall in board.radioWalls) {
-      paintHatchedBarrier(
-        canvas,
-        geometry.wallBounds(wall).shift(grid.topLeft),
-        sheet,
-      );
+      final bounds = geometry.wallBounds(wall).shift(grid.topLeft);
+      if (wall.material == BarrierMaterial.concrete) {
+        paintHatchedBarrier(canvas, bounds, sheet);
+      } else {
+        final mesh = Paint()
+          ..color = sheet.fineRule
+          ..strokeWidth = 1.1;
+        for (var y = bounds.top; y < bounds.bottom; y += 4) {
+          canvas.drawLine(
+            Offset(bounds.left, y),
+            Offset(bounds.right, y),
+            mesh,
+          );
+        }
+        canvas.drawRect(bounds, mesh..style = PaintingStyle.stroke);
+      }
     }
     Offset project(SignalPoint point) => geometry.project(point) + grid.topLeft;
     if (board.showPlacementNodes) {
@@ -706,22 +776,20 @@ class _SignalGrid extends CustomPainter {
 }
 
 class _CablePreview extends CustomPainter {
-  const _CablePreview(this.geometry, this.corridor, this.sheet);
+  const _CablePreview(this.path, this.sheet);
 
-  final SignalBoardGeometry geometry;
-  final CableCorridor corridor;
+  final Path path;
   final SheetStyle sheet;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..addPolygon(corridor.points.map(geometry.project).toList(), false);
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 2
       ..color = sheet.ink;
-    final line = path.computeMetrics().single;
+    final line = path.computeMetrics().firstOrNull;
+    if (line == null) return;
     for (var start = 0.0; start < line.length; start += 8) {
       canvas.drawPath(line.extractPath(start, start + 4), paint);
     }
@@ -729,9 +797,7 @@ class _CablePreview extends CustomPainter {
 
   @override
   bool shouldRepaint(_CablePreview oldDelegate) =>
-      geometry.tile != oldDelegate.geometry.tile ||
-      corridor != oldDelegate.corridor ||
-      sheet != oldDelegate.sheet;
+      path != oldDelegate.path || sheet != oldDelegate.sheet;
 }
 
 class _SignalPlacementRing extends CustomPainter {

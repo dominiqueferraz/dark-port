@@ -243,26 +243,34 @@ void main() {
       await _tap(tester, find.byTooltip('Volver a la pantalla de inicio'));
       await _tap(tester, find.text('Jugar'));
       await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
-      expect(find.byTooltip('Prueba de antena · Empezar'), findsOneWidget);
+      expect(find.byTooltip('Espejo de esquina · Empezar'), findsOneWidget);
       expect(find.byTooltip('Límite de cobertura · Bloqueado'), findsOneWidget);
 
       await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
-      await _tap(tester, find.byKey(const ValueKey('signal-device-feed')));
-      final broadcaster = find.byKey(
-        const ValueKey('signal-device-broadcaster'),
-      );
-      await _tap(tester, broadcaster);
+      await _tap(tester, find.text('Empezar desafío'));
+      Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
+      await _tap(tester, part('feed'));
+      await _tap(tester, part('emitter'));
+      await _tap(tester, part('pickup'));
+      await _tap(tester, part('load'));
       final area = tester.getRect(
         find.byKey(const ValueKey('signal-playfield')),
       );
-      final geometry = SignalBoardGeometry(antennaTestLesson.board, area.size);
-      final from = tester.getCenter(broadcaster);
-      final target = antennaTestLesson.board.placementNodes.last.position;
+      final geometry = SignalBoardGeometry(
+        cornerMirrorBridgeLesson.board,
+        area.size,
+      );
+      final from = tester.getCenter(part('mirror'));
+      final target = cornerMirrorBridgeLesson.board
+          .mountsFor('mirror')
+          .first
+          .position;
       await tester.dragFrom(
         from,
         area.topLeft + geometry.project(target) - from,
       );
       await tester.pumpAndSettle();
+      await _tap(tester, part('mirror'));
       expect(find.text('Desafío resuelto'), findsOneWidget);
       await _tap(tester, find.text('Cerrar'));
 
@@ -290,7 +298,7 @@ void main() {
       final store = MemoryStore();
       await store.write(
         completeEndless(
-          [EndlessLevel.antennaTest],
+          [EndlessLevel.cornerMirrorBridge],
           progress: TutorialProgress(completed: {firstReflection.id})
               .saveBlueprint(
                 SplitterBlueprint(SplitterPort.straight, SplitterPort.right45),
@@ -330,7 +338,7 @@ void main() {
       expect(find.text('DARK PORT'), findsOneWidget);
       await _tap(tester, find.text('Play'));
       await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
-      expect(find.byTooltip('Antenna Test · Start'), findsOneWidget);
+      expect(find.byTooltip('Corner Mirror · Start'), findsOneWidget);
       expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);
     },
   );

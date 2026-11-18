@@ -23,8 +23,8 @@ enum BeamDirection {
 
   BeamDirection turn(int steps) => values[(index + steps) % values.length];
 
-  BeamDirection reflected(bool turned) =>
-      values[((turned ? 6 : 2) - index) % values.length];
+  BeamDirection reflected(bool turned, {bool axial = false}) =>
+      values[((turned ? 6 : 2) + (axial ? 2 : 0) - index) % values.length];
 
   BeamDirection get opposite =>
       values[(index + values.length ~/ 2) % values.length];
@@ -59,6 +59,7 @@ class Optic {
     this.fixed = false,
     this.blueprint,
     this.converter,
+    this.axialMirror = false,
   });
 
   final String id;
@@ -68,6 +69,10 @@ class Optic {
   final bool fixed;
   final SplitterBlueprint? blueprint;
   final OpticalConverter? converter;
+  final bool axialMirror;
+  FloorPoint get face => axialMirror
+      ? (turned ? const FloorPoint(0, 1) : const FloorPoint(1, 0))
+      : FloorPoint(1, turned ? -1 : 1);
 
   FabricationSocket<SplitterBlueprint>? get fabricationSocket =>
       kind == OpticKind.workbenchSplitter ? splitterFabricationSocket : null;
@@ -80,6 +85,7 @@ class Optic {
     fixed: fixed,
     blueprint: blueprint,
     converter: converter,
+    axialMirror: axialMirror,
   );
   Optic rotate() => Optic(
     id,
@@ -89,6 +95,7 @@ class Optic {
     fixed: fixed,
     blueprint: blueprint,
     converter: converter,
+    axialMirror: axialMirror,
   );
   Optic fit(SplitterBlueprint design) => Optic(
     id,
@@ -97,16 +104,24 @@ class Optic {
     turned: turned,
     fixed: fixed,
     blueprint: design,
+    axialMirror: axialMirror,
   );
 }
 
 class OpticalSource {
-  const OpticalSource(this.label, this.position, this.foot, this.direction);
+  const OpticalSource(
+    this.label,
+    this.position,
+    this.foot,
+    this.direction, {
+    this.power = 100,
+  });
 
   final String label;
   final FloorPoint position;
   final FloorPoint foot;
   final BeamDirection direction;
+  final double power;
 }
 
 typedef ConverterLane = ({BeamDirection incoming, BeamDirection outgoing});
@@ -125,6 +140,9 @@ class OpticalConverter {
   final double? power;
   final Map<FloorPoint, ConverterLane> lanes;
   final String? requiredSource;
+
+  ConverterLane laneAt(FloorPoint position) =>
+      lanes[position] ?? lanes.values.first;
 }
 
 class OpticalAntenna {
@@ -133,12 +151,14 @@ class OpticalAntenna {
     this.position, {
     required this.channel,
     required this.minimum,
+    this.mustBeQuiet = false,
   });
 
   final String label;
   final FloorPoint position;
   final int channel;
   final double minimum;
+  final bool mustBeQuiet;
 }
 
 enum BarrierMaterial { concrete, mesh }
@@ -165,13 +185,6 @@ class OpticalReceiver {
 typedef GridSpot = PlacementNode;
 
 const bayTileSize = 1.05;
-const _gridOrigin = FloorPoint(-6.3, -4.47);
-final _gridSpots = buildPlacementNodes(
-  origin: _gridOrigin,
-  tileSize: bayTileSize,
-  columns: 12,
-  rows: 8,
-);
 
 class OpticalLevel {
   const OpticalLevel({
@@ -188,6 +201,7 @@ class OpticalLevel {
     this.blocks = const [],
     this.mounts = const {},
     this.sourceLabel = 'Laser',
+    this.laserPower = 100,
     this.additionalSources = const [],
     this.barriers = const [],
     this.antennas = const [],
@@ -209,13 +223,20 @@ class OpticalLevel {
   final math.Rectangle<double> floor;
   final Map<String, List<GridSpot>> mounts;
   final String sourceLabel;
+  final double laserPower;
   final List<OpticalSource> additionalSources;
   final List<OpticalBarrier> barriers;
   final List<OpticalAntenna> antennas;
   final double tileSize;
 
   Iterable<OpticalSource> get sources sync* {
-    yield OpticalSource(sourceLabel, laser, laserFoot, direction);
+    yield OpticalSource(
+      sourceLabel,
+      laser,
+      laserFoot,
+      direction,
+      power: laserPower,
+    );
     yield* additionalSources;
   }
 
@@ -229,10 +250,22 @@ class OpticalLevel {
   static const opticRadius = .34;
 
   Iterable<GridSpot> get placementSpots => mounts.isEmpty
-      ? _gridSpots.where((spot) => _onDeck(spot.position))
+      ? _gridSpots
       : mounts.values.expand((spots) => spots).toSet();
 
-  bool canMove(Optic optic) => !optic.fixed && mounts[optic.id]?.length != 1;
+  Iterable<GridSpot> get _gridSpots => buildPlacementNodes(
+    origin: FloorPoint(floor.left, floor.top),
+    tileSize: tileSize,
+    columns: (floor.width / tileSize).ceil(),
+    rows: (floor.height / tileSize).ceil(),
+  ).where((spot) => _onDeck(spot.position));
+
+  Iterable<GridSpot> get freeSpots => {
+    ...placementSpots,
+    if (mounts.isNotEmpty) ..._gridSpots,
+  };
+
+  bool canMove(Optic optic) => !optic.fixed;
 
   bool _onDeck(FloorPoint p) =>
       p.x >= floor.left + opticRadius &&
@@ -240,26 +273,19 @@ class OpticalLevel {
       p.y >= floor.top + opticRadius &&
       p.y <= floor.bottom - opticRadius;
 
-  GridSpot? snapAt(
-    FloorPoint p, {
-    String? id,
-    double maxDistance = double.infinity,
-  }) {
+  GridSpot? snapAt(FloorPoint p, {double maxDistance = double.infinity}) {
     if (!floor.containsPoint(p)) return null;
-    return nearestPlacementNode(
-      p,
-      mounts[id] ?? placementSpots,
-      maxDistance: maxDistance,
-    );
+    return nearestPlacementNode(p, freeSpots, maxDistance: maxDistance);
   }
 
   bool canPlace(Optic optic, List<Optic> layout) {
     final p = optic.position;
-    final spot = snapAt(p, id: optic.id);
+    final authored =
+        mounts[optic.id]?.any((spot) => p.distanceTo(spot.position) < 1e-8) ??
+        false;
     return !optic.fixed &&
         _onDeck(p) &&
-        (optic.converter?.lanes.containsKey(p) ?? true) &&
-        spot != null &&
+        (authored || snapAt(p, maxDistance: 1e-8) != null) &&
         lightObstacles.every(
           (block) => !math.Rectangle<double>(
             block.left - opticRadius,
@@ -268,8 +294,13 @@ class OpticalLevel {
             block.height + opticRadius * 2,
           ).containsPoint(p),
         ) &&
-        p.distanceTo(spot.position) < 1e-8 &&
         sources.every((source) => p.distanceTo(source.foot) >= .77) &&
+        receivers.every(
+          (receiver) => p.distanceTo(receiver.position) >= opticRadius,
+        ) &&
+        antennas.every(
+          (antenna) => p.distanceTo(antenna.position) >= opticRadius,
+        ) &&
         layout.every(
           (other) =>
               other.id == optic.id ||
@@ -402,9 +433,12 @@ class OpticalTrace {
       level.goal.every((index) => meetsGoal(level, index)) &&
       lit.intersection(level.dark).isEmpty &&
       radioReadings.length == level.antennas.length &&
-      radioReadings.every(
-        (reading) => reading.status == RadioReception.accepted,
-      );
+      radioReadings.indexed.every((item) {
+        final (index, reading) = item;
+        return level.antennas[index].mustBeQuiet
+            ? reading.power <= _epsilon
+            : reading.status == RadioReception.accepted;
+      });
 }
 
 enum ConverterReception {
@@ -565,7 +599,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
       (
         from: source.position,
         direction: source.direction,
-        strength: 1,
+        strength: source.power / 100,
         previous: null,
         source: index,
       ),
@@ -671,12 +705,11 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
       }
       final offset = optic.position - origin;
       if (optic.converter case final converter?) {
-        final lane = converter.lanes[optic.position];
-        if (lane != null) {
-          input(optic.position, lane.incoming, optic: optic);
-        } else {
-          opaque(_partBounds(ray, optic.position, OpticalLevel.opticRadius));
-        }
+        input(
+          optic.position,
+          converter.laneAt(optic.position).incoming,
+          optic: optic,
+        );
         continue;
       }
       if (optic.blueprint case final design?) {
@@ -693,7 +726,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
         }
         continue;
       }
-      final face = FloorPoint(1, optic.turned ? -1 : 1);
+      final face = optic.face;
       final determinant = _cross(heading, face);
       if (determinant.abs() > _epsilon) {
         final along = _cross(offset, face) / determinant;
@@ -734,7 +767,12 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
     if (!visited.add(state)) continue;
 
     final outputs = switch (struck.kind) {
-      OpticKind.mirror => [(direction.reflected(struck.turned), ray.strength)],
+      OpticKind.mirror => [
+        (
+          direction.reflected(struck.turned, axial: struck.axialMirror),
+          ray.strength,
+        ),
+      ],
       OpticKind.splitter => [
         (direction.reflected(struck.turned), ray.strength / 2),
         (direction, ray.strength / 2),
@@ -813,13 +851,20 @@ ConverterInput _converterInput(
   return input;
 }
 
+OpticalRadioHop previewConverterReach(OpticalLevel level, Optic optic) =>
+    _transmit(level, optic, (
+      power: 0,
+      source: '',
+      status: ConverterReception.quiet,
+    ));
+
 OpticalRadioHop _transmit(
   OpticalLevel level,
   Optic optic,
   ConverterInput input,
 ) {
   final converter = optic.converter!;
-  final direction = converter.lanes[optic.position]!.outgoing;
+  final direction = converter.laneAt(optic.position).outgoing;
   final (_, exit) = _rayBounds(optic.position, direction, level.floor);
   double? blockedDistance;
   for (final barrier in level.barriers) {

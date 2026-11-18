@@ -30,7 +30,22 @@ enum GuidePart {
   mirror(
     _PartCategory.optical,
     'Mirror',
-    'Reflects light across its marked face. An axis-aligned beam turns 90°.',
+    'Reflects light across its marked face. Tap a loose mirror to turn it and watch the beam change direction.',
+  ),
+  wiredCase(
+    _PartCategory.wired,
+    'Wired assembly',
+    'Fit a Workbench blueprint, then patch the external sockets. Use the Workbench’s feed switches to check how the same design behaves with either feed off.',
+  ),
+  lightEmitter(
+    _PartCategory.optical,
+    'Cabled light emitter',
+    'Turns the wired input into light of the same strength. Patch a feed to its input. It stays dark without power.',
+  ),
+  lightPickup(
+    _PartCategory.optical,
+    'Light pickup',
+    'Accepts a beam from its marked approach. The wired output keeps the beam’s strength and the original feed’s channel, and has its own cable reach.',
   ),
   beamSplitter(
     _PartCategory.optical,
@@ -122,7 +137,7 @@ enum GuidePart {
   antenna(
     _PartCategory.radio,
     'Antenna',
-    'Receives radio on its channel from in-range broadcasters when concrete does not block the path. Check its target to see whether it should receive a signal or stay quiet.',
+    'Receives radio on its channel from in-range broadcasters when concrete does not block the path. Radio loses 5 u per grid step. Check its target to see whether it should receive a signal or stay quiet.',
   ),
   concrete(
     _PartCategory.radio,
@@ -132,7 +147,7 @@ enum GuidePart {
   patch(
     _PartCategory.cables,
     'Patch lead',
-    'Connects ordinary sockets within the output’s reach.',
+    'Tap an output and an input in either order. Ordinary sheets attach the lead as soon as you choose both. If the sheet previews the lead type and distance, tap the second socket again to install it. Tap the background to cancel a preview.',
   ),
   shielded(
     _PartCategory.cables,
@@ -198,8 +213,16 @@ Set<GuidePart> signalGuideParts(SignalBoard board) => {
             : GuidePart.receiver,
       SignalDeviceKind.broadcaster => GuidePart.broadcaster,
       SignalDeviceKind.antenna => GuidePart.antenna,
+      SignalDeviceKind.lightEmitter => GuidePart.lightEmitter,
+      SignalDeviceKind.lightPickup => GuidePart.lightPickup,
+      SignalDeviceKind.mirror => GuidePart.mirror,
+      SignalDeviceKind.opticalSplitter => GuidePart.beamSplitter,
+      SignalDeviceKind.assemblyCase => GuidePart.wiredCase,
     },
-  if (board.radioWalls.isNotEmpty) GuidePart.concrete,
+  if (board.radioWalls.any((wall) => wall.material == BarrierMaterial.concrete))
+    GuidePart.concrete,
+  if (board.radioWalls.any((wall) => wall.material == BarrierMaterial.mesh))
+    GuidePart.mesh,
   if (board.patchLeadStock != 0) GuidePart.patch,
   if (board.shieldedLeadStock > 0) GuidePart.shielded,
   if (board.trunkLeadStock > 0) GuidePart.trunk,
@@ -369,6 +392,16 @@ class _ControlHelp extends StatelessWidget {
 
 Widget _symbol(GuidePart part) => switch (part) {
   GuidePart.laser => const OpticalPartSymbol.source(),
+  GuidePart.wiredCase => _wiredSymbol(SignalDeviceKind.assemblyCase),
+
+  GuidePart.lightEmitter => _wiredSymbol(
+    SignalDeviceKind.lightEmitter,
+    fixed: true,
+  ),
+  GuidePart.lightPickup => _wiredSymbol(
+    SignalDeviceKind.lightPickup,
+    fixed: true,
+  ),
   GuidePart.mirror => const OpticalPartSymbol.optic(OpticKind.mirror),
   GuidePart.beamSplitter => const OpticalPartSymbol.optic(OpticKind.splitter),
   GuidePart.workbenchSplitter => const OpticalPartSymbol.optic(

@@ -14,6 +14,7 @@ import 'localization.dart';
 import 'optical_bay.dart';
 import 'optical_deck.dart';
 import 'part_guide.dart';
+import 'placement_nodes.dart';
 import 'part_symbols.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
@@ -180,7 +181,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     if (optic == null || !_level.canMove(optic)) return;
     setState(() {
       _held = optic;
-      _dropSpot = _level.snapAt(optic.position, id: optic.id, maxDistance: 0);
+      _dropSpot = _level.snapAt(optic.position, maxDistance: 0);
       _grabOffset = pointer - geometry.project(optic.position);
       _validDrop = true;
       _message = null;
@@ -194,11 +195,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       final position = geometry.unproject(pointer - _grabOffset!);
       final spot = position == null
           ? null
-          : _level.snapAt(
-              position,
-              id: held.id,
-              maxDistance: _level.tileSize / 2,
-            );
+          : _level.snapAt(position, maxDistance: _level.tileSize / 2);
       _dropSpot = spot;
       final move = spot == null ? null : held.at(spot.position);
       _validDrop = move != null && _level.canPlace(move, _layout);
@@ -439,9 +436,15 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
 
   Widget _antennaReading(int index, OpticalAntenna antenna) {
     final reading = _trace.radioReadings[index];
-    final accepted = reading.status == RadioReception.accepted;
+    final accepted = antenna.mustBeQuiet
+        ? reading.power == 0
+        : reading.status == RadioReception.accepted;
     final diagnostic = [
-      context.t(reading.status.label),
+      context.t(
+        antenna.mustBeQuiet && !accepted
+            ? 'Signal detected'
+            : reading.status.label,
+      ),
       if (reading.hop case final hop?) ...[
         context.t('{distance} of {reach} grid steps', {
           'distance': lightUnits(reading.distance!),
@@ -457,7 +460,9 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       key: ValueKey('optical-antenna-$index'),
       container: true,
       label: context.t(
-        '{label}. Channel {channel}. Target at least {target} units.',
+        antenna.mustBeQuiet
+            ? '{label}. Channel {channel}. Keep quiet.'
+            : '{label}. Channel {channel}. Target at least {target} units.',
         {
           'label': context.t(antenna.label),
           'channel': antenna.channel,
@@ -473,14 +478,14 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         number: '${antennaPartNumber(_level, index)}',
         name:
             '${context.t(antenna.label).toUpperCase()} · ${context.t('CH {channel}', {'channel': antenna.channel})}',
-        state: '$power / ≥\u00a0$target U',
+        state: '$power / ${antenna.mustBeQuiet ? '0' : '≥\u00a0$target'} U',
         status: diagnostic,
         tone: accepted
             ? PartTone.lit
             : reading.status == RadioReception.quiet
             ? PartTone.plain
             : PartTone.warning,
-        symbol: OpticalAntennaSymbol(lit: accepted),
+        symbol: OpticalAntennaSymbol(lit: !antenna.mustBeQuiet && accepted),
       ),
     );
   }
@@ -533,7 +538,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
   }
 
   Widget? _status() {
-    if (_opened || _alarmFailed) return null;
+    if ((_opened && _held == null) || _alarmFailed) return null;
     final sheet = context.sheet;
     final held = _held != null;
     final alarmAtRisk = held && _validDrop && _trace.interruptsAlarm(_level);
@@ -566,11 +571,19 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
             : converter != null
             ? '${context.t('Converter {converter}', {'converter': _layout.firstWhere((optic) => optic.id == converter.key).converter?.requiredSource ?? converter.key})} · ${context.t(converter.value.status.label)}'
             : null);
-    if (status == null) return null;
+    final range = _held?.converter?.reach;
+    if (status == null && range == null) return null;
+    final text = [
+      if (range != null)
+        context.t('Radio reach {reach} grid steps', {
+          'reach': lightUnits(range),
+        }),
+      ?status,
+    ].join(' · ');
     return Semantics(
       liveRegion: true,
       child: Text(
-        status,
+        text,
         style: draftingLettering(
           11,
           spacing: .3,
@@ -586,18 +599,32 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     final canRotate = !optic.fixed && converter == null;
     final emptySocket =
         optic.fabricationSocket != null && optic.blueprint == null;
-    final moves = <CustomSemanticsAction, VoidCallback>{
-      if (_canEdit && _level.canMove(optic))
-        for (final spot in _level.mounts[optic.id] ?? const <GridSpot>[])
-          if (spot.position != optic.position &&
-              _level.canPlace(optic.at(spot.position), _layout))
-            CustomSemanticsAction(
-              label: context.t('Move to {position}', {
-                'position': opticalZone(_level, spot.position),
-              }),
-            ): () =>
-                setState(() => _commit(optic.at(spot.position))),
-    };
+    final moves = <CustomSemanticsAction, VoidCallback>{};
+    if (_canEdit && _level.canMove(optic)) {
+      for (final (label, dx, dy) in [
+        ('left', -1, 0),
+        ('right', 1, 0),
+        ('up', 0, 1),
+        ('down', 0, -1),
+      ]) {
+        final available = _level.freeSpots.where((spot) {
+          final offset = spot.position - optic.position;
+          final along = offset.x * dx + offset.y * dy;
+          final across = (offset.x * dy - offset.y * dx).abs();
+          return along > 1e-9 &&
+              along >= across &&
+              _level.canPlace(optic.at(spot.position), _layout);
+        });
+        if (nearestPlacementNode(optic.position, available) case final spot?) {
+          moves[CustomSemanticsAction(
+            label: context.t('Move {direction}', {
+              'direction': context.t(label),
+            }),
+          )] = () =>
+              setState(() => _commit(optic.at(spot.position)));
+        }
+      }
+    }
     return Positioned(
       left: p.dx - 22,
       top: p.dy - 22,

@@ -54,9 +54,8 @@ class EndlessPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final levels = group.levels;
     final progress = this.progress ?? TutorialProgress.empty;
-    final next = progress.nextEndlessLevel(group);
+    final levels = group.levels;
     return _EndlessRegister(
       title: context.t(group.title).toUpperCase(),
       caption: context.t('GROUP {number}', {'number': group.number}),
@@ -65,11 +64,11 @@ class EndlessPicker extends StatelessWidget {
       path: DrawingPath(
         highlightCompleted: true,
         scrollKey: const ValueKey('endless-level-line'),
-        main: levels.toList(),
+        main: levels,
         entries: {
           for (final level in levels) level: _entry(context, level, progress),
         },
-        focus: focus ?? next,
+        focus: focus ?? progress.nextEndlessLevel(group),
       ),
     );
   }

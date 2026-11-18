@@ -128,6 +128,7 @@ SignalBoard _bench({
   List<SignalLink> links = const [],
   Set<String> flipped = const {},
   List<PlacementNode>? dots,
+  bool previewCables = false,
   ({SignalDevice blocker, String source})? alarm,
 }) => SignalBoard(
   size: width.toDouble(),
@@ -145,6 +146,7 @@ SignalBoard _bench({
   initialLinks: links,
   initialFlipped: flipped,
   alarm: alarm,
+  previewCables: previewCables,
 );
 
 const _lampOne = SignalDevice(
@@ -166,6 +168,7 @@ const _lampTwo = SignalDevice(
   fixed: true,
 );
 final patchLeadBoard = _bench(
+  previewCables: true,
   width: 6,
   height: 5,
   devices: const [

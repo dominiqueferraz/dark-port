@@ -113,7 +113,9 @@ Iterable<Map<String, SignalPoint>> _wiredPlacements(SignalBoard board) sync* {
 }
 
 Iterable<Set<String>> _flipSets(SignalBoard board) sync* {
-  final parts = board.devices.where((part) => part.canFlip).toList();
+  final parts = board.devices
+      .where((part) => part.canFlip || part.canTurn)
+      .toList();
   for (var mask = 0; mask < 1 << parts.length; mask++) {
     final flipped = {...board.initialFlipped};
     for (final (index, part) in parts.indexed) {

@@ -28,6 +28,7 @@ class OpticGlyph {
     this.opacity = 1,
     this.fitted = false,
     this.mark,
+    this.axialMirror = false,
   });
 
   final Offset center;
@@ -38,9 +39,12 @@ class OpticGlyph {
   final double opacity;
   final bool fitted;
   final WorkbenchIcon? mark;
+  final bool axialMirror;
 
   /// Half the reflecting face, from the centre toward one end.
-  Offset get face => Offset(radius * .62, radius * (turned ? .62 : -.62));
+  Offset get face => axialMirror
+      ? (turned ? Offset(0, radius * .87) : Offset(radius * .87, 0))
+      : Offset(radius * .62, radius * (turned ? .62 : -.62));
 }
 
 /// A set of signs for the parts on a drawing. Every set draws the same

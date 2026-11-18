@@ -1,6 +1,23 @@
 # Dark Port Endless Level Register
 
-This register specifies the first 28 levels of the signal-routing pack. Each entry records the winning conditions, the route the board is meant to teach, the failures to reproduce, and the target number of distinct solutions. The reference fixtures in Appendix A have exhaustive counts under their stated rules. The app proofs count solutions using the playable fixtures and evaluators. Use the [product requirements](prd.md) for the station loop and the existing [wired](prd.md#wired-signals) and [optical](prd.md#light) conventions.
+## Current Signal Routing sequence
+
+The [PRD catalogue](prd.md#group-1--signal-routing) gives the objective and difficulty of the current 28 slots. Tutorial sheet 09 now holds Antenna Test. Fresh Endless progress starts with Corner Mirror and Edge of Coverage. The game reads progress for this sequence from a new save file.
+
+| Sheets | Current fixtures and verification |
+| --- | --- |
+| 1.1–1.3 | Corner Mirror and Edge of Coverage require a cabled emitter, mirror turns and a short recovered lead. Blind Corner adds concrete and a wrong-channel feed. |
+| 1.4–1.9 | Night Lights distinguishes central and outer cable corridors. Fading Signal and Quiet Sector share a feed with a local load. Relay Shelf adds a light bridge. Two Masts lets both masts travel while the remote trunk still needs alignment. Split Bridge uses two recovered half-shares. |
+| 1.10–1.17 | Optical lanes, opposing rays and converters lead into both media on the same arrangement. The short wired legs draw power from their optical pickups. Crossed Channels requires exchanging two converters. |
+| 1.18–1.20 | Service and Inspection has three wired corridor stars fed by its optical side. One Mirror, Two Windows couples the positions of two keyed converters to one mirror. Dual Handoff adds a protected antenna. |
+| 1.21–1.26 | Optical Workbench sheets use authored socket angles. The starter case is available under Insert part. Later sheets use wired recovered feeds, radio and a reflected 25 u branch. |
+| 1.27–1.28 | The same fitted assembly and external layout must pass full-power and single-feed-off cases. Dimmed Release adds an optical enable path and a protected radio receiver. |
+
+The [current replay tests](test/revised_routing_test.dart) use the game evaluator and save reader. They check each registered star using reference positions and leads. Those searches do not enumerate every position on the open grid. Contiguous grids remain available during play, with hint marks identifying useful destinations. The [opening fixture coordinates](prd.md#tutorial-antenna-and-endless-opening-fixtures) show how port reach, light and radio couple in 1.1 and 1.2.
+
+## Original fixture records
+
+The records below describe the first published 28-sheet sequence. Slot numbers, check counts and recorded examples refer to that reference set. A current puzzle can reuse its title with a different board ID.
 
 ## Signal rules
 
@@ -33,7 +50,7 @@ E01–E03, E05, and E08 issue one patch lead each. E04, E06, and E07 list their 
 
 Award **one Solution Star per distinct winning route**, up to the fixture's verified count of one, two, or three. The first star completes the level and earns its mastery credit. Replaying a solved route earns zero additional stars. Every verified alternative stays available in replay. Show filled stars for earned routes and outlined stars for unearned routes. Display them on the entry square and in a small icon-only box overlaid inside the playing area’s top-left corner. In Hint, list each star with its earning condition below a rule separating it from the goal and instructions. Describe the required readings or constraints so the player can work out the wiring. The four-cable record in Night Lights is an [efficiency achievement](prd.md#achievements). Its trophy icon sits beside the stars and fills when earned.
 
-Use stable solution IDs and store the set of earned IDs against the level and fixture revision. In Endless, award stars on the registered fixture. Keep random variant completion as ordinary replay or practice credit until that variant has its own authored star mapping. Repeated rooms, Undo, reset, and restarts must not duplicate credit. Save the earned ID with the solve and preserve it when reloading. When a fixture revision changes the solution set, map equivalent IDs explicitly and preserve legacy completion credit.
+Use stable solution IDs and store the set of earned IDs against the level and fixture revision. In Endless, award stars on the registered fixture. Keep random variant completion as ordinary replay or practice credit until that variant has its own authored star mapping. Repeated rooms, Undo, reset, and restarts must not duplicate credit. Save the earned ID with the solve and preserve it when reloading. When a compatible fixture revision changes the solution set, map equivalent IDs explicitly.
 
 ### What counts as distinct
 
@@ -66,9 +83,7 @@ Remove each candidate spare from the fixture and rerun the replays and failure c
 
 ### Group path
 
-The Endless group path lists **Signal Routing** as group **1**. Selecting it opens a linear path with 28 playable sheets numbered **1.1** through **1.28**. Solving **Antenna Test** opens **Edge of Coverage**, where the chosen feed must match the antenna’s channel and the broadcaster must satisfy both cable and radio reach. Solving **Edge of Coverage** opens **Blind Corner**. E04 and E18 each offer multiple routes from a single entry.
-
-Older saves keep completed boards replayable and retain their Solution Stars. If Edge of Coverage is unfinished, it becomes the next puzzle after Antenna Test. Saved arrangements on later unfinished sheets resume once those sheets are unlocked again.
+The original Signal Routing group opened a linear path with 28 playable sheets numbered **1.1** through **1.28**. Solving **Antenna Test** opens **Edge of Coverage**, where the chosen feed must match the antenna’s channel and the broadcaster must satisfy both cable and radio reach. Solving **Edge of Coverage** opens **Blind Corner**. E04 and E18 each offer multiple routes from a single entry.
 
 ### Workbench sheets
 
@@ -177,7 +192,7 @@ The verified failures include unplugged feeds, insufficient cable reach, insuffi
 
 The [fixture source](lib/endless_boards.dart) for revision 1 has SHA-256 `aed0de27daf29233ea21066483d5b0edc10367615f2c5400f59440e1a1a7b178`. The [wired evaluator](lib/signal_board.dart) has SHA-256 `ea05cc34dee67dbf0ef1df7edf29ddfc4effa9f5af8db1c80a821a5d013b96de`. The [optical evaluator](lib/optical_bay.dart) has SHA-256 `f8f60f497722e4e4c663b42ff2160d7f12b8165c576a443e9a75a83e94d9f0b0`.
 
-The [exhaustive tests](test/endless_routing_test.dart) enumerate legal placements and every available lead type and destination from each output, including leaving the output open. They check one cable per socket, stock and corridor legality. A move can leave a formerly legal cable attached and unusable. Such a cable delivers zero and occupies stock, so removing it preserves the active route and cannot introduce a new winning signature on these fixtures. The optical search tries each legal mount and both diagonals per optic. The walkthrough also plays, saves and replays the fixtures through the game controls.
+The [exhaustive tests](test/endless_routing_test.dart) enumerate legal placements and every available lead type and destination from each output, including leaving the output open. They check one cable per socket, stock and corridor legality. A move can leave a formerly legal cable attached and unusable. Such a cable delivers zero and occupies stock, so removing it preserves the active route and cannot introduce a new winning signature on these fixtures. The optical search tries each legal mount and both diagonals per optic.
 
 | Level and revision | Examined | Raw wins | Stable solution ID | Winning readings |
 | --- | ---: | ---: | --- | --- |
@@ -197,7 +212,7 @@ The [exhaustive tests](test/endless_routing_test.dart) enumerate legal placement
 
 [Fixture source](lib/handoff_boards.dart) for revision 1 has SHA-256 `93f6659291adf52ffdb3692703f51a34967097963be12174faf7fa5dc0ead960`. The evaluator snapshot comprises [optics and directional radio](lib/optical_bay.dart) at `f8f60f497722e4e4c663b42ff2160d7f12b8165c576a443e9a75a83e94d9f0b0`, [wired signals](lib/signal_board.dart) at `13e15bd9946ee14f80c7ceb2b359f9c12e1512ca1bee4b5ffc14c027990524d8`, and [radio loss](lib/radio_propagation.dart) at `df600f986e57a4bcf1b93979d1e86ff22af89ba91a50567e7c8d550bbae04ac3`.
 
-The [fixture tests](test/handoff_test.dart) check each legal authored mount and rotation. A converter’s aperture and radio direction change with its mount. E18 combines every optical arrangement with all 32 legal wired states, counting open sockets and legal lead assignments. Invalid installed leads occupy stock and deliver zero. Removing one leaves its active routes equivalent. The landscape walkthrough plays all ten sheets from the Endless path and verifies replay, save and star credit.
+The [fixture tests](test/handoff_test.dart) check each legal authored mount and rotation. A converter’s aperture and radio direction change with its mount. E18 combines every optical arrangement with all 32 legal wired states, counting open sockets and legal lead assignments. Invalid installed leads occupy stock and deliver zero. Removing one leaves its active routes equivalent.
 
 | Level | Examined | Raw wins | Stable solution IDs | Winning readings |
 | --- | ---: | ---: | --- | --- |

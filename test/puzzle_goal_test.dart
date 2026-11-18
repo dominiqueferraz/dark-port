@@ -40,7 +40,7 @@ void main() {
         final store = MemoryStore();
         await store.write(
           completeEndless(
-            EndlessLevel.values,
+            EndlessGroup.signalRouting.levels,
             progress: TutorialProgress(
               completed: requiredLessons.map((lesson) => lesson.id).toSet(),
               opened: tutorial.map((lesson) => lesson.id).toSet(),

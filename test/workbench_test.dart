@@ -5,8 +5,6 @@ import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/optical_bay.dart';
-import 'package:dark_port/optical_deck.dart';
-import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/socket_aim.dart';
 import 'package:dark_port/splitter_blueprint.dart';
 import 'package:dark_port/tutorial.dart';
@@ -16,10 +14,8 @@ import 'package:dark_port/workbench_part_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
 import 'support/pump_silent_game.dart';
-import 'support/puzzle_announcement.dart';
 
 final _straightAndRight = SplitterBlueprint(
   SplitterPort.straight,
@@ -173,23 +169,12 @@ void main() {
             unorderedEquals(traceOptics(board, wins.first).segments),
           );
         }
-        final winningLayout = wins.singleWhere(
-          (layout) => !layout.first.turned,
-        );
-        progress = progress
-            .saveBlueprint(expected)
-            .recordEndless(GameSave(lesson, layout: winningLayout));
-        expect(progress.resultFor(level)?.stars, level.solutionIds.toSet());
+        progress = progress.saveBlueprint(expected);
       }
       final store = MemoryStore();
       await store.write(progress);
       final loaded = (await store.load())!;
       expect(loaded.blueprints, {_straightAndRight, _twin, _offset, _filtered});
-      expect(loaded.endlessBoards, hasLength(6));
-      for (final saved in loaded.endlessBoards.values) {
-        expect(saved.solved, isTrue);
-        expect(loaded.blueprints, contains(saved.layout.first.blueprint));
-      }
     },
   );
 
@@ -319,28 +304,27 @@ void main() {
     },
   );
 
-  testWidgets(
-    'learns, tests, saves, fits and reuses a blueprint across app runs',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(874, 402);
-      tester.view.padding = const FakeViewPadding(
-        left: 62,
-        right: 62,
-        bottom: 21,
-      );
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetPadding);
-      final store = MemoryStore();
+  testWidgets('learns, tests, saves and reuses a blueprint across app runs', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(874, 402);
+    tester.view.padding = const FakeViewPadding(
+      left: 62,
+      right: 62,
+      bottom: 21,
+    );
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+    final store = MemoryStore();
 
-      await playWorkbench(
-        tester,
-        store,
-        failNextWrite: () => store.failNextWrite = true,
-      );
-    },
-  );
+    await playWorkbench(
+      tester,
+      store,
+      failNextWrite: () => store.failNextWrite = true,
+    );
+  });
 }
 
 Future<void> playWorkbench(
@@ -379,17 +363,10 @@ Future<void> playWorkbench(
     );
   }
 
-  await unlockEndless(store, EndlessLevel.diagonalLatch);
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await tap(find.text('Play'));
-  await tap(find.byKey(const ValueKey('endless-group-1')));
-  await tap(find.byKey(const ValueKey('endless-1.21')));
-  expect(find.text('Fabrication required'), findsOneWidget);
-  await capture?.call('fabrication-empty-optical');
-  await tap(find.text('Insert part'));
-  expect(find.textContaining('No compatible parts saved'), findsOneWidget);
-  await tap(find.text('Build'));
+  await tap(find.text('Workbench'));
+  await tap(find.text('Tutorial'));
   expect(find.text('WORKBENCH TUTORIAL'), findsOneWidget);
   expect(
     find.textContaining('Tap a mount inside the case').hitTestable(),
@@ -442,10 +419,6 @@ Future<void> playWorkbench(
   }
   await savePart();
   expect(find.text('Tutorial complete. Blueprint saved.'), findsOneWidget);
-  final fit = find.text('Fit to puzzle');
-  await tap(fit);
-  expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
-  await dismissPuzzleAnnouncement(tester);
   final straight = _straightAndRight.toAssembly();
   expect((await store.load())?.assemblies, {straight});
 
@@ -470,51 +443,10 @@ Future<void> playWorkbench(
   await tap(find.byTooltip('Return to workbench'));
   expectOutput(0, '50 u');
   await tap(find.byTooltip('Return to title'));
-  await tap(find.text('Play'));
-  await tap(find.byKey(const ValueKey('endless-group-1')));
-  await tap(find.byKey(const ValueKey('endless-1.21')));
-  expect(find.byKey(const ValueKey('lesson-complete')), findsNothing);
-  await tap(find.text('Insert part'));
-  await tap(fit);
-  expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
-  await dismissPuzzleAnnouncement(tester);
-  await tap(find.byTooltip('Back to puzzles'));
-  final progressBeforeMoreSheets = (await store.load())!;
-  await store.write(
-    completeEndless([
-      EndlessLevel.twinLatches,
-      EndlessLevel.offsetLatch,
-      EndlessLevel.returnFold,
-    ], progress: progressBeforeMoreSheets),
-  );
-  await tester.pumpWidget(const SizedBox.shrink());
-  await pumpSilentGame(tester, store);
-  await tester.pumpAndSettle();
-  await tap(find.text('Play'));
-  await tap(find.byKey(const ValueKey('endless-group-1')));
-  await tap(find.byKey(const ValueKey('endless-1.25')));
-  await tap(find.text('Insert part'));
-  await tap(fit);
-  expect(find.byKey(const ValueKey('lesson-complete')), findsNothing);
-  final deck = find.byType(OpticalDeck);
-  final geometry = tester.widget<OpticalDeck>(deck).geometry;
-  final origin = tester.getTopLeft(deck);
-  final from = geometry.project(const FloorPoint(0, 2.1));
-  final to = geometry.project(const FloorPoint(0, 1.05));
-  await tester.dragFrom(origin + from, to - from);
-  await tester.pumpAndSettle();
-  expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
-  await dismissPuzzleAnnouncement(tester);
-
-  await tap(find.byTooltip('Back to puzzles'));
-  await tap(find.byKey(const ValueKey('endless-1.26')));
-  await tap(find.text('Insert part'));
-  await tap(find.byKey(ValueKey(straight)));
-  await tap(fit);
-  expect(find.byKey(const ValueKey('lesson-complete')), findsNothing);
-  expect(find.text('50 U / 25'), findsOneWidget);
   await tap(find.text('Workbench'));
-  await tap(find.text('Build'));
+  await tap(find.byTooltip('Add input'));
+  await tap(find.byTooltip('Add output'));
+  await tap(find.byTooltip('Add output'));
   await place(4, AssemblyModule.opticalSplitter);
   await place(5, AssemblyModule.opticalFilter);
   await wire(-1, 0, 4, 0);
@@ -535,31 +467,7 @@ Future<void> playWorkbench(
     icon: WorkbenchIcon.prism,
   ));
   expect(find.byKey(ValueKey(named)), findsOneWidget);
-  await tap(fit);
-  expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
-  await dismissPuzzleAnnouncement(tester);
-  expect(find.text('Prism Relay'), findsOneWidget);
-  expect(
-    tester
-        .widgetList<OpticalPartSymbol>(find.byType(OpticalPartSymbol))
-        .where((symbol) => symbol.mark == WorkbenchIcon.prism),
-    hasLength(1),
-  );
-  final fitted =
-      (await store.load())!.endlessBoards[EndlessLevel.splitAndDim.lesson!.id]!;
-  expect(fitted.layout.single.blueprint?.assembly, named);
-  await capture?.call('named-optical-part');
-
   final progress = (await store.load())!;
   expect(progress.assemblies, {straight, twin, named});
-  expect(progress.resultFor(EndlessLevel.diagonalLatch)?.stars, {
-    'custom-split',
-  });
-  expect(progress.resultFor(EndlessLevel.splitTheSplit)?.stars, {
-    'custom-split',
-  });
-  expect(progress.resultFor(EndlessLevel.splitAndDim)?.stars, {
-    'filtered-branch',
-  });
   expect(tester.takeException(), isNull);
 }

@@ -43,6 +43,7 @@ class GameSave {
           flipped: flipped,
           losses: losses,
           leadTypes: leadTypes,
+          assembly: assemblyInstalled ? assembly : null,
         ),
         optics,
       );
@@ -86,19 +87,33 @@ class GameSave {
     );
   }
 
-  GameSave._wired(
+  factory GameSave._wired(
     TutorialLesson lesson,
     SignalBoardState state,
     List<Optic> layout,
-  ) : this._(
-        lesson,
-        layout: layout,
-        links: state.links,
-        positions: state.positions,
-        flipped: state.flipped,
-        losses: state.losses,
-        signal: state,
+  ) {
+    if (lesson case OpticalLesson(:final board, :final wiredFeeds)
+        when wiredFeeds.isNotEmpty) {
+      final trace = traceOptics(board, layout);
+      state = state.copyWith(
+        sourceStrengths: Map.unmodifiable({
+          for (final entry in wiredFeeds.entries)
+            entry.key: trace.receivedPower(entry.value) * 100,
+        }),
       );
+    }
+    return GameSave._(
+      lesson,
+      layout: layout,
+      links: state.links,
+      positions: state.positions,
+      flipped: state.flipped,
+      losses: state.losses,
+      signal: state,
+      assembly: state.assembly,
+      assemblyInstalled: state.assembly != null,
+    );
+  }
 
   GameSave._(
     this.lesson, {
@@ -291,6 +306,7 @@ class GameSave {
         fixed: template.fixed,
         blueprint: blueprint,
         converter: template.converter,
+        axialMirror: template.axialMirror,
       );
     }
     final layout = [for (final template in level.initial) byId[template.id]!];
@@ -300,7 +316,9 @@ class GameSave {
           ? optic.position == template.position &&
                 optic.turned == template.turned
           : level.canPlace(optic, layout) &&
-                (optic.converter == null || optic.turned == template.turned);
+                (optic.converter == null ||
+                    (optic.turned == template.turned &&
+                        level.snapAt(optic.position, maxDistance: 0) != null));
       if (!valid) throw const FormatException('Invalid placement.');
     }
     final save = signal == null
@@ -316,27 +334,6 @@ class GameSave {
     WiredLesson lesson,
     Map<String, dynamic> json,
   ) {
-    if (json['positions'] case final Map positions
-        when lesson == edgeOfCoverageLesson &&
-            positions.containsKey('channelNine') &&
-            !positions.containsKey('spareFeed')) {
-      // Revision 2 keeps both original mounts and replaces the decoy antenna.
-      final feed = lesson.board.initialPositions['spareFeed']!;
-      return GameSave.fromSignal(
-        lesson,
-        _readSignalState(
-          lesson.board,
-          {
-            ...json,
-            'positions': {
-              ...positions,
-              'spareFeed': {'x': feed.x, 'y': feed.y},
-            },
-          },
-          retired: const {'channelNine'},
-        ),
-      );
-    }
     final retired = switch (lesson) {
       _ when lesson == splitRatings => const {'fourWay', 'monitor'},
       _ when lesson == testLine => _retiredTestLineParts,
@@ -409,6 +406,14 @@ class GameSave {
     if (legacyPad) {
       _migrateAttenuators(board, links, positions, flipped, losses);
     }
+    AssemblyBlueprint? fitted;
+    if (json['assembly'] case final design?) {
+      fitted = AssemblyBlueprint.fromJson(design);
+      if (board.fabrication?.accepts(fitted) != true ||
+          json['assemblyInstalled'] != true) {
+        throw const FormatException('Assembly does not fit this sheet.');
+      }
+    }
     return SignalBoardState(
       board,
       links: links,
@@ -416,6 +421,7 @@ class GameSave {
       flipped: flipped,
       losses: losses,
       leadTypes: leadTypes,
+      assembly: fitted,
     );
   }
 
@@ -464,7 +470,7 @@ class GameSave {
           !flipped.add(device.id)) {
         throw const FormatException('Invalid flipped component.');
       }
-      if (!device.fixed && !device.canFlip) {
+      if (!device.fixed && !device.canFlip && !device.canTurn) {
         throw const FormatException('Invalid component orientation.');
       }
     }

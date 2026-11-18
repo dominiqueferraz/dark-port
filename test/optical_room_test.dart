@@ -135,7 +135,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Back to tutorial'));
       await tester.pumpAndSettle();
-      expect(find.text('1 OF 8 APPROVED'), findsOneWidget);
+      expect(find.text('1 OF 9 APPROVED'), findsOneWidget);
       expect(tester.widget<InkWell>(row(dividedBeam)).onTap != null, isTrue);
 
       await tester.tap(row(firstReflection));

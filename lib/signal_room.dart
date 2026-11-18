@@ -4,10 +4,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import 'assembly.dart';
 import 'board_history.dart';
 import 'drafting_controls.dart';
 import 'drafting_parts.dart';
 import 'drafting_theme.dart';
+import 'fabrication_controls.dart';
 import 'game_audio.dart';
 import 'lead_stock.dart';
 import 'localization.dart';
@@ -77,6 +79,7 @@ class SignalRoom extends StatefulWidget {
     this.revealedParts = const {},
     this.otherSectionSolved = true,
     this.otherSectionParts = const {},
+    this.openAssembly,
   });
 
   final SignalBoardState boardState;
@@ -86,6 +89,8 @@ class SignalRoom extends StatefulWidget {
   final Set<GuidePart> revealedParts;
   final bool otherSectionSolved;
   final Set<GuidePart> otherSectionParts;
+  final Future<AssemblyBlueprint?> Function({required bool insert})?
+  openAssembly;
 
   @override
   State<SignalRoom> createState() => _SignalRoomState();
@@ -100,14 +105,12 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   String? _inspected;
   String? _message;
   int _pulseRevision = 0;
+  int _partControlsRevision = 0;
   bool _animatePulse = false;
 
   SignalBoardState get _state => widget.boardState;
   SignalBoard get _board => _state.board;
   SignalDevice _device(String id) => _board.device(id)!;
-  bool get _hasSpecialtyLeads =>
-      _board.shieldedLeadStock > 0 || _board.trunkLeadStock > 0;
-
   @override
   void initState() {
     super.initState();
@@ -252,6 +255,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
 
   void _tapPart(SignalDevice device, {int? outputPort, int? input}) {
     if (_drag != null) return;
+    if (device.canTurn) {
+      _turn(device);
+      return;
+    }
     setState(() {
       _inspected = device.id;
       if (_state.alarmFailed) {
@@ -264,7 +271,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           case final link?) {
         final (:type, :issue) = _connectionFor(link);
         final confirmed = _preview == (link: link, type: type);
-        _preview = _hasSpecialtyLeads
+        _preview = _board.confirmsCables
             ? (link: link, type: issue == null ? type : null)
             : null;
         _message = issue == null ? null : _cableMessage(issue, link, type);
@@ -272,7 +279,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           GameAudio.play(context, BoardCue.reject);
           return;
         }
-        if (_hasSpecialtyLeads && !confirmed) {
+        if (_board.confirmsCables && !confirmed) {
           _message = context.t(
             link.to == device.id
                 ? '{distance} units. Tap the input again to install.'
@@ -343,6 +350,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     Set<String>? flipped,
     Map<String, int>? losses,
     Map<SignalLink, LeadType>? leadTypes,
+    AssemblyBlueprint? assembly,
   }) {
     _pulseRevision++;
     _animatePulse = true;
@@ -353,6 +361,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       flipped: flipped,
       losses: losses,
       leadTypes: leadTypes,
+      assembly: assembly,
     );
     if (next.solved && !_state.solved) _clearSelection();
     GameAudio.play(context, cue);
@@ -362,6 +371,15 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       GameAudio.play(context, BoardCue.solved);
     }
     widget.onChange(next);
+  }
+
+  Future<void> _fitAssembly({required bool insert}) async {
+    final design = await widget.openAssembly?.call(insert: insert);
+    if (!mounted || design == null || design == _state.assembly) return;
+    setState(() {
+      _clearSelection();
+      _edit(BoardCue.place, assembly: design);
+    });
   }
 
   bool _canMove(String id, SignalPoint point) =>
@@ -398,7 +416,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final drag = _drag;
     if (drag == null || drag.id != id) return;
     final point = geometry.unproject(_onBoard(global) - drag.grab);
-    final node = _board.snapAt(point, id: id, maxDistance: .5);
+    final node = _board.snapAt(point, maxDistance: .6);
     final position =
         node?.position ??
         SignalPoint(
@@ -465,8 +483,12 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     });
   }
 
-  void _flip(SignalDevice device) {
-    if (!device.canFlip || _drag != null || _state.alarmFailed) return;
+  void _turn(SignalDevice device) {
+    if ((!device.canFlip && !device.canTurn) ||
+        _drag != null ||
+        _state.alarmFailed) {
+      return;
+    }
     final flipped = {..._state.flipped};
     if (!flipped.remove(device.id)) flipped.add(device.id);
     final deliveries = _board.evaluate(
@@ -603,16 +625,19 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           ),
       ],
     );
-    if (!mounted ||
-        loss == null ||
-        _drag != null ||
-        _state.alarmFailed ||
-        loss == _board.lossFor(device, _state.losses)) {
-      return;
-    }
-    final losses = {..._state.losses, device.id: loss};
-    if (_state.copyWith(losses: losses).alarmFailed) return;
+    if (!mounted) return;
     setState(() {
+      // The popup can interrupt the pointer sequence that opened it.
+      // Give the board fresh recognizers on return, even if the menu was dismissed.
+      _partControlsRevision++;
+      if (loss == null ||
+          _drag != null ||
+          _state.alarmFailed ||
+          loss == _board.lossFor(device, _state.losses)) {
+        return;
+      }
+      final losses = {..._state.losses, device.id: loss};
+      if (_state.copyWith(losses: losses).alarmFailed) return;
       _clearSelection();
       _inspected = device.id;
       _edit(BoardCue.adjust, losses: losses);
@@ -884,15 +909,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       for (final link in _state.links) link: ?_installedIssue(link, positions),
     };
     final validDrop = drag != null && _validDrop(drag);
-    final deliveries = validDrop
-        ? _board.evaluate(
-            _state.links,
-            positions: positions,
-            flipped: _state.flipped,
-            losses: _state.losses,
-            leadTypes: _state.leadTypes,
-          )
-        : _state.deliveries;
+    final previewState = validDrop
+        ? _state.copyWith(positions: positions)
+        : _state;
+    final deliveries = previewState.deliveries;
     final alarmAtRisk = validDrop && _board.interruptsAlarm(deliveries);
     final alarmWarning = alarmAtRisk
         ? context.t('This placement would interrupt the alarm blocker.')
@@ -901,8 +921,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         ? null
         : _device(_inspected!);
     final inspector = inspected == null ? null : _inspector(inspected);
-    final selectedOutput = _selectedOutput;
     final rangePart = _board.device(drag?.id ?? _inspected ?? '');
+    final selectedOutput = drag != null && rangePart!.outputs > 0
+        ? (id: drag.id, port: 0)
+        : _selectedOutput;
     final range = selectedOutput != null
         ? _cableReachLabel(selectedOutput)
         : rangePart != null && rangePart.radioRange > 0
@@ -935,7 +957,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       navigation: widget.navigation,
       tools: _toolbar(),
       playfield: SignalPlayfield(
-        state: _state,
+        state: previewState,
         positions: positions,
         beyondReach: cableIssues.keys.toSet(),
         deliveries: visibleDeliveries,
@@ -945,7 +967,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             ? null
             : (id: drag.id, node: drag.node, valid: validDrop),
         selectedOutput: selectedOutput,
-        preview: drag == null ? _preview?.link : null,
+        preview: drag == null && _preview?.type != null ? _preview?.link : null,
         animatedRevision: drag == null && _animatePulse ? _pulseRevision : null,
         surfaceKey: _surface,
         onBackgroundTap: () => setState(_clearSelection),
@@ -956,7 +978,23 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             _movablePart(device, geometry, visibleDeliveries),
       ),
       readings: _partsList(deliveries, positions),
-      inventory: _inventory(),
+      inventory: widget.openAssembly == null
+          ? _inventory()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FabricationControls(
+                  empty: _state.assembly == null,
+                  onWorkbench: drag == null
+                      ? () => _fitAssembly(insert: false)
+                      : null,
+                  onInsert: drag == null
+                      ? () => _fitAssembly(insert: true)
+                      : null,
+                ),
+                ?_inventory(),
+              ],
+            ),
       canLeave: drag == null,
       onHelp: () => showPartGuide(
         context,
@@ -1101,7 +1139,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         actions[CustomSemanticsAction(
           label: context.t('Mirror sockets'),
         )] = () =>
-            _flip(device);
+            _turn(device);
       }
       for (var input = 0; input < device.inputs; input++) {
         final label = device.dualInput
@@ -1117,34 +1155,40 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         actions[CustomSemanticsAction(label: label)] = () =>
             _tapPart(device, outputPort: port);
       }
-      for (final (direction, dx, dy) in [
-        (context.t('left'), -1, 0),
-        (context.t('right'), 1, 0),
-        (context.t('up'), 0, -1),
-        (context.t('down'), 0, 1),
-      ]) {
-        final candidates = _board.mountsFor(device.id).where((node) {
-          final offset = node.position - point;
-          final along = offset.x * dx + offset.y * dy;
-          final across = (offset.x * dy - offset.y * dx).abs();
-          return along > 0 &&
-              along >= across &&
-              _canMove(device.id, node.position);
-        });
-        final target = nearestPlacementNode(point, candidates);
-        if (target != null) {
-          actions[CustomSemanticsAction(
-            label: context.t('Move {direction}', {'direction': direction}),
-          )] = () =>
-              _move(device.id, target);
+      if (!device.fixed) {
+        final legal = _board.gridNodes
+            .where((node) => _canMove(device.id, node.position))
+            .toList();
+        for (final (direction, dx, dy) in [
+          (context.t('left'), -1, 0),
+          (context.t('right'), 1, 0),
+          (context.t('up'), 0, -1),
+          (context.t('down'), 0, 1),
+        ]) {
+          final candidates = legal.where((node) {
+            final offset = node.position - point;
+            final along = offset.x * dx + offset.y * dy;
+            final across = (offset.x * dy - offset.y * dx).abs();
+            return along > 0 && along >= across;
+          });
+          final target = nearestPlacementNode(point, candidates);
+          if (target != null) {
+            actions[CustomSemanticsAction(
+              label: context.t('Move {direction}', {'direction': direction}),
+            )] = () =>
+                _move(device.id, target);
+          }
         }
       }
     }
-
     final canHold = device.adjustableLoss && !_state.alarmFailed;
     return Semantics(
-      label:
-          '${context.t(device.name)}, ${_partReading(device)}${device.fixed ? ', ${context.t('anchored')}' : ''}',
+      label: [
+        context.t(device.name),
+        if (device.opticKind == null) _partReading(device),
+        if (device.fixed) context.t('anchored'),
+      ].join(', '),
+      hint: device.canTurn ? context.t('Turn the optic') : null,
       button: true,
       selected: selected,
       onTap: () => _tapPart(device),
@@ -1152,9 +1196,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       customSemanticsActions: actions,
       child: ExcludeSemantics(
         child: Listener(
+          key: ValueKey('signal-device-${device.id}'),
           onPointerCancel: (_) => _finishDrag(id: device.id, cancel: true),
           child: RawGestureDetector(
-            key: ValueKey('signal-device-${device.id}'),
+            key: ValueKey(_partControlsRevision),
             behavior: HitTestBehavior.opaque,
             gestures: {
               TapGestureRecognizer:
@@ -1175,7 +1220,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                       _PartDoubleTap.new,
                       (tap) {
                         tap.isBody = (local) => portAt(local) == null;
-                        tap.onDoubleTap = () => _flip(device);
+                        tap.onDoubleTap = () => _turn(device);
                       },
                     ),
               LongPressGestureRecognizer:
@@ -1230,12 +1275,18 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final loss = _board.lossFor(device, _state.losses);
     return switch (device.kind) {
       SignalDeviceKind.transmitter =>
-        '${_value(math.max(0, device.strength - loss))} u',
+        '${_value(math.max(0, (_state.sourceStrengths[device.id] ?? device.strength) - loss))} u',
       SignalDeviceKind.attenuator => loss == 0 ? '0 u' : '−$loss u',
       SignalDeviceKind.splitter =>
         incoming == null
             ? device.splitter!.fraction
             : '${_value(incoming.strength / device.outputs)} u',
+      SignalDeviceKind.mirror || SignalDeviceKind.opticalSplitter => '',
+      SignalDeviceKind.assemblyCase => context.t(
+        _state.assembly == null ? 'Empty' : 'Fitted',
+      ),
+      SignalDeviceKind.lightEmitter || SignalDeviceKind.lightPickup =>
+        '${_value(_state.sourceStrengths[device.id] ?? incoming?.strength ?? 0)} u',
       SignalDeviceKind.receiver ||
       SignalDeviceKind.antenna ||
       SignalDeviceKind.relay ||
@@ -1286,12 +1337,21 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     device: device,
     flipped: _state.flipped.contains(device.id),
     highlighted: highlighted,
+    lightPowered:
+        device.kind == SignalDeviceKind.lightEmitter ||
+            device.kind == SignalDeviceKind.lightPickup
+        ? (_state.sourceStrengths[device.id] ??
+                  _incoming(device, deliveries)?.strength ??
+                  0) >
+              0
+        : false,
     poweredPorts: {
       for (final MapEntry(key: link, value: delivery) in deliveries.entries)
-        if (link.from == device.id && link.output != SignalBoard.radioOutput)
-          (output: true, index: link.output): _accent(delivery.source)
-        else if (link.to == device.id && link.output != SignalBoard.radioOutput)
-          (output: false, index: link.input): _accent(delivery.source),
+        if (link.output >= 0)
+          if (link.from == device.id)
+            (output: true, index: link.output): _accent(delivery.source)
+          else if (link.to == device.id)
+            (output: false, index: link.input): _accent(delivery.source),
     },
   );
 
@@ -1353,6 +1413,27 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             {'channel': delivery.channel},
           ),
           SignalDeviceKind.antenna => _inspectAntenna(device),
+          SignalDeviceKind.assemblyCase =>
+            _state.assembly == null
+                ? context.t('Fit a Workbench blueprint.')
+                : context.t(
+                    _board.fabrication!.solves(_state.assembly!)
+                        ? 'Blueprint passes both feed checks.'
+                        : 'Blueprint misses a feed check.',
+                  ),
+          SignalDeviceKind.lightEmitter => context.t(
+            'Light output {strength} u',
+            {'strength': _value(delivery?.strength ?? 0)},
+          ),
+          SignalDeviceKind.lightPickup => context.t(
+            'Light received {strength} u · Cable reach {reach}',
+            {
+              'strength': _value(
+                _state.sourceStrengths[device.id] ?? delivery?.strength ?? 0,
+              ),
+              'reach': device.range,
+            },
+          ),
           SignalDeviceKind.receiver
               when device.read(delivery) == SignalReading.wrongSource =>
             context.t('Use {source}.', {
@@ -1472,7 +1553,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         child: Row(
           spacing: 6,
           children: [
-            if (_hasSpecialtyLeads) LeadSymbol(type: _state.leadType(cable)),
+            if (_board.confirmsCables) LeadSymbol(type: _state.leadType(cable)),
             Expanded(
               child: Text(endpoint, style: draftingLettering(12, spacing: .2)),
             ),

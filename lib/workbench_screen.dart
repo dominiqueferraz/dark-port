@@ -33,6 +33,7 @@ class WorkbenchScreen extends StatefulWidget {
     this.opticalSocket,
     this.teachWorkbench = false,
     this.startWithBlueprints = false,
+    this.editingForPuzzle = false,
     this.assemblies = const {},
     this.fixture,
     this.assembly,
@@ -47,6 +48,7 @@ class WorkbenchScreen extends StatefulWidget {
   final FabricationSocket<SplitterBlueprint>? opticalSocket;
   final bool teachWorkbench;
   final bool startWithBlueprints;
+  final bool editingForPuzzle;
   final Set<AssemblyBlueprint> assemblies;
   final AssemblyFixture? fixture;
   final AssemblyBlueprint? assembly;
@@ -107,7 +109,8 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   late AssemblyBlueprint? _mountedAssembly = widget.assemblyInstalled
       ? widget.assembly
       : null;
-  late bool _puzzleView = widget.fixture != null;
+  bool get _showsFixture => widget.fixture != null && !widget.editingForPuzzle;
+  late bool _puzzleView = _showsFixture;
   final _history = BoardHistory<AssemblyBlueprint>();
   AssemblyContact? _source;
   AssemblyContact? _edge;
@@ -282,6 +285,10 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
 
   void _fitAssembly(AssemblyBlueprint design) {
     if (widget.fixture?.accepts(design) != true) return;
+    if (widget.editingForPuzzle) {
+      widget.onAssemblyChange?.call(design, installed: true);
+      return;
+    }
     setState(() {
       _design = design;
       _mountedAssembly = design;
@@ -405,9 +412,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !_saving && (widget.fixture == null || _puzzleView),
+    canPop: !_saving && (!_showsFixture || _puzzleView),
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop && !_saving && widget.fixture != null && !_puzzleView) {
+      if (!didPop && !_saving && _showsFixture && !_puzzleView) {
         _showPuzzle();
       }
     },
@@ -428,7 +435,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                   : '${widget.brief!.sheet} · ${widget.brief!.title}',
               onBack: _saving
                   ? null
-                  : widget.fixture != null && !_puzzleView
+                  : _showsFixture && !_puzzleView
                   ? _showPuzzle
                   : widget.onBack ?? () => Navigator.pop(context),
               backLabel: _puzzleView

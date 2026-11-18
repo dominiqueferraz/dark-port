@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'assembly.dart';
+import 'optical_bay.dart';
 import 'placement_nodes.dart';
 import 'radio_propagation.dart';
 
@@ -11,6 +13,11 @@ enum SignalDeviceKind {
   receiver,
   broadcaster,
   antenna,
+  lightEmitter,
+  lightPickup,
+  mirror,
+  opticalSplitter,
+  assemblyCase,
 }
 
 const signalLossSteps = [0, 10, 20];
@@ -57,6 +64,8 @@ class SignalDevice {
     this.mounts,
     this.mustBeQuiet = false,
     this.tripStrength,
+    this.lightDirection = BeamDirection.east,
+    this.caseOutputs = 1,
   });
 
   final String id;
@@ -78,7 +87,16 @@ class SignalDevice {
   final bool alternateTint;
   final List<PlacementNode>? mounts;
   final bool mustBeQuiet;
+  final int caseOutputs;
   final double? tripStrength;
+
+  /// Outgoing heading for an emitter, incoming heading for a pickup.
+  final BeamDirection lightDirection;
+  SignalPoint get lightApertureOffset {
+    final sign = kind == SignalDeviceKind.lightEmitter ? 1.0 : -1.0;
+    return SignalPoint(lightDirection.x, -lightDirection.y) * (.36 * sign);
+  }
+
   int get range => cableRange ?? splitter?.range ?? 3;
   List<int> get lossOptions => adjustableLoss ? signalLossSteps : const [];
 
@@ -90,19 +108,39 @@ class SignalDevice {
       (mustBeQuiet ||
           (tripStrength != null && delivery.strength >= tripStrength!));
 
+  OpticKind? get opticKind => switch (kind) {
+    SignalDeviceKind.mirror => OpticKind.mirror,
+    SignalDeviceKind.opticalSplitter => OpticKind.splitter,
+    _ => null,
+  };
+  bool get canTurn => !fixed && opticKind != null;
   bool get canFlip =>
-      !fixed && mounts == null && kind != SignalDeviceKind.broadcaster;
-  bool get hasInput =>
-      kind != SignalDeviceKind.transmitter && kind != SignalDeviceKind.antenna;
+      !fixed &&
+      mounts == null &&
+      kind != SignalDeviceKind.broadcaster &&
+      opticKind == null;
+  bool get hasInput => switch (kind) {
+    SignalDeviceKind.transmitter ||
+    SignalDeviceKind.antenna ||
+    SignalDeviceKind.lightPickup ||
+    SignalDeviceKind.mirror ||
+    SignalDeviceKind.opticalSplitter => false,
+    _ => true,
+  };
   int get inputs => !hasInput ? 0 : (dualInput ? 2 : 1);
   int get outputs => switch (kind) {
     SignalDeviceKind.transmitter ||
     SignalDeviceKind.attenuator ||
-    SignalDeviceKind.relay => 1,
+    SignalDeviceKind.relay ||
+    SignalDeviceKind.lightPickup => 1,
     SignalDeviceKind.splitter => splitter!.outputs,
+    SignalDeviceKind.assemblyCase => caseOutputs,
     SignalDeviceKind.receiver ||
     SignalDeviceKind.antenna ||
-    SignalDeviceKind.broadcaster => 0,
+    SignalDeviceKind.broadcaster ||
+    SignalDeviceKind.lightEmitter ||
+    SignalDeviceKind.mirror ||
+    SignalDeviceKind.opticalSplitter => 0,
   };
 
   SignalReading read(SignalDelivery? delivery) {
@@ -132,6 +170,12 @@ typedef SignalDelivery = ({
   double strength,
   int hop,
 });
+typedef SignalLightTrace = ({
+  List<SignalDevice> emitters,
+  List<SignalDevice> pickups,
+  OpticalTrace paths,
+});
+
 typedef AlarmPower = ({
   double strength,
   Set<String> sources,
@@ -188,11 +232,17 @@ class CableCorridor {
 
 /// A vertical concrete barrier in board coordinates, with y increasing down.
 class RadioWall {
-  const RadioWall(this.x, this.top, this.bottom);
+  const RadioWall(
+    this.x,
+    this.top,
+    this.bottom, {
+    this.material = BarrierMaterial.concrete,
+  });
 
   final double x;
   final double top;
   final double bottom;
+  final BarrierMaterial material;
 
   double? _intercept(SignalPoint origin, SignalPoint target) {
     final dx = target.x - origin.x;
@@ -223,6 +273,7 @@ class SignalBoard {
     required this.height,
     required this.placementNodes,
     this.showPlacementNodes = false,
+    this.previewCables = false,
     this.alarm,
     this.initialLinks = const [],
     this.initialFlipped = const {},
@@ -233,6 +284,8 @@ class SignalBoard {
     this.cableCorridors,
     this.interference,
     this.feedthroughs = const {},
+    this.fabrication,
+    this.testFeeds = const [],
   });
 
   final List<SignalDevice> devices;
@@ -241,6 +294,9 @@ class SignalBoard {
   final double height;
   final List<PlacementNode> placementNodes;
   final bool showPlacementNodes;
+  final bool previewCables;
+  bool get confirmsCables =>
+      previewCables || shieldedLeadStock > 0 || trunkLeadStock > 0;
   final ({SignalDevice blocker, String source})? alarm;
   final List<SignalLink> initialLinks;
   final Set<String> initialFlipped;
@@ -251,6 +307,88 @@ class SignalBoard {
   final List<CableCorridor>? cableCorridors;
   final math.Rectangle<double>? interference;
   final Map<SignalPoint, Set<LeadType>> feedthroughs;
+  final AssemblyFixture? fabrication;
+  final List<String> testFeeds;
+
+  List<SignalDevice> get _emitters => devices
+      .where((device) => device.kind == SignalDeviceKind.lightEmitter)
+      .toList(growable: false);
+  List<SignalDevice> get _pickups => devices
+      .where((device) => device.kind == SignalDeviceKind.lightPickup)
+      .toList(growable: false);
+
+  /// Trace possible optical connections. Wired power is applied afterward.
+  SignalLightTrace? lightTrace(
+    Map<String, SignalPoint> positions,
+    Set<String> flipped,
+  ) {
+    final emitters = _emitters;
+    if (emitters.isEmpty) return null;
+    final pickups = _pickups;
+    FloorPoint opticalPoint(SignalPoint point) => FloorPoint(point.x, -point.y);
+    FloorPoint center(SignalDevice device) =>
+        opticalPoint(positions[device.id]!);
+    FloorPoint aperture(SignalDevice device) =>
+        opticalPoint(positions[device.id]! + device.lightApertureOffset);
+    final optics = [
+      for (final device in devices)
+        if (device.opticKind case final kind?)
+          Optic(
+            device.id,
+            kind,
+            center(device),
+            turned: flipped.contains(device.id),
+          ),
+    ];
+    final first = emitters.first;
+    final level = OpticalLevel(
+      title: '',
+      laser: aperture(first),
+      laserFoot: center(first),
+      direction: first.lightDirection,
+      sourceLabel: first.id,
+      additionalSources: [
+        for (final emitter in emitters.skip(1))
+          OpticalSource(
+            emitter.id,
+            aperture(emitter),
+            center(emitter),
+            emitter.lightDirection,
+          ),
+      ],
+      receivers: [
+        for (final pickup in pickups)
+          OpticalReceiver(pickup.id, aperture(pickup), pickup.lightDirection),
+      ],
+      goal: const {},
+      initial: optics,
+      floor: math.Rectangle(0, -height, size, height),
+      blocks: [
+        for (final wall in radioWalls)
+          math.Rectangle(
+            wall.x - .065,
+            -wall.bottom,
+            .13,
+            wall.bottom - wall.top,
+          ),
+        for (final device in devices)
+          if (device.opticKind == null &&
+              device.kind != SignalDeviceKind.lightEmitter &&
+              device.kind != SignalDeviceKind.lightPickup)
+            math.Rectangle(
+              center(device).x - .23,
+              center(device).y - .19,
+              .46,
+              .38,
+            ),
+      ],
+    );
+    return (
+      emitters: emitters,
+      pickups: pickups,
+      paths: traceOptics(level, optics),
+    );
+  }
 
   int? leadStock(LeadType type) => switch (type) {
     LeadType.patch => patchLeadStock,
@@ -299,14 +437,31 @@ class SignalBoard {
   SignalDevice? device(String id) =>
       devices.where((device) => device.id == id).firstOrNull;
 
+  Iterable<PlacementNode> get gridNodes => {
+    ...placementNodes,
+    for (final part in devices) ...?part.mounts,
+    ...buildPlacementNodes(
+      origin: const SignalPoint(0, 0),
+      tileSize: 1,
+      columns: size.ceil(),
+      rows: height.ceil(),
+    ),
+  }.where((node) => _insideGrid(node.position));
+
+  bool _insideGrid(SignalPoint point) =>
+      point.x >= edgeInset &&
+      point.x <= size - edgeInset &&
+      point.y >= edgeInset &&
+      point.y <= height - edgeInset;
+
   PlacementNode? snapAt(
     SignalPoint point, {
-    String? id,
     double maxDistance = double.infinity,
   }) => math.Rectangle<double>(0, 0, size, height).containsPoint(point)
-      ? nearestPlacementNode(point, mountsFor(id), maxDistance: maxDistance)
+      ? nearestPlacementNode(point, gridNodes, maxDistance: maxDistance)
       : null;
 
+  /// Fixture marks are replay and authoring landmarks. They do not limit play.
   List<PlacementNode> mountsFor(String? id) =>
       device(id ?? '')?.mounts ?? placementNodes;
 
@@ -316,20 +471,20 @@ class SignalBoard {
     Map<String, SignalPoint> positions,
   ) {
     final part = device(id);
-    if (part == null || part.fixed) return false;
-    final mounts =
-        part.mounts ??
-        (part.kind == SignalDeviceKind.broadcaster ? placementNodes : null);
-    return (mounts == null || mounts.any((node) => node.position == point)) &&
-        point.x >= edgeInset &&
-        point.x <= size - edgeInset &&
-        point.y >= edgeInset &&
-        point.y <= height - edgeInset &&
+    return part != null &&
+        !part.fixed &&
+        _insideGrid(point) &&
         positions.entries.every(
           (entry) =>
               entry.key == id ||
               (entry.value.x - point.x).abs() >= partSize ||
               (entry.value.y - point.y).abs() >= partSize,
+        ) &&
+        radioWalls.every(
+          (wall) =>
+              (wall.x - point.x).abs() >= partSize / 2 ||
+              point.y + partSize / 2 <= wall.top ||
+              point.y - partSize / 2 >= wall.bottom,
         );
   }
 
@@ -534,6 +689,10 @@ class SignalBoard {
     Set<String> flipped = const {},
     Map<String, int> losses = const {},
     Map<SignalLink, LeadType> leadTypes = const {},
+    SignalLightTrace? light,
+    Map<String, double> sourceStrengths = const {},
+    AssemblyBlueprint? assembly,
+    String? mutedSource,
   }) {
     for (final type in LeadType.values) {
       if (leadStock(type) case final stock?
@@ -558,32 +717,92 @@ class SignalBoard {
       }
     }
     final deliveries = <SignalLink, SignalDelivery>{};
+    final optical = light ?? lightTrace(positions, flipped);
 
-    void propagate(String from, SignalDelivery delivery) {
+    void propagate(String from, SignalDelivery delivery, {int? socket}) {
       if (delivery.strength <= 0) return;
       for (final link in outputs[from] ?? const <SignalLink>[]) {
-        if (deliveries.containsKey(link)) continue;
+        if ((socket != null && link.output != socket) ||
+            deliveries.containsKey(link)) {
+          continue;
+        }
         deliveries[link] = delivery;
         final next = active[link.to]!;
-        if (next.outputs > 0) {
+        if (next.outputs > 0 && next.kind != SignalDeviceKind.assemblyCase) {
           propagate(next.id, (
             source: delivery.source,
             channel: delivery.channel,
             strength: delivery.strength / next.outputs - lossFor(next, losses),
             hop: delivery.hop + 1,
           ));
+        } else if (optical != null &&
+            next.kind == SignalDeviceKind.lightEmitter) {
+          final sourceIndex = optical.emitters.indexOf(next);
+          for (final beam in optical.paths.segments) {
+            final receiver = beam.receiver;
+            if (beam.source != sourceIndex || receiver == null) continue;
+            final pickup = optical.pickups[receiver];
+            final throughLight = (
+              from: next.id,
+              to: pickup.id,
+              input: 0,
+              output: lightOutput,
+            );
+            if (deliveries.containsKey(throughLight)) continue;
+            final received = (
+              source: delivery.source,
+              channel: delivery.channel,
+              strength: delivery.strength * beam.strength,
+              hop: delivery.hop + 1,
+            );
+            deliveries[throughLight] = received;
+            propagate(pickup.id, received);
+          }
         }
       }
     }
 
     for (final source in devices) {
-      if (source.kind == SignalDeviceKind.transmitter) {
+      if (source.id == mutedSource) continue;
+      if (source.kind == SignalDeviceKind.transmitter ||
+          sourceStrengths.containsKey(source.id) ||
+          source.kind == SignalDeviceKind.lightPickup && source.strength > 0) {
         propagate(source.id, (
           source: source.id,
           channel: source.channel,
-          strength: source.strength - lossFor(source, losses),
+          strength:
+              (sourceStrengths[source.id] ?? source.strength) -
+              lossFor(source, losses),
           hop: 0,
         ));
+      }
+    }
+    if (assembly != null && fabrication?.accepts(assembly) == true) {
+      final housing = devices.singleWhere(
+        (part) => part.kind == SignalDeviceKind.assemblyCase,
+      );
+      final inputs = [
+        for (var port = 0; port < housing.inputs; port++)
+          deliveries.entries
+              .where(
+                (entry) =>
+                    entry.key.to == housing.id && entry.key.input == port,
+              )
+              .firstOrNull
+              ?.value,
+      ];
+      final outgoing = assembly.evaluate([
+        for (final feed in inputs) feed?.strength ?? 0,
+      ], housing.outputs);
+      for (final (socket, strength) in outgoing.indexed) {
+        propagate(housing.id, (
+          source: housing.id,
+          channel: housing.channel,
+          strength: strength,
+          hop:
+              1 +
+              inputs.fold<int>(0, (hop, feed) => math.max(hop, feed?.hop ?? 0)),
+        ), socket: socket);
       }
     }
     for (final broadcaster in devices.where(
@@ -619,6 +838,7 @@ class SignalBoard {
 
   // Radio deliveries share receiver evaluation, but never use a cable socket.
   static const radioOutput = -1;
+  static const lightOutput = -2;
 
   RadioPath radioPath(
     SignalDevice broadcaster,
@@ -631,12 +851,13 @@ class SignalBoard {
     final distance = delta.x.abs() + delta.y.abs();
     double? hit;
     for (final wall in radioWalls) {
+      if (wall.material == BarrierMaterial.mesh) continue;
       final progress = wall._intercept(origin, target);
       if (progress != null && (hit == null || progress < hit)) hit = progress;
     }
     return (
       distance: distance,
-      inRange: distance <= broadcaster.radioRange,
+      inRange: distance <= broadcaster.radioRange + 1e-9,
       blockedAt: hit == null ? null : origin + delta * hit,
     );
   }

@@ -241,7 +241,7 @@ void main() {
     expect(tester.widget<SignalPlayfield>(field).selectedOutput, isNull);
   });
 
-  testWidgets('a radio drag previews only a nearby mount and its coverage', (
+  testWidgets('a radio drag previews open grid positions and their coverage', (
     tester,
   ) async {
     final board = antennaTestBoard;
@@ -279,7 +279,7 @@ void main() {
     final gesture = await tester.startGesture(project(start));
     await gesture.moveTo(project(const SignalPoint(1.5, .5)));
     await tester.pump();
-    expect(ring, findsNothing);
+    expect(ring, findsOneWidget);
     expect(coverage, findsOneWidget);
     expect(
       find.text('Broadcaster · Radio coverage 4 grid steps'),

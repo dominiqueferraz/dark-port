@@ -39,6 +39,7 @@ class TutorialProgress {
          ...endlessResults.keys,
        });
 
+  static const saveVersion = 13;
   static final empty = TutorialProgress(tutorialStarted: false);
 
   final Set<String> completed;
@@ -104,22 +105,8 @@ class TutorialProgress {
     );
   }
 
-  EndlessResult? resultFor(EndlessLevel level) {
-    final id = level.lesson?.id;
-    final result = endlessResults[id];
-    if (result != null) return result;
-    // Early Endless saves contain the winning board but no star metadata.
-    final board = endlessBoards[id];
-    if (board == null) return null;
-    final star = _starFor(level, board);
-    if (star == null) return null;
-    return (
-      revision: level.fixtureRevision,
-      stars: Set.unmodifiable({star}),
-      fourCableRecord:
-          level == EndlessLevel.nightLights && board.links.length == 4,
-    );
-  }
+  EndlessResult? resultFor(EndlessLevel level) =>
+      endlessResults[level.lesson?.id];
 
   String? _starFor(EndlessLevel level, GameSave board) {
     if (board.lesson != level.lesson || !board.solved) return null;
@@ -145,7 +132,10 @@ class TutorialProgress {
       group.levels.where((level) => !isEndlessComplete(level)).firstOrNull;
 
   bool isEndlessUnlocked(EndlessLevel level) {
-    if (level.lesson == null) return false;
+    final lesson = level.lesson;
+    if (lesson == null || endlessLevelsByLessonId[lesson.id] != level) {
+      return false;
+    }
     if (isEndlessComplete(level)) return true;
     return level == nextEndlessLevel(level.group);
   }
@@ -178,14 +168,13 @@ class TutorialProgress {
 
   TutorialProgress recordEndless(GameSave board) {
     final id = board.lesson.id;
-    final level = endlessLevelsByLessonId[id]!;
+    final level = endlessLevelsByLessonId[id];
+    if (level == null || level.lesson != board.lesson) return this;
     final saved = endlessBoards[id];
     final previous = resultFor(level);
     final star = _starFor(level, board);
     final record =
-        level == EndlessLevel.nightLights &&
-        star == 'balanced' &&
-        board.links.length == 4;
+        level.isNightLights && star == 'balanced' && board.links.length == 4;
     final newCredit =
         star != null &&
         (previous?.stars.contains(star) != true ||
@@ -217,7 +206,7 @@ class TutorialProgress {
   }
 
   Map<String, Object> toJson() => {
-    'version': 12,
+    'version': saveVersion,
     'completed': completed.toList(),
     'boards': boards.values.map((board) => board.toJson()).toList(),
     if (opened.isNotEmpty) 'opened': opened.toList(),
@@ -242,7 +231,9 @@ class TutorialProgress {
   };
 
   factory TutorialProgress.fromJson(Map<String, dynamic> json) {
-    if (json['version'] != 12) return _fromJourney(json);
+    if (json['version'] != saveVersion) {
+      throw const FormatException('Unsupported progress version.');
+    }
     final completed = json['completed'];
     final rows = json['boards'];
     if (completed is! List || rows is! List) {
@@ -315,8 +306,7 @@ class TutorialProgress {
       }
       final result = entry.value;
       if (result case {'revision': final int revision, 'stars': final List ids}
-          when revision == level.fixtureRevision ||
-              (level == EndlessLevel.edgeOfCoverage && revision == 1)) {
+          when revision == level.fixtureRevision) {
         final stars = <String>{};
         for (final star in ids) {
           if (star is! String ||
@@ -329,8 +319,7 @@ class TutorialProgress {
         if (stars.isEmpty ||
             (record != null && record != true) ||
             (record == true &&
-                (level != EndlessLevel.nightLights ||
-                    !stars.contains('balanced')))) {
+                (!level.isNightLights || !stars.contains('balanced')))) {
           throw const FormatException('Invalid Endless result.');
         }
         results[id] = (
@@ -365,41 +354,6 @@ class TutorialProgress {
     }
     return boards;
   }
-
-  static TutorialProgress _fromJourney(Map<String, dynamic> json) {
-    final version = json['version'];
-    final scene = json['journey'];
-    if (version == 1 && (scene == 'arrival' || scene == 'bayOpen')) {
-      if (json['verified'] != false ||
-          json['layout'] is! List ||
-          (json['layout'] as List).isNotEmpty) {
-        throw const FormatException('Unexpected legacy board.');
-      }
-      return TutorialProgress(
-        completed: {if (scene == 'bayOpen') ..._opticalCredits},
-      );
-    }
-    final board = GameSave.fromJson(json);
-    final completed = <String>{
-      if (board.lesson == testLine)
-        ..._opticalCredits
-      else
-        for (final lesson in requiredLessons.takeWhile(
-          (lesson) => lesson != board.lesson,
-        ))
-          lesson.id,
-    };
-    return TutorialProgress(
-      completed: {...completed, if (board.solved) board.lesson.id},
-      boards: {board.lesson.id: board},
-    );
-  }
-
-  static final _opticalCredits = {
-    firstReflection.id,
-    dividedBeam.id,
-    opticalInterlock.id,
-  };
 }
 
 class GameStore {
@@ -410,7 +364,9 @@ class GameStore {
 
   static Future<File> _saveFile() async {
     final directory = await getApplicationSupportDirectory();
-    return File('${directory.path}/journey.json');
+    return File(
+      '${directory.path}/journey-v${TutorialProgress.saveVersion}.json',
+    );
   }
 
   Future<TutorialProgress?> load() async {

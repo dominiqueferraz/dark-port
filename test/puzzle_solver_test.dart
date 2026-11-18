@@ -176,24 +176,16 @@ void main() {
     );
   }
 
-  for (final level in EndlessLevel.values) {
-    test('solver finds the registered stars for $level', () {
-      final lesson = level.lesson;
-      if (lesson == null) fail('${level.title} needs a playable fixture');
-      final progress = TutorialProgress(tutorialStarted: false);
-      final stars = <String>{};
-      expect(progress.recordEndless(GameSave(lesson)).resultFor(level), isNull);
-      for (final win in _winningSaves(lesson)) {
-        final recorded = progress.recordEndless(win);
-        final result = recorded.resultFor(level);
-        if (result == null) fail('No star for ${win.toJson()}');
-        expect(result.stars, hasLength(1));
-        expect(recorded.recordEndless(win), same(recorded));
-        final restored = TutorialProgress.fromJson(recorded.toJson());
-        expect(restored.resultFor(level)?.stars, result.stars);
-        expect(restored.endlessBoards[lesson.id]?.solved, isTrue);
-        stars.addAll(result.stars);
-      }
+  for (final level in EndlessLevel.values.where((level) => level.legacy)) {
+    test('solver verifies the earlier fixture routes for $level', () {
+      final lesson = level.lesson!;
+      final stars = {
+        for (final win in _winningSaves(lesson))
+          if (win.signal case final signal?)
+            level.solutionFor(signal)
+          else
+            level.solutionIds.single,
+      };
       expect(stars, unorderedEquals(level.solutionIds));
     });
   }

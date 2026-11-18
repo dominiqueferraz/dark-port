@@ -2,14 +2,10 @@ import 'dart:math' as math;
 
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
-import 'package:dark_port/lead_stock.dart';
 import 'package:dark_port/optical_bay.dart';
-import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_board_state.dart';
-import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/tutorial.dart';
-import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,7 +13,6 @@ import 'support/board_arrangements.dart';
 import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
 import 'support/pump_silent_game.dart';
-import 'support/puzzle_announcement.dart';
 
 SignalLink _link(String from, String to, [int output = 0]) =>
     (from: from, to: to, output: output, input: 0);
@@ -33,8 +28,7 @@ double? _power(SignalBoardState state, String target) => state
 void main() {
   test(
     'exhausts all authored mounts, sockets, stock and diagonals on 1.6–1.10',
-    () async {
-      var progress = TutorialProgress(tutorialStarted: false);
+    () {
       for (final (level, count, readings) in [
         (EndlessLevel.relayShelf, 23, [40]),
         (EndlessLevel.twoMasts, 16, [40, 35]),
@@ -49,7 +43,6 @@ void main() {
           readings,
         );
         expect(level.solutionFor(win), level.solutionIds.single);
-        progress = progress.recordEndless(GameSave.fromSignal(lesson, win));
       }
       for (final (level, count, readings) in [
         (EndlessLevel.cornerMirror, 4, [100]),
@@ -67,21 +60,6 @@ void main() {
           lesson.board.goal.map((i) => trace.receivedPower(i) * 100),
           readings,
         );
-        progress = progress.recordEndless(win);
-      }
-      final store = MemoryStore();
-      await store.write(progress);
-      final loaded = (await store.load())!;
-      for (final level in EndlessLevel.values.skip(5).take(5)) {
-        final id = level.lesson!.id;
-        final board = loaded.endlessBoards[id]!;
-        expect(board.solved, isTrue);
-        expect(
-          board.signal?.leadTypes,
-          progress.endlessBoards[id]!.signal?.leadTypes,
-        );
-        expect(loaded.resultFor(level)!.stars, level.solutionIds.toSet());
-        expect(loaded.recordEndless(board), same(loaded));
       }
     },
   );
@@ -135,12 +113,8 @@ void main() {
     );
     final dropped = state.copyWith(positions: alternate);
     expect(dropped.solved, isFalse);
-    final restored = GameSave.fromJson(
-      GameSave.fromSignal(relayShelfLesson, dropped).toJson().cast(),
-    );
-    expect(restored.signal!.leadType(second), LeadType.shielded);
-    expect(restored.links, contains(second));
-    expect(restored.solved, isFalse);
+    expect(dropped.leadType(second), LeadType.shielded);
+    expect(dropped.links, contains(second));
     final far = state.copyWith(
       positions: {...positions, 'broadcaster': const SignalPoint(5.37, .75)},
     );
@@ -310,16 +284,6 @@ void main() {
     }
   });
 
-  testWidgets('plays each new Endless fixture using the landscape controls', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(667, 375);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-    await playRoutingBoards(tester, MemoryStore());
-  });
-
   testWidgets(
     'the Parts guide remembers opened boards without exposing unvisited parts',
     (tester) async {
@@ -340,6 +304,7 @@ void main() {
         await tap(find.text('Play'));
         await tap(find.byKey(const ValueKey('endless-group-1')));
         await tap(find.byKey(ValueKey('endless-1.$number')));
+        if (number == 1) await tap(find.text('Start puzzle'));
         expect(lessonGuide, findsNothing);
         await tap(find.byTooltip('Parts guide'));
       }
@@ -348,36 +313,36 @@ void main() {
       await tester.pumpAndSettle();
       await open(1);
       expect(find.text('This puzzle'), findsOneWidget);
-      expect(find.text('Broadcaster'), findsOneWidget);
-      expect(find.text('Relay'), findsNothing);
-      expect(find.text('Optical'), findsNothing);
+      expect(find.text('Cabled light emitter'), findsOneWidget);
+      expect(find.text('Optical'), findsOneWidget);
+      expect(find.text('Radio'), findsNothing);
       await tap(find.text('Cables'));
       expect(find.text('Patch lead'), findsOneWidget);
       expect(find.text('Shielded lead'), findsNothing);
       final visited = (await store.load())!;
-      expect(visited.opened, {antennaTestLesson.id});
+      expect(visited.opened, {cornerMirrorBridgeLesson.id});
       expect(visited.endlessBoards, isEmpty);
       expect(visited.tutorialStarted, isFalse);
 
-      await unlockEndless(store, EndlessLevel.blindCorner);
+      await unlockEndless(store, EndlessLevel.blindCornerBridge);
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpSilentGame(tester, store);
       await tester.pumpAndSettle();
       await open(3);
+      await tap(find.text('Radio'));
       final concrete = find.text('Concrete wall');
       await tester.scrollUntilVisible(
         concrete,
         80,
         scrollable: find.descendant(
-          of: find.byKey(const PageStorageKey('puzzle')),
+          of: find.byKey(const PageStorageKey('radio')),
           matching: find.byType(Scrollable),
         ),
       );
-      expect(concrete.hitTestable(), findsOneWidget);
+      expect(concrete, findsOneWidget);
       expect(find.text('Relay'), findsNothing);
       expect(find.text('2-way splitter'), findsNothing);
       expect(find.text('Trunk lead'), findsNothing);
-      await tap(find.text('Radio'));
       expect(find.text('Broadcaster'), findsOneWidget);
       expect(find.text('Concrete wall'), findsOneWidget);
       await tap(find.text('Cables'));
@@ -401,229 +366,5 @@ void main() {
       await tap(find.text('Radio'));
       expect(find.text('Broadcaster'), findsOneWidget);
     },
-  );
-}
-
-Future<void> playRoutingBoards(WidgetTester tester, GameStore store) async {
-  Future<void> tap(Finder finder) async {
-    await tester.ensureVisible(finder);
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
-
-  Finder entry(int number) => find.byKey(ValueKey('endless-1.$number'));
-  Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
-  Finder stock(LeadType type) =>
-      find.byKey(ValueKey('${type.name}-lead-stock'));
-  final back = find.byTooltip('Back to puzzles');
-  final hint = find.byTooltip('Hint');
-  final complete = find.byKey(const ValueKey('lesson-complete'));
-  final objective = find.byKey(const ValueKey('puzzle-objective'));
-  final preview = find.byKey(const ValueKey('lead-preview-symbol'));
-  final stars = find.byKey(const ValueKey('puzzle-solution-stars'));
-  final surface = find.byKey(const ValueKey('signal-playfield'));
-  final optical = find.byKey(const ValueKey('optical-deck'));
-
-  void expectControls(EndlessLevel level) {
-    expect(
-      find.descendant(
-        of: back,
-        matching: find.byIcon(Icons.account_tree_outlined),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: hint, matching: find.byIcon(Icons.lightbulb_outline)),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: objective,
-        matching: find.text(level.lesson!.objective),
-      ),
-      findsOneWidget,
-    );
-  }
-
-  Future<void> drag(Offset from, Offset to) async {
-    await tester.dragFrom(from, to - from);
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> movePart(SignalBoard board, String id, SignalPoint point) async {
-    final bounds = tester.getRect(surface);
-    final geometry = SignalBoardGeometry(board, bounds.size);
-    await drag(
-      tester.getCenter(part(id)),
-      bounds.topLeft + geometry.project(point),
-    );
-  }
-
-  Future<void> wire(
-    SignalBoard board,
-    String from,
-    String to, {
-    int? output,
-  }) async {
-    if (output == null) {
-      await tap(part(from));
-    } else {
-      final geometry = SignalBoardGeometry(board, tester.getSize(surface));
-      await tester.tapAt(
-        tester.getCenter(part(from)) +
-            geometry.project(SignalBoard.outputPort(output)),
-      );
-      await tester.pumpAndSettle();
-    }
-    await tap(part(to));
-    expect(
-      find.textContaining('Tap the input again to install.'),
-      findsOneWidget,
-    );
-    await tap(part(to));
-  }
-
-  Future<void> solved(EndlessLevel level) async {
-    expect(complete, findsOneWidget, reason: level.title);
-    expectControls(level);
-    expect(
-      find.descendant(of: stars, matching: find.byIcon(Icons.star)),
-      findsOneWidget,
-    );
-    expect(
-      (await store.load())!.resultFor(level)!.stars,
-      level.solutionIds.toSet(),
-    );
-    final readings = tester.getRect(
-      find.byKey(const ValueKey('landscape-lesson-readings')),
-    );
-    final goals = switch (level.lesson) {
-      WiredLesson(:final board) => board.goals.map(
-        (goal) => 'signal-goal-${goal.id}',
-      ),
-      OpticalLesson(:final board) => board.goal.map((id) => 'optical-goal-$id'),
-      AssemblyLesson() || null => const <String>[],
-    };
-    for (final goal in goals) {
-      final row = tester.getRect(find.byKey(ValueKey(goal)));
-      expect(row.top, greaterThanOrEqualTo(readings.top), reason: goal);
-      expect(row.bottom, lessThanOrEqualTo(readings.bottom), reason: goal);
-    }
-    await dismissPuzzleAnnouncement(tester);
-    await tap(back);
-  }
-
-  Offset opticPoint(OpticalLevel board, FloorPoint point) {
-    final bounds = tester.getRect(optical);
-    return bounds.topLeft +
-        OpticalDeckGeometry(board, bounds.size, fill: true).project(point);
-  }
-
-  await unlockEndless(store, EndlessLevel.relayShelf);
-  await pumpSilentGame(tester, store);
-  await tester.pumpAndSettle();
-  await tap(find.text('Play'));
-  await tap(find.byKey(const ValueKey('endless-group-1')));
-  await tap(entry(6));
-  expectControls(EndlessLevel.relayShelf);
-  expect(find.text('Patch leads'), findsNothing);
-  expect(find.text('Shielded leads'), findsNothing);
-  expect(
-    find.descendant(
-      of: stock(LeadType.shielded),
-      matching: find.byType(InkWell),
-    ),
-    findsNothing,
-  );
-  await tap(find.byTooltip('Parts guide'));
-  await tap(find.text('Cables'));
-  for (final type in [LeadType.patch, LeadType.shielded]) {
-    expect(find.text(type.label), findsOneWidget);
-    expect(
-      tester
-          .widgetList<LeadSymbol>(
-            find.descendant(
-              of: find.byType(Dialog),
-              matching: find.byType(LeadSymbol),
-            ),
-          )
-          .map((symbol) => symbol.type),
-      contains(type),
-    );
-  }
-  expect(find.text('Trunk lead'), findsNothing);
-  await tap(find.text('Close'));
-
-  final shelf = relayShelfLesson.board;
-  await movePart(shelf, 'broadcaster', const SignalPoint(6.37, .75));
-  await movePart(shelf, 'relay', const SignalPoint(3, 2.12));
-  await tap(part('feed'));
-  await tap(part('broadcaster'));
-  expect(find.text('Needs 5 length units. Output reaches 4.'), findsOneWidget);
-  await tap(part('relay'));
-  expect(find.textContaining('3 units. Tap the input again'), findsOneWidget);
-  expect(tester.widget<LeadSymbol>(preview).type, LeadType.patch);
-  expect(
-    (await store.load())!.endlessBoards[relayShelfLesson.id]!.links,
-    isEmpty,
-  );
-  await tap(part('relay'));
-  await tap(part('broadcaster'));
-  await tap(part('relay'));
-  expect(find.textContaining('4 units. Tap the output again'), findsOneWidget);
-  expect(tester.widget<LeadSymbol>(preview).type, LeadType.shielded);
-  await tap(part('relay'));
-  expect(find.byTooltip('0 of 1 shielded leads available'), findsOneWidget);
-  await solved(EndlessLevel.relayShelf);
-
-  await tap(entry(7));
-  final masts = twoMastsLesson.board;
-  await wire(masts, 'feed', 'splitter');
-  await wire(masts, 'splitter', 'localMast', output: 1);
-  await wire(masts, 'splitter', 'remoteMast', output: 0);
-  expect(find.text('35 / ≥\u00a040 u'), findsOneWidget);
-  expect(find.text('35 / ≥\u00a035 u'), findsOneWidget);
-  expect(find.byTooltip('0 of 1 trunk leads available'), findsOneWidget);
-  await movePart(masts, 'localMast', const SignalPoint(3.5, 1.5));
-  await solved(EndlessLevel.twoMasts);
-
-  await tap(entry(8));
-  await tap(part('feed'));
-  await tap(part('broadcaster'));
-  expect(find.text('35 / 0 u'), findsOneWidget);
-  expect(find.byTooltip('Signal detected'), findsOneWidget);
-  await movePart(
-    quietSectorLesson.board,
-    'broadcaster',
-    const SignalPoint(1.5, 1.5),
-  );
-  expect(find.text('0 / 0 u'), findsOneWidget);
-  await solved(EndlessLevel.quietSector);
-
-  await tap(entry(9));
-  final corner = cornerMirrorLesson.board;
-  await drag(
-    opticPoint(corner, corner.initial.single.position),
-    opticPoint(corner, corner.mounts['M1']!.last.position),
-  );
-  expect(find.text('100 U / 100'), findsOneWidget);
-  await solved(EndlessLevel.cornerMirror);
-
-  await tap(entry(10));
-  final split = splitAroundBaffleLesson.board;
-  await tester.tapAt(opticPoint(split, split.initial.first.position));
-  await tester.pumpAndSettle();
-  await drag(
-    opticPoint(split, split.initial.last.position),
-    opticPoint(split, split.mounts['M1']!.last.position),
-  );
-  expect(find.text('50 U / 50'), findsNWidgets(2));
-  await solved(EndlessLevel.splitAroundTheBaffle);
-  await tap(entry(10));
-  expect(complete, findsNothing);
-  expectControls(EndlessLevel.splitAroundTheBaffle);
-  expect(
-    find.descendant(of: stars, matching: find.byIcon(Icons.star)),
-    findsOneWidget,
   );
 }

@@ -236,7 +236,7 @@ class OpticalDeck extends StatelessWidget {
               label: level.additionalSources.isEmpty
                   ? context.t('Laser')
                   : context.t('Laser {label}', {'label': source.label}),
-              value: '100 u',
+              value: '${lightUnits(source.power)} u',
               child: const OpticalPartSymbol.source(),
             ),
           ),
@@ -269,8 +269,9 @@ class OpticalDeck extends StatelessWidget {
               value: '${lightUnits(trace.radioReadings[index].power)} u',
               child: OpticalAntennaSymbol(
                 lit:
+                    !antenna.mustBeQuiet &&
                     trace.radioReadings[index].status ==
-                    RadioReception.accepted,
+                        RadioReception.accepted,
               ),
             ),
           ),
@@ -279,7 +280,7 @@ class OpticalDeck extends StatelessWidget {
   }
 
   Widget _converter(Optic optic, OpticalConverter converter) {
-    final lane = converter.lanes[optic.position]!;
+    final lane = converter.laneAt(optic.position);
     return _endpoint(
       geometry.project(optic.position),
       BeamDirection.east,
@@ -541,28 +542,38 @@ class _OpticalDrawing extends CustomPainter {
   }
 
   void _paintRadio(Canvas canvas) {
-    for (final hop in trace.radioHops) {
-      final start = geometry.project(hop.from);
-      final end = geometry.project(hop.to);
-      final length = (end - start).distance;
-      if (length <= 1) continue;
-      final direction = (end - start) / length;
-      final ink = _ink(1.3, color: style.beam);
-      for (var step = geometry.glyphSize * 1.3; step < length; step += 9) {
-        canvas.drawLine(
-          start + direction * step,
-          start + direction * math.min(step + 5, length),
-          ink,
-        );
-      }
-      if ((hop.blockedDistance ?? double.infinity) <= hop.reach) {
-        final across = Offset(-direction.dy, direction.dx);
-        canvas.drawLine(
-          end - across * 4,
-          end + across * 4,
-          _ink(1.6, color: style.stamp),
-        );
-      }
+    final active = trace.radioHops;
+    for (final hop in active) {
+      _paintRadioPath(canvas, hop, style.beam);
+    }
+    if (held case final optic?
+        when optic.converter != null &&
+            !active.any((hop) => hop.converter == optic.id)) {
+      _paintRadioPath(canvas, previewConverterReach(level, optic), style.faint);
+    }
+  }
+
+  void _paintRadioPath(Canvas canvas, OpticalRadioHop hop, Color color) {
+    final start = geometry.project(hop.from);
+    final end = geometry.project(hop.to);
+    final length = (end - start).distance;
+    if (length <= 1) return;
+    final direction = (end - start) / length;
+    final ink = _ink(1.3, color: color);
+    for (var step = geometry.glyphSize * 1.3; step < length; step += 9) {
+      canvas.drawLine(
+        start + direction * step,
+        start + direction * math.min(step + 5, length),
+        ink,
+      );
+    }
+    if ((hop.blockedDistance ?? double.infinity) <= hop.reach) {
+      final across = Offset(-direction.dy, direction.dx);
+      canvas.drawLine(
+        end - across * 4,
+        end + across * 4,
+        _ink(1.6, color: style.stamp),
+      );
     }
   }
 
@@ -610,7 +621,8 @@ class _OpticalDrawing extends CustomPainter {
   }
 
   Offset _diagonal(Optic optic, double radius) =>
-      Offset(radius * .62, radius * (optic.turned ? .62 : -.62));
+      Offset(optic.face.x, -optic.face.y) *
+      (radius * (optic.axialMirror ? .87 : .62));
 
   void _paintOptic(Canvas canvas, Optic optic, {double opacity = 1}) =>
       symbols.paintOptic(
@@ -620,6 +632,7 @@ class _OpticalDrawing extends CustomPainter {
           radius: geometry.glyphSize,
           kind: optic.kind,
           turned: optic.turned,
+          axialMirror: optic.axialMirror,
           fixed: optic.fixed,
           opacity: opacity,
           fitted: optic.blueprint != null,

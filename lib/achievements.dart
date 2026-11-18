@@ -22,7 +22,7 @@ enum Achievement {
     'Solve Night Lights with exactly four installed patch leads.',
     Icons.emoji_events_outlined,
     Icons.emoji_events,
-    blueprint: EndlessLevel.nightLights,
+    blueprint: EndlessLevel.corridorLights,
   );
 
   const Achievement(
@@ -43,10 +43,13 @@ enum Achievement {
     firstSignal =>
       progress?.endlessBoards.values.any((board) => board.solved) ?? false,
     bothRoutes =>
-      progress?.resultFor(EndlessLevel.nightLights)?.stars.length ==
-          EndlessLevel.nightLights.solutionIds.length,
+      progress
+              ?.resultFor(EndlessLevel.corridorLights)
+              ?.stars
+              .containsAll(EndlessLevel.corridorLights.solutionIds) ??
+          false,
     fourCableRecord =>
-      progress?.resultFor(EndlessLevel.nightLights)?.fourCableRecord == true,
+      progress?.resultFor(EndlessLevel.corridorLights)?.fourCableRecord == true,
   };
 }
 
