@@ -981,7 +981,7 @@ Stable board IDs follow `chapter.board`, for example `bay.reflection`, `line.pat
 **1.3 The interlock** · playable capstone
 - **New rule.** A live receiver must stay powered through every committed edit.
 - **Fixture.** Laser, Alarm, Latch I, Latch II, a baffle, two loose splitters, one loose mirror.
-- **Player does.** Keeps the straight branch of the first splitter on Alarm. Uses the other branch, the second splitter and the mirror to reach both latches around the baffle. Uses the preview before committing, and Undo or Reset after an interruption.
+- **Player does.** Keeps the straight branch of the first splitter on Alarm. Uses the other branch, the second splitter and the mirror to reach both latches. Both clear rows above the baffle work, and the two splitters can exchange roles. Uses the preview before committing, and Undo or Reset after an interruption.
 - **Reads.** 50 u on Alarm, 25 u on each latch.
 - **Must not pass.** An arrangement that lights both latches after the Alarm has dropped.
 - **Solve reveals.** Both bolts withdraw. **Beyond the bay** plays.
@@ -1020,7 +1020,7 @@ Stable board IDs follow `chapter.board`, for example `bay.reflection`, `line.pat
 
 **2.4 Keepalive** · playable
 - **New rule.** The alarm blocker adds its two inputs, so a second feed can take over a live line in safe steps. A receiver can also require one specific source.
-- **Fixture.** Alarm blocker, accepts 25–35. Pilot supplies 30 on input A, prewired. A 25 u Beacon test feed is prewired through two 10 u attenuators in series. Service needs exactly 30 from Pilot. Auxiliary also sends 30.
+- **Fixture.** Alarm blocker, accepts 25–35 and must finish on Beacon alone. Pilot supplies 30 on input A, prewired. A 25 u Beacon test feed is prewired through two 10 u attenuators in series. Service needs exactly 30 from Pilot. Auxiliary also sends 30.
 - **Player does.** Connects the last pad to input B. Lowers Pilot one step, then bypasses the last pad by tapping the output that feeds it and the blocker input fed by it. Repeats for the remaining pad, then disconnects A. Pilot’s controls preview the blocker total, and a bypass is rejected if the result would leave the band. Connects Pilot to Service and restores it to 30. Trying Auxiliary on Service reads “Needs Pilot”.
 - **Reads.** Blocker total **30 → 35 → 25 → 35 → 25 → 35 → 25**. At the disconnect Pilot is at 10 and Beacon at 25.
 - **Must not pass.** Disconnecting A while B is below 25. Auxiliary on Service. A solve with Pilot still on the blocker.

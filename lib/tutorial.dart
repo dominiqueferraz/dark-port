@@ -90,8 +90,9 @@ final opticalInterlock = OpticalLesson(
   'bay.interlock',
   sealedOpticalBay,
   objective: 'Light both latches. Keep the alarm lit.',
-  goal: 'Light Latch I and Latch II while the alarm stays lit the whole time.',
+  goal: 'Light Latch I and Latch II. Keep the alarm lit after every move.',
   notes: [
+    'Either splitter can branch off the beam feeding the alarm.',
     'If the alarm goes dark, the attempt fails. Undo or reset to recover.',
     'While you drag a part, a warning shows if dropping it there would cut the alarm.',
     'The hatched baffle blocks any beam that reaches it.',
@@ -137,7 +138,7 @@ final keepalive = WiredLesson(
   keepaliveBoard,
   title: 'Keepalive',
   objective: 'Power Service. Keep the alarm blocker powered.',
-  goal: 'Deliver 30 u from Pilot to Service. Keep the alarm blocker between 25 and 35 u.',
+  goal: 'Deliver 30 u from Pilot to Service. Keep the alarm blocker at 25–35 u and finish with Beacon as its only source.',
   notes: [
     'The alarm blocker must stay within its band at every step. If it drops out, the attempt fails. Undo or reset to recover.',
     'The alarm blocker has two inputs. Signals on both add together.',
@@ -150,7 +151,7 @@ final testLine = WiredLesson(
   testLineBoard,
   title: 'Test Line',
   objective: 'Power all three loads. Keep the alarm blocker powered.',
-  goal: 'Deliver 45–60 u to Terminal, 90–110 u to Recorder and 30 u from Pilot to Service. Keep the alarm blocker between 25 and 35 u.',
+  goal: 'Deliver 45–60 u to Terminal, 90–110 u to Recorder and 30 u from Pilot to Service. Keep the alarm blocker at 25–35 u and finish with Beacon as its only source.',
   notes: [
     'Use splitter shares and fixed-loss pads to match the loads’ readings. Wire pads in series to add their losses.',
     'As you lower Pilot, bypass one pad at a time by tapping its upstream output and the blocker jack it feeds.',
