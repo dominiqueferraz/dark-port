@@ -66,7 +66,9 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-        final route = _alarmWins(lesson).first.replay;
+        final route = _alarmWins(lesson, adjustPads: true).first.replay;
+        expect(route.last.losses, containsPair('attenuator', 0));
+        expect(route.last.losses, containsPair('secondAttenuator', 0));
         final store = MemoryStore();
         await store.write(
           TutorialProgress(
@@ -127,16 +129,35 @@ void main() {
           } else {
             final device = lesson.board.devices.singleWhere(
               (device) =>
-                  (before.losses[device.id] ?? 0) !=
-                  (after.losses[device.id] ?? 0),
+                  lesson.board.lossFor(device, before.losses) !=
+                  lesson.board.lossFor(device, after.losses),
             );
-            final loss = after.losses[device.id] ?? 0;
+            final loss = lesson.board.lossFor(device, after.losses);
             action = 'set ${device.id} loss to $loss';
-            await tester.tap(
+            await tester.longPress(
               find.byKey(ValueKey('signal-device-${device.id}')),
             );
             await tester.pumpAndSettle();
-            final adjustment = find.byTooltip('$loss u loss').hitTestable();
+            final options = find.byType(PopupMenuItem<int>);
+            expect(options, findsNWidgets(device.lossOptions.length));
+            final menu = tester
+                .getRect(options.first)
+                .expandToInclude(tester.getRect(options.last))
+                .inflate(2);
+            if (scale == 1.0) expect(menu.height, lessThanOrEqualTo(100));
+            for (final part in lesson.board.devices) {
+              final bounds = tester.getRect(
+                find.byKey(ValueKey('signal-device-${part.id}')),
+              );
+              expect(
+                menu.overlaps(bounds),
+                isFalse,
+                reason: '$action covers ${part.id}',
+              );
+            }
+            final adjustment = find
+                .byKey(ValueKey('signal-loss-$loss'))
+                .hitTestable();
             expect(adjustment, findsOneWidget, reason: action);
             await tester.tap(adjustment);
             await tester.pumpAndSettle();
@@ -144,6 +165,7 @@ void main() {
           final saved = (await store.load())!.boards[lesson.id]!;
           expect(saved.alarmFailed, isFalse, reason: action);
           expect(saved.links, unorderedEquals(after.links), reason: action);
+          expect(saved.losses, after.losses, reason: action);
           expect(saved.deliveries, after.deliveries, reason: action);
         }
         final restored = (await store.load())!;
@@ -257,11 +279,18 @@ Iterable<GameSave> _winningSaves(TutorialLesson lesson) sync* {
   }
 }
 
-Iterable<LiveWiringStep> _alarmWins(WiredLesson lesson) sync* {
+Iterable<LiveWiringStep> _alarmWins(
+  WiredLesson lesson, {
+  bool adjustPads = false,
+}) sync* {
   final board = lesson.board;
   if (lesson == keepalive) {
-    yield* liveWiring(SignalBoardState(board))
-        .where((step) => step.state.solved);
+    yield* liveWiring(
+      SignalBoardState(board),
+      connections: adjustPads
+          ? const {('attenuator', 'alarmBlocker'), ('pilot', 'service')}
+          : null,
+    ).where((step) => step.state.solved);
     return;
   }
   if (lesson != testLine) fail('Declare a search domain for ${lesson.title}');
@@ -299,22 +328,25 @@ Iterable<LiveWiringStep> _alarmWins(WiredLesson lesson) sync* {
     if (staged == null) fail('Test Line cannot stage $positions with $flipped');
     final wins = liveWiring(
       staged,
-      connections: const {
+      lossDevices: adjustPads ? null : const {'pilot'},
+      connections: {
         ('beacon', 'threeWay'),
         ('threeWay', 'twoWay'),
         ('threeWay', 'recorder'),
         ('threeWay', 'fourWay'),
         ('twoWay', 'terminal'),
-        ('twoWay', 'attenuator'),
-        ('fourWay', 'attenuator'),
         ('fourWay', 'secondAttenuator'),
-        ('fourWay', 'alarmBlocker'),
-        ('attenuator', 'secondAttenuator'),
         ('secondAttenuator', 'attenuator'),
         ('attenuator', 'alarmBlocker'),
-        ('secondAttenuator', 'alarmBlocker'),
-        ('pilot', 'alarmBlocker'),
         ('pilot', 'service'),
+        if (!adjustPads) ...const {
+          ('twoWay', 'attenuator'),
+          ('fourWay', 'attenuator'),
+          ('fourWay', 'alarmBlocker'),
+          ('attenuator', 'secondAttenuator'),
+          ('secondAttenuator', 'alarmBlocker'),
+          ('pilot', 'alarmBlocker'),
+        },
       },
     ).where((step) => step.state.solved);
     var found = false;

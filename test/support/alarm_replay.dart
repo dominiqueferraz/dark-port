@@ -21,10 +21,12 @@ class LiveWiringStep {
 }
 
 /// Visits states reachable by individual patch-lead edits and loss changes
-/// while the alarm stays live. An open board can bound the search by part pair.
+/// while the alarm stays live. Large boards can bound the connection and loss
+/// choices to the routes under test.
 Iterable<LiveWiringStep> liveWiring(
   SignalBoardState start, {
   Set<(String, String)>? connections,
+  Set<String>? lossDevices,
 }) sync* {
   final board = start.board;
   final links = {
@@ -35,24 +37,35 @@ Iterable<LiveWiringStep> liveWiring(
             (connections == null || connections.contains((link.from, link.to))))
           link,
   }.toList();
-  final settings = lossSettings(board).toList();
-  final adjustable = settings.expand((losses) => losses.keys).toSet();
+  final adjustable = board.devices
+      .where(
+        (device) =>
+            device.adjustableLoss &&
+            (lossDevices == null || lossDevices.contains(device.id)),
+      )
+      .toList();
   final seen = <(String, int)>{};
-  final frontier = Queue<(LiveWiringStep, int)>();
+  final frontier = Queue<LiveWiringStep>();
 
-  void add(SignalBoardState state, int setting, LiveWiringStep? previous) {
+  void add(SignalBoardState state, LiveWiringStep? previous) {
+    var setting = 0;
+    for (final device in adjustable) {
+      setting =
+          setting * device.lossOptions.length +
+          device.lossOptions.indexOf(board.lossFor(device, state.losses));
+    }
     final key = (
       links.map((link) => state.links.contains(link) ? '1' : '0').join(),
       setting,
     );
     if (seen.add(key) && !state.alarmFailed) {
-      frontier.add((LiveWiringStep(state, previous), setting));
+      frontier.add(LiveWiringStep(state, previous));
     }
   }
 
-  add(start, settings.indexWhere((losses) => losses.isEmpty), null);
+  add(start, null);
   while (frontier.isNotEmpty) {
-    final (step, setting) = frontier.removeFirst();
+    final step = frontier.removeFirst();
     final state = step.state;
     yield step;
     for (final link in links) {
@@ -61,7 +74,6 @@ Iterable<LiveWiringStep> liveWiring(
           state.copyWith(
             links: state.links.where((other) => other != link).toList(),
           ),
-          setting,
           step,
         );
         continue;
@@ -81,13 +93,14 @@ Iterable<LiveWiringStep> liveWiring(
         flipped: state.flipped,
       );
       if (issue == null) {
-        add(state.copyWith(links: [...remaining, link]), setting, step);
+        add(state.copyWith(links: [...remaining, link]), step);
       }
     }
-    for (final (index, losses) in settings.indexed) {
-      if (adjustable.where((id) => losses[id] != state.losses[id]).length ==
-          1) {
-        add(state.copyWith(losses: losses), index, step);
+    for (final device in adjustable) {
+      final currentLoss = board.lossFor(device, state.losses);
+      for (final loss in device.lossOptions) {
+        if (loss == currentLoss) continue;
+        add(state.copyWith(losses: {...state.losses, device.id: loss}), step);
       }
     }
   }

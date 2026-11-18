@@ -38,7 +38,7 @@ const _alarmPilot = SignalDevice(
   SignalPoint(.5, 5.5),
   strength: 30,
   cableRange: 3,
-  adjustableOutput: true,
+  adjustableLoss: true,
   alternateTint: true,
 );
 const _alarmBlocker = SignalDevice(
@@ -100,6 +100,7 @@ final testLineBoard = SignalBoard(
       SignalPoint(4.5, 6.5),
       cableRange: 5,
       attenuation: 10,
+      adjustableLoss: true,
     ),
     SignalDevice(
       'secondAttenuator',
@@ -108,6 +109,7 @@ final testLineBoard = SignalBoard(
       SignalPoint(3.5, 6.5),
       cableRange: 5,
       attenuation: 10,
+      adjustableLoss: true,
     ),
     _testLineTerminal,
     _testLineRecorder,
@@ -261,6 +263,7 @@ final benchPadBoard = _bench(
       SignalPoint(3.5, 1.5),
       cableRange: 2,
       attenuation: 10,
+      adjustableLoss: true,
     ),
     _meter,
   ],
@@ -301,7 +304,7 @@ final keepaliveBoard = _bench(
       SignalDeviceKind.transmitter,
       SignalPoint(.5, 2.5),
       strength: 30,
-      adjustableOutput: true,
+      adjustableLoss: true,
       fixed: true,
       alternateTint: true,
     ),
@@ -329,6 +332,7 @@ final keepaliveBoard = _bench(
       SignalDeviceKind.attenuator,
       SignalPoint(3.5, 2.5),
       attenuation: 10,
+      adjustableLoss: true,
       fixed: true,
     ),
     SignalDevice(
@@ -337,6 +341,7 @@ final keepaliveBoard = _bench(
       SignalDeviceKind.attenuator,
       SignalPoint(4.5, 2.5),
       attenuation: 10,
+      adjustableLoss: true,
       fixed: true,
     ),
     _benchBlocker,

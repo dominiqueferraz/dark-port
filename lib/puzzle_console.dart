@@ -79,7 +79,6 @@ class PuzzleConsole extends StatelessWidget {
     required this.playfield,
     this.gridBounds,
     required this.readings,
-    this.adjustments,
     required this.solved,
     this.failureMessage,
     this.inventory,
@@ -94,7 +93,6 @@ class PuzzleConsole extends StatelessWidget {
   final Widget playfield;
   final Rect Function(Size size)? gridBounds;
   final Widget readings;
-  final Widget? adjustments;
   final Widget? inventory;
   final bool solved;
   final String? failureMessage;
@@ -246,7 +244,6 @@ class PuzzleConsole extends StatelessWidget {
         if (brief.sheet != null) ...[
           _titleBlock(context),
           if (failureMessage != null ||
-              (!scrollTogether && adjustments != null) ||
               feedback.isNotEmpty ||
               (solved && navigation.advance != null))
             const SizedBox(height: 6),
@@ -262,7 +259,6 @@ class PuzzleConsole extends StatelessWidget {
                   constraints: const BoxConstraints(maxHeight: 72),
                   child: SingleChildScrollView(child: objective),
                 ),
-        if (!scrollTogether) ?adjustments,
         if (feedback.isNotEmpty)
           scrollTogether
               ? details
@@ -276,18 +272,7 @@ class PuzzleConsole extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: draftingGridMargins.top),
       child: scrollTogether
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _PanelScroll(viewportKey: detailsKey, child: controls),
-                ),
-                if (adjustments case final outputControls?) ...[
-                  const SizedBox(height: 6),
-                  outputControls,
-                ],
-              ],
-            )
+          ? _PanelScroll(viewportKey: detailsKey, child: controls)
           : controls,
     );
   }

@@ -124,9 +124,8 @@ Iterable<Set<String>> _flipSets(SignalBoard board) sync* {
   }
 }
 
-Iterable<Map<String, int>> lossSettings(SignalBoard board) => _lossSettings(
-  board.devices.where((part) => part.adjustableOutput).toList(),
-);
+Iterable<Map<String, int>> lossSettings(SignalBoard board) =>
+    _lossSettings(board.devices.where((part) => part.adjustableLoss).toList());
 
 Iterable<Map<String, int>> _lossSettings(
   List<SignalDevice> parts, [
@@ -138,8 +137,8 @@ Iterable<Map<String, int>> _lossSettings(
   }
   final part = parts[index];
   for (final rest in _lossSettings(parts, index + 1)) {
-    for (final loss in transmitterLossSteps) {
-      yield loss == 0 ? rest : {...rest, part.id: loss};
+    for (final loss in part.lossOptions) {
+      yield loss == part.attenuation ? rest : {...rest, part.id: loss};
     }
   }
 }

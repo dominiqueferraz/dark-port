@@ -459,15 +459,14 @@ class GameSave {
       final id = entry.key;
       if (retired.contains(id)) continue;
       final loss = entry.value;
-      final formerPad =
-          id == 'attenuator' && (legacyPad || board == benchPadBoard);
-      if (id is! String ||
-          (!formerPad && board.device(id)?.adjustableOutput != true) ||
+      final device = id is String ? board.device(id) : null;
+      if (device == null ||
+          (legacyPad && device.id == 'secondAttenuator') ||
           loss is! int ||
-          !transmitterLossSteps.contains(loss)) {
+          !device.lossOptions.contains(loss)) {
         throw const FormatException('Invalid signal loss.');
       }
-      losses[id] = loss;
+      losses[device.id] = loss;
     }
     return (flipped, losses);
   }

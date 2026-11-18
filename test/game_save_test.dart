@@ -476,7 +476,7 @@ void main() {
     );
   });
 
-  test('fixed attenuation ignores runtime overrides on both pads', () {
+  test('Keepalive restores each adjustable pad and older default losses', () {
     final board = keepalive.board;
     const padFeed = (
       from: 'attenuator',
@@ -485,13 +485,18 @@ void main() {
       output: 0,
     );
     final links = [...board.initialLinks, padFeed];
-    final deliveries = board.evaluate(
-      links,
-      positions: board.initialPositions,
-      flipped: board.initialFlipped,
-      losses: {'attenuator': 0, 'secondAttenuator': 0},
+    final adjustable = GameSave(
+      keepalive,
+      links: links,
+      losses: {'pilot': 10, 'attenuator': 0, 'secondAttenuator': 10},
     );
-    expect(deliveries[padFeed]?.strength, 5);
+    final reloaded = GameSave.fromJson(adjustable.toJson());
+    expect(reloaded.losses, adjustable.losses);
+    expect(reloaded.deliveries[padFeed]?.strength, 15);
+    expect(reloaded.alarmFailed, isFalse);
+    final fixed = GameSave.fromJson(GameSave(keepalive, links: links).toJson());
+    expect(fixed.deliveries[padFeed]?.strength, 5);
+    expect(fixed.alarmFailed, isFalse);
 
     final legacy = GameSave(
       keepalive,

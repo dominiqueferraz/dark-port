@@ -13,7 +13,7 @@ enum SignalDeviceKind {
   antenna,
 }
 
-const transmitterLossSteps = [0, 10, 20];
+const signalLossSteps = [0, 10, 20];
 
 enum SplitterType {
   twoWay('2-way splitter', 2, 6),
@@ -51,7 +51,7 @@ class SignalDevice {
     this.splitter,
     this.dualInput = false,
     this.attenuation = 0,
-    this.adjustableOutput = false,
+    this.adjustableLoss = false,
     this.fixed = false,
     this.alternateTint = false,
     this.mounts,
@@ -73,13 +73,14 @@ class SignalDevice {
   final SplitterType? splitter;
   final bool dualInput;
   final int attenuation;
-  final bool adjustableOutput;
+  final bool adjustableLoss;
   final bool fixed;
   final bool alternateTint;
   final List<PlacementNode>? mounts;
   final bool mustBeQuiet;
   final double? tripStrength;
   int get range => cableRange ?? splitter?.range ?? 3;
+  List<int> get lossOptions => adjustableLoss ? signalLossSteps : const [];
 
   bool get protected => mustBeQuiet || tripStrength != null;
 
@@ -639,7 +640,9 @@ class SignalBoard {
   }
 
   int lossFor(SignalDevice device, Map<String, int> losses) =>
-      device.adjustableOutput ? losses[device.id] ?? 0 : device.attenuation;
+      device.adjustableLoss
+      ? losses[device.id] ?? device.attenuation
+      : device.attenuation;
 
   SignalDelivery? alarmFeed(
     Map<SignalLink, SignalDelivery> deliveries,

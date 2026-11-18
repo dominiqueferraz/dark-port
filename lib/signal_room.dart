@@ -490,6 +490,181 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _holdPart(SignalDevice device) async {
+    if (_drag != null || _state.alarmFailed) return;
+    final surface = _surface.currentContext?.findRenderObject();
+    if (surface is! RenderBox || !surface.hasSize) return;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final screen = Offset.zero & overlay.size;
+    final geometry = SignalBoardGeometry(_board, surface.size);
+    final boardOrigin = surface.localToGlobal(Offset.zero, ancestor: overlay);
+    final parts = {
+      for (final entry in _state.positions.entries)
+        entry.key: geometry.partBounds(entry.value).shift(boardOrigin),
+    };
+    final selected = _board.lossFor(device, _state.losses);
+    final sheet = context.sheet;
+    final labels = {
+      for (final loss in device.lossOptions)
+        loss: device.kind == SignalDeviceKind.transmitter
+            ? context.t('{power} u output', {
+                'power': _value(math.max(0, device.strength - loss)),
+              })
+            : context.t('{loss} u loss', {'loss': loss}),
+    };
+    const itemPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 3);
+    const checkSize = 14.0;
+    const checkGap = 6.0;
+    const menuPadding = EdgeInsets.symmetric(vertical: 2);
+    final lettering = draftingLettering(14, spacing: .35);
+    final media = MediaQuery.of(context);
+    final viewport = (media.padding + const EdgeInsets.all(8)).deflateRect(
+      screen,
+    );
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: media.textScaler,
+      maxLines: 1,
+    );
+    var labelWidth = 0.0;
+    var rowHeight = 28.0;
+    for (final label in labels.values) {
+      painter
+        ..text = TextSpan(text: label, style: lettering)
+        ..layout();
+      labelWidth = math.max(labelWidth, painter.width.ceilToDouble());
+      rowHeight = math.max(
+        rowHeight,
+        painter.height.ceilToDouble() + itemPadding.vertical,
+      );
+    }
+    painter.dispose();
+    final menuSize = Size(
+      math.min(
+        labelWidth + checkSize + checkGap + itemPadding.horizontal,
+        viewport.width,
+      ),
+      math.min(
+        rowHeight * labels.length + menuPadding.vertical,
+        viewport.height,
+      ),
+    );
+    final origin = _lossMenuOrigin(
+      menuSize,
+      viewport,
+      parts[device.id]!,
+      parts.values,
+    );
+
+    final loss = await showMenu<int>(
+      context: context,
+      position: RelativeRect.fromRect(origin & menuSize, screen),
+      semanticLabel: context.t(device.name),
+      menuPadding: menuPadding,
+      constraints: BoxConstraints.tightFor(width: menuSize.width),
+      color: sheet.paper,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(color: sheet.ink),
+      ),
+      items: [
+        for (final MapEntry(key: loss, value: label) in labels.entries)
+          PopupMenuItem<int>(
+            key: ValueKey('signal-loss-$loss'),
+            value: loss,
+            height: rowHeight,
+            padding: itemPadding,
+            enabled: !_state
+                .copyWith(losses: {..._state.losses, device.id: loss})
+                .alarmFailed,
+            child: Semantics(
+              checked: loss == selected,
+              child: Row(
+                spacing: checkGap,
+                children: [
+                  SizedBox(
+                    width: checkSize,
+                    child: loss == selected
+                        ? Icon(Icons.check, size: checkSize)
+                        : null,
+                  ),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: lettering,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+    if (!mounted ||
+        loss == null ||
+        _drag != null ||
+        _state.alarmFailed ||
+        loss == _board.lossFor(device, _state.losses)) {
+      return;
+    }
+    final losses = {..._state.losses, device.id: loss};
+    if (_state.copyWith(losses: losses).alarmFailed) return;
+    setState(() {
+      _clearSelection();
+      _inspected = device.id;
+      _edit(BoardCue.adjust, losses: losses);
+    });
+  }
+
+  Offset _lossMenuOrigin(
+    Size size,
+    Rect viewport,
+    Rect anchor,
+    Iterable<Rect> parts,
+  ) {
+    // A small clearance keeps the menu border off the parts and their sockets.
+    final obstacles = parts.map((part) => part.inflate(5)).toList();
+    final xs = {
+      anchor.center.dx - size.width / 2,
+      viewport.left,
+      viewport.right - size.width,
+      for (final part in obstacles) ...[part.left - size.width, part.right],
+    };
+    final ys = {
+      anchor.center.dy - size.height / 2,
+      viewport.top,
+      viewport.bottom - size.height,
+      for (final part in obstacles) ...[part.top - size.height, part.bottom],
+    };
+    var best = viewport.topLeft;
+    var covered = double.infinity;
+    var distance = double.infinity;
+    for (final x in xs) {
+      for (final y in ys) {
+        final origin = Offset(
+          x.clamp(viewport.left, viewport.right - size.width),
+          y.clamp(viewport.top, viewport.bottom - size.height),
+        );
+        final rect = origin & size;
+        var overlap = 0.0;
+        for (final part in obstacles.where(rect.overlaps)) {
+          final intersection = rect.intersect(part);
+          overlap += intersection.width * intersection.height;
+        }
+        final proximity = (rect.center - anchor.center).distanceSquared;
+        if (overlap < covered || (overlap == covered && proximity < distance)) {
+          best = origin;
+          covered = overlap;
+          distance = proximity;
+        }
+      }
+    }
+    return best;
+  }
+
   void _undo() => setState(() {
     _clearSelection();
     _animatePulse = false;
@@ -781,9 +956,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             _movablePart(device, geometry, visibleDeliveries),
       ),
       readings: _partsList(deliveries, positions),
-      adjustments: inspected != null && inspected.adjustableOutput
-          ? _transmitterControls(inspected)
-          : null,
       inventory: _inventory(),
       canLeave: drag == null,
       onHelp: () => showPartGuide(
@@ -969,12 +1141,14 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       }
     }
 
+    final canHold = device.adjustableLoss && !_state.alarmFailed;
     return Semantics(
       label:
           '${context.t(device.name)}, ${_partReading(device)}${device.fixed ? ', ${context.t('anchored')}' : ''}',
       button: true,
       selected: selected,
       onTap: () => _tapPart(device),
+      onLongPress: canHold ? () => _holdPart(device) : null,
       customSemanticsActions: actions,
       child: ExcludeSemantics(
         child: Listener(
@@ -1004,6 +1178,15 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                         tap.onDoubleTap = () => _flip(device);
                       },
                     ),
+              LongPressGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<
+                    LongPressGestureRecognizer
+                  >(
+                    LongPressGestureRecognizer.new,
+                    (hold) => hold.onLongPress = canHold
+                        ? () => _holdPart(device)
+                        : null,
+                  ),
               ImmediateMultiDragGestureRecognizer:
                   GestureRecognizerFactoryWithHandlers<
                     ImmediateMultiDragGestureRecognizer
@@ -1046,8 +1229,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final incoming = _drag == null ? _incoming(device) : null;
     final loss = _board.lossFor(device, _state.losses);
     return switch (device.kind) {
-      SignalDeviceKind.transmitter => '${_value(device.strength - loss)} u',
-      SignalDeviceKind.attenuator => '−$loss u',
+      SignalDeviceKind.transmitter =>
+        '${_value(math.max(0, device.strength - loss))} u',
+      SignalDeviceKind.attenuator => loss == 0 ? '0 u' : '−$loss u',
       SignalDeviceKind.splitter =>
         incoming == null
             ? device.splitter!.fraction
@@ -1117,96 +1301,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
 
   String _inputName(int input) => input == 0 ? 'A' : 'B';
 
-  Widget _transmitterControls(SignalDevice device) {
-    final selected = _board.lossFor(device, _state.losses);
-    final choices = {
-      for (final loss in transmitterLossSteps)
-        loss: {..._state.losses, device.id: loss},
-    };
-    final forecasts = {
-      for (final entry in choices.entries)
-        entry.key: _board.alarmPower(
-          _board.evaluate(
-            _state.links,
-            positions: _state.positions,
-            flipped: _state.flipped,
-            losses: entry.value,
-            leadTypes: _state.leadTypes,
-          ),
-        ),
-    };
-    final affectsAlarm = forecasts.values.any(
-      (power) => power?.strength != forecasts[selected]?.strength,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Row(
-        spacing: 6,
-        children: [
-          for (final loss in transmitterLossSteps)
-            Expanded(
-              child: Column(
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: context.sheet.ink, width: .9),
-                    ),
-                    child: SizedBox.fromSize(
-                      size: consoleButtonSize,
-                      child: consoleButton(
-                        tooltip: context.t('{loss} u loss', {'loss': loss}),
-                        emphasized: selected == loss,
-                        onPressed:
-                            _state.alarmFailed ||
-                                _drag != null ||
-                                selected == loss ||
-                                (forecasts[loss]?.reading ??
-                                        SignalReading.accepted) !=
-                                    SignalReading.accepted
-                            ? null
-                            : () => setState(() {
-                                _wiringStart = null;
-                                _preview = null;
-                                _message = null;
-                                _edit(BoardCue.adjust, losses: choices[loss]);
-                              }),
-                        icon: Text(
-                          loss == 0 ? '0' : '−$loss',
-                          style: draftingLettering(12, spacing: 0),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (affectsAlarm) _alarmForecast(forecasts[loss]!),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _alarmForecast(AlarmPower power) {
-    final strength = _value(power.strength);
-    final color = power.reading == SignalReading.accepted
-        ? context.sheet.ink
-        : context.sheet.stamp;
-    return Tooltip(
-      message: context.t('Alarm {strength} u', {'strength': strength}),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 3,
-        children: [
-          Icon(Icons.shield_outlined, size: 12, color: color),
-          Text(
-            strength,
-            style: draftingLettering(11, color: color, spacing: 0),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _alarmFeeds(SignalDevice blocker) => Row(
     spacing: 8,
     children: [
@@ -1222,6 +1316,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
 
   Widget? _inspector(SignalDevice device) {
     final delivery = _incoming(device);
+    final loss = _board.lossFor(device, _state.losses);
     final cables = _state.links.where(
       (link) => link.from == device.id || link.to == device.id,
     );
@@ -1246,12 +1341,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             'reach': device.range,
           }),
           SignalDeviceKind.attenuator => context.t(
-            'Fixed loss {loss} u · Output {output} u · Reach {reach}',
+            'Loss {loss} u · Output {output} u · Reach {reach}',
             {
-              'loss': device.attenuation,
-              'output': _value(
-                math.max(0, (delivery?.strength ?? 0) - device.attenuation),
-              ),
+              'loss': loss,
+              'output': _value(math.max(0, (delivery?.strength ?? 0) - loss)),
               'reach': device.range,
             },
           ),

@@ -82,7 +82,7 @@ enum GuidePart {
   attenuator(
     _PartCategory.wired,
     'Attenuator',
-    'Subtracts the fixed loss printed on the part. Wire pads in series to add their losses. Output stops at zero.',
+    'Subtracts the loss shown on the part. Hold an adjustable pad to choose its loss. Pads in series add their losses. Output stops at zero.',
   ),
   relay(
     _PartCategory.wired,

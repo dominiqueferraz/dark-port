@@ -14,7 +14,8 @@ class SignalBoardState {
        flipped = Set.unmodifiable(flipped ?? board.initialFlipped),
        losses = Map.unmodifiable({
          for (final entry in losses.entries)
-           if (board.device(entry.key)?.adjustableOutput ?? false)
+           if (board.device(entry.key)?.lossOptions.contains(entry.value) ??
+               false)
              entry.key: entry.value,
        }),
        leadTypes = Map.unmodifiable({

@@ -203,9 +203,12 @@ void main() {
     final field = find.byType(SignalPlayfield);
 
     await tester.longPress(pad);
-    await tester.pump(kDoubleTapTimeout);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('signal-loss-10')), findsOneWidget);
     expect(state.flipped, isEmpty);
     expect(edits, 0);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
 
     final bounds = tester.getRect(
       find.byKey(const ValueKey('signal-playfield')),

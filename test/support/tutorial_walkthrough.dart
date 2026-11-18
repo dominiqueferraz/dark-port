@@ -382,6 +382,13 @@ Future<void> playTutorial(
     await tester.pumpAndSettle();
   }
 
+  Future<void> holdPart(String id) async {
+    await tester.ensureVisible(part(id));
+    await tester.pumpAndSettle();
+    await tester.longPress(part(id));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> flip(String id) async {
     await tester.ensureVisible(part(id));
     await tester.pumpAndSettle();
@@ -389,6 +396,13 @@ Future<void> playTutorial(
     await tester.pump(kDoubleTapMinTime);
     await tester.tap(part(id));
     await tester.pumpAndSettle();
+  }
+
+  Finder lossOption(int loss) => find.byKey(ValueKey('signal-loss-$loss'));
+
+  Future<void> chooseLoss(String id, int loss) async {
+    await holdPart(id);
+    await tap(lossOption(loss));
   }
 
   void expectGoal(String id, String reading, String status) {
@@ -416,8 +430,7 @@ Future<void> playTutorial(
   }
 
   Future<void> setLoss(String id, int loss, String total) async {
-    await tapPart(id);
-    await pressIcon('$loss u loss');
+    await chooseLoss(id, loss);
     final saved = await currentSave();
     expect(saved.losses[id], loss);
     expect(saved.alarmFailed, isFalse);
@@ -512,9 +525,13 @@ Future<void> playTutorial(
   );
   await tapPart('attenuator');
   await tapPart('attenuator');
-  expect(find.textContaining('Fixed loss 10 u · Output 30 u'), findsOneWidget);
-  expect(find.byTooltip('10 u loss'), findsNothing);
+  expect(find.textContaining('Loss 10 u · Output 30 u'), findsOneWidget);
+  expect(lossOption(10), findsNothing);
+  await chooseLoss('attenuator', 20);
   await wire('attenuator', 'meter');
+  expectGoal('meter', '20/30', 'Too weak');
+  expect((await currentSave()).solved, isFalse);
+  await chooseLoss('attenuator', 10);
   expectGoal('meter', '30/30', 'Online');
   expect((await currentSave()).solved, isTrue);
   await dismissPuzzleAnnouncement(tester);
@@ -525,6 +542,18 @@ Future<void> playTutorial(
   await wire('attenuator', 'alarmBlocker', input: 1);
   expectGoal('alarmBlocker', '35/25–35', 'Holding on Pilot and Beacon');
   final beforeBypass = await currentSave();
+  await holdPart('attenuator');
+  expect(tester.widget<PopupMenuItem<int>>(lossOption(0)).enabled, isFalse);
+  expect(
+    find.descendant(of: lossOption(10), matching: find.byIcon(Icons.check)),
+    findsOneWidget,
+  );
+  await tester.tapAt(tester.getCenter(lossOption(0)));
+  await tester.pumpAndSettle();
+  expect((await currentSave()).losses, beforeBypass.losses);
+  await tester.tapAt(const Offset(1, 1));
+  await tester.pumpAndSettle();
+  expect(lossOption(0), findsNothing);
   await wire('secondAttenuator', 'alarmBlocker', input: 1);
   expect(
     find.textContaining('This bypass would take the alarm blocker'),
@@ -548,8 +577,7 @@ Future<void> playTutorial(
   await wire('aux', 'service');
   expectGoal('service', '30/30', 'Needs Pilot');
   await wire('pilot', 'service');
-  await tapPart('pilot');
-  await pressIcon('0 u loss');
+  await chooseLoss('pilot', 0);
   expect((await currentSave()).solved, isTrue);
   await dismissPuzzleAnnouncement(tester);
   await capture('qa-keepalive');
@@ -713,32 +741,17 @@ Future<void> playTutorial(
   expectGoal('alarmBlocker', '35/25–35', 'Holding on Pilot and Beacon');
   expect((await currentSave()).alarmFailed, isFalse);
 
-  await tapPart('pilot');
-  final unsafe = find.byWidgetPredicate(
-    (widget) => widget is IconButton && widget.tooltip == '20 u loss',
-  );
-  expect(tester.widget<IconButton>(unsafe).onPressed, isNull);
-  final lossButtons = find.byWidgetPredicate(
-    (widget) =>
-        widget is IconButton && (widget.tooltip?.endsWith(' u loss') ?? false),
-  );
-  expect(lossButtons, findsNWidgets(3));
-  final lossButtonCenter = tester.getRect(lossButtons.first).center.dy;
-  for (var i = 0; i < lossButtons.evaluate().length; i++) {
-    expect(tester.getSize(lossButtons.at(i)), consoleButtonSize);
-    expect(
-      tester.getRect(lossButtons.at(i)).center.dy,
-      closeTo(lossButtonCenter, .01),
-    );
-  }
+  await holdPart('pilot');
+  expect(tester.widget<PopupMenuItem<int>>(lossOption(20)).enabled, isFalse);
+  expect(find.text('30 u output'), findsOneWidget);
+  expect(find.text('20 u output'), findsOneWidget);
+  expect(find.text('10 u output'), findsOneWidget);
   expectPanelAlignment();
-  final forecast = find.byTooltip('Alarm 15 u');
-  expect(forecast, findsOneWidget);
-  await tester.ensureVisible(forecast);
-  await tester.pumpAndSettle();
+  expect(find.text('Alarm 15 u'), findsNothing);
   await capture('qa-alarm-controls');
-  await tester.tapAt(boardPoint(3, 6));
+  await tester.tapAt(const Offset(1, 1));
   await tester.pumpAndSettle();
+  expect(lossOption(0), findsNothing);
   await setLoss('pilot', 10, '25');
   await wire('secondAttenuator', 'alarmBlocker', input: 1);
   expectGoal('alarmBlocker', '35/25–35', 'Holding on Pilot and Beacon');
@@ -758,12 +771,11 @@ Future<void> playTutorial(
   expectGoal('service', '10/30', 'Too weak');
   expect(complete, findsNothing);
   expect(advance, findsNothing);
-  await tapPart('pilot');
-  await pressIcon('0 u loss');
+  await chooseLoss('pilot', 0);
   await dismissPuzzleAnnouncement(tester);
   expectGoal('service', '30/30', 'Online');
   expect(complete, findsOneWidget);
-  expect(find.byTooltip('0 u loss'), findsNothing);
+  expect(lossOption(0), findsNothing);
   final approval = find.descendant(
     of: find.byType(DraftingTitleBlock),
     matching: find.text('APPROVED'),

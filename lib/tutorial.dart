@@ -130,7 +130,7 @@ final benchPad = WiredLesson(
   objective: 'Bring the Meter to 30 u.',
   goal: 'Deliver exactly 30 u to the Meter.',
   notes: [
-    'The attenuator subtracts the 10 u printed on it. Wire it between Feed and Meter.',
+    'Hold the attenuator to choose its loss. A loss of 10 u brings the 40 u Feed down to 30 u.',
     'Drag the attenuator until a placement ring appears. Double-tap its body to mirror its ports.',
   ],
 );
@@ -144,8 +144,8 @@ final keepalive = WiredLesson(
     'The alarm blocker must stay within its band at every step. If it drops out, the attempt fails. Undo or reset to recover.',
     'The alarm blocker has two inputs. Signals on both add together.',
     'The two 10 u pads reduce Beacon to 5 u. Connect the pad closest to the blocker to input B. The blocker should read 35 u.',
-    'Tap Pilot and select −10. To bypass the last pad, tap the output feeding it, then blocker input B. Repeat at −20 to connect Beacon directly.',
-    'Double-tap Pilot’s cable to input A to remove it. Connect Pilot to Service and select 0 to restore 30 u.',
+    'Hold Pilot and choose 20 u output. Then hold either pad and choose 0 u loss. Repeat with Pilot at 10 u output and the other pad at 0 u loss.',
+    'Double-tap Pilot’s cable to input A. Connect Pilot to Service, then hold Pilot and choose 30 u output.',
   ],
 );
 final testLine = WiredLesson(
@@ -155,8 +155,8 @@ final testLine = WiredLesson(
   objective: 'Power all three loads. Keep the alarm blocker powered.',
   goal: 'Deliver 45–60 u to Terminal, 90–110 u to Recorder and 30 u from Pilot to Service. Keep the alarm blocker at 25–35 u and finish with Beacon as its only source.',
   notes: [
-    'Use splitter shares and fixed-loss pads to match the loads’ readings. Wire pads in series to add their losses.',
-    'Tap Pilot to reveal its output controls. Each time you lower Pilot, bypass the last pad by tapping the output feeding it, then the blocker jack fed by that pad.',
+    'Use splitter shares and adjustable pads to match the loads’ readings. Wire pads in series to add their losses.',
+    'Hold Pilot to choose its output. Each time you lower Pilot, hold one pad and reduce its loss. Settings that would interrupt the alarm are disabled.',
     'The alarm blocker must stay within range after every edit, including while you change its feed.',
   ],
 );
