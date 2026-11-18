@@ -581,8 +581,8 @@ Future<void> playRoutingBoards(WidgetTester tester, GameStore store) async {
   await wire(masts, 'feed', 'splitter');
   await wire(masts, 'splitter', 'localMast', output: 1);
   await wire(masts, 'splitter', 'remoteMast', output: 0);
-  expect(find.text('35 / ≥40 u'), findsOneWidget);
-  expect(find.text('35 / ≥35 u'), findsOneWidget);
+  expect(find.text('35 / ≥\u00a040 u'), findsOneWidget);
+  expect(find.text('35 / ≥\u00a035 u'), findsOneWidget);
   expect(find.byTooltip('0 of 1 trunk leads available'), findsOneWidget);
   await movePart(masts, 'localMast', const SignalPoint(3.5, 1.5));
   await solved(EndlessLevel.twoMasts);

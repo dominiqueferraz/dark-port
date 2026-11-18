@@ -717,7 +717,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     if (device.mustBeQuiet) return '0';
     if (device.tripStrength case final trip?) return '<${_value(trip)}';
     final minimum = _value(device.minimumStrength!);
-    if (device.maximumStrength == null) return '≥$minimum';
+    if (device.maximumStrength == null) return '≥\u00a0$minimum';
     final maximum = _value(device.maximumStrength!);
     return minimum == maximum ? minimum : '$minimum–$maximum';
   }

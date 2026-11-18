@@ -473,7 +473,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         number: '${antennaPartNumber(_level, index)}',
         name:
             '${context.t(antenna.label).toUpperCase()} · ${context.t('CH {channel}', {'channel': antenna.channel})}',
-        state: '$power / ≥$target U',
+        state: '$power / ≥\u00a0$target U',
         status: diagnostic,
         tone: accepted
             ? PartTone.lit

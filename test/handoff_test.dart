@@ -608,6 +608,9 @@ Future<void> playHandoffBoards(WidgetTester tester, GameStore store) async {
       }
     } else {
       await open(level);
+      if (level == EndlessLevel.firstConversion) {
+        expect(find.text('0 / ≥\u00a030 U'), findsOneWidget);
+      }
       await playOptics(lesson.board);
       expect(complete, findsOneWidget, reason: level.title);
       await dismissPuzzleAnnouncement(tester);

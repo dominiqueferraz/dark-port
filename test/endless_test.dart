@@ -531,7 +531,7 @@ void main() {
     final antennaMount = antennaBoard.placementNodes.last.position;
     await moveBroadcaster(antennaBoard, antennaMount);
 
-    expect(find.text('40 / ≥30 u'), findsOneWidget);
+    expect(find.text('40 / ≥\u00a030 u'), findsOneWidget);
     expect(
       (await store.load())!.endlessBoards[antennaTestLesson.id]!.solved,
       isTrue,
@@ -578,7 +578,7 @@ void main() {
     });
     await tap(numbered(1));
     expect(puzzleAnnouncement, findsNothing);
-    expect(find.text('40 / ≥30 u'), findsNothing);
+    expect(find.text('40 / ≥\u00a030 u'), findsNothing);
     await tap(feed);
     await tap(broadcaster);
     await moveBroadcaster(antennaBoard, antennaMount);
@@ -593,7 +593,7 @@ void main() {
     expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);
     await tap(numbered(2));
     await moveBroadcaster(edgeOfCoverageLesson.board, _edgeWinningMount);
-    expect(find.text('40 / ≥40 u'), findsOneWidget);
+    expect(find.text('40 / ≥\u00a040 u'), findsOneWidget);
     await dismissPuzzleAnnouncement(tester);
     await tap(find.byTooltip('Back to puzzles'));
     expect(find.byTooltip('Edge of Coverage · Replay'), findsOneWidget);
@@ -813,7 +813,7 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   );
   await tap(part('broadcaster'));
   expect(find.byTooltip('Wrong channel'), findsOneWidget);
-  expect(find.text('45 / ≥40 u'), findsOneWidget);
+  expect(find.text('45 / ≥\u00a040 u'), findsOneWidget);
   await tap(part('broadcaster'));
   expect(find.text('Channel 9'), findsOneWidget);
   await tap(part('serviceAntenna'));
@@ -829,7 +829,7 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   await dragMast(edgeBoard, _edgeWinningMount);
   await tap(part('feed'));
   await tap(part('broadcaster'));
-  expect(find.text('40 / ≥40 u'), findsOneWidget);
+  expect(find.text('40 / ≥\u00a040 u'), findsOneWidget);
   expect(
     (await store.load())!.resultFor(edge)!.stars,
     edge.solutionIds.toSet(),
@@ -854,7 +854,7 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
     expect(find.byTooltip(failure), findsOneWidget);
     expect((await store.load())!.endlessBoards[lesson.id]!.solved, isFalse);
     if (level == EndlessLevel.fadingSignal) {
-      expect(find.text('35 / ≥40 u'), findsOneWidget);
+      expect(find.text('35 / ≥\u00a040 u'), findsOneWidget);
       await tap(part(lesson.board.goals.single.id));
       expect(
         find.text('Channel 12 · 5 of 6 grid steps · 35 u · Too weak'),
@@ -875,7 +875,7 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   await playRadio(
     EndlessLevel.blindCorner,
     'Blocked by concrete',
-    '35 / ≥35 u',
+    '35 / ≥\u00a035 u',
   );
 
   await openAchievementsFromPuzzles();
@@ -943,7 +943,7 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   await tap(back);
   expectStars(entry(night.number), cascadeEarned);
   expect(find.byTooltip('Fading Signal · Start'), findsOneWidget);
-  await playRadio(EndlessLevel.fadingSignal, 'Too weak', '40 / ≥40 u');
+  await playRadio(EndlessLevel.fadingSignal, 'Too weak', '40 / ≥\u00a040 u');
 
   await open(night.number);
   await wireNightLights(_cascade);

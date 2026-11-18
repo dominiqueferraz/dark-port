@@ -246,6 +246,16 @@ Future<void> playAssemblyWorkbench(
   expect(find.text('Fabrication required'), findsOneWidget);
   expect(key('empty-assembly-socket'), findsOneWidget);
   expect(key('assembly-cell-3'), findsNothing);
+  expect(
+    tester.getRect(key('assembly-aim-$_feeds-0')).right,
+    lessThanOrEqualTo(tester.getCenter(key('assembly-out-$_feeds-0')).dx - 22),
+  );
+  expect(
+    tester.getRect(key('assembly-aim-$_outputs-0')).left,
+    greaterThanOrEqualTo(
+      tester.getCenter(key('assembly-in-$_outputs-0')).dx + 22,
+    ),
+  );
   await capture?.call('fabrication-empty-wired');
   await tap(find.text('Insert part'));
   expect(find.textContaining('No compatible parts saved'), findsOneWidget);

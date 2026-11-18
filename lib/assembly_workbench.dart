@@ -42,6 +42,7 @@ class _AssemblyModuleSymbol extends StatelessWidget {
 }
 
 typedef _JackMark = ({Offset point, Offset outward});
+const _jackArrowLength = 18.0;
 
 class _AssemblyGrid extends StatelessWidget {
   const _AssemblyGrid({
@@ -316,6 +317,10 @@ class _AssemblyGrid extends StatelessWidget {
     required String reading,
   }) {
     final point = _boundary(input, port);
+    const arrowClearance = _jackArrowLength + 4;
+    const gridInset = 3.0;
+    final labelWidth = math.max(0.0, _stepX - arrowClearance - gridInset);
+    final labelOffset = (input ? -1 : 1) * (arrowClearance + labelWidth / 2);
     final contact = (
       cell: input ? AssemblyBlueprint.inputs : AssemblyBlueprint.outputs,
       port: port,
@@ -324,8 +329,8 @@ class _AssemblyGrid extends StatelessWidget {
     return Stack(
       children: [
         _at(
-          point.translate((input ? -1 : 1) * (_stepX * .5), 0),
-          Size(_stepX - 12, 20),
+          point.translate(labelOffset, 0),
+          Size(labelWidth, 20),
           Tooltip(
             message: context.t('Select {part}', {
               'part': _edgeLabel(context, contact),
@@ -530,7 +535,7 @@ class _AssemblyDrawing extends CustomPainter {
       ..strokeWidth = 1.2;
     for (final mark in edgeMarks) {
       final face = -mark.outward;
-      final tip = mark.point + face * 18;
+      final tip = mark.point + face * _jackArrowLength;
       final side = Offset(-face.dy, face.dx);
       canvas.drawLine(mark.point, tip, direction);
       canvas.drawLine(tip - face * 4 + side * 3, tip, direction);
