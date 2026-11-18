@@ -315,7 +315,8 @@ class TutorialProgress {
       }
       final result = entry.value;
       if (result case {'revision': final int revision, 'stars': final List ids}
-          when revision == level.fixtureRevision) {
+          when revision == level.fixtureRevision ||
+              (level == EndlessLevel.edgeOfCoverage && revision == 1)) {
         final stars = <String>{};
         for (final star in ids) {
           if (star is! String ||
@@ -333,7 +334,7 @@ class TutorialProgress {
           throw const FormatException('Invalid Endless result.');
         }
         results[id] = (
-          revision: revision,
+          revision: level.fixtureRevision,
           stars: Set.unmodifiable(stars),
           fourCableRecord: record == true,
         );

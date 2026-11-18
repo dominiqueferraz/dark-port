@@ -20,15 +20,15 @@ final antennaTestLesson = WiredLesson(
   ],
 );
 
-final edgeOfCoverageLesson = WiredLesson(
+const edgeOfCoverageLesson = WiredLesson(
   'endless.edge-of-coverage',
   edgeOfCoverageBoard,
   title: 'Edge of Coverage',
   objective: 'Bring the channel-12 antenna online.',
   goal: 'Deliver at least 40 u to the channel-12 service antenna.',
-  notes: const [
-    'The broadcaster reaches four grid steps, including the boundary.',
-    'An antenna only accepts its own channel.',
+  notes: [
+    'Drag the broadcaster to a marked mount. Its radio must reach the antenna, and one patch lead must reach it from a feed.',
+    'The broadcaster sends the channel from its feed. Tap the antenna to see which channel arrived.',
   ],
 );
 
@@ -219,7 +219,7 @@ enum EndlessLevel {
     dimmedRelease => dimmedReleaseLesson,
   };
 
-  int get fixtureRevision => 1;
+  int get fixtureRevision => this == edgeOfCoverage ? 2 : 1;
 
   Map<String, String> get solutionConditions => switch (this) {
     antennaTest => const {
@@ -227,7 +227,7 @@ enum EndlessLevel {
           'Deliver at least 30 u to the test antenna over a powered radio hop.',
     },
     edgeOfCoverage => const {
-      'coverage-boundary': 'Deliver at least 40 u to the channel-12 service antenna at the coverage boundary.',
+      'coverage-boundary': 'Use the channel-12 feed to deliver at least 40 u to the service antenna at the coverage boundary.',
     },
     blindCorner => const {
       'around-concrete': 'Deliver at least 35 u to the corner antenna around the concrete wall.',

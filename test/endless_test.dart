@@ -19,6 +19,9 @@ import 'support/memory_store.dart';
 import 'support/signal_cable.dart';
 
 const _patch = (from: 'feed', to: 'broadcaster', input: 0, output: 0);
+const _sparePatch = (from: 'spareFeed', to: 'broadcaster', input: 0, output: 0);
+const _edgeWinningMount = SignalPoint(2.5, 1.5);
+const _edgeCloserMount = SignalPoint(3.5, 1.5);
 
 SignalLink _lead(String from, String to, [int output = 0]) =>
     (from: from, to: to, output: output, input: 0);
@@ -105,60 +108,94 @@ void main() {
     );
   });
 
-  test(
-    'the new radio fixtures each have one winning committed arrangement',
-    () {
-      for (final (level, mount, units) in [
-        (EndlessLevel.edgeOfCoverage, const SignalPoint(2.5, 1.5), 40),
-        (EndlessLevel.blindCorner, const SignalPoint(2.5, 2.5), 35),
-        (EndlessLevel.fadingSignal, const SignalPoint(2.5, 1.5), 40),
-      ]) {
-        final board = (level.lesson! as WiredLesson).board;
-        final wins = <SignalBoardState>[];
-        for (final node in board.placementNodes) {
-          final positions = {
-            ...board.initialPositions,
-            'broadcaster': node.position,
-          };
-          expect(board.linkIssue([], _patch, positions: positions), isNull);
-          for (final links in [
-            <SignalLink>[],
-            [_patch],
-          ]) {
-            final state = SignalBoardState(
-              board,
-              positions: positions,
-              links: links,
-            );
-            if (state.solved) wins.add(state);
-          }
+  test('Blind Corner and Fading Signal each have one winning arrangement', () {
+    for (final (level, mount, units) in [
+      (EndlessLevel.blindCorner, const SignalPoint(2.5, 2.5), 35),
+      (EndlessLevel.fadingSignal, const SignalPoint(2.5, 1.5), 40),
+    ]) {
+      final board = (level.lesson! as WiredLesson).board;
+      final wins = <SignalBoardState>[];
+      for (final node in board.placementNodes) {
+        final positions = {
+          ...board.initialPositions,
+          'broadcaster': node.position,
+        };
+        expect(board.linkIssue([], _patch, positions: positions), isNull);
+        for (final links in [
+          <SignalLink>[],
+          [_patch],
+        ]) {
+          final state = SignalBoardState(
+            board,
+            positions: positions,
+            links: links,
+          );
+          if (state.solved) wins.add(state);
         }
-        expect(wins.single.positions['broadcaster'], mount);
-        expect(_delivery(wins.single, board.goals.single.id)?.strength, units);
-        expect(level.solutionFor(wins.single), level.solutionIds.single);
       }
-    },
-  );
+      expect(wins.single.positions['broadcaster'], mount);
+      expect(_delivery(wins.single, board.goals.single.id)?.strength, units);
+      expect(level.solutionFor(wins.single), level.solutionIds.single);
+    }
+  });
 
-  test('radio distinguishes range, concrete, channel and attenuation', () {
-    final edge = edgeOfCoverageLesson.board;
-    final edgeState = SignalBoardState(edge, links: [_patch]);
-    final decoy = edge.device('channelNine')!;
-    final decoyDelivery = _delivery(edgeState, decoy.id);
-    expect(decoyDelivery?.strength, 55);
-    expect(decoy.read(decoyDelivery), SignalReading.wrongChannel);
-    expect(_delivery(edgeState, edge.goals.single.id), isNull);
-    expect(
-      edge
-          .radioPath(
-            edge.device('broadcaster')!,
-            edge.goals.single,
-            edgeState.positions,
-          )
-          .inRange,
-      isFalse,
+  test('Edge of Coverage requires both a reachable feed and its channel', () {
+    final level = EndlessLevel.edgeOfCoverage;
+    final board = edgeOfCoverageLesson.board;
+    final target = board.goals.single;
+    final wins = <SignalBoardState>[];
+    var legalPatches = 0;
+    expect(board.placementNodes, hasLength(6));
+    for (final node in board.placementNodes) {
+      expect(
+        board.canMove('broadcaster', node.position, board.initialPositions),
+        isTrue,
+      );
+      final positions = {
+        ...board.initialPositions,
+        'broadcaster': node.position,
+      };
+      final blank = SignalBoardState(board, positions: positions);
+      expect(blank.solved, isFalse);
+      for (final link in [_patch, _sparePatch]) {
+        if (board.linkIssue([], link, positions: positions) == null) {
+          legalPatches++;
+        }
+        // A previously installed cable can stay attached beyond its reach.
+        final patched = blank.copyWith(links: [link]);
+        if (patched.solved) wins.add(patched);
+      }
+    }
+    expect(legalPatches, 8);
+    final winner = wins.single;
+    expect(winner.positions['broadcaster'], _edgeWinningMount);
+    expect(winner.links, [_patch]);
+    expect(_delivery(winner, target.id)?.strength, 40);
+    expect(level.solutionFor(winner), level.solutionIds.single);
+
+    final wrongChannel = _delivery(
+      winner.copyWith(links: [_sparePatch]),
+      target.id,
     );
+    expect(wrongChannel?.strength, 40);
+    expect(target.read(wrongChannel), SignalReading.wrongChannel);
 
+    final closer = winner.copyWith(
+      positions: {...winner.positions, 'broadcaster': _edgeCloserMount},
+    );
+    expect(board.cableIssue(_patch, closer.positions), LinkIssue.range);
+    expect(_delivery(closer, target.id), isNull);
+    expect(
+      _delivery(closer.copyWith(links: [_sparePatch]), target.id)?.strength,
+      45,
+    );
+    expect(
+      _delivery(SignalBoardState(board, links: [_patch]), target.id),
+      isNull,
+    );
+  });
+
+  test('radio distinguishes concrete and attenuation', () {
     final corner = blindCornerLesson.board;
     final target = corner.goals.single;
     final cornerState = SignalBoardState(corner, links: [_patch]);
@@ -200,6 +237,65 @@ void main() {
     );
     expect(weak?.strength, 35);
     expect(fading.goals.single.read(weak), SignalReading.weak);
+  });
+
+  test('Edge of Coverage upgrades saved positions, wiring and credit', () {
+    final level = EndlessLevel.edgeOfCoverage;
+    final lesson = edgeOfCoverageLesson;
+    final otherBoard = GameSave(antennaTestLesson);
+    for (final (mount, withResult) in [
+      (lesson.board.initialPositions['broadcaster']!, false),
+      (_edgeWinningMount, false),
+      (_edgeWinningMount, true),
+    ]) {
+      final oldBoard = GameSave(
+        lesson,
+        positions: {...lesson.board.initialPositions, 'broadcaster': mount},
+        links: [_patch],
+      ).toJson();
+      final positions = oldBoard['positions'] as Map;
+      positions.remove('spareFeed');
+      positions['channelNine'] = {'x': 1.5, 'y': 2.5};
+
+      final restored = TutorialProgress.fromJson({
+        'version': 12,
+        'completed': [],
+        'boards': [],
+        'opened': [lesson.id],
+        'endlessBoards': [otherBoard.toJson(), oldBoard],
+        if (withResult)
+          'endlessResults': {
+            lesson.id: {
+              'revision': 1,
+              'stars': ['coverage-boundary'],
+            },
+          },
+      });
+      final board = restored.endlessBoards[lesson.id]!;
+      expect(board.positions, {
+        ...lesson.board.initialPositions,
+        'broadcaster': mount,
+      });
+      expect(board.links, [_patch]);
+      expect(
+        restored.endlessBoards[otherBoard.lesson.id]!.toJson(),
+        otherBoard.toJson(),
+      );
+      expect(restored.opened, contains(lesson.id));
+      final completed = mount == _edgeWinningMount;
+      expect(restored.isEndlessComplete(level), completed);
+      final result = restored.resultFor(level);
+      if (completed) {
+        expect(result!.revision, 2);
+        expect(result.stars, {'coverage-boundary'});
+      } else {
+        expect(result, isNull);
+      }
+      final roundTrip = TutorialProgress.fromJson(restored.toJson());
+      expect(roundTrip.endlessBoards[lesson.id]!.toJson(), board.toJson());
+      expect(roundTrip.isEndlessComplete(level), completed);
+      expect(roundTrip.resultFor(level)?.stars, result?.stars);
+    }
   });
 
   test('Night Lights has exactly the two registered causal routes', () {
@@ -360,9 +456,8 @@ void main() {
     final feed = find.byKey(const ValueKey('signal-device-feed'));
     final broadcaster = find.byKey(const ValueKey('signal-device-broadcaster'));
 
-    Future<void> moveBroadcasterToLastMark(SignalBoard board) async {
+    Future<void> moveBroadcaster(SignalBoard board, SignalPoint mark) async {
       final bounds = tester.getRect(signalBoard);
-      final mark = board.placementNodes.last.position;
       final target = Offset(
         bounds.left + bounds.width * mark.x / board.size,
         bounds.top + bounds.height * mark.y / board.height,
@@ -431,7 +526,9 @@ void main() {
     expect(find.byTooltip('Antenna Test · Resume'), findsOneWidget);
     await tap(numbered(1));
 
-    await moveBroadcasterToLastMark(antennaTestLesson.board);
+    final antennaBoard = antennaTestLesson.board;
+    final antennaMount = antennaBoard.placementNodes.last.position;
+    await moveBroadcaster(antennaBoard, antennaMount);
 
     expect(find.text('40 / ≥30 u'), findsOneWidget);
     expect(
@@ -460,14 +557,7 @@ void main() {
     expect(signalBoard, findsOneWidget);
     await tap(feed);
     await tap(broadcaster);
-    await tap(find.byKey(const ValueKey('signal-device-channelNine')));
-    expect(find.byTooltip('Wrong channel'), findsOneWidget);
-    expect(
-      find.text(
-        'Channel 9 · 1 of 4 grid steps · Received channel 12 (wrong channel)',
-      ),
-      findsOneWidget,
-    );
+    expect(find.byTooltip('Out of coverage'), findsOneWidget);
     await tap(find.byTooltip('Back to puzzles'));
     await tap(numbered(3));
     expect(signalBoard, findsNothing);
@@ -490,7 +580,7 @@ void main() {
     expect(find.text('40 / ≥30 u'), findsNothing);
     await tap(feed);
     await tap(broadcaster);
-    await moveBroadcasterToLastMark(antennaTestLesson.board);
+    await moveBroadcaster(antennaBoard, antennaMount);
     expect(find.text('APPROVED'), findsOneWidget);
     expect(find.text('Solution Star earned'), findsNothing);
     await dismissPuzzleAnnouncement(tester);
@@ -501,7 +591,7 @@ void main() {
     await tap(find.byTooltip('Back to puzzles'));
     expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);
     await tap(numbered(2));
-    await moveBroadcasterToLastMark(edgeOfCoverageLesson.board);
+    await moveBroadcaster(edgeOfCoverageLesson.board, _edgeWinningMount);
     expect(find.text('40 / ≥40 u'), findsOneWidget);
     await dismissPuzzleAnnouncement(tester);
     await tap(find.byTooltip('Back to puzzles'));
@@ -681,6 +771,72 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   await tester.pumpAndSettle();
   await openSignalRouting();
 
+  final edge = EndlessLevel.edgeOfCoverage;
+  final edgeBoard = edgeOfCoverageLesson.board;
+  expectStars(entry(edge.number), [Icons.star_border]);
+  await open(edge.number);
+  expectStars(puzzleStars, [Icons.star_border]);
+  final grid = find.byKey(const ValueKey('signal-grid'));
+  final gridPainter = tester.widget<CustomPaint>(grid).painter!;
+  expect(
+    (Canvas canvas) => gridPainter.paint(canvas, tester.getSize(grid)),
+    paintsExactlyCountTimes(#drawCircle, 6),
+  );
+  expectLeads(1, 1);
+  await tap(part('feed'));
+  expect(
+    find.text('Channel 12 feed output · Cable reach 2 units'),
+    findsOneWidget,
+  );
+  await tap(part('broadcaster'));
+  expect(find.byTooltip('Out of coverage'), findsOneWidget);
+  await dragMast(edgeBoard, _edgeCloserMount);
+  expect(
+    (await store.load())!
+        .endlessBoards[edgeOfCoverageLesson.id]!
+        .positions['broadcaster'],
+    _edgeCloserMount,
+  );
+  expect(find.byTooltip('No signal'), findsOneWidget);
+  expect(find.text('Dashed cables are out of reach.'), findsOneWidget);
+  await doubleTapSignalCable(tester, _patch);
+  expectLeads(1, 1);
+  await tap(find.byKey(const ValueKey('signal-undo')));
+  expectLeads(0, 1);
+  await doubleTapSignalCable(tester, _patch);
+
+  await tap(part('spareFeed'));
+  expect(
+    find.text('Channel 9 feed output · Cable reach 3 units'),
+    findsOneWidget,
+  );
+  await tap(part('broadcaster'));
+  expect(find.byTooltip('Wrong channel'), findsOneWidget);
+  expect(find.text('45 / ≥40 u'), findsOneWidget);
+  await tap(part('broadcaster'));
+  expect(find.text('Channel 9'), findsOneWidget);
+  await tap(part('serviceAntenna'));
+  expect(
+    find.text(
+      'Channel 12 · 3 of 4 grid steps · Received channel 9 (wrong channel)',
+    ),
+    findsOneWidget,
+  );
+  expect((await store.load())!.isEndlessComplete(edge), isFalse);
+
+  await doubleTapSignalCable(tester, _sparePatch);
+  await dragMast(edgeBoard, _edgeWinningMount);
+  await tap(part('feed'));
+  await tap(part('broadcaster'));
+  expect(find.text('40 / ≥40 u'), findsOneWidget);
+  expect(
+    (await store.load())!.resultFor(edge)!.stars,
+    edge.solutionIds.toSet(),
+  );
+  expectStars(puzzleStars, [Icons.star]);
+  await dismissPuzzleAnnouncement(tester);
+  await tap(back);
+
   Future<void> playRadio(
     EndlessLevel level,
     String failure,
@@ -694,12 +850,6 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
     await tap(part('feed'));
     await tap(part('broadcaster'));
     expectLeads(0, 1);
-    if (level == EndlessLevel.edgeOfCoverage) {
-      await doubleTapSignalCable(tester, _patch);
-      expectLeads(1, 1);
-      await tap(find.byKey(const ValueKey('signal-undo')));
-      expectLeads(0, 1);
-    }
     expect(find.byTooltip(failure), findsOneWidget);
     expect((await store.load())!.endlessBoards[lesson.id]!.solved, isFalse);
     if (level == EndlessLevel.fadingSignal) {
@@ -721,7 +871,6 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
     await tap(back);
   }
 
-  await playRadio(EndlessLevel.edgeOfCoverage, 'Wrong channel', '40 / ≥40 u');
   await playRadio(
     EndlessLevel.blindCorner,
     'Blocked by concrete',

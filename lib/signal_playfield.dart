@@ -120,6 +120,7 @@ class SignalPlayfield extends StatelessWidget {
       );
 
       return CustomPaint(
+        key: const ValueKey('signal-grid'),
         painter: _SignalGrid(geometry, _board, sheet),
         child: Padding(
           padding: draftingGridMargins,
@@ -652,6 +653,16 @@ class _SignalGrid extends CustomPainter {
       );
     }
     Offset project(SignalPoint point) => geometry.project(point) + grid.topLeft;
+    if (board.showPlacementNodes) {
+      final mark = Paint()
+        ..color = sheet.faint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2;
+      final radius = (geometry.tile.shortestSide * .09).clamp(3.0, 6.0);
+      for (final node in board.placementNodes) {
+        canvas.drawCircle(project(node.position), radius, mark);
+      }
+    }
     final guide = Paint()
       ..color = sheet.faint
       ..strokeWidth = .8;

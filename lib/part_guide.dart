@@ -102,7 +102,7 @@ enum GuidePart {
   broadcaster(
     _PartCategory.radio,
     'Broadcaster',
-    'Takes a signal through a cable and broadcasts it as radio on the same channel.',
+    'Mount within cable reach of a feed. The broadcaster transmits on the feed’s channel.',
   ),
   antenna(
     _PartCategory.radio,

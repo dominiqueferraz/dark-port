@@ -54,7 +54,7 @@ Remove each candidate spare from the fixture and rerun the replays and failure c
 | Playable level | Minimum fixture | Parts that justify the count |
 | --- | --- | --- |
 | E01 Antenna Test | 3 devices, 1 patch lead | The feed powers the broadcaster, and the antenna reads the hop. Moving the broadcaster provides the range contrast. |
-| E02 Edge of Coverage | 4 devices, 1 patch lead | The feed, broadcaster and service antenna make the boundary solve. The channel-9 antenna isolates channel rejection inside coverage. |
+| E02 Edge of Coverage | 4 devices, 1 patch lead | The channel-12 feed powers the solve. The channel-9 feed can power the broadcaster from closer to the antenna and demonstrates why a strong signal on the wrong channel still fails. |
 | E03 Blind Corner | 3 devices, 1 concrete wall, 1 patch lead | One target measures the two equal-distance hops. The wall rejects one of them. |
 | E04 Night Lights | 7 devices, 5 patch leads | One feed and three loads are common to both routes. The three-way serves the balanced route and four-cable record. Both two-ways and the fifth lead serve the cascade. |
 | E05 Fading Signal | 3 devices, 1 patch lead | One feed, broadcaster and antenna show both sides of the strength threshold by changing the mount. |
@@ -66,7 +66,7 @@ Remove each candidate spare from the fixture and rerun the replays and failure c
 
 ### Group path
 
-The Endless group path lists **Signal Routing** as group **1**. Selecting it opens a linear path with 28 playable sheets numbered **1.1** through **1.28**. Solving **Antenna Test** opens **Edge of Coverage**, which uses the full reach of the broadcaster and introduces a wrong-channel receiver. Solving **Edge of Coverage** opens **Blind Corner**. E04 and E18 each offer multiple routes from a single entry. The **Workbench sheets** shortcut jumps to E21.
+The Endless group path lists **Signal Routing** as group **1**. Selecting it opens a linear path with 28 playable sheets numbered **1.1** through **1.28**. Solving **Antenna Test** opens **Edge of Coverage**, where the chosen feed must match the antenna’s channel and the broadcaster must satisfy both cable and radio reach. Solving **Edge of Coverage** opens **Blind Corner**. E04 and E18 each offer multiple routes from a single entry. The **Workbench sheets** shortcut jumps to E21.
 
 Older saves keep completed boards replayable and retain their Solution Stars. If Edge of Coverage is unfinished, it becomes the next puzzle after Antenna Test. Saved arrangements on later unfinished sheets resume once those sheets are unlocked again.
 
@@ -97,7 +97,7 @@ Both wired sheets open with an empty fabrication socket. **Insert part** lists s
 | ID and level | Fixture, goal, and intended route | Failure checks | Target |
 | --- | --- | --- | --- |
 | E01 **Antenna Test** | One patch lead, one channel-12 broadcaster, two marks, one receiver. Keep the feed legal at both marks. Accept at least 30 u. The inside mark is within four steps and the outside mark is beyond reach. | Unplug the feed and verify the receiver goes quiet. At the outside mark report out of reach. | **1**, Appendix A |
-| E02 **Edge of Coverage** | Two broadcaster marks, reach 4, and a target and decoy on channels 12 and 9 respectively. Only the boundary mark puts the channel-12 target four steps away. It gets exactly 40 u. | Move one step farther from the target. Inspect the closer decoy and show its channel mismatch independently of range. | **1**, Appendix A |
+| E02 **Edge of Coverage** | Six broadcaster marks, four-step radio reach, two 60 u feeds on channels 12 and 9, and a 40 u target on channel 12. Only the boundary mark combines cable reach from feed 12 with radio reach to the antenna. | Power the starting mark and verify that radio falls short. Move closer to the target and verify that the channel-12 cable falls short. Patch in feed 9 from that mark and verify rejection at 45 u. | **1**, Appendix A |
 | E03 **Blind Corner** | A concrete wall separates two in-range marks from a 35 u target. Both marks have valid patch feeds. The exposed mark sees the target around the edge. | Verify the same-distance blocked mark hits concrete. Remove the wall in a test fixture and verify both marks can win. | **1**, Appendix A |
 | E04 **Night Lights** | A fixed 300 u source, one three-way, two two-ways, and three loads each accepting 75–150 u. Supply five patch leads. Valid routes are balanced three-way `100/100/100` and cascaded `150/75/75`. The balanced route earns the four-cable record. | Check the inclusive 75 and 150 bounds, that an unused output still takes its share, and that routing 100 u through a two-way yields a failing 50 u branch. | **2**, Appendix A |
 | E05 **Fading Signal** | One 60 u broadcaster, two powered marks, reach 6, and a 40 u target. Marks are four and five steps from the same target. | Both paths are clear and inside reach. Read 40 u at four steps and 35 u at five. | **1**, Appendix A |
@@ -140,19 +140,21 @@ Proof record fields for the final fixtures are `level_id`, `fixture_revision`, `
 
 ## App fixture proofs · E01–E05
 
-[The fixtures](lib/endless_boards.dart) start with no cables. All devices are anchored except the broadcaster on the radio boards. [The game evaluator](lib/signal_board.dart) uses actual socket coordinates. [The Endless tests](test/endless_test.dart) enumerate both mounts and both cable states on each radio board and all legal socket assignments on Night Lights. They replay the winning routes through the game controls and exercise the failure checks and saved credit.
+[The fixtures](lib/endless_boards.dart) start with no cables. All devices are anchored except the broadcaster on the radio boards. [The game evaluator](lib/signal_board.dart) uses actual socket coordinates. [The Endless tests](test/endless_test.dart) enumerate the mounts and cable assignments on each radio board and all legal socket assignments on Night Lights. They replay the winning routes through the game controls and exercise the failure checks and saved credit.
 
-The SHA-256 for the revision 1 fixture source is `cae9e6bb820e80894c4e3067b63ca8e79fd402d1978fffb6760398aba80bc751`. The evaluator source used for the proof has SHA-256 `dc94c607ace4464c0c2bc59811494cbffd856f438468dd997ad0490f2f87d77c`.
+The fixture source has SHA-256 `e97c033213904764a62b80018dc1b1e0828bafb428b042db39399f42e2e9df9e`. The evaluator source has SHA-256 `e3c38396f18080fa72e7bad0d065b081a07540115d27824bacb997fe57481101`.
 
 | Level and revision | Examined | Raw wins | Stable solution IDs | App replay |
 | --- | ---: | ---: | --- | --- |
 | E01 r1 | 4 | 1 | `coverage-boundary` | Feed the mast at `(2.5, 1.5)`. The test antenna reads 40 u. |
-| E02 r1 | 4 | 1 | `coverage-boundary` | Feed the mast at `(2.5, 1.5)`. The service antenna reads 40 u at the coverage boundary. |
+| E02 r2 | 18 | 1 | `coverage-boundary` | Patch channel 12 to the mast at `(2.5, 1.5)`. The service antenna reads 40 u at the coverage boundary. |
 | E03 r1 | 4 | 1 | `around-concrete` | Feed the mast at `(2.5, 2.5)`. It clears the wall and delivers 35 u. |
 | E04 r1 | 2,233 | 3 | `balanced`, `cascade` | Use the socket orders below. The three lights read 100/100/100 u or 150/75/75 u. |
 | E05 r1 | 4 | 1 | `four-step-hop` | Feed the mast at `(2.5, 1.5)`. The service antenna reads 40 u. |
 
-App coordinates increase right and down. All four radio boards issue one patch lead. The feed socket is at `(.87, 1.5)`, with reach 3. The mast input is .37 units left of its centre. E01, E02 and E05 start at `(1.5, 1.5)` and have a second mount at `(2.5, 1.5)`. E03 starts at `(2.5, .5)`, with a second mount at `(2.5, 2.5)`. All four channel-12 targets are at `(6.5, 1.5)`. The E02 channel-9 decoy is at `(1.5, 2.5)`. The E03 concrete segment is at x=4.5, from y=0 to 1.25.
+App coordinates increase right and down. All four radio boards issue one patch lead. The channel-12 feed socket is at `(.87, 1.5)`. Its cable reach is 2 on E02 and 3 on the other boards. The mast input is .37 units left of its centre. E01 and E05 start at `(1.5, 1.5)` and have a second mount at `(2.5, 1.5)`. E03 starts at `(2.5, .5)`, with a second mount at `(2.5, 2.5)`. All four channel-12 targets are at `(6.5, 1.5)`. The E03 concrete segment is at x=4.5, from y=0 to 1.25.
+
+E02 keeps the start and boundary mounts and adds `(1.5, 2.5)`, `(3.5, .5)`, `(3.5, 1.5)` and `(4.5, 1.5)`. The grid marks all six mounts with small rings. The channel-9 output is at `(2.87, .5)` with cable reach 3. The 18 assignments cover six mounts and three cable states per mount. Eight assignments allow the player to connect a feed directly. Four more retain an out-of-range cable after a move. Revision 1 saves retain their mount, cable and earned star when upgraded to revision 2.
 
 Night Lights uses the app’s standard splitter sockets and five patch leads. Outputs are numbered by their internal zero-based index. The socket geometry admits the two registered routes and one redundant unpowered cable on the balanced route. A balanced solve with four installed cables earns the separate record.
 
@@ -169,7 +171,7 @@ Night Lights uses the app’s standard splitter sockets and five patch leads. Ou
 - **Balanced.** Wire the feed to the Three-way. Wire its outputs 0, 1 and 2 to Lights 2, 1 and 3 respectively.
 - **Cascade.** Wire the feed to Two-way A. Wire A’s output 0 to Two-way B and output 1 to Light 1. Wire B’s outputs 0 and 1 to Lights 3 and 2 respectively.
 
-The verified failures include unplugged feeds, out-of-range and wrong-channel receivers on E02, an in-range radio path blocked by concrete on E03, a sixth cable and a 50 u branch on E04, and a clear in-range 35 u hop on E05. Removing the E03 wall gives two winning mounts.
+The verified failures include unplugged feeds, insufficient cable reach, insufficient radio reach and wrong-channel delivery on E02, an in-range radio path blocked by concrete on E03, a sixth cable and a 50 u branch on E04, and a clear in-range 35 u hop on E05. Removing the E03 wall gives two winning mounts.
 
 ## App fixture proofs · E06–E10
 
@@ -228,21 +230,25 @@ These are small, runnable reference models for seven boards. Counts apply to the
 
 | Fixture | Search run | Distinct wins |
 | --- | --- | --- |
-| E01, E02, E03, E05 | 4 arrangements each | 1 each |
+| E01, E03, E05 | 4 arrangements each | 1 each |
+| E02 | 18 mount and cable assignments | 1 |
 | E04 | 2,179 legal arrangements, 4 wins before removing redundant cables | 2 |
 | E06 | 162 lead, destination, and mount assignments before legality checks | 1 |
 | E20 | 63 mount and orientation arrangements | 1 with source pairing, 2 when source pairing is disabled |
 
-### Radio marks E01, E02, E03, and E05
+### Radio marks E01, E03, and E05
 
 Each fixture has one source at `(0,1)`, output reach 3, one patch lead, and a broadcaster whose input is at the chosen mark in the point model. The point is also its radio origin. The fixed target is at `(6,1)`, channel 12. Check both disconnected and connected states at each mark.
 
-| Level | Broadcaster marks | Power / reach / minimum | Barrier and decoy | Winning state |
+| Level | Broadcaster marks | Power / reach / minimum | Barrier | Winning state |
 | --- | --- | --- | --- | --- |
 | E01 | `(2,1), (1,1)` | 60 / 4 / 30 | Open | `(2,1)`, 40 u |
-| E02 | `(2,1), (1,1)` | 60 / 4 / 40 | Channel-9 decoy at `(1,0)` | `(2,1)`, 40 u |
 | E03 | `(2,2), (2,0)` | 60 / 5 / 35 | Concrete segment on x=4 from y=1.25 to 2.5 | `(2,0)`, 35 u |
 | E05 | `(2,1), (1,1)` | 60 / 6 / 40 | Open | `(2,1)`, 40 u |
+
+### E02 · Edge of Coverage
+
+Use the app fixture coordinates above shifted left and up by .5. At each mount, test the disconnected state and a cable from either feed. Measure cable reach at the jacks and radio reach at the part centres. Check for rejection on the wrong channel even when enough power arrives.
 
 ### E04 · Night Lights port map
 
@@ -323,7 +329,6 @@ def radio_marks():
     wall = (4, Fraction(5, 4), Fraction(5, 2))
     fixtures = (
         ("E01", straight_marks, 4, 30, None, (2, 1), 40),
-        ("E02", straight_marks, 4, 40, None, (2, 1), 40),
         ("E03", corner_marks, 5, 35, wall, (2, 0), 35),
         ("E05", straight_marks, 6, 40, None, (2, 1), 40),
     )
@@ -337,11 +342,32 @@ def radio_marks():
                 wins.append((mount, units))
         assert wins == [(winner, expected)], (level, wins)
         print(f"{level}: {len(wins)} solution, 4 arrangements examined")
-    assert radio((1, 1), (1, 0), 60, 4, channel=9) == ("wrong channel", 0)
     assert radio((2, 2), (6, 1), 60, 5, wall=wall) == ("blocked", 0)
     assert radio((2, 2), (6, 1), 60, 5) == ("clear", 35)
     assert radio((1, 1), (6, 1), 60, 6) == ("clear", 35)
     assert radio((1, 1), (6, 1), 60, 4) == ("out of reach", 0)
+
+
+def edge_of_coverage():
+    mounts = ((1, 1), (2, 1), (1, 2), (3, 0), (3, 1), (4, 1))
+    port_offset = Fraction(37, 100)
+    feeds = {12: ((port_offset, 1), 2), 9: ((2 + port_offset, 0), 3)}
+    wins = []
+    legal_patches = 0
+    for (x, y), channel in product(mounts, (None, *feeds)):
+        if channel is None:
+            continue
+        socket, reach = feeds[channel]
+        if distance(socket, (x - port_offset, y)) > reach:
+            continue
+        legal_patches += 1
+        _, units = radio((x, y), (6, 1), 60, 4, channel=channel)
+        if units >= 40:
+            wins.append(((x, y), channel, units))
+    assert legal_patches == 8
+    assert wins == [((2, 1), 12, 40)], wins
+    assert radio((3, 1), (6, 1), 60, 4, channel=9) == ("wrong channel", 0)
+    print("E02: 1 solution, 18 assignments examined")
 
 
 def night_lights():
@@ -492,6 +518,7 @@ def dual_handoff(require_source=True):
 
 
 radio_marks()
+edge_of_coverage()
 night_lights()
 relay_shelf()
 wins, examined = dual_handoff()

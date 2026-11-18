@@ -40,7 +40,6 @@ SignalBoard _radioBoard({
   required SignalDevice target,
   required int range,
   List<PlacementNode> mounts = _straightMounts,
-  List<SignalDevice> decoys = const [],
   List<RadioWall> walls = const [],
 }) => SignalBoard(
   size: 7,
@@ -65,26 +64,54 @@ SignalBoard _radioBoard({
       radioRange: range,
     ),
     target,
-    ...decoys,
   ],
   goals: [target],
 );
 
 final antennaTestBoard = _radioBoard(target: _testAntenna, range: 4);
 
-final edgeOfCoverageBoard = _radioBoard(
-  target: _serviceAntenna,
-  range: 4,
-  decoys: const [
+const edgeOfCoverageBoard = SignalBoard(
+  size: 7,
+  height: 3,
+  showPlacementNodes: true,
+  placementNodes: [
+    ..._straightMounts,
+    (position: SignalPoint(1.5, 2.5), intersection: false),
+    (position: SignalPoint(3.5, .5), intersection: false),
+    (position: SignalPoint(3.5, 1.5), intersection: false),
+    (position: SignalPoint(4.5, 1.5), intersection: false),
+  ],
+  patchLeadStock: 1,
+  devices: [
     SignalDevice(
-      'channelNine',
-      'Ch 9 antenna',
-      SignalDeviceKind.antenna,
-      SignalPoint(1.5, 2.5),
-      channel: 9,
+      'feed',
+      'Channel 12 feed',
+      SignalDeviceKind.transmitter,
+      SignalPoint(.5, 1.5),
+      strength: 60,
+      cableRange: 2,
       fixed: true,
     ),
+    SignalDevice(
+      'spareFeed',
+      'Channel 9 feed',
+      SignalDeviceKind.transmitter,
+      SignalPoint(2.5, .5),
+      channel: 9,
+      strength: 60,
+      fixed: true,
+      alternateTint: true,
+    ),
+    SignalDevice(
+      'broadcaster',
+      'Broadcaster',
+      SignalDeviceKind.broadcaster,
+      SignalPoint(1.5, 1.5),
+      radioRange: 4,
+    ),
+    _serviceAntenna,
   ],
+  goals: [_serviceAntenna],
 );
 
 final blindCornerBoard = _radioBoard(

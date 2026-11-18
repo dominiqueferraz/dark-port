@@ -316,6 +316,27 @@ class GameSave {
     WiredLesson lesson,
     Map<String, dynamic> json,
   ) {
+    if (json['positions'] case final Map positions
+        when lesson == edgeOfCoverageLesson &&
+            positions.containsKey('channelNine') &&
+            !positions.containsKey('spareFeed')) {
+      // Revision 2 keeps both original mounts and replaces the decoy antenna.
+      final feed = lesson.board.initialPositions['spareFeed']!;
+      return GameSave.fromSignal(
+        lesson,
+        _readSignalState(
+          lesson.board,
+          {
+            ...json,
+            'positions': {
+              ...positions,
+              'spareFeed': {'x': feed.x, 'y': feed.y},
+            },
+          },
+          retired: const {'channelNine'},
+        ),
+      );
+    }
     final retired = switch (lesson) {
       _ when lesson == splitRatings => const {'fourWay', 'monitor'},
       _ when lesson == testLine => _retiredTestLineParts,

@@ -222,6 +222,7 @@ class SignalBoard {
     required this.size,
     required this.height,
     required this.placementNodes,
+    this.showPlacementNodes = false,
     this.alarm,
     this.initialLinks = const [],
     this.initialFlipped = const {},
@@ -239,6 +240,7 @@ class SignalBoard {
   final double size;
   final double height;
   final List<PlacementNode> placementNodes;
+  final bool showPlacementNodes;
   final ({SignalDevice blocker, String source})? alarm;
   final List<SignalLink> initialLinks;
   final Set<String> initialFlipped;

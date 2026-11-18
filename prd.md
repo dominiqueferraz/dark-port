@@ -50,7 +50,7 @@ The six groups below assign the existing puzzle designs to Endless. Groups 2–6
 | Slot | Puzzle | Role |
 | --- | --- | --- |
 | 1.1 | **Antenna Test** | **Playable.** Power a broadcaster and move it inside reach of a receiver. |
-| 1.2 | **Edge of Coverage** | **Playable.** Use the broadcaster’s full reach and match the service antenna’s channel. Unlocks Blind Corner. |
+| 1.2 | **Edge of Coverage** | **Playable.** Choose among six marked mounts to place the broadcaster where cable reach from the matching feed overlaps radio coverage of the service antenna. Unlocks Blind Corner. |
 | 1.3 | **Blind Corner** | **Playable.** Route radio past a concrete wall’s edge. |
 | 1.4 | **Night Lights** | **Playable.** Feed three loads through either of two verified routes. Earn a record by solving with four leads. |
 | 1.5 | **Fading Signal** | **Playable.** Move inside the distance at which a clear hop still has enough power. |

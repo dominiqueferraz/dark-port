@@ -1348,9 +1348,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               'reach': device.range,
             },
           ),
-          SignalDeviceKind.broadcaster => context.t('Channel {channel}', {
-            'channel': device.channel,
-          }),
+          SignalDeviceKind.broadcaster when delivery != null => context.t(
+            'Channel {channel}',
+            {'channel': delivery.channel},
+          ),
           SignalDeviceKind.antenna => _inspectAntenna(device),
           SignalDeviceKind.receiver
               when device.read(delivery) == SignalReading.wrongSource =>
