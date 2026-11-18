@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/pump_silent_game.dart';
 import 'support/puzzle_announcement.dart';
 import 'support/memory_store.dart';
+import 'support/signal_cable.dart';
 
 const _patch = (from: 'feed', to: 'broadcaster', input: 0, output: 0);
 
@@ -613,7 +614,7 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
     await tap(part('broadcaster'));
     expectLeads(0, 1);
     if (level == EndlessLevel.edgeOfCoverage) {
-      await tap(find.byTooltip('Disconnect Feed → Broadcaster'));
+      await doubleTapSignalCable(tester, _patch);
       expectLeads(1, 1);
       await tap(find.byKey(const ValueKey('signal-undo')));
       expectLeads(0, 1);
@@ -715,8 +716,7 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   expect(find.text('Achievement earned · Both Routes'), findsOneWidget);
   expect(find.text('Achievement earned · Four-Cable Record'), findsNothing);
   await dismissPuzzleAnnouncement(tester);
-  await tap(part('twoWayB'));
-  await tap(find.byTooltip('Disconnect Two-way A → Two-way B'));
+  await doubleTapSignalCable(tester, _lead('twoWayA', 'twoWayB'));
   expectLeads(1, 5);
   expect(find.text('100 / 75–150 u'), findsNWidgets(3));
   expectTrophy(Icons.emoji_events);

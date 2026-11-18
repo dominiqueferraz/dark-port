@@ -70,6 +70,7 @@ class SignalPlayfield extends StatelessWidget {
     this.inspectedPart,
     this.surfaceKey,
     this.onBackgroundTap,
+    this.onCableDoubleTap,
     this.placement,
     this.selectedOutput,
     this.preview,
@@ -86,6 +87,7 @@ class SignalPlayfield extends StatelessWidget {
   final String? inspectedPart;
   final Key? surfaceKey;
   final VoidCallback? onBackgroundTap;
+  final ValueChanged<SignalLink>? onCableDoubleTap;
   final SignalPlacement? placement;
   final SignalOutput? selectedOutput;
   final SignalLink? preview;
@@ -178,6 +180,19 @@ class SignalPlayfield extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (onCableDoubleTap case final disconnect?)
+                  for (final route in routes)
+                    GestureDetector(
+                      key: ValueKey(route.link),
+                      excludeFromSemantics: true,
+                      onDoubleTap: () => disconnect(route.link),
+                      child: CustomPaint(
+                        foregroundPainter: _CableTouchTarget(
+                          routes,
+                          route.link,
+                        ),
+                      ),
+                    ),
                 for (final device in _board.devices)
                   if (device.id != drag?.id) part(device),
                 if (drag != null) part(_board.device(drag.id)!),
@@ -349,6 +364,22 @@ class SignalPlayfield extends StatelessWidget {
   }
 
   static Offset _direction(SignalPoint point) => Offset(point.x, point.y);
+}
+
+class _CableTouchTarget extends CustomPainter {
+  const _CableTouchTarget(this.routes, this.link);
+
+  final List<SignalCablePath> routes;
+  final SignalLink link;
+
+  @override
+  bool hitTest(Offset point) => signalCableAt(routes, point) == link;
+
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool shouldRepaint(_CableTouchTarget oldDelegate) => false;
 }
 
 class _SignalAnnotations extends CustomPainter {

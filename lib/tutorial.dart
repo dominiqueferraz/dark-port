@@ -104,9 +104,9 @@ final patchLead = WiredLesson(
   objective: 'Power Lamp II.',
   goal: 'Power Lamp II with 90–110 u.',
   notes: [
-    'Tap an output, then an input, to attach a cable.',
+    'Tap an output and an input in either order to attach a cable.',
     'A dashed cable is out of reach and carries no signal. Drag loose parts closer to bring a cable within reach.',
-    'Tap a part and use the broken-link icon to remove one of its cables.',
+    'Double-tap a cable on the board to detach it.',
   ],
 );
 final splitRatings = WiredLesson(

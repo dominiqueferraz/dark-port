@@ -74,7 +74,7 @@ final relayShelfLesson = WiredLesson(
   goal: 'Deliver at least 40 u to the service antenna.',
   notes: const [
     'A powered relay passes the signal through at full strength. Its output starts a new cable leg with its own reach.',
-    'Tap an output and an input to preview the lead. Its symbol shows which type the route needs. Tap the input again to install it.',
+    'Tap an output and an input in either order to preview the lead. Its symbol shows which type the route needs. Tap the second port again to install it.',
     'A shielded lead can cross the marked interference zone and reaches up to four units.',
   ],
 );

@@ -306,7 +306,7 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
     if (known.contains(GuidePart.patch))
       const _ControlHelp(
         'Wiring',
-        'Tap an output, then an input. If a route preview appears, tap the input again to install the cable. Select a connected part to disconnect a cable. Hold a flippable part to mirror its sockets.',
+        'Tap an output and an input in either order. If a route preview appears, tap the second port again to install the cable. Double-tap a cable to detach it. Hold a flippable part to mirror its sockets.',
       ),
     const _ControlHelp(
       'Readings',

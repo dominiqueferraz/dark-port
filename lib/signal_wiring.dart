@@ -2,8 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'drafting_annotations.dart';
 import 'signal_board.dart';
 import 'sheet_style.dart';
+
+const _crossingGap = 4.7;
 
 class SignalCablePath {
   const SignalCablePath(this.link, this.points, this.overpasses);
@@ -21,6 +24,31 @@ Iterable<_Segment> _segments(List<Offset> points) sync* {
   for (var i = 1; i < points.length; i++) {
     yield (from: points[i - 1], to: points[i]);
   }
+}
+
+SignalLink? signalCableAt(List<SignalCablePath> routes, Offset point) {
+  SignalLink? nearest;
+  var distance = 10.0;
+  // Start at the visible top of a crossing. Older routes stop at its gap.
+  for (final route in routes.reversed) {
+    for (final segment in _segments(route.points)) {
+      final candidate = distanceToDraftingSegment(
+        point,
+        segment.from,
+        segment.to,
+      );
+      if (candidate < distance) {
+        distance = candidate;
+        nearest = route.link;
+      }
+    }
+    if (route.overpasses.any(
+      (crossing) => (point - crossing).distance < _crossingGap,
+    )) {
+      break;
+    }
+  }
+  return nearest;
 }
 
 double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
@@ -377,7 +405,7 @@ class SignalWiring extends CustomPainter {
     final clear = Paint()..blendMode = BlendMode.clear;
     for (final route in routes) {
       for (final point in route.overpasses) {
-        canvas.drawCircle(point, 4.7, clear);
+        canvas.drawCircle(point, _crossingGap, clear);
       }
       final path = route.path;
       final metric = path.computeMetrics().single;

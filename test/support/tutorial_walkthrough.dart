@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'pump_silent_game.dart';
 import 'puzzle_announcement.dart';
+import 'signal_cable.dart';
 
 Future<void> playTutorial(
   WidgetTester tester, {
@@ -443,8 +444,7 @@ Future<void> playTutorial(
   expect(find.textContaining('Output reaches 3'), findsOneWidget);
   await dragPart('feed', 3.5, 2.5);
   expect(find.text('Dashed cables are out of reach.'), findsNothing);
-  await tapPart('lampOne');
-  await pressIcon('Disconnect Feed → Lamp I');
+  await doubleTapSignalCable(tester, patchLeadBoard.initialLinks.single);
   await wire('feed', 'lampTwo');
   expect((await currentSave()).solved, isTrue);
   await dismissPuzzleAnnouncement(tester);
@@ -522,8 +522,7 @@ Future<void> playTutorial(
   await setLoss('attenuator', 10, '35');
   await setLoss('pilot', 20, '25');
   await setLoss('attenuator', 0, '35');
-  await tapPart('alarmBlocker');
-  await pressIcon('Disconnect Pilot → Alarm blocker A');
+  await doubleTapSignalCable(tester, testLineBoard.initialLinks.single);
   expectGoal('alarmBlocker', '25/25–35', 'Holding on Beacon');
   await wire('aux', 'service');
   expectGoal('service', '30/30', 'Needs Pilot');
@@ -611,8 +610,7 @@ Future<void> playTutorial(
   await pressHistory('Undo');
   expect((await currentSave()).alarmFailed, isFalse);
 
-  await tapPart('alarmBlocker');
-  await pressIcon('Disconnect Pilot → Alarm blocker A');
+  await doubleTapSignalCable(tester, testLineBoard.initialLinks.single);
   expect(
     find.text('Disconnecting this feed would interrupt the alarm blocker.'),
     findsOneWidget,
@@ -639,8 +637,12 @@ Future<void> playTutorial(
   await tapPart('fourWay');
   await tapPart('terminal');
   expectGoal('terminal', '75/45–60', 'Too strong');
-  await tapPart('beacon');
-  await pressIcon('Disconnect Beacon → 4-way splitter');
+  await doubleTapSignalCable(tester, (
+    from: 'beacon',
+    to: 'fourWay',
+    input: 0,
+    output: 0,
+  ));
 
   await tapPart('threeWay');
   await tapPart('fourWay');
@@ -723,8 +725,7 @@ Future<void> playTutorial(
   expect((await currentSave()).solved, isFalse);
   expect(find.byType(Slider), findsNothing);
 
-  await tapPart('alarmBlocker');
-  await pressIcon('Disconnect Pilot → Alarm blocker A');
+  await doubleTapSignalCable(tester, testLineBoard.initialLinks.single);
   expectGoal('alarmBlocker', '25/25–35', 'Holding on Beacon');
   expect(complete, findsNothing);
 

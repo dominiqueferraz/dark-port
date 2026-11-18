@@ -20,6 +20,7 @@ import 'signal_component.dart';
 import 'signal_playfield.dart';
 
 typedef _PartDrag = ({String id, Offset grab, PlacementNode? node});
+typedef _WiringStart = ({String id, int? input, int? output});
 
 enum _RadioFailure {
   range('Out of coverage', 'The antenna is outside radio coverage.'),
@@ -80,7 +81,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   final _surface = GlobalKey();
   final _history = BoardHistory<SignalBoardState>();
   _PartDrag? _drag;
-  SignalOutput? _output;
+  _WiringStart? _wiringStart;
   ({SignalLink link, LeadType? type})? _preview;
   String? _inspected;
   String? _message;
@@ -181,27 +182,44 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     return 0;
   }
 
+  SignalLink? _linkTo(SignalDevice device, {int? outputPort, int? input}) {
+    final start = _wiringStart;
+    if (start == null || start.id == device.id) return null;
+    // When both part bodies are tapped, prefer an output from the first part.
+    if (start.output case final output?
+        when outputPort == null && device.hasInput) {
+      return (
+        from: start.id,
+        to: device.id,
+        input: input ?? _freeInput(device),
+        output: output,
+      );
+    }
+    final output = outputPort ?? _freeOutput(device);
+    if (start.input case final destination?
+        when input == null && output != null) {
+      return (
+        from: device.id,
+        to: start.id,
+        input: destination,
+        output: output,
+      );
+    }
+    return null;
+  }
+
   void _tapPart(SignalDevice device, {int? outputPort, int? input}) {
     if (_drag != null) return;
-    final output = _output;
     setState(() {
       _inspected = device.id;
       if (_state.alarmFailed) {
-        _output = null;
+        _wiringStart = null;
         _preview = null;
         _message = null;
         return;
       }
-      if (outputPort == null &&
-          output != null &&
-          output.id != device.id &&
-          device.hasInput) {
-        final link = (
-          from: output.id,
-          to: device.id,
-          input: input ?? _freeInput(device),
-          output: output.port,
-        );
+      if (_linkTo(device, outputPort: outputPort, input: input)
+          case final link?) {
         final (:type, :issue) = _connectionFor(link);
         final confirmed = _preview == (link: link, type: type);
         _preview = _hasSpecialtyLeads
@@ -213,18 +231,18 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           return;
         }
         if (_hasSpecialtyLeads && !confirmed) {
+          final port = link.to == device.id ? 'input' : 'output';
           _message =
-              '${_distance(link)} units. Tap the input again to install.';
+              '${_distance(link)} units. Tap the $port again to install.';
           return;
         }
-        _output = null;
-        _preview = null;
+        _clearSelection();
         if (!_state.links.contains(link) || _state.leadType(link) != type) {
           _edit(
             BoardCue.connect,
             links: [
               ..._state.links.where(
-                (other) => other.to != device.id || other.input != link.input,
+                (other) => other.to != link.to || other.input != link.input,
               ),
               link,
             ],
@@ -233,18 +251,33 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         }
       } else {
         _preview = null;
-        final port = outputPort ?? _freeOutput(device);
-        _output =
-            input == null &&
-                port != null &&
-                (output?.id != device.id || output?.port != port)
-            ? (id: device.id, port: port)
-            : null;
-        _message = _output == null
+        final start = (
+          id: device.id,
+          input: outputPort == null && device.hasInput
+              ? input ?? _freeInput(device)
+              : null,
+          output: input == null ? outputPort ?? _freeOutput(device) : null,
+        );
+        _wiringStart =
+            start == _wiringStart ||
+                (start.input == null && start.output == null)
+            ? null
+            : start;
+        _message = _wiringStart?.output == null
             ? null
             : 'Choose an input within ${device.range} units of this output.';
       }
     });
+  }
+
+  SignalOutput? get _selectedOutput {
+    if (_preview?.link case final link?) {
+      return (id: link.from, port: link.output);
+    }
+    if (_wiringStart case (id: final id, output: final port?, input: _)) {
+      return (id: id, port: port);
+    }
+    return null;
   }
 
   String _distance(SignalLink link) => _value(
@@ -340,32 +373,37 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   }
 
   void _clearSelection() {
-    _output = null;
+    _wiringStart = null;
     _preview = null;
     _inspected = null;
     _message = null;
   }
 
-  void _disconnect(SignalLink cable) => setState(() {
-    final links = _state.links.where((link) => link != cable).toList();
-    if (_board.alarm != null &&
-        _board.interruptsAlarm(
-          _board.evaluate(
-            links,
-            positions: _state.positions,
-            flipped: _state.flipped,
-            losses: _state.losses,
-            leadTypes: _state.leadTypes,
-          ),
-        )) {
-      _inspected = cable.to;
-      _message = 'Disconnecting this feed would interrupt the alarm blocker.';
-      GameAudio.play(context, BoardCue.reject);
+  void _disconnect(SignalLink cable) {
+    if (_drag != null || _state.alarmFailed || !_state.links.contains(cable)) {
       return;
     }
-    _clearSelection();
-    _edit(BoardCue.disconnect, links: links);
-  });
+    setState(() {
+      _clearSelection();
+      final links = _state.links.where((link) => link != cable).toList();
+      if (_board.alarm != null &&
+          _board.interruptsAlarm(
+            _board.evaluate(
+              links,
+              positions: _state.positions,
+              flipped: _state.flipped,
+              losses: _state.losses,
+              leadTypes: _state.leadTypes,
+            ),
+          )) {
+        _inspected = cable.to;
+        _message = 'Disconnecting this feed would interrupt the alarm blocker.';
+        GameAudio.play(context, BoardCue.reject);
+        return;
+      }
+      _edit(BoardCue.disconnect, links: links);
+    });
+  }
 
   void _flip(SignalDevice device) {
     if (!device.canFlip || _drag != null || _state.alarmFailed) return;
@@ -643,11 +681,14 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         placement: drag == null
             ? null
             : (id: drag.id, node: drag.node, valid: validDrop),
-        selectedOutput: _output,
+        selectedOutput: _selectedOutput,
         preview: drag == null ? _preview?.link : null,
         animatedRevision: drag == null && _animatePulse ? _pulseRevision : null,
         surfaceKey: _surface,
         onBackgroundTap: () => setState(_clearSelection),
+        onCableDoubleTap: drag == null && !_state.alarmFailed
+            ? _disconnect
+            : null,
         buildPart: (device, geometry) =>
             _movablePart(device, geometry, visibleDeliveries),
       ),
@@ -727,7 +768,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final size = geometry.partSize;
     final point = _state.positions[device.id]!;
     final flipped = _state.flipped.contains(device.id);
-    final output = _output;
     final ports = [
       for (var index = 0; index < device.inputs; index++)
         (
@@ -742,16 +782,15 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           offset: SignalBoard.outputPort(index, flipped: flipped),
         ),
     ];
-    final inputAvailable =
-        output != null &&
-        _connectionFor((
-              from: output.id,
-              to: device.id,
-              input: _freeInput(device),
-              output: output.port,
-            )).issue ==
-            null;
-    final selected = output?.id == device.id || _inspected == device.id;
+    final canConnect = ports.any((port) {
+      final candidate = _linkTo(
+        device,
+        input: port.output ? null : port.index,
+        outputPort: port.output ? port.index : null,
+      );
+      return candidate != null && _connectionFor(candidate).issue == null;
+    });
+    final selected = _wiringStart?.id == device.id || _inspected == device.id;
     final held = _drag?.id == device.id;
     final validDrop = !held || _validDrop(_drag!);
     final actions = <CustomSemanticsAction, VoidCallback>{};
@@ -863,7 +902,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               child: _partFace(
                 device,
                 size,
-                held || selected || inputAvailable,
+                held || selected || canConnect,
                 deliveries,
               ),
             ),
@@ -1002,7 +1041,8 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                                     SignalReading.accepted
                             ? null
                             : () => setState(() {
-                                _output = null;
+                                _wiringStart = null;
+                                _preview = null;
                                 _message = null;
                                 _edit(BoardCue.adjust, losses: choices[loss]);
                               }),
@@ -1121,7 +1161,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           ),
         if (adjustsLoss) _attenuationControls(device),
         if (blocker) _alarmFeeds(device),
-        for (final cable in cables) _cableControl(cable, device),
+        for (final cable in cables) _cableReading(cable, device),
       ],
     );
   }
@@ -1164,30 +1204,34 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     return details.join(' · ');
   }
 
-  Widget _cableControl(SignalLink cable, SignalDevice selected) {
+  Widget _cableReading(SignalLink cable, SignalDevice selected) {
     final target = _device(cable.to);
     final source = _device(cable.from);
     final input = target.dualInput ? ' ${_inputName(cable.input)}' : '';
-    final route = '${source.name} → ${target.name}$input';
     final endpoint = selected == target
         ? '← ${source.name}$input'
         : '→ ${target.name}$input';
-    return Row(
-      children: [
-        consoleButton(
-          tooltip: 'Disconnect $route',
-          onPressed: _state.alarmFailed ? null : () => _disconnect(cable),
-          icon: const Icon(Icons.link_off),
+    return Semantics(
+      container: true,
+      label:
+          '${source.name} to ${target.name}$input, ${_state.leadType(cable).label}',
+      customSemanticsActions: _state.alarmFailed
+          ? null
+          : {
+              const CustomSemanticsAction(label: 'Disconnect cable'): () =>
+                  _disconnect(cable),
+            },
+      child: ExcludeSemantics(
+        child: Row(
+          spacing: 6,
+          children: [
+            if (_hasSpecialtyLeads) LeadSymbol(type: _state.leadType(cable)),
+            Expanded(
+              child: Text(endpoint, style: draftingLettering(12, spacing: .2)),
+            ),
+          ],
         ),
-        if (_hasSpecialtyLeads)
-          Semantics(
-            label: _state.leadType(cable).label,
-            child: LeadSymbol(type: _state.leadType(cable)),
-          ),
-        Expanded(
-          child: Text(endpoint, style: draftingLettering(12, spacing: .2)),
-        ),
-      ],
+      ),
     );
   }
 }

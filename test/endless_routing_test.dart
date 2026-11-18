@@ -557,11 +557,11 @@ Future<void> playRoutingBoards(WidgetTester tester, GameStore store) async {
     isEmpty,
   );
   await tap(part('relay'));
+  await tap(part('broadcaster'));
   await tap(part('relay'));
-  await tap(part('broadcaster'));
-  expect(find.textContaining('4 units. Tap the input again'), findsOneWidget);
+  expect(find.textContaining('4 units. Tap the output again'), findsOneWidget);
   expect(tester.widget<LeadSymbol>(preview).type, LeadType.shielded);
-  await tap(part('broadcaster'));
+  await tap(part('relay'));
   expect(find.byTooltip('0 of 1 shielded leads available'), findsOneWidget);
   await solved(EndlessLevel.relayShelf);
 
