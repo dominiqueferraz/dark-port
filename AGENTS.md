@@ -9,4 +9,5 @@
 - Make one commit per cohesive, reviewable outcome. Keep its source, tests, documentation and plan progress together under a subject that names the outcome. Amend the unpromoted commit to fix defects found during verification or review. Once a commit is on `main`, use a new commit for later fixes.
 - Commit a plan or its progress on its own only when the user asks for it or when the plan is itself the change.
 - Include version changes in the related source commit. Leave version-only archive updates uncommitted for the next related source change.
-- Develop in a separate `codex/*` branch or worktree unless the user explicitly authorizes work directly on `main`. Get explicit authorization before promoting to `main` or opening a pull request.
+- Commit documentation-only changes directly on `main`. Include documentation that accompanies a code change in the same commit as the code.
+- Make other changes in a separate `codex/*` branch or worktree unless the user explicitly authorizes work directly on `main`. Get explicit authorization before promoting to `main` or opening a pull request.
