@@ -359,7 +359,7 @@ void main() {
       expect(visited.endlessBoards, isEmpty);
       expect(visited.tutorialStarted, isFalse);
 
-      await unlockEndless(store, EndlessLevel.edgeOfCoverage);
+      await unlockEndless(store, EndlessLevel.blindCorner);
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpSilentGame(tester, store);
       await tester.pumpAndSettle();

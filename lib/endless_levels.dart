@@ -155,7 +155,7 @@ const dimmedReleaseLesson = AssemblyLesson(
 
 enum EndlessLevel {
   antennaTest(_signalRouting, 1, 'Antenna Test'),
-  edgeOfCoverage(_signalRouting, 2, 'Edge of Coverage', variantOf: 1),
+  edgeOfCoverage(_signalRouting, 2, 'Edge of Coverage'),
   blindCorner(_signalRouting, 3, 'Blind Corner'),
   nightLights(_signalRouting, 4, 'Night Lights'),
   fadingSignal(_signalRouting, 5, 'Fading Signal'),
@@ -183,12 +183,11 @@ enum EndlessLevel {
   twinRelease(_signalRouting, 27, 'Twin Release'),
   dimmedRelease(_signalRouting, 28, 'Dimmed Release');
 
-  const EndlessLevel(this.group, this.number, this.title, {this.variantOf});
+  const EndlessLevel(this.group, this.number, this.title);
 
   final int number;
   final String title;
   final EndlessGroup group;
-  final int? variantOf;
   TutorialLesson? get lesson => switch (this) {
     antennaTest => antennaTestLesson,
     edgeOfCoverage => edgeOfCoverageLesson,

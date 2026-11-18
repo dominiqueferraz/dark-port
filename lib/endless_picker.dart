@@ -63,7 +63,6 @@ class _EndlessPickerState extends State<EndlessPicker> {
   Widget build(BuildContext context) {
     final group = widget.group;
     final levels = group.levels;
-    final byNumber = {for (final level in levels) level.number: level};
     final progress = widget.progress ?? TutorialProgress.empty;
     final next = progress.nextEndlessLevel(group);
     return _EndlessRegister(
@@ -81,11 +80,7 @@ class _EndlessPickerState extends State<EndlessPicker> {
         key: ValueKey(_workbenchJumps),
         highlightCompleted: true,
         scrollKey: const ValueKey('endless-level-line'),
-        main: levels.where((level) => level.variantOf == null).toList(),
-        branches: {
-          for (final level in levels)
-            if (level.variantOf case final parent?) level: byNumber[parent]!,
-        },
+        main: levels.toList(),
         entries: {for (final level in levels) level: _entry(level, progress)},
         focus: _workbenchJumps == 0
             ? widget.focus ?? next
@@ -109,24 +104,18 @@ class _EndlessPickerState extends State<EndlessPicker> {
         : saved != null
         ? (context.t('Resume'), Icons.play_circle_outline)
         : (context.t('Start'), Icons.play_arrow);
-    final parent = level.variantOf;
     final group = widget.group;
     final number = group.sheetNumber(level);
     return DrawingPathEntry(
       key: ValueKey('endless-$number'),
       title: context.t(level.title),
       number: number,
-      kind: parent == null ? context.t('PUZZLE') : context.t('VARIANT'),
+      kind: context.t('PUZZLE'),
       status: status,
       icon: icon,
       onOpen: unlocked ? () => widget.onOpen(level) : null,
-      branchHint: parent == null
-          ? null
-          : context.t('Variant of {sheet}', {
-              'sheet': '${group.number}.$parent',
-            }),
       stars: level.starsFor(result?.stars ?? const {}),
-      current: unlocked && !complete && parent == null,
+      current: unlocked && !complete,
       complete: complete,
     );
   }

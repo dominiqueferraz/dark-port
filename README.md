@@ -6,7 +6,7 @@ The required path starts with **First reflection**, **A divided beam** and **The
 
 The first time you open a tutorial lesson, a bubble explains its goal and controls. Tap **Start lesson** to play. The game remembers which lessons you’ve opened, and **Hint** shows the guidance whenever you need it.
 
-In Endless, select group **1**, **Signal Routing**, to open its puzzle path from **1.1** to **1.28**. Puzzles save their progress separately from the tutorial. One successful solve opens the next main puzzle. Completed sheets are marked in red. **Edge of Coverage** is an optional variant that unlocks after **Antenna Test**. Each distinct winning route earns a Solution Star, and **Night Lights** also tracks a four-cable record. See the [Endless level register](endless-level-register.md) for the fixtures and solution checks.
+In Endless, select group **1**, **Signal Routing**, to open its 28-puzzle sequence. Solve **Antenna Test** to unlock **Edge of Coverage**, then solve it to unlock **Blind Corner**. The first solve on each sheet opens the next puzzle. Endless progress saves separately from the tutorial. Completed sheets are marked in red. Each distinct winning route earns a Solution Star, and **Night Lights** also tracks a four-cable record. See the [Endless level register](endless-level-register.md) for the fixtures and solution checks.
 
 Open **Workbench** from the title screen or a compatible puzzle. Choose **Add part** or tap an empty mount to pick an optical splitter or a wired module. Select a part or socket to turn it with the same controls, and open **Blueprints** to preview and load either kind of design. Use **Tutorial** to learn how to aim an optical splitter at a latch.
 

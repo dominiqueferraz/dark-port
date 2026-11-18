@@ -298,9 +298,44 @@ void main() {
     },
   );
 
-  testWidgets('opens the group path and saves the playable Antenna Test', (
-    tester,
-  ) async {
+  test(
+    'older Endless saves retain later solves and unfinished boards',
+    () async {
+      const group = EndlessGroup.signalRouting;
+      const antenna = EndlessLevel.antennaTest;
+      const edge = EndlessLevel.edgeOfCoverage;
+      const corner = EndlessLevel.blindCorner;
+      const night = EndlessLevel.nightLights;
+      final unfinished = GameSave(
+        nightLightsLesson,
+        links: _balanced.take(1).toList(),
+      );
+      final store = MemoryStore();
+      await store.write(
+        completeEndless([antenna, corner]).recordEndless(unfinished),
+      );
+
+      final loaded = (await store.load())!;
+      expect(loaded.nextEndlessLevel(group), edge);
+      expect(loaded.isEndlessUnlocked(corner), isTrue);
+      expect(loaded.resultFor(corner)!.stars, corner.solutionIds.toSet());
+      expect(loaded.isEndlessUnlocked(night), isFalse);
+      expect(
+        loaded.endlessBoards[nightLightsLesson.id]!.links,
+        unfinished.links,
+      );
+
+      final caughtUp = completeEndless([edge], progress: loaded);
+      expect(caughtUp.nextEndlessLevel(group), night);
+      expect(caughtUp.isEndlessUnlocked(night), isTrue);
+      expect(
+        caughtUp.endlessBoards[nightLightsLesson.id]!.links,
+        unfinished.links,
+      );
+    },
+  );
+
+  testWidgets('Edge of Coverage unlocks Blind Corner', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(874, 402);
     tester.view.padding = const FakeViewPadding(
@@ -325,6 +360,18 @@ void main() {
     final feed = find.byKey(const ValueKey('signal-device-feed'));
     final broadcaster = find.byKey(const ValueKey('signal-device-broadcaster'));
 
+    Future<void> moveBroadcasterToLastMark(SignalBoard board) async {
+      final bounds = tester.getRect(signalBoard);
+      final mark = board.placementNodes.last.position;
+      final target = Offset(
+        bounds.left + bounds.width * mark.x / board.size,
+        bounds.top + bounds.height * mark.y / board.height,
+      );
+      final from = tester.getCenter(broadcaster);
+      await tester.dragFrom(from, target - from);
+      await tester.pumpAndSettle();
+    }
+
     await pumpSilentGame(tester, store);
     await tester.pumpAndSettle();
     expect(find.text('Tutorial').hitTestable(), findsOneWidget);
@@ -348,7 +395,7 @@ void main() {
     );
     expect(
       tester.getTopLeft(numbered(2)).dy,
-      greaterThan(tester.getBottomLeft(numbered(1)).dy),
+      tester.getTopLeft(numbered(1)).dy,
     );
     expect(
       tester.getTopLeft(numbered(3)).dy,
@@ -384,14 +431,7 @@ void main() {
     expect(find.byTooltip('Antenna Test · Resume'), findsOneWidget);
     await tap(numbered(1));
 
-    final bounds = tester.getRect(signalBoard);
-    final target = Offset(
-      bounds.left + bounds.width * 2.5 / antennaTestLesson.board.size,
-      bounds.top + bounds.height * 1.5 / antennaTestLesson.board.height,
-    );
-    final from = tester.getCenter(broadcaster);
-    await tester.dragFrom(from, target - from);
-    await tester.pumpAndSettle();
+    await moveBroadcasterToLastMark(antennaTestLesson.board);
 
     expect(find.text('40 / ≥30 u'), findsOneWidget);
     expect(
@@ -404,14 +444,14 @@ void main() {
     await tap(find.byTooltip('Back to puzzles'));
     expect(find.byTooltip('Antenna Test · Replay'), findsOneWidget);
     expect(find.byTooltip('Edge of Coverage · Start'), findsOneWidget);
-    expect(find.byTooltip('Blind Corner · Start'), findsOneWidget);
+    expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);
     expect(find.byTooltip('Night Lights · Locked'), findsOneWidget);
     final completed = find.descendant(
       of: numbered(1),
       matching: find.byIcon(Icons.replay),
     );
     final next = find.descendant(
-      of: numbered(3),
+      of: numbered(2),
       matching: find.byIcon(Icons.play_arrow),
     );
     expect(tester.widget<Icon>(completed).color, SheetStyle.fallback.stamp);
@@ -429,6 +469,8 @@ void main() {
       findsOneWidget,
     );
     await tap(find.byTooltip('Back to puzzles'));
+    await tap(numbered(3));
+    expect(signalBoard, findsNothing);
     // Saves written before Solution Stars still contain the completed fixture.
     store.data!.remove('endlessResults');
 
@@ -448,9 +490,7 @@ void main() {
     expect(find.text('40 / ≥30 u'), findsNothing);
     await tap(feed);
     await tap(broadcaster);
-    final replayFrom = tester.getCenter(broadcaster);
-    await tester.dragFrom(replayFrom, target - replayFrom);
-    await tester.pumpAndSettle();
+    await moveBroadcasterToLastMark(antennaTestLesson.board);
     expect(find.text('APPROVED'), findsOneWidget);
     expect(find.text('Solution Star earned'), findsNothing);
     await dismissPuzzleAnnouncement(tester);
@@ -458,6 +498,17 @@ void main() {
       (await store.load())!.endlessBoards[antennaTestLesson.id]!.solved,
       isTrue,
     );
+    await tap(find.byTooltip('Back to puzzles'));
+    expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);
+    await tap(numbered(2));
+    await moveBroadcasterToLastMark(edgeOfCoverageLesson.board);
+    expect(find.text('40 / ≥40 u'), findsOneWidget);
+    await dismissPuzzleAnnouncement(tester);
+    await tap(find.byTooltip('Back to puzzles'));
+    expect(find.byTooltip('Edge of Coverage · Replay'), findsOneWidget);
+    expect(find.byTooltip('Blind Corner · Start'), findsOneWidget);
+    await tap(numbered(3));
+    expect(signalBoard, findsOneWidget);
     await tap(find.byTooltip('Back to puzzles'));
     await tap(find.byTooltip('Back to Endless groups'));
     await tap(find.byTooltip('Return to title'));

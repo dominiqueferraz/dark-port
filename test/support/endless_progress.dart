@@ -64,9 +64,7 @@ Future<void> unlockEndless(
 }) async {
   await store.write(
     completeEndless(
-      level.group.levels
-          .takeWhile((candidate) => candidate != level)
-          .where((candidate) => candidate.variantOf == null),
+      level.group.levels.takeWhile((candidate) => candidate != level),
       progress: progress ?? await store.load(),
     ),
   );

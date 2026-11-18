@@ -141,18 +141,12 @@ class TutorialProgress {
   bool isEndlessComplete(EndlessLevel level) =>
       endlessBoards[level.lesson?.id]?.solved == true;
 
-  EndlessLevel? nextEndlessLevel(EndlessGroup group) => group.levels
-      .where((level) => level.variantOf == null && !isEndlessComplete(level))
-      .firstOrNull;
+  EndlessLevel? nextEndlessLevel(EndlessGroup group) =>
+      group.levels.where((level) => !isEndlessComplete(level)).firstOrNull;
 
   bool isEndlessUnlocked(EndlessLevel level) {
     if (level.lesson == null) return false;
     if (isEndlessComplete(level)) return true;
-    if (level.variantOf case final parent?) {
-      return isEndlessComplete(
-        level.group.levels.firstWhere((base) => base.number == parent),
-      );
-    }
     return level == nextEndlessLevel(level.group);
   }
 
