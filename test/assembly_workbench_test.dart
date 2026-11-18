@@ -241,7 +241,6 @@ Future<void> playAssemblyWorkbench(
   await tester.pumpAndSettle();
   await tap(find.text('Play'));
   await tap(key('endless-group-1'));
-  await tap(find.text('Workbench sheets'));
   await tap(key('endless-1.27'));
   expect(find.text('TWIN RELEASE'), findsWidgets);
   expect(find.text('Fabrication required'), findsOneWidget);

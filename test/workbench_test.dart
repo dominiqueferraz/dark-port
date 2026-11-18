@@ -384,7 +384,6 @@ Future<void> playWorkbench(
   await tester.pumpAndSettle();
   await tap(find.text('Play'));
   await tap(find.byKey(const ValueKey('endless-group-1')));
-  await tap(find.text('Workbench sheets'));
   await tap(find.byKey(const ValueKey('endless-1.21')));
   expect(find.text('Fabrication required'), findsOneWidget);
   await capture?.call('fabrication-empty-optical');
@@ -473,7 +472,6 @@ Future<void> playWorkbench(
   await tap(find.byTooltip('Return to title'));
   await tap(find.text('Play'));
   await tap(find.byKey(const ValueKey('endless-group-1')));
-  await tap(find.text('Workbench sheets'));
   await tap(find.byKey(const ValueKey('endless-1.21')));
   expect(find.byKey(const ValueKey('lesson-complete')), findsNothing);
   await tap(find.text('Insert part'));
@@ -494,7 +492,6 @@ Future<void> playWorkbench(
   await tester.pumpAndSettle();
   await tap(find.text('Play'));
   await tap(find.byKey(const ValueKey('endless-group-1')));
-  await tap(find.text('Workbench sheets'));
   await tap(find.byKey(const ValueKey('endless-1.25')));
   await tap(find.text('Insert part'));
   await tap(fit);

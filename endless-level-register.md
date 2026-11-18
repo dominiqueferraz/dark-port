@@ -66,7 +66,7 @@ Remove each candidate spare from the fixture and rerun the replays and failure c
 
 ### Group path
 
-The Endless group path lists **Signal Routing** as group **1**. Selecting it opens a linear path with 28 playable sheets numbered **1.1** through **1.28**. Solving **Antenna Test** opens **Edge of Coverage**, where the chosen feed must match the antenna’s channel and the broadcaster must satisfy both cable and radio reach. Solving **Edge of Coverage** opens **Blind Corner**. E04 and E18 each offer multiple routes from a single entry. The **Workbench sheets** shortcut jumps to E21.
+The Endless group path lists **Signal Routing** as group **1**. Selecting it opens a linear path with 28 playable sheets numbered **1.1** through **1.28**. Solving **Antenna Test** opens **Edge of Coverage**, where the chosen feed must match the antenna’s channel and the broadcaster must satisfy both cable and radio reach. Solving **Edge of Coverage** opens **Blind Corner**. E04 and E18 each offer multiple routes from a single entry.
 
 Older saves keep completed boards replayable and retain their Solution Stars. If Edge of Coverage is unfinished, it becomes the next puzzle after Antenna Test. Saved arrangements on later unfinished sheets resume once those sheets are unlocked again.
 

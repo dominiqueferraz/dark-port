@@ -36,7 +36,7 @@ class EndlessGroups extends StatelessWidget {
   );
 }
 
-class EndlessPicker extends StatefulWidget {
+class EndlessPicker extends StatelessWidget {
   const EndlessPicker({
     super.key,
     required this.group,
@@ -53,43 +53,32 @@ class EndlessPicker extends StatefulWidget {
   final EndlessLevel? focus;
 
   @override
-  State<EndlessPicker> createState() => _EndlessPickerState();
-}
-
-class _EndlessPickerState extends State<EndlessPicker> {
-  int _workbenchJumps = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final group = widget.group;
     final levels = group.levels;
-    final progress = widget.progress ?? TutorialProgress.empty;
+    final progress = this.progress ?? TutorialProgress.empty;
     final next = progress.nextEndlessLevel(group);
     return _EndlessRegister(
       title: context.t(group.title).toUpperCase(),
       caption: context.t('GROUP {number}', {'number': group.number}),
       backLabel: context.t('Back to Endless groups'),
-      onBack: widget.onBack,
-      action: group == EndlessGroup.signalRouting
-          ? TextButton(
-              onPressed: () => setState(() => _workbenchJumps++),
-              child: Text(context.t('Workbench sheets')),
-            )
-          : null,
+      onBack: onBack,
       path: DrawingPath(
-        key: ValueKey(_workbenchJumps),
         highlightCompleted: true,
         scrollKey: const ValueKey('endless-level-line'),
         main: levels.toList(),
-        entries: {for (final level in levels) level: _entry(level, progress)},
-        focus: _workbenchJumps == 0
-            ? widget.focus ?? next
-            : EndlessLevel.diagonalLatch,
+        entries: {
+          for (final level in levels) level: _entry(context, level, progress),
+        },
+        focus: focus ?? next,
       ),
     );
   }
 
-  DrawingPathEntry _entry(EndlessLevel level, TutorialProgress progress) {
+  DrawingPathEntry _entry(
+    BuildContext context,
+    EndlessLevel level,
+    TutorialProgress progress,
+  ) {
     final unlocked = progress.isEndlessUnlocked(level);
     final saved = progress.endlessBoards[level.lesson?.id];
     final result = progress.resultFor(level);
@@ -104,7 +93,6 @@ class _EndlessPickerState extends State<EndlessPicker> {
         : saved != null
         ? (context.t('Resume'), Icons.play_circle_outline)
         : (context.t('Start'), Icons.play_arrow);
-    final group = widget.group;
     final number = group.sheetNumber(level);
     return DrawingPathEntry(
       key: ValueKey('endless-$number'),
@@ -113,7 +101,7 @@ class _EndlessPickerState extends State<EndlessPicker> {
       kind: context.t('PUZZLE'),
       status: status,
       icon: icon,
-      onOpen: unlocked ? () => widget.onOpen(level) : null,
+      onOpen: unlocked ? () => onOpen(level) : null,
       stars: level.starsFor(result?.stars ?? const {}),
       current: unlocked && !complete,
       complete: complete,
@@ -128,13 +116,11 @@ class _EndlessRegister extends StatelessWidget {
     required this.path,
     this.caption,
     this.backLabel = 'Return to title',
-    this.action,
   });
 
   final String title;
   final VoidCallback onBack;
   final Widget path;
-  final Widget? action;
   final String? caption;
   final String backLabel;
 
@@ -149,7 +135,6 @@ class _EndlessRegister extends StatelessWidget {
             caption: caption,
             backLabel: backLabel,
             onBack: onBack,
-            action: action,
           ),
           const SizedBox(height: 12),
           Expanded(child: path),

@@ -12,7 +12,7 @@ Open **Workbench** from the title screen or a compatible puzzle. Choose **Add pa
 
 Fabrication puzzles open with an empty socket marked **Fabrication required**. Open **Workbench** to build a part, or use **Insert part** to choose a compatible saved design. **Save blueprint** lets you name the part and pick an icon. **Fit to puzzle** installs it as one part so the level can test its signals.
 
-Drag parts between mounts and use the perimeter plus buttons to fit up to three inputs and three outputs. Tap a test input in the parts list to toggle its feed. In **Workbench → Tutorial**, mount a splitter and connect case input A and both case outputs. Select the second output’s label, turn it one step right, and press **Test**. For **Split and Dim**, mount a half-power filter on a separate mount and connect it in series on one branch. In Signal Routing, **Workbench sheets** jumps to the fabrication puzzles.
+Drag parts between mounts and use the perimeter plus buttons to fit up to three inputs and three outputs. Tap a test input in the parts list to toggle its feed. In **Workbench → Tutorial**, mount a splitter and connect case input A and both case outputs. Select the second output’s label, turn it one step right, and press **Test**. For **Split and Dim**, mount a half-power filter on a separate mount and connect it in series on one branch. The fabrication puzzles are sheets **1.21** through **1.28** in Signal Routing.
 
 **Achievements** on the title screen lists earned and unearned awards with their conditions. Tap the trophy beside the Night Lights stars to inspect its four-cable achievement.
 

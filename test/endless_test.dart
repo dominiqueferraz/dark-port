@@ -477,6 +477,7 @@ void main() {
     expect(numbered(1), findsNothing);
     await tap(pack);
     expect(pack, findsNothing);
+    expect(find.text('Workbench sheets'), findsNothing);
     expect(find.text('1.1'), findsOneWidget);
     expect(find.text('1.2'), findsOneWidget);
     expect(find.text('1.20'), findsOneWidget);
