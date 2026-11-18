@@ -337,7 +337,7 @@ void main() {
       }
 
       Future<void> open(int number) async {
-        await tap(find.text('New game'));
+        await tap(find.text('Play'));
         await tap(find.byKey(const ValueKey('endless-group-1')));
         await tap(find.byKey(ValueKey('endless-1.$number')));
         expect(lessonGuide, findsNothing);
@@ -522,7 +522,7 @@ Future<void> playRoutingBoards(WidgetTester tester, GameStore store) async {
   await unlockEndless(store, EndlessLevel.relayShelf);
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await tap(find.text('New game'));
+  await tap(find.text('Play'));
   await tap(find.byKey(const ValueKey('endless-group-1')));
   await tap(entry(6));
   expectControls(EndlessLevel.relayShelf);

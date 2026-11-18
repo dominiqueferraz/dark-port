@@ -224,7 +224,7 @@ void main() {
       expect(find.text('TAMANHO DO TEXTO'), findsOneWidget);
       expect(settings.choice.language, GameLanguage.portuguese);
       await _tap(tester, find.byTooltip('Voltar'));
-      expect(find.text('Novo jogo'), findsOneWidget);
+      expect(find.text('Jogar'), findsOneWidget);
       await _tap(tester, find.text('Tutorial'));
       await _tap(tester, find.byKey(ValueKey('lesson-${firstReflection.id}')));
       expect(
@@ -241,7 +241,7 @@ void main() {
       expect(find.text('Ilumina el pestillo.'), findsOneWidget);
       await _tap(tester, find.byTooltip('Volver al tutorial'));
       await _tap(tester, find.byTooltip('Volver a la pantalla de inicio'));
-      await _tap(tester, find.text('Nueva partida'));
+      await _tap(tester, find.text('Jugar'));
       await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
       expect(find.byTooltip('Prueba de antena · Empezar'), findsOneWidget);
       expect(find.byTooltip('Límite de cobertura · Bloqueado'), findsOneWidget);
@@ -271,7 +271,7 @@ void main() {
         DarkPort(store: store, settings: settings, audioEnabled: false),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Nueva partida'), findsOneWidget);
+      expect(find.text('Jugar'), findsOneWidget);
       tester.platformDispatcher.localesTestValue = const [Locale('pt', 'BR')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       await _tap(tester, find.text('Ajustes'));
@@ -302,7 +302,7 @@ void main() {
         DarkPort(store: store, settings: settings, audioEnabled: false),
       );
       await tester.pumpAndSettle();
-      await _tap(tester, find.text('New game'));
+      await _tap(tester, find.text('Play'));
       await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
       await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
       await _tap(tester, find.byTooltip('Settings'));
@@ -328,7 +328,7 @@ void main() {
       expect(settings.choice.style, SheetStyle.blueprint);
       await _tap(tester, find.byTooltip('Back'));
       expect(find.text('DARK PORT'), findsOneWidget);
-      await _tap(tester, find.text('New game'));
+      await _tap(tester, find.text('Play'));
       await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
       expect(find.byTooltip('Antenna Test · Start'), findsOneWidget);
       expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);

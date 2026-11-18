@@ -157,7 +157,7 @@ void main() {
       await tester.tap(find.byTooltip('Return to title'));
       await tester.pumpAndSettle();
       final beforePlayingEndless = store.data;
-      await tapText('New game');
+      await tapText('Play');
       await tester.pumpAndSettle();
       expect(find.text('ENDLESS'), findsOneWidget);
       expect(store.data, same(beforePlayingEndless));

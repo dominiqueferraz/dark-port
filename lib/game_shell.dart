@@ -730,7 +730,7 @@ class _GameShellState extends State<GameShell> {
           ),
         )
       else ...[
-        _action(context.t('New game'), _loadFailed ? null : _openEndless),
+        _action(context.t('Play'), _loadFailed ? null : _openEndless),
         _action(context.t('Tutorial'), _openTutorial),
         if (!_loadFailed) ...[
           _action(

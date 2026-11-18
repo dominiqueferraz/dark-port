@@ -213,7 +213,7 @@ Future<void> playAssemblyWorkbench(
   await unlockEndless(store, EndlessLevel.twinRelease);
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await tap(find.text('New game'));
+  await tap(find.text('Play'));
   await tap(key('endless-group-1'));
   await tap(find.text('Workbench sheets'));
   await tap(key('endless-1.27'));

@@ -70,7 +70,7 @@ Future<void> playTutorial(
   final insets = MediaQuery.paddingOf(tester.element(find.byType(Scaffold)));
   final viewport = find.byKey(const ValueKey('landscape-viewport'));
   expect(screen.width, greaterThan(screen.height));
-  expect(find.text('New game').hitTestable(), findsOneWidget);
+  expect(find.text('Play').hitTestable(), findsOneWidget);
   expect(find.text('Tutorial').hitTestable(), findsOneWidget);
 
   final details = find.byKey(const ValueKey('puzzle-objective'));
@@ -872,7 +872,7 @@ Future<void> playTutorial(
 
   await back();
   await pressIcon('Return to title');
-  await press('New game');
+  await press('Play');
   expect(find.text('ENDLESS'), findsOneWidget);
   await pressIcon('Return to title');
   await press('Tutorial');

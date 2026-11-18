@@ -201,7 +201,7 @@ void main() {
           await tap(find.byTooltip('Back to tutorial'));
         }
         await tap(find.byTooltip('Return to title'));
-        await tap(find.text('New game'));
+        await tap(find.text('Play'));
 
         for (final group in EndlessGroup.values) {
           await tap(find.byKey(ValueKey('endless-group-${group.number}')));
