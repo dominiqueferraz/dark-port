@@ -136,7 +136,7 @@ const twinReleaseLesson = AssemblyLesson(
   goal: 'Fit a part with two inputs and two outputs. Deliver 50 u to each output with both inputs on. Both outputs must stay quiet when either input is off.',
   notes: [
     'An interlock forwards its first input while its second input has power.',
-    'A fan-out divides its input equally between two outputs.',
+    'A fan-out or an optical splitter divides its input equally between two outputs. The optical splitter uses fiber.',
     'Open Workbench to fabricate a part. Tap an output socket and then an input socket to wire it. Save the part and fit it to the puzzle.',
   ],
 );

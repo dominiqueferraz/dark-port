@@ -149,7 +149,11 @@ class _AssemblyGrid extends StatelessWidget {
             wires: [
               if (!packed)
                 for (final wire in design.wires)
-                  (_contact(wire.from, true), _contact(wire.to, false)),
+                  (
+                    from: _contact(wire.from, true),
+                    to: _contact(wire.to, false),
+                    fiber: design.isFiber(wire),
+                  ),
             ],
             edgeMarks: [
               for (var port = 0; port < feeds.length; port++)
@@ -460,7 +464,7 @@ class _AssemblyDrawing extends CustomPainter {
   final Rect grid;
   final Rect enclosure;
   final bool packed;
-  final List<(_JackMark, _JackMark)> wires;
+  final List<({_JackMark from, _JackMark to, bool fiber})> wires;
   final List<_JackMark> edgeMarks;
   final SheetStyle sheet;
 
@@ -493,22 +497,31 @@ class _AssemblyDrawing extends CustomPainter {
       );
     }
 
-    for (final (from, to) in wires) {
+    for (final (:from, :to, :fiber) in wires) {
       final bend = ((to.point - from.point).distance * .4).clamp(12.0, 65.0);
       final start = control(from, 12);
       final end = control(to, 12);
       final a = control(from, bend + 12);
       final b = control(to, bend + 12);
+      final route = Path()
+        ..moveTo(from.point.dx, from.point.dy)
+        ..lineTo(start.dx, start.dy)
+        ..cubicTo(a.dx, a.dy, b.dx, b.dy, end.dx, end.dy)
+        ..lineTo(to.point.dx, to.point.dy);
+      final stroke = Paint()..style = PaintingStyle.stroke;
+      if (fiber) {
+        canvas.drawPath(
+          route,
+          stroke
+            ..color = sheet.ink
+            ..strokeWidth = 3.5,
+        );
+      }
       canvas.drawPath(
-        Path()
-          ..moveTo(from.point.dx, from.point.dy)
-          ..lineTo(start.dx, start.dy)
-          ..cubicTo(a.dx, a.dy, b.dx, b.dy, end.dx, end.dy)
-          ..lineTo(to.point.dx, to.point.dy),
-        Paint()
+        route,
+        stroke
           ..color = sheet.beam
-          ..strokeWidth = 1.65
-          ..style = PaintingStyle.stroke,
+          ..strokeWidth = 1.65,
       );
     }
     canvas.restore();

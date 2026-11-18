@@ -104,7 +104,7 @@ OpticalLesson _sheet(
   objective: objective,
   goal: goal,
   notes: [
-    'Open Workbench to test a two-port splitter, save its blueprint and fit it to the socket.',
+    'Mount parts in the Workbench case and connect input A and both case outputs. Aim the outputs, then save and fit the case.',
     ...notes,
   ],
 );
@@ -218,7 +218,7 @@ final workbenchSplitAndDim = _sheet(
   objective: 'Match the two latch power ratings.',
   goal: 'Deliver 50 u to the straight latch and 25 u to the diagonal latch.',
   notes: [
-    'The splitter core gives each port half the light. Clip a half-power filter onto one port to halve that branch again.',
+    'Mount a half-power filter and connect it between one splitter output and the case socket to halve that branch again.',
   ],
   receivers: [
     _ahead,

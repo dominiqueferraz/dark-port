@@ -95,6 +95,32 @@ void main() {
     expect(legacy.evaluate(feeds, 3), [0, 0, 35]);
   });
 
+  test(
+    'a fiber splitter works with wired modules and survives blueprint reuse',
+    () {
+      final design = _pair(AssemblyModule.opticalSplitter);
+      expect(design.wires.map(design.isFiber), [
+        false,
+        false,
+        true,
+        true,
+        true,
+      ]);
+      expect(twinReleaseLesson.fixture.solves(design), isTrue);
+      final detached = design.disconnect((cell: _outputs, port: 1));
+      expect(detached.evaluate([100, 20], 2), [50, 0]);
+      final moved = design.orient(4, (turns: 1, flipped: true)).move(4, 8);
+      expect(moved.wires.where(moved.isFiber), hasLength(3));
+      final progress = TutorialProgress(tutorialStarted: false)
+          .saveAssembly(moved);
+      final saved = TutorialProgress.fromJson(progress.toJson())
+          .assemblies
+          .single;
+      expect(saved, moved);
+      expect(twinReleaseLesson.fixture.solves(saved), isTrue);
+    },
+  );
+
   test('fabrication sockets check ports and the fitted part is tested as a black box', () {
     var progress = TutorialProgress(tutorialStarted: false);
     for (final (level, lesson, part) in [
@@ -388,34 +414,48 @@ Future<void> playAssemblyWorkbench(
   }
   await capture?.call('workbench-part-picker');
   await tap(find.text('Optical splitter'));
-  await tap(key('optical-port-b'));
-  await tap(find.byTooltip('Turn Port B right'));
-  await tap(find.text('Test'));
-  await capture?.call('workbench-optical-splitter');
-  await tap(find.text('Save blueprint'));
-  await tap(find.text('Save part'));
-  expect(find.textContaining('Optical splitter'), findsOneWidget);
-  expect(find.text('Twin Gate'), findsOneWidget);
-  await capture?.call('workbench-shared-library');
-  await tap(find.text('Twin Gate'));
-  expect(key('assembly-cell-3'), findsOneWidget);
-  await tap(find.text('Build'));
-  expect(key('optical-port-b'), findsOneWidget);
-  await tap(find.text('Add part'));
-  await tap(find.text('Return to assembly'));
+  expect(key('assembly-in-5-0'), findsOneWidget);
+  expect(key('assembly-out-5-1'), findsOneWidget);
   expectReading(2, '35 u');
+  await wire(7, 0, 5, 0);
+  await wire(5, 0, _outputs, 2);
+  expectReading(0, '50 u');
+  expectReading(1, '50 u');
+  expectReading(2, '17.5 u');
+  await capture?.call('workbench-optical-splitter');
+  await tap(find.byTooltip('Parts guide'));
+  expect(find.text('Optical fiber'), findsOneWidget);
+  await tap(find.text('Close'));
+
+  await tap(tutorial);
+  expect(find.text('WORKBENCH TUTORIAL'), findsOneWidget);
+  await place(4, AssemblyModule.opticalSplitter);
+  await wire(_feeds, 0, 4, 0);
+  await wire(4, 0, _outputs, 0);
+  await wire(4, 1, _outputs, 1);
+  await tap(key('assembly-aim--2-1'));
+  await tap(find.byTooltip('Turn output 2 right'));
+  await tap(find.text('Test'));
+  expect(find.textContaining('Both latches lit'), findsOneWidget);
   await tap(find.text('Save blueprint'));
   await tap(find.text('Save part'));
-  final extended = (await store.load())!.assemblies.singleWhere(
-    (design) => design.modules.length == 4,
+  expect(find.text('Tutorial complete. Blueprint saved.'), findsOneWidget);
+  await tap(find.byTooltip('Return to workbench'));
+  expectReading(2, '17.5 u');
+  expect(key('assembly-in-5-0'), findsOneWidget);
+
+  await tap(find.text('Save blueprint'));
+  await tap(find.text('Save part'));
+  expect(find.textContaining('Optical splitter'), findsWidgets);
+  expect(find.text('Twin Gate'), findsWidgets);
+  await capture?.call('workbench-shared-library');
+  final mixed = (await store.load())!.assemblies.singleWhere(
+    (design) => design.modules.length == 5,
   );
-  expect(extended.orientation(7), (turns: 1, flipped: true));
-  expect(extended.aim((cell: _feeds, port: 2)), SocketAim.right);
-  expect(extended.aim((cell: _outputs, port: 2)), SocketAim.left);
-  expect(
-    (await store.load())!.assemblies.any(
-      (design) => design.modules.length == 4,
-    ),
-    isTrue,
-  );
+  expect(mixed.modules, hasLength(5));
+  expect(mixed.wires.where(mixed.isFiber), hasLength(2));
+  expect(mixed.orientation(7), (turns: 1, flipped: true));
+  expect(mixed.aim((cell: _feeds, port: 2)), SocketAim.right);
+  expect(mixed.aim((cell: _outputs, port: 2)), SocketAim.left);
+  expect(mixed.evaluate([100, 80, 60], 3), [50, 50, 17.5]);
 }

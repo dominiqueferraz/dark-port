@@ -12,7 +12,7 @@ import 'fabrication_controls.dart';
 import 'fabrication_socket.dart';
 import 'localization.dart';
 import 'optical_bay.dart';
-import 'optical_deck.dart';
+import 'part_guide.dart';
 import 'part_symbols.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
@@ -25,19 +25,15 @@ import 'workbench_part_mark.dart';
 
 part 'assembly_workbench.dart';
 
-enum _OutputJack { a, b }
-
-enum _OpticalSelection { output, input, splitter, laser }
-
 class WorkbenchScreen extends StatefulWidget {
   const WorkbenchScreen({
     super.key,
     required this.blueprints,
-    required this.onSave,
+    required this.onSaveAssembly,
     this.opticalSocket,
+    this.teachWorkbench = false,
     this.startWithBlueprints = false,
     this.assemblies = const {},
-    this.onSaveAssembly,
     this.fixture,
     this.assembly,
     this.assemblyInstalled = false,
@@ -47,11 +43,11 @@ class WorkbenchScreen extends StatefulWidget {
   });
 
   final Set<SplitterBlueprint> blueprints;
-  final Future<bool> Function(SplitterBlueprint) onSave;
+  final Future<bool> Function(AssemblyBlueprint) onSaveAssembly;
   final FabricationSocket<SplitterBlueprint>? opticalSocket;
+  final bool teachWorkbench;
   final bool startWithBlueprints;
   final Set<AssemblyBlueprint> assemblies;
-  final Future<bool> Function(AssemblyBlueprint)? onSaveAssembly;
   final AssemblyFixture? fixture;
   final AssemblyBlueprint? assembly;
   final bool assemblyInstalled;
@@ -65,17 +61,21 @@ class WorkbenchScreen extends StatefulWidget {
 }
 
 class _WorkbenchScreenState extends State<WorkbenchScreen> {
-  late final _splitters = {...widget.blueprints};
-  late final _assemblies = {...widget.assemblies};
+  late final _assemblies = {
+    ...widget.assemblies,
+    for (final design in widget.blueprints) design.toAssembly(),
+  };
   late bool _teaching =
-      widget.opticalSocket != null &&
-      !widget.startWithBlueprints &&
-      !_tutorialComplete;
-  late bool _useSplitter = widget.opticalSocket != null;
+      widget.teachWorkbench ||
+      (widget.opticalSocket != null &&
+          !widget.startWithBlueprints &&
+          !_tutorialComplete);
   late bool _showBlueprints = widget.startWithBlueprints;
-  late Object? _selectedBlueprint = _blueprints.firstOrNull;
+  late AssemblyBlueprint? _selectedBlueprint = _blueprints.firstOrNull;
 
-  bool get _tutorialComplete => _splitters.any((design) {
+  bool get _tutorialComplete => _assemblies.any((assembly) {
+    final design = SplitterBlueprint.fromAssembly(assembly);
+    if (design == null) return false;
     final board = aimedWorkbenchBench(
       workbenchDiagonalLatch.board,
       design.inputDirection(),
@@ -83,43 +83,23 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     return traceOptics(board, [workbenchSocket.fit(design)]).solves(board);
   });
 
-  bool get _freeBench =>
-      widget.onSaveAssembly != null && widget.fixture == null;
+  bool get _freeBench => !_opticalCase && widget.fixture == null;
+  bool get _opticalCase =>
+      widget.opticalSocket != null || widget.teachWorkbench;
 
-  FabricationSocket<Object>? get _socketRequirement =>
-      widget.opticalSocket ?? widget.fixture?.socket;
-
-  Iterable<Object> get _blueprints sync* {
-    if (widget.fixture == null) yield* _splitters;
-    if (widget.opticalSocket == null) {
-      yield* _assemblies.where(
-        (design) => _socketRequirement?.accepts(design) ?? true,
-      );
+  bool _accepts(AssemblyBlueprint design) {
+    if (widget.opticalSocket case final socket?) {
+      final fitted = SplitterBlueprint.fromAssembly(design);
+      return fitted != null && socket.accepts(fitted);
     }
+    if (_opticalCase) return SplitterBlueprint.fromAssembly(design) != null;
+    return widget.fixture?.accepts(design) ?? true;
   }
 
-  bool get _showSplitter => _showBlueprints
-      ? (_selectedBlueprint == null
-            ? _useSplitter
-            : _selectedBlueprint is SplitterBlueprint)
-      : _useSplitter;
+  Iterable<AssemblyBlueprint> get _blueprints => _assemblies.where(_accepts);
 
-  SplitterBlueprint? get _previewSplitter =>
-      _selectedBlueprint is SplitterBlueprint
-      ? _selectedBlueprint as SplitterBlueprint
-      : null;
-
-  SplitterPort _a = SplitterPort.straight;
-  SplitterPort _b = SplitterPort.straight;
-  _OutputJack? _filterOn;
-  _OutputJack _port = _OutputJack.b;
-  _OpticalSelection _focus = _OpticalSelection.output;
-  SocketAim _inputAim = SocketAim.straight;
-  int _turns = 0;
-  BeamDirection _laserDirection = BeamDirection.north;
-  final _fitted = _OutputJack.values.toSet();
-  SplitterBlueprint? _tested;
-  WorkbenchPartMark _splitterMark = unmarkedWorkbenchPart;
+  AssemblyBlueprint? _tested;
+  bool _testPassed = false;
   bool _saving = false;
   String? _message;
 
@@ -134,114 +114,56 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   int? _part;
   late var _mask = (1 << _feeds.length) - 1;
 
-  void _startTutorial() => setState(() {
-    _useSplitter = true;
-    _teaching = true;
-    _showBlueprints = false;
-    _a = SplitterPort.straight;
-    _b = SplitterPort.straight;
-    _filterOn = null;
-    _port = _OutputJack.b;
-    _focus = _OpticalSelection.output;
-    _inputAim = SocketAim.straight;
-    _turns = 0;
-    _laserDirection = BeamDirection.north;
-    _fitted.addAll(_OutputJack.values);
-    _tested = null;
-    _splitterMark = unmarkedWorkbenchPart;
-    _message = null;
-  });
-
-  bool get _canTest => !_saving && _fitted.length == 2 && _a != _b;
-
-  void _editPorts(VoidCallback edit) => setState(() {
-    edit();
-    _tested = null;
-    _message = null;
-  });
-
-  void _selectPort(_OutputJack port) {
-    if (_fitted.contains(port)) {
-      setState(() {
-        _port = port;
-        _focus = _OpticalSelection.output;
-      });
-    } else {
-      _editPorts(() {
-        _port = port;
-        _focus = _OpticalSelection.output;
-        _fitted.add(port);
-      });
-    }
+  void _openTutorial() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => WorkbenchScreen(
+          blueprints: const {},
+          assemblies: _assemblies,
+          onSaveAssembly: (blueprint) async {
+            final saved = await widget.onSaveAssembly(blueprint);
+            if (saved && mounted) setState(() => _assemblies.add(blueprint));
+            return saved;
+          },
+          teachWorkbench: true,
+        ),
+      ),
+    );
   }
 
-  void _test() => setState(() {
-    _tested = SplitterBlueprint(
-      _a,
-      _b,
-      mark: _splitterMark,
-      inputAim: _inputAim,
-      turns: _turns,
-      filteredPort: switch (_filterOn) {
-        _OutputJack.a => _a,
-        _OutputJack.b => _b,
-        null => null,
-      },
-    );
+  void _test(SplitterBlueprint design) => setState(() {
+    final board = workbenchDiagonalLatch.board;
+    _tested = _design;
+    _testPassed =
+        _mask != 0 &&
+        traceOptics(board, [workbenchSocket.fit(design)]).solves(board);
     _message = null;
+    _source = null;
   });
 
-  Future<void> _customizeAndSave(Object candidate) async {
-    final (mark, defaultName) = switch (candidate) {
-      SplitterBlueprint() => (
-        candidate.mark,
-        candidate.filteredPort == null
-            ? context.t('Workbench splitter')
-            : context.t('Filtered splitter'),
-      ),
-      AssemblyBlueprint() => (
-        candidate.mark,
-        _assemblyLabel(context, candidate),
-      ),
-      _ => throw ArgumentError.value(candidate),
-    };
+  Future<void> _customizeAndSave(AssemblyBlueprint candidate) async {
     final customized = await showDialog<WorkbenchPartMark>(
       context: context,
-      builder: (context) =>
-          WorkbenchPartDialog(mark: mark, defaultName: defaultName),
+      builder: (context) => WorkbenchPartDialog(
+        mark: candidate.mark,
+        defaultName: _assemblyLabel(context, candidate),
+      ),
     );
     if (!mounted || customized == null) return;
-    final design = switch (candidate) {
-      SplitterBlueprint() => candidate.withMark(customized),
-      AssemblyBlueprint() => candidate.withMark(customized),
-      _ => throw ArgumentError.value(candidate),
-    };
+    final design = candidate.withMark(customized);
     final fromBuild = !_showBlueprints;
     setState(() {
       _saving = true;
       _message = null;
       _source = null;
     });
-    final saved = switch (design) {
-      SplitterBlueprint() => await widget.onSave(design),
-      AssemblyBlueprint() => await widget.onSaveAssembly!(design),
-      _ => throw ArgumentError.value(design),
-    };
+    final saved = await widget.onSaveAssembly(design);
     if (!mounted) return;
     setState(() {
       _saving = false;
       if (saved) {
-        switch (design) {
-          case SplitterBlueprint():
-            _splitters.add(design);
-            if (fromBuild) {
-              _splitterMark = design.mark;
-              _tested = design;
-            }
-          case AssemblyBlueprint():
-            _assemblies.add(design);
-            if (fromBuild && widget.fixture == null) _design = design;
-        }
+        _assemblies.add(design);
+        if (fromBuild && widget.fixture == null) _design = design;
         _selectedBlueprint = design;
         _message = _teaching
             ? context.t('Tutorial complete. Blueprint saved.')
@@ -254,19 +176,16 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     });
   }
 
-  void _setLibrary(bool show) {
+  void _setLibrary(bool show) => setState(() {
     if (!show && widget.opticalSocket != null && !_tutorialComplete) {
-      _startTutorial();
-      return;
+      _teaching = true;
     }
-    setState(() {
-      _puzzleView = false;
-      _showBlueprints = show;
-      _source = null;
-      _message = null;
-      if (show) _selectedBlueprint ??= _blueprints.firstOrNull;
-    });
-  }
+    _puzzleView = false;
+    _showBlueprints = show;
+    _source = null;
+    _message = null;
+    if (show) _selectedBlueprint ??= _blueprints.firstOrNull;
+  });
 
   void _showPuzzle() => setState(() {
     _puzzleView = true;
@@ -275,38 +194,30 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     _message = null;
   });
 
-  void _loadBlueprint() {
-    switch (_selectedBlueprint) {
-      case final SplitterBlueprint design:
-        setState(() {
-          _useSplitter = true;
-          _a = design.first;
-          _b = design.second;
-          _filterOn = switch (design.filteredPort) {
-            null => null,
-            final port => port == _a ? _OutputJack.a : _OutputJack.b,
-          };
-          _port = _OutputJack.b;
-          _focus = _OpticalSelection.output;
-          _inputAim = design.inputAim;
-          _turns = design.turns;
-          _laserDirection = design.inputDirection();
-          _splitterMark = design.mark;
-          _fitted.addAll(_OutputJack.values);
-          _tested = design;
-        });
-      case final AssemblyBlueprint design:
-        _commit(_forSheet(design));
-        setState(() => _useSplitter = false);
-    }
+  void _loadBlueprint(AssemblyBlueprint design) {
+    _commit(_forSheet(design));
     _setLibrary(false);
   }
 
-  List<double> get _feeds => widget.fixture?.feeds ?? const [100, 80, 60];
+  void _fitBlueprint(AssemblyBlueprint design) {
+    if (widget.opticalSocket case final socket?) {
+      final fitted = SplitterBlueprint.fromAssembly(design);
+      if (fitted != null && socket.accepts(fitted)) {
+        Navigator.pop(context, fitted);
+      }
+    } else {
+      _fitAssembly(design);
+    }
+  }
+
+  List<double> get _feeds =>
+      widget.fixture?.feeds ??
+      (_opticalCase ? const [100] : const [100, 80, 60]);
   bool get _solved =>
       _mountedAssembly != null && widget.fixture!.solves(_mountedAssembly!);
   bool get _canEdit => !_saving && !_showBlueprints && !_puzzleView;
   AssemblyBlueprint _forSheet(AssemblyBlueprint design) {
+    if (_opticalCase) return design.withJacks(1, 2);
     final fixture = widget.fixture;
     return fixture == null
         ? design
@@ -358,6 +269,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     if (record) _history.record(_design);
     setState(() {
       _design = next;
+      _tested = null;
       if (!next.modules.containsKey(_part)) _part = null;
       if (_edge case final edge? when !next.hasEdgeSocket(edge)) _edge = null;
       _source = null;
@@ -369,7 +281,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   }
 
   void _fitAssembly(AssemblyBlueprint design) {
-    if (_socketRequirement?.accepts(design) != true) return;
+    if (widget.fixture?.accepts(design) != true) return;
     setState(() {
       _design = design;
       _mountedAssembly = design;
@@ -386,7 +298,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
 
   Future<void> _choosePart(int mount) async {
     final current = _design.modules[mount];
-    final choice = await showDialog<({AssemblyModule? module, bool splitter})>(
+    final choice = await showDialog<(AssemblyModule?,)>(
       context: context,
       builder: (context) => SimpleDialog(
         backgroundColor: context.sheet.paper,
@@ -394,40 +306,18 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           current == null ? context.t('Add part') : context.t('Change part'),
         ),
         children: [
-          if (_freeBench && !_useSplitter)
-            _partOption(
-              const OpticalPartSymbol.optic(
-                OpticKind.workbenchSplitter,
-                fitted: true,
-              ),
-              context.t('Optical splitter'),
-              context.t('Splits a light pulse between two aimable outputs.'),
-              () => Navigator.pop(context, (module: null, splitter: true)),
-            ),
           for (final module in AssemblyModule.values)
             _partOption(
               _AssemblyModuleSymbol(module: module),
               context.t(module.label),
               context.t(module.rule),
-              () => Navigator.pop(context, (module: module, splitter: false)),
+              () => Navigator.pop<(AssemblyModule?,)>(context, (module,)),
               key: ValueKey('assembly-module-${module.name}'),
             ),
-          if (_useSplitter)
+          if (current != null)
             SimpleDialogOption(
               onPressed: () =>
-                  Navigator.pop(context, (module: null, splitter: false)),
-              child: _iconLabel(
-                Icons.arrow_back,
-                _design == AssemblyBlueprint.blank
-                    ? context.t('Return to empty mounts')
-                    : context.t('Return to assembly'),
-                size: 14,
-              ),
-            )
-          else if (current != null)
-            SimpleDialogOption(
-              onPressed: () =>
-                  Navigator.pop(context, (module: null, splitter: false)),
+                  Navigator.pop<(AssemblyModule?,)>(context, (null,)),
               child: _iconLabel(
                 Icons.remove_circle_outline,
                 context.t('Remove module'),
@@ -438,29 +328,11 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       ),
     );
     if (!mounted || choice == null) return;
-    if (choice.splitter) {
-      setState(() {
-        _useSplitter = true;
-        _showBlueprints = false;
-        _focus = _OpticalSelection.splitter;
-        _source = null;
-        _message = null;
-      });
-      return;
-    }
-    if (_useSplitter && choice.module == null) {
-      setState(() {
-        _useSplitter = false;
-        _showBlueprints = false;
-        _message = null;
-      });
-      return;
-    }
-    _commit(_design.place(mount, choice.module));
+    final (module,) = choice;
+    _commit(_design.place(mount, module));
     setState(() {
-      _useSplitter = false;
       _showBlueprints = false;
-      _part = choice.module == null ? null : mount;
+      _part = module == null ? null : mount;
       _edge = null;
       _message = null;
     });
@@ -563,59 +435,24 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                   ? context.t('Back to puzzles')
                   : widget.fixture != null || widget.opticalSocket != null
                   ? context.t('Return to puzzle')
+                  : widget.teachWorkbench
+                  ? context.t('Return to workbench')
                   : context.t('Return to title'),
               action: _headerActions(),
             ),
             const SizedBox(height: 4),
-            Expanded(
-              child: _showSplitter ? _splitterBench() : _assemblyBench(),
-            ),
+            Expanded(child: _assemblyBench()),
           ],
         ),
       ),
     ),
   );
 
-  Widget _splitterBench() {
-    final design = _showBlueprints ? _previewSplitter : _tested;
-    final board = aimedWorkbenchBench(
-      _teaching ? workbenchDiagonalLatch.board : workbenchTestBoard,
-      _showBlueprints
-          ? design?.inputDirection() ?? _laserDirection
-          : _laserDirection,
-    );
-    final layout = [
-      design == null ? workbenchSocket : workbenchSocket.fit(design),
-    ];
-    final trace = traceOptics(board, layout);
-    final solved = _teaching && trace.solves(board);
-    final canSave =
-        !_saving &&
-        _tested != null &&
-        trace.segments.any((beam) => beam.fromOptic == workbenchSocket.id) &&
-        (_teaching ? solved : !_splitters.contains(_tested));
-
-    return _bench(
-      preview: DraftingPlayfield(
-        builder: (context, size) => _opticalEnclosure(
-          OpticalDeckGeometry(board, size),
-          layout,
-          trace,
-          solved,
-        ),
-      ),
-      controls: () => _builder(trace, solved),
-      tools: _portTools,
-      onTest: _canTest ? _test : null,
-      onSave: canSave ? () => _customizeAndSave(_tested!) : null,
-    );
-  }
-
   Widget _assemblyBench() {
     final preview = _puzzleView
         ? _mountedAssembly ?? _forSheet(AssemblyBlueprint.blank)
-        : _showBlueprints && _selectedBlueprint is AssemblyBlueprint
-        ? _selectedBlueprint as AssemblyBlueprint
+        : _showBlueprints && _selectedBlueprint != null
+        ? _selectedBlueprint!
         : _design;
     final feeds = _feeds.take(preview.inputCount).toList();
     final active = [
@@ -623,6 +460,20 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         if (_mask & (1 << index) != 0) feed else 0.0,
     ];
     final output = preview.evaluate(active, preview.outputCount);
+    final optical = _opticalCase
+        ? SplitterBlueprint.fromAssembly(_design)
+        : null;
+    final ready =
+        optical != null &&
+        _design.evaluate(const [100], 2).every((power) => power > 0);
+    final passed = _tested == _design && _testPassed;
+    final canSave =
+        !_saving &&
+        _design.modules.isNotEmpty &&
+        _design.wires.isNotEmpty &&
+        (_teaching
+            ? passed
+            : (!_opticalCase || ready) && !_assemblies.contains(_design));
     final grid = LayoutBuilder(
       builder: (context, constraints) => _AssemblyGrid(
         design: preview,
@@ -646,7 +497,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             _edge = null;
           });
         },
-        canEditJacks: widget.fixture == null && _canEdit,
+        canEditJacks: widget.fixture == null && !_opticalCase && _canEdit,
         onJack: _jacks,
         onSelectEdge: _selectEdge,
         onSocket: _socket,
@@ -654,15 +505,11 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     );
     return _bench(
       preview: grid,
-      controls: () => _tests(feeds, output),
+      controls: () => _tests(feeds, output, preview),
+      instruction: _teaching ? _tutorialInstruction(ready, passed) : null,
       tools: _assemblyTools,
-      onSave:
-          !_saving &&
-              _design.modules.isNotEmpty &&
-              _design.wires.isNotEmpty &&
-              !_assemblies.contains(_design)
-          ? () => _customizeAndSave(_design)
-          : null,
+      onTest: ready && !_saving && _mask != 0 ? () => _test(optical) : null,
+      onSave: canSave ? () => _customizeAndSave(_design) : null,
     );
   }
 
@@ -670,6 +517,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     required Widget preview,
     required Widget Function() controls,
     required Widget Function() tools,
+    Widget? instruction,
     VoidCallback? onTest,
     required VoidCallback? onSave,
   }) => Row(
@@ -682,227 +530,12 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         child: _panel(
           controls: controls,
           tools: tools,
+          instruction: instruction,
           onTest: onTest,
           onSave: onSave,
         ),
       ),
     ],
-  );
-
-  Widget _opticalEnclosure(
-    OpticalDeckGeometry geometry,
-    List<Optic> layout,
-    OpticalTrace trace,
-    bool solved,
-  ) {
-    final center = geometry.project(workbenchSocket.position);
-    final half = (geometry.tile.shortestSide * 1.26).clamp(24.0, 64.0);
-    final enclosure = Rect.fromCenter(
-      center: center,
-      width: half * 2,
-      height: half * 2,
-    );
-    final preview = _showBlueprints ? _previewSplitter : null;
-    final a = preview?.first ?? _a;
-    final b = preview?.second ?? _b;
-    final forward = preview?.forward ?? BeamDirection.north.turn(_turns * 2);
-    Offset wallPoint(Offset direction) =>
-        center +
-        direction * (half / math.max(direction.dx.abs(), direction.dy.abs()));
-
-    Offset output(SplitterPort port, _OutputJack jack) {
-      final direction = geometry.heading(forward.turn(port.steps));
-      final along = wallPoint(direction);
-      if (a != b) return along;
-      const spacing = 28.0;
-      final shift = jack == _OutputJack.a ? 0.0 : spacing;
-      if (direction.dy.abs() >= direction.dx.abs()) {
-        final start = (along.dx - spacing / 2).clamp(
-          enclosure.left + 5,
-          enclosure.right - spacing - 5,
-        );
-        return Offset(start + shift, along.dy);
-      }
-      final start = (along.dy - spacing / 2).clamp(
-        enclosure.top + 5,
-        enclosure.bottom - spacing - 5,
-      );
-      return Offset(along.dx, start + shift);
-    }
-
-    final marks = {
-      _OutputJack.a: output(a, _OutputJack.a),
-      _OutputJack.b: output(b, _OutputJack.b),
-    };
-    final inward = preview?.inputDirection() ?? forward.turn(_inputAim.steps);
-    final input = wallPoint(-geometry.heading(inward));
-    final laser = geometry.source(geometry.level.sources.first);
-    final missesInput = geometry.level.direction != inward;
-    final rejectedAt = missesInput
-        ? geometry.unproject(
-            wallPoint(-geometry.heading(geometry.level.direction)),
-          )
-        : null;
-    final displayTrace = rejectedAt == null
-        ? trace
-        : OpticalTrace([
-            for (final beam in trace.segments)
-              if (beam.toOptic == workbenchSocket.id)
-                (
-                  from: beam.from,
-                  to: rejectedAt,
-                  strength: beam.strength,
-                  receiver: beam.receiver,
-                  fromOptic: beam.fromOptic,
-                  toOptic: beam.toOptic,
-                  blocked: beam.blocked,
-                  source: beam.source,
-                )
-              else
-                beam,
-          ], trace.lit);
-    final filter = _showBlueprints
-        ? switch (preview?.filteredPort) {
-            final port? => port == a ? _OutputJack.a : _OutputJack.b,
-            null => null,
-          }
-        : _filterOn;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        OpticalDeck(
-          geometry: geometry,
-          layout: layout,
-          trace: displayTrace,
-          held: null,
-          dropSpot: null,
-          validDrop: false,
-          opened: solved,
-        ),
-        IgnorePointer(
-          child: CustomPaint(
-            painter: _OpticalEnclosureDrawing(
-              enclosure,
-              input,
-              layout.single.blueprint == null
-                  ? [
-                      for (final entry in marks.entries)
-                        if (_fitted.contains(entry.key)) entry.value,
-                    ]
-                  : const [],
-              filter == null ? null : Offset.lerp(center, marks[filter], .62),
-              context.sheet,
-            ),
-          ),
-        ),
-        _pin(input, context.t('IN')),
-        if (!_showBlueprints) ...[
-          _selectBenchItem(
-            center,
-            _OpticalSelection.splitter,
-            context.t('Splitter'),
-          ),
-          _selectBenchItem(
-            laser,
-            _OpticalSelection.laser,
-            context.t('Test laser'),
-          ),
-        ],
-        for (final entry in marks.entries)
-          _pin(
-            entry.value,
-            _showBlueprints || _fitted.contains(entry.key)
-                ? entry.key.name.toUpperCase()
-                : '+',
-            port: entry.key,
-          ),
-      ],
-    );
-  }
-
-  Widget _pin(Offset point, String label, {_OutputJack? port}) {
-    final sheet = context.sheet;
-    final selected =
-        !_showBlueprints &&
-        (port == null
-            ? _focus == _OpticalSelection.input
-            : _focus == _OpticalSelection.output && _port == port);
-    return Positioned(
-      left: point.dx - 17,
-      top: point.dy - 17,
-      width: 34,
-      height: 34,
-      child: Semantics(
-        label: port == null
-            ? context.t('Optical input')
-            : label == '+'
-            ? context.t('Add optical output {port}', {
-                'port': port.name.toUpperCase(),
-              })
-            : context.t('Select optical output {port}', {
-                'port': port.name.toUpperCase(),
-              }),
-        selected: selected,
-        button: !_showBlueprints,
-        child: GestureDetector(
-          key: _showBlueprints
-              ? null
-              : ValueKey('optical-port-${port?.name ?? 'input'}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: _showBlueprints || _saving
-              ? null
-              : () => port == null
-                    ? setState(() => _focus = _OpticalSelection.input)
-                    : _selectPort(port),
-          child: Center(
-            child: Container(
-              width: label == context.t('IN') ? 23 : 18,
-              height: 18,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? sheet.ink : sheet.paper,
-                border: Border.all(color: sheet.ink),
-              ),
-              child: Text(
-                label,
-                style: draftingLettering(
-                  10,
-                  color: selected ? sheet.paper : sheet.ink,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _selectBenchItem(
-    Offset point,
-    _OpticalSelection selection,
-    String label,
-  ) => Positioned(
-    left: point.dx - 21,
-    top: point.dy - 21,
-    width: 42,
-    height: 42,
-    child: Semantics(
-      button: true,
-      label: context.t('Select {part}', {'part': label}),
-      selected: selection == _focus,
-      child: GestureDetector(
-        key: ValueKey('optical-${selection.name}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: _saving ? null : () => setState(() => _focus = selection),
-        child: selection == _focus
-            ? DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: context.sheet.beam),
-                ),
-              )
-            : const SizedBox.expand(),
-      ),
-    ),
   );
 
   Widget? _headerActions() {
@@ -924,11 +557,27 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           ),
         if (widget.brief case final brief?)
           SolutionStars(stars: brief.stars)
-        else
+        else if (_freeBench)
           _action(
             context.t('Tutorial'),
             Icons.school_outlined,
-            _saving ? null : _startTutorial,
+            _saving ? null : _openTutorial,
+          ),
+        if (!_puzzleView || widget.fixture != null)
+          consoleButton(
+            tooltip: context.t('Parts guide'),
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: _saving
+                ? null
+                : () => showPartGuide(
+                    context,
+                    puzzleParts: const {
+                      GuidePart.benchOpticalSplitter,
+                      GuidePart.opticalFiber,
+                      GuidePart.opticalFilter,
+                    },
+                    revealedParts: const {},
+                  ),
           ),
       ],
     );
@@ -937,14 +586,14 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   Widget _panel({
     required Widget Function() controls,
     required Widget Function() tools,
+    required Widget? instruction,
     required VoidCallback? onTest,
     required VoidCallback? onSave,
   }) {
     final body = _showBlueprints ? _blueprintList() : controls();
     final selected = _selectedBlueprint;
-    final socket = _socketRequirement;
-    final canLoad =
-        !_saving && selected != null && (socket?.accepts(selected) ?? true);
+    final fitting = widget.opticalSocket != null || widget.fixture != null;
+    final canLoad = !_saving && selected != null && _accepts(selected);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -964,7 +613,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                   ),
                 ),
               ),
-              if (_freeBench)
+              if (_canEdit || _showBlueprints)
                 Expanded(
                   child: _action(
                     context.t('Add part'),
@@ -977,6 +626,11 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           ),
           const SizedBox(height: 2),
         ],
+        if (instruction != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: instruction,
+          ),
         Expanded(
           child: SingleChildScrollView(
             key: ValueKey(_showBlueprints),
@@ -999,21 +653,13 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               ),
               Expanded(
                 child: _action(
-                  socket == null
-                      ? context.t('Load blueprint')
-                      : context.t('Fit to puzzle'),
-                  socket == null
-                      ? Icons.download_outlined
-                      : Icons.extension_outlined,
+                  context.t(fitting ? 'Fit to puzzle' : 'Load blueprint'),
+                  fitting ? Icons.extension_outlined : Icons.download_outlined,
                   !canLoad
                       ? null
-                      : switch (selected) {
-                          AssemblyBlueprint() when socket != null =>
-                            () => _fitAssembly(selected),
-                          SplitterBlueprint() when socket != null =>
-                            () => Navigator.pop(context, selected),
-                          _ => _loadBlueprint,
-                        },
+                      : () => fitting
+                            ? _fitBlueprint(selected)
+                            : _loadBlueprint(selected),
                 ),
               ),
             ],
@@ -1029,7 +675,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           Row(
             spacing: 6,
             children: [
-              if (_useSplitter)
+              if (_teaching)
                 Expanded(
                   child: _action(
                     context.t('Test'),
@@ -1057,13 +703,24 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     final cell = _part;
     VoidCallback? turn(int step) {
       if (!_canEdit) return null;
-      if (socket == null) return cell == null ? null : () => _orient(step);
-      final aim = _design.aim(socket).turn(step);
+      if (socket == null) {
+        if (cell != null) return () => _orient(step);
+        return _hasCaseAims(_design)
+            ? () => _commit(_design.turnCase(step))
+            : null;
+      }
+      final aim = _design
+          .aim(socket)
+          .turn(step, wide: socket.cell == AssemblyBlueprint.outputs);
       return aim == null ? null : () => _commit(_design.aimSocket(socket, aim));
     }
 
     return _orientationTools(
-      socket == null ? context.t('part') : _edgeLabel(context, socket),
+      socket != null
+          ? _edgeLabel(context, socket)
+          : cell == null && _hasCaseAims(_design)
+          ? context.t('case')
+          : context.t('part'),
       turn,
       flip: socket != null || !_canEdit || cell == null
           ? null
@@ -1088,9 +745,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   Widget _orientationTools(
     String selected,
     VoidCallback? Function(int) turn, {
-    String? flipLabel,
     VoidCallback? flip,
-    Widget? extra,
     Widget? history,
   }) => SizedBox(
     height: consoleButtonSize.height,
@@ -1112,12 +767,11 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         ),
         Expanded(
           child: consoleButton(
-            tooltip: flipLabel ?? context.t('Flip {part}', {'part': selected}),
+            tooltip: context.t('Flip {part}', {'part': selected}),
             onPressed: flip,
             icon: const Icon(Icons.flip),
           ),
         ),
-        if (extra != null) Expanded(child: extra),
         if (history != null) ...[
           const DraftingCellDivider(),
           Expanded(flex: 3, child: history),
@@ -1126,8 +780,23 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     ),
   );
 
-  Widget _tests(List<double> feeds, List<double> output) {
+  bool _hasCaseAims(AssemblyBlueprint design) =>
+      design.inputCount == 1 && design.outputCount == 2;
+
+  Widget _tests(
+    List<double> feeds,
+    List<double> output,
+    AssemblyBlueprint design,
+  ) {
     final fixture = widget.fixture;
+    final status =
+        _message ??
+        (_source == null ? null : context.t('Choose an input socket.')) ??
+        (!_puzzleView && fixture?.solves(_design) == true
+            ? context.t(
+                'The blueprint meets the fixture tests. Save it, then fit it to the puzzle.',
+              )
+            : null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 4,
@@ -1140,10 +809,19 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                 : DraftingStatus.inProgress,
             canHint: !_saving,
           ),
-        if (fixture == null && _design.modules.isEmpty)
+        if (!_teaching && fixture == null && design.modules.isEmpty)
           Text(
             context.t(
               'Tap a mount or choose Add part. Fit sockets on the enclosure edge.',
+            ),
+            style: draftingLettering(14),
+          )
+        else if (!_teaching &&
+            !_puzzleView &&
+            design.modules[_part]?.usesFiber == true)
+          Text(
+            context.t(
+              'Tap an output, then an input. Optical sockets connect by fiber.',
             ),
             style: draftingLettering(14),
           ),
@@ -1165,6 +843,24 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                     size: 16,
                   ),
                 ),
+              if (!_puzzleView && _hasCaseAims(design))
+                _selectableReading(
+                  key: const ValueKey('assembly-case'),
+                  selected: _part == null && _edge == null,
+                  onTap: () => setState(() {
+                    _part = null;
+                    _edge = null;
+                    _source = null;
+                  }),
+                  child: DraftingPartRow(
+                    number: '—',
+                    name: context.t('CASE HEADING'),
+                    state: context.t(
+                      const ['N', 'E', 'S', 'W'][design.caseTurns],
+                    ),
+                    symbol: const Icon(Icons.explore_outlined, size: 16),
+                  ),
+                ),
               for (final (index, feed) in feeds.indexed) _feedRow(index, feed),
               for (final (index, value) in output.indexed)
                 DraftingPartRow(
@@ -1179,20 +875,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                 ),
             ],
           ),
-        if (_message ??
-                (_source == null
-                    ? null
-                    : context.t('Choose an input socket.')) ??
-                (!_puzzleView && fixture?.solves(_design) == true
-                    ? context.t(
-                        'The blueprint meets the fixture tests. Save it, then fit it to the puzzle.',
-                      )
-                    : null)
-            case final message?)
-          Semantics(
-            liveRegion: true,
-            child: Text(message, style: draftingLettering(14)),
-          ),
+        if (status case final message? when !_teaching) _status(message),
       ],
     );
   }
@@ -1202,7 +885,10 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     return _selectableReading(
       key: ValueKey('assembly-feed-$index'),
       toggled: active,
-      onTap: () => setState(() => _mask ^= 1 << index),
+      onTap: () => setState(() {
+        _mask ^= 1 << index;
+        _tested = null;
+      }),
       child: DraftingPartRow(
         number: _feedLabel(index),
         name: context.t('TEST INPUT'),
@@ -1235,228 +921,32 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     ),
   );
 
-  Widget _builder(OpticalTrace trace, bool tutorialSolved) {
-    final tested = _tested;
-    final branches = trace.segments
-        .where((beam) => beam.fromOptic == workbenchSocket.id)
-        .toList();
-    final power = {
-      if (tested != null)
-        for (final (index, beam) in branches.indexed)
-          tested.ports[index]: lightUnits(beam.strength * 100),
-    };
-    final status =
-        _message ??
-        (_fitted.length < 2
-            ? context.t('Fit both outputs on the enclosure before testing.')
-            : _a == _b
-            ? context.t(
-                'Turn one output so the ports face different directions.',
-              )
-            : tested != null && branches.isEmpty
-            ? context.t(
-                'No pulse reached the input. Aim the test laser along the input’s sightline.',
-              )
-            : _teaching && branches.isNotEmpty
-            ? tutorialSolved
-                  ? context.t(
-                      'Both latches lit at 50 u each. Save the blueprint.',
-                    )
-                  : context.t('A latch is dark. Turn a port and test again.')
-            : null);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (!_teaching && status != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: _status(status),
-          ),
-        if (_teaching) ...[
-          Text(
-            context.t(
-              'Select an output and aim it at a latch. The input must face the test laser.',
-            ),
-            style: draftingLettering(14, spacing: .2),
-          ),
-          const SizedBox(height: 6),
-        ],
-        DraftingPartsList(
-          rows: [
-            _selectableReading(
-              selected: _focus == _OpticalSelection.laser,
-              onTap: () => setState(() => _focus = _OpticalSelection.laser),
-              child: DraftingPartRow(
-                number: '1',
-                name: context.t('TEST LASER'),
-                state: '100 u',
-                symbol: OpticalPartSymbol.source(),
-              ),
-            ),
-            _selectableReading(
-              selected: _focus == _OpticalSelection.input,
-              onTap: () => setState(() => _focus = _OpticalSelection.input),
-              child: DraftingPartRow(
-                number: context.t('IN'),
-                name: context.t('INPUT'),
-                state: tested == null
-                    ? '—'
-                    : branches.isEmpty
-                    ? '0 u'
-                    : '100 u',
-                tone: branches.isEmpty ? PartTone.plain : PartTone.lit,
-                symbol: const Icon(Icons.input, size: 16),
-              ),
-            ),
-            for (final (jack, port) in [
-              (_OutputJack.a, _a),
-              (_OutputJack.b, _b),
-            ])
-              _selectableReading(
-                key: ValueKey('optical-reading-${jack.name}'),
-                selected: _focus == _OpticalSelection.output && jack == _port,
-                onTap: () => _selectPort(jack),
-                child: DraftingPartRow(
-                  number: jack.name.toUpperCase(),
-                  name: context.t('OUTPUT'),
-                  state: !_fitted.contains(jack)
-                      ? context.t('EMPTY')
-                      : tested == null
-                      ? '—'
-                      : '${power[port] ?? '0'} u',
-                  tone: power.containsKey(port) ? PartTone.lit : PartTone.plain,
-                  symbol: Icon(
-                    _fitted.contains(jack)
-                        ? Icons.output
-                        : Icons.add_box_outlined,
-                    size: 16,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        if (!_teaching) ...[
-          const SizedBox(height: 2),
-          Row(
-            children: [
-              Icon(
-                Icons.filter_alt_outlined,
-                size: 16,
-                color: context.sheet.ink,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  context.t('Half-power filter'),
-                  style: draftingLettering(14, spacing: .2),
-                ),
-              ),
-              _filterButton('A', _OutputJack.a),
-              const SizedBox(width: 5),
-              _filterButton('B', _OutputJack.b),
-            ],
-          ),
-        ],
-        if (_teaching && status != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: _status(status),
-          ),
-      ],
-    );
-  }
-
-  Widget _filterButton(String label, _OutputJack jack) {
-    final fitted = _filterOn == jack;
-    return Semantics(
-      selected: fitted,
-      child: Tooltip(
-        message: fitted
-            ? context.t('Remove filter from Port {port}', {'port': label})
-            : context.t('Clip filter to Port {port}', {'port': label}),
-        child: SizedBox(
-          height: 32,
-          child: _action(
-            label,
-            Icons.filter_alt_outlined,
-            _saving || !_fitted.contains(jack)
-                ? null
-                : () => setState(() {
-                    _filterOn = fitted ? null : jack;
-                    _tested = null;
-                    _message = null;
-                  }),
-            selected: fitted,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _portTools() {
-    final jack = _port;
-    final label = jack.name.toUpperCase();
-    final port = jack == _OutputJack.a ? _a : _b;
-    final available = !_saving && _fitted.contains(jack);
-    VoidCallback? turn(int step) {
-      if (_saving) return null;
-      switch (_focus) {
-        case _OpticalSelection.input:
-          final aim = _inputAim.turn(step);
-          return aim == null ? null : () => _editPorts(() => _inputAim = aim);
-        case _OpticalSelection.splitter:
-          return () => _editPorts(() => _turns = (_turns + step) % 4);
-        case _OpticalSelection.laser:
-          return () =>
-              _editPorts(() => _laserDirection = _laserDirection.turn(step));
-        case _OpticalSelection.output:
-          break;
-      }
-      final index = port.index + step;
-      if (!available || index < 0 || index >= SplitterPort.values.length) {
-        return null;
-      }
-      return () => _editPorts(() {
-        if (jack == _OutputJack.a) {
-          _a = SplitterPort.values[index];
-        } else {
-          _b = SplitterPort.values[index];
-        }
-      });
-    }
-
-    final selected = switch (_focus) {
-      _OpticalSelection.output => context.t('Port {port}', {'port': label}),
-      _OpticalSelection.input => context.t('input'),
-      _OpticalSelection.splitter => context.t('splitter'),
-      _OpticalSelection.laser => context.t('test laser'),
-    };
-
-    return _orientationTools(
-      selected,
-      turn,
-      flipLabel: context.t('Flip splitter'),
-      flip: _saving
-          ? null
-          : () => _editPorts(() {
-              _a = _a.opposite;
-              _b = _b.opposite;
-              _inputAim = _inputAim.mirrored;
-            }),
-      extra: !_teaching && _focus == _OpticalSelection.output
-          ? consoleButton(
-              tooltip: context.t('Remove optical output {port}', {
-                'port': label,
-              }),
-              onPressed: !available
-                  ? null
-                  : () => _editPorts(() {
-                      _fitted.remove(jack);
-                      if (_filterOn == jack) _filterOn = null;
-                    }),
-              icon: const Icon(Icons.remove_circle_outline),
-            )
-          : null,
+  Widget _tutorialInstruction(bool ready, bool passed) {
+    final connected = _design.evaluate(const [100], 2);
+    final straight = _design.aim((cell: AssemblyBlueprint.outputs, port: 0));
+    final diagonal = _design.aim((cell: AssemblyBlueprint.outputs, port: 1));
+    final message = _design.modules.isEmpty
+        ? 'Tap a mount inside the case and add an optical splitter.'
+        : !_design.wires.any(
+            (wire) => wire.from.cell == AssemblyBlueprint.inputs,
+          )
+        ? 'Tap case input A, then the part’s input socket.'
+        : connected.any((power) => power == 0)
+        ? 'Connect both part outputs to case outputs 1 and 2.'
+        : straight == SocketAim.straight && diagonal == SocketAim.straight
+        ? 'Select the label for output 2 and turn it right once.'
+        : !ready
+        ? 'Aim the two case outputs in different directions.'
+        : _mask == 0
+        ? 'Turn on test input A.'
+        : _tested != _design
+        ? 'Aim one case output straight and the other diagonally right. Tap Test.'
+        : passed
+        ? 'Both latches lit at 50 u each. Save the blueprint.'
+        : 'The latches need 50 u each. Check the case heading and socket aims, then test again.';
+    return _status(
+      _message ??
+          context.t(_source == null ? message : 'Choose an input socket.'),
     );
   }
 
@@ -1470,61 +960,25 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         ),
       if (_blueprints.isEmpty)
         _status(
-          _socketRequirement == null
+          widget.opticalSocket == null && widget.fixture == null
               ? context.t('Saved designs appear here.')
               : context.t(
                   'No compatible parts saved. Open Build to fabricate one.',
                 ),
         ),
       for (final design in _blueprints)
-        switch (design) {
-          SplitterBlueprint() => _splitterRow(design),
-          AssemblyBlueprint() => _blueprintRow(
-            design,
-            _assemblyName(context, design),
-            Icon(
-              design.mark.icon?.symbol ?? Icons.developer_board_outlined,
-              size: 28,
-            ),
+        _blueprintRow(
+          design,
+          _assemblyName(context, design),
+          Icon(
+            design.mark.icon?.symbol ?? Icons.developer_board_outlined,
+            size: 28,
           ),
-          _ => throw StateError('Unknown blueprint: $design'),
-        },
+        ),
     ],
   );
 
-  Widget _splitterRow(SplitterBlueprint design) {
-    const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    final label = [
-      design.mark.nameOr(context.t('Optical splitter')),
-      '${_directionLabel(context, design.first)} + ${_directionLabel(context, design.second).toLowerCase()}',
-      if (design.inputAim != SocketAim.straight || design.turns != 0)
-        context.t('Input {input} · case {heading}', {
-          'input': context.t(compass[design.inputDirection().turn(4).index]),
-          'heading': context.t(compass[design.forward.index]),
-        }),
-      if (design.filteredPort case final port?)
-        context.t('Filter: {port}', {
-          'port': _directionLabel(context, port).toLowerCase(),
-        }),
-    ].join('\n');
-    return _blueprintRow(
-      design,
-      label,
-      design.mark.icon != null
-          ? Icon(design.mark.icon!.symbol, size: 28)
-          : _PortDiagram(
-              ports: design.ports,
-              filteredPort: design.filteredPort,
-              height: 40,
-            ),
-    );
-  }
-
-  Widget _blueprintRow<T extends Object>(
-    T design,
-    String label,
-    Widget symbol,
-  ) {
+  Widget _blueprintRow(AssemblyBlueprint design, String label, Widget symbol) {
     final sheet = context.sheet;
     final selected = _selectedBlueprint == design;
     return Padding(
@@ -1603,149 +1057,4 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     liveRegion: true,
     child: Text(text, style: draftingLettering(14, spacing: .2)),
   );
-}
-
-String _directionLabel(BuildContext context, SplitterPort port) =>
-    switch (port) {
-      SplitterPort.left90 => context.t('Left'),
-      SplitterPort.left45 => context.t('Diagonal left'),
-      SplitterPort.straight => context.t('Straight'),
-      SplitterPort.right45 => context.t('Diagonal right'),
-      SplitterPort.right90 => context.t('Right'),
-    };
-
-class _PortDiagram extends StatelessWidget {
-  const _PortDiagram({
-    required this.ports,
-    required this.height,
-    this.filteredPort,
-  });
-
-  final List<SplitterPort> ports;
-  final SplitterPort? filteredPort;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: Size(height * 1.35, height),
-    painter: _PortDiagramPainter(ports, filteredPort, context.sheet),
-  );
-}
-
-class _PortDiagramPainter extends CustomPainter {
-  const _PortDiagramPainter(this.ports, this.filteredPort, this.sheet);
-
-  final List<SplitterPort> ports;
-  final SplitterPort? filteredPort;
-  final SheetStyle sheet;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final pivot = Offset(size.width / 2, size.height * .69);
-    final radius = size.height * .51;
-    final rule = Paint()
-      ..color = sheet.faint
-      ..strokeWidth = .8
-      ..style = PaintingStyle.stroke;
-    final beam = Paint()
-      ..color = sheet.ink
-      ..strokeWidth = 1.7
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(
-      Rect.fromCircle(center: pivot, radius: radius),
-      math.pi,
-      math.pi,
-      false,
-      rule,
-    );
-    for (final port in SplitterPort.values) {
-      final heading = _heading(port);
-      canvas.drawLine(
-        pivot + heading * (radius - 3),
-        pivot + heading * (radius + 2),
-        rule,
-      );
-    }
-    canvas.drawLine(pivot, pivot + Offset(0, size.height * .22), rule);
-    for (final port in ports) {
-      final heading = _heading(port);
-      final tip = pivot + heading * (radius - 6);
-      final side = Offset(-heading.dy, heading.dx);
-      canvas.drawLine(pivot, tip, beam);
-      canvas.drawLine(tip, tip - heading * 4 + side * 3, beam);
-      canvas.drawLine(tip, tip - heading * 4 - side * 3, beam);
-      if (port == filteredPort) {
-        final clip = pivot + heading * ((radius - 6) / 2);
-        final window = Rect.fromCenter(center: clip, width: 6, height: 6);
-        canvas.drawRect(window, Paint()..color = sheet.paper);
-        canvas.drawRect(window, rule..color = sheet.ink);
-      }
-    }
-    canvas.drawCircle(pivot, 2.7, beam);
-  }
-
-  Offset _heading(SplitterPort port) =>
-      Offset.fromDirection(-math.pi / 2 + port.steps * math.pi / 4);
-
-  @override
-  bool shouldRepaint(_PortDiagramPainter oldDelegate) =>
-      sheet != oldDelegate.sheet ||
-      filteredPort != oldDelegate.filteredPort ||
-      ports.length != oldDelegate.ports.length ||
-      ports.indexed.any((entry) => oldDelegate.ports[entry.$1] != entry.$2);
-}
-
-class _OpticalEnclosureDrawing extends CustomPainter {
-  const _OpticalEnclosureDrawing(
-    this.enclosure,
-    this.input,
-    this.directions,
-    this.filter,
-    this.sheet,
-  );
-
-  final Rect enclosure;
-  final Offset input;
-  final List<Offset> directions;
-  final Offset? filter;
-  final SheetStyle sheet;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rule = Paint()
-      ..color = sheet.ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    canvas.drawRect(enclosure, rule);
-    canvas.drawRect(enclosure.deflate(3), rule..strokeWidth = .65);
-    for (final port in [if (directions.isNotEmpty) input, ...directions]) {
-      final vector = port - enclosure.center;
-      if (vector.distance < 14) continue;
-      final direction = vector / vector.distance;
-      final guide = Paint()
-        ..color = sheet.faint
-        ..strokeWidth = 1;
-      for (var step = 15.0; step < vector.distance - 6; step += 7) {
-        canvas.drawLine(
-          enclosure.center + direction * step,
-          enclosure.center + direction * (step + 3),
-          guide,
-        );
-      }
-    }
-    if (filter case final point?) {
-      final mark = Rect.fromCenter(center: point, width: 10, height: 10);
-      canvas.drawRect(mark, Paint()..color = sheet.paper);
-      canvas.drawRect(mark, rule..strokeWidth = 1.3);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_OpticalEnclosureDrawing oldDelegate) =>
-      enclosure != oldDelegate.enclosure ||
-      input != oldDelegate.input ||
-      directions != oldDelegate.directions ||
-      filter != oldDelegate.filter ||
-      sheet != oldDelegate.sheet;
 }

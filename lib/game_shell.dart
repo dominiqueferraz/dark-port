@@ -342,17 +342,13 @@ class _GameShellState extends State<GameShell> {
     MaterialPageRoute(
       builder: (_) => WorkbenchScreen(
         blueprints: _progress?.blueprints ?? const {},
-        onSave: _saveBlueprint,
         opticalSocket: socket,
         startWithBlueprints: insert,
         assemblies: _progress?.assemblies ?? const {},
-        onSaveAssembly: socket == null ? _saveAssembly : null,
+        onSaveAssembly: _saveAssembly,
       ),
     ),
   );
-
-  Future<bool> _saveBlueprint(SplitterBlueprint design) =>
-      _saveWorkbench((progress) => progress.saveBlueprint(design));
 
   Future<bool> _saveAssembly(AssemblyBlueprint design) =>
       _saveWorkbench((progress) => progress.saveAssembly(design));
@@ -450,7 +446,6 @@ class _GameShellState extends State<GameShell> {
         return WorkbenchScreen(
           key: ValueKey(_lessonSession),
           blueprints: _progress?.blueprints ?? const {},
-          onSave: _saveBlueprint,
           assemblies: _progress?.assemblies ?? const {},
           onSaveAssembly: _saveAssembly,
           fixture: lesson.fixture,

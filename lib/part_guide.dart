@@ -39,8 +39,23 @@ enum GuidePart {
   ),
   workbenchSplitter(
     _PartCategory.optical,
-    'Workbench splitter',
-    'Fits a saved two-port blueprint. Each port takes half the incoming light. A filter halves its port’s share again. Tap to mirror the assembly.',
+    'Optical case',
+    'Fits a saved case with one input and two connected outputs. The case’s internal parts determine the power at each output. Tap to mirror the case socket directions.',
+  ),
+  benchOpticalSplitter(
+    _PartCategory.optical,
+    'Optical splitter',
+    'On the Workbench, mount it next to other parts. Each of its two outputs carries half the input, even if the other output is unused.',
+  ),
+  opticalFilter(
+    _PartCategory.optical,
+    'Half-power filter',
+    'Mount it inside a case and connect its input and output. It passes half the incoming power.',
+  ),
+  opticalFiber(
+    _PartCategory.cables,
+    'Optical fiber',
+    'Tap an output and then an input to connect them. The Workbench uses fiber automatically for any connection to an optical socket. Fiber bends between sockets and carries the full signal along the connection.',
   ),
   lightReceiver(
     _PartCategory.optical,
@@ -360,6 +375,7 @@ Widget _symbol(GuidePart part) => switch (part) {
     OpticKind.workbenchSplitter,
     fitted: true,
   ),
+  GuidePart.benchOpticalSplitter => const Text('OPT'),
   GuidePart.lightReceiver => const OpticalPartSymbol.receiver(lit: true),
   GuidePart.opticalAlarm => const OpticalPartSymbol.receiver(
     lit: true,
@@ -371,6 +387,8 @@ Widget _symbol(GuidePart part) => switch (part) {
   GuidePart.concrete ||
   GuidePart.interference ||
   GuidePart.feedthrough => _BarrierSymbol(part),
+  GuidePart.opticalFilter => const Text('½'),
+  GuidePart.opticalFiber => const Icon(Icons.cable),
   GuidePart.patch => const LeadSymbol(type: LeadType.patch),
   GuidePart.shielded => const LeadSymbol(type: LeadType.shielded),
   GuidePart.trunk => const LeadSymbol(type: LeadType.trunk),

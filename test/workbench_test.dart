@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:dark_port/assembly.dart';
+import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/optical_bay.dart';
@@ -261,6 +263,62 @@ void main() {
     );
   });
 
+  test('legacy optical designs import as mounted and wired assemblies', () {
+    for (final legacy in [
+      ..._designs,
+      SplitterBlueprint(
+        SplitterPort.left90,
+        SplitterPort.right45,
+        filteredPort: SplitterPort.left90,
+        inputAim: SocketAim.left,
+        turns: 3,
+      ),
+    ]) {
+      final assembly = legacy.toAssembly();
+      final fitted = SplitterBlueprint.fromAssembly(assembly)!;
+      expect(assembly.modules[4], AssemblyModule.opticalSplitter);
+      expect(assembly.wires.every(assembly.isFiber), isTrue);
+      expect(fitted.inputDirection(), legacy.inputDirection());
+      expect(fitted.emit(.5).toList(), legacy.emit(.5).toList());
+      expect(SplitterBlueprint.fromJson(fitted.toJson()), fitted);
+      expect(fitted.mirrored.mirrored, fitted);
+    }
+  });
+
+  test(
+    'optical fixtures read the connected assembly at actual input power',
+    () {
+      final original = _straightAndRight.toAssembly();
+      const secondOutput = (cell: AssemblyBlueprint.outputs, port: 1);
+      final disconnected = original.disconnect(secondOutput);
+      expect(SplitterBlueprint.fromAssembly(disconnected), isNull);
+      final wired = original
+          .place(4, AssemblyModule.fanout)
+          .connect(
+            (cell: AssemblyBlueprint.inputs, port: 0),
+            (cell: 4, port: 0),
+          )!
+          .connect(
+            (cell: 4, port: 0),
+            (cell: AssemblyBlueprint.outputs, port: 0),
+          )!
+          .connect((cell: 4, port: 1), secondOutput)!;
+      expect(
+        SplitterBlueprint.fromAssembly(wired)!
+            .emit(1)
+            .map((branch) => branch.$2),
+        [.5, .5],
+      );
+      final withPad = original
+          .place(5, AssemblyModule.pad)
+          .connect((cell: 4, port: 1), (cell: 5, port: 0))!
+          .connect((cell: 5, port: 0), secondOutput)!;
+      final mounted = SplitterBlueprint.fromAssembly(withPad)!;
+      expect(mounted.emit(1).map((branch) => branch.$2), [.5, .25]);
+      expect(mounted.emit(.5).map((branch) => branch.$2), [.25]);
+    },
+  );
+
   testWidgets(
     'learns, tests, saves, fits and reuses a blueprint across app runs',
     (tester) async {
@@ -297,9 +355,28 @@ Future<void> playWorkbench(
     await tester.pumpAndSettle();
   }
 
-  Future<void> turn(String port, String side) async {
-    await tap(find.byKey(ValueKey('optical-port-${port.toLowerCase()}')));
-    await tap(find.byTooltip('Turn Port $port $side'));
+  Finder key(String value) => find.byKey(ValueKey(value));
+
+  Future<void> turnOutput(int port, String side) async {
+    await tap(key('assembly-aim--2-$port'));
+    await tap(find.byTooltip('Turn output ${port + 1} $side'));
+  }
+
+  Future<void> place(int cell, AssemblyModule module) async {
+    await tap(key('assembly-cell-$cell'));
+    await tap(key('assembly-module-${module.name}'));
+  }
+
+  Future<void> wire(int from, int port, int to, int input) async {
+    await tap(key('assembly-out-$from-$port'));
+    await tap(key('assembly-in-$to-$input'));
+  }
+
+  void expectOutput(int port, String reading) {
+    expect(
+      tester.widget<DraftingPartRow>(key('assembly-output-$port')).state,
+      reading,
+    );
   }
 
   await unlockEndless(store, EndlessLevel.diagonalLatch);
@@ -315,16 +392,10 @@ Future<void> playWorkbench(
   expect(find.textContaining('No compatible parts saved'), findsOneWidget);
   await tap(find.text('Build'));
   expect(find.text('WORKBENCH TUTORIAL'), findsOneWidget);
-  void expectOutput(String port, String reading) {
-    expect(
-      find.descendant(
-        of: find.byKey(ValueKey('optical-reading-$port')),
-        matching: find.text(reading),
-      ),
-      findsOneWidget,
-    );
-  }
-
+  expect(
+    find.textContaining('Tap a mount inside the case').hitTestable(),
+    findsOneWidget,
+  );
   final save = find.widgetWithText(OutlinedButton, 'Save blueprint');
   final test = find.widgetWithText(OutlinedButton, 'Test');
   Future<void> savePart() async {
@@ -334,52 +405,34 @@ Future<void> playWorkbench(
 
   expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
   expect(tester.widget<OutlinedButton>(test).onPressed, isNull);
+  await capture?.call('workbench-tutorial-empty-case');
 
-  await turn('B', 'left');
-  await tap(test);
-  expect(find.textContaining('A latch is dark'), findsOneWidget);
-  expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
-  await turn('B', 'right');
+  await place(4, AssemblyModule.opticalSplitter);
+  expectOutput(0, '0 u');
+  expectOutput(1, '0 u');
   expect(tester.widget<OutlinedButton>(test).onPressed, isNull);
-  await turn('B', 'right');
+  await wire(-1, 0, 4, 0);
+  await wire(4, 0, -2, 0);
+  await turnOutput(1, 'left');
+  expectOutput(0, '50 u');
+  expectOutput(1, '0 u');
+  expect(tester.widget<OutlinedButton>(test).onPressed, isNull);
+  await wire(4, 1, -2, 1);
+  await tap(test);
+  expect(find.textContaining('The latches need 50 u each'), findsOneWidget);
   expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
+  await turnOutput(1, 'right');
+  expect(tester.widget<OutlinedButton>(test).onPressed, isNull);
+  await turnOutput(1, 'right');
   await tap(test);
-  expect(find.textContaining('Both latches lit'), findsOneWidget);
-  await turn('B', 'right');
-  expect(find.textContaining('Both latches lit'), findsNothing);
-  final right = find.widgetWithIcon(IconButton, Icons.rotate_right).last;
-  expect(tester.widget<IconButton>(right).onPressed, isNull);
-  await turn('B', 'left');
-  await tap(test);
-  expect(find.textContaining('Both latches lit'), findsOneWidget);
-  await tap(find.byKey(const ValueKey('optical-port-input')));
-  await tap(find.byTooltip('Turn input right'));
-  await tap(test);
-  expect(find.textContaining('No pulse reached'), findsOneWidget);
+  expect(find.textContaining('Both latches lit').hitTestable(), findsOneWidget);
+  await capture?.call('workbench-tutorial-connected');
+
+  await tap(key('assembly-in--2-1'));
+  expectOutput(1, '0 u');
   expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
-  expect(
-    tester
-        .widget<IconButton>(
-          find.widgetWithIcon(IconButton, Icons.rotate_right).last,
-        )
-        .onPressed,
-    isNull,
-  );
-  await tap(find.byKey(const ValueKey('optical-laser')));
-  await tap(find.byTooltip('Turn test laser right'));
+  await wire(4, 1, -2, 1);
   await tap(test);
-  expect(find.textContaining('Both latches lit'), findsOneWidget);
-  await tap(find.byKey(const ValueKey('optical-splitter')));
-  await tap(find.byTooltip('Turn splitter right'));
-  await tap(test);
-  expect(find.textContaining('No pulse reached'), findsOneWidget);
-  await tap(find.byTooltip('Turn splitter left'));
-  await tap(find.byKey(const ValueKey('optical-port-input')));
-  await tap(find.byTooltip('Turn input left'));
-  await tap(find.byKey(const ValueKey('optical-laser')));
-  await tap(find.byTooltip('Turn test laser left'));
-  await tap(test);
-  expect(find.textContaining('Both latches lit'), findsOneWidget);
   if (failNextWrite != null) {
     failNextWrite();
     await savePart();
@@ -394,37 +447,29 @@ Future<void> playWorkbench(
   await tap(fit);
   expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
   await dismissPuzzleAnnouncement(tester);
-  expect((await store.load())?.blueprints, {_straightAndRight});
+  final straight = _straightAndRight.toAssembly();
+  expect((await store.load())?.assemblies, {straight});
 
   await tester.pumpWidget(const SizedBox.shrink());
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
   await tap(find.text('Workbench'));
   expect(find.text('WORKBENCH'), findsOneWidget);
-  await tap(find.text('Add part'));
-  await tap(find.text('Optical splitter'));
-  await turn('A', 'left');
   await tap(find.text('Blueprints'));
-  expect(find.byKey(ValueKey(_straightAndRight)), findsOneWidget);
-  await tap(find.text('Build'));
-  await turn('B', 'right');
-  await tap(test);
-  await savePart();
-  expect(find.byKey(ValueKey(_twin)), findsOneWidget);
-  await tap(find.byKey(ValueKey(_straightAndRight)));
-  expect(
-    tester
-        .widget<OpticalDeck>(find.byType(OpticalDeck))
-        .layout
-        .single
-        .blueprint,
-    _straightAndRight,
-  );
+  await tap(find.byKey(ValueKey(straight)));
   await tap(find.text('Load blueprint'));
-  expectOutput('a', '50 u');
-  expectOutput('b', '50 u');
+  expectOutput(0, '50 u');
+  expectOutput(1, '50 u');
+  await turnOutput(0, 'left');
+  await savePart();
+  final twin = _twin.toAssembly();
+  expect(find.byKey(ValueKey(twin)), findsOneWidget);
+  await tap(find.text('Build'));
   await tap(find.text('Tutorial'));
   expect(find.text('WORKBENCH TUTORIAL'), findsOneWidget);
+  expectOutput(0, '0 u');
+  await tap(find.byTooltip('Return to workbench'));
+  expectOutput(0, '50 u');
   await tap(find.byTooltip('Return to title'));
   await tap(find.text('Play'));
   await tap(find.byKey(const ValueKey('endless-group-1')));
@@ -467,28 +512,28 @@ Future<void> playWorkbench(
   await tap(find.byTooltip('Back to puzzles'));
   await tap(find.byKey(const ValueKey('endless-1.26')));
   await tap(find.text('Insert part'));
-  await tap(find.byKey(ValueKey(_straightAndRight)));
+  await tap(find.byKey(ValueKey(straight)));
   await tap(fit);
   expect(find.byKey(const ValueKey('lesson-complete')), findsNothing);
   expect(find.text('50 U / 25'), findsOneWidget);
   await tap(find.text('Workbench'));
   await tap(find.text('Build'));
-  await tap(find.byTooltip('Remove optical output B'));
-  expect(tester.widget<OutlinedButton>(test).onPressed, isNull);
-  await turn('B', 'right');
-  await tap(find.byTooltip('Clip filter to Port B'));
-  await tap(find.byTooltip('Flip splitter'));
-  await tap(find.byTooltip('Flip splitter'));
-  await tap(test);
-  expectOutput('a', '50 u');
-  expectOutput('b', '25 u');
+  await place(4, AssemblyModule.opticalSplitter);
+  await place(5, AssemblyModule.opticalFilter);
+  await wire(-1, 0, 4, 0);
+  await wire(4, 0, -2, 0);
+  await wire(4, 1, 5, 0);
+  await wire(5, 0, -2, 1);
+  await turnOutput(1, 'right');
+  expectOutput(0, '50 u');
+  expectOutput(1, '25 u');
   await tap(save);
   await tap(find.byTooltip('Prism'));
   await tester.enterText(find.byType(TextField), 'Prism Relay');
   await tester.testTextInput.receiveAction(TextInputAction.done);
   await tester.pumpAndSettle();
   await tap(find.text('Save part'));
-  final named = _filtered.withMark((
+  final named = _filtered.toAssembly().withMark((
     name: 'Prism Relay',
     icon: WorkbenchIcon.prism,
   ));
@@ -505,11 +550,11 @@ Future<void> playWorkbench(
   );
   final fitted =
       (await store.load())!.endlessBoards[EndlessLevel.splitAndDim.lesson!.id]!;
-  expect(fitted.layout.single.blueprint, named);
+  expect(fitted.layout.single.blueprint?.assembly, named);
   await capture?.call('named-optical-part');
 
   final progress = (await store.load())!;
-  expect(progress.blueprints, {_straightAndRight, _twin, named});
+  expect(progress.assemblies, {straight, twin, named});
   expect(progress.resultFor(EndlessLevel.diagonalLatch)?.stars, {
     'custom-split',
   });

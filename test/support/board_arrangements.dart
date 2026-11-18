@@ -147,7 +147,9 @@ Iterable<SplitterBlueprint> splitterDesigns() sync* {
   for (final a in SplitterPort.values) {
     for (final b in SplitterPort.values.skip(a.index + 1)) {
       for (final filter in [null, a, b]) {
-        for (final aim in SocketAim.values) {
+        for (final aim in SocketAim.values.where(
+          (aim) => aim.steps.abs() <= 1,
+        )) {
           for (var turns = 0; turns < 4; turns++) {
             yield SplitterBlueprint(
               a,

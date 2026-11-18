@@ -734,25 +734,25 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
     if (!visited.add(state)) continue;
 
     final outputs = switch (struck.kind) {
-      OpticKind.mirror => [(direction.reflected(struck.turned), 1.0)],
+      OpticKind.mirror => [(direction.reflected(struck.turned), ray.strength)],
       OpticKind.splitter => [
-        (direction.reflected(struck.turned), .5),
-        (direction, .5),
+        (direction.reflected(struck.turned), ray.strength / 2),
+        (direction, ray.strength / 2),
       ],
       OpticKind.workbenchSplitter => [
-        for (final port in struck.blueprint!.ports)
+        for (final (port, power) in struck.blueprint!.emit(ray.strength))
           (
             struck.blueprint!.outputDirection(port, mirrored: struck.turned),
-            struck.blueprint!.shareFor(port),
+            power,
           ),
       ],
       OpticKind.converter => const <(BeamDirection, double)>[],
     };
-    for (final (output, share) in outputs) {
+    for (final (output, power) in outputs) {
       pending.add((
         from: end,
         direction: output,
-        strength: ray.strength * share,
+        strength: power,
         previous: struck.id,
         source: ray.source,
       ));

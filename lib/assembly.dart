@@ -20,25 +20,43 @@ enum AssemblyModule {
     2,
     'Divides its input equally between two outputs.',
   ),
-  pad('25 u pad', '−25', 1, 1, 'Removes 25 u from its input, down to zero.');
+  pad('25 u pad', '−25', 1, 1, 'Removes 25 u from its input, down to zero.'),
+  opticalSplitter(
+    'Optical splitter',
+    'OPT',
+    1,
+    2,
+    'Sends half the input to each output. Its sockets connect by optical fiber.',
+    usesFiber: true,
+  ),
+  opticalFilter(
+    'Half-power filter',
+    '½',
+    1,
+    1,
+    'Passes half its input through a single fiber output.',
+    usesFiber: true,
+  );
 
   const AssemblyModule(
     this.label,
     this.symbol,
     this.inputs,
     this.outputs,
-    this.rule,
-  );
+    this.rule, {
+    this.usesFiber = false,
+  });
 
   final String label;
   final String symbol;
   final int inputs;
   final int outputs;
   final String rule;
+  final bool usesFiber;
 
   double deliver(List<double> incoming) => switch (this) {
     interlock => incoming[1] > 0 ? incoming[0] : 0,
-    fanout => incoming[0] / 2,
+    fanout || opticalSplitter || opticalFilter => incoming[0] / 2,
     pad => math.max(0, incoming[0] - 25),
   };
 }
@@ -53,6 +71,7 @@ class AssemblyBlueprint {
     Iterable<AssemblyWire> wires, {
     this.inputCount = rows,
     this.outputCount = rows,
+    this.caseTurns = 0,
     Map<int, AssemblyOrientation> orientations = const {},
     Map<AssemblyContact, SocketAim> aims = const {},
     this.mark = unmarkedWorkbenchPart,
@@ -73,6 +92,7 @@ class AssemblyBlueprint {
   final List<AssemblyWire> wires;
   final int inputCount;
   final int outputCount;
+  final int caseTurns;
   final Map<int, AssemblyOrientation> _orientations;
   final Map<AssemblyContact, SocketAim> _aims;
   final WorkbenchPartMark mark;
@@ -91,7 +111,11 @@ class AssemblyBlueprint {
           };
 
   AssemblyBlueprint aimSocket(AssemblyContact socket, SocketAim aim) {
-    if (!hasEdgeSocket(socket) || aim == this.aim(socket)) return this;
+    if (!hasEdgeSocket(socket) ||
+        (socket.cell == inputs && aim.steps.abs() > 1) ||
+        aim == this.aim(socket)) {
+      return this;
+    }
     return _edited(
       aims: {..._aims}
         ..remove(socket)
@@ -105,15 +129,20 @@ class AssemblyBlueprint {
     Map<int, AssemblyOrientation>? orientations,
     Map<AssemblyContact, SocketAim>? aims,
     WorkbenchPartMark? mark,
+    int? caseTurns,
   }) => AssemblyBlueprint._(
     modules ?? this.modules,
     wires ?? this.wires,
     inputCount: inputCount,
     outputCount: outputCount,
+    caseTurns: caseTurns ?? this.caseTurns,
     orientations: orientations ?? _orientations,
     aims: aims ?? _aims,
     mark: mark ?? this.mark,
   );
+
+  AssemblyBlueprint turnCase(int delta) =>
+      _edited(caseTurns: (caseTurns + delta) % 4);
 
   AssemblyBlueprint withMark(WorkbenchPartMark mark) => _edited(mark: mark);
 
@@ -132,6 +161,7 @@ class AssemblyBlueprint {
       ),
       inputCount: inputs,
       outputCount: outputs,
+      caseTurns: caseTurns,
       mark: mark,
       orientations: _orientations,
       aims: {
@@ -148,6 +178,11 @@ class AssemblyBlueprint {
     outputs => output ? 0 : outputCount,
     _ => output ? modules[cell]?.outputs ?? 0 : modules[cell]?.inputs ?? 0,
   };
+
+  /// An optical socket couples to either kind of socket through a fiber.
+  bool isFiber(AssemblyWire wire) =>
+      modules[wire.from.cell]?.usesFiber == true ||
+      modules[wire.to.cell]?.usesFiber == true;
 
   AssemblyBlueprint place(int cell, AssemblyModule? module) {
     if (cell < 0 || cell >= capacity || module == modules[cell]) return this;
@@ -271,6 +306,7 @@ class AssemblyBlueprint {
       });
     return {
       if (mark != unmarkedWorkbenchPart) 'part': mark.toJson(),
+      if (caseTurns != 0) 'caseTurns': caseTurns,
       if (inputCount != rows || outputCount != rows)
         'jacks': [inputCount, outputCount],
       if (aimed.isNotEmpty)
@@ -299,6 +335,14 @@ class AssemblyBlueprint {
   factory AssemblyBlueprint.fromJson(Object? json) {
     if (json case {'modules': final List cells, 'wires': final List links}) {
       var design = empty;
+      if (json.containsKey('caseTurns')) {
+        if (json['caseTurns'] case final int turns
+            when turns >= 0 && turns < 4) {
+          design = design.turnCase(turns);
+        } else {
+          throw const FormatException('Invalid Workbench case orientation.');
+        }
+      }
       if (json.containsKey('jacks')) {
         if (json['jacks'] case [final int input, final int output]
             when input >= 0 && input <= rows && output >= 0 && output <= rows) {
@@ -319,6 +363,7 @@ class AssemblyBlueprint {
             final aim = SocketAim.fromSteps(steps);
             if (aim != null &&
                 design.hasEdgeSocket(socket) &&
+                (cell == outputs || aim.steps.abs() <= 1) &&
                 seen.add(socket)) {
               design = design.aimSocket(socket, aim);
               continue;
