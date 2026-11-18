@@ -123,6 +123,7 @@ void main() {
     'pilot': SignalPoint(.5, 6.5),
     'alarmBlocker': SignalPoint(1.5, 6.5),
     'attenuator': SignalPoint(4.5, 6.5),
+    'secondAttenuator': SignalPoint(3.5, 6.5),
   };
 
   test('Test Line needs a shared branch and a rearranged board', () {
@@ -408,7 +409,7 @@ void main() {
     },
   );
 
-  test('discrete attenuation keeps the combined alarm feed within range', () {
+  test('legacy Test Line pad settings migrate to fixed-loss routes', () {
     final board = testLineBoard;
     final beaconFeed = [
       ...receiverRoute,
@@ -424,38 +425,89 @@ void main() {
       (20, 10, 25),
       (20, 0, 35),
     ]) {
-      final save = GameSave(
+      final legacy = GameSave(
         testLine,
         links: links,
         positions: solvedPositions,
         flipped: {'attenuator'},
-        losses: {'pilot': pilot, 'attenuator': pad},
+      ).toJson();
+      (legacy['positions'] as Map).remove('secondAttenuator');
+      legacy['losses'] = {'pilot': pilot, 'attenuator': pad};
+      final restored = GameSave.fromJson(legacy);
+      expect(restored.losses, {'pilot': pilot});
+      expect(
+        restored.links.where((link) => link.to == 'alarmBlocker').last.from,
+        pad == 0 ? 'fourWay' : 'attenuator',
       );
-      final restored = GameSave.fromJson(save.toJson());
-      expect(restored.flipped, {'attenuator'});
-      expect(restored.losses, save.losses);
-      expect(restored.links, links);
+      expect(
+        restored.links.any((link) => link.from == 'secondAttenuator'),
+        pad == 20,
+      );
       expect(board.alarmPower(restored.deliveries)!.strength, total);
       expect(restored.alarmFailed, isFalse);
       expect(restored.solved, isFalse);
+      expect(GameSave.fromJson(restored.toJson()).toJson(), restored.toJson());
     }
-    final handedOff = GameSave(
-      testLine,
-      links: beaconFeed,
-      positions: solvedPositions,
-      flipped: {'attenuator'},
-      losses: {'pilot': 20, 'attenuator': 0},
-    );
-    expect(board.alarmPower(handedOff.deliveries)!.strength, 25);
-    expect(handedOff.solved, isFalse);
-    final solved = GameSave(
+    final legacySolved = GameSave(
       testLine,
       links: [...beaconFeed, pilotService],
       positions: solvedPositions,
-      flipped: handedOff.flipped,
-      losses: {'pilot': 0, 'attenuator': 0},
+      flipped: {'attenuator'},
+    ).toJson();
+    (legacySolved['positions'] as Map).remove('secondAttenuator');
+    legacySolved['losses'] = {'pilot': 0, 'attenuator': 0};
+    final restored = GameSave.fromJson(legacySolved);
+    expect(restored.solved, isTrue);
+    expect(restored.losses, {'pilot': 0});
+
+    (legacySolved['positions'] as Map)['fourWay'] = {'x': 4.5, 'y': 1.5};
+    final progress = TutorialProgress.fromJson({
+      'version': 12,
+      'completed': requiredLessons.map((lesson) => lesson.id).toList(),
+      'boards': [legacySolved],
+    });
+    final recovered = progress.boards[testLine.id]!;
+    expect(progress.isComplete(testLine), isTrue);
+    expect(recovered.alarmFailed, isFalse);
+    expect(recovered.links, containsAll(receiverRoute));
+    expect(
+      recovered.links.where((link) => link.to == 'alarmBlocker'),
+      testLineBoard.initialLinks,
     );
-    expect(solved.solved, isTrue);
+  });
+
+  test('fixed attenuation ignores runtime overrides on both pads', () {
+    final board = keepalive.board;
+    const padFeed = (
+      from: 'attenuator',
+      to: 'alarmBlocker',
+      input: 1,
+      output: 0,
+    );
+    final links = [...board.initialLinks, padFeed];
+    final deliveries = board.evaluate(
+      links,
+      positions: board.initialPositions,
+      flipped: board.initialFlipped,
+      losses: {'attenuator': 0, 'secondAttenuator': 0},
+    );
+    expect(deliveries[padFeed]?.strength, 5);
+
+    final legacy = GameSave(
+      keepalive,
+      links: [
+        board.initialLinks.first,
+        (from: 'beacon', to: 'attenuator', input: 0, output: 0),
+        padFeed,
+      ],
+      flipped: {'attenuator'},
+    ).toJson();
+    (legacy['positions'] as Map).remove('secondAttenuator');
+    final restored = GameSave.fromJson(legacy);
+    expect(restored.links, unorderedEquals(links));
+    expect(restored.flipped, board.initialFlipped);
+    expect(restored.deliveries[padFeed]?.strength, 5);
+    expect(restored.alarmFailed, isFalse);
   });
 
   test('older completed saves retain Beacon power and add Service', () {
@@ -478,6 +530,7 @@ void main() {
         ..addAll({'version': version, 'journey': 'testLine'});
       if (version == 8) oldSave['alarmBlend'] = 1.0;
       (oldSave['positions'] as Map).remove('service');
+      (oldSave['positions'] as Map).remove('secondAttenuator');
       if (version < 9) (oldSave['positions'] as Map).remove('attenuator');
       for (final link in oldSave['links'] as List) {
         if (version < 9) (link as Map).remove('output');
@@ -513,6 +566,7 @@ void main() {
     final json = save.toJson()
       ..remove('board')
       ..addAll({'version': 10, 'journey': 'testLine'});
+    (json['positions'] as Map).remove('secondAttenuator');
     final restored = GameSave.fromJson(json);
     final cable = restored.links.singleWhere((link) => link.to == 'terminal');
     expect(cable.output, 1);
@@ -533,11 +587,11 @@ void main() {
       },
     );
     expect(save.deliveries[oldCable]?.strength, 75);
-    final restored = GameSave.fromJson(
-      save.toJson()
-        ..remove('board')
-        ..addAll({'version': 10, 'journey': 'testLine'}),
-    );
+    final json = save.toJson()
+      ..remove('board')
+      ..addAll({'version': 10, 'journey': 'testLine'});
+    (json['positions'] as Map).remove('secondAttenuator');
+    final restored = GameSave.fromJson(json);
     final cable = restored.links.singleWhere((link) => link.to == 'terminal');
     expect(cable.output, 1);
     expect(restored.deliveries[cable], isNull);

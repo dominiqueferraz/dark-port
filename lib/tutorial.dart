@@ -128,7 +128,7 @@ final benchPad = WiredLesson(
   objective: 'Bring the Meter to 30 u.',
   goal: 'Deliver exactly 30 u to the Meter.',
   notes: [
-    'An attenuator lowers the signal passing through it. Tap it to adjust how much.',
+    'The attenuator subtracts the 10 u printed on it. Wire it between Feed and Meter.',
     'Hold a loose part to mirror its ports.',
   ],
 );
@@ -141,7 +141,8 @@ final keepalive = WiredLesson(
   notes: [
     'The alarm blocker must stay within its band at every step. If it drops out, the attempt fails. Undo or reset to recover.',
     'The alarm blocker has two inputs. Signals on both add together.',
-    'Pilot’s output can be lowered: tap it and adjust it like an attenuator.',
+    'The two 10 u pads are wired in series, bringing Beacon down to 5 u.',
+    'Lower Pilot’s output one step at a time. After each step, tap the output feeding a pad and then the blocker input fed by that pad to bypass it in one move.',
   ],
 );
 final testLine = WiredLesson(
@@ -151,7 +152,8 @@ final testLine = WiredLesson(
   objective: 'Power all three loads. Keep the alarm blocker powered.',
   goal: 'Deliver 45–60 u to Terminal, 90–110 u to Recorder and 30 u from Pilot to Service. Keep the alarm blocker between 25 and 35 u.',
   notes: [
-    'Use splitter shares and attenuation to match the loads’ readings. Check cable reach when you move a part.',
+    'Use splitter shares and fixed-loss pads to match the loads’ readings. Wire pads in series to add their losses.',
+    'As you lower Pilot, bypass one pad at a time by tapping its upstream output and the blocker jack it feeds.',
     'The alarm blocker must stay within range after every edit, including while you change its feed.',
   ],
 );

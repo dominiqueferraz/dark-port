@@ -13,7 +13,7 @@ enum SignalDeviceKind {
   antenna,
 }
 
-const attenuationSteps = [0, 10, 20];
+const transmitterLossSteps = [0, 10, 20];
 
 enum SplitterType {
   twoWay('2-way splitter', 2, 6),
@@ -50,7 +50,8 @@ class SignalDevice {
     this.radioRange = 0,
     this.splitter,
     this.dualInput = false,
-    this.initialLoss,
+    this.attenuation = 0,
+    this.adjustableOutput = false,
     this.fixed = false,
     this.alternateTint = false,
     this.mounts,
@@ -71,7 +72,8 @@ class SignalDevice {
   final int radioRange;
   final SplitterType? splitter;
   final bool dualInput;
-  final int? initialLoss;
+  final int attenuation;
+  final bool adjustableOutput;
   final bool fixed;
   final bool alternateTint;
   final List<PlacementNode>? mounts;
@@ -147,6 +149,7 @@ enum LinkIssue {
   feedthrough('The wall needs a matching feedthrough.'),
   occupied('That output is wired. Choose a free output.'),
   inputOccupied('That alarm input is wired. Use the other input.'),
+  unsafeBypass('This bypass would take the alarm blocker out of range.'),
   cycle('That cable would create a loop.');
 
   const LinkIssue(this.message);
@@ -499,6 +502,26 @@ class SignalBoard {
     return null;
   }
 
+  /// The installed lead to remove when skipping the last pad on an alarm feed.
+  SignalLink? attenuatorBypass(List<SignalLink> links, SignalLink proposed) {
+    if (proposed.to != alarm?.blocker.id) return null;
+    final feed = links
+        .where((link) => link.to == proposed.to && link.input == proposed.input)
+        .firstOrNull;
+    if (feed == null ||
+        device(feed.from)?.kind != SignalDeviceKind.attenuator) {
+      return null;
+    }
+    return links
+        .where(
+          (link) =>
+              link.from == proposed.from &&
+              link.output == proposed.output &&
+              link.to == feed.from,
+        )
+        .firstOrNull;
+  }
+
   Map<SignalLink, SignalDelivery> evaluate(
     List<SignalLink> links, {
     required Map<String, SignalPoint> positions,
@@ -613,7 +636,7 @@ class SignalBoard {
   }
 
   int lossFor(SignalDevice device, Map<String, int> losses) =>
-      losses[device.id] ?? device.initialLoss ?? 0;
+      device.adjustableOutput ? losses[device.id] ?? 0 : device.attenuation;
 
   SignalDelivery? alarmFeed(
     Map<SignalLink, SignalDelivery> deliveries,

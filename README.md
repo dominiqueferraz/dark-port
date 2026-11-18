@@ -24,7 +24,9 @@ On conversion sheets, solid lines show light and dashed lines show radio. Mesh s
 
 Open **Parts guide** with the **?** button. **This puzzle** lists the types of parts on the current board. The category tabs collect parts from boards you’ve opened in Tutorial and Endless. **Controls** covers placement, rotation, wiring, readings, and undo as applicable. The guide remembers these discoveries when you start a new Tutorial.
 
-The game saves completion and committed board edits locally. Starting a new game asks before replacing existing progress. Older saves keep their board layout and earned credit. Players with a legacy Test Line save unlock it again by completing the four new wiring lessons.
+Each wired attenuator subtracts the loss printed on it. Wire two 10 u pads in series to subtract 20 u. During an alarm handoff, select the output feeding the last pad and the blocker input fed by that pad to bypass it in one edit. The blocker must stay within its target band.
+
+The game saves completion and committed board edits locally. Starting a new game asks before replacing existing progress. Older saves keep earned credit. Where cable reach prevents converting an older adjustable-pad alarm feed to fixed hardware, the blocker resumes on Pilot. Players with a legacy Test Line save unlock it again by completing the four new wiring lessons.
 
 ## Add a lesson
 

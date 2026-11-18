@@ -212,7 +212,7 @@ These rules hold on every board. Groups introduce new parts while reusing these 
 
 Devices resolve their same-send inputs together and then deliver downstream. Ordinary boards reject cycles.
 
-**Live lines.** A board with an alarm line starts with it powered. Every committed arrangement must keep it powered. Interrupting it fails the attempt even if the new arrangement meets every goal. Show a warning in the drag preview. On Test Line boards, loss controls disable unsafe settings, and unsafe disconnects and flips are rejected with a message. A committed interruption can be undone or reset.
+**Live lines.** A board with an alarm line starts with it powered. Every committed arrangement must keep it powered. Interrupting it fails the attempt even if the new arrangement meets every goal. Show a warning in the drag preview. Pilot’s output controls disable unsafe settings, and unsafe disconnects, flips and pad bypasses are rejected with a message. A pad bypass swaps both leads in one edit. A committed interruption can be undone or reset.
 
 **Sequences.** Some Send boards need two sends. Both must come from the same committed arrangement. Changing only the selector lever between them preserves progress. A route edit, a source value edit, Reset or an unexpected send clears it.
 
@@ -251,10 +251,10 @@ A **delivery** has four fields. Each is checked and displayed separately.
 | **Channel** | A label: `12` service bus, `9` spare corridor channel, `A` and `B` archive authorisations, `KEY` gate output, `7` private link. Keyed sockets accept one channel. | 1.2 Edge of Coverage; wired lesson at 2.3 Marked Sockets |
 | **Payload** | Optional data with a declared width of one bit or four bits. | 3.1 One Bit |
 
-- **Cables.** Tap an output and an input in either order. Both parts deselect when the cable is installed. Double-tap the cable on the board to detach it. Connecting to an occupied standard input replaces the old cable in one undoable edit. The alarm blocker needs an empty input. Report occupied output, invalid direction, out of range and cycle errors separately.
+- **Cables.** Tap an output and an input in either order. Both parts deselect when the cable is installed. Double-tap the cable on the board to detach it. Connecting to an occupied standard input replaces the old cable in one undoable edit. The alarm blocker accepts a new feed on an empty input. Bypassing the last attenuator on an active feed can reuse its occupied input when the resulting total stays in band. Report occupied output, invalid direction, out of range and cycle errors separately.
 - **Reach.** Reach is the Manhattan distance between the two actual ports, limit included. Each sender has its own reach. Draw a reach diamond when a sender is selected. A cable that falls out of reach stays attached, is drawn dashed and delivers nothing. It delivers again, unchanged, when the ports return to reach. A rejected connection states the measured distance and the reach.
 - **Flip.** Hold a part to mirror its ports left to right.
-- **Strength arithmetic.** A wired splitter divides by its number of physical outputs, used or not. An attenuator subtracts its loss and delivers nothing at zero or below. A relay, a selector and a cable preserve strength. The alarm blocker adds its two inputs.
+- **Strength arithmetic.** A wired splitter divides by its number of physical outputs, used or not. Each attenuator subtracts its fixed loss, and pads wired in series add their losses. Output stops at zero. A relay, a selector and a cable preserve strength. The alarm blocker adds its two inputs.
 - **Payload.** A bit value of `0` is a valid arrival. A strength-only delivery has no payload. A missing delivery has no signal. A four-bit word keeps its leading zeros. Lane order is `b3 b2 b1 b0`, left to right. A relay and a selector forward the whole payload. A data-capable splitter copies the payload to every branch and divides the strength. Packer and unpacker hold no state between sends, and their output strength and channel are authored so data lessons can hold those values steady.
 - **Diagnostics.** Every receiver states one of quiet, weak, strong, wrong channel, wrong source or accepted, in text, with current and target readings side by side. A connected mismatch stays visible for diagnosis.
 
@@ -388,7 +388,7 @@ Data         word source ○──[0 1 0 0]──○ matcher
 | **Transmitter** | Playable | One output with an authored strength, channel and source. Beacon, Auxiliary and Pilot are fixtures. Pilot has selectable output loss. | Beacon is bulk power. Pilot is the one sender Service trusts. Auxiliary is the wrong-source foil. Taught 2.1. | Round sender with output dot, source name and strength. On keyed boards pair the channel with a shape. |
 | **Receiver** | Playable | Checks channel, source and an inclusive strength band. Terminal, Recorder and Service are named fixtures. | Every wired goal. Readings at the loads also show failed attempts. Taught 2.1. | Slotted face with current and target readings. Quiet, weak, strong, mismatched or accepted in text. |
 | **Signal splitter** | Playable | Two, three or four outputs. Each gets an equal share of the total by physical output count. Unwired outputs dissipate theirs. | Coarse strength control and fan-out. Taught 2.2. Returns 2.5, then as the workshop design in 4.3. | Multiport body with a fork and `½`, `⅓` or `¼`. Draw each actual port. |
-| **Attenuator** | Playable | One in, one out. Subtracts 0, 10 or 20 and stops delivery at zero or below. On Test Line the inspector previews the blocker total per setting. | Fine strength control and the handoff throttle. Taught 2.3. Returns 2.4, 2.5. | Tapered body, stepped-down trace and a labelled loss control. |
+| **Attenuator** | Playable | One in, one out. Subtracts its fixed loss and stops delivery at zero or below. Pads wired in series add their losses. | Strength matching and staged handoffs. Taught 2.3. Returns 2.4, 2.5. | Tapered body, stepped-down trace and the fixed loss printed on the part. |
 | **Alarm blocker** | Playable | Adds strength on inputs A and B. Accepts 25–35 on channel 12. The capstone requires the final feed to come solely from Beacon. | The wired live line. It is what makes Pilot unavailable until the player earns it. Taught 2.4. Returns 2.5. | Two input dots with feed readings, a combined meter and the accepted band. Both source names during handoff. |
 | **Relay** | Playable in 1.6 | One in, one out. Extends reach while preserving source, channel and strength. The data design also preserves payload. | Introduced in Relay Shelf. The campaign reuses it from 3.1. | Two aligned sockets and a forward chevron. Readings on both legs match. |
 | **Selector switch** | Planned | One input, two attached outputs. Forwards the intact delivery through the selected output on Send. | One line, two destinations, in sequence. Taught 3.2. Returns 3.4, 6.4 and as the junction selector on the Station Map. | A/B lever with both cables visible. Selected leg marked in text and with a solid trace. |
@@ -1011,17 +1011,17 @@ Stable board IDs follow `chapter.board`, for example `bay.reflection`, `line.pat
 - **Notebook.** *Splitters on a wire.* Count the sockets, not the cables. An empty socket still takes its share.
 
 **2.3 Bench Pad** · playable
-- **New rule.** An Attenuator subtracts a fixed loss of 0, 10 or 20 units.
+- **New rule.** An Attenuator subtracts the fixed loss printed on it.
 - **Fixture.** A 40 u transmitter at the right and a meter that needs exactly 30 at the left, both anchored. One loose Attenuator starts off the feed line with its output facing right. The in-line dot brings the flipped ports within reach.
-- **Player does.** Holds the Attenuator to flip its ports, cables it in line, and steps the loss through 0, 10 and 20 to read 40, 30 and 20. Sets 10.
+- **Player does.** Moves the 10 u Attenuator to the in-line dot, holds it to flip its ports, and cables it between Feed and Meter. The meter receives 30 u.
 - **Must not pass.** The unflipped Attenuator cannot reach the meter from any legal dot. This is where **hold to flip** is taught, because the capstone needs it.
 - **Solve reveals.** The meter confirms the fine adjustment needed during a handoff.
 - **Notebook.** *Loss.* A splitter gives you a fraction. A pad takes off an exact amount.
 
 **2.4 Keepalive** · playable
 - **New rule.** The alarm blocker adds its two inputs, so a second feed can take over a live line in safe steps. A receiver can also require one specific source.
-- **Fixture.** Alarm blocker, accepts 25–35. Pilot supplies 30 on input A, prewired. A 25 u Beacon test feed is prewired into an Attenuator set to 20 loss. Service needs exactly 30 from Pilot. Auxiliary also sends 30.
-- **Player does.** Connects the Attenuator to input B, then alternates Pilot’s loss and the Attenuator’s loss until B holds the blocker alone, then disconnects A. The loss controls preview the blocker total and disable any setting that would leave the band. Then connects Pilot to Service and restores it to 30. Trying Auxiliary on Service reads “Needs Pilot”.
+- **Fixture.** Alarm blocker, accepts 25–35. Pilot supplies 30 on input A, prewired. A 25 u Beacon test feed is prewired through two 10 u attenuators in series. Service needs exactly 30 from Pilot. Auxiliary also sends 30.
+- **Player does.** Connects the last pad to input B. Lowers Pilot one step, then bypasses the last pad by tapping the output that feeds it and the blocker input fed by it. Repeats for the remaining pad, then disconnects A. Pilot’s controls preview the blocker total, and a bypass is rejected if the result would leave the band. Connects Pilot to Service and restores it to 30. Trying Auxiliary on Service reads “Needs Pilot”.
 - **Reads.** Blocker total **30 → 35 → 25 → 35 → 25 → 35 → 25**. At the disconnect Pilot is at 10 and Beacon at 25.
 - **Must not pass.** Disconnecting A while B is below 25. Auxiliary on Service. A solve with Pilot still on the blocker.
 - **Solve reveals.** The blocker stays live as Pilot becomes available. The Service inspector names the source it needs.
@@ -1029,12 +1029,12 @@ Stable board IDs follow `chapter.board`, for example `bay.reflection`, `line.pat
 
 **2.5 Test Line** · playable capstone
 - **Combines.** Splitter ratios, reach, loss, flip, the live handoff and source identity.
-- **Fixture.** Beacon 300 u reach 9 and Pilot 30 u reach 3 on blocker input A. One each of the loose 2-, 3- and 4-way splitters and an Attenuator at 20 loss with reach 5. Recorder accepts 90–110, Terminal 45–60, Service exactly 30 from Pilot, blocker 25–35 and must end solely on Beacon.
-- **Player does.** Positions and wires the splitters from Beacon to meet the Recorder and Terminal bands. The four-way gives the blocker branch 25 u, and the Attenuator initially drops it to 5 u so it can join Pilot’s 30 u without exceeding the live band. Transfers power in safe steps, then reuses Pilot’s single output for Service at exactly 30 u.
+- **Fixture.** Beacon 300 u reach 9 and Pilot 30 u reach 3 on blocker input A. One each of the loose 2-, 3- and 4-way splitters and two loose 10 u attenuators with reach 5. Recorder accepts 90–110, Terminal 45–60, Service exactly 30 from Pilot, blocker 25–35 and must end solely on Beacon.
+- **Player does.** Positions and wires the splitters from Beacon to meet the Recorder and Terminal bands. The four-way gives the blocker branch 25 u. The pads in series drop it to 5 u so it can join Pilot’s 30 u. Bypasses the pads in safe steps, then reuses Pilot’s single output for Service at exactly 30 u.
 - **Solve reveals.** **The last roll call**, then two taps on Service.
 - **Notebook.** *Service line.* A bell circuit. It rings. It cannot carry a word.
 
-**Winning replay for Test Line.** Keep the other parts in place, move the four-way to `(2.5, 4.5)` and the Attenuator to `(2.5, 6.5)`, then mirror the Attenuator. Connect Beacon’s 300-unit channel-12 feed to the three-way. Route the three-way’s side output to a two-way and then to the Terminal at 50 units (45–60). Route its top output straight to the Recorder at 100 (90–110). Route its bottom output to the four-way, whose bottom output gives 25 to the Attenuator. The 2-, 3- and 4-way splitters reach six, four and seven board-length units respectively. Pilot starts on A at 30. The Attenuator starts at 20 loss, so connecting it to B adds 5. The blocker totals go **30 → 35 → 25 → 35 → 25 → 35 → 25** as the player connects B, alternates the losses and disconnects A. At disconnection Pilot is at 10 and Beacon is at 25. Connect Pilot to Service and restore Pilot to 30.
+**Winning replay for Test Line.** Move the four-way to `(2.5, 4.5)` and the first attenuator to `(2.5, 6.5)`. Mirror it and the second attenuator at `(3.5, 6.5)`. Connect Beacon’s 300 u feed to the three-way. Route the three-way’s side output through the two-way to Terminal at 50 u. Route its top output straight to Recorder at 100 u, and its bottom output to the four-way. Connect the four-way’s bottom output to the second attenuator, the second attenuator to the first, and the first to blocker input B. That feed delivers 5 u. Lower Pilot to 20 u, then bypass the first pad by connecting the second pad’s output to B. Lower Pilot to 10 u, then connect the four-way’s bottom output directly to B to bypass the second pad. Disconnect Pilot from A. The blocker totals go **30 → 35 → 25 → 35 → 25 → 35 → 25**. Connect Pilot to Service and restore it to 30 u.
 
 **Optional · Four-way fan-out** · playable
 - **Fixture.** A fixed 300 u Beacon, a 4-way splitter and four loads that each require 75 u.

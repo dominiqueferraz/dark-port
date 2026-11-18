@@ -1,6 +1,7 @@
 # Project instructions
 
 - Respond in English unless the user asks for another language.
+- When changing a puzzle component, update the affected documentation and in-game help in the same change, including the PRD, Parts guide, and lesson instructions where applicable.
 
 ## Commits
 

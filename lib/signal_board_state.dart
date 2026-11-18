@@ -12,7 +12,11 @@ class SignalBoardState {
   }) : links = List.unmodifiable(links ?? board.initialLinks),
        positions = Map.unmodifiable(positions ?? board.initialPositions),
        flipped = Set.unmodifiable(flipped ?? board.initialFlipped),
-       losses = Map.unmodifiable(losses),
+       losses = Map.unmodifiable({
+         for (final entry in losses.entries)
+           if (board.device(entry.key)?.adjustableOutput ?? false)
+             entry.key: entry.value,
+       }),
        leadTypes = Map.unmodifiable({
          for (final link in links ?? board.initialLinks)
            if (leadTypes[link] case final type? when type != LeadType.patch)

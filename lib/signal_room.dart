@@ -111,24 +111,44 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) _finishDrag(cancel: true);
   }
 
-  LinkIssue? _linkIssue(SignalLink link, LeadType type) => _board.linkIssue(
-    _state.links,
+  List<SignalLink> _patchedLinks(SignalLink link, SignalLink? bypass) => [
+    ..._state.links.where(
+      (other) =>
+          other != bypass && (other.to != link.to || other.input != link.input),
+    ),
     link,
-    positions: _state.positions,
-    flipped: _state.flipped,
-    type: type,
-    leadTypes: _state.leadTypes,
-  );
+  ];
 
   ({LeadType type, LinkIssue? issue}) _connectionFor(SignalLink link) {
-    final patchIssue = _linkIssue(link, LeadType.patch);
+    final bypass = _board.attenuatorBypass(_state.links, link);
+    final installed = bypass == null
+        ? _state.links
+        : _patchedLinks(link, bypass).where((other) => other != link).toList();
+    LinkIssue? issueFor(LeadType type) {
+      final issue = _board.linkIssue(
+        installed,
+        link,
+        positions: _state.positions,
+        flipped: _state.flipped,
+        type: type,
+        leadTypes: _state.leadTypes,
+      );
+      if (issue != null || bypass == null) return issue;
+      final next = _state.copyWith(
+        links: [...installed, link],
+        leadTypes: {..._state.leadTypes, link: type},
+      );
+      return next.alarmFailed ? LinkIssue.unsafeBypass : null;
+    }
+
+    final patchIssue = issueFor(LeadType.patch);
     // Ordinary routes use patch stock. A specialist cable is chosen only
     // when a physical constraint prevents using a patch lead.
     if (patchIssue == LinkIssue.interference ||
         patchIssue == LinkIssue.feedthrough) {
       for (final type in [LeadType.shielded, LeadType.trunk]) {
         if (_board.leadStock(type) == 0) continue;
-        final issue = _linkIssue(link, type);
+        final issue = issueFor(type);
         if (issue == null ||
             issue == LinkIssue.stock ||
             issue == LinkIssue.occupied) {
@@ -240,12 +260,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         if (!_state.links.contains(link) || _state.leadType(link) != type) {
           _edit(
             BoardCue.connect,
-            links: [
-              ..._state.links.where(
-                (other) => other.to != link.to || other.input != link.input,
-              ),
+            links: _patchedLinks(
               link,
-            ],
+              _board.attenuatorBypass(_state.links, link),
+            ),
             leadTypes: {..._state.leadTypes, link: type},
           );
         }
@@ -921,10 +939,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final loss = _board.lossFor(device, _state.losses);
     return switch (device.kind) {
       SignalDeviceKind.transmitter => '${_value(device.strength - loss)} u',
-      SignalDeviceKind.attenuator =>
-        incoming == null
-            ? (loss == 0 ? '0 u' : '−$loss u')
-            : '${_value(math.max(0, incoming.strength - loss))} u',
+      SignalDeviceKind.attenuator => '−$loss u',
       SignalDeviceKind.splitter =>
         incoming == null
             ? device.splitter!.fraction
@@ -994,10 +1009,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
 
   String _inputName(int input) => input == 0 ? 'A' : 'B';
 
-  Widget _attenuationControls(SignalDevice device) {
+  Widget _transmitterControls(SignalDevice device) {
     final selected = _board.lossFor(device, _state.losses);
     final choices = {
-      for (final loss in attenuationSteps)
+      for (final loss in transmitterLossSteps)
         loss: {..._state.losses, device.id: loss},
     };
     final forecasts = {
@@ -1008,6 +1023,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             positions: _state.positions,
             flipped: _state.flipped,
             losses: entry.value,
+            leadTypes: _state.leadTypes,
           ),
         ),
     };
@@ -1019,7 +1035,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       child: Row(
         spacing: 6,
         children: [
-          for (final loss in attenuationSteps)
+          for (final loss in transmitterLossSteps)
             Expanded(
               child: Column(
                 children: [
@@ -1119,6 +1135,8 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           SignalDeviceKind.transmitter ||
           SignalDeviceKind.splitter ||
           SignalDeviceKind.relay => 'Reach ${device.range}',
+          SignalDeviceKind.attenuator =>
+            'Fixed loss ${device.attenuation} u · Output ${_value(math.max(0, (delivery?.strength ?? 0) - device.attenuation))} u · Reach ${device.range}',
           SignalDeviceKind.broadcaster =>
             'Coverage ${device.radioRange} steps · Channel ${device.channel}',
           SignalDeviceKind.antenna => _inspectAntenna(device),
@@ -1128,7 +1146,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           _ => null,
         };
     final blocker = device == _board.alarm?.blocker;
-    final adjustsLoss = device.initialLoss != null;
+    final adjustsLoss = device.adjustableOutput;
     final previewType = _preview?.type;
     if (detail == null && !adjustsLoss && !blocker && cables.isEmpty) {
       return null;
@@ -1159,7 +1177,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               ],
             ),
           ),
-        if (adjustsLoss) _attenuationControls(device),
+        if (adjustsLoss) _transmitterControls(device),
         if (blocker) _alarmFeeds(device),
         for (final cable in cables) _cableReading(cable, device),
       ],

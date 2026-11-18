@@ -33,11 +33,11 @@ void main() {
       },
       flipped: {'attenuator'},
     );
-    final migrated = TutorialProgress.fromJson(
-      board.toJson()
-        ..remove('board')
-        ..addAll({'version': 11, 'journey': 'testLine'}),
-    );
+    final legacy = board.toJson()
+      ..remove('board')
+      ..addAll({'version': 11, 'journey': 'testLine'});
+    (legacy['positions'] as Map).remove('secondAttenuator');
+    final migrated = TutorialProgress.fromJson(legacy);
     expect(migrated.isUnlocked(patchLead), isTrue);
     expect(migrated.isUnlocked(testLine), isFalse);
     final restored = TutorialProgress.fromJson(

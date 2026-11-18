@@ -81,7 +81,7 @@ enum GuidePart {
   attenuator(
     _PartCategory.wired,
     'Attenuator',
-    'Lowers the signal by the selected amount. Tap it to adjust its loss.',
+    'Subtracts the fixed loss printed on the part. Wire pads in series to add their losses. Output stops at zero.',
   ),
   relay(
     _PartCategory.wired,
@@ -96,7 +96,7 @@ enum GuidePart {
   alarmBlocker(
     _PartCategory.wired,
     'Alarm blocker',
-    'Combines two inputs. Keep their total within the target band while you rewire.',
+    'Adds its two inputs. To bypass the last pad on a feed, tap the output feeding the pad and the blocker jack fed by it. The total must stay in band.',
   ),
   broadcaster(
     _PartCategory.radio,

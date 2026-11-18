@@ -332,13 +332,24 @@ class GameSave {
     Map<String, dynamic> json, {
     Set<String> retired = const {},
   }) {
+    final savedPositions = json['positions'];
+    final secondPad = board.device('secondAttenuator');
+    final legacyPad =
+        secondPad != null &&
+        savedPositions is Map &&
+        !savedPositions.containsKey(secondPad.id);
     final positions = _readPositions(
       board,
-      board.devices,
-      json['positions'],
+      board.devices.where((device) => !legacyPad || device != secondPad),
+      savedPositions,
       retired: retired,
     );
-    final (flipped, losses) = _readSettings(board, json, retired: retired);
+    final (flipped, losses) = _readSettings(
+      board,
+      json,
+      retired: retired,
+      legacyPad: legacyPad,
+    );
     final rows = json['links'];
     if (rows is! List) throw const FormatException('Missing cables.');
     final links = <SignalLink>[];
@@ -351,6 +362,9 @@ class GameSave {
         'output': final int output,
       }) {
         if (retired.contains(from) || retired.contains(to)) continue;
+        if (!positions.containsKey(from) || !positions.containsKey(to)) {
+          throw const FormatException('Invalid cable endpoint.');
+        }
         final link = (from: from, to: to, input: input, output: output);
         final type = row.containsKey('lead')
             ? LeadType.values
@@ -370,6 +384,9 @@ class GameSave {
       } else {
         throw const FormatException('Invalid cable.');
       }
+    }
+    if (legacyPad) {
+      _migrateAttenuators(board, links, positions, flipped, losses);
     }
     return SignalBoardState(
       board,
@@ -410,6 +427,7 @@ class GameSave {
     SignalBoard board,
     Map<String, dynamic> json, {
     Set<String> retired = const {},
+    bool legacyPad = false,
   }) {
     final flips = json['flipped'];
     final settings = json['losses'];
@@ -420,7 +438,9 @@ class GameSave {
     for (final id in flips) {
       if (retired.contains(id)) continue;
       final device = id is String ? board.device(id) : null;
-      if (device == null || !flipped.add(device.id)) {
+      if (device == null ||
+          (legacyPad && device.id == 'secondAttenuator') ||
+          !flipped.add(device.id)) {
         throw const FormatException('Invalid flipped component.');
       }
       if (!device.fixed && !device.canFlip) {
@@ -428,6 +448,7 @@ class GameSave {
       }
     }
     for (final device in board.devices.where((device) => device.fixed)) {
+      if (legacyPad && device.id == 'secondAttenuator') continue;
       if (flipped.contains(device.id) !=
           board.initialFlipped.contains(device.id)) {
         throw const FormatException('Invalid anchored component orientation.');
@@ -438,11 +459,13 @@ class GameSave {
       final id = entry.key;
       if (retired.contains(id)) continue;
       final loss = entry.value;
+      final formerPad =
+          id == 'attenuator' && (legacyPad || board == benchPadBoard);
       if (id is! String ||
-          board.device(id)?.initialLoss == null ||
+          (!formerPad && board.device(id)?.adjustableOutput != true) ||
           loss is! int ||
-          !attenuationSteps.contains(loss)) {
-        throw const FormatException('Invalid attenuation.');
+          !transmitterLossSteps.contains(loss)) {
+        throw const FormatException('Invalid signal loss.');
       }
       losses[id] = loss;
     }
@@ -493,6 +516,8 @@ class GameSave {
       final to = row['to'] as String;
       final input = version >= 8 ? row['input'] : 0;
       if (input is! int ||
+          from == 'secondAttenuator' ||
+          to == 'secondAttenuator' ||
           (!hardware && (from == 'attenuator' || to == 'attenuator')) ||
           (!hasService && (from == 'service' || to == 'service'))) {
         throw const FormatException('Invalid cable port.');
@@ -511,7 +536,12 @@ class GameSave {
       _appendLink(testLineBoard, links, link, positions);
     }
     final (flipped, losses) = hardware
-        ? _readSettings(testLineBoard, json, retired: _retiredTestLineParts)
+        ? _readSettings(
+            testLineBoard,
+            json,
+            retired: _retiredTestLineParts,
+            legacyPad: true,
+          )
         : (<String>{}, <String, int>{});
     if (!hardware) {
       final pad = testLineBoard.device('attenuator')!;
@@ -529,6 +559,7 @@ class GameSave {
       );
     }
     if (hardware && version < 11) _moveLegacyOutput(links, positions, flipped);
+    _migrateAttenuators(testLineBoard, links, positions, flipped, losses);
     return GameSave(
       testLine,
       links: links,
@@ -688,18 +719,109 @@ class GameSave {
       return;
     }
     // A weighted legacy feed may have no safe equivalent on its own.
-    final pilot = board.initialLinks.single;
-    links.removeWhere(
-      (link) => link.to == blocker.id || link.from == pilot.from,
-    );
-    if (!board.inReach(pilot, positions)) {
-      positions[pilot.from] = _openNode(
-        pilot.from,
-        positions[blocker.id]!,
-        positions,
+    _restorePilot(board, links, positions, const {});
+  }
+
+  static void _restorePilot(
+    SignalBoard board,
+    List<SignalLink> links,
+    Map<String, SignalPoint> positions,
+    Set<String> flipped,
+  ) {
+    final pilot = board.initialLinks.first;
+    links.removeWhere((link) => link.to == pilot.to || link.from == pilot.from);
+    if (!board.inReach(pilot, positions, flipped: flipped)) {
+      final node = nearestPlacementNode(
+        positions[pilot.to]!,
+        board.placementNodes.where(
+          (node) =>
+              board.canMove(pilot.from, node.position, positions) &&
+              board.inReach(pilot, {
+                ...positions,
+                pilot.from: node.position,
+              }, flipped: flipped),
+        ),
       );
+      if (node != null) positions[pilot.from] = node.position;
     }
     links.add(pilot);
+  }
+
+  static void _migrateAttenuators(
+    SignalBoard board,
+    List<SignalLink> links,
+    Map<String, SignalPoint> positions,
+    Set<String> flipped,
+    Map<String, int> losses,
+  ) {
+    final pad = board.device('secondAttenuator')!;
+    final loss = losses.remove('attenuator') ?? 20;
+    final outgoing = links
+        .where((link) => link.from == 'attenuator')
+        .firstOrNull;
+    final incoming = links.where((link) => link.to == 'attenuator').firstOrNull;
+    if (board.initialFlipped.contains(pad.id) ||
+        (loss == 20 && incoming != null && flipped.contains('attenuator'))) {
+      flipped.add(pad.id);
+    }
+    final candidates = board.placementNodes.where(
+      (node) => board.canMove(pad.id, node.position, positions),
+    );
+    final preferred = pad.initialPosition;
+    positions[pad.id] = pad.fixed
+        ? preferred
+        : nearestPlacementNode(preferred, candidates)!.position;
+    if (incoming == null || loss == 10) return;
+    if (loss == 20) {
+      final first = (
+        from: incoming.from,
+        to: pad.id,
+        input: 0,
+        output: incoming.output,
+      );
+      final second = (
+        from: pad.id,
+        to: incoming.to,
+        input: incoming.input,
+        output: 0,
+      );
+      if (!pad.fixed) {
+        final reachable = candidates.where((node) {
+          final moved = {...positions, pad.id: node.position};
+          return board.inReach(first, moved, flipped: flipped) &&
+              board.inReach(second, moved, flipped: flipped);
+        });
+        positions[pad.id] =
+            nearestPlacementNode(preferred, reachable)?.position ??
+            positions[pad.id]!;
+      }
+      links
+        ..remove(incoming)
+        ..addAll([first, second]);
+    } else if (outgoing != null) {
+      links
+        ..remove(incoming)
+        ..remove(outgoing)
+        ..add((
+          from: incoming.from,
+          to: outgoing.to,
+          input: outgoing.input,
+          output: incoming.output,
+        ));
+    }
+    if (outgoing != null &&
+        board.interruptsAlarm(
+          board.evaluate(
+            links,
+            positions: positions,
+            flipped: flipped,
+            losses: losses,
+          ),
+        )) {
+      // Keep the player’s other wiring if the converted alarm route is out of reach.
+      _restorePilot(board, links, positions, flipped);
+      losses.remove('pilot');
+    }
   }
 
   static Map<String, SignalPoint> _readSignalPositions(
@@ -714,6 +836,7 @@ class GameSave {
     };
     final devices = testLineBoard.devices.where(
       (device) =>
+          device.id != 'secondAttenuator' &&
           (hardware || device.kind != SignalDeviceKind.attenuator) &&
           (hasService || device.id != 'service') &&
           (!legacy || !added.contains(device.id)),
