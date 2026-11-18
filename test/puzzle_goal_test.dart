@@ -1,7 +1,9 @@
+import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/optical_deck.dart';
+import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/material.dart';
@@ -12,13 +14,15 @@ import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
 
 void main() {
-  for (final (windowDescription, size) in [
-    ('a small landscape phone', const Size(568, 320)),
-    ('a landscape phone', const Size(874, 402)),
-    ('a landscape tablet', const Size(1194, 834)),
+  for (final (windowDescription, size, textSize) in [
+    ('a small landscape phone', const Size(568, 320), GameTextSize.standard),
+    ('a landscape phone', const Size(874, 402), GameTextSize.standard),
+    ('a landscape tablet', const Size(1194, 834), GameTextSize.standard),
+    ('a small landscape phone', const Size(568, 320), GameTextSize.large),
+    ('a small landscape phone', const Size(568, 320), GameTextSize.extraLarge),
   ]) {
     testWidgets(
-      'every playable puzzle puts Hint beside the goal in $windowDescription',
+      'every playable puzzle keeps Hint and panel order on $windowDescription at ${textSize.label}',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -49,6 +53,54 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(finder);
           await tester.pumpAndSettle();
+        }
+
+        final enlarged = textSize != GameTextSize.standard;
+
+        void expectLandscapeOrder(Finder title) {
+          final readings = find.byKey(
+            const ValueKey('landscape-lesson-readings'),
+          );
+          if (readings.evaluate().isEmpty) return;
+          final toolbar = find.byKey(const ValueKey('lesson-toolbar'));
+          final inventory = find.byKey(const ValueKey('cable-inventory'));
+          expect(
+            tester.getBottomLeft(readings).dy,
+            lessThan(tester.getTopLeft(toolbar).dy),
+          );
+          expect(
+            tester.getBottomLeft(toolbar).dy,
+            lessThan(tester.getTopLeft(title).dy),
+          );
+          if (inventory.evaluate().isNotEmpty) {
+            expect(
+              tester.getTopLeft(inventory).dy,
+              greaterThanOrEqualTo(tester.getBottomLeft(toolbar).dy),
+            );
+            expect(
+              tester.getBottomLeft(inventory).dy,
+              lessThan(tester.getTopLeft(title).dy),
+            );
+          }
+          if (enlarged) {
+            final rows = find.descendant(
+              of: readings,
+              matching: find.byType(DraftingPartRow),
+            );
+            for (var index = 0; index < rows.evaluate().length; index++) {
+              final partRow = rows.at(index);
+              final bounds = tester.getRect(partRow);
+              final labels = find.descendant(
+                of: partRow,
+                matching: find.byType(Text),
+              );
+              for (var item = 0; item < labels.evaluate().length; item++) {
+                final text = tester.getRect(labels.at(item));
+                expect(text.top - bounds.top, greaterThanOrEqualTo(2.99));
+                expect(bounds.bottom - text.bottom, greaterThanOrEqualTo(2.99));
+              }
+            }
+          }
         }
 
         Future<void> expectGoalRow(TutorialLesson lesson) async {
@@ -82,9 +134,19 @@ void main() {
             tester.getTopLeft(label).dx,
             tester.getTopLeft(metadataLabel('TITLE')).dx,
           );
+          final rowBounds = tester.getRect(row);
+          final verticalInset = enlarged ? 5.0 : 2.0;
           expect(
-            tester.getTopLeft(label).dy,
-            closeTo(tester.getRect(row).top + 2, .01),
+            tester.getTopLeft(label).dy - rowBounds.top,
+            closeTo(verticalInset, .01),
+          );
+          expect(
+            rowBounds.bottom - tester.getBottomLeft(objective).dy,
+            greaterThanOrEqualTo(verticalInset - .01),
+          );
+          expect(
+            tester.getTopLeft(label).dx - rowBounds.left,
+            greaterThanOrEqualTo(enlarged ? 7.99 : 4.99),
           );
           expect(
             tester.getTopLeft(objective).dy,
@@ -101,6 +163,7 @@ void main() {
             tester.getRect(row).bottom,
             closeTo(tester.getRect(title).bottom, .01),
           );
+          expectLandscapeOrder(title);
           final awards = find.byKey(const ValueKey('blueprint-awards'));
           final deck = find.byType(OpticalDeck);
           if (awards.evaluate().isNotEmpty && deck.evaluate().length == 1) {
@@ -117,6 +180,19 @@ void main() {
 
         await tester.pumpWidget(DarkPort(store: store));
         await tester.pumpAndSettle();
+        if (enlarged) {
+          await tap(find.text('Settings'));
+          final sizes = find.byType(SegmentedButton<GameTextSize>);
+          await tap(
+            find.descendant(of: sizes, matching: find.text(textSize.label)),
+          );
+          await tap(find.byTooltip('Back'));
+          expect(
+            MediaQuery.textScalerOf(tester.element(find.text('Tutorial')))
+                .scale(16),
+            16 * textSize.factor,
+          );
+        }
         await tap(find.text('Tutorial'));
         await tap(find.text('View lessons'));
         for (final lesson in tutorial) {

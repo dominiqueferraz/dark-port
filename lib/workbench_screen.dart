@@ -484,7 +484,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(name, style: draftingLettering(16)),
-              Text(description, style: draftingLettering(12)),
+              Text(description, style: draftingLettering(14)),
             ],
           ),
         ),
@@ -1145,7 +1145,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             context.t(
               'Tap a mount or choose Add part. Fit sockets on the enclosure edge.',
             ),
-            style: draftingLettering(12),
+            style: draftingLettering(14),
           ),
         if (_puzzleView || feeds.isNotEmpty || output.isNotEmpty)
           DraftingPartsList(
@@ -1191,7 +1191,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             case final message?)
           Semantics(
             liveRegion: true,
-            child: Text(message, style: draftingLettering(12)),
+            child: Text(message, style: draftingLettering(14)),
           ),
       ],
     );
@@ -1277,7 +1277,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             context.t(
               'Select an output and aim it at a latch. The input must face the test laser.',
             ),
-            style: draftingLettering(12, spacing: .2),
+            style: draftingLettering(14, spacing: .2),
           ),
           const SizedBox(height: 6),
         ],
@@ -1348,7 +1348,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               Expanded(
                 child: Text(
                   context.t('Half-power filter'),
-                  style: draftingLettering(12, spacing: .2),
+                  style: draftingLettering(14, spacing: .2),
                 ),
               ),
               _filterButton('A', _OutputJack.a),
@@ -1551,7 +1551,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               SizedBox(width: 40, child: symbol),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(label, style: draftingLettering(12, spacing: .2)),
+                child: Text(label, style: draftingLettering(14, spacing: .2)),
               ),
               const SizedBox(width: 8),
               Icon(
@@ -1589,7 +1589,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     );
   }
 
-  Widget _iconLabel(IconData icon, String label, {double size = 12}) => Row(
+  Widget _iconLabel(IconData icon, String label, {double size = 14}) => Row(
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
     spacing: 5,
@@ -1601,7 +1601,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
 
   Widget _status(String text) => Semantics(
     liveRegion: true,
-    child: Text(text, style: draftingLettering(12, spacing: .2)),
+    child: Text(text, style: draftingLettering(14, spacing: .2)),
   );
 }
 

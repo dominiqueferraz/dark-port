@@ -79,6 +79,17 @@ class _DarkPortState extends State<DarkPort> {
         ],
         debugShowCheckedModeBanner: false,
         themeAnimationDuration: Duration.zero,
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: _look.textSize == GameTextSize.standard
+                  ? media.textScaler
+                  : _GameTextScaler(media.textScaler, _look.textSize),
+            ),
+            child: child!,
+          );
+        },
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: sheet.ink,
@@ -100,4 +111,27 @@ class _DarkPortState extends State<DarkPort> {
       ),
     );
   }
+}
+
+/// Applies the game setting after the platform's text scaling.
+class _GameTextScaler extends TextScaler {
+  const _GameTextScaler(this.platform, this.size);
+
+  final TextScaler platform;
+  final GameTextSize size;
+
+  @override
+  double scale(double fontSize) => platform.scale(fontSize) * size.factor;
+
+  @override
+  double get textScaleFactor => scale(14) / 14;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _GameTextScaler &&
+      other.platform == platform &&
+      other.size == size;
+
+  @override
+  int get hashCode => Object.hash(platform, size);
 }

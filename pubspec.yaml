@@ -75,3 +75,7 @@ flutter:
     - family: DINish Condensed
       fonts:
         - asset: assets/drafting/DINishCondensed-Regular.ttf
+        - asset: assets/drafting/DINishCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/drafting/DINishCondensed-SemiBold.ttf
+          weight: 600

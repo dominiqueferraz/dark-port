@@ -150,9 +150,9 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                       child: Text(
                         label,
                         style: draftingLettering(
-                          10,
+                          12,
                           color: sheet.faint,
-                          spacing: 1.6,
+                          spacing: 1.2,
                         ),
                       ),
                     ),
@@ -226,9 +226,9 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                           child: Text(
                             entry.kind,
                             style: draftingLettering(
-                              7,
+                              9,
                               color: sheet.faint,
-                              spacing: .8,
+                              spacing: .5,
                             ),
                           ),
                         ),
@@ -267,7 +267,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                     child: Text(
                       entry.title.toUpperCase(),
                       textAlign: TextAlign.center,
-                      style: draftingLettering(10, color: ink, spacing: .8),
+                      style: draftingLettering(12, color: ink, spacing: .5),
                     ),
                   ),
                 ],
@@ -295,7 +295,7 @@ class _MiniStamp extends StatelessWidget {
         ),
         child: Text(
           context.t('APPROVED'),
-          style: draftingLettering(7, color: sheet.approval, spacing: 1.2),
+          style: draftingLettering(9, color: sheet.approval, spacing: .7),
         ),
       ),
     );
@@ -309,7 +309,7 @@ class _PathLayout<T extends Object> {
     required List<T> main,
     required Map<T, T> branchParents,
   }) : compact = viewport.height < 350 {
-    final branchStep = (compact ? 103 : 145) * scale;
+    final branchStep = (compact ? 112 : 145) * scale;
     final branches = <T, List<T>>{};
     for (final MapEntry(key: lesson, value: parent) in branchParents.entries) {
       (branches[parent] ??= []).add(lesson);

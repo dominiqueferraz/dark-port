@@ -180,7 +180,7 @@ class PuzzleConsole extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final available = constraints.maxWidth;
-              final width = math.min(366.0, available * .63);
+              final width = math.min(396.0, available * .63);
               final gap = DraftingSheetFrame.panelGap;
               final seam =
                   available - _controlWidth(context, available) - gap / 2;
@@ -189,9 +189,9 @@ class PuzzleConsole extends StatelessWidget {
               return Padding(
                 padding: EdgeInsets.fromLTRB(
                   left,
-                  18,
+                  12,
                   available - left - width,
-                  18,
+                  12,
                 ),
                 child: Center(
                   child: DecoratedBox(
@@ -213,20 +213,30 @@ class PuzzleConsole extends StatelessWidget {
     ],
   );
 
-  Widget _controls(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: draftingGridMargins.top),
-    child: Column(
+  Widget _controls(BuildContext context) {
+    final scrollTogether = usesLargeText(context);
+    const readingsKey = ValueKey('landscape-lesson-readings');
+    const detailsKey = ValueKey('landscape-lesson-details');
+    final objective = brief.sheet == null ? _objective() : null;
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: feedback,
+    );
+    final controls = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ?_circuitSelector(context),
-        Flexible(
-          flex: 5,
-          child: _PanelScroll(
-            viewportKey: const ValueKey('landscape-lesson-readings'),
-            framed: true,
-            child: readings,
+        if (scrollTogether)
+          _ReadingsFrame(key: readingsKey, child: readings)
+        else
+          Flexible(
+            flex: 5,
+            child: _PanelScroll(
+              viewportKey: readingsKey,
+              framed: true,
+              child: readings,
+            ),
           ),
-        ),
         const SizedBox(height: 6),
         _toolbar(context),
         ?inventory,
@@ -242,27 +252,30 @@ class PuzzleConsole extends StatelessWidget {
           _FailureNotice(message),
           const SizedBox(height: 6),
         ],
-        if (brief.sheet == null)
-          if (_objective() case final objective?)
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 72),
-              child: SingleChildScrollView(child: objective),
-            ),
+        if (objective != null)
+          scrollTogether
+              ? objective
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 72),
+                  child: SingleChildScrollView(child: objective),
+                ),
         if (feedback.isNotEmpty)
-          Flexible(
-            flex: 2,
-            child: _PanelScroll(
-              viewportKey: const ValueKey('landscape-lesson-details'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: feedback,
-              ),
-            ),
-          ),
+          scrollTogether
+              ? details
+              : Flexible(
+                  flex: 2,
+                  child: _PanelScroll(viewportKey: detailsKey, child: details),
+                ),
         if (solved && navigation.advance != null) _advanceButton(context),
       ],
-    ),
-  );
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: draftingGridMargins.top),
+      child: scrollTogether
+          ? _PanelScroll(viewportKey: detailsKey, child: controls)
+          : controls,
+    );
+  }
 
   Widget? _circuitSelector(BuildContext context) {
     final circuits = navigation.circuits;
@@ -311,7 +324,7 @@ class PuzzleConsole extends StatelessWidget {
     return Padding(
       key: const ValueKey('puzzle-objective'),
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-      child: Text(objective, style: draftingLettering(12, spacing: .3)),
+      child: Text(objective, style: draftingLettering(14, spacing: .3)),
     );
   }
 
@@ -511,7 +524,7 @@ class PuzzleConsole extends StatelessWidget {
       key: const ValueKey('lesson-advance'),
       onPressed: canLeave ? action.onPressed : null,
       icon: Icon(action.icon, size: 18),
-      label: Text(action.label, style: draftingLettering(12, spacing: .3)),
+      label: Text(action.label, style: draftingLettering(14, spacing: .3)),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 40),
         shape: const RoundedRectangleBorder(),
@@ -576,7 +589,12 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
   final hasStars = brief.stars.isNotEmpty;
   Text heading(String text) => Text(
     text,
-    style: draftingLettering(10, color: sheet.faint, spacing: 1.6),
+    style: draftingLettering(
+      12,
+      color: sheet.faint,
+      spacing: 1.2,
+      weight: FontWeight.w600,
+    ),
   );
   TextStyle body(double size) =>
       draftingLettering(size, color: sheet.ink, spacing: .3);
@@ -601,7 +619,7 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
           if (brief.goal case final goal?) ...[
             heading(context.t('GOAL')),
             const SizedBox(height: 6),
-            Text(goal, style: body(14)),
+            Text(goal, style: body(16)),
             if (brief.notes.isNotEmpty) const SizedBox(height: 16),
           ],
           if (brief.notes.isNotEmpty) ...[
@@ -613,8 +631,8 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('–  ', style: body(13)),
-                    Expanded(child: Text(note, style: body(13))),
+                    Text('–  ', style: body(15)),
+                    Expanded(child: Text(note, style: body(15))),
                   ],
                 ),
               ),
@@ -638,7 +656,7 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
                   children: [
                     SolutionStarIcon(earned: star.earned, size: 18),
                     Expanded(
-                      child: Text(context.t(star.condition), style: body(13)),
+                      child: Text(context.t(star.condition), style: body(15)),
                     ),
                   ],
                 ),
@@ -682,7 +700,7 @@ class _FailureNotice extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.t(message),
-                  style: draftingLettering(12, color: red, spacing: .2),
+                  style: draftingLettering(14, color: red, spacing: .2),
                 ),
               ),
             ],
@@ -694,7 +712,7 @@ class _FailureNotice extends StatelessWidget {
 }
 
 class _ReadingsFrame extends StatelessWidget {
-  const _ReadingsFrame({required this.child});
+  const _ReadingsFrame({super.key, required this.child});
 
   final Widget child;
 

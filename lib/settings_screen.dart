@@ -115,6 +115,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
+                        _SectionLabel(context.t('TEXT SIZE')),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: SegmentedButton<GameTextSize>(
+                            segments: [
+                              for (final size in GameTextSize.values)
+                                ButtonSegment(
+                                  value: size,
+                                  label: Text(
+                                    size.label,
+                                    style: draftingLettering(14, spacing: .3),
+                                  ),
+                                ),
+                            ],
+                            selected: {look.textSize},
+                            showSelectedIcon: false,
+                            onSelectionChanged: change == null
+                                ? null
+                                : (sizes) => change(
+                                    look.copyWith(textSize: sizes.single),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         _SectionLabel(context.t('AUDIO')),
                         _VolumeControl(
                           label: context.t('Master volume'),
@@ -265,7 +289,7 @@ class _VolumeControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      SizedBox(width: 92, child: Text(label, style: draftingLettering(12))),
+      SizedBox(width: 100, child: Text(label, style: draftingLettering(14))),
       Expanded(
         child: Semantics(
           label: label,
@@ -280,11 +304,11 @@ class _VolumeControl extends StatelessWidget {
       ),
       ExcludeSemantics(
         child: SizedBox(
-          width: 40,
+          width: MediaQuery.textScalerOf(context).scale(40).clamp(40, 76),
           child: Text(
             _percent(value),
             textAlign: TextAlign.right,
-            style: draftingLettering(12),
+            style: draftingLettering(14),
           ),
         ),
       ),
@@ -342,7 +366,12 @@ class _SectionLabel extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       text,
-      style: draftingLettering(10, color: context.sheet.faint, spacing: 1.6),
+      style: draftingLettering(
+        12,
+        color: context.sheet.faint,
+        spacing: 1.2,
+        weight: FontWeight.w600,
+      ),
     ),
   );
 }
@@ -416,10 +445,8 @@ class _OptionCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           label.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: draftingLettering(
-                            11,
+                            13,
                             color: selected ? sheet.beam : sheet.ink,
                             spacing: 1,
                           ),
@@ -435,7 +462,7 @@ class _OptionCard extends StatelessWidget {
                       child: Text(
                         detail,
                         style: draftingLettering(
-                          9,
+                          12,
                           color: sheet.faint,
                           spacing: .3,
                         ),

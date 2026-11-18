@@ -10,15 +10,19 @@ TextStyle draftingLettering(
   double size, {
   Color? color,
   double spacing = 1.1,
+  FontWeight weight = FontWeight.w500,
 }) => TextStyle(
   fontFamily: 'DINish Condensed',
   fontFamilyFallback: const ['monospace'],
   fontSize: size,
-  fontWeight: FontWeight.w400,
+  fontWeight: weight,
   letterSpacing: spacing,
   height: 1.2,
   color: color,
 );
+
+bool usesLargeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(14) >= 17.5;
 
 /// The style's paper behind [child], with its ink as the text colour.
 class DraftingPaper extends StatelessWidget {
@@ -177,47 +181,59 @@ class DraftingTitleBlock extends StatelessWidget {
     BuildContext context,
     String? label,
     String value, {
-    double size = 11,
-    double spacing = 1.1,
-  }) => _field(
-    context,
-    label,
-    // Narrow panels shrink the lettering rather than cutting it off.
-    FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        value,
-        style: draftingLettering(
-          size,
-          color: context.sheet.ink,
-          spacing: spacing,
-        ).copyWith(height: 1),
-        maxLines: 1,
-      ),
-    ),
-  );
+    double size = 12,
+    double spacing = .6,
+  }) {
+    final large = usesLargeText(context);
+    final text = Text(
+      value,
+      textAlign: label == null ? TextAlign.center : TextAlign.start,
+      style: draftingLettering(
+        size,
+        color: context.sheet.ink,
+        spacing: spacing,
+        weight: FontWeight.w600,
+      ).copyWith(height: large ? 1.15 : 1),
+      maxLines: large ? null : 1,
+    );
+    return _field(
+      context,
+      label,
+      large
+          ? text
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: text,
+            ),
+    );
+  }
 
-  Widget _field(BuildContext context, String? label, Widget value) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label != null) ...[
-          Text(
-            label,
-            style: draftingLettering(
-              8,
-              color: context.sheet.faint,
-            ).copyWith(height: 1),
-          ),
-          const SizedBox(height: 1),
+  Widget _field(BuildContext context, String? label, Widget value) {
+    final large = usesLargeText(context);
+    return Padding(
+      padding: large
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 5)
+          : const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (label != null) ...[
+            Text(
+              label,
+              style: draftingLettering(
+                10,
+                color: context.sheet.faint,
+              ).copyWith(height: 1),
+            ),
+            SizedBox(height: large ? 3 : 1),
+          ],
+          value,
         ],
-        value,
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -232,8 +248,8 @@ class DraftingTitleBlock extends StatelessWidget {
             context,
             context.t('TITLE'),
             title.toUpperCase(),
-            size: 13,
-            spacing: 1.5,
+            size: 15,
+            spacing: .9,
           ),
           Semantics(
             container: true,
@@ -283,7 +299,7 @@ class DraftingTitleBlock extends StatelessWidget {
                               ),
                               child: Center(
                                 child: SizedBox(
-                                  height: 22,
+                                  height: usesLargeText(context) ? null : 22,
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: _StatusStamp(
@@ -328,7 +344,7 @@ class DraftingTitleBlock extends StatelessWidget {
                   12,
                   color: context.sheet.ink,
                   spacing: .3,
-                ),
+                ).copyWith(height: usesLargeText(context) ? 1.15 : 1),
               ),
             ),
           ),
@@ -364,11 +380,19 @@ class _StatusStamp extends StatelessWidget {
         child: Transform.rotate(
           angle: -4 * math.pi / 180,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            padding: EdgeInsets.symmetric(
+              horizontal: usesLargeText(context) ? 6 : 4,
+              vertical: usesLargeText(context) ? 2 : 1,
+            ),
             decoration: BoxDecoration(border: Border.all(color: color)),
             child: Text(
               label,
-              style: draftingLettering(9.5, color: color, spacing: .8),
+              style: draftingLettering(
+                11,
+                color: color,
+                spacing: .5,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
         ),

@@ -102,13 +102,16 @@ class ConsoleHeader extends StatelessWidget {
     final sheet = context.sheet;
     final heading = Semantics(
       header: true,
-      child: Text(title, style: draftingLettering(16, spacing: 3)),
+      child: Text(
+        title,
+        style: draftingLettering(18, spacing: 2, weight: FontWeight.w600),
+      ),
     );
     final subtitle = caption == null
         ? null
         : Text(
             caption!,
-            style: draftingLettering(10, color: sheet.faint, spacing: 1.6),
+            style: draftingLettering(12, color: sheet.faint, spacing: 1.2),
           );
     return Container(
       decoration: BoxDecoration(
@@ -118,7 +121,7 @@ class ConsoleHeader extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compact = constraints.maxWidth < 520;
+          final compact = constraints.maxWidth < 520 || usesLargeText(context);
           return Row(
             children: [
               DecoratedBox(

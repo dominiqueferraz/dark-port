@@ -73,7 +73,7 @@ class _LessonGuideState extends State<LessonGuide> {
                               child: Text(
                                 widget.title,
                                 style: draftingLettering(
-                                  17,
+                                  18,
                                   color: sheet.ink,
                                   spacing: .4,
                                 ),
@@ -86,6 +86,7 @@ class _LessonGuideState extends State<LessonGuide> {
                                   23,
                                   color: sheet.ink,
                                   spacing: .3,
+                                  weight: FontWeight.w600,
                                 ),
                               ),
                           ],
@@ -111,7 +112,7 @@ class _LessonGuideState extends State<LessonGuide> {
                                   SizedBox(
                                     width: 22,
                                     child: Divider(
-                                      height: 17,
+                                      height: 12,
                                       thickness: 1,
                                       color: ruleColor,
                                     ),
@@ -119,7 +120,7 @@ class _LessonGuideState extends State<LessonGuide> {
                                 Text(
                                   note,
                                   style: draftingLettering(
-                                    14,
+                                    16,
                                     color: sheet.ink,
                                     spacing: .2,
                                   ),
@@ -148,7 +149,11 @@ class _LessonGuideState extends State<LessonGuide> {
                   ),
                   child: Text(
                     context.t('Start lesson'),
-                    style: draftingLettering(14, spacing: .3),
+                    style: draftingLettering(
+                      16,
+                      spacing: .3,
+                      weight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),

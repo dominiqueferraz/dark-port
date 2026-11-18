@@ -26,6 +26,8 @@ Open **Parts guide** with the **?** button. **This puzzle** lists the types of p
 
 Each wired attenuator subtracts the loss printed on it. Wire two 10 u pads in series to subtract 20 u. During an alarm handoff, select the output feeding the last pad and the blocker input fed by that pad to bypass it in one edit. The blocker must stay within its target band.
 
+Open **Settings → Text Size** to choose 100%, 125%, or 150%. The setting is saved on this device. With larger text, scroll the puzzle’s information panel to read the goal, inspect parts, or use additional controls.
+
 The game saves completion and committed board edits locally. **Settings → Progress → Reset progress** clears tutorial and Endless progress, achievements, discovered parts and saved blueprints after confirmation. **Settings → Language** offers English, Brazilian Portuguese, Spanish and the device language. If the device uses another language, the game opens in English. Older saves keep earned credit. Where cable reach prevents converting an older adjustable-pad alarm feed to fixed hardware, the blocker resumes on Pilot. Players with a legacy Test Line save unlock it again by completing the four new wiring lessons.
 
 ## Add a lesson

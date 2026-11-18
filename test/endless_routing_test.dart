@@ -364,7 +364,16 @@ void main() {
       await pumpSilentGame(tester, store);
       await tester.pumpAndSettle();
       await open(3);
-      expect(find.text('Concrete wall'), findsOneWidget);
+      final concrete = find.text('Concrete wall');
+      await tester.scrollUntilVisible(
+        concrete,
+        80,
+        scrollable: find.descendant(
+          of: find.byKey(const PageStorageKey('puzzle')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(concrete.hitTestable(), findsOneWidget);
       expect(find.text('Relay'), findsNothing);
       expect(find.text('2-way splitter'), findsNothing);
       expect(find.text('Trunk lead'), findsNothing);

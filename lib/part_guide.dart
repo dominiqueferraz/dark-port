@@ -239,14 +239,18 @@ void showPartGuide(
                       Expanded(
                         child: Text(
                           context.t('Parts guide'),
-                          style: draftingLettering(16, color: sheet.ink),
+                          style: draftingLettering(
+                            18,
+                            color: sheet.ink,
+                            weight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(),
                         child: Text(
                           context.t('Close'),
-                          style: draftingLettering(12, color: sheet.ink),
+                          style: draftingLettering(14, color: sheet.ink),
                         ),
                       ),
                     ],
@@ -256,7 +260,7 @@ void showPartGuide(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   labelPadding: const EdgeInsets.symmetric(horizontal: 12),
-                  labelStyle: draftingLettering(13, spacing: .35),
+                  labelStyle: draftingLettering(14, spacing: .35),
                   labelColor: sheet.ink,
                   unselectedLabelColor: sheet.faint,
                   indicatorColor: sheet.ink,
@@ -333,8 +337,11 @@ class _ControlHelp extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 3,
       children: [
-        Text(context.t(title), style: draftingLettering(13, spacing: .4)),
-        Text(context.t(description), style: draftingLettering(12, spacing: .2)),
+        Text(
+          context.t(title),
+          style: draftingLettering(15, spacing: .4, weight: FontWeight.w600),
+        ),
+        Text(context.t(description), style: draftingLettering(14, spacing: .2)),
       ],
     ),
   );
@@ -436,11 +443,16 @@ class _GuidePart extends StatelessWidget {
                 children: [
                   Text(
                     context.t(name),
-                    style: draftingLettering(12, color: ink, spacing: .5),
+                    style: draftingLettering(
+                      14,
+                      color: ink,
+                      spacing: .5,
+                      weight: FontWeight.w600,
+                    ),
                   ),
                   Text(
                     context.t(description),
-                    style: draftingLettering(11, color: ink, spacing: .2),
+                    style: draftingLettering(14, color: ink, spacing: .2),
                   ),
                 ],
               ),

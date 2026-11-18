@@ -706,11 +706,14 @@ class _GameShellState extends State<GameShell> {
   Widget _titleHeading() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('DARK PORT', style: draftingLettering(40, spacing: 6)),
+      Text(
+        'DARK PORT',
+        style: draftingLettering(40, spacing: 6, weight: FontWeight.w400),
+      ),
       const SizedBox(height: 8),
       Text(
         context.t('PUZZLES IN LIGHT AND SIGNAL'),
-        style: draftingLettering(11, color: context.sheet.faint, spacing: 2),
+        style: draftingLettering(13, color: context.sheet.faint, spacing: 1.5),
       ),
     ],
   );
@@ -798,8 +801,8 @@ class _GameShellState extends State<GameShell> {
             child: Text(
               context.t('About'),
               style: draftingLettering(
-                12,
-                color: context.sheet.faint,
+                14,
+                color: context.sheet.ink,
                 spacing: .6,
               ),
             ),
@@ -809,8 +812,8 @@ class _GameShellState extends State<GameShell> {
             child: Text(
               context.t('Settings'),
               style: draftingLettering(
-                12,
-                color: context.sheet.faint,
+                14,
+                color: context.sheet.ink,
                 spacing: .6,
               ),
             ),
@@ -835,7 +838,10 @@ class _GameShellState extends State<GameShell> {
           alignment: Alignment.centerLeft,
         ),
         icon: const Icon(Icons.arrow_forward, size: 16),
-        label: Text(label, style: draftingLettering(14, spacing: .6)),
+        label: Text(
+          label,
+          style: draftingLettering(16, spacing: .6, weight: FontWeight.w600),
+        ),
       ),
     ),
   );
@@ -883,7 +889,7 @@ class _TitleViewport extends StatelessWidget {
           Text(
             context.t('FIG. 1  FIRST REFLECTION'),
             style: draftingLettering(
-              9,
+              11,
               color: context.sheet.faint,
               spacing: 1.6,
             ),

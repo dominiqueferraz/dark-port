@@ -69,7 +69,7 @@ class SheetStyle {
     name: 'Blueprint',
     paper: Color(0xff37558a),
     ink: Color(0xffe1eaf8),
-    faint: Color(0xff9ab0d3),
+    faint: Color(0xffc0d0e7),
     grid: Color(0xff426394),
     beam: Color(0xffffc857),
     alarmBeam: Color(0xff8be0c0),
@@ -87,9 +87,9 @@ class SheetStyle {
     name: 'Paper',
     paper: Color(0xffebdec2),
     ink: Color(0xff2b2f37),
-    faint: Color(0xff8a8272),
+    faint: Color(0xff62594b),
     grid: Color(0xffcdbb94),
-    beam: Color(0xffb54c34),
+    beam: Color(0xffa03b27),
     alarmBeam: Color(0xff895811),
     stamp: Color(0xffb32e28),
     approval: Color(0xff276339),
@@ -103,9 +103,9 @@ class SheetStyle {
     name: 'Aged paper',
     paper: Color(0xffe4dbc6),
     ink: Color(0xff2b2f37),
-    faint: Color(0xff928875),
+    faint: Color(0xff605748),
     grid: Color(0xffc5b99e),
-    beam: Color(0xffb64f39),
+    beam: Color(0xff983d2b),
     alarmBeam: Color(0xff78521a),
     stamp: Color(0xff792019),
     approval: Color(0xff25542e),
@@ -123,6 +123,24 @@ class SheetStyle {
       all.firstWhere((style) => style.id == id, orElse: () => fallback);
 }
 
+enum GameTextSize {
+  standard(100),
+  large(125),
+  extraLarge(150);
+
+  const GameTextSize(this.percent);
+
+  final int percent;
+
+  double get factor => percent / 100;
+  String get label => '$percent%';
+
+  static GameTextSize fromJson(Object? value) => values.firstWhere(
+    (size) => size.percent == value,
+    orElse: () => standard,
+  );
+}
+
 /// Player preferences saved together in settings.
 @immutable
 class SheetLookChoice {
@@ -131,23 +149,27 @@ class SheetLookChoice {
     this.symbols = PartSymbols.fallback,
     this.audio = const AudioSettings(),
     this.language = GameLanguage.system,
+    this.textSize = GameTextSize.standard,
   });
 
   final SheetStyle style;
   final PartSymbols symbols;
   final AudioSettings audio;
   final GameLanguage language;
+  final GameTextSize textSize;
 
   SheetLookChoice copyWith({
     SheetStyle? style,
     PartSymbols? symbols,
     AudioSettings? audio,
     GameLanguage? language,
+    GameTextSize? textSize,
   }) => SheetLookChoice(
     style: style ?? this.style,
     symbols: symbols ?? this.symbols,
     audio: audio ?? this.audio,
     language: language ?? this.language,
+    textSize: textSize ?? this.textSize,
   );
 
   Map<String, Object?> toJson() => {
@@ -155,6 +177,7 @@ class SheetLookChoice {
     'symbols': symbols.id,
     'audio': audio.toJson(),
     'language': language.id,
+    'textSize': textSize.percent,
   };
 
   factory SheetLookChoice.fromJson(Map<String, Object?> json) =>
@@ -166,6 +189,7 @@ class SheetLookChoice {
           final Map<String, Object?> sound => AudioSettings.fromJson(sound),
           _ => const AudioSettings(),
         },
+        textSize: GameTextSize.fromJson(json['textSize']),
       );
 
   @override
@@ -174,10 +198,11 @@ class SheetLookChoice {
       other.style == style &&
       other.symbols == symbols &&
       other.audio == audio &&
-      other.language == language;
+      other.language == language &&
+      other.textSize == textSize;
 
   @override
-  int get hashCode => Object.hash(style, symbols, audio, language);
+  int get hashCode => Object.hash(style, symbols, audio, language, textSize);
 }
 
 /// Makes the chosen look available to every screen and dialog.

@@ -71,9 +71,10 @@ class DraftingPartRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final size = header ? 8.0 : 10.0;
+    final large = usesLargeText(context);
+    final size = header ? 10.0 : 11.0;
     final color = header ? sheet.faint : sheet.ink;
-    final tracking = sheet == SheetStyle.light ? .25 : (header ? .76 : .62);
+    const tracking = .35;
     final stateColor = header
         ? sheet.faint
         : switch (tone) {
@@ -82,22 +83,29 @@ class DraftingPartRow extends StatelessWidget {
             PartTone.alarmLit => sheet.alarmBeam,
             PartTone.warning => sheet.stamp,
           };
+    final textStyle = draftingLettering(
+      size,
+      color: color,
+      spacing: tracking,
+    ).copyWith(height: large ? 1.15 : 1);
     final stateText = Text(
       header ? context.t(state) : state,
       textAlign: TextAlign.right,
-      style: draftingLettering(size, color: stateColor, spacing: tracking),
+      style: textStyle.copyWith(color: stateColor, fontWeight: FontWeight.w600),
     );
     final status = this.status;
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 6, vertical: header ? 2 : 0),
+      padding: large
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)
+          : EdgeInsets.symmetric(horizontal: 6, vertical: header ? 2 : 0),
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
           children: [
             SizedBox(
-              width: 21,
+              width: large ? MediaQuery.textScalerOf(context).scale(21) : 21,
               child: Text(
                 header ? context.t(number) : number,
-                style: draftingLettering(size, color: color, spacing: tracking),
+                style: textStyle,
               ),
             ),
             SizedBox(width: 24, height: header ? 12 : 20, child: symbol),
@@ -105,9 +113,9 @@ class DraftingPartRow extends StatelessWidget {
             Expanded(
               child: Text(
                 header ? context.t(name) : name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: draftingLettering(size, color: color, spacing: tracking),
+                maxLines: large ? null : 2,
+                overflow: large ? null : TextOverflow.ellipsis,
+                style: textStyle,
               ),
             ),
             const SizedBox(width: 5),

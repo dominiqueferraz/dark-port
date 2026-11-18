@@ -73,11 +73,17 @@ void main() {
       expect(legacy.symbols, PartSymbols.pictogram);
       expect(legacy.audio, const AudioSettings());
       expect(legacy.language, GameLanguage.system);
+      expect(legacy.textSize, GameTextSize.standard);
+      expect(
+        SheetLookChoice.fromJson({'textSize': '150'}),
+        const SheetLookChoice(),
+      );
 
       const finalChoice = SheetLookChoice(
         style: SheetStyle.aged,
         language: GameLanguage.spanish,
         symbols: PartSymbols.pictogram,
+        textSize: GameTextSize.extraLarge,
         audio: AudioSettings(
           masterVolume: .8,
           musicVolume: .5,
@@ -96,6 +102,64 @@ void main() {
       expect(saved.audio.copyWith(effectsEnabled: true).effectsGain, .2);
     },
   );
+
+  testWidgets('text size applies live and game routes survive a change', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(667, 375);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      expect(finder.hitTestable(), findsOneWidget);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    final settings = find.byType(SegmentedButton<GameTextSize>);
+    Finder option(GameTextSize size) =>
+        find.descendant(of: settings, matching: find.text(size.label));
+
+    await tester.pumpWidget(
+      DarkPort(store: MemoryStore(), audioEnabled: false),
+    );
+    await tester.pumpAndSettle();
+    await tap(find.text('Settings'));
+    for (final size in GameTextSize.values) {
+      await tap(option(size));
+      expect(tester.widget<SegmentedButton<GameTextSize>>(settings).selected, {
+        size,
+      });
+      expect(
+        MediaQuery.textScalerOf(tester.element(option(size))).scale(16),
+        closeTo(16 * 1.1 * size.factor, .01),
+      );
+    }
+    await tap(find.byTooltip('Back'));
+    await tap(find.text('Tutorial'));
+    await tap(find.byKey(ValueKey('lesson-${firstReflection.id}')));
+    final lastNote = find.text(firstReflection.notes.last);
+    await tester.ensureVisible(lastNote);
+    await tester.pumpAndSettle();
+    expect(lastNote.hitTestable(), findsOneWidget);
+    await tap(find.text('Start lesson'));
+    final board = find.byKey(const ValueKey('optical-deck'));
+    final bounds = tester.getRect(board);
+    await tap(find.byTooltip('Parts guide'));
+    expect(find.text('Parts guide'), findsOneWidget);
+    await tap(find.text('Close'));
+    await tap(find.byTooltip('Settings'));
+    await tap(option(GameTextSize.standard));
+    await tap(find.byTooltip('Back'));
+    expect(tester.getRect(board), bounds);
+    expect(find.text(firstReflection.objective), findsOneWidget);
+  });
 
   testWidgets('audio sliders and ticks update independent settings', (
     tester,
@@ -157,6 +221,7 @@ void main() {
       await _tap(tester, find.text('Settings'));
       await _chooseLanguage(tester, 'Português (Brasil)');
       expect(find.text('CONFIGURAÇÕES'), findsOneWidget);
+      expect(find.text('TAMANHO DO TEXTO'), findsOneWidget);
       expect(settings.choice.language, GameLanguage.portuguese);
       await _tap(tester, find.byTooltip('Voltar'));
       expect(find.text('Novo jogo'), findsOneWidget);
@@ -171,6 +236,7 @@ void main() {
       await _tap(tester, find.byTooltip('Configurações'));
       await _chooseLanguage(tester, 'Español');
       expect(find.text('AJUSTES'), findsOneWidget);
+      expect(find.text('TAMAÑO DEL TEXTO'), findsOneWidget);
       await _tap(tester, find.byTooltip('Volver'));
       expect(find.text('Ilumina el pestillo.'), findsOneWidget);
       await _tap(tester, find.byTooltip('Volver al tutorial'));
