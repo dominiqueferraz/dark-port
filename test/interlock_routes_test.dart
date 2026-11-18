@@ -94,7 +94,7 @@ Future<MemoryStore> _openInterlock(WidgetTester tester) async {
   );
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Continue game'));
+  await tester.tap(find.text('Tutorial'));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(ValueKey('lesson-${opticalInterlock.id}')));
   await tester.pumpAndSettle();

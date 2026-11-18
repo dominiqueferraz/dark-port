@@ -325,7 +325,11 @@ void main() {
 
     await pumpSilentGame(tester, store);
     await tester.pumpAndSettle();
-    await tap(find.text('Endless'));
+    expect(find.text('Tutorial').hitTestable(), findsOneWidget);
+    expect(find.text('Endless'), findsNothing);
+    await tap(find.text('New game'));
+    expect(find.text('ENDLESS'), findsOneWidget);
+    expect(store.data, isNull);
     expect(numbered(1), findsNothing);
     await tap(pack);
     expect(pack, findsNothing);
@@ -412,10 +416,11 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpSilentGame(tester, store);
     await tester.pumpAndSettle();
-    expect(find.text('Continue game'), findsNothing);
-    await tap(find.text('Endless'));
+    expect(find.text('Tutorial').hitTestable(), findsOneWidget);
+    await tap(find.text('New game'));
     await tap(pack);
     expect(find.byTooltip('Antenna Test · Replay'), findsOneWidget);
+    expect(find.byTooltip('Edge of Coverage · Resume'), findsOneWidget);
     expect((await store.load())!.resultFor(EndlessLevel.antennaTest)!.stars, {
       'coverage-boundary',
     });
@@ -437,7 +442,8 @@ void main() {
     await tap(find.byTooltip('Back to puzzles'));
     await tap(find.byTooltip('Back to Endless groups'));
     await tap(find.byTooltip('Return to title'));
-    await tap(find.text('New game'));
+    await tap(find.text('Tutorial'));
+    expect(find.text('TUTORIAL'), findsOneWidget);
     expect((await store.load())!.tutorialStarted, isTrue);
     expect(
       (await store.load())!.endlessBoards[antennaTestLesson.id]!.solved,
@@ -521,7 +527,7 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   Future<void> open(int number) => tap(entry(number));
 
   Future<void> openSignalRouting() async {
-    await tap(find.text('Endless'));
+    await tap(find.text('New game'));
     await tap(find.byKey(const ValueKey('endless-group-1')));
   }
 

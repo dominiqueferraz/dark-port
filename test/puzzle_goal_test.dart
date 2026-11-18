@@ -113,14 +113,14 @@ void main() {
 
         await tester.pumpWidget(DarkPort(store: store));
         await tester.pumpAndSettle();
-        await tap(find.text('Continue game'));
+        await tap(find.text('Tutorial'));
         for (final lesson in tutorial) {
           await tap(find.byKey(ValueKey('lesson-${lesson.id}')));
           await expectGoalRow(lesson);
           await tap(find.byTooltip('Back to tutorial'));
         }
         await tap(find.byTooltip('Return to title'));
-        await tap(find.text('Endless'));
+        await tap(find.text('New game'));
 
         for (final group in EndlessGroup.values) {
           await tap(find.byKey(ValueKey('endless-group-${group.number}')));

@@ -70,6 +70,7 @@ Future<void> playTutorial(
   final viewport = find.byKey(const ValueKey('landscape-viewport'));
   expect(screen.width, greaterThan(screen.height));
   expect(find.text('New game').hitTestable(), findsOneWidget);
+  expect(find.text('Tutorial').hitTestable(), findsOneWidget);
 
   final details = find.byKey(const ValueKey('puzzle-objective'));
   void expectFits(Finder finder, Rect bounds) {
@@ -245,16 +246,14 @@ Future<void> playTutorial(
   }
 
   await capture('qa-title');
-  await press('New game');
-  await store.load();
-  await tester.pumpAndSettle();
+  await press('Tutorial');
   expect(find.text('TUTORIAL'), findsOneWidget);
   await capture('qa-tutorial-start');
   await open(firstReflection);
   await capturePhase(firstReflection);
   expect((await store.load())!.boards, isEmpty);
   await relaunch();
-  await press('Continue game');
+  await press('Tutorial');
   await open(firstReflection);
   expect(guide, findsNothing);
   await pressIcon('Hint');
@@ -306,7 +305,7 @@ Future<void> playTutorial(
   expect(advance, findsNothing);
   expect((await store.load())!.boards[opticalInterlock.id]!.solved, isFalse);
   await relaunch();
-  await press('Continue game');
+  await press('Tutorial');
   await open(opticalInterlock);
   expect(guide, findsNothing);
   expect(puzzleAnnouncement, findsNothing);
@@ -843,7 +842,7 @@ Future<void> playTutorial(
   expect(find.text('ALL SHEETS APPROVED'), findsOneWidget);
   await capture('qa-tutorial-complete');
   await relaunch();
-  await press('Continue game');
+  await press('Tutorial');
   expect(find.text('ALL SHEETS APPROVED'), findsOneWidget);
   await open(testLine);
   expect(guide, findsNothing);
@@ -856,13 +855,14 @@ Future<void> playTutorial(
   await back();
   await pressIcon('Return to title');
   await press('New game');
-  await tap(
-    find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.text('New game'),
-    ),
-  );
+  expect(find.text('ENDLESS'), findsOneWidget);
+  await pressIcon('Return to title');
+  await press('Tutorial');
+  expect(find.text('ALL SHEETS APPROVED'), findsOneWidget);
   await open(firstReflection);
   expect(guide, findsNothing);
-  expect((await store.load())!.completed, isEmpty);
+  expect(
+    (await store.load())!.completed,
+    containsAll(requiredLessons.map((lesson) => lesson.id)),
+  );
 }

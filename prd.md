@@ -6,7 +6,7 @@ Revision 3 · 17 November 2026 · Based on Dominique Ferraz’s original PRD.
 
 Dark Port is an offline landscape-only puzzle game for iOS and Android. Players route light, wired signals and radio through station equipment. A solve can bring an antenna online, open a latch or play an ordered set of notes. Players learn each rule by changing a fixture and reading the result.
 
-**Endless is the current product and development focus.** It opens directly from the title screen on a fresh save. Ship authored puzzles in numbered groups, starting with Signal Routing. A group introduces a family of related mechanisms, gives each a chance to matter on its own, and then combines them in harder boards. The campaign comes later and will reuse the tested boards and components for the missing crew story, the Station Map and the station cycles.
+**Endless is the default game.** Choose **New game** on the title screen to open the puzzle register, with all saved drafts and results available. Ship authored puzzles in numbered groups, starting with Signal Routing. A group introduces a family of related mechanisms, gives each a chance to matter on its own, and then combines them in harder boards. The campaign comes later and will reuse the tested boards and components for the missing crew story, the Station Map and the station cycles.
 
 **Current build.** The Tutorial has eight required lessons across Sealed Bay and Test Line plus the optional Four-way fan-out branch. The Workbench has a shared parts picker and blueprint library for optical splitters and wired assemblies, with a replayable splitter lesson. All 28 Signal Routing puzzles are playable in Endless with independent saves, replays and Solution Stars.
 
@@ -152,7 +152,7 @@ The wired selector and keyed sockets come before later Send and data boards. Nig
 | 6.5 | Teleportation | Trial. Route the two classical result bits needed to apply the receiver’s correction. |
 | 6.6 | Quantum Switch | Trial. Compare coherent paths that apply the same two operations in opposite orders. |
 
-The playable Tutorial opening remains available from the title screen. Its boards also provide the foundation for Endless. The original **Bounce**, **Through the Wall**, **Share**, **In Step**, **Dark Port** and **Two Antennas** prototypes map to 1.9, 1.13–1.15, 1.10, 4.1, 4.5 and 4.6 respectively. Reference fixtures in Appendix A are tests and authoring examples for these slots.
+**Tutorial** is always available from the title screen and opens the lesson path at the player’s saved progress. Its boards also provide the foundation for Endless. The original **Bounce**, **Through the Wall**, **Share**, **In Step**, **Dark Port** and **Two Antennas** prototypes map to 1.9, 1.13–1.15, 1.10, 4.1, 4.5 and 4.6 respectively. Reference fixtures in Appendix A are tests and authoring examples for these slots.
 
 ## Build order
 
@@ -170,7 +170,7 @@ Ship each group or playable slice with a beginning, a result and a replay. Verif
 
 ### Later · Campaign and station cycles
 
-Reuse the solved and tested fixtures. Add the opening, notebook and clues, then prototype power routing, room eligibility and a second station cycle. Validate the cycle as a game loop before connecting its story rooms. Deliver the crew rescue and finale as campaign progress. Keep Endless directly available from the title screen throughout.
+Reuse the solved and tested fixtures. Add the opening, notebook and clues, then prototype power routing, room eligibility and a second station cycle. Validate the cycle as a game loop before connecting its story rooms. Deliver the crew rescue and finale as campaign progress. Keep Endless available through **New game** on the title screen throughout.
 
 ### Future mechanics for Endless and campaign levels
 
@@ -655,7 +655,7 @@ This is the planned campaign script. The playable tutorial uses teaching copy on
 | 3.4 solve | Planned | “Above the top deck, the map draws one more compartment. It is marked Refuge. Its hatch reads Sealed.” |
 | 4.3 solve · **Calibration recording** | Planned | Vale, over three notes: “Private receiver, channel seven. If you hear this back, you have the right one.” |
 | 5.3 solve · **Maintenance record** | Planned | “Relay returns our own safing command. Every all-clear comes back as an alarm. Bench shut down, relay isolated. Moving all six to the refuge. All-clear header zero-one-zero-zero, private link only. Keep the relay port dark while the carrier sensor is lit. — Vale” |
-| 7.5 solve · **Ending** | Planned | Replay the two taps in the headset. Vale answers, “All six here. We’re opening the hatch from inside.” Show the six names from the arrival roster changing to **Safe**. The public relay stays isolated pending repair and the map marks the private route open. From here the player can return to the Station Map, replay a completed puzzle from the notebook, or open Endless from the title screen. |
+| 7.5 solve · **Ending** | Planned | Replay the two taps in the headset. Vale answers, “All six here. We’re opening the hatch from inside.” Show the six names from the arrival roster changing to **Safe**. The public relay stays isolated pending repair and the map marks the private route open. From here the player can return to the Station Map, replay a completed puzzle from the notebook, or choose **New game** on the title screen to open Endless. |
 
 **Story across cycles.** Beats fire once, when their story room is first solved, and their order is fixed by the conditions in **Station cycles**. The first echo arrives after the last roll call: the lights drop, the doors latch and the player is back at Test Line with Vale’s notebook still in hand. The public relay stays isolated after the ending, so the station can continue cycling while the crew repairs it.
 

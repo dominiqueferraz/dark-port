@@ -303,7 +303,7 @@ Future<void> playWorkbench(
 
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await tap(find.text('Endless'));
+  await tap(find.text('New game'));
   await tap(find.byKey(const ValueKey('endless-group-1')));
   await tap(find.text('Workbench sheets'));
   await tap(find.byKey(const ValueKey('endless-1.21')));
@@ -424,7 +424,7 @@ Future<void> playWorkbench(
   await tap(find.text('Tutorial'));
   expect(find.text('WORKBENCH TUTORIAL'), findsOneWidget);
   await tap(find.byTooltip('Return to title'));
-  await tap(find.text('Endless'));
+  await tap(find.text('New game'));
   await tap(find.byKey(const ValueKey('endless-group-1')));
   await tap(find.text('Workbench sheets'));
   await tap(find.byKey(const ValueKey('endless-1.21')));

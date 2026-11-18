@@ -11,25 +11,26 @@ import 'support/puzzle_announcement.dart';
 import 'support/memory_store.dart';
 
 void main() {
-  testWidgets('a failed New game save can retry the intended transition', (
-    tester,
-  ) async {
-    final store = MemoryStore()..failNextWrite = true;
-    await pumpSilentGame(tester, store);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('New game'));
-    await tester.tap(find.text('New game'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Progress could not be saved on this device.'),
-      findsOneWidget,
-    );
-    expect(store.data, isNull);
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
-    expect(find.text('TUTORIAL'), findsOneWidget);
-    expect(store.data!['completed'], isEmpty);
-  });
+  testWidgets(
+    'a failed Tutorial start can retry saving and open the lesson path',
+    (tester) async {
+      final store = MemoryStore()..failNextWrite = true;
+      await pumpSilentGame(tester, store);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Tutorial'));
+      await tester.tap(find.text('Tutorial'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Progress could not be saved on this device.'),
+        findsOneWidget,
+      );
+      expect(store.data, isNull);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('TUTORIAL'), findsOneWidget);
+      expect(store.data!['completed'], isEmpty);
+    },
+  );
 
   testWidgets(
     'the optics track gates progress, resumes drafts and replays independently',
@@ -45,8 +46,7 @@ void main() {
       final store = MemoryStore();
       await pumpSilentGame(tester, store);
       await tester.pumpAndSettle();
-      expect(find.text('Continue game'), findsNothing);
-      await tapText('New game');
+      await tapText('Tutorial');
       await tester.pumpAndSettle();
       expect(find.text('TUTORIAL'), findsOneWidget);
       Finder row(TutorialLesson lesson) =>
@@ -156,17 +156,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Return to title'));
       await tester.pumpAndSettle();
-      expect(find.text('Continue game'), findsOneWidget);
+      final beforePlayingEndless = store.data;
       await tapText('New game');
       await tester.pumpAndSettle();
-      expect(find.text('Start a new tutorial?'), findsOneWidget);
-      await tapText('Keep playing');
-      await tester.pumpAndSettle();
+      expect(find.text('ENDLESS'), findsOneWidget);
+      expect(store.data, same(beforePlayingEndless));
 
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpSilentGame(tester, store);
       await tester.pumpAndSettle();
-      await tapText('Continue game');
+      await tapText('Tutorial');
       await tester.pumpAndSettle();
       await tester.tap(row(dividedBeam));
       await tester.pumpAndSettle();

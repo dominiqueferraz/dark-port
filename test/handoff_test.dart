@@ -573,7 +573,7 @@ Future<void> playHandoffBoards(WidgetTester tester, GameStore store) async {
 
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await tap(find.text('Endless'));
+  await tap(find.text('New game'));
   await tap(find.byKey(const ValueKey('endless-group-1')));
   for (final (level, _, _, _) in _fixtures) {
     final lesson = level.lesson! as OpticalLesson;

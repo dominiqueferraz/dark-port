@@ -54,8 +54,8 @@ class _GameShellState extends State<GameShell> {
   bool _endless = false;
   EndlessGroup? _endlessGroup;
   EndlessLevel? _endlessFocus;
-  bool _restarting = false;
-  bool _restartFailed = false;
+  bool _startingTutorial = false;
+  bool _tutorialStartFailed = false;
   bool _loadFailed = false;
   int _writeRevision = 0;
   int _lessonSession = 0;
@@ -81,7 +81,7 @@ class _GameShellState extends State<GameShell> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Your saved tutorial could not be read.';
+        _error = 'Your saved progress could not be read.';
         _loadFailed = true;
       });
     } finally {
@@ -181,8 +181,8 @@ class _GameShellState extends State<GameShell> {
     return null;
   }
 
-  Future<void> _restart() async {
-    setState(() => _restarting = true);
+  Future<void> _startTutorial() async {
+    setState(() => _startingTutorial = true);
     final fresh = TutorialProgress(
       endlessBoards: _progress?.endlessBoards ?? {},
       endlessResults: _progress?.endlessResults ?? {},
@@ -193,8 +193,8 @@ class _GameShellState extends State<GameShell> {
     final saved = await _write(fresh);
     if (!mounted) return;
     setState(() {
-      _restarting = false;
-      _restartFailed = !saved;
+      _startingTutorial = false;
+      _tutorialStartFailed = !saved;
       if (saved) {
         _progress = fresh;
         _title = false;
@@ -205,8 +205,12 @@ class _GameShellState extends State<GameShell> {
     });
   }
 
-  Future<void> _newGame() async {
-    if (_progress?.tutorialStarted == true || _loadFailed) {
+  Future<void> _openTutorial() async {
+    if (_progress?.tutorialStarted == true) {
+      setState(() => _title = false);
+      return;
+    }
+    if (_loadFailed) {
       final replace = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -215,31 +219,40 @@ class _GameShellState extends State<GameShell> {
             side: BorderSide(color: context.sheet.ink, width: 1.6),
           ),
           title: Text(
-            'Start a new tutorial?',
+            'Replace unreadable save?',
             style: draftingLettering(16, color: context.sheet.ink, spacing: .4),
           ),
           content: Text(
-            'This replaces the tutorial progress saved on this device.',
+            'This replaces the saved progress on this device.',
             style: draftingLettering(13, color: context.sheet.ink, spacing: .2),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
               style: TextButton.styleFrom(foregroundColor: context.sheet.ink),
-              child: const Text('Keep playing'),
+              child: const Text('Cancel'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
               style: TextButton.styleFrom(foregroundColor: context.sheet.stamp),
-              child: const Text('New game'),
+              child: const Text('Replace save'),
             ),
           ],
         ),
       );
       if (replace != true || !mounted) return;
     }
-    await _restart();
+    await _startTutorial();
   }
+
+  void _openEndless() => setState(() {
+    _title = false;
+    _endless = true;
+    if (_tutorialStartFailed) {
+      _tutorialStartFailed = false;
+      _error = null;
+    }
+  });
 
   void _openLesson(TutorialLesson lesson) {
     final progress = _progress!;
@@ -487,8 +500,8 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _retry() {
-    if (_restartFailed) {
-      unawaited(_restart());
+    if (_tutorialStartFailed) {
+      unawaited(_startTutorial());
     } else if (_loadFailed) {
       unawaited(_load());
     } else if (_progress case final progress?) {
@@ -501,10 +514,7 @@ class _GameShellState extends State<GameShell> {
     _endless = false;
     _endlessGroup = null;
     _endlessFocus = null;
-    if (_restartFailed) {
-      _restartFailed = false;
-      if (!_loadFailed) _error = null;
-    }
+    _pickerFocus = null;
   });
 
   @override
@@ -523,9 +533,9 @@ class _GameShellState extends State<GameShell> {
     final group = _endlessGroup;
     final safeArea = MediaQuery.paddingOf(context);
     return PopScope(
-      canPop: _title && !_restarting,
+      canPop: _title && !_startingTutorial,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_title && !_restarting) {
+        if (!didPop && !_title && !_startingTutorial) {
           if (board != null) {
             if (_showLessonGuide) {
               _startLesson();
@@ -542,7 +552,7 @@ class _GameShellState extends State<GameShell> {
       child: Stack(
         children: [
           AbsorbPointer(
-            absorbing: _restarting,
+            absorbing: _startingTutorial,
             child: _title
                 ? _titleConsole()
                 : board != null
@@ -590,7 +600,9 @@ class _GameShellState extends State<GameShell> {
                         ),
                       ),
                       TextButton(
-                        onPressed: _restarting || _loading ? null : _retry,
+                        onPressed: _startingTutorial || _loading
+                            ? null
+                            : _retry,
                         child: const Text('Retry'),
                       ),
                     ],
@@ -598,7 +610,7 @@ class _GameShellState extends State<GameShell> {
                 ),
               ),
             ),
-          if (_restarting)
+          if (_startingTutorial)
             const Positioned(
               left: 0,
               right: 0,
@@ -664,26 +676,9 @@ class _GameShellState extends State<GameShell> {
           ),
         )
       else ...[
-        if (_progress?.tutorialStarted == true)
-          _action('Continue game', () {
-            setState(() {
-              _title = false;
-              if (_restartFailed) {
-                _restartFailed = false;
-                _error = null;
-              }
-            });
-            _showPicker();
-          }),
-        _action('New game', _newGame),
+        _action('New game', _loadFailed ? null : _openEndless),
+        _action('Tutorial', _openTutorial),
         if (!_loadFailed) ...[
-          _action(
-            'Endless',
-            () => setState(() {
-              _title = false;
-              _endless = true;
-            }),
-          ),
           _action(
             'Achievements',
             () => Navigator.of(context).push(
@@ -727,7 +722,7 @@ class _GameShellState extends State<GameShell> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Route light and wired signals through a series of hands-on lessons.',
+                        'Route light and wired signals through puzzles and hands-on lessons.',
                         style: draftingLettering(
                           14,
                           color: context.sheet.ink,
@@ -774,7 +769,7 @@ class _GameShellState extends State<GameShell> {
     ],
   );
 
-  Widget _action(String label, VoidCallback onPressed) => Padding(
+  Widget _action(String label, VoidCallback? onPressed) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: SizedBox(
       width: double.infinity,
