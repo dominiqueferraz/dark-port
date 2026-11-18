@@ -400,8 +400,6 @@ void main() {
       (await store.load())!.endlessBoards[antennaTestLesson.id]!.solved,
       isTrue,
     );
-    expect(find.text('Awards earned'), findsOneWidget);
-    expect(find.text('Scenario approved'), findsNothing);
     expect(find.text('Solution Star earned'), findsOneWidget);
     expect(find.text('Achievement earned · First Signal'), findsOneWidget);
     await dismissPuzzleAnnouncement(tester);
@@ -429,7 +427,8 @@ void main() {
     await tester.dragFrom(replayFrom, target - replayFrom);
     await tester.pumpAndSettle();
     expect(find.text('APPROVED'), findsOneWidget);
-    expect(puzzleAnnouncement, findsNothing);
+    expect(find.text('Solution Star earned'), findsNothing);
+    await dismissPuzzleAnnouncement(tester);
     expect(
       (await store.load())!.endlessBoards[antennaTestLesson.id]!.solved,
       isTrue,
@@ -727,9 +726,8 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   expect(result.fourCableRecord, isTrue);
   expectStars(puzzleStars, bothEarned);
   expect(find.text('Achievement earned · Four-Cable Record'), findsOneWidget);
-  expect(find.text('Scenario approved'), findsNothing);
   expect(find.text('Solution Star earned'), findsNothing);
-  await dismissPuzzleAnnouncement(tester);
+  await dismissPuzzleAnnouncement(tester, title: 'Awards earned');
   await tap(back);
   expectStars(entry(night.number), bothEarned);
   await openAchievementsFromPuzzles();

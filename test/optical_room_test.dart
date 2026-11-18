@@ -123,7 +123,8 @@ void main() {
       expect(optic('M1').turned, isFalse);
       expect(board().opened, isTrue);
       expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
-      expect(puzzleAnnouncement, findsNothing);
+      await dismissPuzzleAnnouncement(tester);
+      expect(board().opened, isTrue);
       await tester.tap(find.byTooltip('Undo'));
       await tester.pump();
       expect(board().opened, isFalse);
@@ -131,7 +132,7 @@ void main() {
       await tester.tap(find.byTooltip('Redo'));
       await tester.pump();
       expect(board().opened, isTrue);
-      expect(puzzleAnnouncement, findsNothing);
+      await dismissPuzzleAnnouncement(tester);
 
       await tester.tap(find.byTooltip('Back to tutorial'));
       await tester.pumpAndSettle();
@@ -180,7 +181,7 @@ void main() {
       await move('S1', const FloorPoint(-3.15, -.27));
       expect(board().trace.solves(splittingLesson), isTrue);
       expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
-      expect(puzzleAnnouncement, findsNothing);
+      await dismissPuzzleAnnouncement(tester);
       await tester.ensureVisible(find.text('Next lesson'));
       await tester.tap(find.text('Next lesson'));
       await tester.pumpAndSettle();
@@ -211,7 +212,15 @@ void main() {
       await move('M2', alarmLine);
       expect(board().trace.lit, isEmpty);
       expect(find.text('FAILED'), findsOneWidget);
-      expect(puzzleAnnouncement, findsNothing);
+      expect(
+        find.descendant(
+          of: puzzleAnnouncement,
+          matching: find.textContaining('Alarm line interrupted.'),
+        ),
+        findsOneWidget,
+      );
+      await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
+      expect(board().trace.lit, isEmpty);
       expect(find.textContaining('Alarm line interrupted.'), findsOneWidget);
       expect(find.text('Next lesson'), findsNothing);
       await rotate('M2');
@@ -229,7 +238,7 @@ void main() {
       expect(board().trace.lit, {0, 1, 2});
       expect(board().opened, isTrue);
       expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
-      expect(puzzleAnnouncement, findsNothing);
+      await dismissPuzzleAnnouncement(tester);
       await tester.ensureVisible(find.text('Next lesson'));
       await tester.tap(find.text('Next lesson'));
       await tester.pumpAndSettle();

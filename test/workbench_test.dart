@@ -432,6 +432,7 @@ Future<void> playWorkbench(
   await tap(find.text('Insert part'));
   await tap(fit);
   expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
+  await dismissPuzzleAnnouncement(tester);
   await tap(find.byTooltip('Back to puzzles'));
   await tap(find.byKey(const ValueKey('endless-1.26')));
   await tap(find.text('Insert part'));

@@ -5,11 +5,13 @@ import 'drafting_theme.dart';
 import 'sheet_style.dart';
 import 'solution_stars.dart';
 
-Future<void> showPuzzleAwards(
+Future<void> showPuzzleAnnouncement(
   BuildContext context, {
+  required String title,
   required String scenario,
-  required List<String> starConditions,
-  required List<Achievement> achievements,
+  String? failureMessage,
+  List<String> starConditions = const [],
+  List<Achievement> achievements = const [],
 }) {
   final sheet = context.sheet;
   return showDialog<void>(
@@ -21,16 +23,18 @@ Future<void> showPuzzleAwards(
         side: BorderSide(color: sheet.ink, width: 1.6),
       ),
       scrollable: true,
-      title: Text(
-        'Awards earned',
-        style: draftingLettering(18, color: sheet.ink),
-      ),
+      title: Text(title, style: draftingLettering(18, color: sheet.ink)),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
         children: [
           Text(scenario, style: draftingLettering(15, color: sheet.ink)),
+          if (failureMessage != null)
+            Text(
+              failureMessage,
+              style: draftingLettering(14, color: sheet.ink),
+            ),
           for (final condition in starConditions)
             _Award(
               icon: const SolutionStarIcon(earned: true, size: 22),

@@ -297,6 +297,11 @@ Future<void> playAssemblyWorkbench(
   await tap(find.text('Save blueprint'));
   await tap(find.text('Save part'));
   await tap(find.text('Fit to puzzle'));
+  expect(
+    find.textContaining('The fitted assembly missed its targets.'),
+    findsOneWidget,
+  );
+  await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
   expect(key('fitted-assembly'), findsOneWidget);
   expect(key('lesson-complete'), findsNothing);
   expect(find.text('Replace part'), findsOneWidget);

@@ -287,19 +287,20 @@ Future<void> playTutorial(
 
   await move('M1', const FloorPoint(1.05, -.27));
   await rotate('M1');
-  expect(puzzleAnnouncement, findsNothing);
+  await dismissPuzzleAnnouncement(tester);
   await capture('qa-reflection-solved');
   await tap(advance);
   await capturePhase(dividedBeam);
 
   await move('S1', const FloorPoint(-3.15, -.27));
-  expect(puzzleAnnouncement, findsNothing);
+  await dismissPuzzleAnnouncement(tester);
   await tap(advance);
   await capturePhase(opticalInterlock);
   expect(board().trace.lit, {0});
   expect(advance, findsNothing);
   const alarmLine = FloorPoint(-3.15, .78);
   await move('M2', alarmLine);
+  await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
   expect(find.textContaining('Alarm line interrupted.'), findsOneWidget);
   expect(advance, findsNothing);
   expect((await store.load())!.boards[opticalInterlock.id]!.solved, isFalse);
@@ -307,6 +308,7 @@ Future<void> playTutorial(
   await press('Continue game');
   await open(opticalInterlock);
   expect(guide, findsNothing);
+  expect(puzzleAnnouncement, findsNothing);
   expect(
     find.text('Alarm line interrupted. Reset the room to try again.'),
     findsOneWidget,
@@ -321,7 +323,7 @@ Future<void> playTutorial(
   await rotate('M2');
   expect(board().trace.lit, {0, 1, 2});
   expect(board().opened, isTrue);
-  expect(puzzleAnnouncement, findsNothing);
+  await dismissPuzzleAnnouncement(tester);
   expectAdvanceVisible('Next lesson');
   await capture('qa-interlock-solved');
   await tap(advance);
@@ -445,7 +447,7 @@ Future<void> playTutorial(
   await pressIcon('Disconnect Feed → Lamp I');
   await wire('feed', 'lampTwo');
   expect((await currentSave()).solved, isTrue);
-  expect(puzzleAnnouncement, findsNothing);
+  await dismissPuzzleAnnouncement(tester);
   await capture('qa-patch-lead');
   await tap(advance);
   active = splitRatings;
@@ -458,7 +460,7 @@ Future<void> playTutorial(
   await wire('twoWay', 'loadB');
   expectGoal('loadB', '50/45–60', 'Online');
   expect((await currentSave()).solved, isTrue);
-  expect(puzzleAnnouncement, findsNothing);
+  await dismissPuzzleAnnouncement(tester);
   await back();
   await capture('qa-tutorial-branch');
   expect(row(splitRatings).hitTestable(), findsOneWidget);
@@ -489,7 +491,7 @@ Future<void> playTutorial(
   await wire('fourWay', 'west', port: 3);
   expect((await currentSave()).solved, isTrue);
   expectGoal('east', '75/75', 'Online');
-  expect(puzzleAnnouncement, findsNothing);
+  await dismissPuzzleAnnouncement(tester);
   await back();
 
   await open(benchPad);
@@ -509,7 +511,7 @@ Future<void> playTutorial(
   await pressIcon('10 u loss');
   expectGoal('meter', '30/30', 'Online');
   expect((await currentSave()).solved, isTrue);
-  expect(puzzleAnnouncement, findsNothing);
+  await dismissPuzzleAnnouncement(tester);
   await tap(advance);
   active = keepalive;
   await capturePhase(keepalive);
@@ -529,7 +531,7 @@ Future<void> playTutorial(
   await tapPart('pilot');
   await pressIcon('0 u loss');
   expect((await currentSave()).solved, isTrue);
-  expect(puzzleAnnouncement, findsNothing);
+  await dismissPuzzleAnnouncement(tester);
   await capture('qa-keepalive');
   await tap(advance);
   active = testLine;
@@ -575,6 +577,7 @@ Future<void> playTutorial(
   await tester.pumpAndSettle();
 
   await dragPart('alarmBlocker', 5.5, 6.5);
+  await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
   final failureNotice = find.byKey(const ValueKey('puzzle-failure-notice'));
   expect(
     find.descendant(
@@ -585,7 +588,6 @@ Future<void> playTutorial(
     ),
     findsOneWidget,
   );
-  expect(puzzleAnnouncement, findsNothing);
   final failure = find.descendant(
     of: find.byType(DraftingTitleBlock),
     matching: find.text('FAILED'),
@@ -605,6 +607,7 @@ Future<void> playTutorial(
 
   await pressHistory('Redo');
   expect((await currentSave()).alarmFailed, isTrue);
+  await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
   await pressHistory('Undo');
   expect((await currentSave()).alarmFailed, isFalse);
 
@@ -627,6 +630,7 @@ Future<void> playTutorial(
   expect(tester.widget<IconButton>(redo).onPressed, isNull);
   expectGoal('alarmBlocker', '330/25–35', 'Too strong');
   expect((await currentSave()).alarmFailed, isTrue);
+  await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
   await pressHistory('Undo');
   expect((await currentSave()).alarmFailed, isFalse);
 
@@ -731,6 +735,7 @@ Future<void> playTutorial(
   expect(advance, findsNothing);
   await tapPart('pilot');
   await pressIcon('0 u loss');
+  await dismissPuzzleAnnouncement(tester);
   expectGoal('service', '30/30', 'Online');
   expect(complete, findsOneWidget);
   expect(find.byTooltip('0 u loss'), findsNothing);
@@ -748,7 +753,6 @@ Future<void> playTutorial(
         tester.getTopLeft(find.byType(DraftingTitleBlock)).dx,
     closeTo(failedOffset, .1),
   );
-  expect(puzzleAnnouncement, findsNothing);
   expectAdvanceVisible('Finish tutorial');
   await pressIcon('Parts guide');
   expect(find.text('4-way splitter'), findsOneWidget);
@@ -812,7 +816,7 @@ Future<void> playTutorial(
   await pressHistory('Undo');
   expectGoal('recorder', '100/90–110', 'Online');
   expect((await currentSave()).positions, solved.positions);
-  expect(puzzleAnnouncement, findsNothing);
+  await dismissPuzzleAnnouncement(tester);
   await tap(advance);
   expect(find.text('ALL SHEETS APPROVED'), findsOneWidget);
   await capture('qa-tutorial-complete');

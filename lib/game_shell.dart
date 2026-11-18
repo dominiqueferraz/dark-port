@@ -106,6 +106,7 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _changed(GameSave board) {
+    final previousBoard = _board!;
     final previous = _progress;
     setState(() {
       _board = board;
@@ -117,33 +118,67 @@ class _GameShellState extends State<GameShell> {
       }
     });
     final progress = _progress;
-    if (progress == null || identical(previous, progress)) return;
-    unawaited(_write(progress));
-    if (!_endless || !board.solved) return;
+    if (progress != null && !identical(previous, progress)) {
+      unawaited(_write(progress));
+    }
 
-    final level = endlessLevelsByLessonId[board.lesson.id]!;
-    final before = previous?.resultFor(level)?.stars ?? const <String>{};
-    final after = progress.resultFor(level)?.stars ?? const <String>{};
+    if (!board.solved) {
+      final failure = _puzzleFailure(previousBoard, board);
+      if (failure != null) {
+        unawaited(
+          showPuzzleAnnouncement(
+            context,
+            title: 'Puzzle failed',
+            scenario: board.lesson.title,
+            failureMessage: failure,
+          ),
+        );
+      }
+      return;
+    }
+
+    final level = _endless ? endlessLevelsByLessonId[board.lesson.id] : null;
+    final before = level == null ? null : previous?.resultFor(level)?.stars;
+    final after = level == null ? null : progress?.resultFor(level)?.stars;
     final starConditions = [
-      for (final entry in level.solutionConditions.entries)
-        if (after.contains(entry.key) && !before.contains(entry.key))
-          entry.value,
+      if (level != null)
+        for (final entry in level.solutionConditions.entries)
+          if (after?.contains(entry.key) == true &&
+              before?.contains(entry.key) != true)
+            entry.value,
     ];
     final achievements = [
-      for (final achievement in Achievement.values)
-        if (achievement.isEarned(progress) && !achievement.isEarned(previous))
-          achievement,
+      if (level != null)
+        for (final achievement in Achievement.values)
+          if (achievement.isEarned(progress) && !achievement.isEarned(previous))
+            achievement,
     ];
-    if (starConditions.isNotEmpty || achievements.isNotEmpty) {
+    final newlySolved = !previousBoard.solved;
+    if (newlySolved || starConditions.isNotEmpty || achievements.isNotEmpty) {
       unawaited(
-        showPuzzleAwards(
+        showPuzzleAnnouncement(
           context,
+          title: newlySolved ? 'Puzzle solved' : 'Awards earned',
           scenario: board.lesson.title,
           starConditions: starConditions,
           achievements: achievements,
         ),
       );
     }
+  }
+
+  String? _puzzleFailure(GameSave previous, GameSave board) {
+    if (board.alarmFailed && !previous.alarmFailed) {
+      return 'Alarm tripped. Undo or reset the room.';
+    }
+    if (board.opticsAlarmFailed && !previous.opticsAlarmFailed) {
+      return 'Alarm line interrupted. Undo or reset to try again.';
+    }
+    if (board.assemblyInstalled &&
+        (!previous.assemblyInstalled || board.assembly != previous.assembly)) {
+      return 'The fitted assembly missed its targets. Fit another blueprint to try again.';
+    }
+    return null;
   }
 
   Future<void> _restart() async {

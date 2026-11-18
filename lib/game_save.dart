@@ -130,10 +130,13 @@ class GameSave {
   Map<SignalLink, SignalDelivery> get deliveries =>
       signal?.deliveries ?? const {};
   bool get alarmFailed => signal?.alarmFailed ?? false;
-  late final bool opticsSolved = switch (opticalBoard) {
-    final level? => traceOptics(level, layout).solves(level),
-    null => true,
+  late final OpticalTrace? _opticalTrace = switch (opticalBoard) {
+    final level? => traceOptics(level, layout),
+    null => null,
   };
+  bool get opticsAlarmFailed =>
+      _opticalTrace?.interruptsAlarm(opticalBoard!) ?? false;
+  bool get opticsSolved => _opticalTrace?.solves(opticalBoard!) ?? true;
   bool get solved => switch (lesson) {
     AssemblyLesson(:final fixture) =>
       assemblyInstalled && fixture.solves(assembly!),

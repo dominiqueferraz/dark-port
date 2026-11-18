@@ -620,5 +620,6 @@ Future<void> playHandoffBoards(WidgetTester tester, GameStore store) async {
   await open(EndlessLevel.dualHandoff);
   await playOptics(dualHandoffLesson.board);
   expect(complete, findsOneWidget);
-  expect(puzzleAnnouncement, findsNothing);
+  expect(find.text('Solution Star earned'), findsNothing);
+  await dismissPuzzleAnnouncement(tester);
 }
