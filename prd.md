@@ -1,6 +1,6 @@
 # Dark Port · Product requirements
 
-Revision 3 · 17 November 2026 · Based on Dominique Ferraz’s original PRD.
+Revision 4 · 18 November 2026 · Based on Dominique Ferraz’s original PRD.
 
 ## Product
 
@@ -8,9 +8,9 @@ Dark Port is an offline landscape-only puzzle game for iOS and Android. Players 
 
 **Endless is the default game.** Choose **Play** on the title screen to open the puzzle register and resume saved progress. Ship authored puzzles in numbered groups, starting with Signal Routing. One successful solve unlocks the next main puzzle in its group. A variant unlocks when its parent puzzle is solved. Completed sheets use red ink. A group introduces a family of related mechanisms, gives each a chance to matter on its own, and then combines them in harder boards. The campaign comes later and will reuse the tested boards and components for the missing crew story, the Station Map and the station cycles.
 
-**Current build.** The Tutorial has eight required lessons across Sealed Bay and Test Line plus the optional Four-way fan-out branch. The Workbench supports mixed assemblies with fiber-coupled optical splitters, one assembly blueprint library and a replayable fabrication lesson. Endless has one sequence of 28 Signal Routing puzzles with independent saves, replays and Solution Stars.
+**Current build.** The Tutorial has eight required lessons across Sealed Bay and Test Line plus the optional Four-way fan-out branch. The Workbench supports mixed assemblies with fiber-coupled optical splitters, one assembly blueprint library and a replayable fabrication lesson. Endless has 28 Signal Routing puzzles with independent saves, replays and Solution Stars. It currently starts with Antenna Test. This revision specifies the next progression for Tutorial and Endless.
 
-**Status.** *Playable* means the board or part is in the mobile build. *Planned* means it has an assigned slot and still needs authoring or integration. *Trial* means it has a reserved slot and a mechanism to test before it graduates to the playable path. Slot numbers identify positions in Endless. The deferred campaign uses its own chapter and board numbers.
+**Status.** *Playable* means the board or part is in the mobile build. *Planned* means it has an assigned slot and still needs authoring or integration. *Trial* means it has a reserved slot and a mechanism to test before it graduates to the playable path. The revised slot numbers belong to the proposed Endless progression. The current build and deferred campaign have their own fixture references.
 
 Every board uses placement, orientation, wiring or configuration to make at least one component’s rule matter. Teach each new rule with anchored or prewired equipment, then ask players to use it under a meaningful constraint. Give the player a short objective and a diagnostic they can act on, whether the obstacle is a concrete shield, a cable detour, a wrong mirror diagonal or a signal that arrives too weak.
 
@@ -30,137 +30,168 @@ Grant credit from committed play and read it from local progress. The starter aw
 | Carrier Handoff | Discovery | Complete an Endless puzzle that needs a successful optical-to-radio conversion. | Planned |
 | Made to Fit | Workshop | Complete two distinct authored puzzles while using the same saved blueprint. | Planned |
 
+## Tutorial
+
+Open **Tutorial** from the title screen. A successful solve unlocks the next required lesson. Finished lessons replay from their starting layout. After sheet 09, offer a fresh run or a review of the completed path. The first-visit guide gives the objective, control and expected reading. Hint repeats that instruction on demand. Keep the copy focused on learning the game.
+
+| Sheet | Lesson | Teaching fixture and completion |
+| --- | --- | --- |
+| 01 | First reflection | Move and rotate the loose mirror to turn the anchored mirror’s beam into the latch. Compare the two diagonals. |
+| 02 | A divided beam | Use the splitter’s straight and turned outputs to light both latches. The anchored mirror finishes one branch. |
+| 03 | The interlock | Branch off the powered alarm line to light both latches. Keep the alarm lit through every edit. Show where a blocked branch stops. |
+| 04 | Patch Lead | Wire Lamp II and compare the connected lead inside and outside reach. Finish at 90–110 u. |
+| 05 | Split Ratings | Use splitter output counts to reach 90–110 u at Load A and 45–60 u at Load B. Show what happens when a share is split again. |
+| 05A | Four-way fan-out | Optional practice after Split Ratings. Feed four loads 75 u each. Solving sheet 05 unlocks sheet 06 independently. |
+| 06 | Bench Pad | Mount and flip the attenuator as needed. Set a 10 u loss between the 40 u feed and the 30 u meter. |
+| 07 | Keepalive | Transfer the alarm blocker to Beacon alone while holding 25–35 u through every edit. Then give Service 30 u from Pilot. Guide the safe handoff step by step. |
+| 08 | Test Line | Combine splitters, losses and the safe handoff. Finish with Terminal at 45–60 u, Recorder at 90–110 u, Service at 30 u from Pilot and the alarm at 25–35 u from Beacon alone. |
+| 09 | Antenna Test | **Planned required lesson.** Patch a 60 u channel-12 feed to a broadcaster. Both marks are within cable reach. Move from the mark five radio steps from the matching antenna to the one four steps away. The broadcaster reaches four steps and the antenna needs at least 30 u. Show the coverage diamond and the accepted 40 u arrival at the boundary. |
+
+Sheets 01–08 and 05A keep their current fixtures. Give Antenna Test its own Tutorial ID and solve. Existing Tutorial graduates can open sheet 09 immediately. Preserve old Endless replays and credit when starting or resetting the Tutorial.
+
 ## Endless mode
 
 ### Navigation and progress
 
-- **Title → Endless groups → group puzzles → board.** Groups form a horizontally scrolling linked path of numbered squares. Selecting a group opens a separate screen with a puzzle path that uses the Tutorial’s boxes and connectors. Group 1 opens **Signal Routing**. Group 2 joins the group path when it is added.
-- **Numbering.** A square on the puzzle path uses the group and slot, such as **1.1** or **1.20**. Display the same number on the puzzle drawing. A planned variant such as Cold Start keeps its own slot and uses the Tutorial’s branch geometry. Only a playable fixture can be opened.
-- **Teaching order.** The main path goes from a demonstration to constrained applications and a capstone. An optional branch can reuse its parent’s mechanism with one change. A required level may assume only rules taught on the required path or in its own brief. Edge of Coverage teaches radio channel matching at 1.2. Marked Sockets introduces keyed wired sockets at 2.3.
-- **Standalone fixtures.** Issue required leads, parts and loaner blueprints in the puzzle. Give Dispatch Code its header and Dark Port its channel, header and optical targets in the brief or test panel. Keep these values and the solution checks aligned between the two uses of the fixture. Track campaign discoveries separately from Endless completion.
-- **Saves and replay.** Use stable board and fixture revision IDs for saves. Save the latest committed arrangement and completion locally. A completed board reopens from its initial arrangement for replay. Preserve Endless progress when the player starts a new Tutorial. Add groups in app updates and keep prior progress and replays usable offline.
-- **Solution Stars.** The first distinct winning route completes the board and earns a star. Each additional verified route earns one more, up to the proved count of one, two or three for that fixture. Show earned stars filled and unearned stars outlined. Display them on the entry square and in a small icon-only box overlaid inside the playing area’s top-left corner. Tapping them opens Hint, including after a solve. A multi-solution puzzle’s solve dialog shows the full set of stars. In Hint, separate the list of star conditions from the instructions with a horizontal line. A repeat solve leaves the star total unchanged. Different edit orders or unused parts are equivalent. Night Lights tracks its four-cable record separately. The [level register](endless-level-register.md#solution-stars) specifies canonical route IDs and revision migration.
+- **Title → Play → Endless groups → group puzzles → board.** Groups form a horizontally scrolling linked path of numbered squares. A group opens a puzzle path using the Tutorial’s boxes and connectors. Group 1 opens **Signal Routing**. Group 2 joins the group path when added.
+- **Numbering.** Use the group and slot, such as **1.1** or **1.20**, on the path and the drawing. A variant keeps its own slot and branches from its parent. A successful solve unlocks the next playable main slot in its group and any playable variants of the solved puzzle.
+- **Teaching order.** Players can start Endless directly. Teach the light bridge in 1.1, recap the broadcaster and antenna in 1.2, and teach channel rejection in 1.3. A required board may assume only rules taught earlier on the required path or explained in its own brief. Keep the Workbench lesson available from the first fabrication board.
+- **Standalone fixtures.** Issue required parts, leads and loaner blueprints. Give Dispatch Code its header and Dark Port its channel, header and optical targets. Keep campaign discoveries separate from Endless completion.
+- **Saves and replay.** Save by stable board ID and fixture revision. A completed board reopens from its initial layout for replay. On upgrade, preserve legacy results, arrangements, replays and achievements. Make displaced fixtures available from the group’s replay list. Old Antenna Test and Corner Mirror credit stays with the original fixtures. Existing later completions remain replayable. Require both revised opener solves to advance to the next unsolved slot on the revised path. Map stars forward only when the old route meets an equivalent goal.
+- **Solution Stars.** The first distinct winning route completes the board and earns a star. Each additional verified route earns one more, up to the proved count of one, two or three. Show filled and unfilled stars on the path and in an icon-only box at the board’s top left. Tapping opens Hint, including after a solve. Separate star conditions from the instructions. Edit order, repeat solves and unused parts earn no extra stars. Track Night Lights’ four-cable record separately. The [playable-build register](endless-level-register.md#solution-stars) specifies current route IDs and revision rules.
 
 ### Slot catalogue
 
-The six groups below assign the existing puzzle designs to Endless. Groups 2–6 are planned content. A Trial slot becomes playable after its rule and fixture pass the relevant checks. The detailed [Signal Routing register](endless-level-register.md) records fixtures, routes, exact acceptance checks and reference search results. The [former campaign board references](#board-references) give the detailed original fixtures used in groups 2–4.
+These tables specify the **revised design**. The [playable-build register](endless-level-register.md) records current Group 1 slots, fixtures and proof counts. Groups 2–5 are planned. Trials need a validated prototype before shipping. The [campaign board references](#board-references) preserve the original story fixtures for groups 2–4.
+
+Increase difficulty by making choices affect each other. Later boards carry two or more constraints through a common route or test sequence. Use shared parts, limited stock, precise strength bands and protected endpoints where they change the winning solution. A group can open with a focused demonstration. Its applications and capstone must bring back earlier skills.
 
 #### Group 1 · Signal Routing
 
-| Slot | Puzzle | Role |
+Start with one mirror across a gap beyond cable reach, then couple two turns to radio coverage. Move through competing routes, split power, guard conditions and reusable assemblies. The final boards test several feed states on the same fitted arrangement.
+
+| Slot | Puzzle | Solve and difficulty |
 | --- | --- | --- |
-| 1.1 | **Antenna Test** | **Playable.** Power a broadcaster and move it inside reach of a receiver. |
-| 1.2 | **Edge of Coverage** | **Playable.** Choose among six marked mounts to place the broadcaster where cable reach from the matching feed overlaps radio coverage of the service antenna. Unlocks Blind Corner. |
-| 1.3 | **Blind Corner** | **Playable.** Route radio past a concrete wall’s edge. |
-| 1.4 | **Night Lights** | **Playable.** Feed three loads through either of two verified routes. Earn a record by solving with four leads. |
-| 1.5 | **Fading Signal** | **Playable.** Move inside the distance at which a clear hop still has enough power. |
-| 1.6 | **Relay Shelf** | **Playable.** Extend reach through a relay and use a shielded lead on the marked interference corridor. |
-| 1.7 | **Two Masts** | **Playable.** Split the feed between two broadcasters and use an aligned trunk run. |
-| 1.8 | **Quiet Sector** | **Playable.** Reach two targets while keeping a protected receiver quiet on channel 12. |
-| 1.9 | **Corner Mirror** | **Playable.** Find the mirror mount and diagonal that turn 100 u around a baffle. |
-| 1.10 | **Split Around the Baffle** | **Playable.** Send 50 u to each of two directional sensors. |
-| 1.11 | **Both Faces** | **Playable.** Steer opposing beams with the two sides of one mirror. |
-| 1.12 | **Two Branches, Two Bends** | **Playable.** Route each half of a beam around a different end of an obstacle. |
-| 1.13 | **First Conversion** | **Playable.** Use one optical branch locally and convert the other to radio. |
-| 1.14 | **Mesh Window** | **Playable.** Choose the mesh launch lane. Concrete blocks the competing path. |
-| 1.15 | **Around the Shield** | **Playable.** Choose a launch lane by testing obstructions and remaining strength. |
-| 1.16 | **Split Twice** | **Playable.** Reserve a full half-beam for a remote receiver and divide the other half locally. |
-| 1.17 | **Crossed Channels** | **Playable.** Steer light into the converters whose channel labels match their antennas. |
-| 1.18 | **Service and Inspection** | **Playable.** Complete both the wired service and optical inspection circuits. Three verified cable corridors earn separate Solution Stars. |
-| 1.19 | **One Mirror, Two Windows** | **Playable.** Deliver opposing beams to their source-keyed converters. |
-| 1.20 | **Dual Handoff** | **Playable.** Solve both local sensors and both remote receivers with a shared mirror. |
-| 1.21 | **Diagonal Latch** | **Playable.** Fit the tutorial blueprint to deliver 50 u straight ahead and 50 u along a 45° branch. |
-| 1.22 | **Twin Latches** | **Playable.** Build a splitter with two 45° branches and choose the mount that lines up both latches. |
-| 1.23 | **Offset Latch** | **Playable.** Combine a 45° branch with a 90° branch. |
-| 1.24 | **Return Fold** | **Playable.** Reuse the mixed-angle splitter and reflect its side branch around a screen. |
-| 1.25 | **Split the Split** | **Playable.** Reserve 50 u for a diagonal latch and divide the straight branch into two 25 u feeds. |
-| 1.26 | **Split and Dim** | **Playable.** Mount a splitter and a half-power filter in the same case and connect the filter inline on one branch. The straight and diagonal latches require 50 u and 25 u respectively. |
-| 1.27 | **Twin Release** | **Playable.** Connect an interlock and a fan-out. Two live feeds enable both 50 u outputs. |
-| 1.28 | **Dimmed Release** | **Playable.** Connect an interlock and a 25 u pad. The output reaches 75 u while both feeds are live. |
+| 1.1 | **Corner Mirror** | Feed a remote wired load through a cable → light → cable bridge. Patch the one-step gaps at each end. Move and rotate one mirror to enter the pickup from its marked approach. The former standalone optical board remains a baseline replay. |
+| 1.2 | **Edge of Coverage** | Chain two mirror turns, align the pickup with the chosen lane and patch it to a broadcaster. Only the lower lane puts the antenna at the four-step boundary with 40 u. See [the opening fixtures](#tutorial-antenna-and-endless-opening-fixtures). |
+| 1.3 | **Blind Corner** | Use a mirror-fed pickup to power a mast around the edge of concrete. Both launch marks are within nominal range. One is screened and a nearer spare feed carries the wrong channel. Require a channel-12 arrival. |
+| 1.4 | **Night Lights** | Feed three 75–150 u loads through constrained corridors. A central route supports a three-way and four leads. The outer route uses two two-ways and five leads. Preserve both route goals and the four-cable record. |
+| 1.5 | **Fading Signal** | Split a 120 u feed between an exact 60 u local load and a remote mast. Both hops fit radio range. Four steps give the antenna its required 40 u and five give only 35 u. Both cable legs must fit their reach. |
+| 1.6 | **Relay Shelf** | Bridge the long gap with light, then restart cable reach at a relay. Finish through a shielded feedthrough to the only mast mark with enough remote strength. An alternate shelf fits the distances but misses the legal corridor. |
+| 1.7 | **Two Masts** | Share 120 u between two isolated masts. One 60 u branch needs a straight trunk feedthrough. The other needs a short patch route and the mast mark that meets its stricter antenna threshold. Issue one trunk and two patch leads. |
+| 1.8 | **Quiet Sector** | Reach two channel-12 targets, hold a local wired load in band and keep a protected antenna at zero. The close mast mark exposes the protected receiver. The screened mark needs the right cable feed and enough power for both exposed receivers. |
+| 1.9 | **Split Bridge** | Split one beam across two pickups and turn one branch with a mirror. Patch each pickup to its own wired load. Both loads require half power. The remote pickup must line up with the beam and leave its short patch within reach. |
+| 1.10 | **Split Around the Baffle** | Deliver two exact 50 u readings from different accepted approaches. The local branch fits a narrow lane. Turn the far branch with a mirror past the baffle. A near miss gets the power right at the wrong approach. |
+| 1.11 | **Both Faces** | Turn opposing beams to separate directional sensors with the two sides of one mirror. One mark satisfies only one sensor. Find the shared mark and diagonal that satisfy both. |
+| 1.12 | **Two Branches, Two Bends** | Route both halves around one obstruction and recover them on short local leads. The two branches compete for one mounting position. Find a layout where both ports and both exact half-power loads pass. |
+| 1.13 | **First Conversion** | Keep a local sensor at 50 u and convert the other half directly to radio. Enter the converter from its marked approach and choose a launch position that leaves the remote antenna enough power. |
+| 1.14 | **Mesh Window** | Feed a converter and local pickup from a common split. Send radio through mesh and light through the open lane. The obvious radio launch is within range but hits concrete. |
+| 1.15 | **Around the Shield** | Reach two antennas on different sides of a shield using one converter and one wired mast. The closest clear launch position loses an optical branch. The longer legal launch needs the full available share. |
+| 1.16 | **Split Twice** | Reserve 50 u for a remote converter and divide the other half into two exact 25 u feeds. One quarter takes a short cable detour through a pickup and the other a mirror turn. Accept all three at once. |
+| 1.17 | **Crossed Channels** | Steer both optical branches into converters for channels 9 and 12. Both apparent radio pairings can be strong. Only the crossed channel pairing passes both exact-match antennas. |
+| 1.18 | **Service and Inspection** | Complete the optical inspection and recover one branch to power wired Service. Keep the guard below 35 u. Author three distinct legal Service cable corridors that all meet the same optical and guard checks. |
+| 1.19 | **One Mirror, Two Windows** | Use both faces of one mirror to match lasers L and R to source-keyed converters. Find the shared position where both radio windows are clear. The swapped route can have the right power and angle at both apertures. |
+| 1.20 | **Dual Handoff** | Hold two local 50 u sensors, two keyed antenna arrivals and a protected receiver at zero. Share one mirror between the lasers. A tempting launch position reaches both remotes but exposes the guard. |
+| 1.21 | **Diagonal Latch** | Fit the lesson blueprint or a loaner. Choose its mount and flip so the straight and 45° ports reach both latches with 50 u from the right directions. |
+| 1.22 | **Twin Latches** | Build a case with two opposing 45° branches. Find the mount where both 50 u beams enter the latches and clear a screen. Reusing the straight-and-diagonal design serves only one latch. |
+| 1.23 | **Offset Latch** | Build a 45°/90° case. Feed the diagonal latch and use a mirror to turn the side branch into a pickup within short cable reach of its load. |
+| 1.24 | **Return Fold** | Reuse the mixed-angle case. Keep the 50 u diagonal latch lit and fold the side branch round a screen into a converter. Two mirror positions clear the optical screen. Only one also gives a clear radio launch. |
+| 1.25 | **Split the Split** | Reserve 50 u for the diagonal latch. Obtain two 25 u branches from the straight output and route them to a wired load and a directional sensor. Splitting the other branch starves its latch. |
+| 1.26 | **Split and Dim** | Build a case with an inline half-power filter. Hold the straight latch at 50 u and a reflected pickup at 25 u. Choose a case mount that clears the straight screen and lines up the reflected aperture. |
+| 1.27 | **Twin Release** | Bring the enable feed through a mirror bridge and fit an interlock and fan-out. Both live inputs give two 50 u outputs. Test each input alone on the same layout, with both outputs quiet. |
+| 1.28 | **Dimmed Release** | Fold a light bridge around a barrier to give the interlock 20 u. Gate the 100 u leg, pad it to 75 u and feed a mast that delivers at least 55 u at the intended antenna while screening the guard. Either feed alone must leave the mast unpowered. Test all feed states on the same arrangement. |
 
 #### Group 2 · Wired Control and Workshop
 
-| Slot | Puzzle | Former campaign reference or prerequisite |
-| --- | --- | --- |
-| 2.1 | Long Reach | Campaign 3.1. Isolate relay reach using a strength-preserving feed. Reinforces 1.6. |
-| 2.2 | Switchboard | Campaign 3.2. Introduce the selector and Send. |
-| 2.3 | Marked Sockets | Campaign 3.3. Match two wired channels across crossed routes. |
-| 2.4 | Service Corridors | Campaign 3.4. Combine relay reach, keyed sockets and ordered selector sends. |
-| 2.5 | Tone Check | Campaign 4.1. Match one note receiver with sound and visual feedback. |
-| 2.6 | Build a Splitter | Campaign 4.2. Introduce the workshop primer and save a three-way design. |
-| 2.7 | Vale’s Melody | Campaign 4.3. Use the three-way to light three note receivers together. |
-| 2.8 | Key Check | Campaign 5.1. Test a latch that expects the KEY channel. |
-| 2.9 | Build a Gate | Campaign 5.2. Build and test the keyed two-input gate. |
-| 2.10 | Relay Archive | Campaign 5.3. Relay one authorisation, then run the gate output to the latch. |
-| 2.11 | Cold Start | Optional variant of 2.10. Both input legs need relays. Issue a loaner gate. |
+Advance from one path to a stable network that must pass ordered sends and several feed states. The chapter references are the original campaign fixtures.
 
-The wired selector and keyed sockets come before later Send and data boards. Night Lights at 1.4 teaches splitter choice with the supplied parts. A compatible design saved at 2.6 can be used on replay.
+| Slot | Puzzle | Solve and difficulty |
+| --- | --- | --- |
+| 2.1 | Long Reach | Campaign 3.1. Reach the load with one relay and two leads. Both marks fit the first leg. Only one fits the far leg. |
+| 2.2 | Switchboard | Campaign 3.2. Cable both outputs and send A then B on one arrangement. The selected port gets full strength and the other stays quiet on each send. |
+| 2.3 | Marked Sockets | Campaign 3.3. Carry two channels through crossed routes and a shared corridor. The short straight pairing fails on channel. The crossed pairing must also meet both reach limits. |
+| 2.4 | Service Corridors | Campaign 3.4. Deliver the map handshake before access through a relay and keyed sockets. The inactive leg stays quiet on each send. Lock in both routes before the handshake. |
+| 2.5 | Tone Check | Campaign 4.1. Match the note by sound or visible label. An equally strong feed plays the wrong note. Require a matching in-band delivery. |
+| 2.6 | Build a Splitter | Campaign 4.2. Build and save a three-way case. Verify three 100 u shares from a 300 u feed. With one output disconnected, the two connected outputs must still read 100 u. |
+| 2.7 | Vale’s Melody | Campaign 4.3. Feed three labelled note positions together. The far note needs a relay in a narrow cable run. All three readings must fit their bands on one send to reveal the ordered phrase. |
+| 2.8 | Key Check | Campaign 5.1. Send KEY to the latch while keeping a monitor quiet. A shorter valid cable path carries an authorisation channel that the latch rejects. |
+| 2.9 | Build a Gate | Campaign 5.2. Fabricate the keyed gate. Check both matching feeds together, each alone and the swapped pairing. Issue KEY only when both inputs accept. |
+| 2.10 | Relay Archive | Campaign 5.3. Route both authorisations via one relay and one short leg. Send KEY to the latch while keeping the protected socket quiet. Removing either authorisation must close the latch on the same fixture. |
+| 2.11 | Cold Start | Optional variant of 2.10. Issue a loaner gate and two relays. Both input legs need extensions through different corridor types. Keep the guard and the three feed-state checks. |
 
 #### Group 3 · Data and Timing
 
-| Slot | Puzzle | Role |
+Move from one value to preserving a word through routing and conversion. The later puzzles check value, channel and timing independently.
+
+| Slot | Puzzle | Solve and difficulty |
 | --- | --- | --- |
-| 3.1 | One Bit | Campaign 6.1. Distinguish an empty input from a delivered zero. |
-| 3.2 | Pack Four | Campaign 6.2. Build a four-bit word in order. |
-| 3.3 | Breakout | Campaign 6.3. Read the audit bit from the correct lane. |
-| 3.4 | Dispatch Code | Campaign 6.4. Verify the supplied header and audit bit on successive sends. |
-| 3.5 | Channel Converter | Change a word’s channel in line. Builds on 2.3 and 3.2. |
-| 3.6 | Two Channels | Use a selector and a converter to deliver a word to exact-match receivers on two channels. |
-| 3.7 | Packet Repeater | Inspect the two preserved copies of one packet. |
-| 3.8 | Full Strength Copies | Use a powered repeater where a splitter would produce two weak branches. |
-| 3.9 | Store and Forward | Store and release a word and read the retained contents of a full buffer. |
-| 3.10 | Out of Order | Combine a buffered word and a direct send in a required arrival order. |
-| 3.11 | Count the Arrivals | Count valid deliveries across an authored sequence of sends. |
-| 3.12 | Split the Count | Send the right number of arrivals to each destination in one window. |
-| 3.13 | Pulse Timing | Toggle a burst and step through a three-slot sequence. |
-| 3.14 | The Quiet Slot | Deliver in slots 1 and 3 and leave slot 2 empty. |
+| 3.1 | One Bit | Campaign 6.1. Deliver a valid zero to the matcher. Compare empty, one and zero on the same line. |
+| 3.2 | Pack Four | Campaign 6.2. Assemble **0010** with every lane connected. Short leads and an offset lane require a relay. Reversed lanes and a disconnected zero pin both fail. |
+| 3.3 | Breakout | Campaign 6.3. Deliver the b2 audit bit from **0100** and a valid zero from a specified second lane to its monitor. A quiet cable fails the zero check. |
+| 3.4 | Dispatch Code | Campaign 6.4. Send **0100** then its audit bit on the keyed outputs of one selector arrangement. Wire the unpacker and relay before the handshake. Editing the route clears sequence progress. |
+| 3.5 | Channel Converter | Translate channel 12 to 7 with **0100** intact. The direct route fits and has the same word and power. Only the in-range translated route passes the keyed target. |
+| 3.6 | Two Channels | Send a word from one fixed source to channel 12 directly, then to channel 7 through a converter. Both targets have strength bands. The inactive receiver stays quiet on each send. |
+| 3.7 | Packet Repeater | Deliver two intact copies of **0100** from independent repeater ports. Use a relay for the longer leg. Verify the leading zero and power at both endpoints. |
+| 3.8 | Full Strength Copies | Deliver at least 35 u and **0100** to both keyed receivers from a 40 u source. Splitting yields two weak 20 u branches. Fit both short routes from the powered repeater on one send. |
+| 3.9 | Store and Forward | Store a word, change the source and attempt another Store while full. Release the retained word to its keyed receiver. A second release with no new Store leaves the receiver quiet. |
+| 3.10 | Out of Order | Accept the later word over a direct leg before releasing the first stored word through a converter. Require the correct channel and ordinal at both arrivals without rewiring. |
+| 3.11 | Count the Arrivals | Accept two valid deliveries in three sends through a selector. A rejected channel or word uses one slot without increasing the count. |
+| 3.12 | Split the Count | Send two valid arrivals to A and one to B in a common three-send window. A long leg takes a relay and each target has its own channel requirement. |
+| 3.13 | Pulse Timing | Enable bursts and step through three numbered slots. Put the correct channel on slots 1 and 2 and a spare channel on slot 3. For the solve, send two valid arrivals and leave the third slot silent. Inspect a wrong-channel burst as a separate comparison. |
+| 3.14 | The Quiet Slot | Deliver the keyed word to A in slots 1 and 3. Keep A quiet in slot 2 and deliver B’s separate keyed burst only then. Build the switched and converted legs before stepping the sequence. |
 
 #### Group 4 · Coherent Optics and Power
 
-| Slot | Puzzle | Role |
+Return to mirror placement with phase and exact output conditions. Use the established two-path route to control wired sends, then add overload constraints.
+
+| Slot | Puzzle | Solve and difficulty |
 | --- | --- | --- |
-| 4.1 | In Step | Campaign 7.1. Change the delay and compare two output readings. |
-| 4.2 | Two Paths | Campaign 7.2. Restore both legs to the merge. |
-| 4.3 | Interlock Check | Campaign 7.3. Enable a transmitter using two optical conditions. |
-| 4.4 | Frequency Check | Campaign 7.4. Set the source channel independently of its fixed word. |
-| 4.5 | Dark Port | Campaign 7.5. Rebuild the optical route and send the supplied channel and header while Enable holds. |
-| 4.6 | Two Antennas | Original optical bench challenge. Account for a bolted delay plate and split the useful output between two antennas. |
-| 4.7 | Power Bench | Trial. Compare incident light on one rated mirror with and without an amplifier. |
-| 4.8 | Door Cutting | Trial. Keep the mirrors within their limits while bringing enough light to the door. |
+| 4.1 | In Step | Campaign 7.1. Tune a prewired loop for 100 u at the carrier and a dark relay port. Compare the two 50 u readings one quarter-step away. |
+| 4.2 | Two Paths | Campaign 7.2. Rebuild both legs with loose mirrors and a bolted plate. Keep the dark output by recombination. A missing leg gives 25 u at each exit. |
+| 4.3 | Interlock Check | Campaign 7.3. Route both partial beams to the merge and cable Enable. A bright carrier with a live relay port and a dark port with a weak carrier each fail the interlock. |
+| 4.4 | Frequency Check | Campaign 7.4. Hold the optical enable conditions and set the channel independently of the fixed header. Reach the private keyed receiver while the public branch stays quiet. |
+| 4.5 | Dark Port | Campaign 7.5. Rebuild the screened loop with no full-beam bypass. Keep the relay port dark and send the supplied channel and header over the enabled line. Require phase, cable reach and the keyed word on one fixture. |
+| 4.6 | Two Antennas | Work with a bolted delay. Recombine around the screen to keep one output dark, then divide the useful output across two launch paths. Both antennas must meet their channel and strength requirements. |
+| 4.7 | Power Bench | **Trial.** Compare unamplified, overloaded and legal split-power readings at a rated mirror. Reach the target band by amplifying before splitting. |
+| 4.8 | Door Cutting | **Trial.** Split 400 u before either rated mirror and recombine at the door. Keep both mirrors at or below 250 u while the door receives at least 350 u. Use the side output as a phase diagnostic. |
 
 #### Group 5 · Radio Links
 
-| Slot | Puzzle | Role |
+Advance from bidirectional links to compound routes with independent failure points. Preserve the whole delivery whenever a link transports data.
+
+| Slot | Puzzle | Solve and difficulty |
 | --- | --- | --- |
-| 5.1 | Send and Receive | Change transceiver modes across a radio-only gap and read the recovered delivery. |
-| 5.2 | Request and Reply | Reverse the direction of the radio link and send a reply on the same setup. |
-| 5.3 | Radio Repeater | Feed a directional radio repeater and inspect both hops. |
-| 5.4 | Around the Screen | Put a repeater by the opening in a shield to make both hops clear. |
-| 5.5 | Long-range Link | Cross an unreachable gap using matched antennas and short local leads. |
-| 5.6 | Local and Remote | Send down local and bridged branches with a selector. Feed a remote broadcaster. |
-| 5.7 | Base Stations | Route a word between two local cells joined by a fixed link. |
-| 5.8 | The Far Cell | Cover both local endpoints and leave a protected receiver out of the far cell. |
+| 5.1 | Send and Receive | Wire short local legs across a radio-only gap. Set complementary transceiver modes and headings. Verify the original delivery at the remote cable. |
+| 5.2 | Request and Reply | Wire both directions before the first send. Complete a keyed request and a different reply on the same pair by reversing modes and headings. Keep the idle outputs quiet. |
+| 5.3 | Radio Repeater | Put a directional repeater where both hops fit. Preserve the source, channel and word. Moving closer to either endpoint breaks the other hop. |
+| 5.4 | Around the Screen | Place and aim a repeater for two clear hops around a shield. Feed a local audit receiver over a short cable while keeping a protected antenna quiet. A mount that clears both hops can expose the guard. |
+| 5.5 | Long-range Link | Choose the matched bridge endpoints and fit two short local cable legs across a gap. The closer apparent link is a wrong pair. Verify source, channel, strength and word at the receiver. |
+| 5.6 | Local and Remote | Send a local audit word, then send that word over the bridge through a remote broadcaster. Meet the far antenna minimum after loss and keep the protected antenna quiet without rewiring. |
+| 5.7 | Base Stations | Use both local cell boundaries and the fixed backhaul to deliver a keyed word. An intact backhaul still fails when either endpoint is outside its own cell. |
+| 5.8 | The Far Cell | Combine uplink, backhaul and far-cell distribution. Cover two intended receivers and keep a third matching receiver quiet. Tuning the far route can undermine the near uplink or expose the guard. |
 
 #### Group 6 · Quantum Benches
 
-| Slot | Puzzle | Role |
-| --- | --- | --- |
-| 6.1 | Paired Signal | Trial. Bring both measured reports to a terminal and choose matching analyser bases. |
-| 6.2 | Route the Reports | Trial application. Steer both classical reports to the comparison terminal without losing their trial IDs. |
-| 6.3 | Which Path | Trial. Compare single-photon interference with and without path marking. |
-| 6.4 | Delayed Comparison | Trial. Sort the same first-detector records by a partner report and compare the recombined totals. |
-| 6.5 | Teleportation | Trial. Route the two classical result bits needed to apply the receiver’s correction. |
-| 6.6 | Quantum Switch | Trial. Compare coherent paths that apply the same two operations in opposite orders. |
+Each slot is a trial. Verify predicted outcomes and report routing separately. Later benches also require the beam or cable skills already taught in other groups.
 
-**Tutorial** is always available from the title screen and opens the lesson path at the player’s saved progress. Once every required lesson is complete, the Tutorial entry offers a fresh run or a review of the completed path. Its boards also provide the foundation for Endless. The original **Bounce**, **Through the Wall**, **Share**, **In Step**, **Dark Port** and **Two Antennas** prototypes map to 1.9, 1.13–1.15, 1.10, 4.1, 4.5 and 4.6 respectively. Reference fixtures in Appendix A are tests and authoring examples for these slots.
+| Slot | Puzzle | Solve and difficulty |
+| --- | --- | --- |
+| 6.1 | Paired Signal | Deliver both measured reports and choose matching analyser bases. Score the paired reports and predicted correlation. Samples give feedback. |
+| 6.2 | Route the Reports | Route both reports over constrained leads and a relay to keyed inputs. Preserve trial IDs and align the bases. Two reports from different trials cannot form a pair. |
+| 6.3 | Which Path | Build a balanced path with a mirror turn and tune the delay to favour one detector. Add the path marker and compare the predicted equal split at the same delay settings. |
+| 6.4 | Delayed Comparison | Match archived hits with partner reports over a constrained report path. Recover the two complementary distributions and recombine them to verify the original unsorted totals. |
+| 6.5 | Teleportation | Route both classical correction bits on short keyed leads to the proper inputs. Check recovery for all four supplied outcomes on the same arrangement, including **00** as two delivered zeros. |
+| 6.6 | Quantum Switch | Make coherent paths apply A then B and B then A, align a mirror-fed merge and route detector reports to the terminal. Distinguish both supplied operation pairs by their predicted output ports on one fixture. |
+
+The original **Bounce**, **Through the Wall**, **Share**, **In Step**, **Dark Port** and **Two Antennas** prototypes correspond to the mirror opening, 1.13–1.15, 1.10, 4.1, 4.5 and 4.6 respectively. [Appendix A](#appendix-a--routing-fixtures-and-teaching) provides authoring and test fixtures.
 
 ## Build order
 
-### Now · Signal Routing and an installed build
+### Now · Tutorial and revised Signal Routing
 
-1. Playtest the full Signal Routing group on iPhone and Android. Include the lead previews in 1.6–1.7, the protected receiver in 1.8, the direction and power readings in 1.9–1.12, and the converter and material diagnostics in 1.13–1.20.
-2. Test starting, resuming and replaying from a fresh install and an existing save. Verify that the player can read a blocked, weak or mismatched route with sound and animation off.
-3. Use the game evaluator to verify the [Signal Routing fixture proofs](endless-level-register.md#app-fixture-proofs--e11e20). On 1.18, complete the wired and optical views in either order. Both circuits must pass on the same saved arrangement, and replay must keep every earned corridor star.
+1. Integrate Tutorial Antenna Test and prototype the light bridge on Endless 1.1–1.2. Enumerate legal mounts, diagonals and leads. Playtest from a fresh save both after the Tutorial and by starting Endless directly.
+2. Author and prove the revised Signal Routing fixtures in slot order. Test cable corridors in 1.4 and 1.6–1.7, protected receivers in 1.8 and 1.18–1.20, and the combined feed states in 1.27–1.28. Register the current and revised fixture proofs by version.
+3. Playtest the full group on iPhone and Android with sound and animation off in one pass. Test fresh and existing saves, the new Tutorial finish, the revised Endless opener gate, legacy replays, and the Night Lights and Service and Inspection records.
 
 ### Next · More Endless groups
 
@@ -207,7 +238,7 @@ These rules hold on every board. Groups introduce new parts while reusing these 
 
 | Mode | Used by | Behavior |
 | --- | --- | --- |
-| **On commit** | The Tutorial, Signal Routing 1.1–1.28, 2.1 Long Reach, and optics in Coherent Optics and Power | Every committed edit re-evaluates the route. Previews predict the result during a drag. A solved arrangement completes the board. |
+| **On commit** | The Tutorial, Signal Routing 1.1–1.28, 2.1 Long Reach, and optics in Coherent Optics and Power | Every committed edit re-evaluates the route. Previews predict the result during a drag. A solved arrangement completes the board. Feed-state fixtures check every authored input state against that same arrangement. |
 | **On Send** | Fixtures that explicitly use Send. 2.2 Switchboard teaches ordered selector sends. | Edits change only the arrangement. **Send** evaluates once from the committed arrangement and applies its effects once. Each destination shows what arrived on the last send until the next edit or send. Inline readouts may preview the route before sending. |
 
 Devices resolve their same-send inputs together and then deliver downstream. Ordinary boards reject cycles.
@@ -223,7 +254,7 @@ Devices resolve their same-send inputs together and then deliver downstream. Ord
 - An **optical splitter** sends half the incident light straight and half along the turned direction.
 - A **fabricated optical case** emits the power delivered to its two output sockets in their configured directions. Its internal parts set the power, such as a splitter sending half to each branch and an inline filter halving one branch again. With a vertical input, a 45° port moves one grid step sideways for each step forward. A latch checks the diagonal approach along with the delivered power.
 - A **baffle** blocks any ray that strikes it and occupies space.
-- A **light receiver** or **optical-to-radio converter** accepts a direct hit on its input aperture from the marked direction. A hit on the housing stops the ray. A laser casing, an antenna and the housing outside a mirror or splitter aperture also block light. Sealed Bay latches and the Alarm accept any reading above zero. Later sensors use a threshold or a dark condition.
+- A **light receiver**, **light pickup** or **optical-to-radio converter** accepts a direct hit on its input aperture from the marked direction. A hit on the housing stops the ray. A laser casing, an antenna and the housing outside a mirror or splitter aperture also block light. Sealed Bay latches and the Alarm accept any reading above zero. Later sensors use a threshold or a dark condition.
 - Independent rays cross without interacting. Draw a gap at the crossing.
 
 **Coherent benches** (group 4) add phase, shown as a clock hand.
@@ -248,7 +279,7 @@ A **delivery** has four fields. Each is checked and displayed separately.
 | --- | --- | --- |
 | **Strength** | Units. Receivers accept an inclusive band, which may be an exact value. | Tutorial · Patch Lead |
 | **Source** | The originating transmitter’s name. Some receivers require one source. | Tutorial · Keepalive |
-| **Channel** | A label: `12` service bus, `9` spare corridor channel, `A` and `B` archive authorisations, `KEY` gate output, `7` private link. Keyed sockets accept one channel. | 1.2 Edge of Coverage; wired lesson at 2.3 Marked Sockets |
+| **Channel** | A label: `12` service bus, `9` spare corridor channel, `A` and `B` archive authorisations, `KEY` gate output, `7` private link. Keyed sockets accept one channel. | Tutorial · Antenna Test and 1.2 display the label. 1.3 Blind Corner requires radio matching. 2.3 Marked Sockets teaches wired matching. |
 | **Payload** | Optional data with a declared width of one bit or four bits. | 3.1 One Bit |
 
 - **Cables.** Tap an output and an input in either order. Both parts deselect when the cable is installed. Double-tap the cable on the board to detach it. Connecting to an occupied standard input replaces the old cable in one undoable edit. The alarm blocker accepts a new feed on an empty input. Bypassing the last attenuator on an active feed can reuse its occupied input when the resulting total stays in band. Report occupied output, invalid direction, out of range and cycle errors separately.
@@ -265,7 +296,13 @@ Packer inputs              One cable                  Unpacker outputs
 [0][1][0][0] ──────────────── [0 1 0 0] ──────────────── [0][1][0][0]
 ```
 
-Optical beams and wired deliveries use separate evaluators. In group 4 the optical interlock drives the private transmitter’s **Enable** input. The optical-to-radio converter in group 1 uses accepted light as the strength of a directional radio transmission.
+Optical beams and wired deliveries have their own path checks. A mixed fixture passes deliveries between them at declared interfaces. In group 4 the optical interlock drives the private transmitter’s **Enable** input. The optical-to-radio converter in group 1 uses accepted light as the strength of a directional radio transmission.
+
+### Light bridge
+
+**Planned for revised Endless 1.1 onward.** A cabled light emitter launches a beam in its fixed direction with the strength of its wired input. A mirror turns the beam and preserves its strength. A light pickup accepts the beam from its marked approach and supplies its strength at a wired output. The original source and channel survive the bridge. The opening fixtures have no payload or phase requirement and use one accepted beam per pickup.
+
+The near lead checks the feed’s reach. The far lead checks the pickup’s own reach. The beam spans the gap while both leads keep their original reach. An emitter with no valid input emits no light. A pickup with no accepted beam supplies no delivery even with a legal outgoing lead. Evaluate the complete wired, optical and radio chain from source to targets on each commit. Reject feedback loops. Show the reading at each transition and the first failed cable, aperture, coverage or channel check.
 
 ### Radio and cable corridors
 
@@ -273,7 +310,7 @@ Optical beams and wired deliveries use separate evaluators. In group 4 the optic
 - **Patch leads.** Use sender reach. Measure from port to port on an open board and along the selected orthogonal segments on an authored corridor. Corridors, waypoints and wall feedthroughs belong to the fixture.
 - **Socket clearance.** Lead each cable straight out of its output and into its input for a short distance, then round the turns. Route around neighboring pins, including unused ones. Keep any overpass gap away from the sockets. On open boards, use the same port-to-port distance for reach even when the rendered lead curves.
 - **Shielded leads.** Use sender reach capped at four units. These can traverse marked interference corridors and labelled feedthroughs. **Trunk leads** use sender reach capped at six units and require a straight marked run with any wall crossing at an aligned trunk feedthrough.
-- **Placement and feedback.** Count installed leads against stock. On boards with limited stock, show one inventory symbol per lead. Use solid symbols for available leads and dashed symbols for installed leads. The route determines the lead type. Use patch leads for ordinary routes and specialty leads where required. Show the matching symbol in the preview and explain every type in the Parts guide. Recheck length and each segment after a move. Show the first failed condition on a still screen. Teach cable types at 1.6 and 1.7, then offer distinct legal corridors at 1.18. The [Signal Routing register](endless-level-register.md#cable-types-and-path-rules) gives exact stock, constraints and checks.
+- **Placement and feedback.** Count installed leads against stock. On boards with limited stock, show one inventory symbol per lead. Use solid symbols for available leads and dashed symbols for installed leads. The route determines the lead type. Use patch leads for ordinary routes and specialty leads where required. Show the matching symbol in the preview and explain every type in the Parts guide. Recheck length and each segment after a move. Show the first failed condition on a still screen. Teach cable types at 1.6 and 1.7, then offer distinct legal corridors at 1.18. The [playable-build register](endless-level-register.md#cable-types-and-path-rules) gives the current fixtures’ exact stock, constraints and checks.
 
 ### Interference wording and feedback
 
@@ -344,7 +381,7 @@ For the future campaign, the finale depends on the Records below. They persist a
 
 ## Component reference
 
-Each entry gives the part’s rule and how to read it on the board. The campaign-reference column preserves the original chapter numbers. Use the [Endless slot catalogue](#slot-catalogue) for the current introduction and reuse order. Validate each new part in a lesson and a later application.
+Each entry gives the part’s rule and how to read it on the board. The campaign-reference column preserves the original chapter numbers. Use the [Endless slot catalogue](#slot-catalogue) for the revised introduction and reuse order. Validate each new part in a lesson and a later application.
 
 The sketches show a light path, a wired path and a directional radio hop. The data tiles show what the cable carries. On the board, every labelled input and output has its own hit area.
 
@@ -363,13 +400,14 @@ Data         word source ○──[0 1 0 0]──○ matcher
 | Part | Status | Rule | Campaign board references | Reads as |
 | --- | --- | --- | --- | --- |
 | **Laser** | Playable | Fixed source. Sends a 100 u ray in its authored direction. On coherent benches its phase starts at 12 o’clock. | The only light source. Taught 1.1. Returns in all of chapter 7. | Aperture in a bolted housing, directional ray and `100 u` label. |
+| **Cabled light emitter and light pickup** | Planned | The emitter launches light from a wired delivery. The pickup supplies a local wired output from an accepted beam. | Revised Endless from 1.1. | Mark the input, aperture and output separately. Show current strength and the pickup’s cable reach. |
 | **Mirror** | Playable | Reflects a ray across its diagonal. Tap to change the diagonal. Preserves phase. | The player’s steering tool. Taught 1.1. Returns 1.2, 1.3, 7.2, 7.5. | Round mount with a diagonal face. Bolts mark the anchored version. |
 | **Optical splitter** | Playable | Half the light goes straight, half turns. A loose splitter rotates like a mirror. | Makes two goals from one beam. Taught 1.2. Returns 1.3 and as the coherent splitter. | Divided face with straight and turned exits. Dimmer rays and readings show both shares. |
 | **Fabricated optical case** | Playable | Delivers the power routed through its internal assembly. Tap to mirror its socket directions. | Endless 1.21–1.26. | Diamond socket with a filled centre when a blueprint is fitted. The parts list shows the active port angles. |
 | **Optical splitter module** | Playable | Sends half the input to each output through fiber. | Workbench assemblies. | Module with an OPT label, one input, and two output sockets. |
 | **Optical fiber** | Playable | Connects an optical socket to another Workbench socket without sightline or loss. | Workbench assemblies. | Outlined curved path between sockets. |
 | **Half-power filter** | Playable | Passes half its input to its single output. | Workbench assemblies, including Split and Dim. | Module with an input, an output, and a ½ label. |
-| **Light receiver** | Playable | Measures incident light from its authored approach. Latches and the Alarm accept anything above zero. Signal Routing 1.9 and 1.10 require exact power readings. | Every optical goal. Latch 1.1, Alarm 1.3, carrier sensor and relay port 7.1. | Slotted sensor, lit or dark, with reading and target. The telemetry names each latch and the Alarm. |
+| **Light receiver** | Playable | Measures incident light from its authored approach. Latches and the Alarm accept anything above zero. Later fixtures can require an exact reading or a dark port. | Every optical goal. Latch 1.1, Alarm 1.3, carrier sensor and relay port 7.1. | Slotted sensor, lit or dark, with reading and target. The telemetry names each latch and the Alarm. |
 | **Baffle** | Playable | Blocks light and occupies space. | Forces a route around. Appears 1.3 and 7.5. In chapter 7 it proves that blocking is not cancelling. | Solid hatched barrier. Mark the stop at the face where a path is blocked. |
 | **Delay plate** | Planned | Adds 0–3 quarter-steps of phase on a coherent path without changing the path. Bolted plates have an authored setting. | The one control that decides which exit is bright. Taught 7.1. Returns 7.3, 7.5. | Double ring with `+0` to `+3`. Show the phase hand and both outcome meters. |
 | **Coherent splitter and merge** | Planned | Divides a ray into equal intensities and adds one quarter-step to the turned branch. Where coherent paths rejoin, amplitudes combine at each exit. | Turns the Sealed Bay splitter into the interferometer. Taught 7.1. Returns 7.2–7.5. | Splitter face with a coherence badge. At a selected merge, show the two incoming hands and each exit’s reading. |
@@ -423,7 +461,7 @@ The slot catalogue assigns these parts to Endless fixtures. Test each planned ru
 | Amplifier | Trial | Multiplies incident intensity by four and preserves phase in **Door Cutting**. | `×4` gain plate with incoming and outgoing light readings. |
 | Rated mirror | Trial | Reflects as usual at up to 250 incident units. A reading above 250 fails the attempt in **Door Cutting**. | Mirror with a `250 u max` plate and an overload mark. |
 | Power-rated door and side output | Trial | The door absorbs light and opens at 350 incident units or more. The side output reports residual light. | Door threshold meter and a separate side-output reading. |
-| Broadcaster and wireless receiver | Playable in 1.1–1.3 and 1.5–1.8 | Broadcaster takes one wired input and transmits across a diamond-shaped Manhattan coverage area, inclusive of the boundary. Signal Routing subtracts 5 u per grid step. The protected receiver in 1.8 requires zero delivery on the monitored channel. The guard in 1.18 allows signal below 35 u. | Coverage diamond, dashed radio traces and receiver channel in the inspector. |
+| Broadcaster and wireless receiver | Playable. Revised progression introduces this pair in Tutorial 09 and Endless 1.2. | Broadcaster takes one wired input and transmits across a diamond-shaped Manhattan coverage area, inclusive of the boundary. Signal Routing subtracts 5 u per grid step. The protected receiver in 1.8 requires zero delivery on the monitored channel. The guard in 1.18 allows signal below 35 u. | Coverage diamond, dashed radio traces and receiver channel in the inspector. |
 | Radio transceiver | Trial | **Transmit** takes a cable input and emits a directional radio hop. **Receive** accepts a directional radio hop and supplies a cable output. Each mode carries the same source, channel, strength and payload through the conversion. | Label Cable and Radio ports and show the selected mode and direction. |
 | Radio repeater | Trial | Accepts a valid radio delivery and retransmits it in its set direction on the same send. The second hop starts at the repeater and uses its own reach. Source, channel and payload are preserved, with an authored output strength. Both hops must clear their path checks. | Two labelled radio legs with independent reach readings. Mark the leg that is blocked, out of reach or waiting for input. |
 | Packet repeater | Trial | Accepts one valid wired payload and emits two copies through independent wired ports on the same send. Preserves source, channel and word. Each output has an authored strength and reach. | Show a single incoming word and two identical output words with distinct port readings. |
@@ -460,7 +498,7 @@ Keep medium, channel, payload and timing legible as separate properties. A wired
 
 ## Later Endless fixture designs
 
-The lesson and application in each row have separate numbered slots. Use the prototype fixture to teach the rule before adding the application’s extra constraint. Each board gives the player its own objective, parts and feedback.
+The lesson and application in each row have separate numbered slots. These are isolated prototypes for the rules. Apply the additional routing, receiver and sequence constraints in the revised catalogue when authoring the full boards.
 
 | Endless slots | New mechanic and first lesson | Application and progression |
 | --- | --- | --- |
@@ -468,9 +506,9 @@ The lesson and application in each row have separate numbered slots. Use the pro
 | **3.7–3.8 · Packet Repeater** | A powered repeater accepts one word and emits one copy on each of its two wired outputs at their configured strength. Compare both copies with the input word. | Feed two receivers that each need at least 35 units from a 40-unit data source. A two-way splitter gives each 20 units. The bench repeater gives each 40 and preserves the word. Builds on the data splitter and Test Line’s receiver bands. |
 | **3.9–3.10 · Store and Forward** | Use a one-packet buffer to store a received word and release it later. Change the source word and try Store again while full. Read the original word in the slot. | Route the first word into the buffer, change the source word and switch outputs to deliver the second word directly, then release the first to complete an authored two-word sequence. Builds on Dispatch Code’s separate sends and adds storage across actions. |
 | **3.11–3.12 · Count the Arrivals** | Send to an arrival counter over a small fixed window. Compare a quiet or wrong-channel send with a valid arrival. | Deliver a specific count to each of two destinations through a selector over a shared send window. Builds on Switchboard and same-send validation, with a result that depends on several sends. Recirculating networks are a research question for later. |
-| **3.13–3.14 · Pulse Timing** | A pulse source has three numbered send slots. Toggle a slot to emit one burst and step through the slots to see when it arrives. | Send bursts in slots 1 and 3 to a timed receiver that requires slot 2 to stay quiet. Two arrivals alone are insufficient. Builds on Count the Arrivals by making the position of each arrival matter. |
+| **3.13–3.14 · Pulse Timing** | A pulse source has three numbered send slots. Toggle a slot to emit one burst and step through the slots to see when it arrives. | Send keyed bursts in slots 1 and 3 to the first receiver and use slot 2 for the second receiver. Check arrival and quiet in both rows, in order. Builds on Count the Arrivals by making the position of each arrival matter. |
 | **4.7–4.8 · Power Bench** | A rated mirror fails above its incident-light limit. Start with one mirror and a fixed amplifier fixture. Compare the incident readings at the same mirror with and without the amplifier in the path. | **Door Cutting** uses a coherent split-and-rejoin fixture to keep each mirror within its limit while the door gets enough power. Builds on In Step’s redistribution between outputs. |
-| **5.1–5.2 · Send and Receive** | Set a transceiver to **Transmit** to turn a cable delivery into a radio hop. Set its partner to **Receive** to recover the same delivery on cable. Inspect the channel and payload on both sides. | Wire a terminal on each side of a radio-only gap. Send a request across, then swap the two modes and send a reply. Builds on 1.13 First Conversion and 2.2 Switchboard’s separate sends. |
+| **5.1–5.2 · Send and Receive** | Set a transceiver to **Transmit** to turn a cable delivery into a radio hop. Set its partner to **Receive** to recover the same delivery on cable. Inspect the channel and payload on both sides. | Wire a terminal on each side of a radio-only gap. Send a request across, then swap the two modes and send a reply. Builds on 1.2 Edge of Coverage, 1.13 First Conversion and 2.2 Switchboard’s separate sends. |
 | **5.3–5.4 · Radio Repeater** | Place a repeater where the first radio hop reaches it. It retransmits the same delivery from its own location. | Place the repeater beside an opening in a shield so the two hops can go around the shield’s edge. The direct path is blocked even though it is within reach. Builds on Long Reach’s two-leg route and the barriers in 1.14 Mesh Window and 1.15 Around the Shield. |
 | **5.5–5.6 · Long-range Link** | Route a delivery through a matched antenna pair with two short local cables. Observe the same channel, strength and payload across an otherwise unreachable gap. | Combine the bridge with a local broadcaster on the far side. Use a selector to test the local branch and bridge branch on separate sends. Builds on the one-output relay and the coverage set. |
 | **5.7–5.8 · Base Stations** | A base station accepts an uplink from a terminal in its local radio cell and hands it to a paired station over a fixed link. The paired station delivers it in its own cell. | Place or select stations so the sending terminal and intended receiver each have local coverage. Keep a protected receiver outside the far cell. Builds on Radio Coverage and Long-range Link. The long-distance leg is fixed, so the puzzle depends on both local cells. |
@@ -546,9 +584,9 @@ Use the same drafting sheets, part symbols and type across Tutorial and Endless.
 
 ## Mobile interaction and presentation
 
-The group path, puzzle path and board are the current screens. Group 2 adds the workshop. The Station Map belongs to the later campaign.
+The group path, puzzle path and board are the current screens. Group 2 expands the existing Workbench with wired tools. The Station Map belongs to the later campaign.
 
-- **Parts guide.** Open on **This puzzle**, with a symbol and short rule for each part type in the current fixture. Show **Optical**, **Wired**, **Radio** and **Cables** tabs as the player encounters parts in those categories. Opening a board reveals its parts even before the first edit. Save discoveries across Tutorial and Endless and retain them when the player starts a new Tutorial. Add a **Controls** tab for placement, rotation, wiring, readings, undo and reset as applicable.
+- **Parts guide.** Open on **This puzzle**, with a symbol and short rule for each part type in the current fixture. Show **Optical**, **Wired**, **Radio** and **Cables** tabs as the player encounters parts in those categories. Opening a board reveals its parts even before the first edit. In revised 1.1 describe the emitter and pickup ports, readings and local reach. In 1.2 and Antenna Test explain the broadcaster’s footprint, the antenna’s channel and the 5 u loss per step. Save discoveries across Tutorial and Endless and retain them when the player starts a new Tutorial. Add a **Controls** tab for placement, rotation, wiring, readings, undo and reset as applicable.
 - Give each optic a generous hit area independent of the painted block. Tap a movable optic to rotate it and drag it to move it. Commit on a valid drop. A cancelled drag restores the start state and each completed move or rotation adds one undo step. On benches with adjustable delays, give the delay plate an explicit adjustment control.
 - On signal boards, use tap-to-connect as the primary interaction. Show port names and current delivery in a device inspector. Detach cables with a double-tap on the board or the screen reader’s **Disconnect cable** action in the inspector. Keep **Undo** available for changes to wiring and tools. Give moving pulses a static equivalent with labelled links and receiver states. Pair melody playback with ordered visual cues and keep sound settings available from the board.
 - In the later campaign the Station Map uses the wired board’s gestures: tap a door, then a feed socket, and drag kit parts to placement dots. Each room shows its name, band, current feed and state in text: dark, strong, weak, woken, restored or latched. Keep the front’s position and the restores left before its next climb visible. Expose the same rooms, readings and kit in a semantic list on a phone.
@@ -572,7 +610,7 @@ The first device pass should include a small iPhone and a representative lower-e
 
 ## Validation and measurements
 
-- Start current playtests with 1.1 Antenna Test and add boards in slot order. In the first five-person session with the workshop, observe whether they can route a signal to a receiver, explain an unlit key, build a tool and recognise where it can help on a different board. Ask them to follow the note sequence with audio muted. Once the optical room is playable, ask them to predict how a new delay setting affects the relay port. Record completion, hint use and accidental edits.
+- Playtest Tutorial 09 and revised Endless 1.1–1.3. Check whether players can explain why the direct lead fails, diagnose which bridge stage is quiet and distinguish a powered mast from an accepted antenna arrival. In later sessions sample the capstones at 1.20 and 1.28 and record completion, hints and accidental edits. On later workshop and data boards, check blueprint reuse and note cues with sound muted.
 - Test partial, incorrect and complete transmissions for each device. Verify that both latches and the alarm must be lit to release the bay, that the melody’s visual sequence matches playback, and that one or two wrong inputs cannot authorise the interlock. Replay the same saved tool on two distinct boards after reopening the app. Repeat the same checks when the campaign reuses the boards.
 - For group 3, check an absent delivery, a delivery without a payload, `0`, `1`, a missing packer lane, wrong width and wrong channel. Round-trip all sixteen four-bit words through pack and unpack and verify that routing and splitting preserve bit order and width. Check that changing source values or wiring between the two Dispatch Code sends clears progress and that switching A to B preserves it. On the final board vary the channel, header and optical conditions independently.
 - In the later campaign, regenerate a fixed seed and profile and compare the plan. For every reachable mastery state, sample seeds and check that each plan’s guaranteed line is accepted by the evaluator and that every story room becomes reachable. On the Station Map test both edges of a room’s band, a feed that reads strong until padded, a door just out of reach, a rewire that darkens a room with a board in progress, the front passing an unrestored room, an alarm trip that triggers a climb, and relaunch in the middle of a cycle. Verify that ending a cycle keeps the notebook, mastery, blueprints and latches and discards everything else.
@@ -834,7 +872,7 @@ The final cycle is the one where the player brings 100 u to deck 6 before the fr
 Teaching is a guarantee and a place.
 
 - **The guarantee.** No board and no plan ever needs a rule the player has not been taught. The generation rules enforce it, and a campaign check proves it for every reachable mastery state.
-- **The opening.** Sealed Bay and Test Line play in a fixed order on the Tutorial screen. Each lesson, including optional practice, opens with a guide bubble on the first visit. It explains the goal and relevant mechanics. Hint makes the same guidance available on later visits. The planned cycle zero introduces the fixed, prewired Station Map so the player can see how rooms wake in sequence.
+- **The opening.** Sealed Bay and Test Line play in a fixed order on the Tutorial screen. The planned standalone Tutorial adds Antenna Test after Test Line. Each tutorial lesson, including optional practice, opens with a guide bubble on the first visit. It explains the goal and relevant mechanics. Hint makes the same guidance available on later visits. The planned cycle zero introduces the fixed, prewired Station Map so the player can see how rooms wake in sequence.
 - **The first three plans** teach the station layer one rule at a time, each reusing a Test Line lesson. Plan one needs only doors cabled within reach. Plan two has a room that reads strong until it is fed from a restored two-door room. Plan three needs the pad.
 - **Benches.** After that, a new pack arrives as a Bench. It is self-powered, anchors everything except the new behavior and does not move the front.
 - **Practice.** Use the published Tutorial and Endless slots for stand-alone play. The campaign can use an equivalent verified lesson solve as evidence for mastery 1 and credit story discoveries when their rooms are restored.
@@ -903,7 +941,7 @@ template  relays.two-legs · application
 
 These 27 references preserve the original campaign fixtures and story beats. The eight opening fixtures are playable in the Tutorial. The 19 later fixtures have assigned Endless slots in groups 2–4. The campaign will reuse those boards as Benches and story rooms according to [Station cycles](#station-cycles). Numbers in this section are campaign chapter references.
 
-The planned campaign begins with Vale’s last check-in and ends when the player makes contact with the six missing crew members. The Tutorial screen covers all eight boards in Sealed Bay and Test Line. The campaign reveals below describe the story version of those fixtures.
+The planned campaign begins with Vale’s last check-in and ends when the player makes contact with the six missing crew members. The eight Sealed Bay and Test Line boards form the shared opening. The planned Tutorial adds a separate Antenna Test. The campaign reveals below describe the original story fixtures. When the campaign reuses a revised Endless design, carry its tested interaction and difficulty constraints forward while preserving the story targets and reveals.
 
 ```text
 Sealed Bay → Test Line → Service Corridors
@@ -1214,13 +1252,46 @@ Vary the channel, the header and the optical condition independently in tests. T
 
 ## Appendix A · Routing fixtures and teaching
 
-The examples below specify reference fixtures for authoring and testing. Coordinates use board-length units and give the position of each named port, aperture or antenna. Columns increase to the right and rows increase downwards. Give loose parts only the placement dots and settings used by the lesson. The [slot catalogue](#slot-catalogue) places the current fixtures. The numbered [campaign board references](#board-references) preserve their story versions.
+The examples below specify reference fixtures for authoring and testing. Coordinates use board-length units and give the position of each named port, aperture or antenna. Columns increase to the right and rows increase downwards. Give loose parts only the placement dots and settings used by the lesson. The [slot catalogue](#slot-catalogue) gives the planned place and goal for each revised fixture. The numbered [campaign board references](#board-references) preserve their story versions.
+
+### Tutorial Antenna and Endless opening fixtures
+
+These coordinates are authoring targets in board units. Use the stated coordinates for actual sockets, optical apertures and the radio origin when checking reach. Optical headings describe the direction of travel. Run these boards on commit, with no prewired bypass.
+
+**Tutorial 09 · Antenna Test.** Reuse the current Antenna Test board as the starting fixture. Keep the feed legal at both broadcaster marks. Patching at the initial mark must power the broadcaster at 60 u and leave the antenna out of coverage. Moving the broadcaster to the four-step mark without repatching must deliver 40 u on channel 12. Removing the lead makes the broadcaster and antenna quiet. The first-visit guide demonstrates coverage and the Parts guide shows the broadcaster’s cable input and the antenna’s channel and target.
+
+**Endless 1.1 · Corner Mirror.** Anchor a 60 u channel-12 feed, a cabled light emitter and a light pickup. Fix the target at exactly 60 u on channel 12. The source and the pickup each reach **one** cable unit. Issue two patch leads and one movable mirror.
+
+| Element | Position or setting |
+| --- | --- |
+| Feed output → emitter input | (0,1) → (1,1) |
+| Emitter aperture | (2,1), eastbound |
+| Mirror marks | (4,1) and (5,1), with two diagonals at each |
+| Pickup aperture | (4,4), accepts a southbound beam |
+| Pickup output → load input | (4,5) → (5,5) |
+
+Start with the mirror on (5,1) and no leads attached. Patch both local legs. Move the mirror to (4,1) and turn the ray south to the pickup. The direct cable needs nine units and the unreflected beam misses the pickup. Check wrong mount, wrong diagonal and each disconnected lead independently. The pickup output and the target must read 60 u on the winning route.
+
+**Endless 1.2 · Edge of Coverage.** Keep the same feed, emitter and one-unit reach. Replace the local load with a movable broadcaster and a fixed channel-12 antenna. Issue the same two leads, one movable pickup and two mirrors. Start the pickup, broadcaster and both mirrors on the upper lane, with the first mirror turned away and the two leads in stock. The antenna needs at least 40 u and the broadcaster reaches four steps. For this fixture the broadcaster input and radio origin share the stated coordinate.
+
+| Element | Upper lane | Lower lane |
+| --- | --- | --- |
+| First mirror turns eastbound beam south | (4,1) | (6,1) |
+| Second mirror turns southbound beam east | (4,3) | (6,5) |
+| Pickup aperture accepts eastbound beam | (8,3) | (8,5) |
+| Pickup output → broadcaster input | (9,3) → (10,3) | (9,5) → (10,5) |
+| Radio distance to antenna at (14,5) | 6 | 4 |
+| Antenna reading | Out of coverage | 40 u, accepted |
+
+Each mirror can use its two listed marks and either diagonal. The correct lower route must work with the existing patches once the parts return to reach. The upper route produces 60 u at the broadcaster but no arrival. Crossed pickup and broadcaster mounts need a three-unit lead and fail. Test every combination of mounts and diagonals. Remove each mirror and each lead in the winning layout in turn. Each removal must break the delivery. The target is one distinct winning route.
+
+Give both Endless opening briefs a route diagram with live readings at each boundary. Use the selected lead’s measured length, the pickup’s accepted approach and the radio inspector to identify separate causes of failure. In Hint, describe the needed change before offering the winning layout.
 
 ### How a routing lesson plays
 
 1. Show the objective and starting readings before the first move. Anchor the equipment the player needs to read or compare. Leave the new control or part editable and keep its first action reversible.
 2. Let the player make one change and compare the two states. On an on-commit board, dropping, rotating or connecting updates the readings immediately. On a Send board, use inline readouts to preview what the player is about to send. Label the destination’s observed result after the send. Put the current and target readings together so the effect is visible on a still screen.
-3. Give the player a target that requires the new rule. Include a plausible near miss that fails for one reason, such as a correctly keyed receiver just outside reach. Show the reason at the first failed hop or port. After the solve, write the rule to Vale’s notebook and connect it to the instrument the player restored.
+3. Give the player a target that requires the new rule. Include a plausible near miss that fails for one reason, such as a correctly keyed receiver just outside reach. Show the reason at the first failed hop or port. In the campaign version, write the rule to Vale’s notebook after the solve.
 4. In the application, combine the new rule with a known device that solves a distinct problem. A relay can bring a feed to a broadcaster, then the broadcaster’s placement determines which receivers get it. Make both decisions inspectable. In a challenge, tighten a specific limit and verify the required solve and any optional record with saved replays.
 
 ### Point-to-point delivery and reach
@@ -1255,7 +1326,7 @@ For the repeater application, anchor the sending antenna at `(1,2)` and the targ
 
 ### One feed to an area and two local cells joined by a fixed link
 
-For Antenna Test, use a 30 u channel-12 source with its output at `(2,0)` and cable reach 3. Feed a broadcaster with wireless radius 2 and allow it to move between `(2,2)` and `(3,2)`. In this fixture the input and the origin of the coverage diamond use the same position for distance checks. The input cable reaches from both dots. Put intended channel-12 receivers at `(4,2)` and `(3,4)`, a protected channel-12 receiver at `(0,2)` and a channel-9 receiver at `(3,1)`. Each in-range, matching receiver reads the whole 30 u independently.
+For an isolated Quiet Sector comparison, use a 30 u channel-12 source with its output at `(2,0)` and cable reach 3. Feed a broadcaster with wireless radius 2 and allow it to move between `(2,2)` and `(3,2)`. In this fixture the input and the origin of the coverage diamond use the same position for distance checks. The input cable reaches from both dots. Put intended channel-12 receivers at `(4,2)` and `(3,4)`, a protected channel-12 receiver at `(0,2)` and a channel-9 receiver at `(3,1)`. Use zero radio loss for this isolated comparison so each in-range, matching receiver reads 30 u independently.
 
 | Broadcaster position | Intended at (4,2) | Intended at (3,4) | Protected at (0,2) | Channel 9 at (3,1) |
 | --- | --- | --- | --- | --- |
@@ -1270,7 +1341,7 @@ For Base Stations, give the near cell a centre at `(2,2)` and the far cell a cen
 
 ### Numbered bursts and optional records
 
-In Pulse Timing, use a fixed in-reach path on the correct channel, three source slots and one timed receiver. Start with the receiver’s observed row blank. The player enables or disables each slot and presses **Step** once for each numbered slot, in order. Enabled slots emit a burst through the current route. The receiver records **Arrival** if a valid burst reaches it, or **Quiet** otherwise. Show the next slot, the target row and the observed row. An observed Quiet cell is labelled, while an untested cell is empty. After step 3, compare the entire ordered pattern with the target **Arrival · Quiet · Arrival**. Three arrivals fail, and **Arrival · Arrival · Quiet** fails with the same total as the winning pattern. Reset clears the observed row and starts a fresh run at slot 1. The player advances at their own pace, with the same result whether pulse animation is playing or paused.
+For the single-receiver Pulse Timing prototype, use a fixed in-reach path on the correct channel and three source slots. The full 3.14 fixture adds a second keyed receiver whose only arrival must be in slot 2. Start with the receiver’s observed row blank. The player enables or disables each slot and presses **Step** once for each numbered slot, in order. Enabled slots emit a burst through the current route. The receiver records **Arrival** if a valid burst reaches it, or **Quiet** otherwise. Show the next slot, the target row and the observed row. An observed Quiet cell is labelled, while an untested cell is empty. After step 3, compare the entire ordered pattern with the target **Arrival · Quiet · Arrival**. Three arrivals fail, and **Arrival · Arrival · Quiet** fails with the same total as the winning pattern. Reset clears the observed row and starts a fresh run at slot 1. The player advances at their own pace, with the same result whether pulse animation is playing or paused.
 
 In Night Lights, show the required solve in Hint and the optional cable-count goal on the blueprint’s trophy icon. With a 300 u source and three loads accepting 75–150 u, space the ports so both candidate networks fit. One source cable to a two-way, one of its outputs to a load, the other to a second two-way, and two leads to the remaining loads use five cables and give 150, 75 and 75 u. One source cable to a three-way and one from each output to a load use four cables and give 100 u each. Both arrangements complete the board. The trophy fills when all three loads accept with exactly four installed leads. Replaying lets the player earn the record after finding the balanced route.
 
@@ -1344,7 +1415,7 @@ Bolt down unrelated parts in lessons. Let the player continue into the next benc
 | Progress is the current room | Progress is the notebook, mastery per pack, blueprints and five latches. |
 | Seven MVPs | Nine. MVP 3 tests the loop before any story room is built. |
 
-Revision 2 carried forward the story account, component rules and authored fixtures. Revision 3 gives the planned boards Endless slots and schedules campaign integration later.
+Revision 2 carried forward the story account, component rules and authored fixtures. Revision 3 gives the planned boards Endless slots and schedules campaign integration later. Revision 4 adds the required antenna lesson and respecifies the difficulty and progression of the Endless slots.
 
 **Design history.** The first draft of revision 2 used a three-card room draft at each door with a door-count clock. It was replaced by the station-as-board design so that the game’s own wiring rules, not card luck, drive each cycle.
 
