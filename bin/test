@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Run Flutter tests and record one build when compilation is observed."""
+
+import os
+import re
+import subprocess
+import sys
+
+from build_history import ROOT, history_path, record
+
+
+# Flutter's compiler requests and commands, and native compiler tasks.
+# Cached Gradle tasks include a status suffix.
+COMPILATION = re.compile(
+    rb"^\s*(?:\[\s*(?:\+\d+ ms)?\]\s*)*(?:"
+    rb"<- (?:compile|recompile) |"
+    rb"(?:executing: )?\S.*[/\\]frontend_server(?:_aot)?\.dart\.snapshot --sdk-root |"
+    rb"(?:CompileC|SwiftCompile) |"
+    rb"> Task :\S+:compile\S+(?:Kotlin|JavaWithJavac)\s*$)"
+)
+
+
+def main():
+    history = history_path()
+    flutter = os.environ.get("FLUTTER", "flutter")
+    command = [flutter, "--verbose", "test", *sys.argv[1:]]
+    compiled = False
+    with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE) as process:
+        for line in process.stdout:
+            if not compiled and COMPILATION.match(line):
+                record(history, {}, "test-compiled")
+                compiled = True
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+    return process.returncode if process.returncode >= 0 else 128 - process.returncode
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"Test command failed: {error}", file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)

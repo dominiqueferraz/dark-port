@@ -2,9 +2,7 @@
 """Build and verify a development-signed Dark Port iOS archive."""
 
 import argparse
-from datetime import datetime, timezone
 import fcntl
-import json
 import os
 from pathlib import Path
 import plistlib
@@ -14,8 +12,8 @@ import sys
 from tempfile import NamedTemporaryFile
 from time import monotonic
 
+from build_history import ROOT, archive_baseline, git, history_path, now, record
 
-ROOT = Path(__file__).resolve().parents[1]
 PUBSPEC = ROOT / "pubspec.yaml"
 VERSION_LINE = re.compile(r"(?m)^version: (\d+\.\d+\.\d+)\+([1-9]\d*)$")
 
@@ -27,7 +25,8 @@ def parse_args():
     for part in ("major", "minor", "patch"):
         version.add_argument(f"--{part}", dest="bump", action="store_const", const=part,
                              help=f"Increment the {part} version component")
-    parser.add_argument("--build-number", type=int, help="Override the next build number")
+    parser.add_argument("--build-number", type=int,
+                        help="Override the next build number, which includes pending test builds")
     parser.add_argument("--save-version", action="store_true", help="Save explicit overrides to pubspec.yaml")
     parser.add_argument("--open", action="store_true", help="Open the finished archive in Xcode Organizer")
     args = parser.parse_args()
@@ -56,20 +55,6 @@ def next_version(version, args):
     components[index] += 1
     components[index + 1:] = [0] * (2 - index)
     return ".".join(map(str, components))
-
-
-def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
-
-
-def now():
-    return datetime.now(timezone.utc)
-
-
-def record(history, details, status, **extra):
-    with history.open("a", encoding="utf-8") as stream:
-        row = dict(details, status=status, time=now().isoformat(), **extra)
-        stream.write(json.dumps(row) + "\n")
 
 
 def run(command):
@@ -119,14 +104,8 @@ def archive_app(args, history):
     original_version = pubspec_version(PUBSPEC.read_text(encoding="utf-8"))
     saved_version, saved_number = original_version
     version = next_version(saved_version, args)
-    previous_builds = [saved_number]
-    if history.exists():
-        with history.open(encoding="utf-8") as stream:
-            for line in stream:
-                entry = json.loads(line)
-                if entry["status"] == "passed":
-                    previous_builds.append(entry["build"])
-    number = args.build_number if args.build_number is not None else max(previous_builds) + 1
+    baseline, test_builds, pending_tests = archive_baseline(history, saved_number)
+    number = args.build_number if args.build_number is not None else baseline + pending_tests + 1
 
     if args.bump in ("major", "minor"):
         try:
@@ -161,6 +140,9 @@ def archive_app(args, history):
         record(history, details, "failed", elapsed_seconds=round(monotonic() - started))
         raise
 
+    if args.build_number is None or args.save_version:
+        # Leave compilations recorded after the number was chosen for the next archive.
+        details["test_builds_through"] = test_builds
     record(history, details, "passed", elapsed_seconds=round(monotonic() - started))
     print(f"Verified archive: {archive}", flush=True)
     if args.save_version or (args.version is None and args.build_number is None):
@@ -172,8 +154,7 @@ def archive_app(args, history):
 
 def main():
     args = parse_args()
-    common_dir = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
-    history = common_dir.parent / "build/ios/archive-history.jsonl"
+    history = history_path()
     history.parent.mkdir(parents=True, exist_ok=True)
     with history.with_suffix(".lock").open("a", encoding="utf-8") as lock:
         try:

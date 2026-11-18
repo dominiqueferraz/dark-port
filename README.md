@@ -42,15 +42,15 @@ Use the same command for a booted iOS simulator. For Android, run `flutter run -
 
 Open `ios/DarkPort.xcworkspace` in Xcode. Device builds use automatic development signing with the team in `ios/Flutter/Signing.xcconfig`. To select a different team locally, set `DEVELOPMENT_TEAM` in the ignored `ios/Flutter/Signing.local.xcconfig`.
 
-Run `bin/archive` from the checkout. It builds and verifies a development-signed release archive in `build/ios/archives/`. Use `--open` to open it in Organizer for App Store Connect distribution. The shared history in the main checkout's `build/ios/archive-history.jsonl` records attempts and successful archives across worktrees.
+Run `bin/archive` from the checkout. It builds and verifies a development-signed release archive in `build/ios/archives/`. Use `--open` to open it in Organizer for App Store Connect distribution. The shared history in the main checkout's `build/ios/archive-history.jsonl` records archive attempts and observed test compilations across worktrees.
 
-The next build number follows the highest saved or successfully archived number. Successful automatic increments update `pubspec.yaml`. Use `--major`, `--minor`, or `--patch` to increment the release version. Explicit `--version` and `--build-number` overrides persist only with `--save-version`.
+The next build number is the highest saved or successfully archived number, plus one for each `bin/test` run with newly observed compilation, plus one for the archive itself. An archive with an automatic build number or `--save-version` marks those test builds as counted after verification. Successful automatic increments update `pubspec.yaml`. Use `--major`, `--minor`, or `--patch` to increment the release version. Explicit `--version` and `--build-number` overrides persist only with `--save-version`.
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The checks cover the full tutorial and optional branch, unlocking and replay, interrupted alarms, legacy saves, serialized file writes and write retries. The Endless tests exercise levels 1.1–1.20, enumerate every authored arrangement for 1.11–1.20, exhaust the legal optical Workbench arrangements on 1.21–1.26, and verify insertion, blueprint reuse, and alternative wired designs on 1.27–1.28.
+Run `flutter analyze` and `bin/test`. The test wrapper forwards Flutter test arguments and uses verbose output to record one build per invocation with observed compilation, even if a test later fails. Direct `flutter test` runs, including earlier runs, are outside this history. The checks cover the full tutorial and optional branch, unlocking and replay, interrupted alarms, legacy saves, serialized file writes and write retries. The Endless tests exercise levels 1.1–1.20, enumerate every authored arrangement for 1.11–1.20, exhaust the legal optical Workbench arrangements on 1.21–1.26, and verify insertion, blueprint reuse, and alternative wired designs on 1.27–1.28.
 
-Run the walkthroughs in `integration_test/` on iOS with `flutter test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. Use `onboarding_test.dart` for the Tutorial, `endless_test.dart` for Signal Routing, or `workbench_test.dart` for the Workbench tutorial and blueprint reuse. All three exercise local save storage.
+Run the walkthroughs in `integration_test/` on iOS with `bin/test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. Use `onboarding_test.dart` for the Tutorial, `endless_test.dart` for Signal Routing, or `workbench_test.dart` for the Workbench tutorial and blueprint reuse. All three exercise local save storage.
 
 ## Design references
 
