@@ -134,21 +134,16 @@ class SignalPlayfield extends StatelessWidget {
                   onTap: onBackgroundTap,
                   child: const SizedBox.expand(),
                 ),
-                if (drag != null || radio.isNotEmpty)
+                for (final coverage in radio)
                   IgnorePointer(
                     child: CustomPaint(
-                      key: const ValueKey('signal-placement-marks'),
-                      painter: _SignalPlacementMarks(
-                        _board.mountsFor(drag?.id),
-                        drag,
-                        geometry,
-                        sheet,
-                      ),
+                      key: coverage.showBoundary
+                          ? const ValueKey('signal-radio-coverage')
+                          : null,
+                      painter: coverage,
                     ),
                   ),
                 _wiring(context, geometry, sheet, routes),
-                for (final coverage in radio)
-                  IgnorePointer(child: CustomPaint(painter: coverage)),
                 if (previewPath != null)
                   IgnorePointer(
                     child: CustomPaint(
@@ -198,6 +193,18 @@ class SignalPlayfield extends StatelessWidget {
                 for (final device in _board.devices)
                   if (device.id != drag?.id) part(device),
                 if (drag != null) part(_board.device(drag.id)!),
+                if (drag?.node case final target?)
+                  IgnorePointer(
+                    child: CustomPaint(
+                      key: const ValueKey('signal-placement-marks'),
+                      painter: _SignalPlacementRing(
+                        geometry.project(target.position),
+                        drag!.valid,
+                        geometry.partSize.shortestSide * .57,
+                        sheet,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -213,6 +220,8 @@ class SignalPlayfield extends StatelessWidget {
   ) => _RadioCoverage(
     origin: geometry.project(positions[mast.id]!),
     radius: geometry.tile * mast.radioRange.toDouble(),
+    showBoundary:
+        selectedOutput == null && mast.id == (placement?.id ?? inspectedPart),
     targets: [
       for (final link in deliveries.keys)
         if (link.from == mast.id && link.output == SignalBoard.radioOutput)
@@ -714,35 +723,28 @@ class _CablePreview extends CustomPainter {
       sheet != oldDelegate.sheet;
 }
 
-class _SignalPlacementMarks extends CustomPainter {
-  const _SignalPlacementMarks(
-    this.nodes,
-    this.placement,
-    this.geometry,
-    this.sheet,
-  );
+class _SignalPlacementRing extends CustomPainter {
+  const _SignalPlacementRing(this.center, this.valid, this.radius, this.sheet);
 
-  final List<PlacementNode> nodes;
-  final SignalPlacement? placement;
-  final SignalBoardGeometry geometry;
+  final Offset center;
+  final bool valid;
+  final double radius;
   final SheetStyle sheet;
 
   @override
-  void paint(Canvas canvas, Size size) => paintPlacementMarks(
+  void paint(Canvas canvas, Size size) => paintPlacementRing(
     canvas,
-    nodes,
-    geometry.project,
-    target: placement?.node,
-    valid: placement?.valid ?? false,
-    radius: geometry.partSize.shortestSide * .65,
+    center,
+    valid: valid,
+    radius: radius,
     sheet: sheet,
   );
 
   @override
-  bool shouldRepaint(_SignalPlacementMarks oldDelegate) =>
-      nodes != oldDelegate.nodes ||
-      placement != oldDelegate.placement ||
-      geometry.tile != oldDelegate.geometry.tile ||
+  bool shouldRepaint(_SignalPlacementRing oldDelegate) =>
+      center != oldDelegate.center ||
+      valid != oldDelegate.valid ||
+      radius != oldDelegate.radius ||
       sheet != oldDelegate.sheet;
 }
 
@@ -750,6 +752,7 @@ class _RadioCoverage extends CustomPainter {
   const _RadioCoverage({
     required this.origin,
     required this.radius,
+    required this.showBoundary,
     required this.targets,
     required this.blockedTargets,
     required this.sheet,
@@ -757,29 +760,33 @@ class _RadioCoverage extends CustomPainter {
 
   final Offset origin;
   final Size radius;
+  final bool showBoundary;
   final List<Offset> targets;
   final List<Offset> blockedTargets;
   final SheetStyle sheet;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final diamond = Path()
-      ..addPolygon([
-        origin.translate(radius.width, 0),
-        origin.translate(0, radius.height),
-        origin.translate(-radius.width, 0),
-        origin.translate(0, -radius.height),
-      ], true);
-    canvas.drawPath(
-      diamond,
-      Paint()..color = sheet.beam.withValues(alpha: .09),
-    );
-    canvas.drawPath(
-      diamond,
-      Paint()
-        ..color = sheet.beam.withValues(alpha: .52)
-        ..style = PaintingStyle.stroke,
-    );
+    if (showBoundary) {
+      final diamond = Path()
+        ..addPolygon([
+          origin.translate(radius.width, 0),
+          origin.translate(0, radius.height),
+          origin.translate(-radius.width, 0),
+          origin.translate(0, -radius.height),
+        ], true);
+      canvas.drawPath(
+        diamond,
+        Paint()..color = sheet.beam.withValues(alpha: .09),
+      );
+      canvas.drawPath(
+        diamond,
+        Paint()
+          ..color = sheet.beam.withValues(alpha: .72)
+          ..strokeWidth = 1.5
+          ..style = PaintingStyle.stroke,
+      );
+    }
     final trace = Paint()
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
@@ -803,7 +810,8 @@ class _RadioCoverage extends CustomPainter {
     }
     for (final hit in blockedTargets) {
       drawTrace(hit, sheet.stamp);
-      canvas.drawCircle(hit, 3.5, Paint()..color = sheet.stamp);
+      canvas.drawLine(hit.translate(-3, -3), hit.translate(3, 3), trace);
+      canvas.drawLine(hit.translate(-3, 3), hit.translate(3, -3), trace);
     }
   }
 
@@ -811,6 +819,7 @@ class _RadioCoverage extends CustomPainter {
   bool shouldRepaint(_RadioCoverage oldDelegate) =>
       origin != oldDelegate.origin ||
       radius != oldDelegate.radius ||
+      showBoundary != oldDelegate.showBoundary ||
       targets != oldDelegate.targets ||
       blockedTargets != oldDelegate.blockedTargets ||
       sheet != oldDelegate.sheet;

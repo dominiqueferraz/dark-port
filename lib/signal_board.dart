@@ -296,9 +296,12 @@ class SignalBoard {
   SignalDevice? device(String id) =>
       devices.where((device) => device.id == id).firstOrNull;
 
-  PlacementNode? snapAt(SignalPoint point, {String? id}) =>
-      math.Rectangle<double>(0, 0, size, height).containsPoint(point)
-      ? nearestPlacementNode(point, mountsFor(id))
+  PlacementNode? snapAt(
+    SignalPoint point, {
+    String? id,
+    double maxDistance = double.infinity,
+  }) => math.Rectangle<double>(0, 0, size, height).containsPoint(point)
+      ? nearestPlacementNode(point, mountsFor(id), maxDistance: maxDistance)
       : null;
 
   List<PlacementNode> mountsFor(String? id) =>

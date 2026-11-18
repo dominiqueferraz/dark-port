@@ -16,7 +16,7 @@ For a splitter, aim the test laser and press **Test** to check the input’s sig
 
 **Achievements** on the title screen lists earned and unearned awards with their conditions. Tap the trophy beside the Night Lights stars to inspect its four-cable achievement.
 
-Tap an optic to rotate it or drag it to move it. On a wired board, tap an output and an input in either order to attach a cable. Double-tap the cable on the board to detach it. Drag loose parts to change position and hold one to mirror its ports. On Drafting sheets, loose mirrors have a dashed travel ring and fixed devices use bolt marks where they have a mounting plate. The readings show the current signal and its target. A dropped live line fails the attempt. Undo the edit or reset the board to recover.
+Tap an optic to rotate it. Drag a loose part until a placement ring appears, then release to place it. On a wired board, tap an output and an input in either order to attach a cable. Double-tap a cable to detach it or double-tap a flippable part’s body to mirror its sockets. The board labels the selected output’s cable reach and shows radio coverage when you tap or drag a broadcaster. On Drafting sheets, loose mirrors have a dashed travel ring and fixed devices use bolt marks where they have a mounting plate. The readings show the current signal and its target. A dropped live line fails the attempt. Undo the edit or reset the board to recover.
 
 On Relay Shelf, Two Masts and Service and Inspection, tap an output and an input to preview the route and its length. The game matches the lead to the route. Tap the second port again to install it. The inventory uses the same lead symbols as the Parts guide. A move can leave an installed lead dashed if its new route fails a check.
 

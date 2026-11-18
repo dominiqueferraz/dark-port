@@ -30,8 +30,9 @@ List<PlacementNode> buildPlacementNodes({
 
 PlacementNode? nearestPlacementNode(
   math.Point<double> point,
-  Iterable<PlacementNode> nodes,
-) {
+  Iterable<PlacementNode> nodes, {
+  double maxDistance = double.infinity,
+}) {
   PlacementNode? closest;
   var distance = double.infinity;
   for (final node in nodes) {
@@ -41,5 +42,5 @@ PlacementNode? nearestPlacementNode(
       distance = delta;
     }
   }
-  return closest;
+  return distance <= maxDistance * maxDistance ? closest : null;
 }

@@ -180,7 +180,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     if (optic == null || !_level.canMove(optic)) return;
     setState(() {
       _held = optic;
-      _dropSpot = _level.snapAt(optic.position, id: optic.id);
+      _dropSpot = _level.snapAt(optic.position, id: optic.id, maxDistance: 0);
       _grabOffset = pointer - geometry.project(optic.position);
       _validDrop = true;
       _message = null;
@@ -194,11 +194,19 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       final position = geometry.unproject(pointer - _grabOffset!);
       final spot = position == null
           ? null
-          : _level.snapAt(position, id: held.id);
+          : _level.snapAt(
+              position,
+              id: held.id,
+              maxDistance: _level.tileSize / 2,
+            );
       _dropSpot = spot;
       final move = spot == null ? null : held.at(spot.position);
       _validDrop = move != null && _level.canPlace(move, _layout);
-      if (move != null) _held = move;
+      if (move != null) {
+        _held = move;
+      } else if (position != null && _level.floor.containsPoint(position)) {
+        _held = held.at(position);
+      }
       _trace = traceOptics(
         _level,
         _validDrop
@@ -220,7 +228,9 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       } else {
         _trace = traceOptics(_level, _layout);
         if (!cancel && !_validDrop) {
-          _message = context.t('Choose a clear placement dot.');
+          _message = context.t(
+            'Drag until a placement ring appears, then release.',
+          );
           GameAudio.play(context, BoardCue.reject);
         }
       }
@@ -548,7 +558,9 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
                   ? context.t('This placement would cut power to the alarm.')
                   : _validDrop
                   ? context.t('Release to place.')
-                  : context.t('Choose a clear placement dot.'))
+                  : _dropSpot != null
+                  ? context.t('Mount blocked. Try another spot.')
+                  : context.t('Move the part until a placement ring appears.'))
             : radio != null
             ? '${context.t(_level.antennas[radio.$1].label)} · ${context.t(radio.$2.status.label)}'
             : converter != null

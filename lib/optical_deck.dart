@@ -8,6 +8,7 @@ import 'drafting_theme.dart';
 import 'localization.dart';
 import 'optical_bay.dart';
 import 'part_symbols.dart';
+import 'placement_marks.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
 import 'signal_component.dart';
@@ -384,9 +385,11 @@ class _OpticalDrawing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     _paintZones(canvas);
-    if (held != null || level.mounts.isNotEmpty) _paintPlacement(canvas);
+    _paintPlacement(canvas);
     _paintBlocks(canvas);
-    if (level == reflectionLesson && !opened) _paintReceiverDatum(canvas);
+    if (level == reflectionLesson && !opened && held == null) {
+      _paintReceiverDatum(canvas);
+    }
     _paintBeams(canvas);
     _paintRadio(canvas);
     for (final optic in layout) {
@@ -405,7 +408,7 @@ class _OpticalDrawing extends CustomPainter {
       for (final antenna in level.antennas) geometry.project(antenna.position),
     ];
     final mirrorLeaders = _paintCallouts(canvas, reserved);
-    if (!opened) _paintClearances(canvas, reserved);
+    if (!opened && held == null) _paintClearances(canvas, reserved);
     _paintBalloons(canvas, reserved, mirrorLeaders);
   }
 
@@ -453,23 +456,13 @@ class _OpticalDrawing extends CustomPainter {
   );
 
   void _paintPlacement(Canvas canvas) {
-    final mark = _ink(.8, color: style.faint);
-    final arm = geometry.glyphSize * .22;
-    for (final spot in level.placementSpots) {
-      if (held case final optic?
-          when !level.canPlace(optic.at(spot.position), layout)) {
-        continue;
-      }
-      if (_placed.any((optic) => optic.position == spot.position)) continue;
-      final p = geometry.project(spot.position);
-      canvas.drawLine(p - Offset(arm, 0), p + Offset(arm, 0), mark);
-      canvas.drawLine(p - Offset(0, arm), p + Offset(0, arm), mark);
-    }
     if (dropSpot case final target?) {
-      canvas.drawCircle(
+      paintPlacementRing(
+        canvas,
         geometry.project(target.position),
-        geometry.glyphSize + 4,
-        _ink(1.1, color: validDrop ? style.ink : style.stamp),
+        radius: geometry.glyphSize + 4,
+        valid: validDrop,
+        sheet: style,
       );
     }
   }
@@ -737,7 +730,7 @@ class _OpticalDrawing extends CustomPainter {
   double _wrap(double angle) => math.atan2(math.sin(angle), math.cos(angle));
 
   /// Dimensions every loose part that no beam reaches, measured square to
-  /// the closest beam it could intercept. It follows a part while dragged.
+  /// the closest beam it could intercept.
   void _paintClearances(Canvas canvas, List<Offset> reserved) {
     for (final optic in _placed) {
       if (optic.fixed || optic.converter != null) continue;

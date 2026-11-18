@@ -240,9 +240,17 @@ class OpticalLevel {
       p.y >= floor.top + opticRadius &&
       p.y <= floor.bottom - opticRadius;
 
-  GridSpot? snapAt(FloorPoint p, {String? id}) {
+  GridSpot? snapAt(
+    FloorPoint p, {
+    String? id,
+    double maxDistance = double.infinity,
+  }) {
     if (!floor.containsPoint(p)) return null;
-    return nearestPlacementNode(p, mounts[id] ?? placementSpots);
+    return nearestPlacementNode(
+      p,
+      mounts[id] ?? placementSpots,
+      maxDistance: maxDistance,
+    );
   }
 
   bool canPlace(Optic optic, List<Optic> layout) {

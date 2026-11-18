@@ -1,3 +1,4 @@
+import 'package:dark_port/endless_boards.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_room.dart';
 import 'package:dark_port/puzzle_console.dart';
@@ -6,6 +7,7 @@ import 'package:dark_port/signal_board_state.dart';
 import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/signal_room.dart';
 import 'package:dark_port/wired_boards.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -107,6 +109,7 @@ void main() {
     Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
     Future<void> tapPart(String id) async {
       await tester.tap(part(id));
+      await tester.pump(kDoubleTapTimeout);
       await tester.pumpAndSettle();
     }
 
@@ -173,5 +176,125 @@ void main() {
     ));
     expectDeselected('threeWay');
     expectDeselected('twoWay');
+  });
+
+  testWidgets('double-tapping a part body mirrors its sockets once', (
+    tester,
+  ) async {
+    final board = benchPadBoard;
+    var state = SignalBoardState(board);
+    var edits = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => SignalRoom(
+            boardState: state,
+            brief: const PuzzleBrief(title: 'Bench Pad'),
+            navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+            onChange: (next) => setState(() {
+              state = next;
+              edits++;
+            }),
+          ),
+        ),
+      ),
+    );
+    final pad = find.byKey(const ValueKey('signal-device-attenuator'));
+    final field = find.byType(SignalPlayfield);
+
+    await tester.longPress(pad);
+    await tester.pump(kDoubleTapTimeout);
+    expect(state.flipped, isEmpty);
+    expect(edits, 0);
+
+    final bounds = tester.getRect(
+      find.byKey(const ValueKey('signal-playfield')),
+    );
+    final geometry = SignalBoardGeometry(board, bounds.size);
+    final socket =
+        tester.getCenter(pad) + geometry.project(SignalBoard.outputPort(0));
+    await tester.tapAt(socket);
+    await tester.pump();
+    expect(
+      tester.widget<SignalPlayfield>(field).selectedOutput?.id,
+      'attenuator',
+    );
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tapAt(socket);
+    await tester.pump();
+    expect(state.flipped, isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('signal-device-feed')));
+    await tester.pumpAndSettle();
+    await tester.tap(pad);
+    await tester.pump(kDoubleTapMinTime);
+    expect(edits, 0);
+    await tester.tap(pad);
+    await tester.pumpAndSettle();
+    expect(edits, 1);
+    expect(state.links, isEmpty);
+    expect(state.flipped, {'attenuator'});
+    expect(state.positions, board.initialPositions);
+    expect(tester.widget<SignalPlayfield>(field).selectedOutput, isNull);
+  });
+
+  testWidgets('a radio drag previews only a nearby mount and its coverage', (
+    tester,
+  ) async {
+    final board = antennaTestBoard;
+    var state = SignalBoardState(board);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => SignalRoom(
+            boardState: state,
+            brief: const PuzzleBrief(title: 'Antenna Test'),
+            navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+            onChange: (next) => setState(() => state = next),
+          ),
+        ),
+      ),
+    );
+    final surface = find.byKey(const ValueKey('signal-playfield'));
+    final field = find.byType(SignalPlayfield);
+    final ring = find.byKey(const ValueKey('signal-placement-marks'));
+    final coverage = find.byKey(const ValueKey('signal-radio-coverage'));
+    const mast = 'broadcaster';
+    Offset project(SignalPoint point) {
+      final bounds = tester.getRect(surface);
+      return bounds.topLeft +
+          SignalBoardGeometry(board, bounds.size).project(point);
+    }
+
+    expect(ring, findsNothing);
+    expect(coverage, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('signal-device-feed')));
+    await tester.pumpAndSettle();
+    expect(find.text('Feed output · Cable reach 3 units'), findsOneWidget);
+
+    const start = SignalPoint(1.5, 1.5);
+    final gesture = await tester.startGesture(project(start));
+    await gesture.moveTo(project(const SignalPoint(1.5, .5)));
+    await tester.pump();
+    expect(ring, findsNothing);
+    expect(coverage, findsOneWidget);
+    expect(
+      find.text('Broadcaster · Radio coverage 4 grid steps'),
+      findsOneWidget,
+    );
+    expect(tester.widget<SignalPlayfield>(field).selectedOutput, isNull);
+    expect(state.positions[mast], start);
+
+    const mount = SignalPoint(2.5, 1.5);
+    await gesture.moveTo(project(mount));
+    await tester.pump();
+    expect(ring, findsOneWidget);
+    expect(tester.widget<SignalPlayfield>(field).positions[mast], mount);
+    expect(state.positions[mast], start);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(state.positions[mast], mount);
+    expect(ring, findsNothing);
+    expect(coverage, findsNothing);
   });
 }

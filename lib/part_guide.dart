@@ -300,7 +300,7 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
   children: [
     const _ControlHelp(
       'Placement',
-      'Drag a loose part to a marked spot and release it. Bolts mark parts that stay fixed.',
+      'Drag a loose part around the grid. A ring appears near a mount. Release at a clear mount to place the part. Bolts mark parts that stay fixed.',
     ),
     if (known.contains(GuidePart.mirror) ||
         known.contains(GuidePart.beamSplitter))
@@ -311,7 +311,12 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
     if (known.contains(GuidePart.patch))
       const _ControlHelp(
         'Wiring',
-        'Tap an output and an input in either order. If a route preview appears, tap the second port again to install the cable. Double-tap a cable to detach it. Hold a flippable part to mirror its sockets.',
+        'Tap an output and an input in either order. The shaded diamond shows the selected output’s cable reach. If a route preview appears, tap the second port again to install the cable. Double-tap a cable to detach it. Double-tap the body of a flippable part to mirror its sockets.',
+      ),
+    if (known.contains(GuidePart.broadcaster))
+      const _ControlHelp(
+        'Radio coverage',
+        'Tap or drag a broadcaster to see its coverage diamond. The label names the broadcaster and gives its range in grid steps.',
       ),
     const _ControlHelp(
       'Readings',

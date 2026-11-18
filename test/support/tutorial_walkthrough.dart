@@ -15,6 +15,7 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
 import 'package:dark_port/wired_boards.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -339,6 +340,7 @@ Future<void> playTutorial(
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     await tester.tap(target);
+    await tester.pump(kDoubleTapTimeout);
     await tester.pumpAndSettle();
   }
 
@@ -383,7 +385,9 @@ Future<void> playTutorial(
   Future<void> flip(String id) async {
     await tester.ensureVisible(part(id));
     await tester.pumpAndSettle();
-    await tester.longPress(part(id));
+    await tester.tap(part(id));
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tap(part(id));
     await tester.pumpAndSettle();
   }
 

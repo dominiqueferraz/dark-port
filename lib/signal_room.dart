@@ -20,7 +20,12 @@ import 'signal_board_state.dart';
 import 'signal_component.dart';
 import 'signal_playfield.dart';
 
-typedef _PartDrag = ({String id, Offset grab, PlacementNode? node});
+typedef _PartDrag = ({
+  String id,
+  Offset grab,
+  SignalPoint position,
+  PlacementNode? node,
+});
 typedef _WiringStart = ({String id, int? input, int? output});
 
 enum _RadioFailure {
@@ -52,6 +57,14 @@ class _PartPan extends Drag {
 
   @override
   void cancel() => onFinish(true);
+}
+
+class _PartDoubleTap extends DoubleTapGestureRecognizer {
+  late bool Function(Offset) isBody;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      isBody(event.localPosition) && super.isPointerAllowed(event);
 }
 
 class SignalRoom extends StatefulWidget {
@@ -170,21 +183,25 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     type: _state.leadType(link),
   );
 
-  String _cableMessage(LinkIssue issue, SignalLink link, LeadType type) =>
-      switch (issue) {
-        LinkIssue.range => context.t(
-          'Needs {distance} length units. Output reaches {reach}.',
-          {
-            'distance': _distance(link),
-            'reach': _board.leadReach(link.from, type),
-          },
-        ),
-        LinkIssue.stock => context.t(
-          'No {leads} left. Disconnect a cable to free one.',
-          {'leads': context.t('${type.label.toLowerCase()}s')},
-        ),
-        _ => context.t(issue.message),
-      };
+  String _cableMessage(
+    LinkIssue issue,
+    SignalLink link,
+    LeadType type, {
+    Map<String, SignalPoint>? positions,
+  }) => switch (issue) {
+    LinkIssue.range => context.t(
+      'Needs {distance} length units. Output reaches {reach}.',
+      {
+        'distance': _distance(link, positions: positions),
+        'reach': _board.leadReach(link.from, type),
+      },
+    ),
+    LinkIssue.stock => context.t(
+      'No {leads} left. Disconnect a cable to free one.',
+      {'leads': context.t('${type.label.toLowerCase()}s')},
+    ),
+    _ => context.t(issue.message),
+  };
 
   int? _freeOutput(SignalDevice device) =>
       Iterable<int>.generate(device.outputs)
@@ -291,10 +308,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             : start;
         _message = _wiringStart?.output == null
             ? null
-            : context.t(
-                'Choose an input within {reach} units of this output.',
-                {'reach': device.range},
-              );
+            : context.t('Tap an input to connect a cable.');
       }
     });
   }
@@ -309,12 +323,18 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     return null;
   }
 
-  String _distance(SignalLink link) => _value(
-    (_board.distance(link, _state.positions, flipped: _state.flipped) * 100 -
-                1e-7)
-            .ceil() /
-        100,
-  );
+  String _distance(SignalLink link, {Map<String, SignalPoint>? positions}) =>
+      _value(
+        (_board.distance(
+                          link,
+                          positions ?? _state.positions,
+                          flipped: _state.flipped,
+                        ) *
+                        100 -
+                    1e-7)
+                .ceil() /
+            100,
+      );
 
   void _edit(
     BoardCue cue, {
@@ -369,7 +389,8 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final grab = _onBoard(global) - geometry.project(point);
     setState(() {
       _animatePulse = false;
-      _drag = (id: id, grab: grab, node: null);
+      _clearSelection();
+      _drag = (id: id, grab: grab, position: point, node: null);
     });
   }
 
@@ -377,9 +398,17 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final drag = _drag;
     if (drag == null || drag.id != id) return;
     final point = geometry.unproject(_onBoard(global) - drag.grab);
-    final node = _board.snapAt(point, id: id);
-    if (node != drag.node) {
-      setState(() => _drag = (id: id, grab: drag.grab, node: node));
+    final node = _board.snapAt(point, id: id, maxDistance: .5);
+    final position =
+        node?.position ??
+        SignalPoint(
+          point.x.clamp(0.0, _board.size),
+          point.y.clamp(0.0, _board.height),
+        );
+    if (node != drag.node || position != drag.position) {
+      setState(
+        () => _drag = (id: id, grab: drag.grab, position: position, node: node),
+      );
     }
   }
 
@@ -673,13 +702,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final drag = _drag;
-    final positions = switch (drag) {
-      (id: final id, node: final node?, grab: _) => {
-        ..._state.positions,
-        id: node.position,
-      },
-      _ => _state.positions,
-    };
+    final positions = drag == null
+        ? _state.positions
+        : {..._state.positions, drag.id: drag.position};
     final cableIssues = {
       for (final link in _state.links) link: ?_installedIssue(link, positions),
     };
@@ -697,22 +722,34 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final alarmWarning = alarmAtRisk
         ? context.t('This placement would interrupt the alarm blocker.')
         : null;
-    final inspector = _inspected == null
+    final inspector = _inspected == null || drag != null
         ? null
         : _inspector(_device(_inspected!));
+    final selectedOutput = _selectedOutput;
+    final rangePart = _board.device(drag?.id ?? _inspected ?? '');
+    final range = selectedOutput != null
+        ? _cableReachLabel(selectedOutput)
+        : rangePart != null && rangePart.radioRange > 0
+        ? context.t('{name} · Radio coverage {reach} grid steps', {
+            'name': context.t(rangePart.name),
+            'reach': rangePart.radioRange,
+          })
+        : null;
     final radioWarning = _board.goals
         .where((goal) => !goal.protected && _incoming(goal, deliveries) == null)
         .map((goal) => _radioFailure(goal, deliveries, positions))
         .nonNulls
         .firstOrNull;
-    final failedCable = cableIssues.entries.firstOrNull;
+    final failedCable = drag != null && !validDrop
+        ? null
+        : cableIssues.entries.firstOrNull;
     final pathWarning =
         alarmWarning ??
         (failedCable == null
             ? null
             : _board.cableCorridors == null
             ? context.t('Dashed cables are out of reach.')
-            : '${context.t(_state.leadType(failedCable.key).label)} · ${_cableMessage(failedCable.value, failedCable.key, _state.leadType(failedCable.key))}') ??
+            : '${context.t(_state.leadType(failedCable.key).label)} · ${_cableMessage(failedCable.value, failedCable.key, _state.leadType(failedCable.key), positions: positions)}') ??
         (radioWarning == null ? null : context.t(radioWarning.warning));
     final visibleDeliveries = drag != null && !validDrop
         ? const <SignalLink, SignalDelivery>{}
@@ -731,7 +768,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         placement: drag == null
             ? null
             : (id: drag.id, node: drag.node, valid: validDrop),
-        selectedOutput: _selectedOutput,
+        selectedOutput: selectedOutput,
         preview: drag == null ? _preview?.link : null,
         animatedRevision: drag == null && _animatePulse ? _pulseRevision : null,
         surfaceKey: _surface,
@@ -755,6 +792,14 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           ? context.t('Alarm tripped. Undo or reset the room.')
           : null,
       feedback: [
+        if (range != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(range, style: draftingLettering(12, spacing: .2)),
+            ),
+          ),
         if (!_state.alarmFailed && pathWarning != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -772,11 +817,15 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               ),
             ),
           ),
-        if (drag != null && !validDrop)
+        if (drag != null)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: EdgeInsets.only(top: range == null ? 8 : 2),
             child: Text(
-              context.t('Choose a clear placement dot.'),
+              validDrop
+                  ? context.t('Release to place.')
+                  : drag.node != null
+                  ? context.t('Mount blocked. Try another spot.')
+                  : context.t('Move the part until a placement ring appears.'),
               style: draftingLettering(12, spacing: .2),
             ),
           )
@@ -784,6 +833,18 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           Padding(padding: const EdgeInsets.only(top: 4), child: inspector),
       ],
     );
+  }
+
+  String _cableReachLabel(SignalOutput output) {
+    final device = _device(output.id);
+    final port = device.outputs == 1
+        ? context.t('output')
+        : context.t('output {port}', {'port': output.port + 1});
+    return context.t('{name} {output} · Cable reach {reach} units', {
+      'name': context.t(device.name),
+      'output': port,
+      'reach': device.range,
+    });
   }
 
   Widget? _inventory() {
@@ -832,6 +893,20 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           offset: SignalBoard.outputPort(index, flipped: flipped),
         ),
     ];
+    ({bool output, int index, SignalPoint offset})? portAt(Offset local) {
+      final point = geometry.unproject(local - size.center(Offset.zero));
+      var nearest = .18;
+      ({bool output, int index, SignalPoint offset})? hit;
+      for (final port in ports) {
+        final distance = port.offset.distanceTo(point);
+        if (distance < nearest) {
+          nearest = distance;
+          hit = port;
+        }
+      }
+      return hit;
+    }
+
     final canConnect = ports.any((port) {
       final candidate = _linkTo(
         device,
@@ -843,8 +918,15 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final selected = _wiringStart?.id == device.id || _inspected == device.id;
     final held = _drag?.id == device.id;
     final validDrop = !held || _validDrop(_drag!);
+    final canFlip = device.canFlip && !_state.alarmFailed;
     final actions = <CustomSemanticsAction, VoidCallback>{};
     if (_drag == null) {
+      if (canFlip) {
+        actions[CustomSemanticsAction(
+          label: context.t('Mirror sockets'),
+        )] = () =>
+            _flip(device);
+      }
       for (var input = 0; input < device.inputs; input++) {
         final label = device.dualInput
             ? context.t('Use input {port}', {'port': _inputName(input)})
@@ -889,9 +971,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       button: true,
       selected: selected,
       onTap: () => _tapPart(device),
-      onLongPress: !device.canFlip || _state.alarmFailed
-          ? null
-          : () => _flip(device),
       customSemanticsActions: actions,
       child: ExcludeSemantics(
         child: Listener(
@@ -904,32 +983,23 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                   GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
                     TapGestureRecognizer.new,
                     (tap) => tap.onTapUp = (details) {
-                      final point = geometry.unproject(
-                        details.localPosition - size.center(Offset.zero),
+                      final port = portAt(details.localPosition);
+                      _tapPart(
+                        device,
+                        outputPort: port?.output == true ? port!.index : null,
+                        input: port?.output == false ? port!.index : null,
                       );
-                      var nearest = .18;
-                      int? outputPort;
-                      int? input;
-                      for (final port in ports) {
-                        final distance = port.offset.distanceTo(point);
-                        if (distance < nearest) {
-                          nearest = distance;
-                          outputPort = port.output ? port.index : null;
-                          input = port.output ? null : port.index;
-                        }
-                      }
-                      _tapPart(device, outputPort: outputPort, input: input);
                     },
                   ),
-              LongPressGestureRecognizer:
-                  GestureRecognizerFactoryWithHandlers<
-                    LongPressGestureRecognizer
-                  >(
-                    LongPressGestureRecognizer.new,
-                    (hold) => hold.onLongPress = !device.canFlip
-                        ? null
-                        : () => _flip(device),
-                  ),
+              if (canFlip)
+                _PartDoubleTap:
+                    GestureRecognizerFactoryWithHandlers<_PartDoubleTap>(
+                      _PartDoubleTap.new,
+                      (tap) {
+                        tap.isBody = (local) => portAt(local) == null;
+                        tap.onDoubleTap = () => _flip(device);
+                      },
+                    ),
               ImmediateMultiDragGestureRecognizer:
                   GestureRecognizerFactoryWithHandlers<
                     ImmediateMultiDragGestureRecognizer
@@ -1181,10 +1251,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               'reach': device.range,
             },
           ),
-          SignalDeviceKind.broadcaster => context.t(
-            'Coverage {reach} steps · Channel {channel}',
-            {'reach': device.radioRange, 'channel': device.channel},
-          ),
+          SignalDeviceKind.broadcaster => context.t('Channel {channel}', {
+            'channel': device.channel,
+          }),
           SignalDeviceKind.antenna => _inspectAntenna(device),
           SignalDeviceKind.receiver
               when device.read(delivery) == SignalReading.wrongSource =>

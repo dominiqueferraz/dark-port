@@ -385,16 +385,22 @@ class SignalWiring extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (selectedOutput case final center?) {
       final extent = reach!;
-      canvas.drawPath(
-        Path()..addPolygon([
+      final boundary = Path()
+        ..addPolygon([
           center - Offset(0, extent.height),
           center + Offset(extent.width, 0),
           center + Offset(0, extent.height),
           center - Offset(extent.width, 0),
-        ], true),
+        ], true);
+      canvas.drawPath(
+        boundary,
+        Paint()..color = sheet.ink.withValues(alpha: .06),
+      );
+      canvas.drawPath(
+        boundary,
         Paint()
-          ..color = sheet.ink.withValues(alpha: .36)
-          ..strokeWidth = 1
+          ..color = sheet.ink.withValues(alpha: .64)
+          ..strokeWidth = 1.5
           ..style = PaintingStyle.stroke,
       );
     }

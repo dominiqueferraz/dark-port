@@ -15,7 +15,7 @@ final antennaTestLesson = WiredLesson(
   goal: 'Deliver at least 30 u to the test antenna.',
   notes: const [
     'Connect the feed to the broadcaster with a patch lead.',
-    'Drag the broadcaster between the two marked mounts. Its coverage reaches four grid steps.',
+    'Drag the broadcaster until a placement ring appears. Its shaded coverage diamond follows it and reaches four grid steps.',
     'Radio loses 5 u per grid step inside coverage.',
   ],
 );

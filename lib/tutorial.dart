@@ -72,7 +72,7 @@ final firstReflection = OpticalLesson(
   goal: 'Get the laser beam into the latch.',
   notes: [
     'A mirror turns the beam 90°.',
-    'Drag the loose mirror to move it. Tap it to turn it a quarter turn.',
+    'Drag the loose mirror until a placement ring appears. Tap the mirror to turn it a quarter turn.',
     'Bolted parts stay in place. The beam updates after each move.',
   ],
 );
@@ -106,6 +106,7 @@ final patchLead = WiredLesson(
   goal: 'Power Lamp II with 90–110 u.',
   notes: [
     'Tap an output and an input in either order to attach a cable.',
+    'The shaded diamond shows the selected output’s cable reach.',
     'A dashed cable is out of reach and carries no signal. Drag loose parts closer to bring a cable within reach.',
     'Double-tap a cable on the board to detach it.',
   ],
@@ -130,7 +131,7 @@ final benchPad = WiredLesson(
   goal: 'Deliver exactly 30 u to the Meter.',
   notes: [
     'The attenuator subtracts the 10 u printed on it. Wire it between Feed and Meter.',
-    'Hold a loose part to mirror its ports.',
+    'Drag the attenuator until a placement ring appears. Double-tap its body to mirror its ports.',
   ],
 );
 final keepalive = WiredLesson(
