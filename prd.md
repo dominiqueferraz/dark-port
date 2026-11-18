@@ -177,6 +177,21 @@ Reuse the solved and tested fixtures. Add the opening, notebook and clues, then 
 - **Programmable boards.** Introduce boards that accept player-written programs at two levels. Basic boards run a small machine language with instructions to read inputs, branch and write to outputs. More capable boards accept a higher-level language with named variables, conditionals and loops. Build on the data and timing puzzles by having programs read routed signals and produce outputs that the level checks. Let the player step through execution and inspect the inputs and outputs as they change.
 - **Physical movement.** Add switches, doors, elevators and similar mechanisms that change where the player or a movable object can go within a level. A switch can send a control signal, a door can open a passage and an elevator can connect floors. Make the resulting movement part of the solve. For example, route power to an elevator, carry a component to the upper floor and use it to complete a second circuit.
 
+#### Music and wave components
+
+Explore components that generate signals the player can route and transform. Use **Send** to evaluate a fixed set of time slots from the committed arrangement. Receivers check the resulting pattern and show which part of it matches the target.
+
+| Component idea | What the player controls | What the board shows |
+| --- | --- | --- |
+| **Note generator and sequencer** | Choose a note for a generator or enter notes and rests into a short sequence. Wire a trigger to play it. | A grid of labelled notes and rests, with an optional audible preview. |
+| **Wave generator** | Set a repeating signal’s frequency and amplitude from a few marked choices. | A static trace with frequency and amplitude readings. |
+| **Signal processors** | Route a pattern through a delay, a note transposer or a frequency filter. | Input and output compared on the same grid, trace or frequency scale. |
+| **Spectrum analyser** | Route a wave to a device that transforms its time-domain signal into frequency bands. Connect a band output to a tuned receiver. | The input trace and labelled band strengths, with the target band marked. |
+
+Build the first music lesson on **Tone Check** and the timed burst boards. Start with a prewired sequencer and a receiver that expects a three-slot phrase. A follow-up can ask the player to route a separate note through a delay so it lands after a rest. A wave lesson can compare two signals of equal amplitude at different frequencies. A later board can supply a wave that contains both frequencies and ask the player to filter out one, using the spectrum analyser to verify that the target band still arrives.
+
+Use the same evaluated pattern for the receiver checks, visual cues and audio playback. Test a phrase with the correct notes in the wrong order and a wave with enough strength in the wrong band. Verify that the lessons can be completed with sound and animation off.
+
 ## Core rules
 
 These rules hold on every board. Groups introduce new parts while reusing these rules. Units are game units, written `u`.
