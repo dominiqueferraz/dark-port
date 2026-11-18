@@ -10,6 +10,7 @@ import 'drafting_parts.dart';
 import 'drafting_theme.dart';
 import 'fabrication_controls.dart';
 import 'fabrication_socket.dart';
+import 'localization.dart';
 import 'optical_bay.dart';
 import 'optical_deck.dart';
 import 'part_symbols.dart';
@@ -195,10 +196,13 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       SplitterBlueprint() => (
         candidate.mark,
         candidate.filteredPort == null
-            ? 'Workbench splitter'
-            : 'Filtered splitter',
+            ? context.t('Workbench splitter')
+            : context.t('Filtered splitter'),
       ),
-      AssemblyBlueprint() => (candidate.mark, candidate.label),
+      AssemblyBlueprint() => (
+        candidate.mark,
+        _assemblyLabel(context, candidate),
+      ),
       _ => throw ArgumentError.value(candidate),
     };
     final customized = await showDialog<WorkbenchPartMark>(
@@ -240,12 +244,12 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         }
         _selectedBlueprint = design;
         _message = _teaching
-            ? 'Tutorial complete. Blueprint saved.'
-            : 'Blueprint saved.';
+            ? context.t('Tutorial complete. Blueprint saved.')
+            : context.t('Blueprint saved.');
         _teaching = false;
         _showBlueprints = true;
       } else {
-        _message = 'The blueprint could not be saved. Try again.';
+        _message = context.t('The blueprint could not be saved. Try again.');
       }
     });
   }
@@ -386,7 +390,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       context: context,
       builder: (context) => SimpleDialog(
         backgroundColor: context.sheet.paper,
-        title: Text(current == null ? 'Add part' : 'Change part'),
+        title: Text(
+          current == null ? context.t('Add part') : context.t('Change part'),
+        ),
         children: [
           if (_freeBench && !_useSplitter)
             _partOption(
@@ -394,15 +400,15 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                 OpticKind.workbenchSplitter,
                 fitted: true,
               ),
-              'Optical splitter',
-              'Splits a light pulse between two aimable outputs.',
+              context.t('Optical splitter'),
+              context.t('Splits a light pulse between two aimable outputs.'),
               () => Navigator.pop(context, (module: null, splitter: true)),
             ),
           for (final module in AssemblyModule.values)
             _partOption(
               _AssemblyModuleSymbol(module: module),
-              module.label,
-              module.rule,
+              context.t(module.label),
+              context.t(module.rule),
               () => Navigator.pop(context, (module: module, splitter: false)),
               key: ValueKey('assembly-module-${module.name}'),
             ),
@@ -413,8 +419,8 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               child: _iconLabel(
                 Icons.arrow_back,
                 _design == AssemblyBlueprint.blank
-                    ? 'Return to empty mounts'
-                    : 'Return to assembly',
+                    ? context.t('Return to empty mounts')
+                    : context.t('Return to assembly'),
                 size: 14,
               ),
             )
@@ -424,7 +430,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                   Navigator.pop(context, (module: null, splitter: false)),
               child: _iconLabel(
                 Icons.remove_circle_outline,
-                'Remove module',
+                context.t('Remove module'),
                 size: 14,
               ),
             ),
@@ -510,8 +516,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       final next = _design.connect(source, contact);
       if (next == null) {
         setState(
-          () => _message =
-              'Choose an input that keeps the circuit free of loops.',
+          () => _message = context.t(
+            'Choose an input that keeps the circuit free of loops.',
+          ),
         );
       } else {
         _commit(next);
@@ -520,7 +527,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     } else if (_design.wires.any((wire) => wire.to == contact)) {
       _commit(_design.disconnect(contact));
     } else {
-      setState(() => _message = 'Choose an output socket first.');
+      setState(() => _message = context.t('Choose an output socket first.'));
     }
   }
 
@@ -542,8 +549,8 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               title: _puzzleView
                   ? widget.brief!.title.toUpperCase()
                   : _teaching
-                  ? 'WORKBENCH TUTORIAL'
-                  : 'WORKBENCH',
+                  ? context.t('WORKBENCH TUTORIAL')
+                  : context.t('WORKBENCH'),
               caption: _puzzleView || widget.brief?.sheet == null
                   ? null
                   : '${widget.brief!.sheet} · ${widget.brief!.title}',
@@ -553,10 +560,10 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                   ? _showPuzzle
                   : widget.onBack ?? () => Navigator.pop(context),
               backLabel: _puzzleView
-                  ? 'Back to puzzles'
+                  ? context.t('Back to puzzles')
                   : widget.fixture != null || widget.opticalSocket != null
-                  ? 'Return to puzzle'
-                  : 'Return to title',
+                  ? context.t('Return to puzzle')
+                  : context.t('Return to title'),
               action: _headerActions(),
             ),
             const SizedBox(height: 4),
@@ -788,10 +795,18 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             ),
           ),
         ),
-        _pin(input, 'IN'),
+        _pin(input, context.t('IN')),
         if (!_showBlueprints) ...[
-          _selectBenchItem(center, _OpticalSelection.splitter, 'Splitter'),
-          _selectBenchItem(laser, _OpticalSelection.laser, 'Test laser'),
+          _selectBenchItem(
+            center,
+            _OpticalSelection.splitter,
+            context.t('Splitter'),
+          ),
+          _selectBenchItem(
+            laser,
+            _OpticalSelection.laser,
+            context.t('Test laser'),
+          ),
         ],
         for (final entry in marks.entries)
           _pin(
@@ -819,10 +834,14 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       height: 34,
       child: Semantics(
         label: port == null
-            ? 'Optical input'
+            ? context.t('Optical input')
             : label == '+'
-            ? 'Add optical output ${port.name.toUpperCase()}'
-            : 'Select optical output ${port.name.toUpperCase()}',
+            ? context.t('Add optical output {port}', {
+                'port': port.name.toUpperCase(),
+              })
+            : context.t('Select optical output {port}', {
+                'port': port.name.toUpperCase(),
+              }),
         selected: selected,
         button: !_showBlueprints,
         child: GestureDetector(
@@ -837,7 +856,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                     : _selectPort(port),
           child: Center(
             child: Container(
-              width: label == 'IN' ? 23 : 18,
+              width: label == context.t('IN') ? 23 : 18,
               height: 18,
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -869,7 +888,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     height: 42,
     child: Semantics(
       button: true,
-      label: 'Select $label',
+      label: context.t('Select {part}', {'part': label}),
       selected: selection == _focus,
       child: GestureDetector(
         key: ValueKey('optical-${selection.name}'),
@@ -897,7 +916,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           Semantics(
             selected: _showBlueprints,
             child: _action(
-              'Blueprints',
+              context.t('Blueprints'),
               Icons.description_outlined,
               _saving ? null : () => _setLibrary(true),
               selected: _showBlueprints,
@@ -907,7 +926,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           SolutionStars(stars: brief.stars)
         else
           _action(
-            'Tutorial',
+            context.t('Tutorial'),
             Icons.school_outlined,
             _saving ? null : _startTutorial,
           ),
@@ -937,7 +956,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                 child: Semantics(
                   selected: !_showBlueprints,
                   child: _action(
-                    'Build',
+                    context.t('Build'),
                     Icons.build_outlined,
                     _saving ? null : () => _setLibrary(false),
                     selected: !_showBlueprints,
@@ -948,7 +967,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               if (_freeBench)
                 Expanded(
                   child: _action(
-                    'Add part',
+                    context.t('Add part'),
                     Icons.add_box_outlined,
                     _saving ? null : () => _choosePart(_nextMount),
                     compact: true,
@@ -971,7 +990,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             children: [
               Expanded(
                 child: _action(
-                  'Customize',
+                  context.t('Customize'),
                   Icons.edit_outlined,
                   _saving || selected == null
                       ? null
@@ -980,7 +999,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               ),
               Expanded(
                 child: _action(
-                  socket == null ? 'Load blueprint' : 'Fit to puzzle',
+                  socket == null
+                      ? context.t('Load blueprint')
+                      : context.t('Fit to puzzle'),
                   socket == null
                       ? Icons.download_outlined
                       : Icons.extension_outlined,
@@ -1010,11 +1031,19 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             children: [
               if (_useSplitter)
                 Expanded(
-                  child: _action('Test', Icons.play_arrow_outlined, onTest),
+                  child: _action(
+                    context.t('Test'),
+                    Icons.play_arrow_outlined,
+                    onTest,
+                  ),
                 ),
               Expanded(
                 flex: 2,
-                child: _action('Save blueprint', Icons.save_outlined, onSave),
+                child: _action(
+                  context.t('Save blueprint'),
+                  Icons.save_outlined,
+                  onSave,
+                ),
               ),
             ],
           ),
@@ -1034,7 +1063,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     }
 
     return _orientationTools(
-      socket == null ? 'part' : _edgeLabel(socket),
+      socket == null ? context.t('part') : _edgeLabel(context, socket),
       turn,
       flip: socket != null || !_canEdit || cell == null
           ? null
@@ -1069,21 +1098,21 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       children: [
         Expanded(
           child: consoleButton(
-            tooltip: 'Turn $selected left',
+            tooltip: context.t('Turn {part} left', {'part': selected}),
             onPressed: turn(-1),
             icon: const Icon(Icons.rotate_left),
           ),
         ),
         Expanded(
           child: consoleButton(
-            tooltip: 'Turn $selected right',
+            tooltip: context.t('Turn {part} right', {'part': selected}),
             onPressed: turn(1),
             icon: const Icon(Icons.rotate_right),
           ),
         ),
         Expanded(
           child: consoleButton(
-            tooltip: flipLabel ?? 'Flip $selected',
+            tooltip: flipLabel ?? context.t('Flip {part}', {'part': selected}),
             onPressed: flip,
             icon: const Icon(Icons.flip),
           ),
@@ -1113,7 +1142,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           ),
         if (fixture == null && _design.modules.isEmpty)
           Text(
-            'Tap a mount or choose Add part. Fit sockets on the enclosure edge.',
+            context.t(
+              'Tap a mount or choose Add part. Fit sockets on the enclosure edge.',
+            ),
             style: draftingLettering(12),
           ),
         if (_puzzleView || feeds.isNotEmpty || output.isNotEmpty)
@@ -1122,8 +1153,12 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               if (_puzzleView)
                 DraftingPartRow(
                   number: '1',
-                  name: _mountedAssembly?.partName ?? fixture!.socket.label,
-                  state: _mountedAssembly == null ? 'EMPTY' : 'FITTED',
+                  name: _mountedAssembly == null
+                      ? context.t(fixture!.socket.label)
+                      : _assemblyName(context, _mountedAssembly!),
+                  state: _mountedAssembly == null
+                      ? context.t('EMPTY')
+                      : context.t('FITTED'),
                   symbol: Icon(
                     _mountedAssembly?.mark.icon?.symbol ??
                         Icons.developer_board_outlined,
@@ -1135,7 +1170,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                 DraftingPartRow(
                   key: ValueKey('assembly-output-$index'),
                   number: '${index + 1}',
-                  name: 'OUTPUT',
+                  name: context.t('OUTPUT'),
                   state: fixture == null
                       ? _units(value)
                       : '${_units(value)} / ${_units(fixture.targetsFor(_mask)[index])}',
@@ -1145,9 +1180,13 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             ],
           ),
         if (_message ??
-                (_source == null ? null : 'Choose an input socket.') ??
+                (_source == null
+                    ? null
+                    : context.t('Choose an input socket.')) ??
                 (!_puzzleView && fixture?.solves(_design) == true
-                    ? 'The blueprint meets the fixture tests. Save it, then fit it to the puzzle.'
+                    ? context.t(
+                        'The blueprint meets the fixture tests. Save it, then fit it to the puzzle.',
+                      )
                     : null)
             case final message?)
           Semantics(
@@ -1166,7 +1205,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       onTap: () => setState(() => _mask ^= 1 << index),
       child: DraftingPartRow(
         number: _feedLabel(index),
-        name: 'TEST INPUT',
+        name: context.t('TEST INPUT'),
         state: _units(active ? feed : 0),
         tone: active ? PartTone.lit : PartTone.plain,
         symbol: Icon(
@@ -1209,15 +1248,21 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     final status =
         _message ??
         (_fitted.length < 2
-            ? 'Fit both outputs on the enclosure before testing.'
+            ? context.t('Fit both outputs on the enclosure before testing.')
             : _a == _b
-            ? 'Turn one output so the ports face different directions.'
+            ? context.t(
+                'Turn one output so the ports face different directions.',
+              )
             : tested != null && branches.isEmpty
-            ? 'No pulse reached the input. Aim the test laser along the input’s sightline.'
+            ? context.t(
+                'No pulse reached the input. Aim the test laser along the input’s sightline.',
+              )
             : _teaching && branches.isNotEmpty
             ? tutorialSolved
-                  ? 'Both latches lit at 50 u each. Save the blueprint.'
-                  : 'A latch is dark. Turn a port and test again.'
+                  ? context.t(
+                      'Both latches lit at 50 u each. Save the blueprint.',
+                    )
+                  : context.t('A latch is dark. Turn a port and test again.')
             : null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1229,7 +1274,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           ),
         if (_teaching) ...[
           Text(
-            'Select an output and aim it at a latch. The input must face the test laser.',
+            context.t(
+              'Select an output and aim it at a latch. The input must face the test laser.',
+            ),
             style: draftingLettering(12, spacing: .2),
           ),
           const SizedBox(height: 6),
@@ -1239,9 +1286,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             _selectableReading(
               selected: _focus == _OpticalSelection.laser,
               onTap: () => setState(() => _focus = _OpticalSelection.laser),
-              child: const DraftingPartRow(
+              child: DraftingPartRow(
                 number: '1',
-                name: 'TEST LASER',
+                name: context.t('TEST LASER'),
                 state: '100 u',
                 symbol: OpticalPartSymbol.source(),
               ),
@@ -1250,8 +1297,8 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               selected: _focus == _OpticalSelection.input,
               onTap: () => setState(() => _focus = _OpticalSelection.input),
               child: DraftingPartRow(
-                number: 'IN',
-                name: 'INPUT',
+                number: context.t('IN'),
+                name: context.t('INPUT'),
                 state: tested == null
                     ? '—'
                     : branches.isEmpty
@@ -1271,9 +1318,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                 onTap: () => _selectPort(jack),
                 child: DraftingPartRow(
                   number: jack.name.toUpperCase(),
-                  name: 'OUTPUT',
+                  name: context.t('OUTPUT'),
                   state: !_fitted.contains(jack)
-                      ? 'EMPTY'
+                      ? context.t('EMPTY')
                       : tested == null
                       ? '—'
                       : '${power[port] ?? '0'} u',
@@ -1300,7 +1347,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Half-power filter',
+                  context.t('Half-power filter'),
                   style: draftingLettering(12, spacing: .2),
                 ),
               ),
@@ -1325,8 +1372,8 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       selected: fitted,
       child: Tooltip(
         message: fitted
-            ? 'Remove filter from Port $label'
-            : 'Clip filter to Port $label',
+            ? context.t('Remove filter from Port {port}', {'port': label})
+            : context.t('Clip filter to Port {port}', {'port': label}),
         child: SizedBox(
           height: 32,
           child: _action(
@@ -1379,16 +1426,16 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     }
 
     final selected = switch (_focus) {
-      _OpticalSelection.output => 'Port $label',
-      _OpticalSelection.input => 'input',
-      _OpticalSelection.splitter => 'splitter',
-      _OpticalSelection.laser => 'test laser',
+      _OpticalSelection.output => context.t('Port {port}', {'port': label}),
+      _OpticalSelection.input => context.t('input'),
+      _OpticalSelection.splitter => context.t('splitter'),
+      _OpticalSelection.laser => context.t('test laser'),
     };
 
     return _orientationTools(
       selected,
       turn,
-      flipLabel: 'Flip splitter',
+      flipLabel: context.t('Flip splitter'),
       flip: _saving
           ? null
           : () => _editPorts(() {
@@ -1398,7 +1445,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             }),
       extra: !_teaching && _focus == _OpticalSelection.output
           ? consoleButton(
-              tooltip: 'Remove optical output $label',
+              tooltip: context.t('Remove optical output {port}', {
+                'port': label,
+              }),
               onPressed: !available
                   ? null
                   : () => _editPorts(() {
@@ -1422,15 +1471,17 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       if (_blueprints.isEmpty)
         _status(
           _socketRequirement == null
-              ? 'Saved designs appear here.'
-              : 'No compatible parts saved. Open Build to fabricate one.',
+              ? context.t('Saved designs appear here.')
+              : context.t(
+                  'No compatible parts saved. Open Build to fabricate one.',
+                ),
         ),
       for (final design in _blueprints)
         switch (design) {
           SplitterBlueprint() => _splitterRow(design),
           AssemblyBlueprint() => _blueprintRow(
             design,
-            design.partName,
+            _assemblyName(context, design),
             Icon(
               design.mark.icon?.symbol ?? Icons.developer_board_outlined,
               size: 28,
@@ -1444,12 +1495,17 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   Widget _splitterRow(SplitterBlueprint design) {
     const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     final label = [
-      design.mark.nameOr('Optical splitter'),
-      '${_directionLabel(design.first)} + ${_directionLabel(design.second).toLowerCase()}',
+      design.mark.nameOr(context.t('Optical splitter')),
+      '${_directionLabel(context, design.first)} + ${_directionLabel(context, design.second).toLowerCase()}',
       if (design.inputAim != SocketAim.straight || design.turns != 0)
-        'Input ${compass[design.inputDirection().turn(4).index]} · case ${compass[design.forward.index]}',
+        context.t('Input {input} · case {heading}', {
+          'input': context.t(compass[design.inputDirection().turn(4).index]),
+          'heading': context.t(compass[design.forward.index]),
+        }),
       if (design.filteredPort case final port?)
-        'Filter: ${_directionLabel(port).toLowerCase()}',
+        context.t('Filter: {port}', {
+          'port': _directionLabel(context, port).toLowerCase(),
+        }),
     ].join('\n');
     return _blueprintRow(
       design,
@@ -1549,13 +1605,14 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   );
 }
 
-String _directionLabel(SplitterPort port) => switch (port) {
-  SplitterPort.left90 => 'Left',
-  SplitterPort.left45 => 'Diagonal left',
-  SplitterPort.straight => 'Straight',
-  SplitterPort.right45 => 'Diagonal right',
-  SplitterPort.right90 => 'Right',
-};
+String _directionLabel(BuildContext context, SplitterPort port) =>
+    switch (port) {
+      SplitterPort.left90 => context.t('Left'),
+      SplitterPort.left45 => context.t('Diagonal left'),
+      SplitterPort.straight => context.t('Straight'),
+      SplitterPort.right45 => context.t('Diagonal right'),
+      SplitterPort.right90 => context.t('Right'),
+    };
 
 class _PortDiagram extends StatelessWidget {
   const _PortDiagram({

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'drawing_path.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 import 'tutorial.dart';
 import 'tutorial_progress.dart';
@@ -35,16 +36,19 @@ class TutorialPicker extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ConsoleHeader(
-              title: 'TUTORIAL',
-              caption: 'DRAWING REGISTER',
+              title: context.t('TUTORIAL'),
+              caption: context.t('DRAWING REGISTER'),
               onBack: onBack,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(2, 12, 2, 8),
               child: Text(
                 completed == requiredLessons.length
-                    ? 'ALL SHEETS APPROVED'
-                    : '$completed OF ${requiredLessons.length} APPROVED',
+                    ? context.t('ALL SHEETS APPROVED')
+                    : context.t('{completed} OF {total} APPROVED', {
+                        'completed': completed,
+                        'total': requiredLessons.length,
+                      }),
                 style: draftingLettering(12, color: sheet.faint, spacing: 1.4),
               ),
             ),
@@ -59,12 +63,12 @@ class TutorialPicker extends StatelessWidget {
                         lesson.runtimeType !=
                             requiredLessons[i - 1].runtimeType)
                       lesson: lesson is OpticalLesson
-                          ? 'LIGHT'
-                          : 'WIRED SIGNALS',
+                          ? context.t('LIGHT')
+                          : context.t('WIRED SIGNALS'),
                 },
                 entries: {
                   for (final lesson in lessonsById.values)
-                    lesson: _entry(lesson),
+                    lesson: _entry(context, lesson),
                 },
                 focus:
                     focusLesson ??
@@ -84,31 +88,31 @@ class TutorialPicker extends StatelessWidget {
     );
   }
 
-  DrawingPathEntry _entry(TutorialLesson lesson) {
+  DrawingPathEntry _entry(BuildContext context, TutorialLesson lesson) {
     final unlocked = progress.isUnlocked(lesson);
     final complete = progress.isComplete(lesson);
     final practice = practiceLessons.containsKey(lesson);
     final hasDraft = progress.boards.containsKey(lesson.id);
     final (status, icon) = !unlocked
-        ? ('Locked', Icons.lock_outline)
+        ? (context.t('Locked'), Icons.lock_outline)
         : complete
-        ? ('Replay', Icons.replay)
+        ? (context.t('Replay'), Icons.replay)
         : hasDraft
-        ? ('Resume', Icons.play_circle_outline)
-        : ('Start', Icons.play_arrow);
+        ? (context.t('Resume'), Icons.play_circle_outline)
+        : (context.t('Start'), Icons.play_arrow);
     return DrawingPathEntry(
       key: ValueKey('lesson-${lesson.id}'),
-      title: lesson.title,
+      title: context.t(lesson.title),
       number: sheetNumber(lesson),
       kind: practice
-          ? 'PRACTICE'
+          ? context.t('PRACTICE')
           : lesson is OpticalLesson
-          ? 'OPTICAL'
-          : 'WIRED',
+          ? context.t('OPTICAL')
+          : context.t('WIRED'),
       status: status,
       icon: icon,
       onOpen: unlocked ? () => onOpen(lesson) : null,
-      branchHint: practice ? 'Practice branch' : null,
+      branchHint: practice ? context.t('Practice branch') : null,
       current: unlocked && !complete && !practice,
       complete: complete,
     );

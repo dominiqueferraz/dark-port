@@ -10,6 +10,7 @@ import 'drafting_theme.dart';
 import 'fabrication_controls.dart';
 import 'fabrication_socket.dart';
 import 'game_audio.dart';
+import 'localization.dart';
 import 'optical_bay.dart';
 import 'optical_deck.dart';
 import 'part_guide.dart';
@@ -17,6 +18,7 @@ import 'part_symbols.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
 import 'splitter_blueprint.dart';
+import 'workbench_part_mark.dart';
 
 class OpticalRoom extends StatefulWidget {
   const OpticalRoom({
@@ -218,7 +220,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       } else {
         _trace = traceOptics(_level, _layout);
         if (!cancel && !_validDrop) {
-          _message = 'Choose a clear placement dot.';
+          _message = context.t('Choose a clear placement dot.');
           GameAudio.play(context, BoardCue.reject);
         }
       }
@@ -278,8 +280,8 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       failureMessage: !_alarmFailed
           ? null
           : _history.canUndo
-          ? 'Alarm line interrupted. Undo or reset to try again.'
-          : 'Alarm line interrupted. Reset the room to try again.',
+          ? context.t('Alarm line interrupted. Undo or reset to try again.')
+          : context.t('Alarm line interrupted. Reset the room to try again.'),
       feedback: [?_status()],
     );
   }
@@ -345,7 +347,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
             number: _level.additionalSources.isEmpty
                 ? '${index + 1}'
                 : source.label,
-            name: 'LASER SOURCE',
+            name: context.t('LASER SOURCE'),
             state: '100 U',
             symbol: const OpticalPartSymbol.source(),
           ),
@@ -363,7 +365,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     }
     final design = shown.blueprint;
     final kind = design == null || design.mark.name.isEmpty
-        ? (design?.partName ?? optic.kind.label).toUpperCase()
+        ? context.t(design?.partName ?? optic.kind.label).toUpperCase()
         : design.partName;
     final emptySocket = shown.fabricationSocket != null && design == null;
     final portAngles = design == null
@@ -371,13 +373,15 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         : (shown.turned ? design.mirrored : design).label;
     return DraftingPartRow(
       number: '${opticPartNumber(_level, index)}',
-      name: emptySocket ? 'WORKBENCH SOCKET' : kind,
+      name: emptySocket ? context.t('WORKBENCH SOCKET') : kind,
       state: emptySocket
-          ? 'EMPTY SOCKET'
+          ? context.t('EMPTY SOCKET')
           : portAngles ??
                 (optic.fixed
-                    ? 'FIXED'
-                    : 'AT ${opticalZone(_level, shown.position)}'),
+                    ? context.t('FIXED')
+                    : context.t('AT {position}', {
+                        'position': opticalZone(_level, shown.position),
+                      })),
       symbol: OpticalPartSymbol.optic(
         shown.kind,
         turned: shown.turned,
@@ -395,19 +399,22 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     final received = reading?.source;
     final expected = converter.requiredSource;
     final details = [
-      status.label,
-      'Channel ${converter.channel}',
-      if (expected != null) 'Requires laser $expected',
+      context.t(status.label),
+      context.t('Channel {channel}', {'channel': converter.channel}),
+      if (expected != null)
+        context.t('Requires laser {laser}', {'laser': expected}),
       if (received != null && _level.additionalSources.isNotEmpty)
-        'Received laser $received',
+        context.t('Received laser {laser}', {'laser': received}),
       if (converter.power case final required?)
-        'Input target ${lightUnits(required)} u',
+        context.t('Input target {power} u', {'power': lightUnits(required)}),
     ].join(' · ');
     return DraftingPartRow(
       key: ValueKey('converter-reading-${optic.id}'),
       number: expected ?? '${opticPartNumber(_level, index)}',
-      name: 'CONVERTER · CH ${converter.channel}',
-      state: '${lightUnits(input)} U IN',
+      name: context.t('CONVERTER · CH {channel}', {
+        'channel': converter.channel,
+      }),
+      state: context.t('{power} U IN', {'power': lightUnits(input)}),
       status: details,
       tone: switch (status) {
         ConverterReception.accepted => PartTone.lit,
@@ -424,10 +431,14 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     final reading = _trace.radioReadings[index];
     final accepted = reading.status == RadioReception.accepted;
     final diagnostic = [
-      reading.status.label,
+      context.t(reading.status.label),
       if (reading.hop case final hop?) ...[
-        '${lightUnits(reading.distance!)} of ${lightUnits(hop.reach)} grid steps',
-        if (hop.channel != antenna.channel) 'Received channel ${hop.channel}',
+        context.t('{distance} of {reach} grid steps', {
+          'distance': lightUnits(reading.distance!),
+          'reach': lightUnits(hop.reach),
+        }),
+        if (hop.channel != antenna.channel)
+          context.t('Received channel {channel}', {'channel': hop.channel}),
       ],
     ].join(' · ');
     final power = lightUnits(reading.power);
@@ -435,13 +446,23 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     return Semantics(
       key: ValueKey('optical-antenna-$index'),
       container: true,
-      label:
-          '${antenna.label}. Channel ${antenna.channel}. Target at least $target units.',
-      value: '$power units. $diagnostic.',
+      label: context.t(
+        '{label}. Channel {channel}. Target at least {target} units.',
+        {
+          'label': context.t(antenna.label),
+          'channel': antenna.channel,
+          'target': target,
+        },
+      ),
+      value: context.t('{power} units. {diagnostic}.', {
+        'power': power,
+        'diagnostic': diagnostic,
+      }),
       excludeSemantics: true,
       child: DraftingPartRow(
         number: '${antennaPartNumber(_level, index)}',
-        name: '${antenna.label.toUpperCase()} · CH ${antenna.channel}',
+        name:
+            '${context.t(antenna.label).toUpperCase()} · ${context.t('CH {channel}', {'channel': antenna.channel})}',
         state: '$power / ≥$target U',
         status: diagnostic,
         tone: accepted
@@ -470,20 +491,25 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     return Semantics(
       key: ValueKey('optical-goal-$index'),
       container: true,
-      label:
-          '${receiver.label}. Target ${mustBeDark
-              ? 'dark'
-              : power == null
-              ? 'lit'
-              : '$target light units'}.',
-      value: '$current light units, ${lit ? 'lit' : 'dark'}',
+      label: context.t('{label}. Target {target}.', {
+        'label': context.t(receiver.label),
+        'target': mustBeDark
+            ? context.t('dark')
+            : power == null
+            ? context.t('lit')
+            : context.t('{power} light units', {'power': target}),
+      }),
+      value: context.t('{light}, {state}', {
+        'light': context.t('{power} light units', {'power': current}),
+        'state': context.t(lit ? 'lit' : 'dark'),
+      }),
       excludeSemantics: true,
       child: DraftingPartRow(
         number: '${receiverPartNumber(_level, index)}',
         name: [
-          receiver.label.toUpperCase(),
+          context.t(receiver.label).toUpperCase(),
           if (alarm && !receiver.label.toLowerCase().contains('alarm'))
-            '(ALARM)',
+            context.t('(ALARM)'),
         ].join(' '),
         state: '$current U / $target',
         symbol: OpticalPartSymbol.receiver(lit: lit, alarm: alarm),
@@ -519,14 +545,14 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         _message ??
         (held
             ? (alarmAtRisk
-                  ? 'This placement would cut power to the alarm.'
+                  ? context.t('This placement would cut power to the alarm.')
                   : _validDrop
-                  ? 'Release to place.'
-                  : 'Choose a clear placement dot.')
+                  ? context.t('Release to place.')
+                  : context.t('Choose a clear placement dot.'))
             : radio != null
-            ? '${_level.antennas[radio.$1].label} · ${radio.$2.status.label}'
+            ? '${context.t(_level.antennas[radio.$1].label)} · ${context.t(radio.$2.status.label)}'
             : converter != null
-            ? 'Converter ${_layout.firstWhere((optic) => optic.id == converter.key).converter?.requiredSource ?? converter.key} · ${converter.value.status.label}'
+            ? '${context.t('Converter {converter}', {'converter': _layout.firstWhere((optic) => optic.id == converter.key).converter?.requiredSource ?? converter.key})} · ${context.t(converter.value.status.label)}'
             : null);
     if (status == null) return null;
     return Semantics(
@@ -554,7 +580,9 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
           if (spot.position != optic.position &&
               _level.canPlace(optic.at(spot.position), _layout))
             CustomSemanticsAction(
-              label: 'Move to ${opticalZone(_level, spot.position)}',
+              label: context.t('Move to {position}', {
+                'position': opticalZone(_level, spot.position),
+              }),
             ): () =>
                 setState(() => _commit(optic.at(spot.position))),
     };
@@ -565,17 +593,22 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       height: 44,
       child: Semantics(
         label: converter != null
-            ? 'Converter ${converter.requiredSource ?? optic.id}, channel ${converter.channel}'
+            ? context.t('Converter {converter}, channel {channel}', {
+                'converter': converter.requiredSource ?? optic.id,
+                'channel': converter.channel,
+              })
             : optic.blueprint != null
-            ? optic.blueprint!.partName
+            ? optic.blueprint!.mark.nameOr(context.t(optic.blueprint!.partName))
             : optic.fixed
-            ? 'Fixed ${optic.kind.label.toLowerCase()}'
-            : '${optic.kind.label} ${optic.id}',
+            ? context.t('Fixed {part}', {
+                'part': context.t(optic.kind.label).toLowerCase(),
+              })
+            : '${context.t(optic.kind.label)} ${optic.id}',
         button: canRotate || emptySocket,
         hint: emptySocket
-            ? 'Insert fabricated part'
+            ? context.t('Insert fabricated part')
             : canRotate
-            ? 'Rotate'
+            ? context.t('Rotate')
             : null,
         onTap: (canRotate || emptySocket) && _canEdit
             ? () => _activate(optic)

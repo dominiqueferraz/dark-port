@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'audio_settings.dart';
+import 'localization.dart';
 import 'part_symbols.dart';
 
 /// A complete look for the drawn screens: paper, inks and paper texture.
@@ -129,32 +130,38 @@ class SheetLookChoice {
     this.style = SheetStyle.fallback,
     this.symbols = PartSymbols.fallback,
     this.audio = const AudioSettings(),
+    this.language = GameLanguage.system,
   });
 
   final SheetStyle style;
   final PartSymbols symbols;
   final AudioSettings audio;
+  final GameLanguage language;
 
   SheetLookChoice copyWith({
     SheetStyle? style,
     PartSymbols? symbols,
     AudioSettings? audio,
+    GameLanguage? language,
   }) => SheetLookChoice(
     style: style ?? this.style,
     symbols: symbols ?? this.symbols,
     audio: audio ?? this.audio,
+    language: language ?? this.language,
   );
 
   Map<String, Object?> toJson() => {
     'style': style.id,
     'symbols': symbols.id,
     'audio': audio.toJson(),
+    'language': language.id,
   };
 
   factory SheetLookChoice.fromJson(Map<String, Object?> json) =>
       SheetLookChoice(
         style: SheetStyle.byId(json['style'] as String?),
         symbols: PartSymbols.byId(json['symbols'] as String?),
+        language: GameLanguage.byId(json['language']),
         audio: switch (json['audio']) {
           final Map<String, Object?> sound => AudioSettings.fromJson(sound),
           _ => const AudioSettings(),
@@ -166,10 +173,11 @@ class SheetLookChoice {
       other is SheetLookChoice &&
       other.style == style &&
       other.symbols == symbols &&
-      other.audio == audio;
+      other.audio == audio &&
+      other.language == language;
 
   @override
-  int get hashCode => Object.hash(style, symbols, audio);
+  int get hashCode => Object.hash(style, symbols, audio, language);
 }
 
 /// Makes the chosen look available to every screen and dialog.

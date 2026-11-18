@@ -843,6 +843,8 @@ Future<void> playTutorial(
   await capture('qa-tutorial-complete');
   await relaunch();
   await press('Tutorial');
+  expect(find.text('Want to run the tutorial again?'), findsOneWidget);
+  await press('View lessons');
   expect(find.text('ALL SHEETS APPROVED'), findsOneWidget);
   await open(testLine);
   expect(guide, findsNothing);
@@ -858,11 +860,12 @@ Future<void> playTutorial(
   expect(find.text('ENDLESS'), findsOneWidget);
   await pressIcon('Return to title');
   await press('Tutorial');
-  expect(find.text('ALL SHEETS APPROVED'), findsOneWidget);
+  await press('Cancel');
+  expect(find.text('DARK PORT'), findsOneWidget);
+  await press('Tutorial');
+  await press('Run again');
+  expect(find.text('0 OF 8 APPROVED'), findsOneWidget);
+  expect((await store.load())!.completed, isEmpty);
   await open(firstReflection);
-  expect(guide, findsNothing);
-  expect(
-    (await store.load())!.completed,
-    containsAll(requiredLessons.map((lesson) => lesson.id)),
-  );
+  expect(guide, findsOneWidget);
 }

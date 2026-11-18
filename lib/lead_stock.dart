@@ -1,3 +1,5 @@
+import 'localization.dart';
+
 import 'package:flutter/material.dart';
 
 import 'sheet_style.dart';
@@ -19,11 +21,18 @@ class LeadStock extends StatelessWidget {
   Widget build(BuildContext context) {
     final available = total - installed;
     return Semantics(
-      label: '${type.label}s',
-      value: '$available of $total available',
+      label: context.t('${type.label}s'),
+      value: context.t('{available} of {total} available', {
+        'available': available,
+        'total': total,
+      }),
       liveRegion: true,
       child: Tooltip(
-        message: '$available of $total ${type.label.toLowerCase()}s available',
+        message: context.t('{available} of {total} {leads} available', {
+          'available': available,
+          'total': total,
+          'leads': context.t('${type.label.toLowerCase()}s'),
+        }),
         excludeFromSemantics: true,
         child: ExcludeSemantics(
           child: Wrap(

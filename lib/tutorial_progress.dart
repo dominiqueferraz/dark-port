@@ -39,6 +39,8 @@ class TutorialProgress {
          ...endlessResults.keys,
        });
 
+  static final empty = TutorialProgress(tutorialStarted: false);
+
   final Set<String> completed;
   final Map<String, GameSave> boards;
   final bool tutorialStarted;
@@ -124,6 +126,34 @@ class TutorialProgress {
     return board.signal == null
         ? level.solutionIds.single
         : level.solutionFor(board.signal!);
+  }
+
+  bool get tutorialComplete => requiredLessons.every(isComplete);
+
+  TutorialProgress restartTutorial() => TutorialProgress(
+    endlessBoards: endlessBoards,
+    endlessResults: endlessResults,
+    opened: opened.where(endlessLevelsByLessonId.containsKey).toSet(),
+    blueprints: blueprints,
+    assemblies: assemblies,
+  );
+
+  bool isEndlessComplete(EndlessLevel level) =>
+      endlessBoards[level.lesson?.id]?.solved == true;
+
+  EndlessLevel? nextEndlessLevel(EndlessGroup group) => group.levels
+      .where((level) => level.variantOf == null && !isEndlessComplete(level))
+      .firstOrNull;
+
+  bool isEndlessUnlocked(EndlessLevel level) {
+    if (level.lesson == null) return false;
+    if (isEndlessComplete(level)) return true;
+    if (level.variantOf case final parent?) {
+      return isEndlessComplete(
+        level.group.levels.firstWhere((base) => base.number == parent),
+      );
+    }
+    return level == nextEndlessLevel(level.group);
   }
 
   bool isComplete(TutorialLesson lesson) =>

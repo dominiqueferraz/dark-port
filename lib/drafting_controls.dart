@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'drafting_theme.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 
 class DraftingScaffold extends StatelessWidget {
@@ -127,7 +128,7 @@ class ConsoleHeader extends StatelessWidget {
                 child: SizedBox.fromSize(
                   size: consoleButtonSize,
                   child: consoleButton(
-                    tooltip: backLabel,
+                    tooltip: context.t(backLabel),
                     onPressed: onBack,
                     icon: const Icon(Icons.arrow_back),
                   ),
@@ -187,7 +188,7 @@ class ConsoleTools extends StatelessWidget {
       Expanded(
         child: consoleButton(
           key: undoKey,
-          tooltip: 'Undo',
+          tooltip: context.t('Undo'),
           onPressed: onUndo,
           icon: const Icon(Icons.undo),
         ),
@@ -196,7 +197,7 @@ class ConsoleTools extends StatelessWidget {
       Expanded(
         child: consoleButton(
           key: redoKey,
-          tooltip: 'Redo',
+          tooltip: context.t('Redo'),
           onPressed: onRedo,
           icon: const Icon(Icons.redo),
         ),
@@ -204,7 +205,7 @@ class ConsoleTools extends StatelessWidget {
       const DraftingCellDivider(),
       Expanded(
         child: consoleButton(
-          tooltip: 'Reset room',
+          tooltip: context.t('Reset room'),
           onPressed: onReset,
           icon: const Icon(Icons.restart_alt),
         ),

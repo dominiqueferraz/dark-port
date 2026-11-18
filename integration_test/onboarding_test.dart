@@ -7,6 +7,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../test/support/tutorial_walkthrough.dart';
 
+import 'support/landscape.dart';
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
     ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.onlyPumps;
@@ -14,6 +16,7 @@ void main() {
   testWidgets('native walkthrough completes the tutorial and replays a board', (
     tester,
   ) async {
+    await useLandscape(tester);
     final directory = await getApplicationSupportDirectory();
     final saveFile = File('${directory.path}/onboarding-check.json');
     if (await saveFile.exists()) await saveFile.delete();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'drafting_theme.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 
 class FabricationControls extends StatelessWidget {
@@ -40,19 +41,25 @@ class FabricationControls extends StatelessWidget {
         if (empty)
           Text(
             label == null
-                ? 'Fabrication required'
-                : '$label · Fabrication required',
+                ? context.t('Fabrication required')
+                : context.t('{label} · Fabrication required', {
+                    'label': label!,
+                  }),
             style: draftingLettering(11, color: context.sheet.stamp),
           ),
         Row(
           spacing: 6,
           children: [
             Expanded(
-              child: action('Workbench', Icons.build_outlined, onWorkbench),
+              child: action(
+                context.t('Workbench'),
+                Icons.build_outlined,
+                onWorkbench,
+              ),
             ),
             Expanded(
               child: action(
-                empty ? 'Insert part' : 'Replace part',
+                empty ? context.t('Insert part') : context.t('Replace part'),
                 Icons.extension_outlined,
                 onInsert,
               ),

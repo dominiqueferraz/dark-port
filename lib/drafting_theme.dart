@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'localization.dart';
 import 'sheet_style.dart';
 
 /// Drawing lettering. Without a color it inherits the sheet's ink.
@@ -227,11 +228,20 @@ class DraftingTitleBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _cell(context, 'TITLE', title.toUpperCase(), size: 13, spacing: 1.5),
+          _cell(
+            context,
+            context.t('TITLE'),
+            title.toUpperCase(),
+            size: 13,
+            spacing: 1.5,
+          ),
           Semantics(
             container: true,
             liveRegion: status == DraftingStatus.failed,
-            label: 'Sheet $sheet, ${status.label.toLowerCase()}',
+            label: context.t('Sheet {sheet}, {status}', {
+              'sheet': sheet,
+              'status': context.t(status.label).toLowerCase(),
+            }),
             excludeSemantics: true,
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -243,17 +253,30 @@ class DraftingTitleBlock extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(flex: 4, child: _cell(context, 'SHEET', sheet)),
+                    Expanded(
+                      flex: 4,
+                      child: _cell(context, context.t('SHEET'), sheet),
+                    ),
                     const DraftingCellDivider(width: .7),
                     Expanded(
                       flex: 3,
-                      child: _cell(context, 'REV', approved ? 'B' : 'A'),
+                      child: _cell(
+                        context,
+                        context.t('REV'),
+                        approved ? 'B' : 'A',
+                      ),
                     ),
                     const DraftingCellDivider(width: .7),
                     Expanded(
                       flex: 5,
                       child: status == DraftingStatus.inProgress
-                          ? Center(child: _cell(context, null, status.label))
+                          ? Center(
+                              child: _cell(
+                                context,
+                                null,
+                                context.t(status.label),
+                              ),
+                            )
                           : Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
@@ -265,7 +288,7 @@ class DraftingTitleBlock extends StatelessWidget {
                                     fit: BoxFit.scaleDown,
                                     child: _StatusStamp(
                                       key: ValueKey(status),
-                                      label: status.label,
+                                      label: context.t(status.label),
                                       color: approved
                                           ? context.sheet.approval
                                           : context.sheet.stamp,
@@ -298,7 +321,7 @@ class DraftingTitleBlock extends StatelessWidget {
           Expanded(
             child: _field(
               context,
-              'GOAL',
+              context.t('GOAL'),
               Text(
                 goal,
                 style: draftingLettering(

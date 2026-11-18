@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'drafting_theme.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 
 class LessonGuide extends StatefulWidget {
@@ -146,7 +147,7 @@ class _LessonGuideState extends State<LessonGuide> {
                     shape: const RoundedRectangleBorder(),
                   ),
                   child: Text(
-                    'Start lesson',
+                    context.t('Start lesson'),
                     style: draftingLettering(14, spacing: .3),
                   ),
                 ),

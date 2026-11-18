@@ -9,6 +9,8 @@ import '../test/endless_routing_test.dart' show playRoutingBoards;
 import '../test/endless_test.dart' show playNewEndlessBoards;
 import '../test/handoff_test.dart' show playHandoffBoards;
 
+import 'support/landscape.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy =
       LiveTestWidgetsFlutterBindingFramePolicy.onlyPumps;
@@ -19,6 +21,7 @@ void main() {
     ('1.11–1.20', playHandoffBoards),
   ]) {
     testWidgets('native walkthrough solves Endless $range', (tester) async {
+      await useLandscape(tester);
       final support = await getApplicationSupportDirectory();
       final temp = await support.createTemp('endless-walkthrough-');
       try {

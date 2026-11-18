@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/board_arrangements.dart';
+import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
 import 'support/pump_silent_game.dart';
 import 'support/puzzle_announcement.dart';
@@ -345,34 +346,34 @@ void main() {
 
       await pumpSilentGame(tester, store);
       await tester.pumpAndSettle();
-      await open(7);
+      await open(1);
       expect(find.text('This puzzle'), findsOneWidget);
-      expect(find.text('2-way splitter'), findsOneWidget);
+      expect(find.text('Broadcaster'), findsOneWidget);
       expect(find.text('Relay'), findsNothing);
       expect(find.text('Optical'), findsNothing);
       await tap(find.text('Cables'));
-      expect(find.text('Trunk lead'), findsOneWidget);
+      expect(find.text('Patch lead'), findsOneWidget);
       expect(find.text('Shielded lead'), findsNothing);
       final visited = (await store.load())!;
-      expect(visited.opened, {twoMastsLesson.id});
+      expect(visited.opened, {antennaTestLesson.id});
       expect(visited.endlessBoards, isEmpty);
       expect(visited.tutorialStarted, isFalse);
 
+      await unlockEndless(store, EndlessLevel.edgeOfCoverage);
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpSilentGame(tester, store);
       await tester.pumpAndSettle();
-      await open(6);
-      expect(find.text('Relay'), findsOneWidget);
+      await open(3);
+      expect(find.text('Concrete wall'), findsOneWidget);
+      expect(find.text('Relay'), findsNothing);
       expect(find.text('2-way splitter'), findsNothing);
       expect(find.text('Trunk lead'), findsNothing);
-      await tap(find.text('Wired'));
-      expect(find.text('2-way splitter'), findsOneWidget);
-      expect(find.text('Relay'), findsOneWidget);
       await tap(find.text('Radio'));
+      expect(find.text('Broadcaster'), findsOneWidget);
       expect(find.text('Concrete wall'), findsOneWidget);
       await tap(find.text('Cables'));
-      expect(find.text('Trunk lead'), findsOneWidget);
-      expect(find.text('Shielded lead'), findsOneWidget);
+      expect(find.text('Patch lead'), findsOneWidget);
+      expect(find.text('Shielded lead'), findsNothing);
       await tap(find.text('Controls'));
       expect(find.text('Placement'), findsOneWidget);
       expect(find.text('Wiring'), findsOneWidget);
@@ -388,8 +389,8 @@ void main() {
       await tap(find.byTooltip('Parts guide'));
       expect(find.text('Mirror'), findsOneWidget);
       expect(find.text('Relay'), findsNothing);
-      await tap(find.text('Wired'));
-      expect(find.text('Relay'), findsOneWidget);
+      await tap(find.text('Radio'));
+      expect(find.text('Broadcaster'), findsOneWidget);
     },
   );
 }
@@ -509,6 +510,7 @@ Future<void> playRoutingBoards(WidgetTester tester, GameStore store) async {
         OpticalDeckGeometry(board, bounds.size, fill: true).project(point);
   }
 
+  await unlockEndless(store, EndlessLevel.relayShelf);
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
   await tap(find.text('New game'));

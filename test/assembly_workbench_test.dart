@@ -8,6 +8,7 @@ import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
 import 'support/pump_silent_game.dart';
 import 'support/puzzle_announcement.dart';
@@ -209,6 +210,7 @@ Future<void> playAssemblyWorkbench(
     await tap(key('assembly-in-$to-$socket'));
   }
 
+  await unlockEndless(store, EndlessLevel.twinRelease);
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
   await tap(find.text('New game'));

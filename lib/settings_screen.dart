@@ -5,13 +5,59 @@ import 'package:flutter/material.dart';
 import 'audio_settings.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
+import 'localization.dart';
 import 'optical_bay.dart';
 import 'part_symbols.dart';
 import 'sheet_style.dart';
 
-/// Sound and appearance preferences.
-class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+/// Player preferences and the local progress reset.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key, this.onResetProgress});
+
+  final Future<bool> Function()? onResetProgress;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _resetting = false;
+  bool? _resetSucceeded;
+
+  Future<void> _confirmReset() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.t('Reset all progress?')),
+        content: Text(
+          context.t(
+            'This clears tutorial and Endless progress, achievements, and saved blueprints on this device.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.t('Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.t('Reset progress')),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    setState(() {
+      _resetting = true;
+      _resetSucceeded = null;
+    });
+    final saved = await widget.onResetProgress!();
+    if (!mounted) return;
+    setState(() {
+      _resetting = false;
+      _resetSucceeded = saved;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,122 +66,181 @@ class SettingsScreen extends StatelessWidget {
     final audio = look.audio;
     void changeAudio(AudioSettings settings) =>
         change?.call(look.copyWith(audio: settings));
-    return DraftingScaffold(
-      child: DraftingSheet(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ConsoleHeader(
-              title: 'SETTINGS',
-              backLabel: 'Back',
-              onBack: () => Navigator.of(context).pop(),
-            ),
-            Expanded(
-              child: Material(
-                type: MaterialType.transparency,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const _SectionLabel('AUDIO'),
-                      _VolumeControl(
-                        label: 'Master volume',
-                        value: audio.masterVolume,
-                        onChanged: change == null
-                            ? null
-                            : (value) => changeAudio(
-                                audio.copyWith(masterVolume: value),
-                              ),
-                      ),
-                      _VolumeControl(
-                        label: 'Music volume',
-                        value: audio.musicVolume,
-                        onChanged: change == null
-                            ? null
-                            : (value) => changeAudio(
-                                audio.copyWith(musicVolume: value),
-                              ),
-                        tick: _AudioTick(
-                          label: 'Music enabled',
-                          checked: audio.musicEnabled,
-                          onPressed: change == null
-                              ? null
-                              : () => changeAudio(
-                                  audio.copyWith(
-                                    musicEnabled: !audio.musicEnabled,
+    return PopScope(
+      canPop: !_resetting,
+      child: DraftingScaffold(
+        child: DraftingSheet(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConsoleHeader(
+                title: context.t('SETTINGS'),
+                backLabel: context.t('Back'),
+                onBack: () {
+                  if (!_resetting) Navigator.of(context).pop();
+                },
+              ),
+              Expanded(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _SectionLabel(context.t('LANGUAGE')),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: DropdownButton<GameLanguage>(
+                            key: const ValueKey('game-language'),
+                            value: look.language,
+                            onChanged: change == null
+                                ? null
+                                : (language) {
+                                    if (language != null) {
+                                      change(look.copyWith(language: language));
+                                    }
+                                  },
+                            items: [
+                              for (final language in GameLanguage.values)
+                                DropdownMenuItem(
+                                  value: language,
+                                  child: Text(
+                                    language == GameLanguage.system
+                                        ? context.t('Device language')
+                                        : language.label,
                                   ),
                                 ),
+                            ],
+                          ),
                         ),
-                      ),
-                      _VolumeControl(
-                        label: 'Effects volume',
-                        value: audio.effectsVolume,
-                        onChanged: change == null
-                            ? null
-                            : (value) => changeAudio(
-                                audio.copyWith(effectsVolume: value),
-                              ),
-                        tick: _AudioTick(
-                          label: 'Effects enabled',
-                          checked: audio.effectsEnabled,
-                          onPressed: change == null
+                        const SizedBox(height: 16),
+                        _SectionLabel(context.t('AUDIO')),
+                        _VolumeControl(
+                          label: context.t('Master volume'),
+                          value: audio.masterVolume,
+                          onChanged: change == null
                               ? null
-                              : () => changeAudio(
-                                  audio.copyWith(
-                                    effectsEnabled: !audio.effectsEnabled,
+                              : (value) => changeAudio(
+                                  audio.copyWith(masterVolume: value),
+                                ),
+                        ),
+                        _VolumeControl(
+                          label: context.t('Music volume'),
+                          value: audio.musicVolume,
+                          onChanged: change == null
+                              ? null
+                              : (value) => changeAudio(
+                                  audio.copyWith(musicVolume: value),
+                                ),
+                          tick: _AudioTick(
+                            label: context.t('Music enabled'),
+                            checked: audio.musicEnabled,
+                            onPressed: change == null
+                                ? null
+                                : () => changeAudio(
+                                    audio.copyWith(
+                                      musicEnabled: !audio.musicEnabled,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        _VolumeControl(
+                          label: context.t('Effects volume'),
+                          value: audio.effectsVolume,
+                          onChanged: change == null
+                              ? null
+                              : (value) => changeAudio(
+                                  audio.copyWith(effectsVolume: value),
+                                ),
+                          tick: _AudioTick(
+                            label: context.t('Effects enabled'),
+                            checked: audio.effectsEnabled,
+                            onPressed: change == null
+                                ? null
+                                : () => changeAudio(
+                                    audio.copyWith(
+                                      effectsEnabled: !audio.effectsEnabled,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionLabel(context.t('STYLE')),
+                        _OptionRow(
+                          children: [
+                            for (final style in SheetStyle.all)
+                              _OptionCard(
+                                label: context.t(style.name),
+                                selected: style == look.style,
+                                onTap: change == null
+                                    ? null
+                                    : () => change(look.copyWith(style: style)),
+                                preview: SheetBackground(
+                                  style: style,
+                                  child: CustomPaint(
+                                    painter: _SheetPreview(style, look.symbols),
                                   ),
                                 ),
+                              ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      _SectionLabel('STYLE'),
-                      _OptionRow(
-                        children: [
-                          for (final style in SheetStyle.all)
-                            _OptionCard(
-                              label: style.name,
-                              selected: style == look.style,
-                              onTap: change == null
-                                  ? null
-                                  : () => change(look.copyWith(style: style)),
-                              preview: SheetBackground(
-                                style: style,
-                                child: CustomPaint(
-                                  painter: _SheetPreview(style, look.symbols),
+                        const SizedBox(height: 16),
+                        _SectionLabel(context.t('PART SYMBOLS')),
+                        _OptionRow(
+                          children: [
+                            for (final symbols in PartSymbols.all)
+                              _OptionCard(
+                                label: context.t(symbols.name),
+                                detail: context.t(symbols.description),
+                                selected: symbols == look.symbols,
+                                onTap: change == null
+                                    ? null
+                                    : () => change(
+                                        look.copyWith(symbols: symbols),
+                                      ),
+                                preview: SheetBackground(
+                                  style: look.style,
+                                  child: CustomPaint(
+                                    painter: _SymbolsPreview(
+                                      look.style,
+                                      symbols,
+                                    ),
+                                  ),
                                 ),
+                              ),
+                          ],
+                        ),
+                        if (widget.onResetProgress != null) ...[
+                          const SizedBox(height: 16),
+                          _SectionLabel(context.t('PROGRESS')),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: OutlinedButton(
+                              onPressed: _resetting ? null : _confirmReset,
+                              child: Text(context.t('Reset progress')),
+                            ),
+                          ),
+                          if (_resetting) const LinearProgressIndicator(),
+                          if (_resetSucceeded case final saved?)
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                saved
+                                    ? context.t('Progress reset.')
+                                    : context.t(
+                                        'Progress could not be reset. Try again.',
+                                      ),
                               ),
                             ),
                         ],
-                      ),
-                      const SizedBox(height: 16),
-                      _SectionLabel('PART SYMBOLS'),
-                      _OptionRow(
-                        children: [
-                          for (final symbols in PartSymbols.all)
-                            _OptionCard(
-                              label: symbols.name,
-                              detail: symbols.description,
-                              selected: symbols == look.symbols,
-                              onTap: change == null
-                                  ? null
-                                  : () =>
-                                        change(look.copyWith(symbols: symbols)),
-                              preview: SheetBackground(
-                                style: look.style,
-                                child: CustomPaint(
-                                  painter: _SymbolsPreview(look.style, symbols),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

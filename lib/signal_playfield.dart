@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'drafting_annotations.dart';
 import 'drafting_grid.dart';
 import 'drafting_theme.dart';
+import 'localization.dart';
 import 'placement_marks.dart';
 import 'placement_nodes.dart';
 import 'sheet_style.dart';
@@ -157,6 +158,7 @@ class SignalPlayfield extends StatelessWidget {
                 IgnorePointer(
                   child: CustomPaint(
                     painter: _SignalAnnotations(
+                      strings: GameStrings.of(context),
                       geometry: geometry,
                       sheet: sheet,
                       state: state,
@@ -384,6 +386,7 @@ class _CableTouchTarget extends CustomPainter {
 
 class _SignalAnnotations extends CustomPainter {
   const _SignalAnnotations({
+    required this.strings,
     required this.geometry,
     required this.sheet,
     required this.state,
@@ -500,7 +503,9 @@ class _SignalAnnotations extends CustomPainter {
       positions,
       flipped: state.flipped,
     );
-    final label = '${length.toStringAsFixed(2)} TILES';
+    final label = strings.translate('{length} TILES', {
+      'length': length.toStringAsFixed(2),
+    });
     final spans = [
       for (var i = 1; i < route.points.length; i++)
         (route.points[i - 1], route.points[i]),
@@ -523,6 +528,8 @@ class _SignalAnnotations extends CustomPainter {
     lettering.dispose();
   }
 
+  final GameStrings strings;
+
   void _paintCorridorLabels(Canvas canvas, DraftingAnnotations annotations) {
     final board = state.board;
     for (final corridor in board.cableCorridors ?? const <CableCorridor>[]) {
@@ -532,7 +539,7 @@ class _SignalAnnotations extends CustomPainter {
       final span = to - from;
       final normal = Offset(-span.dy, span.dx) / span.distance;
       final text = layoutDraftingLettering(
-        'TRUNK RUN',
+        strings.translate('TRUNK RUN'),
         size: 9,
         color: sheet.ink,
       );
@@ -547,7 +554,7 @@ class _SignalAnnotations extends CustomPainter {
     if (board.interference case final zone?) {
       final area = geometry.interferenceBounds(zone);
       final text = layoutDraftingLettering(
-        'INTERFERENCE',
+        strings.translate('INTERFERENCE'),
         size: 9,
         color: sheet.ink,
       );
@@ -564,7 +571,7 @@ class _SignalAnnotations extends CustomPainter {
     for (final jack in board.feedthroughs.keys) {
       final box = geometry.feedthroughBounds(jack);
       final text = layoutDraftingLettering(
-        'FEEDTHROUGH',
+        strings.translate('FEEDTHROUGH'),
         size: 9,
         color: sheet.ink,
       );
@@ -597,6 +604,7 @@ class _SignalAnnotations extends CustomPainter {
 
   @override
   bool shouldRepaint(_SignalAnnotations oldDelegate) =>
+      strings != oldDelegate.strings ||
       geometry.tile != oldDelegate.geometry.tile ||
       sheet != oldDelegate.sheet ||
       state != oldDelegate.state ||

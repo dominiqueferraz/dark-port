@@ -1,10 +1,16 @@
 part of 'workbench_screen.dart';
 
 String _feedLabel(int index) => String.fromCharCode(65 + index);
-String _edgeLabel(AssemblyContact socket) =>
+String _edgeLabel(BuildContext context, AssemblyContact socket) =>
     socket.cell == AssemblyBlueprint.inputs
-    ? 'input ${_feedLabel(socket.port)}'
-    : 'output ${socket.port + 1}';
+    ? context.t('input {port}', {'port': _feedLabel(socket.port)})
+    : context.t('output {port}', {'port': socket.port + 1});
+
+String _assemblyLabel(BuildContext context, AssemblyBlueprint design) =>
+    design.modules.values.map((module) => context.t(module.label)).join(' + ');
+
+String _assemblyName(BuildContext context, AssemblyBlueprint design) =>
+    design.mark.nameOr(_assemblyLabel(context, design));
 
 String _units(double power) =>
     '${power.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} u';
@@ -29,7 +35,7 @@ class _AssemblyModuleSymbol extends StatelessWidget {
         ),
       ),
       child: FittedBox(
-        child: Text(module.symbol, style: draftingLettering(11)),
+        child: Text(context.t(module.symbol), style: draftingLettering(11)),
       ),
     );
   }
@@ -161,7 +167,7 @@ class _AssemblyGrid extends StatelessWidget {
             onInsert != null
                 ? Center(
                     child: Tooltip(
-                      message: 'Insert fabricated part in socket',
+                      message: context.t('Insert fabricated part in socket'),
                       child: IconButton.outlined(
                         key: const ValueKey('empty-assembly-socket'),
                         onPressed: onInsert,
@@ -171,7 +177,9 @@ class _AssemblyGrid extends StatelessWidget {
                   )
                 : Semantics(
                     key: const ValueKey('fitted-assembly'),
-                    label: '${design.partName}, fitted part',
+                    label: context.t('{part}, fitted part', {
+                      'part': _assemblyName(context, design),
+                    }),
                     excludeSemantics: true,
                     child: Center(
                       child: Column(
@@ -185,7 +193,7 @@ class _AssemblyGrid extends StatelessWidget {
                             size: 26,
                           ),
                           Text(
-                            design.partName,
+                            _assemblyName(context, design),
                             textAlign: TextAlign.center,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -234,7 +242,9 @@ class _AssemblyGrid extends StatelessWidget {
     final selected = cell == selectedPart;
     final mark = Semantics(
       button: true,
-      label: module?.label ?? 'Add part at mount ${cell + 1}',
+      label: module == null
+          ? context.t('Add part at mount {number}', {'number': cell + 1})
+          : context.t(module.label),
       selected: selected,
       child: GestureDetector(
         key: ValueKey('assembly-cell-$cell'),
@@ -286,7 +296,7 @@ class _AssemblyGrid extends StatelessWidget {
     final rect = turned ? Size(normal.height, normal.width) : normal;
     return Tooltip(
       message:
-          '${module.label} · ${orientation.turns * 90}°${orientation.flipped ? ' · flipped' : ''}',
+          '${context.t(module.label)} · ${orientation.turns * 90}°${orientation.flipped ? ' · ${context.t('flipped')}' : ''}',
       child: SizedBox(
         width: rect.width,
         height: rect.height,
@@ -313,7 +323,9 @@ class _AssemblyGrid extends StatelessWidget {
           point.translate((input ? -1 : 1) * (_stepX * .5), 0),
           Size(_stepX - 12, 20),
           Tooltip(
-            message: 'Select ${_edgeLabel(contact)}',
+            message: context.t('Select {part}', {
+              'part': _edgeLabel(context, contact),
+            }),
             child: Semantics(
               selected: selectedEdge == contact,
               button: canEdit,
@@ -354,7 +366,7 @@ class _AssemblyGrid extends StatelessWidget {
     _boundary(input, input ? feeds.length : output.length),
     const Size.square(44),
     consoleButton(
-      tooltip: input ? 'Add input' : 'Add output',
+      tooltip: input ? context.t('Add input') : context.t('Add output'),
       onPressed: () => onJack(input: input, delta: 1),
       icon: Container(
         width: 21,
@@ -382,10 +394,16 @@ class _AssemblyGrid extends StatelessWidget {
     );
     final active = (output && socket == selected) || socket == selectedEdge;
     final name = switch (socket.cell) {
-      AssemblyBlueprint.inputs => 'Feed ${_feedLabel(socket.port)}',
-      AssemblyBlueprint.outputs => 'Output ${socket.port + 1}',
-      _ =>
-        '${design.modules[socket.cell]!.label} ${output ? 'output' : 'input'} ${socket.port + 1}',
+      AssemblyBlueprint.inputs => context.t('Feed {port}', {
+        'port': _feedLabel(socket.port),
+      }),
+      AssemblyBlueprint.outputs => context.t('Output {port}', {
+        'port': socket.port + 1,
+      }),
+      _ => context.t(output ? '{part} output {port}' : '{part} input {port}', {
+        'part': context.t(design.modules[socket.cell]!.label),
+        'port': socket.port + 1,
+      }),
     };
     return _at(
       mark.point,

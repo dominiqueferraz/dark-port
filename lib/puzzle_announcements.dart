@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'achievements.dart';
 import 'drafting_theme.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 import 'solution_stars.dart';
 
@@ -23,22 +24,28 @@ Future<void> showPuzzleAnnouncement(
         side: BorderSide(color: sheet.ink, width: 1.6),
       ),
       scrollable: true,
-      title: Text(title, style: draftingLettering(18, color: sheet.ink)),
+      title: Text(
+        context.t(title),
+        style: draftingLettering(18, color: sheet.ink),
+      ),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
         children: [
-          Text(scenario, style: draftingLettering(15, color: sheet.ink)),
+          Text(
+            context.t(scenario),
+            style: draftingLettering(15, color: sheet.ink),
+          ),
           if (failureMessage != null)
             Text(
-              failureMessage,
+              context.t(failureMessage),
               style: draftingLettering(14, color: sheet.ink),
             ),
           for (final condition in starConditions)
             _Award(
               icon: const SolutionStarIcon(earned: true, size: 22),
-              title: 'Solution Star earned',
+              title: context.t('Solution Star earned'),
               condition: condition,
             ),
           for (final achievement in achievements)
@@ -47,7 +54,9 @@ Future<void> showPuzzleAnnouncement(
                 status: (achievement: achievement, earned: true),
                 size: 22,
               ),
-              title: 'Achievement earned · ${achievement.title}',
+              title: context.t('Achievement earned · {achievement}', {
+                'achievement': context.t(achievement.title),
+              }),
               condition: achievement.condition,
             ),
         ],
@@ -55,7 +64,7 @@ Future<void> showPuzzleAnnouncement(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Dismiss'),
+          child: Text(context.t('Dismiss')),
         ),
       ],
     ),
@@ -86,7 +95,7 @@ class _Award extends StatelessWidget {
           children: [
             Text(title, style: draftingLettering(14, color: context.sheet.ink)),
             Text(
-              condition,
+              context.t(condition),
               style: draftingLettering(12, color: context.sheet.ink),
             ),
           ],

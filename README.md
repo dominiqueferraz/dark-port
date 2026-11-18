@@ -1,12 +1,12 @@
 # Dark Port
 
-An offline, landscape-only puzzle game for iOS and Android. **New game** opens the Endless puzzle register. **Tutorial** is always available on the title screen and opens the horizontal lesson path at your current progress. Swipe along the connected squares and solve a lesson to unlock the next. Unfinished boards resume from their last committed edit. Completed lessons can be replayed from their starting arrangement.
+An offline, landscape-only puzzle game for iOS and Android. **New game** opens the Endless puzzle register. **Tutorial** is always available on the title screen and opens the horizontal lesson path at your current progress. Swipe along the connected squares and solve a lesson to unlock the next. Unfinished boards resume from their last committed edit. Completed lessons can be replayed from their starting arrangement. After all required lessons are complete, **Tutorial** offers a fresh run or a review of completed lessons.
 
 The required path starts with **First reflection**, **A divided beam** and **The interlock**. **Patch Lead**, **Split Ratings**, **Bench Pad** and **Keepalive** teach the wired mechanics used together in the **Test Line** capstone. After Split Ratings, take the **Four-way fan-out** practice branch or continue to Bench Pad. The practice board has its own completion mark.
 
 The first time you open a tutorial lesson, a bubble explains its goal and controls. Tap **Start lesson** to play. The game remembers which lessons you’ve opened, and **Hint** shows the guidance whenever you need it.
 
-In Endless, select group **1**, **Signal Routing**, to open its puzzle path from **1.1** to **1.28**. Puzzles save their progress separately from the tutorial. **Edge of Coverage** branches below **Antenna Test**. Each distinct winning route earns a Solution Star, and **Night Lights** also tracks a four-cable record. See the [Endless level register](endless-level-register.md) for the fixtures and solution checks.
+In Endless, select group **1**, **Signal Routing**, to open its puzzle path from **1.1** to **1.28**. Puzzles save their progress separately from the tutorial. One successful solve opens the next main puzzle. Completed sheets are marked in red. **Edge of Coverage** is an optional variant that unlocks after **Antenna Test**. Each distinct winning route earns a Solution Star, and **Night Lights** also tracks a four-cable record. See the [Endless level register](endless-level-register.md) for the fixtures and solution checks.
 
 Open **Workbench** from the title screen or a compatible puzzle. Choose **Add part** or tap an empty mount to pick an optical splitter or a wired module. Select a part or socket to turn it with the same controls, and open **Blueprints** to preview and load either kind of design. Use **Tutorial** to learn how to aim an optical splitter at a latch.
 
@@ -26,7 +26,7 @@ Open **Parts guide** with the **?** button. **This puzzle** lists the types of p
 
 Each wired attenuator subtracts the loss printed on it. Wire two 10 u pads in series to subtract 20 u. During an alarm handoff, select the output feeding the last pad and the blocker input fed by that pad to bypass it in one edit. The blocker must stay within its target band.
 
-The game saves completion and committed board edits locally. Opening **New game** or **Tutorial** keeps your existing progress. Older saves keep earned credit. Where cable reach prevents converting an older adjustable-pad alarm feed to fixed hardware, the blocker resumes on Pilot. Players with a legacy Test Line save unlock it again by completing the four new wiring lessons.
+The game saves completion and committed board edits locally. **Settings → Progress → Reset progress** clears tutorial and Endless progress, achievements, discovered parts and saved blueprints after confirmation. **Settings → Language** offers English, Brazilian Portuguese, Spanish and the device language. If the device uses another language, the game opens in English. Older saves keep earned credit. Where cable reach prevents converting an older adjustable-pad alarm feed to fixed hardware, the blocker resumes on Pilot. Players with a legacy Test Line save unlock it again by completing the four new wiring lessons.
 
 ## Add a lesson
 

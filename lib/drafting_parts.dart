@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'drafting_theme.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 
 /// The ruled parts list shared by every puzzle console.
@@ -82,7 +83,7 @@ class DraftingPartRow extends StatelessWidget {
             PartTone.warning => sheet.stamp,
           };
     final stateText = Text(
-      state,
+      header ? context.t(state) : state,
       textAlign: TextAlign.right,
       style: draftingLettering(size, color: stateColor, spacing: tracking),
     );
@@ -95,7 +96,7 @@ class DraftingPartRow extends StatelessWidget {
             SizedBox(
               width: 21,
               child: Text(
-                number,
+                header ? context.t(number) : number,
                 style: draftingLettering(size, color: color, spacing: tracking),
               ),
             ),
@@ -103,7 +104,7 @@ class DraftingPartRow extends StatelessWidget {
             const SizedBox(width: 3),
             Expanded(
               child: Text(
-                name,
+                header ? context.t(name) : name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: draftingLettering(size, color: color, spacing: tracking),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'drafting_theme.dart';
 import 'endless_levels.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 import 'solution_stars.dart';
 
@@ -46,6 +47,7 @@ class DrawingPath<T extends Object> extends StatefulWidget {
     this.headings = const {},
     this.focus,
     this.focusFrom,
+    this.highlightCompleted = false,
   });
 
   final Key scrollKey;
@@ -55,6 +57,7 @@ class DrawingPath<T extends Object> extends StatefulWidget {
   final Map<T, String> headings;
   final T? focus;
   final T? focusFrom;
+  final bool highlightCompleted;
 
   @override
   State<DrawingPath<T>> createState() => _DrawingPathState<T>();
@@ -177,12 +180,19 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
     final status = entry.status;
     final current = entry.current;
     final ink = unlocked ? sheet.ink : sheet.faint;
+    final outline = widget.highlightCompleted
+        ? entry.complete
+              ? sheet.stamp
+              : ink
+        : current
+        ? sheet.beam
+        : ink;
 
     return Semantics(
       label: entry.title,
       value: entry.stars.isEmpty
           ? status
-          : '$status. ${solutionStarProgress(entry.stars)}',
+          : '$status. ${solutionStarProgress(context, entry.stars)}',
       hint: entry.branchHint,
       button: true,
       enabled: unlocked,
@@ -206,10 +216,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                     height: layout.square,
                     decoration: BoxDecoration(
                       color: sheet.paper,
-                      border: Border.all(
-                        color: current ? sheet.beam : ink,
-                        width: current ? 2 : 1,
-                      ),
+                      border: Border.all(color: ink, width: current ? 2 : 1),
                     ),
                     child: Stack(
                       children: [
@@ -228,11 +235,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                         Positioned(
                           right: 4,
                           top: 3,
-                          child: Icon(
-                            entry.icon,
-                            color: current ? sheet.beam : ink,
-                            size: 13,
-                          ),
+                          child: Icon(entry.icon, color: outline, size: 13),
                         ),
                         Align(
                           alignment: const Alignment(0, -.05),
@@ -240,7 +243,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                             entry.number,
                             style: draftingLettering(
                               layout.compact ? 20 : 24,
-                              color: current ? sheet.beam : ink,
+                              color: outline,
                               spacing: 1,
                             ),
                           ),
@@ -264,11 +267,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                     child: Text(
                       entry.title.toUpperCase(),
                       textAlign: TextAlign.center,
-                      style: draftingLettering(
-                        10,
-                        color: current ? sheet.beam : ink,
-                        spacing: .8,
-                      ),
+                      style: draftingLettering(10, color: ink, spacing: .8),
                     ),
                   ),
                 ],
@@ -295,7 +294,7 @@ class _MiniStamp extends StatelessWidget {
           border: Border.all(color: sheet.approval, width: 1.1),
         ),
         child: Text(
-          'APPROVED',
+          context.t('APPROVED'),
           style: draftingLettering(7, color: sheet.approval, spacing: 1.2),
         ),
       ),

@@ -8,7 +8,7 @@ import 'drafting_grid.dart';
 import 'drafting_theme.dart';
 import 'endless_levels.dart';
 import 'lesson_guide.dart';
-import 'settings_screen.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 import 'solution_stars.dart';
 
@@ -49,6 +49,7 @@ class PuzzleNavigation {
     required this.onBack,
     this.backIcon = Icons.arrow_back,
     this.onStartLesson,
+    this.onOpenSettings,
     this.advance,
     this.circuits,
   });
@@ -57,6 +58,7 @@ class PuzzleNavigation {
   final VoidCallback onBack;
   final IconData backIcon;
   final VoidCallback? onStartLesson;
+  final VoidCallback? onOpenSettings;
   final ({String label, IconData icon, VoidCallback onPressed})? advance;
   final ({
     bool opticalSelected,
@@ -269,7 +271,9 @@ class PuzzleConsole extends StatelessWidget {
         ButtonSegment(
           value: optical,
           label: Semantics(
-            label: complete ? '$label complete' : label,
+            label: complete
+                ? context.t('{label} complete', {'label': label})
+                : label,
             child: Text(label, style: draftingLettering(12)),
           ),
           icon: complete ? const Icon(Icons.check, size: 12) : null,
@@ -278,8 +282,8 @@ class PuzzleConsole extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 5),
       child: SegmentedButton<bool>(
         segments: [
-          circuit(false, 'Wired', circuits.wiredSolved),
-          circuit(true, 'Optical', circuits.opticalSolved),
+          circuit(false, context.t('Wired'), circuits.wiredSolved),
+          circuit(true, context.t('Optical'), circuits.opticalSolved),
         ],
         selected: {circuits.opticalSelected},
         onSelectionChanged: canLeave
@@ -364,9 +368,9 @@ class PuzzleConsole extends StatelessWidget {
   }
 
   Widget _starButton(BuildContext context) => Semantics(
-    label: 'Solution Stars',
-    value: solutionStarProgress(brief.stars),
-    hint: 'Show star conditions',
+    label: context.t('Solution Stars'),
+    value: solutionStarProgress(context, brief.stars),
+    hint: context.t('Show star conditions'),
     child: TextButton(
       key: const ValueKey('puzzle-solution-stars'),
       onPressed: canLeave ? () => _showHint(context) : null,
@@ -392,11 +396,11 @@ class PuzzleConsole extends StatelessWidget {
 
   Widget _achievementButton(BuildContext context, AchievementStatus status) =>
       Semantics(
-        label: status.achievement.title,
-        value: status.earned ? 'Earned' : 'Unearned',
-        hint: 'Show achievement condition',
+        label: context.t(status.achievement.title),
+        value: status.earned ? context.t('Earned') : context.t('Unearned'),
+        hint: context.t('Show achievement condition'),
         child: Tooltip(
-          message: status.achievement.title,
+          message: context.t(status.achievement.title),
           excludeFromSemantics: true,
           child: TextButton(
             key: ValueKey('puzzle-achievement-${status.achievement.name}'),
@@ -420,15 +424,21 @@ class PuzzleConsole extends StatelessWidget {
         ),
         scrollable: true,
         icon: AchievementIcon(status: status, size: 28),
-        title: Text(status.achievement.title, style: draftingLettering(16)),
+        title: Text(
+          context.t(status.achievement.title),
+          style: draftingLettering(16),
+        ),
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           spacing: 8,
           children: [
-            Text(status.achievement.condition, style: draftingLettering(13)),
             Text(
-              status.earned ? 'EARNED' : 'UNEARNED',
+              context.t(status.achievement.condition),
+              style: draftingLettering(13),
+            ),
+            Text(
+              status.earned ? context.t('EARNED') : context.t('UNEARNED'),
               style: draftingLettering(
                 10,
                 color: status.earned ? sheet.stamp : sheet.faint,
@@ -439,7 +449,7 @@ class PuzzleConsole extends StatelessWidget {
         ),
         actions: [
           consoleButton(
-            tooltip: 'Close achievement',
+            tooltip: context.t('Close achievement'),
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.close),
           ),
@@ -474,24 +484,18 @@ class PuzzleConsole extends StatelessWidget {
             const DraftingCellDivider(),
             Expanded(
               child: consoleButton(
-                tooltip: 'Parts guide',
+                tooltip: context.t('Parts guide'),
                 onPressed: help,
                 icon: const Icon(Icons.help_outline),
               ),
             ),
           ],
-          if (SheetLook.changerOf(context) != null) ...[
+          if (navigation.onOpenSettings case final openSettings?) ...[
             const DraftingCellDivider(),
             Expanded(
               child: consoleButton(
-                tooltip: 'Settings',
-                onPressed: canLeave
-                    ? () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const SettingsScreen(),
-                        ),
-                      )
-                    : null,
+                tooltip: context.t('Settings'),
+                onPressed: canLeave ? openSettings : null,
                 icon: const Icon(Icons.tune),
               ),
             ),
@@ -517,7 +521,7 @@ class PuzzleConsole extends StatelessWidget {
   }
 
   Widget _hintButton(BuildContext context, {double? iconSize}) => consoleButton(
-    tooltip: 'Hint',
+    tooltip: context.t('Hint'),
     onPressed: brief.hasHint && canLeave ? () => _showHint(context) : null,
     icon: Icon(Icons.lightbulb_outline, size: iconSize),
   );
@@ -544,7 +548,7 @@ class PuzzleTitleBlock extends StatelessWidget {
     return Semantics(
       key: solved ? const ValueKey('lesson-complete') : null,
       liveRegion: solved,
-      label: solved ? 'Complete' : null,
+      label: solved ? context.t('Complete') : null,
       child: DraftingTitleBlock(
         title: brief.title,
         sheet: brief.sheet!,
@@ -554,7 +558,7 @@ class PuzzleTitleBlock extends StatelessWidget {
             : SizedBox.square(
                 dimension: 36,
                 child: consoleButton(
-                  tooltip: 'Hint',
+                  tooltip: context.t('Hint'),
                   onPressed: brief.hasHint && canHint
                       ? () => _showPuzzleHint(context, brief)
                       : null,
@@ -595,13 +599,13 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (brief.goal case final goal?) ...[
-            heading('GOAL'),
+            heading(context.t('GOAL')),
             const SizedBox(height: 6),
             Text(goal, style: body(14)),
             if (brief.notes.isNotEmpty) const SizedBox(height: 16),
           ],
           if (brief.notes.isNotEmpty) ...[
-            heading('HOW IT WORKS'),
+            heading(context.t('HOW IT WORKS')),
             const SizedBox(height: 6),
             for (final note in brief.notes)
               Padding(
@@ -623,7 +627,7 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
                 thickness: 1,
                 color: sheet.ink,
               ),
-            heading('SOLUTION STARS'),
+            heading(context.t('SOLUTION STARS')),
             const SizedBox(height: 8),
             for (final star in brief.stars)
               Padding(
@@ -633,7 +637,9 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SolutionStarIcon(earned: star.earned, size: 18),
-                    Expanded(child: Text(star.condition, style: body(13))),
+                    Expanded(
+                      child: Text(context.t(star.condition), style: body(13)),
+                    ),
                   ],
                 ),
               ),
@@ -642,7 +648,7 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
       ),
       actions: [
         consoleButton(
-          tooltip: 'Close hint',
+          tooltip: context.t('Close hint'),
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.close),
         ),
@@ -675,7 +681,7 @@ class _FailureNotice extends StatelessWidget {
               Icon(Icons.warning_amber_rounded, size: 16, color: red),
               Expanded(
                 child: Text(
-                  message,
+                  context.t(message),
                   style: draftingLettering(12, color: red, spacing: .2),
                 ),
               ),

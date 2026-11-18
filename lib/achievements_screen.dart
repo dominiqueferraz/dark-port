@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'achievements.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 import 'tutorial_progress.dart';
 
@@ -24,10 +25,13 @@ class AchievementsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ConsoleHeader(
-              title: 'ACHIEVEMENTS',
-              caption: '$earned OF ${statuses.length} EARNED',
+              title: context.t('ACHIEVEMENTS'),
+              caption: context.t('{earned} OF {total} EARNED', {
+                'earned': earned,
+                'total': statuses.length,
+              }),
               onBack: () => Navigator.of(context).pop(),
-              backLabel: 'Return to title',
+              backLabel: context.t('Return to title'),
             ),
             Expanded(
               child: Align(
@@ -80,11 +84,13 @@ class _AchievementRow extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     Text(
-                      status.achievement.title,
+                      context.t(status.achievement.title),
                       style: draftingLettering(14, spacing: .5),
                     ),
                     Text(
-                      status.earned ? 'EARNED' : 'UNEARNED',
+                      status.earned
+                          ? context.t('EARNED')
+                          : context.t('UNEARNED'),
                       style: draftingLettering(
                         10,
                         color: status.earned
@@ -96,7 +102,7 @@ class _AchievementRow extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  status.achievement.condition,
+                  context.t(status.achievement.condition),
                   style: draftingLettering(12, spacing: .2),
                 ),
               ],

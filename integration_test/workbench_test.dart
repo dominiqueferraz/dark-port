@@ -7,11 +7,14 @@ import 'package:path_provider/path_provider.dart';
 
 import '../test/workbench_test.dart' show playWorkbench;
 
+import 'support/landscape.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy =
       LiveTestWidgetsFlutterBindingFramePolicy.onlyPumps;
 
   testWidgets('native Workbench tutorial and blueprint reuse', (tester) async {
+    await useLandscape(tester);
     final support = await getApplicationSupportDirectory();
     final directory = await support.createTemp('workbench-walkthrough-');
     try {

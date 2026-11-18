@@ -1,11 +1,21 @@
 import 'dart:io';
 
 import 'package:dark_port/audio_settings.dart';
+import 'package:dark_port/endless_levels.dart';
+import 'package:dark_port/localization.dart';
+import 'package:dark_port/main.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/settings_screen.dart';
 import 'package:dark_port/sheet_style.dart';
+import 'package:dark_port/signal_playfield.dart';
+import 'package:dark_port/splitter_blueprint.dart';
+import 'package:dark_port/tutorial.dart';
+import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/endless_progress.dart';
+import 'support/memory_store.dart';
 
 void main() {
   testWidgets('every appearance option has space to paint its preview', (
@@ -62,9 +72,11 @@ void main() {
       expect(legacy.style, SheetStyle.blueprint);
       expect(legacy.symbols, PartSymbols.pictogram);
       expect(legacy.audio, const AudioSettings());
+      expect(legacy.language, GameLanguage.system);
 
       const finalChoice = SheetLookChoice(
         style: SheetStyle.aged,
+        language: GameLanguage.spanish,
         symbols: PartSymbols.pictogram,
         audio: AudioSettings(
           masterVolume: .8,
@@ -124,4 +136,157 @@ void main() {
     await tester.pumpAndSettle();
     expect(choice.audio.effectsGain, .2);
   });
+
+  testWidgets(
+    'language changes update menus and authored lessons in both locales',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(874, 402));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.runAsync(() async {
+        for (final locale in [const Locale('pt', 'BR'), const Locale('es')]) {
+          await GameStrings.delegate.load(locale);
+        }
+      });
+
+      final settings = _MemorySettings();
+      final store = MemoryStore();
+      await tester.pumpWidget(
+        DarkPort(store: store, settings: settings, audioEnabled: false),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Settings'));
+      await _chooseLanguage(tester, 'Português (Brasil)');
+      expect(find.text('CONFIGURAÇÕES'), findsOneWidget);
+      expect(settings.choice.language, GameLanguage.portuguese);
+      await _tap(tester, find.byTooltip('Voltar'));
+      expect(find.text('Novo jogo'), findsOneWidget);
+      await _tap(tester, find.text('Tutorial'));
+      await _tap(tester, find.byKey(ValueKey('lesson-${firstReflection.id}')));
+      expect(
+        find.text('Direcione o feixe do laser para a trava.'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('Iniciar lição'));
+      expect(find.text('Ilumine a trava.'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Configurações'));
+      await _chooseLanguage(tester, 'Español');
+      expect(find.text('AJUSTES'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Volver'));
+      expect(find.text('Ilumina el pestillo.'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Volver al tutorial'));
+      await _tap(tester, find.byTooltip('Volver a la pantalla de inicio'));
+      await _tap(tester, find.text('Nueva partida'));
+      await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
+      expect(find.byTooltip('Prueba de antena · Empezar'), findsOneWidget);
+      expect(find.byTooltip('Límite de cobertura · Bloqueado'), findsOneWidget);
+
+      await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
+      await _tap(tester, find.byKey(const ValueKey('signal-device-feed')));
+      final broadcaster = find.byKey(
+        const ValueKey('signal-device-broadcaster'),
+      );
+      await _tap(tester, broadcaster);
+      final area = tester.getRect(
+        find.byKey(const ValueKey('signal-playfield')),
+      );
+      final geometry = SignalBoardGeometry(antennaTestLesson.board, area.size);
+      final from = tester.getCenter(broadcaster);
+      final target = antennaTestLesson.board.placementNodes.last.position;
+      await tester.dragFrom(
+        from,
+        area.topLeft + geometry.project(target) - from,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Desafío resuelto'), findsOneWidget);
+      await _tap(tester, find.text('Cerrar'));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        DarkPort(store: store, settings: settings, audioEnabled: false),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Nueva partida'), findsOneWidget);
+      tester.platformDispatcher.localesTestValue = const [Locale('pt', 'BR')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await _tap(tester, find.text('Ajustes'));
+      await _chooseLanguage(tester, 'Idioma del dispositivo');
+      expect(find.text('CONFIGURAÇÕES'), findsOneWidget);
+      expect(settings.choice.language, GameLanguage.system);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'reset requires confirmation, retries a failed write, and clears progress',
+    (tester) async {
+      final settings = _MemorySettings()
+        ..choice = const SheetLookChoice(style: SheetStyle.blueprint);
+      final store = MemoryStore();
+      await store.write(
+        completeEndless(
+          [EndlessLevel.antennaTest],
+          progress: TutorialProgress(completed: {firstReflection.id})
+              .saveBlueprint(
+                SplitterBlueprint(SplitterPort.straight, SplitterPort.right45),
+              ),
+        ),
+      );
+      final before = store.data;
+      await tester.pumpWidget(
+        DarkPort(store: store, settings: settings, audioEnabled: false),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('New game'));
+      await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
+      await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
+      await _tap(tester, find.byTooltip('Settings'));
+      final reset = find.widgetWithText(OutlinedButton, 'Reset progress');
+      await _tap(tester, reset);
+      await _tap(tester, find.text('Cancel'));
+      expect(store.data, same(before));
+
+      final confirm = find.widgetWithText(TextButton, 'Reset progress');
+      store.failNextWrite = true;
+      await _tap(tester, reset);
+      await _tap(tester, confirm);
+      expect(
+        find.text('Progress could not be reset. Try again.'),
+        findsOneWidget,
+      );
+      expect(store.data, same(before));
+
+      await _tap(tester, reset);
+      await _tap(tester, confirm);
+      expect(find.text('Progress reset.'), findsOneWidget);
+      expect(store.data, TutorialProgress.empty.toJson());
+      expect(settings.choice.style, SheetStyle.blueprint);
+      await _tap(tester, find.byTooltip('Back'));
+      expect(find.text('DARK PORT'), findsOneWidget);
+      await _tap(tester, find.text('New game'));
+      await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
+      expect(find.byTooltip('Antenna Test · Start'), findsOneWidget);
+      expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);
+    },
+  );
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _chooseLanguage(WidgetTester tester, String label) async {
+  await _tap(tester, find.byKey(const ValueKey('game-language')));
+  await _tap(tester, find.text(label).last);
+}
+
+class _MemorySettings extends SettingsStore {
+  SheetLookChoice choice = const SheetLookChoice();
+
+  @override
+  Future<SheetLookChoice> load() async => choice;
+
+  @override
+  Future<void> write(SheetLookChoice value) async => choice = value;
 }

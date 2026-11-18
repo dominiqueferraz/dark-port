@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'drafting_grid.dart';
 import 'drafting_theme.dart';
 import 'lead_stock.dart';
+import 'localization.dart';
 import 'optical_bay.dart';
 import 'part_symbols.dart';
 import 'sheet_style.dart';
@@ -202,17 +203,17 @@ void showPartGuide(
     builder: (context) {
       final sheet = context.sheet;
       final tabs = [
-        ('This puzzle', _partsPage('puzzle', puzzleParts.contains)),
+        (context.t('This puzzle'), _partsPage('puzzle', puzzleParts.contains)),
         for (final category in _PartCategory.values)
           if (known.any((part) => part._category == category))
             (
-              category.label,
+              context.t(category.label),
               _partsPage(
                 category.name,
                 (part) => part._category == category && known.contains(part),
               ),
             ),
-        ('Controls', _controlsPage(known)),
+        (context.t('Controls'), _controlsPage(known)),
       ];
       return DefaultTabController(
         length: tabs.length,
@@ -237,14 +238,14 @@ void showPartGuide(
                     children: [
                       Expanded(
                         child: Text(
-                          'Parts guide',
+                          context.t('Parts guide'),
                           style: draftingLettering(16, color: sheet.ink),
                         ),
                       ),
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(),
                         child: Text(
-                          'Close',
+                          context.t('Close'),
                           style: draftingLettering(12, color: sheet.ink),
                         ),
                       ),
@@ -332,8 +333,8 @@ class _ControlHelp extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 3,
       children: [
-        Text(title, style: draftingLettering(13, spacing: .4)),
-        Text(description, style: draftingLettering(12, spacing: .2)),
+        Text(context.t(title), style: draftingLettering(13, spacing: .4)),
+        Text(context.t(description), style: draftingLettering(12, spacing: .2)),
       ],
     ),
   );
@@ -434,11 +435,11 @@ class _GuidePart extends StatelessWidget {
                 spacing: 3,
                 children: [
                   Text(
-                    name,
+                    context.t(name),
                     style: draftingLettering(12, color: ink, spacing: .5),
                   ),
                   Text(
-                    description,
+                    context.t(description),
                     style: draftingLettering(11, color: ink, spacing: .2),
                   ),
                 ],

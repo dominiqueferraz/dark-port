@@ -12,6 +12,7 @@ import 'endless_picker.dart';
 import 'fabrication_socket.dart';
 import 'game_audio.dart';
 import 'game_save.dart';
+import 'localization.dart';
 import 'optical_bay.dart';
 import 'optical_deck.dart';
 import 'optical_room.dart';
@@ -26,6 +27,8 @@ import 'tutorial.dart';
 import 'tutorial_picker.dart';
 import 'tutorial_progress.dart';
 import 'workbench_screen.dart';
+
+enum _TutorialChoice { review, restart }
 
 class GameShell extends StatefulWidget {
   const GameShell({
@@ -183,13 +186,7 @@ class _GameShellState extends State<GameShell> {
 
   Future<void> _startTutorial() async {
     setState(() => _startingTutorial = true);
-    final fresh = TutorialProgress(
-      endlessBoards: _progress?.endlessBoards ?? {},
-      endlessResults: _progress?.endlessResults ?? {},
-      opened: _progress?.opened ?? {},
-      blueprints: _progress?.blueprints ?? {},
-      assemblies: _progress?.assemblies ?? {},
-    );
+    final fresh = (_progress ?? TutorialProgress.empty).restartTutorial();
     final saved = await _write(fresh);
     if (!mounted) return;
     setState(() {
@@ -206,12 +203,13 @@ class _GameShellState extends State<GameShell> {
   }
 
   Future<void> _openTutorial() async {
-    if (_progress?.tutorialStarted == true) {
+    final replay = _progress?.tutorialComplete == true;
+    if (_progress?.tutorialStarted == true && !replay) {
       setState(() => _title = false);
       return;
     }
-    if (_loadFailed) {
-      final replace = await showDialog<bool>(
+    if (replay || _loadFailed) {
+      final choice = await showDialog<_TutorialChoice>(
         context: context,
         builder: (context) => AlertDialog(
           backgroundColor: context.sheet.paper,
@@ -219,28 +217,45 @@ class _GameShellState extends State<GameShell> {
             side: BorderSide(color: context.sheet.ink, width: 1.6),
           ),
           title: Text(
-            'Replace unreadable save?',
+            replay
+                ? context.t('Want to run the tutorial again?')
+                : context.t('Replace unreadable save?'),
             style: draftingLettering(16, color: context.sheet.ink, spacing: .4),
           ),
           content: Text(
-            'This replaces the saved progress on this device.',
+            replay
+                ? context.t(
+                    'Start from the first lesson again. Your Endless progress and blueprints will be kept.',
+                  )
+                : context.t('This replaces the saved progress on this device.'),
             style: draftingLettering(13, color: context.sheet.ink, spacing: .2),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(context),
               style: TextButton.styleFrom(foregroundColor: context.sheet.ink),
-              child: const Text('Cancel'),
+              child: Text(context.t('Cancel')),
             ),
+            if (replay)
+              TextButton(
+                onPressed: () => Navigator.pop(context, _TutorialChoice.review),
+                child: Text(context.t('View lessons')),
+              ),
             TextButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(context, _TutorialChoice.restart),
               style: TextButton.styleFrom(foregroundColor: context.sheet.stamp),
-              child: const Text('Replace save'),
+              child: Text(
+                replay ? context.t('Run again') : context.t('Replace save'),
+              ),
             ),
           ],
         ),
       );
-      if (replace != true || !mounted) return;
+      if (!mounted || choice == null) return;
+      if (choice == _TutorialChoice.review) {
+        setState(() => _title = false);
+        return;
+      }
     }
     await _startTutorial();
   }
@@ -266,8 +281,9 @@ class _GameShellState extends State<GameShell> {
 
   void _openEndlessLevel(EndlessLevel level) {
     final lesson = level.lesson;
-    if (lesson == null) return;
-    final saved = _progress?.endlessBoards[lesson.id];
+    final progress = _progress ?? TutorialProgress.empty;
+    if (lesson == null || !progress.isEndlessUnlocked(level)) return;
+    final saved = progress.endlessBoards[lesson.id];
     _openBoard(
       lesson,
       saved: saved,
@@ -375,13 +391,13 @@ class _GameShellState extends State<GameShell> {
         ? null
         : _progress?.resultFor(endlessLevel);
     final brief = PuzzleBrief(
-      title: lesson.title,
+      title: context.t(lesson.title),
       sheet: endlessLevel == null
           ? sheetOfSet(lesson)
           : endlessLevel.group.sheetNumber(endlessLevel),
-      objective: lesson.objective,
-      goal: lesson.goal,
-      notes: lesson.notes,
+      objective: context.t(lesson.objective),
+      goal: context.t(lesson.goal),
+      notes: [for (final note in lesson.notes) context.t(note)],
       stars: endlessLevel?.starsFor(result?.stars ?? const {}) ?? const [],
       achievements: [
         for (final achievement in Achievement.values)
@@ -390,8 +406,11 @@ class _GameShellState extends State<GameShell> {
       ],
     );
     final navigation = PuzzleNavigation(
-      backLabel: _endless ? 'Back to puzzles' : 'Back to tutorial',
+      backLabel: _endless
+          ? context.t('Back to puzzles')
+          : context.t('Back to tutorial'),
       onBack: _showPicker,
+      onOpenSettings: _openSettings,
       backIcon: _endless ? Icons.account_tree_outlined : Icons.arrow_back,
       onStartLesson: _showLessonGuide ? _startLesson : null,
       circuits: board.opticalBoard != null && board.signal != null
@@ -405,7 +424,9 @@ class _GameShellState extends State<GameShell> {
           : null,
       advance: progressing
           ? (
-              label: next == null ? 'Finish tutorial' : 'Next lesson',
+              label: next == null
+                  ? context.t('Finish tutorial')
+                  : context.t('Next lesson'),
               icon: next == null ? Icons.check : Icons.arrow_forward,
               onPressed: advance,
             )
@@ -497,6 +518,35 @@ class _GameShellState extends State<GameShell> {
           onChange: (state) => _changed(GameSave.fromSignal(lesson, state)),
         );
     }
+  }
+
+  void _openSettings() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SettingsScreen(onResetProgress: _resetProgress),
+    ),
+  );
+
+  Future<bool> _resetProgress() async {
+    final fresh = TutorialProgress.empty;
+    try {
+      await widget.store.write(fresh);
+    } catch (_) {
+      return false;
+    }
+    if (!mounted) return false;
+    setState(() {
+      _progress = fresh;
+      _board = null;
+      _title = true;
+      _endless = false;
+      _endlessGroup = null;
+      _endlessFocus = null;
+      _pickerFocus = null;
+      _loadFailed = false;
+      _tutorialStartFailed = false;
+      _error = null;
+    });
+    return true;
   }
 
   void _retry() {
@@ -591,7 +641,7 @@ class _GameShellState extends State<GameShell> {
                     children: [
                       Expanded(
                         child: Text(
-                          _error!,
+                          context.t(_error!),
                           style: draftingLettering(
                             12,
                             color: context.sheet.stamp,
@@ -603,7 +653,7 @@ class _GameShellState extends State<GameShell> {
                         onPressed: _startingTutorial || _loading
                             ? null
                             : _retry,
-                        child: const Text('Retry'),
+                        child: Text(context.t('Retry')),
                       ),
                     ],
                   ),
@@ -658,7 +708,7 @@ class _GameShellState extends State<GameShell> {
       Text('DARK PORT', style: draftingLettering(40, spacing: 6)),
       const SizedBox(height: 8),
       Text(
-        'PUZZLES IN LIGHT AND SIGNAL',
+        context.t('PUZZLES IN LIGHT AND SIGNAL'),
         style: draftingLettering(11, color: context.sheet.faint, spacing: 2),
       ),
     ],
@@ -676,18 +726,18 @@ class _GameShellState extends State<GameShell> {
           ),
         )
       else ...[
-        _action('New game', _loadFailed ? null : _openEndless),
-        _action('Tutorial', _openTutorial),
+        _action(context.t('New game'), _loadFailed ? null : _openEndless),
+        _action(context.t('Tutorial'), _openTutorial),
         if (!_loadFailed) ...[
           _action(
-            'Achievements',
+            context.t('Achievements'),
             () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => AchievementsScreen(progress: _progress),
               ),
             ),
           ),
-          _action('Workbench', () => unawaited(_openWorkbench())),
+          _action(context.t('Workbench'), () => unawaited(_openWorkbench())),
         ],
       ],
       const SizedBox(height: 12),
@@ -722,7 +772,9 @@ class _GameShellState extends State<GameShell> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Route light and wired signals through puzzles and hands-on lessons.',
+                        context.t(
+                          'Route light and wired signals through puzzles and hands-on lessons.',
+                        ),
                         style: draftingLettering(
                           14,
                           color: context.sheet.ink,
@@ -731,7 +783,7 @@ class _GameShellState extends State<GameShell> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Your progress is saved on this device.',
+                        context.t('Your progress is saved on this device.'),
                         style: draftingLettering(
                           12,
                           color: context.sheet.faint,
@@ -743,7 +795,7 @@ class _GameShellState extends State<GameShell> {
               ),
             ),
             child: Text(
-              'About',
+              context.t('About'),
               style: draftingLettering(
                 12,
                 color: context.sheet.faint,
@@ -752,11 +804,9 @@ class _GameShellState extends State<GameShell> {
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-            ),
+            onPressed: _loading ? null : _openSettings,
             child: Text(
-              'Settings',
+              context.t('Settings'),
               style: draftingLettering(
                 12,
                 color: context.sheet.faint,
@@ -830,7 +880,7 @@ class _TitleViewport extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'FIG. 1  FIRST REFLECTION',
+            context.t('FIG. 1  FIRST REFLECTION'),
             style: draftingLettering(
               9,
               color: context.sheet.faint,

@@ -6,7 +6,7 @@ Revision 3 · 17 November 2026 · Based on Dominique Ferraz’s original PRD.
 
 Dark Port is an offline landscape-only puzzle game for iOS and Android. Players route light, wired signals and radio through station equipment. A solve can bring an antenna online, open a latch or play an ordered set of notes. Players learn each rule by changing a fixture and reading the result.
 
-**Endless is the default game.** Choose **New game** on the title screen to open the puzzle register, with all saved drafts and results available. Ship authored puzzles in numbered groups, starting with Signal Routing. A group introduces a family of related mechanisms, gives each a chance to matter on its own, and then combines them in harder boards. The campaign comes later and will reuse the tested boards and components for the missing crew story, the Station Map and the station cycles.
+**Endless is the default game.** Choose **New game** on the title screen to open the puzzle register and resume saved progress. Ship authored puzzles in numbered groups, starting with Signal Routing. One successful solve unlocks the next main puzzle in its group. A variant unlocks when its parent puzzle is solved. Completed sheets use red ink. A group introduces a family of related mechanisms, gives each a chance to matter on its own, and then combines them in harder boards. The campaign comes later and will reuse the tested boards and components for the missing crew story, the Station Map and the station cycles.
 
 **Current build.** The Tutorial has eight required lessons across Sealed Bay and Test Line plus the optional Four-way fan-out branch. The Workbench has a shared parts picker and blueprint library for optical splitters and wired assemblies, with a replayable splitter lesson. All 28 Signal Routing puzzles are playable in Endless with independent saves, replays and Solution Stars.
 
@@ -152,7 +152,7 @@ The wired selector and keyed sockets come before later Send and data boards. Nig
 | 6.5 | Teleportation | Trial. Route the two classical result bits needed to apply the receiver’s correction. |
 | 6.6 | Quantum Switch | Trial. Compare coherent paths that apply the same two operations in opposite orders. |
 
-**Tutorial** is always available from the title screen and opens the lesson path at the player’s saved progress. Its boards also provide the foundation for Endless. The original **Bounce**, **Through the Wall**, **Share**, **In Step**, **Dark Port** and **Two Antennas** prototypes map to 1.9, 1.13–1.15, 1.10, 4.1, 4.5 and 4.6 respectively. Reference fixtures in Appendix A are tests and authoring examples for these slots.
+**Tutorial** is always available from the title screen and opens the lesson path at the player’s saved progress. Once every required lesson is complete, the Tutorial entry offers a fresh run or a review of the completed path. Its boards also provide the foundation for Endless. The original **Bounce**, **Through the Wall**, **Share**, **In Step**, **Dark Port** and **Two Antennas** prototypes map to 1.9, 1.13–1.15, 1.10, 4.1, 4.5 and 4.6 respectively. Reference fixtures in Appendix A are tests and authoring examples for these slots.
 
 ## Build order
 

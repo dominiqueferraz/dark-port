@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'drafting_controls.dart';
+import 'localization.dart';
 import 'part_symbols.dart';
 import 'sheet_style.dart';
 import 'workbench_part_mark.dart';
@@ -35,7 +36,7 @@ class _WorkbenchPartDialogState extends State<WorkbenchPartDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: context.sheet.paper,
-    title: const Text('Customize part'),
+    title: Text(context.t('Customize part')),
     scrollable: true,
     content: SizedBox(
       width: 340,
@@ -47,7 +48,7 @@ class _WorkbenchPartDialogState extends State<WorkbenchPartDialog> {
           TextField(
             controller: _name,
             decoration: InputDecoration(
-              labelText: 'Part name',
+              labelText: context.t('Part name'),
               hintText: widget.defaultName,
               counterText: '',
             ),
@@ -66,7 +67,7 @@ class _WorkbenchPartDialogState extends State<WorkbenchPartDialog> {
                   child: Semantics(
                     selected: _icon == icon,
                     child: consoleButton(
-                      tooltip: icon?.label ?? 'Default icon',
+                      tooltip: context.t(icon?.label ?? 'Default icon'),
                       emphasized: _icon == icon,
                       onPressed: () => setState(() => _icon = icon),
                       icon: Icon(icon?.symbol ?? Icons.circle_outlined),
@@ -82,12 +83,12 @@ class _WorkbenchPartDialogState extends State<WorkbenchPartDialog> {
       TextButton.icon(
         onPressed: () => Navigator.pop(context),
         icon: const Icon(Icons.close),
-        label: const Text('Cancel'),
+        label: Text(context.t('Cancel')),
       ),
       FilledButton.icon(
         onPressed: _save,
         icon: const Icon(Icons.save_outlined),
-        label: const Text('Save part'),
+        label: Text(context.t('Save part')),
       ),
     ],
   );

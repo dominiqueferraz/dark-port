@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import 'drafting_annotations.dart';
 import 'drafting_grid.dart';
 import 'drafting_theme.dart';
+import 'localization.dart';
+import 'optical_bay.dart';
 import 'part_symbols.dart';
 import 'sheet_style.dart';
-import 'optical_bay.dart';
 import 'signal_board.dart';
 import 'signal_component.dart';
 
@@ -232,8 +233,8 @@ class OpticalDeck extends StatelessWidget {
             source.direction,
             Semantics(
               label: level.additionalSources.isEmpty
-                  ? 'Laser'
-                  : 'Laser ${source.label}',
+                  ? context.t('Laser')
+                  : context.t('Laser {label}', {'label': source.label}),
               value: '100 u',
               child: const OpticalPartSymbol.source(),
             ),
@@ -243,7 +244,7 @@ class OpticalDeck extends StatelessWidget {
             geometry.receiver(i),
             level.receivers[i].incoming,
             Semantics(
-              label: level.receivers[i].label,
+              label: context.t(level.receivers[i].label),
               value: '${lightUnits(trace.receivedPower(i) * 100)} u',
               child: OpticalPartSymbol.receiver(
                 lit: trace.lit.contains(i),
@@ -260,7 +261,10 @@ class OpticalDeck extends StatelessWidget {
             geometry.project(antenna.position),
             BeamDirection.east,
             Semantics(
-              label: '${antenna.label}, channel ${antenna.channel}',
+              label: context.t('{label}, channel {channel}', {
+                'label': context.t(antenna.label),
+                'channel': antenna.channel,
+              }),
               value: '${lightUnits(trace.radioReadings[index].power)} u',
               child: OpticalAntennaSymbol(
                 lit:

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
 
 void main() {
@@ -34,9 +35,12 @@ void main() {
         final tutorial = [...requiredLessons, ...practiceLessons.keys];
         final store = MemoryStore();
         await store.write(
-          TutorialProgress(
-            completed: requiredLessons.map((lesson) => lesson.id).toSet(),
-            opened: tutorial.map((lesson) => lesson.id).toSet(),
+          completeEndless(
+            EndlessLevel.values,
+            progress: TutorialProgress(
+              completed: requiredLessons.map((lesson) => lesson.id).toSet(),
+              opened: tutorial.map((lesson) => lesson.id).toSet(),
+            ),
           ),
         );
 
@@ -114,6 +118,7 @@ void main() {
         await tester.pumpWidget(DarkPort(store: store));
         await tester.pumpAndSettle();
         await tap(find.text('Tutorial'));
+        await tap(find.text('View lessons'));
         for (final lesson in tutorial) {
           await tap(find.byKey(ValueKey('lesson-${lesson.id}')));
           await expectGoalRow(lesson);

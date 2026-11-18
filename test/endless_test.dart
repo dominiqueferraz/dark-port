@@ -3,6 +3,7 @@ import 'package:dark_port/drafting_grid.dart';
 import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
+import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_board_state.dart';
 import 'package:dark_port/tutorial.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/pump_silent_game.dart';
 import 'support/puzzle_announcement.dart';
+import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
 import 'support/signal_cable.dart';
 
@@ -352,19 +354,10 @@ void main() {
       tester.getTopLeft(numbered(3)).dy,
       tester.getTopLeft(numbered(1)).dy,
     );
-    await tap(numbered(2));
-    expect(signalBoard, findsOneWidget);
-    await tap(feed);
-    await tap(broadcaster);
-    await tap(find.byKey(const ValueKey('signal-device-channelNine')));
-    expect(find.byTooltip('Wrong channel'), findsOneWidget);
-    expect(
-      find.text(
-        'Channel 9 · 1 of 4 grid steps · Received channel 12 (wrong channel)',
-      ),
-      findsOneWidget,
-    );
-    await tap(find.byTooltip('Back to puzzles'));
+    expect(find.byTooltip('Edge of Coverage · Locked'), findsOneWidget);
+    expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);
+    await tap(numbered(3));
+    expect(signalBoard, findsNothing);
     await tester.ensureVisible(numbered(20));
     await tester.pumpAndSettle();
     expect(
@@ -410,6 +403,32 @@ void main() {
     await dismissPuzzleAnnouncement(tester);
     await tap(find.byTooltip('Back to puzzles'));
     expect(find.byTooltip('Antenna Test · Replay'), findsOneWidget);
+    expect(find.byTooltip('Edge of Coverage · Start'), findsOneWidget);
+    expect(find.byTooltip('Blind Corner · Start'), findsOneWidget);
+    expect(find.byTooltip('Night Lights · Locked'), findsOneWidget);
+    final completed = find.descendant(
+      of: numbered(1),
+      matching: find.byIcon(Icons.replay),
+    );
+    final next = find.descendant(
+      of: numbered(3),
+      matching: find.byIcon(Icons.play_arrow),
+    );
+    expect(tester.widget<Icon>(completed).color, SheetStyle.fallback.stamp);
+    expect(tester.widget<Icon>(next).color, SheetStyle.fallback.ink);
+    await tap(numbered(2));
+    expect(signalBoard, findsOneWidget);
+    await tap(feed);
+    await tap(broadcaster);
+    await tap(find.byKey(const ValueKey('signal-device-channelNine')));
+    expect(find.byTooltip('Wrong channel'), findsOneWidget);
+    expect(
+      find.text(
+        'Channel 9 · 1 of 4 grid steps · Received channel 12 (wrong channel)',
+      ),
+      findsOneWidget,
+    );
+    await tap(find.byTooltip('Back to puzzles'));
     // Saves written before Solution Stars still contain the completed fixture.
     store.data!.remove('endlessResults');
 
@@ -605,12 +624,17 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
     expect(find.text(achievement.condition), findsOneWidget);
   }
   await tap(find.byTooltip('Return to title'));
+  await unlockEndless(store, EndlessLevel.edgeOfCoverage);
+  await tester.pumpWidget(const SizedBox.shrink());
+  await pumpSilentGame(tester, store);
+  await tester.pumpAndSettle();
   await openSignalRouting();
-  for (final (level, failure, reading) in [
-    (EndlessLevel.edgeOfCoverage, 'Wrong channel', '40 / ≥40 u'),
-    (EndlessLevel.blindCorner, 'Blocked by concrete', '35 / ≥35 u'),
-    (EndlessLevel.fadingSignal, 'Too weak', '40 / ≥40 u'),
-  ]) {
+
+  Future<void> playRadio(
+    EndlessLevel level,
+    String failure,
+    String reading,
+  ) async {
     final lesson = level.lesson! as WiredLesson;
     expectStars(entry(level.number), [Icons.star_border]);
     await open(level.number);
@@ -645,6 +669,13 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
     await dismissPuzzleAnnouncement(tester);
     await tap(back);
   }
+
+  await playRadio(EndlessLevel.edgeOfCoverage, 'Wrong channel', '40 / ≥40 u');
+  await playRadio(
+    EndlessLevel.blindCorner,
+    'Blocked by concrete',
+    '35 / ≥35 u',
+  );
 
   await openAchievementsFromPuzzles();
   expect(find.text('1 OF 3 EARNED'), findsOneWidget);
@@ -709,6 +740,8 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   await checkNightLightsHint(puzzleStars, cascadeEarned);
   await tap(back);
   expectStars(entry(night.number), cascadeEarned);
+  expect(find.byTooltip('Fading Signal · Start'), findsOneWidget);
+  await playRadio(EndlessLevel.fadingSignal, 'Too weak', '40 / ≥40 u');
 
   await open(night.number);
   expectStars(puzzleStars, cascadeEarned);

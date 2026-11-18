@@ -9,8 +9,9 @@ import 'drafting_controls.dart';
 import 'drafting_parts.dart';
 import 'drafting_theme.dart';
 import 'game_audio.dart';
-import 'part_guide.dart';
 import 'lead_stock.dart';
+import 'localization.dart';
+import 'part_guide.dart';
 import 'placement_nodes.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
@@ -169,17 +170,21 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     type: _state.leadType(link),
   );
 
-  String _cableMessage(
-    LinkIssue issue,
-    SignalLink link,
-    LeadType type,
-  ) => switch (issue) {
-    LinkIssue.range =>
-      'Needs ${_distance(link)} length units. Output reaches ${_board.leadReach(link.from, type)}.',
-    LinkIssue.stock =>
-      'No ${type.label.toLowerCase()}s left. Disconnect a cable to free one.',
-    _ => issue.message,
-  };
+  String _cableMessage(LinkIssue issue, SignalLink link, LeadType type) =>
+      switch (issue) {
+        LinkIssue.range => context.t(
+          'Needs {distance} length units. Output reaches {reach}.',
+          {
+            'distance': _distance(link),
+            'reach': _board.leadReach(link.from, type),
+          },
+        ),
+        LinkIssue.stock => context.t(
+          'No {leads} left. Disconnect a cable to free one.',
+          {'leads': context.t('${type.label.toLowerCase()}s')},
+        ),
+        _ => context.t(issue.message),
+      };
 
   int? _freeOutput(SignalDevice device) =>
       Iterable<int>.generate(device.outputs)
@@ -251,9 +256,12 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           return;
         }
         if (_hasSpecialtyLeads && !confirmed) {
-          final port = link.to == device.id ? 'input' : 'output';
-          _message =
-              '${_distance(link)} units. Tap the $port again to install.';
+          _message = context.t(
+            link.to == device.id
+                ? '{distance} units. Tap the input again to install.'
+                : '{distance} units. Tap the output again to install.',
+            {'distance': _distance(link)},
+          );
           return;
         }
         _clearSelection();
@@ -283,7 +291,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             : start;
         _message = _wiringStart?.output == null
             ? null
-            : 'Choose an input within ${device.range} units of this output.';
+            : context.t(
+                'Choose an input within {reach} units of this output.',
+                {'reach': device.range},
+              );
       }
     });
   }
@@ -415,7 +426,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             ),
           )) {
         _inspected = cable.to;
-        _message = 'Disconnecting this feed would interrupt the alarm blocker.';
+        _message = context.t(
+          'Disconnecting this feed would interrupt the alarm blocker.',
+        );
         GameAudio.play(context, BoardCue.reject);
         return;
       }
@@ -438,7 +451,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       _clearSelection();
       _inspected = device.id;
       if (_board.interruptsAlarm(deliveries)) {
-        _message = 'Flipping this part would take the blocker out of range.';
+        _message = context.t(
+          'Flipping this part would take the blocker out of range.',
+        );
         GameAudio.play(context, BoardCue.reject);
         return;
       }
@@ -550,21 +565,29 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                   alarm!.sources.length == 1 &&
                       alarm.sources.contains(_board.alarm?.source));
     final status = goal.mustBeQuiet
-        ? (onTarget ? 'Quiet' : 'Signal detected')
+        ? (onTarget ? context.t('Quiet') : context.t('Signal detected'))
         : goal.tripStrength != null
-        ? (onTarget ? 'Below trip threshold' : 'Guard tripped')
+        ? (onTarget
+              ? context.t('Below trip threshold')
+              : context.t('Guard tripped'))
         : switch (reading) {
-            SignalReading.quiet =>
+            SignalReading.quiet => context.t(
               _radioFailure(goal, deliveries, positions)?.status ?? 'No signal',
-            SignalReading.wrongChannel => 'Wrong channel',
-            SignalReading.wrongSource =>
-              'Needs ${_device(goal.requiredSource!).name}',
-            SignalReading.weak => 'Too weak',
-            SignalReading.strong => 'Too strong',
+            ),
+            SignalReading.wrongChannel => context.t('Wrong channel'),
+            SignalReading.wrongSource => context.t('Needs {source}', {
+              'source': context.t(_device(goal.requiredSource!).name),
+            }),
+            SignalReading.weak => context.t('Too weak'),
+            SignalReading.strong => context.t('Too strong'),
             SignalReading.accepted =>
               alarm == null
-                  ? 'Online'
-                  : 'Holding on ${alarm.sources.map((id) => _device(id).name).join(' and ')}',
+                  ? context.t('Online')
+                  : context.t('Holding on {sources}', {
+                      'sources': alarm.sources
+                          .map((id) => context.t(_device(id).name))
+                          .join(context.t(' and ')),
+                    }),
           };
     final invalidSignal = goal.protected
         ? !onTarget
@@ -577,17 +600,26 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final current = _value(alarm?.strength ?? delivery?.strength ?? 0);
     final band = _band(goal);
     final source = isBlocker ? _board.alarm?.source : goal.requiredSource;
-    final sourceTarget = source == null ? '' : ' from ${_device(source).name}';
+    final sourceTarget = source == null
+        ? ''
+        : context.t(' from {source}', {
+            'source': context.t(_device(source).name),
+          });
 
     return Semantics(
       key: ValueKey('signal-goal-${goal.id}'),
       container: true,
-      label: '${goal.name}. $status. Target $band units$sourceTarget.',
-      value: '$current units',
+      label: context.t('{part}. {status}. Target {band} units{source}.', {
+        'part': context.t(goal.name),
+        'status': status,
+        'band': band,
+        'source': sourceTarget,
+      }),
+      value: context.t('{value} units', {'value': current}),
       excludeSemantics: true,
       child: DraftingPartRow(
         number: '${_partNumber(goal)}',
-        name: (isBlocker ? 'Blocker' : goal.name).toUpperCase(),
+        name: context.t(isBlocker ? 'Blocker' : goal.name).toUpperCase(),
         state: '$current / $band u',
         status: status,
         tone: tone,
@@ -628,11 +660,11 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         device.read(incoming) == SignalReading.wrongChannel;
     return DraftingPartRow(
       number: '${_partNumber(device)}',
-      name: device.name.toUpperCase(),
+      name: context.t(device.name).toUpperCase(),
       state: device.kind == SignalDeviceKind.antenna
           ? '${_value(incoming?.strength ?? 0)} u'
           : _partReading(device),
-      status: wrongChannel ? 'Wrong channel' : null,
+      status: wrongChannel ? context.t('Wrong channel') : null,
       tone: wrongChannel ? PartTone.warning : PartTone.plain,
       symbol: _symbol(device, deliveries),
     );
@@ -663,7 +695,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         : _state.deliveries;
     final alarmAtRisk = validDrop && _board.interruptsAlarm(deliveries);
     final alarmWarning = alarmAtRisk
-        ? 'This placement would interrupt the alarm blocker.'
+        ? context.t('This placement would interrupt the alarm blocker.')
         : null;
     final inspector = _inspected == null
         ? null
@@ -679,9 +711,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         (failedCable == null
             ? null
             : _board.cableCorridors == null
-            ? 'Dashed cables are out of reach.'
-            : '${_state.leadType(failedCable.key).label} · ${_cableMessage(failedCable.value, failedCable.key, _state.leadType(failedCable.key))}') ??
-        radioWarning?.warning;
+            ? context.t('Dashed cables are out of reach.')
+            : '${context.t(_state.leadType(failedCable.key).label)} · ${_cableMessage(failedCable.value, failedCable.key, _state.leadType(failedCable.key))}') ??
+        (radioWarning == null ? null : context.t(radioWarning.warning));
     final visibleDeliveries = drag != null && !validDrop
         ? const <SignalLink, SignalDelivery>{}
         : deliveries;
@@ -720,7 +752,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       ),
       solved: drag == null && _state.solved && widget.otherSectionSolved,
       failureMessage: _state.alarmFailed
-          ? 'Alarm tripped. Undo or reset the room.'
+          ? context.t('Alarm tripped. Undo or reset the room.')
           : null,
       feedback: [
         if (!_state.alarmFailed && pathWarning != null)
@@ -744,7 +776,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Choose a clear placement dot.',
+              context.t('Choose a clear placement dot.'),
               style: draftingLettering(12, spacing: .2),
             ),
           )
@@ -815,23 +847,23 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     if (_drag == null) {
       for (var input = 0; input < device.inputs; input++) {
         final label = device.dualInput
-            ? 'Use input ${_inputName(input)}'
-            : 'Use input';
+            ? context.t('Use input {port}', {'port': _inputName(input)})
+            : context.t('Use input');
         actions[CustomSemanticsAction(label: label)] = () =>
             _tapPart(device, input: input);
       }
       for (var port = 0; port < device.outputs; port++) {
         final label = device.outputs == 1
-            ? 'Use output'
-            : 'Use output ${port + 1}';
+            ? context.t('Use output')
+            : context.t('Use output {port}', {'port': port + 1});
         actions[CustomSemanticsAction(label: label)] = () =>
             _tapPart(device, outputPort: port);
       }
-      for (final (direction, dx, dy) in const [
-        ('left', -1, 0),
-        ('right', 1, 0),
-        ('up', 0, -1),
-        ('down', 0, 1),
+      for (final (direction, dx, dy) in [
+        (context.t('left'), -1, 0),
+        (context.t('right'), 1, 0),
+        (context.t('up'), 0, -1),
+        (context.t('down'), 0, 1),
       ]) {
         final candidates = _board.mountsFor(device.id).where((node) {
           final offset = node.position - point;
@@ -843,7 +875,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         });
         final target = nearestPlacementNode(point, candidates);
         if (target != null) {
-          actions[CustomSemanticsAction(label: 'Move $direction')] = () =>
+          actions[CustomSemanticsAction(
+            label: context.t('Move {direction}', {'direction': direction}),
+          )] = () =>
               _move(device.id, target);
         }
       }
@@ -851,7 +885,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
 
     return Semantics(
       label:
-          '${device.name}, ${_partReading(device)}${device.fixed ? ', anchored' : ''}',
+          '${context.t(device.name)}, ${_partReading(device)}${device.fixed ? ', ${context.t('anchored')}' : ''}',
       button: true,
       selected: selected,
       onTap: () => _tapPart(device),
@@ -1046,7 +1080,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                     child: SizedBox.fromSize(
                       size: consoleButtonSize,
                       child: consoleButton(
-                        tooltip: '$loss u loss',
+                        tooltip: context.t('{loss} u loss', {'loss': loss}),
                         emphasized: selected == loss,
                         onPressed:
                             _state.alarmFailed ||
@@ -1084,7 +1118,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         ? context.sheet.ink
         : context.sheet.stamp;
     return Tooltip(
-      message: 'Alarm $strength u',
+      message: context.t('Alarm {strength} u', {'strength': strength}),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 3,
@@ -1134,15 +1168,29 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         switch (device.kind) {
           SignalDeviceKind.transmitter ||
           SignalDeviceKind.splitter ||
-          SignalDeviceKind.relay => 'Reach ${device.range}',
-          SignalDeviceKind.attenuator =>
-            'Fixed loss ${device.attenuation} u · Output ${_value(math.max(0, (delivery?.strength ?? 0) - device.attenuation))} u · Reach ${device.range}',
-          SignalDeviceKind.broadcaster =>
-            'Coverage ${device.radioRange} steps · Channel ${device.channel}',
+          SignalDeviceKind.relay => context.t('Reach {reach}', {
+            'reach': device.range,
+          }),
+          SignalDeviceKind.attenuator => context.t(
+            'Fixed loss {loss} u · Output {output} u · Reach {reach}',
+            {
+              'loss': device.attenuation,
+              'output': _value(
+                math.max(0, (delivery?.strength ?? 0) - device.attenuation),
+              ),
+              'reach': device.range,
+            },
+          ),
+          SignalDeviceKind.broadcaster => context.t(
+            'Coverage {reach} steps · Channel {channel}',
+            {'reach': device.radioRange, 'channel': device.channel},
+          ),
           SignalDeviceKind.antenna => _inspectAntenna(device),
           SignalDeviceKind.receiver
               when device.read(delivery) == SignalReading.wrongSource =>
-            'Use ${_device(device.requiredSource!).name}.',
+            context.t('Use {source}.', {
+              'source': context.t(_device(device.requiredSource!).name),
+            }),
           _ => null,
         };
     final blocker = device == _board.alarm?.blocker;
@@ -1162,7 +1210,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               children: [
                 if (previewType != null)
                   Semantics(
-                    label: previewType.label,
+                    label: context.t(previewType.label),
                     child: LeadSymbol(
                       key: const ValueKey('lead-preview-symbol'),
                       type: previewType,
@@ -1186,7 +1234,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
 
   String _inspectAntenna(SignalDevice antenna) {
     final details = [
-      'Channel ${antenna.channel}${antenna.protected ? ' · Target ${_band(antenna)} u' : ''}',
+      context.t('Channel {channel}', {'channel': antenna.channel}),
+      if (antenna.protected)
+        context.t('Target {band} u', {'band': _band(antenna)}),
     ];
     final deliveries = _state.deliveries;
     final delivery = _incoming(antenna);
@@ -1201,23 +1251,34 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               )
               .firstOrNull
         : _device(radioLink.from);
-    if (mast == null) return details.single;
+    if (mast == null) return details.join(' · ');
     final path = _board.radioPath(mast, antenna, _state.positions);
-    details.add('${_value(path.distance)} of ${mast.radioRange} grid steps');
+    details.add(
+      context.t('{distance} of {reach} grid steps', {
+        'distance': _value(path.distance),
+        'reach': mast.radioRange,
+      }),
+    );
     if (delivery != null) {
       switch (antenna.read(delivery)) {
         case SignalReading.wrongChannel:
-          details.add('Received channel ${delivery.channel} (wrong channel)');
+          details.add(
+            context.t('Received channel {channel} (wrong channel)', {
+              'channel': delivery.channel,
+            }),
+          );
         case SignalReading.weak:
-          details.add('${_value(delivery.strength)} u · Too weak');
+          details.add(
+            '${_value(delivery.strength)} u · ${context.t('Too weak')}',
+          );
         default:
           details.add(
-            '${_value(delivery.strength)} u${antenna.trips(delivery) ? ' · ${antenna.mustBeQuiet ? 'Signal detected' : 'Guard tripped'}' : ''}',
+            '${_value(delivery.strength)} u${antenna.trips(delivery) ? ' · ${context.t(antenna.mustBeQuiet ? 'Signal detected' : 'Guard tripped')}' : ''}',
           );
       }
     } else if (_radioFailure(antenna, deliveries, _state.positions)
         case final failure?) {
-      details.add(failure.status);
+      details.add(context.t(failure.status));
     }
     return details.join(' · ');
   }
@@ -1226,17 +1287,20 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final target = _device(cable.to);
     final source = _device(cable.from);
     final input = target.dualInput ? ' ${_inputName(cable.input)}' : '';
-    final endpoint = selected == target
-        ? '← ${source.name}$input'
-        : '→ ${target.name}$input';
+    final from = context.t(source.name);
+    final to = context.t(target.name);
+    final endpoint = selected == target ? '← $from$input' : '→ $to$input';
     return Semantics(
       container: true,
-      label:
-          '${source.name} to ${target.name}$input, ${_state.leadType(cable).label}',
+      label: context.t('{source} to {target}, {lead}', {
+        'source': from,
+        'target': '$to$input',
+        'lead': context.t(_state.leadType(cable).label),
+      }),
       customSemanticsActions: _state.alarmFailed
           ? null
           : {
-              const CustomSemanticsAction(label: 'Disconnect cable'): () =>
+              CustomSemanticsAction(label: context.t('Disconnect cable')): () =>
                   _disconnect(cable),
             },
       child: ExcludeSemantics(

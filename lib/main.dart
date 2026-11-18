@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'game_shell.dart';
+import 'localization.dart';
 import 'sheet_style.dart';
 import 'tutorial_progress.dart';
 
@@ -69,6 +71,12 @@ class _DarkPortState extends State<DarkPort> {
       onChanged: _change,
       child: MaterialApp(
         title: 'Dark Port',
+        locale: _look.language.locale,
+        supportedLocales: GameLanguage.supportedLocales,
+        localizationsDelegates: const [
+          GameStrings.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         debugShowCheckedModeBanner: false,
         themeAnimationDuration: Duration.zero,
         theme: ThemeData(
