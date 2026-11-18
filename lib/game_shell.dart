@@ -612,62 +612,38 @@ class _GameShellState extends State<GameShell> {
 
   Widget _titleConsole() => DraftingScaffold(
     child: DraftingSheet(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = useConsoleColumns(constraints);
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: wide ? 1040 : 560),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1040),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                const Expanded(flex: 6, child: _TitleViewport(height: 250)),
+                const SizedBox(width: 32),
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _titleHeading(),
+                      const SizedBox(height: 22),
+                      _titleMenu(),
+                    ],
+                  ),
                 ),
-                child: wide
-                    ? Row(
-                        children: [
-                          const Expanded(
-                            flex: 6,
-                            child: _TitleViewport(height: 250),
-                          ),
-                          const SizedBox(width: 32),
-                          Expanded(
-                            flex: 5,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _titleHeading(40),
-                                const SizedBox(height: 22),
-                                _titleMenu(),
-                              ],
-                            ),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _titleHeading(
-                            (constraints.maxWidth * .1).clamp(28, 48),
-                          ),
-                          const SizedBox(height: 24),
-                          const _TitleViewport(height: 215),
-                          const SizedBox(height: 24),
-                          _titleMenu(),
-                        ],
-                      ),
-              ),
+              ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     ),
   );
 
-  Widget _titleHeading(double titleSize) => Column(
+  Widget _titleHeading() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('DARK PORT', style: draftingLettering(titleSize, spacing: 6)),
+      Text('DARK PORT', style: draftingLettering(40, spacing: 6)),
       const SizedBox(height: 8),
       Text(
         'PUZZLES IN LIGHT AND SIGNAL',

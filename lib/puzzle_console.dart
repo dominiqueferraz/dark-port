@@ -124,61 +124,10 @@ class PuzzleConsole extends StatelessWidget {
         container: true,
         explicitChildNodes: true,
         label: guide == null ? brief.title : null,
-        child: LayoutBuilder(
-          builder: (context, constraints) => useConsoleColumns(constraints)
-              ? _wideLayout(context, guide)
-              : _withGuide(
-                  console: _stackedLayout(context),
-                  guide: guide,
-                  wide: false,
-                ),
-        ),
+        child: _console(context, guide),
       ),
     );
   }
-
-  Widget _stackedLayout(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 5, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _toolbar(context),
-            ?_circuitSelector(context),
-            ?inventory,
-            const SizedBox(height: 6),
-            CustomPaint(
-              painter: DraftingSheetFrame(
-                context.sheet.ink,
-                trim: context.sheet.fineRule,
-              ),
-              child: Padding(
-                padding: DraftingSheetFrame.inset,
-                child: _blueprint(context),
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (brief.sheet == null) ?_objective(),
-            _ReadingsFrame(child: readings),
-            ...feedback,
-            if (brief.sheet != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: _titleBlock(context),
-              ),
-            if (failureMessage case final message?) ...[
-              const SizedBox(height: 6),
-              _FailureNotice(message),
-            ],
-            if (solved && navigation.advance != null) _advanceButton(context),
-          ],
-        ),
-      ),
-    ),
-  );
 
   double _controlWidth(BuildContext context, double width) {
     final available = width - DraftingSheetFrame.panelGap;
@@ -188,7 +137,7 @@ class PuzzleConsole extends StatelessWidget {
         : math.max(reservedWidth, _minSettingsToolbarWidth);
   }
 
-  Widget _wideLayout(BuildContext context, Widget? guide) {
+  Widget _console(BuildContext context, Widget? guide) {
     return DraftingSheet(
       child: LayoutBuilder(
         builder: (context, constraints) => _withGuide(
@@ -204,22 +153,17 @@ class PuzzleConsole extends StatelessWidget {
               const SizedBox(width: DraftingSheetFrame.panelGap),
               SizedBox(
                 width: _controlWidth(context, constraints.maxWidth),
-                child: _wideControls(context),
+                child: _controls(context),
               ),
             ],
           ),
           guide: guide,
-          wide: true,
         ),
       ),
     );
   }
 
-  Widget _withGuide({
-    required Widget console,
-    required Widget? guide,
-    required bool wide,
-  }) => Stack(
+  Widget _withGuide({required Widget console, required Widget? guide}) => Stack(
     fit: StackFit.passthrough,
     children: [
       ExcludeSemantics(
@@ -234,12 +178,12 @@ class PuzzleConsole extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final available = constraints.maxWidth;
-              final width = math.min(366.0, available * (wide ? .63 : .88));
+              final width = math.min(366.0, available * .63);
               final gap = DraftingSheetFrame.panelGap;
               final seam =
                   available - _controlWidth(context, available) - gap / 2;
               // Leave more of the narrower info column visible.
-              final left = wide ? seam - width * .64 : (available - width) / 2;
+              final left = (seam - width * .64).clamp(0.0, available - width);
               return Padding(
                 padding: EdgeInsets.fromLTRB(
                   left,
@@ -267,7 +211,7 @@ class PuzzleConsole extends StatelessWidget {
     ],
   );
 
-  Widget _wideControls(BuildContext context) => Padding(
+  Widget _controls(BuildContext context) => Padding(
     padding: EdgeInsets.only(top: draftingGridMargins.top),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -52,8 +52,6 @@ class OpticalRoom extends StatefulWidget {
 
 class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
   OpticalLevel get _level => widget.level;
-  double get _playfieldAspectRatio =>
-      _level.floor.width / _level.floor.height * .9;
   late List<Optic> _layout = List.unmodifiable(widget.layout);
   late OpticalTrace _trace = traceOptics(_level, _layout);
   final _history = BoardHistory<List<Optic>>();
@@ -290,7 +288,6 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       OpticalDeckGeometry(_level, size, fill: widget.openWorkbench == null);
 
   Widget _playfield() => DraftingPlayfield(
-    aspectRatio: _playfieldAspectRatio,
     builder: (context, size) {
       final geometry = _geometry(size);
       return Listener(

@@ -6,9 +6,6 @@ import 'package:flutter/services.dart';
 import 'drafting_theme.dart';
 import 'sheet_style.dart';
 
-bool useConsoleColumns(BoxConstraints constraints) =>
-    constraints.maxWidth >= 540 && constraints.maxWidth > constraints.maxHeight;
-
 class DraftingScaffold extends StatelessWidget {
   const DraftingScaffold({
     super.key,
@@ -22,10 +19,7 @@ class DraftingScaffold extends StatelessWidget {
   final bool resizeToAvoidBottomInset;
 
   EdgeInsets _minimumInsets(BuildContext context) {
-    if (!balanceVerticalInsets ||
-        MediaQuery.orientationOf(context) != Orientation.landscape) {
-      return EdgeInsets.zero;
-    }
+    if (!balanceVerticalInsets) return EdgeInsets.zero;
     final insets = MediaQuery.paddingOf(context);
     return EdgeInsets.symmetric(vertical: math.max(insets.top, insets.bottom));
   }

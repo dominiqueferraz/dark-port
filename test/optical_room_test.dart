@@ -34,7 +34,7 @@ void main() {
   testWidgets(
     'the optics track gates progress, resumes drafts and replays independently',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.binding.setSurfaceSize(const Size(667, 375));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       Future<void> tapText(String text) async {
         final target = find.text(text);
@@ -89,8 +89,7 @@ void main() {
 
       Future<void> move(String id, FloorPoint to) async {
         final from = at(optic(id).position);
-        // Short hops on the narrow layout fall inside touch slop, so
-        // overshoot first to make the gesture a drag, then settle on target.
+        // Move past touch slop first so short hops register as drags.
         final drag = await tester.startGesture(from);
         await drag.moveTo(from + const Offset(0, 40));
         await drag.moveTo(at(to));

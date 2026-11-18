@@ -1,6 +1,6 @@
 # Dark Port
 
-An offline, landscape puzzle game for iOS and Android. **New game** opens the tutorial, and **Continue game** returns to the horizontal tutorial path. Swipe along the connected squares and solve a lesson to unlock the next. Unfinished boards resume from their last committed edit. Completed lessons can be replayed from their starting arrangement.
+An offline, landscape-only puzzle game for iOS and Android. **New game** opens the tutorial, and **Continue game** returns to the horizontal tutorial path. Swipe along the connected squares and solve a lesson to unlock the next. Unfinished boards resume from their last committed edit. Completed lessons can be replayed from their starting arrangement.
 
 The required path starts with **First reflection**, **A divided beam** and **The interlock**. **Patch Lead**, **Split Ratings**, **Bench Pad** and **Keepalive** teach the wired mechanics used together in the **Test Line** capstone. After Split Ratings, take the **Four-way fan-out** practice branch or continue to Bench Pad. The practice board has its own completion mark.
 

@@ -590,7 +590,6 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
 
     return _bench(
       preview: DraftingPlayfield(
-        aspectRatio: board.floor.width / board.floor.height,
         builder: (context, size) => _opticalEnclosure(
           OpticalDeckGeometry(board, size),
           layout,
@@ -666,35 +665,21 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     required Widget Function() tools,
     VoidCallback? onTest,
     required VoidCallback? onSave,
-  }) => LayoutBuilder(
-    builder: (context, constraints) {
-      final panel = _panel(
-        controls: controls,
-        tools: tools,
-        onTest: onTest,
-        onSave: onSave,
-        scroll: useConsoleColumns(constraints),
-      );
-      if (useConsoleColumns(constraints)) {
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(flex: 5, child: preview),
-            const SizedBox(width: 12),
-            Expanded(flex: 4, child: panel),
-          ],
-        );
-      }
-      return SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AspectRatio(aspectRatio: 1.6, child: preview),
-            panel,
-          ],
+  }) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(flex: 5, child: preview),
+      const SizedBox(width: 12),
+      Expanded(
+        flex: 4,
+        child: _panel(
+          controls: controls,
+          tools: tools,
+          onTest: onTest,
+          onSave: onSave,
         ),
-      );
-    },
+      ),
+    ],
   );
 
   Widget _opticalEnclosure(
@@ -935,7 +920,6 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     required Widget Function() tools,
     required VoidCallback? onTest,
     required VoidCallback? onSave,
-    required bool scroll,
   }) {
     final body = _showBlueprints ? _blueprintList() : controls();
     final selected = _selectedBlueprint;
@@ -974,15 +958,12 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           ),
           const SizedBox(height: 2),
         ],
-        if (scroll)
-          Expanded(
-            child: SingleChildScrollView(
-              key: ValueKey(_showBlueprints),
-              child: body,
-            ),
-          )
-        else
-          body,
+        Expanded(
+          child: SingleChildScrollView(
+            key: ValueKey(_showBlueprints),
+            child: body,
+          ),
+        ),
         if (_saving) const LinearProgressIndicator(minHeight: 2),
         if (_showBlueprints)
           Row(

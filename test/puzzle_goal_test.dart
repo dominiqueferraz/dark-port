@@ -11,12 +11,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/memory_store.dart';
 
 void main() {
-  for (final (orientation, size) in [
-    ('landscape', const Size(874, 402)),
-    ('portrait', const Size(390, 844)),
+  for (final (windowDescription, size) in [
+    ('a small landscape phone', const Size(568, 320)),
+    ('a landscape phone', const Size(874, 402)),
+    ('a landscape tablet', const Size(1194, 834)),
   ]) {
     testWidgets(
-      'every playable puzzle puts Hint beside the goal in $orientation',
+      'every playable puzzle puts Hint beside the goal in $windowDescription',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;

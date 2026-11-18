@@ -95,8 +95,6 @@ class SignalPlayfield extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DraftingPlayfield(
-    aspectRatio: _board.size / _board.height,
-    aspectInsets: draftingGridMargins,
     builder: (context, size) {
       final boardSize = draftingGridMargins.deflateSize(size);
       if (boardSize.isEmpty) return const SizedBox.shrink();

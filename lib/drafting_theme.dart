@@ -48,8 +48,6 @@ class DraftingSheetFrame extends CustomPainter {
   final Color ink;
   final Color trim;
 
-  static const inset = EdgeInsets.all(9);
-
   /// Inner edge of the heavy frame line, measured from the sheet's edge.
   static const frameEdge = 5.8;
 

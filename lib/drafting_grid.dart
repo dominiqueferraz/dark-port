@@ -8,36 +8,18 @@ import 'sheet_style.dart';
 /// Space around a puzzle grid for its row and column labels.
 const draftingGridMargins = EdgeInsets.fromLTRB(24, 22, 1, 8);
 
-/// A landscape console supplies both dimensions. In a scrolling console,
-/// the available width and the board's aspect ratio determine its height.
+/// Gives a board the full area reserved for it by the console.
 class DraftingPlayfield extends StatelessWidget {
-  const DraftingPlayfield({
-    super.key,
-    required this.aspectRatio,
-    required this.builder,
-    this.aspectInsets = EdgeInsets.zero,
-  });
+  const DraftingPlayfield({super.key, required this.builder});
 
-  final double aspectRatio;
   final Widget Function(BuildContext context, Size size) builder;
-  final EdgeInsets aspectInsets;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final size = Size(
-        constraints.maxWidth,
-        constraints.hasBoundedHeight
-            ? constraints.maxHeight
-            : (constraints.maxWidth - aspectInsets.horizontal).clamp(
-                        0.0,
-                        constraints.maxWidth,
-                      ) /
-                      aspectRatio +
-                  aspectInsets.vertical,
-      );
-      return SizedBox.fromSize(size: size, child: builder(context, size));
-    },
+    builder: (context, constraints) => SizedBox.fromSize(
+      size: constraints.biggest,
+      child: builder(context, constraints.biggest),
+    ),
   );
 }
 
