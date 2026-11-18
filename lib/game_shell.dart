@@ -163,6 +163,7 @@ class _GameShellState extends State<GameShell> {
           context,
           title: newlySolved ? 'Puzzle solved' : 'Awards earned',
           scenario: board.lesson.title,
+          stars: level?.starsFor(after ?? const {}) ?? const [],
           starConditions: starConditions,
           achievements: achievements,
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'achievements.dart';
 import 'drafting_theme.dart';
+import 'endless_levels.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 import 'solution_stars.dart';
@@ -11,10 +12,12 @@ Future<void> showPuzzleAnnouncement(
   required String title,
   required String scenario,
   String? failureMessage,
+  List<SolutionStar> stars = const [],
   List<String> starConditions = const [],
   List<Achievement> achievements = const [],
 }) {
   final sheet = context.sheet;
+  final showStarProgress = stars.length > 1;
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
@@ -42,9 +45,17 @@ Future<void> showPuzzleAnnouncement(
               context.t(failureMessage),
               style: draftingLettering(14, color: sheet.ink),
             ),
+          if (showStarProgress)
+            Semantics(
+              label: solutionStarProgress(context, stars),
+              excludeSemantics: true,
+              child: SolutionStars(stars: stars, size: 22, spacing: 4),
+            ),
           for (final condition in starConditions)
             _Award(
-              icon: const SolutionStarIcon(earned: true, size: 22),
+              icon: showStarProgress
+                  ? null
+                  : const SolutionStarIcon(earned: true, size: 22),
               title: context.t('Solution Star earned'),
               condition: condition,
             ),
@@ -72,13 +83,9 @@ Future<void> showPuzzleAnnouncement(
 }
 
 class _Award extends StatelessWidget {
-  const _Award({
-    required this.icon,
-    required this.title,
-    required this.condition,
-  });
+  const _Award({this.icon, required this.title, required this.condition});
 
-  final Widget icon;
+  final Widget? icon;
   final String title;
   final String condition;
 
@@ -87,7 +94,7 @@ class _Award extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 10,
     children: [
-      icon,
+      ?icon,
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

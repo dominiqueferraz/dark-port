@@ -736,12 +736,20 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   expectTrophy(Icons.emoji_events_outlined);
   expect(find.text('Solution Star earned'), findsOneWidget);
   expect(find.text('Achievement earned · First Signal'), findsNothing);
+  expectStars(puzzleAnnouncement, cascadeEarned);
   await dismissPuzzleAnnouncement(tester);
   await checkNightLightsHint(puzzleStars, cascadeEarned);
   await tap(back);
   expectStars(entry(night.number), cascadeEarned);
   expect(find.byTooltip('Fading Signal · Start'), findsOneWidget);
   await playRadio(EndlessLevel.fadingSignal, 'Too weak', '40 / ≥40 u');
+
+  await open(night.number);
+  await wireNightLights(_cascade);
+  expectStars(puzzleAnnouncement, cascadeEarned);
+  expect(find.text('Solution Star earned'), findsNothing);
+  await dismissPuzzleAnnouncement(tester);
+  await tap(back);
 
   await open(night.number);
   expectStars(puzzleStars, cascadeEarned);
@@ -754,6 +762,7 @@ Future<void> playNewEndlessBoards(WidgetTester tester, GameStore store) async {
   expect(find.text('Solution Star earned'), findsOneWidget);
   expect(find.text('Achievement earned · Both Routes'), findsOneWidget);
   expect(find.text('Achievement earned · Four-Cable Record'), findsNothing);
+  expectStars(puzzleAnnouncement, bothEarned);
   await dismissPuzzleAnnouncement(tester);
   await doubleTapSignalCable(tester, _lead('twoWayA', 'twoWayB'));
   expectLeads(1, 5);
