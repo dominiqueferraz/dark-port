@@ -147,7 +147,7 @@ final keepalive = WiredLesson(
   objective: 'Power Service. Keep the alarm blocker powered.',
   goal: 'Deliver 30 u from Pilot to Service. Keep the alarm blocker at 25–35 u and finish with Beacon as its only source.',
   notes: [
-    'The alarm blocker must stay within its band at every step. If it drops out, the attempt fails. Undo or reset to recover.',
+    'The alarm blocker must stay within its band at every step. Changing Pilot’s output or a pad’s loss can trip the alarm. Undo or reset to recover.',
     'The alarm blocker has two inputs. Signals on both add together.',
     'The two 10 u pads reduce Beacon to 5 u. Connect the pad closest to the blocker to input B. The blocker should read 35 u.',
     'Hold Pilot and choose 20 u output. Then hold either pad and choose 0 u loss. Repeat with Pilot at 10 u output and the other pad at 0 u loss.',
@@ -162,7 +162,7 @@ final testLine = WiredLesson(
   goal: 'Deliver 45–60 u to Terminal, 90–110 u to Recorder and 30 u from Pilot to Service. Keep the alarm blocker at 25–35 u and finish with Beacon as its only source.',
   notes: [
     'Use splitter shares and adjustable pads to match the loads’ readings. Wire pads in series to add their losses.',
-    'Hold Pilot to choose its output. Each time you lower Pilot, hold one pad and reduce its loss. Settings that would interrupt the alarm are disabled.',
+    'Hold Pilot to choose its output. After lowering Pilot, hold one pad and reduce its loss. Each adjustment applies immediately and can trip the alarm.',
     'The alarm blocker must stay within range after every edit, including while you change its feed.',
   ],
 );

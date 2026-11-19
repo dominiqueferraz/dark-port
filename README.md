@@ -24,7 +24,7 @@ On conversion sheets, solid lines show light and dashed lines show radio. Mesh s
 
 Open **Parts guide** with the **?** button. **This puzzle** lists the types of parts on the current board. The category tabs collect parts from boards you’ve opened in Tutorial and Endless. **Controls** covers placement, rotation, wiring, readings, and undo as applicable. The guide remembers these discoveries between sessions.
 
-Hold a wired attenuator to choose 0, 10 or 20 u of loss. Pads in series add their losses. Hold an adjustable transmitter to choose its output. During a handoff, settings that would take the alarm blocker out of band are disabled. You can still bypass the last pad by connecting its upstream output to the blocker input it feeds.
+Hold a wired attenuator to choose 0, 10 or 20 u of loss. Each pad has its own setting, and pads in series add their losses. Hold an adjustable transmitter to set its output independently of the pads. A change to output or loss that takes the alarm blocker out of band fails the attempt. To bypass the last pad, connect its upstream output to the blocker input it feeds.
 
 Open **Settings → General → Text Size** to choose 100%, 125%, or 150%. The setting is saved on this device. With larger text, scroll the puzzle’s information panel to read the goal, inspect parts, or use additional controls.
 

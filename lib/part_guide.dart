@@ -92,7 +92,7 @@ enum GuidePart {
   transmitter(
     _PartCategory.wired,
     'Transmitter',
-    'Supplies signal units to its output.',
+    'Supplies signal units to its output. Hold an adjustable transmitter to set its output independently. An output change can trip a live alarm.',
   ),
   twoWay(
     _PartCategory.wired,
@@ -112,7 +112,7 @@ enum GuidePart {
   attenuator(
     _PartCategory.wired,
     'Attenuator',
-    'Subtracts the loss shown on the part. Hold an adjustable pad to choose its loss. Pads in series add their losses. Output stops at zero.',
+    'Subtracts the loss shown on the part. Hold an adjustable pad to set its loss independently. Losses add in series and output stops at zero. A loss change can trip a live alarm.',
   ),
   relay(
     _PartCategory.wired,

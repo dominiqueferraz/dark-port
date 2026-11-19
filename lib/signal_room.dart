@@ -597,9 +597,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             value: loss,
             height: rowHeight,
             padding: itemPadding,
-            enabled: !_state
-                .copyWith(losses: {..._state.losses, device.id: loss})
-                .alarmFailed,
             child: Semantics(
               checked: loss == selected,
               child: Row(
@@ -637,7 +634,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         return;
       }
       final losses = {..._state.losses, device.id: loss};
-      if (_state.copyWith(losses: losses).alarmFailed) return;
       _clearSelection();
       _inspected = device.id;
       _edit(BoardCue.adjust, losses: losses);

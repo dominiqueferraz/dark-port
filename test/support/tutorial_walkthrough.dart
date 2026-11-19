@@ -558,17 +558,22 @@ Future<void> playTutorial(
   expectGoal('alarmBlocker', '35/25–35', 'Holding on Pilot and Beacon');
   final beforeBypass = await currentSave();
   await holdPart('attenuator');
-  expect(tester.widget<PopupMenuItem<int>>(lossOption(0)).enabled, isFalse);
+  for (final loss in signalLossSteps) {
+    expect(tester.widget<PopupMenuItem<int>>(lossOption(loss)).enabled, isTrue);
+  }
   expect(
     find.descendant(of: lossOption(10), matching: find.byIcon(Icons.check)),
     findsOneWidget,
   );
-  await tester.tapAt(tester.getCenter(lossOption(0)));
-  await tester.pumpAndSettle();
+  await tap(lossOption(0));
+  await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
+  final overloaded = await currentSave();
+  expect(overloaded.losses, {...beforeBypass.losses, 'attenuator': 0});
+  expect(keepaliveBoard.alarmPower(overloaded.deliveries)!.strength, 45);
+  expect(overloaded.alarmFailed, isTrue);
+  await pressHistory('Undo');
   expect((await currentSave()).losses, beforeBypass.losses);
-  await tester.tapAt(const Offset(1, 1));
-  await tester.pumpAndSettle();
-  expect(lossOption(0), findsNothing);
+  expectGoal('alarmBlocker', '35/25–35', 'Holding on Pilot and Beacon');
   await wire('secondAttenuator', 'alarmBlocker', input: 1);
   expect(
     find.textContaining('This bypass would take the alarm blocker'),
@@ -577,6 +582,15 @@ Future<void> playTutorial(
   expect((await currentSave()).links, beforeBypass.links);
   expect((await currentSave()).alarmFailed, isFalse);
   await setLoss('pilot', 10, '25');
+  await chooseLoss('secondAttenuator', 20);
+  await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
+  final underpowered = await currentSave();
+  expect(underpowered.losses, {'pilot': 10, 'secondAttenuator': 20});
+  expect(keepaliveBoard.alarmPower(underpowered.deliveries)!.strength, 20);
+  expect(underpowered.alarmFailed, isTrue);
+  await pressHistory('Undo');
+  expect((await currentSave()).losses, {'pilot': 10});
+  expectGoal('alarmBlocker', '25/25–35', 'Holding on Pilot and Beacon');
   await wire('secondAttenuator', 'alarmBlocker', input: 1);
   expectGoal('alarmBlocker', '35/25–35', 'Holding on Pilot and Beacon');
   await pressHistory('Undo');
@@ -756,18 +770,29 @@ Future<void> playTutorial(
   expectGoal('alarmBlocker', '35/25–35', 'Holding on Pilot and Beacon');
   expect((await currentSave()).alarmFailed, isFalse);
 
+  await setLoss('pilot', 10, '25');
+  await setLoss('attenuator', 0, '35');
   await holdPart('pilot');
-  expect(tester.widget<PopupMenuItem<int>>(lossOption(20)).enabled, isFalse);
+  for (final loss in signalLossSteps) {
+    expect(tester.widget<PopupMenuItem<int>>(lossOption(loss)).enabled, isTrue);
+  }
   expect(find.text('30 u output'), findsOneWidget);
   expect(find.text('20 u output'), findsOneWidget);
   expect(find.text('10 u output'), findsOneWidget);
   expectPanelAlignment();
   expect(find.text('Alarm 15 u'), findsNothing);
   await capture('qa-alarm-controls');
-  await tester.tapAt(const Offset(1, 1));
-  await tester.pumpAndSettle();
-  expect(lossOption(0), findsNothing);
-  await setLoss('pilot', 10, '25');
+  await tap(lossOption(0));
+  await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
+  final pilotOverload = await currentSave();
+  expect(pilotOverload.losses, {'pilot': 0, 'attenuator': 0});
+  expect(testLineBoard.alarmPower(pilotOverload.deliveries)!.strength, 45);
+  expect(pilotOverload.alarmFailed, isTrue);
+  await pressHistory('Undo');
+  expect((await currentSave()).losses, {'pilot': 10, 'attenuator': 0});
+  expectGoal('alarmBlocker', '35/25–35', 'Holding on Pilot and Beacon');
+  await pressHistory('Undo');
+  expectGoal('alarmBlocker', '25/25–35', 'Holding on Pilot and Beacon');
   await wire('secondAttenuator', 'alarmBlocker', input: 1);
   expectGoal('alarmBlocker', '35/25–35', 'Holding on Pilot and Beacon');
   await setLoss('pilot', 20, '25');
@@ -807,7 +832,21 @@ Future<void> playTutorial(
   );
   expectAdvanceVisible('Next lesson');
   await pressIcon('Parts guide');
-  expect(find.text('4-way splitter'), findsOneWidget);
+  final puzzleParts = find.byKey(const PageStorageKey('puzzle'));
+  final splitterEntry = find.descendant(
+    of: puzzleParts,
+    matching: find.text('4-way splitter'),
+  );
+  await tester.scrollUntilVisible(
+    splitterEntry,
+    100,
+    scrollable: find.descendant(
+      of: puzzleParts,
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.pumpAndSettle();
+  expect(splitterEntry.hitTestable(), findsOneWidget);
   await press('Close');
   expect(find.descendant(of: hud, matching: complete), findsNothing);
 
