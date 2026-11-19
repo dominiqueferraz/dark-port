@@ -73,7 +73,6 @@ final antennaTestBoard = _radioBoard(target: _testAntenna, range: 4);
 const edgeOfCoverageBoard = SignalBoard(
   size: 7,
   height: 3,
-  showPlacementNodes: true,
   placementNodes: [
     ..._straightMounts,
     (position: SignalPoint(1.5, 2.5), intersection: false),

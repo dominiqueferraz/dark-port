@@ -13,7 +13,7 @@ The [PRD catalogue](prd.md#group-1--signal-routing) gives the objective and diff
 | 1.21–1.26 | Optical Workbench sheets use authored socket angles. The starter case is available under Insert part. Later sheets use wired recovered feeds, radio and a reflected 25 u branch. |
 | 1.27–1.28 | The same fitted assembly and external layout must pass full-power and single-feed-off cases. Dimmed Release adds an optical enable path and a protected radio receiver. |
 
-The [current replay tests](test/revised_routing_test.dart) use the game evaluator and save reader. They check each registered star using reference positions and leads. Those searches do not enumerate every position on the open grid. Contiguous grids remain available during play, with hint marks identifying useful destinations. The [opening fixture coordinates](prd.md#tutorial-antenna-and-endless-opening-fixtures) show how port reach, light and radio couple in 1.1 and 1.2.
+The [current replay tests](test/revised_routing_test.dart) use the game evaluator and save reader. They check each registered star using reference positions and leads. Those searches do not enumerate every position on the open grid. Players can place loose parts on the open grid. The ring that appears during a drag shows where the part will snap. The [opening fixture coordinates](prd.md#tutorial-antenna-and-endless-opening-fixtures) show how port reach, light and radio couple in 1.1 and 1.2.
 
 ## Original fixture records
 

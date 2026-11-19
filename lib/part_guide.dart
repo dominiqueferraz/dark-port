@@ -338,7 +338,7 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
   children: [
     const _ControlHelp(
       'Placement',
-      'Drag a loose part around the grid. A ring appears near a mount. Release at a clear mount to place the part. Bolts mark parts that stay fixed.',
+      'Drag a loose part around the grid. The ring shows where it will snap. Release when the ring shows a valid position. Bolts mark parts that stay fixed.',
     ),
     if (known.contains(GuidePart.mirror) ||
         known.contains(GuidePart.beamSplitter))

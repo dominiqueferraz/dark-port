@@ -58,7 +58,6 @@ const cornerMirrorBridgeBoard = SignalBoard(
   size: 7,
   height: 5.5,
   placementNodes: _firstTurn,
-  showPlacementNodes: true,
   patchLeadStock: 2,
 );
 
@@ -127,7 +126,6 @@ const edgeOfCoverageBridgeBoard = SignalBoard(
     ..._pickupLanes,
     ..._mastLanes,
   ],
-  showPlacementNodes: true,
   initialFlipped: {'mirrorB'},
   patchLeadStock: 2,
   radioWalls: [RadioWall(7, .5, 2.5, material: BarrierMaterial.mesh)],
@@ -188,7 +186,6 @@ const blindCornerBridgeBoard = SignalBoard(
   size: 9,
   height: 4.5,
   placementNodes: [..._firstTurn, ..._cornerMastLanes],
-  showPlacementNodes: true,
   patchLeadStock: 2,
   radioWalls: [RadioWall(6.5, 2.5, 3.2)],
 );
@@ -269,6 +266,5 @@ const splitBridgeBoard = SignalBoard(
   size: 10,
   height: 5.5,
   placementNodes: [..._splitterMark, ..._branchTurns, ..._branchPickupLanes],
-  showPlacementNodes: true,
   patchLeadStock: 3,
 );

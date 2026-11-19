@@ -203,14 +203,32 @@ void main() {
         await tap(find.byTooltip('Return to title'));
         await tap(find.text('Play'));
 
+        void expectEndlessBoardWithoutPrompts(String sheet) {
+          expect(
+            find.byKey(const ValueKey('lesson-guide')),
+            findsNothing,
+            reason: sheet,
+          );
+          final grid = find.byKey(const ValueKey('signal-grid'));
+          if (grid.evaluate().isNotEmpty) {
+            final painter = tester.widget<CustomPaint>(grid).painter!;
+            final size = tester.getSize(grid);
+            expect(
+              (Canvas canvas) => painter.paint(canvas, size),
+              paintsExactlyCountTimes(#drawCircle, 0),
+              reason: sheet,
+            );
+          }
+        }
+
         for (final group in EndlessGroup.values) {
           await tap(find.byKey(ValueKey('endless-group-${group.number}')));
           for (final level in group.levels) {
             final lesson = level.lesson;
             if (lesson == null) continue;
-            await tap(
-              find.byKey(ValueKey('endless-${group.sheetNumber(level)}')),
-            );
+            final sheet = group.sheetNumber(level);
+            await tap(find.byKey(ValueKey('endless-$sheet')));
+            expectEndlessBoardWithoutPrompts(sheet);
             await expectGoalRow(lesson);
             final optical = find.widgetWithText(
               SegmentedButton<bool>,
@@ -220,6 +238,7 @@ void main() {
               await tap(
                 find.descendant(of: optical, matching: find.text('Optical')),
               );
+              expectEndlessBoardWithoutPrompts(sheet);
               await expectGoalRow(lesson);
             }
             await tap(find.byTooltip('Back to puzzles'));

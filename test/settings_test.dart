@@ -314,7 +314,15 @@ void main() {
       expect(find.byTooltip('Límite de cobertura · Bloqueado'), findsOneWidget);
 
       await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
-      await _tap(tester, find.text('Empezar desafío'));
+      expect(find.byKey(const ValueKey('lesson-guide')), findsNothing);
+      await _tap(tester, find.byTooltip('Pista'));
+      expect(
+        find.text(
+          'Arrastra el espejo hasta el haz. Tócalo para dirigir el haz hacia la abertura marcada del captador.',
+        ),
+        findsOneWidget,
+      );
+      await _tap(tester, find.byTooltip('Cerrar pista'));
       Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
       await _tap(tester, part('feed'));
       await _tap(tester, part('emitter'));

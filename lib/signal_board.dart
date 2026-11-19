@@ -272,7 +272,6 @@ class SignalBoard {
     required this.size,
     required this.height,
     required this.placementNodes,
-    this.showPlacementNodes = false,
     this.previewCables = false,
     this.alarm,
     this.initialLinks = const [],
@@ -293,7 +292,6 @@ class SignalBoard {
   final double size;
   final double height;
   final List<PlacementNode> placementNodes;
-  final bool showPlacementNodes;
   final bool previewCables;
   bool get confirmsCables =>
       previewCables || shieldedLeadStock > 0 || trunkLeadStock > 0;

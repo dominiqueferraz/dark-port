@@ -49,7 +49,6 @@ class PuzzleNavigation {
     required this.onBack,
     this.backIcon = Icons.arrow_back,
     this.onStartLesson,
-    this.startLessonLabel = 'Start lesson',
     this.onOpenSettings,
     this.advance,
     this.circuits,
@@ -59,7 +58,6 @@ class PuzzleNavigation {
   final VoidCallback onBack;
   final IconData backIcon;
   final VoidCallback? onStartLesson;
-  final String startLessonLabel;
   final VoidCallback? onOpenSettings;
   final ({String label, IconData icon, VoidCallback onPressed})? advance;
   final ({
@@ -121,7 +119,6 @@ class PuzzleConsole extends StatelessWidget {
             goal: brief.goal,
             notes: brief.notes,
             onStart: startLesson,
-            startLabel: navigation.startLessonLabel,
           );
     return DraftingScaffold(
       balanceVerticalInsets: true,

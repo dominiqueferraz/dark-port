@@ -307,10 +307,7 @@ class _GameShellState extends State<GameShell> {
       _endlessFocus = endlessLevel;
       _replaying = replay;
       _showLessonGuide =
-          (endlessLevel == null ||
-              endlessLevel == EndlessLevel.cornerMirrorBridge ||
-              endlessLevel == EndlessLevel.edgeOfCoverageBridge) &&
-          !previous.opened.contains(lesson.id);
+          endlessLevel == null && !previous.opened.contains(lesson.id);
       _showOpticalSection =
           lesson is OpticalLesson && lesson.wiredFeeds.isNotEmpty;
       _board = replay ? GameSave(lesson) : saved ?? GameSave(lesson);
@@ -440,7 +437,6 @@ class _GameShellState extends State<GameShell> {
       onOpenSettings: _openSettings,
       backIcon: _endless ? Icons.account_tree_outlined : Icons.arrow_back,
       onStartLesson: _showLessonGuide ? _startLesson : null,
-      startLessonLabel: _endless ? 'Start puzzle' : 'Start lesson',
       circuits: board.opticalBoard != null && board.signal != null
           ? (
               opticalSelected: _showOpticalSection,

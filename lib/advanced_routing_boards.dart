@@ -201,7 +201,6 @@ final _shelfWiring = SignalBoard(
   size: 7,
   height: 4.5,
   placementNodes: _shelfPositions,
-  showPlacementNodes: true,
   patchLeadStock: 1,
 );
 

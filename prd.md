@@ -55,7 +55,7 @@ Sheets 01–08 and 05A keep their current fixtures. Give Antenna Test its own Tu
 
 - **Title → Play → Endless groups → group puzzles → board.** Groups form a horizontally scrolling linked path of numbered squares. A group opens a puzzle path using the Tutorial’s boxes and connectors. Group 1 opens **Signal Routing**. Group 2 joins the group path when added.
 - **Numbering.** Use the group and slot, such as **1.1** or **1.20**, on the path and the drawing. A variant keeps its own slot and branches from its parent. A successful solve unlocks the next playable main slot in its group and any playable variants of the solved puzzle.
-- **Teaching order.** Players can start Endless directly. Teach the light bridge in 1.1, recap the broadcaster and antenna in 1.2, and teach channel rejection in 1.3. A required board may assume only rules taught earlier on the required path or explained in its own brief. Keep the Workbench lesson available from the first fabrication board.
+- **Teaching order.** Players can start with Endless, and each puzzle opens directly to its board. Use **Hint** to explain the light bridge in 1.1, recap the broadcaster and antenna in 1.2, and explain channel rejection in 1.3. A required board may assume only rules taught earlier on the required path or explained in its own brief. Keep the Workbench lesson available from the first fabrication board.
 - **Standalone fixtures.** Issue required parts, leads and loaner blueprints. Give Dispatch Code its header and Dark Port its channel, header and optical targets. Keep campaign discoveries separate from Endless completion.
 - **Saves and replay.** Save by stable board ID and fixture revision. A completed board reopens from its initial layout for replay. The revised sequence uses a new save file and begins with empty progress. The game leaves previous saves on disk and loads the current file. Require both opening solves to advance to 1.3.
 - **Solution Stars.** The first distinct winning route completes the board and earns a star. Each additional verified route earns one more, up to the proved count of one, two or three. Show filled and unfilled stars on the path and in an icon-only box at the board’s top left. Tapping opens Hint, including after a solve. Separate star conditions from the instructions. Edit order, repeat solves and unused parts earn no extra stars. Track Night Lights’ four-cable record separately. The [playable-build register](endless-level-register.md#solution-stars) specifies current route IDs and revision rules.
@@ -229,7 +229,7 @@ These rules hold on every board. Groups introduce new parts while reusing these 
 
 ### Boards, placement and editing
 
-- A board has **anchored** parts, drawn with bolts, and **loose** parts. Drag a loose part to any free grid position. Grid centers, intersections and special fixture marks are snap points. Fixture marks suggest placements. A ring shows whether the nearby position is free. Release at a valid position to place the part. As it moves, preview the primary cable output’s reach, broadcaster coverage or the updated optical path, according to the device. A cancelled drag restores the start state. An in-progress drag is never saved and cancels when the app loses focus.
+- A board has **anchored** parts, drawn with bolts, and **loose** parts. Drag a loose part to any free grid position. Grid centers, intersections and authored positions are snap points. During a drag, a ring shows where the part will snap and whether that position is valid. Release at a valid position to place the part. As it moves, preview the primary cable output’s reach, broadcaster coverage or the updated optical path, according to the device. A cancelled drag restores the start state. An in-progress drag is never saved and cancels when the app loses focus.
 - Each committed move, rotation, flip, link, disconnect, setting change, send or reset is one command and one undo step. **Undo**, **Redo** and **Reset** are always available.
 - **Minimum fixture.** Give every level the fewest components that support its registered goals, distinct routes, optional records and teaching checks. Apply this to fixed equipment, trays, variants and practice boards. Size any issued lead stock to those same requirements. Assign each part a role and reuse existing parts for comparisons wherever possible. Remove any part whose absence leaves every registered route and check intact. Record counts and roles in the [level register](endless-level-register.md#minimum-component-budgets).
 - Every board ships with a winning reference replay. Test plausible bypasses for the taught rule. Use the full free-grid search domain before claiming that a search is exhaustive.
@@ -1258,7 +1258,7 @@ The examples below specify reference fixtures for authoring and testing. Coordin
 
 Coordinates use board units and identify sockets, apertures or device centres as labelled. Optical headings describe the direction of travel. These are reference routes. Loose parts can also occupy any free grid position.
 
-**Tutorial 09 · Antenna Test.** The near lead reaches both suggested broadcaster marks. Patching at the starting mark powers the broadcaster at 60 u while the antenna is out of coverage. Moving to the four-step mark without repatching delivers 40 u on channel 12. Removing the lead quiets both devices.
+**Tutorial 09 · Antenna Test.** The near lead reaches both reference broadcaster positions. Patching at the starting position powers the broadcaster at 60 u while the antenna is out of coverage. Moving the broadcaster to a position four steps from the antenna without repatching delivers 40 u on channel 12. Removing the lead quiets both devices.
 
 **Endless 1.1 · Corner Mirror.** The fixed feed supplies 60 u on channel 12. Issue two one-unit leads. The mirror steers light from the emitter into the pickup, where the second cable carries it to the exact 60 u target.
 
@@ -1286,7 +1286,7 @@ The direct lead needs 7.86 units. Check wrong orientation, a missed aperture and
 
 Pairing the pickup in one row with the broadcaster in the other needs a three-unit lead. The lower route works once both existing leads return to reach. Turning either mirror away from the active path or removing either lead breaks the solve. Equivalent successful placements of the two-turn topology earn the same star.
 
-Both opening guides show each stage of the route. The selected output or dragged part shows its cable or radio reach. The Parts guide and Hint identify the pickup’s marked approach and how to check coverage.
+The opening puzzles explain each stage of the route through **Hint**. The selected output or dragged part shows its cable or radio reach. The Parts guide and Hint identify the pickup’s marked approach and how to check coverage.
 
 ### How a routing lesson plays
 

@@ -11,14 +11,12 @@ class LessonGuide extends StatefulWidget {
     required this.goal,
     required this.notes,
     required this.onStart,
-    required this.startLabel,
   });
 
   final String title;
   final String? goal;
   final List<String> notes;
   final VoidCallback onStart;
-  final String startLabel;
 
   @override
   State<LessonGuide> createState() => _LessonGuideState();
@@ -150,7 +148,7 @@ class _LessonGuideState extends State<LessonGuide> {
                     shape: const RoundedRectangleBorder(),
                   ),
                   child: Text(
-                    context.t(widget.startLabel),
+                    context.t('Start lesson'),
                     style: draftingLettering(
                       16,
                       spacing: .3,

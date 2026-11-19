@@ -261,6 +261,10 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
     final gesture = await tester.startGesture(tester.getCenter(part(id)));
     await gesture.moveTo(target);
     await tester.pump();
+    expect(
+      find.byKey(const ValueKey('signal-placement-marks')),
+      findsOneWidget,
+    );
     if (preview != null) expect(find.textContaining(preview), findsOneWidget);
     await gesture.up();
     await tester.pumpAndSettle();
@@ -274,7 +278,6 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   expect(find.text('Workbench sheets'), findsNothing);
   expect(find.byTooltip('Legacy replays'), findsNothing);
   await tap(find.byTooltip('Corner Mirror · Start'));
-  await tap(find.text('Start puzzle'));
   await wire('feed', 'emitter');
   final open1 = cornerMirrorBridgeBoard;
   const offMark = SignalPoint(4, 2);
@@ -294,7 +297,6 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   await tap(find.byTooltip('Back to puzzles'));
 
   await tap(find.byTooltip('Edge of Coverage · Start'));
-  await tap(find.text('Start puzzle'));
   await wire('feed', 'emitter');
   await wire('pickup', 'broadcaster');
   await tap(part('mirrorA'));

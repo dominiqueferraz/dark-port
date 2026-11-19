@@ -103,7 +103,6 @@ const fadingSplitBoard = SignalBoard(
   size: 10,
   height: 4.5,
   placementNodes: _fadingMastMarks,
-  showPlacementNodes: true,
   patchLeadStock: 3,
 );
 
@@ -183,7 +182,6 @@ SignalBoard _relayShelfBridge() {
     ],
     patchLeadStock: 2,
     shieldedLeadStock: 1,
-    showPlacementNodes: true,
     interference: const math.Rectangle(7, .4, .75, .7),
     radioWalls: const [RadioWall(7.5, .4, 1.05)],
     feedthroughs: {
@@ -246,7 +244,6 @@ final quietSectorSplitBoard = SignalBoard(
   size: 7,
   height: 4.5,
   placementNodes: _quietMastMarks,
-  showPlacementNodes: true,
   patchLeadStock: 3,
   radioWalls: quietSectorBoard.radioWalls,
 );
@@ -263,7 +260,6 @@ SignalBoard _twoMastsTravel() {
     size: old.size,
     height: old.height,
     placementNodes: [...old.placementNodes, ...shelves],
-    showPlacementNodes: true,
     patchLeadStock: old.patchLeadStock,
     trunkLeadStock: old.trunkLeadStock,
     feedthroughs: old.feedthroughs,

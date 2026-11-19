@@ -186,7 +186,7 @@ final tutorialAntennaTest = WiredLesson(
   goal: 'Deliver at least 30 u on channel 12 to the test antenna.',
   notes: const [
     'Connect the feed to the broadcaster with a patch lead.',
-    'Both marks have cable reach. Move the broadcaster to bring the antenna inside its four-step coverage diamond.',
+    'Keep the patch lead within reach as you move the broadcaster. Bring the antenna inside its four-step coverage diamond.',
     'Radio loses 5 u per grid step. Read the arriving strength at the antenna.',
   ],
 );

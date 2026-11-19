@@ -166,7 +166,7 @@ const cornerMirrorBridgeLesson = WiredLesson(
   notes: [
     'Feed → emitter → mirror → pickup → remote load.',
     'The leads reach one unit. Patch the feed to the emitter and the pickup to the load.',
-    'Drag the mirror to a marked mount. Tap it to turn the beam into the pickup’s marked aperture.',
+    'Drag the mirror into the beam. Tap it to turn the beam into the pickup’s marked aperture.',
   ],
 );
 const edgeOfCoverageBridgeLesson = WiredLesson(
@@ -189,7 +189,7 @@ const blindCornerBridgeLesson = WiredLesson(
   goal: 'Deliver at least 35 u on channel 12 around the concrete wall.',
   notes: [
     'The spare feed carries channel 9. The antenna needs channel 12 from the light bridge.',
-    'Both mast mounts have radio reach. Concrete blocks the direct path from one of them.',
+    'Radio travels straight to the antenna. Concrete stops a hop, even inside coverage.',
   ],
 );
 const splitBridgeLesson = WiredLesson(
@@ -200,7 +200,7 @@ const splitBridgeLesson = WiredLesson(
   goal: 'Deliver exactly 50 u to each wired load.',
   notes: [
     'The beam splitter sends half straight and turns the other half. Both pickups keep the strength of the light they receive.',
-    'Find the mirror and pickup mounts where the turned branch and its short lead can both reach.',
+    'Position the mirror and pickup so the turned beam reaches the pickup and the short lead reaches the load.',
   ],
 );
 
@@ -223,7 +223,7 @@ const fadingSplitLesson = WiredLesson(
   goal: 'Deliver exactly 60 u to the local load and at least 40 u to the antenna.',
   notes: [
     'Split the 120 u feed into two 60 u shares.',
-    'Both marked radio hops are in range. The five-step path loses too much strength.',
+    'Radio loses 5 u per grid step. A signal can reach an antenna and still be too weak.',
   ],
 );
 final relayLightLesson = WiredLesson(

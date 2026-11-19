@@ -119,7 +119,6 @@ SignalBoard _release({required bool remote}) => SignalBoard(
   ],
   goals: remote ? const [_target, _guard] : const [_loadA, _loadB],
   placementNodes: [..._mirrorMarks, if (remote) ..._mastMarks],
-  showPlacementNodes: true,
   patchLeadStock: remote ? 4 : 5,
   radioWalls: remote
       ? const [RadioWall(3.5, 1.6, 2.8), RadioWall(10.5, 3.85, 4.32)]

@@ -304,7 +304,6 @@ void main() {
         await tap(find.text('Play'));
         await tap(find.byKey(const ValueKey('endless-group-1')));
         await tap(find.byKey(ValueKey('endless-1.$number')));
-        if (number == 1) await tap(find.text('Start puzzle'));
         expect(lessonGuide, findsNothing);
         await tap(find.byTooltip('Parts guide'));
       }
