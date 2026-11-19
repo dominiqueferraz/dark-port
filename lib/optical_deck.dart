@@ -166,9 +166,10 @@ int antennaPartNumber(OpticalLevel level, int index) =>
     receiverPartNumber(level, level.receivers.length) + index;
 
 class OpticalAntennaSymbol extends StatelessWidget {
-  const OpticalAntennaSymbol({super.key, this.lit = false});
+  const OpticalAntennaSymbol({super.key, this.lit = false, this.power = 0});
 
   final bool lit;
+  final double power;
 
   @override
   Widget build(BuildContext context) => SignalComponent(
@@ -180,6 +181,7 @@ class OpticalAntennaSymbol extends StatelessWidget {
       fixed: true,
     ),
     highlighted: lit,
+    power: power,
   );
 }
 
@@ -236,7 +238,7 @@ class OpticalDeck extends StatelessWidget {
                   ? context.t('Laser')
                   : context.t('Laser {label}', {'label': source.label}),
               value: '${lightUnits(source.power)} u',
-              child: const OpticalPartSymbol.source(),
+              child: OpticalPartSymbol.source(power: source.power),
             ),
           ),
         for (var i = 0; i < level.receivers.length; i++)
@@ -249,6 +251,7 @@ class OpticalDeck extends StatelessWidget {
               child: OpticalPartSymbol.receiver(
                 lit: trace.lit.contains(i),
                 alarm: level.alarms.contains(i),
+                power: trace.receivedPower(i) * 100,
               ),
             ),
           ),
@@ -267,6 +270,7 @@ class OpticalDeck extends StatelessWidget {
               }),
               value: '${lightUnits(trace.radioReadings[index].power)} u',
               child: OpticalAntennaSymbol(
+                power: trace.radioReadings[index].power,
                 lit:
                     !antenna.mustBeQuiet &&
                     trace.radioReadings[index].status ==
@@ -290,6 +294,7 @@ class OpticalDeck extends StatelessWidget {
           output: geometry.heading(lane.outgoing),
           fixed: optic.fixed,
           showTravelRing: true,
+          power: trace.converterInputs[optic.id]?.power ?? 0,
           transmitting:
               trace.converterInputs[optic.id]?.status ==
               ConverterReception.accepted,
@@ -598,6 +603,11 @@ class _OpticalDrawing extends CustomPainter {
           opacity: opacity,
           fitted: optic.blueprint != null,
           mark: optic.blueprint?.mark.icon,
+          power: symbols == PartSymbols.glass
+              ? trace.segments
+                    .where((beam) => beam.toOptic == optic.id)
+                    .fold(0.0, (total, beam) => total + beam.strength * 100)
+              : 0,
         ),
         style,
       );

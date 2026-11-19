@@ -14,6 +14,7 @@ import 'game_audio.dart';
 import 'lead_stock.dart';
 import 'localization.dart';
 import 'part_guide.dart';
+import 'part_symbols.dart';
 import 'placement_nodes.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
@@ -944,6 +945,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final visibleDeliveries = drag != null && !validDrop
         ? const <SignalLink, SignalDelivery>{}
         : deliveries;
+    final power = context.symbols == PartSymbols.glass
+        ? _partPower(previewState, visibleDeliveries)
+        : const <String, double>{};
     return PuzzleConsole(
       brief: widget.brief,
       navigation: widget.navigation,
@@ -968,8 +972,12 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         onCableDoubleTap: drag == null && !_state.alarmFailed
             ? _disconnect
             : null,
-        buildPart: (device, geometry) =>
-            _movablePart(device, geometry, visibleDeliveries),
+        buildPart: (device, geometry) => _movablePart(
+          device,
+          geometry,
+          visibleDeliveries,
+          power[device.id] ?? 0,
+        ),
       ),
       readings: _partsList(deliveries, positions),
       inventory: _inventory(),
@@ -995,6 +1003,36 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           ? null
           : _actionFeedback(alarmWarning, activePart, selectedOutput),
     );
+  }
+
+  Map<String, double> _partPower(
+    SignalBoardState state,
+    Map<SignalLink, SignalDelivery> deliveries,
+  ) {
+    final power = <String, double>{};
+    void receive(String id, double strength) =>
+        power[id] = (power[id] ?? 0) + strength;
+
+    for (final MapEntry(key: link, value: delivery) in deliveries.entries) {
+      receive(link.to, delivery.strength);
+    }
+    for (final device in _board.devices) {
+      if (device.kind == SignalDeviceKind.transmitter ||
+          device.kind == SignalDeviceKind.lightPickup) {
+        final source = state.sourceStrengths[device.id] ?? device.strength;
+        final loss = _board.lossFor(device, state.losses);
+        power[device.id] = math.max(power[device.id] ?? 0, source - loss);
+      }
+    }
+    if (state.light case final light?) {
+      for (final beam in light.paths.segments) {
+        if (beam.toOptic case final optic?) {
+          final emitter = light.emitters[beam.source].id;
+          receive(optic, (power[emitter] ?? 0) * beam.strength);
+        }
+      }
+    }
+    return power;
   }
 
   Widget? _actionFeedback(
@@ -1100,6 +1138,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     SignalDevice device,
     SignalBoardGeometry geometry,
     Map<SignalLink, SignalDelivery> deliveries,
+    double power,
   ) {
     final size = geometry.partSize;
     final point = _state.positions[device.id]!;
@@ -1244,7 +1283,13 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             },
             child: Opacity(
               opacity: validDrop ? 1 : .55,
-              child: _partFace(device, size, held || selected, deliveries),
+              child: _partFace(
+                device,
+                size,
+                held || selected,
+                deliveries,
+                power,
+              ),
             ),
           ),
         ),
@@ -1290,13 +1335,14 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     Size size,
     bool highlighted,
     Map<SignalLink, SignalDelivery> deliveries,
+    double power,
   ) {
     final flipped = _state.flipped.contains(device.id);
     final bottomPortSpace = device.outputs > 2 ? size.width * .25 : 0.0;
     return Stack(
       fit: StackFit.expand,
       children: [
-        _symbol(device, deliveries, highlighted: highlighted),
+        _symbol(device, deliveries, highlighted: highlighted, power: power),
         Positioned(
           left: flipped ? bottomPortSpace : 0,
           right: flipped ? 0 : bottomPortSpace,
@@ -1319,8 +1365,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     SignalDevice device,
     Map<SignalLink, SignalDelivery> deliveries, {
     bool highlighted = false,
+    double power = 0,
   }) => SignalComponent(
     device: device,
+    power: power,
     flipped: _state.flipped.contains(device.id),
     highlighted: highlighted,
     lightPowered:

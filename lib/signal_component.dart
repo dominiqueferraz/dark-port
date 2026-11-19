@@ -15,24 +15,31 @@ class SignalComponent extends StatelessWidget {
     this.flipped = false,
     this.poweredPorts = const {},
     this.lightPowered = false,
+    this.power = 0,
   });
 
   final SignalDevice device;
   final bool highlighted;
   final bool flipped;
   final bool lightPowered;
+  final double power;
   final Map<({bool output, int index}), Color> poweredPorts;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _ComponentDrawing(
-      device: device,
-      highlighted: highlighted,
-      flipped: flipped,
-      poweredPorts: poweredPorts,
-      lightPowered: lightPowered,
-      sheet: context.sheet,
-      symbols: context.symbols,
+  Widget build(BuildContext context) => GlassSymbols.animatePower(
+    context,
+    power,
+    (power) => CustomPaint(
+      painter: _ComponentDrawing(
+        device: device,
+        highlighted: highlighted,
+        flipped: flipped,
+        poweredPorts: poweredPorts,
+        lightPowered: lightPowered,
+        power: power,
+        sheet: context.sheet,
+        symbols: context.symbols,
+      ),
     ),
   );
 }
@@ -44,6 +51,7 @@ class _ComponentDrawing extends CustomPainter {
     required this.flipped,
     required this.poweredPorts,
     required this.lightPowered,
+    required this.power,
     required this.sheet,
     required this.symbols,
   });
@@ -52,6 +60,7 @@ class _ComponentDrawing extends CustomPainter {
   final bool highlighted;
   final bool flipped;
   final bool lightPowered;
+  final double power;
   final Map<({bool output, int index}), Color> poweredPorts;
   final SheetStyle sheet;
   final PartSymbols symbols;
@@ -67,6 +76,7 @@ class _ComponentDrawing extends CustomPainter {
           kind: kind,
           turned: flipped,
           fixed: device.fixed,
+          power: power,
         ),
         sheet,
       );
@@ -139,6 +149,9 @@ class _ComponentDrawing extends CustomPainter {
       fixed: device.fixed,
       rim: rim,
     );
+    if (symbols == PartSymbols.glass) {
+      GlassSymbols.paintPower(canvas, plate, power);
+    }
     final marking = Paint()
       ..color = glyph
       ..isAntiAlias = true
@@ -288,6 +301,7 @@ class _ComponentDrawing extends CustomPainter {
       device != oldDelegate.device ||
       highlighted != oldDelegate.highlighted ||
       lightPowered != oldDelegate.lightPowered ||
+      power != oldDelegate.power ||
       flipped != oldDelegate.flipped ||
       !mapEquals(poweredPorts, oldDelegate.poweredPorts) ||
       sheet != oldDelegate.sheet ||

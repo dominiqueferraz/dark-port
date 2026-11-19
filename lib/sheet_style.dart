@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show ImageFilter;
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, PointMode;
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -9,9 +10,7 @@ import 'audio_settings.dart';
 import 'localization.dart';
 import 'part_symbols.dart';
 
-/// A complete look for the drawn screens: paper, inks and paper texture.
-/// Every drawing asks the active style for its colours, so styles can be
-/// swapped without touching what is drawn.
+/// The surface and inks used across the drawn screens.
 class SheetStyle {
   const SheetStyle({
     required this.id,
@@ -26,6 +25,8 @@ class SheetStyle {
     required this.approval,
     required this.brightness,
     required this.fineRule,
+    this.surfaceGradient,
+    this.preferredSymbols,
     this.surfaceAsset,
     this.inkWearAsset,
     this.inkSoftness = 0,
@@ -45,6 +46,8 @@ class SheetStyle {
   final Color approval;
   final Brightness brightness;
   final Color fineRule;
+  final Gradient? surfaceGradient;
+  final PartSymbols? preferredSymbols;
   final String? surfaceAsset;
   final String? inkWearAsset;
   final double inkSoftness;
@@ -116,7 +119,35 @@ class SheetStyle {
     inkSoftness: .20,
   );
 
-  static const all = [light, blueprint, paperSheet, aged];
+  static const glass = SheetStyle(
+    id: 'glass',
+    name: 'Glass',
+    paper: Color(0xff191b20),
+    ink: Color(0xfff4ece1),
+    faint: Color(0xffc7bcb0),
+    grid: Color(0xff53545e),
+    beam: Color(0xff9ddfff),
+    alarmBeam: Color(0xffffbe81),
+    stamp: Color(0xffff9d9b),
+    approval: Color(0xffc0ebaf),
+    brightness: Brightness.dark,
+    fineRule: Color(0xff817e82),
+    surfaceGradient: LinearGradient(
+      begin: Alignment(-.85, -1),
+      end: Alignment(.85, 1),
+      colors: [
+        Color(0xff303039),
+        Color(0xff262730),
+        Color(0xff1e2026),
+        Color(0xff191b20),
+        Color(0xff262630),
+      ],
+      stops: [0, .23, .47, .76, 1],
+    ),
+    preferredSymbols: PartSymbols.glass,
+  );
+
+  static const all = [light, blueprint, paperSheet, aged, glass];
   static const fallback = paperSheet;
 
   static SheetStyle byId(String? id) =>
@@ -285,28 +316,36 @@ class SheetBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surface = style.surfaceAsset;
-    if (surface == null) return ColoredBox(color: style.paper, child: child);
-
     final wear = style.inkWearAsset;
     final softness = style.inkSoftness;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: style.paper,
-        image: DecorationImage(image: AssetImage(surface), fit: BoxFit.fill),
+        gradient: style.surfaceGradient,
+        image: surface == null
+            ? null
+            : DecorationImage(image: AssetImage(surface), fit: BoxFit.fill),
       ),
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          if (softness > 0)
-            ImageFiltered(
-              imageFilter: ImageFilter.blur(
-                sigmaX: softness,
-                sigmaY: softness - .03,
+          if (style == SheetStyle.glass)
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(painter: _GlassSurface()),
+                ),
               ),
-              child: child,
-            )
-          else
-            child,
+            ),
+          ImageFiltered(
+            key: const ValueKey('sheet-ink'),
+            enabled: softness > 0,
+            imageFilter: ImageFilter.blur(
+              sigmaX: softness,
+              sigmaY: softness > .03 ? softness - .03 : 0,
+            ),
+            child: child,
+          ),
           if (wear != null)
             Positioned.fill(
               child: IgnorePointer(
@@ -324,4 +363,178 @@ class SheetBackground extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fine mineral grain over copper traces etched into the sheet.
+class _GlassSurface extends CustomPainter {
+  const _GlassSurface();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = math.Random(97);
+    final count = (size.width * size.height / 60).round().clamp(0, 18000);
+    final grain = [
+      for (var i = 0; i < count; i++)
+        Offset(
+          random.nextDouble() * size.width,
+          random.nextDouble() * size.height,
+        ),
+    ];
+    canvas.drawPoints(
+      PointMode.points,
+      grain,
+      Paint()
+        ..color = const Color(0x1be5cdae)
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = .8,
+    );
+
+    _etch(canvas, size, _crossingTraces, const Color(0x2cce8059));
+    _etch(canvas, size, _edgeTraces, const Color(0x43e38b5c));
+  }
+
+  static const _edgeTraces = [
+    [Offset(0, .11), Offset(.068, .11), Offset(.106, .028), Offset(.286, .028)],
+    [Offset(0, .15), Offset(.079, .15), Offset(.118, .065), Offset(.219, .065)],
+    [Offset(.126, 0), Offset(.153, .056), Offset(.344, .056)],
+    [
+      Offset(.651, 0),
+      Offset(.689, .078),
+      Offset(.851, .078),
+      Offset(.895, .174),
+      Offset(1, .174),
+    ],
+    [
+      Offset(.749, .048),
+      Offset(.861, .048),
+      Offset(.910, .146),
+      Offset(1, .146),
+    ],
+    [
+      Offset(0, .857),
+      Offset(.106, .857),
+      Offset(.146, .947),
+      Offset(.327, .947),
+    ],
+    [Offset(.076, .905), Offset(.122, .905), Offset(.166, 1)],
+    [
+      Offset(.661, 1),
+      Offset(.707, .904),
+      Offset(.842, .904),
+      Offset(.887, .806),
+      Offset(1, .806),
+    ],
+    [Offset(.785, .95), Offset(.875, .95), Offset(.929, .833), Offset(1, .833)],
+  ];
+
+  static const _crossingTraces = [
+    [
+      Offset(0, .343),
+      Offset(.1, .343),
+      Offset(.16, .216),
+      Offset(.34, .216),
+      Offset(.413, .366),
+      Offset(.597, .366),
+      Offset(.64, .275),
+      Offset(.728, .275),
+    ],
+    [
+      Offset(.043, .382),
+      Offset(.115, .382),
+      Offset(.178, .250),
+      Offset(.313, .250),
+      Offset(.385, .4),
+      Offset(.557, .4),
+    ],
+    [
+      Offset(.427, 0),
+      Offset(.427, .135),
+      Offset(.484, .258),
+      Offset(.484, .488),
+      Offset(.541, .611),
+      Offset(.541, .79),
+    ],
+    [
+      Offset(.365, .124),
+      Offset(.365, .205),
+      Offset(.449, .387),
+      Offset(.449, .534),
+      Offset(.506, .656),
+      Offset(.506, .847),
+      Offset(.453, .963),
+      Offset(.453, 1),
+    ],
+    [
+      Offset(0, .647),
+      Offset(.127, .647),
+      Offset(.174, .546),
+      Offset(.282, .546),
+      Offset(.337, .663),
+      Offset(.61, .663),
+      Offset(.677, .519),
+      Offset(.84, .519),
+      Offset(.899, .389),
+      Offset(1, .389),
+    ],
+    [
+      Offset(.073, .689),
+      Offset(.137, .689),
+      Offset(.186, .584),
+      Offset(.27, .584),
+      Offset(.325, .702),
+      Offset(.385, .702),
+    ],
+    [
+      Offset(.212, 1),
+      Offset(.212, .904),
+      Offset(.278, .762),
+      Offset(.332, .762),
+      Offset(.359, .821),
+      Offset(.456, .821),
+    ],
+    [
+      Offset(.596, .897),
+      Offset(.655, .897),
+      Offset(.711, .781),
+      Offset(.81, .781),
+      Offset(.874, .641),
+      Offset(.874, .465),
+      Offset(.928, .347),
+      Offset(1, .347),
+    ],
+    [
+      Offset(.738, .742),
+      Offset(.787, .742),
+      Offset(.837, .633),
+      Offset(.837, .59),
+    ],
+  ];
+
+  void _etch(
+    Canvas canvas,
+    Size size,
+    List<List<Offset>> traces,
+    Color copper,
+  ) {
+    final stroke = Paint()
+      ..color = copper
+      ..strokeWidth = .75
+      ..style = PaintingStyle.stroke;
+    final pad = (size.shortestSide * .007).clamp(1.1, 3.2);
+    Offset project(Offset point) =>
+        Offset(point.dx * size.width, point.dy * size.height);
+
+    for (final trace in traces) {
+      final path = Path()..addPolygon(trace.map(project).toList(), false);
+      canvas.drawPath(path, stroke);
+      for (final end in [trace.first, trace.last]) {
+        if (end.dx > 0 && end.dx < 1 && end.dy > 0 && end.dy < 1) {
+          canvas.drawCircle(project(end), pad, stroke);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GlassSurface oldDelegate) => false;
 }

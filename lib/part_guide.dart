@@ -251,7 +251,10 @@ void showPartGuide(
                 (part) => part._category == category && known.contains(part),
               ),
             ),
-        (context.t('Controls'), _controlsPage(known)),
+        (
+          context.t('Controls'),
+          _controlsPage(known, glass: context.symbols == PartSymbols.glass),
+        ),
       ];
       return DefaultTabController(
         length: tabs.length,
@@ -332,7 +335,7 @@ Widget _partsPage(String id, bool Function(GuidePart) includes) => ListView(
   ],
 );
 
-Widget _controlsPage(Set<GuidePart> known) => ListView(
+Widget _controlsPage(Set<GuidePart> known, {required bool glass}) => ListView(
   key: const PageStorageKey('controls'),
   padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
   children: [
@@ -365,6 +368,11 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
       'Readings',
       'Parts shows every reading with available cables below. Puzzle shows the objective and what you need to pass. Open Hint for tips. The Next arrow becomes available when the puzzle passes.',
     ),
+    if (glass)
+      const _ControlHelp(
+        'Energy glow',
+        'Glass parts glow as they receive energy. Stronger signals make them shine warmer. Check the exact readings and targets in Parts.',
+      ),
     const _ControlHelp(
       'Undo and reset',
       'Undo and Redo step through edits. Reset restores the starting arrangement.',

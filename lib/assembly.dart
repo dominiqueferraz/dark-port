@@ -258,7 +258,12 @@ class AssemblyBlueprint {
   String get label => modules.values.map((module) => module.label).join(' + ');
   String get partName => mark.nameOr(label);
 
-  List<double> evaluate(List<double> feeds, int outputCount) {
+  /// Evaluates the case outputs and optionally reports each module's received power.
+  List<double> evaluate(
+    List<double> feeds,
+    int outputCount, {
+    Map<int, double>? receivedByModule,
+  }) {
     final wired = {for (final wire in wires) wire.to: wire.from};
     final cache = <AssemblyContact, double>{};
 
@@ -277,10 +282,21 @@ class AssemblyBlueprint {
       return cache[source] = value;
     }
 
-    return [
+    final output = [
       for (var port = 0; port < outputCount; port++)
         delivered((cell: outputs, port: port)),
     ];
+    if (receivedByModule != null) {
+      receivedByModule.clear();
+      for (final MapEntry(key: cell, value: module) in modules.entries) {
+        var power = 0.0;
+        for (var port = 0; port < module.inputs; port++) {
+          power += delivered((cell: cell, port: port));
+        }
+        receivedByModule[cell] = power;
+      }
+    }
+    return output;
   }
 
   late final _signature = jsonEncode(toJson());

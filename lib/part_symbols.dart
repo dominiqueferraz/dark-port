@@ -29,6 +29,7 @@ class OpticGlyph {
     this.fitted = false,
     this.mark,
     this.axialMirror = false,
+    this.power = 0,
   });
 
   final Offset center;
@@ -40,6 +41,7 @@ class OpticGlyph {
   final bool fitted;
   final WorkbenchIcon? mark;
   final bool axialMirror;
+  final double power;
 
   /// Half the reflecting face, from the centre toward one end.
   Offset get face => axialMirror
@@ -60,7 +62,7 @@ abstract class PartSymbols {
   const PartSymbols();
 
   /// Ink extents, in symbol-size units from the centre, before rotation.
-  /// Include all three symbol sets and both receiver shapes.
+  /// Encloses the endpoint housings in every symbol set.
   static const sourceInk = Rect.fromLTRB(-.32, -.20, .20, .20);
   static const receiverInk = Rect.fromLTRB(-.24, -.28, .22, .28);
 
@@ -85,7 +87,15 @@ abstract class PartSymbols {
         c + Offset(0, r),
         c + Offset(-r, 0),
       ], true);
-    canvas.drawPath(housing, _fill(style.paper));
+    _fillHousing(canvas, housing, style);
+    if (this == glass) {
+      GlassSymbols.paintPower(
+        canvas,
+        housing.getBounds(),
+        optic.power,
+        opacity: optic.opacity,
+      );
+    }
     canvas.drawPath(housing, _stroke(ink, 1.3));
     if (optic.mark case final mark?) {
       final symbol = mark.symbol;
@@ -137,7 +147,11 @@ abstract class PartSymbols {
         c + Offset(s * .22, s * .28),
       ], true);
     final filled = this == pictogram;
-    canvas.drawPath(housing, _fill(filled ? style.ink : style.paper));
+    if (filled) {
+      canvas.drawPath(housing, _fill(style.ink));
+    } else {
+      _fillHousing(canvas, housing, style);
+    }
     canvas.drawPath(housing, _stroke(style.ink, 1.3));
     final target = c + Offset(s * .07, 0);
     if (filled) {
@@ -164,10 +178,18 @@ abstract class PartSymbols {
     required Color rim,
   });
 
+  void _fillHousing(
+    Canvas canvas,
+    Path housing,
+    SheetStyle style, {
+    double opacity = 1,
+  }) => canvas.drawPath(housing, _fill(_faded(style.paper, opacity)));
+
   static const drafting = DraftingSymbols();
   static const schematic = SchematicSymbols();
   static const pictogram = PictogramSymbols();
-  static const all = [drafting, schematic, pictogram];
+  static const glass = GlassSymbols();
+  static const all = [drafting, schematic, pictogram, glass];
   static const fallback = drafting;
 
   static PartSymbols byId(String? id) =>
@@ -183,6 +205,7 @@ class ConverterSymbol extends StatelessWidget {
     this.transmitting = false,
     this.fixed = false,
     this.showTravelRing = false,
+    this.power = 0,
   });
 
   final Offset input;
@@ -190,17 +213,25 @@ class ConverterSymbol extends StatelessWidget {
   final bool transmitting;
   final bool fixed;
   final bool showTravelRing;
+  final double power;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _ConverterDrawing(this, context.sheet));
+  Widget build(BuildContext context) => GlassSymbols.animatePower(
+    context,
+    power,
+    (power) => CustomPaint(
+      painter: _ConverterDrawing(this, context.sheet, context.symbols, power),
+    ),
+  );
 }
 
 class _ConverterDrawing extends CustomPainter {
-  const _ConverterDrawing(this.part, this.sheet);
+  const _ConverterDrawing(this.part, this.sheet, this.symbols, this.power);
 
   final ConverterSymbol part;
   final SheetStyle sheet;
+  final PartSymbols symbols;
+  final double power;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -214,7 +245,11 @@ class _ConverterDrawing extends CustomPainter {
     final input = part.input;
     final output = part.output;
     final cross = Offset(-input.dy, input.dx);
-    canvas.drawCircle(center, radius, Paint()..color = sheet.paper);
+    final body = Rect.fromCircle(center: center, radius: radius);
+    symbols._fillHousing(canvas, Path()..addOval(body), sheet);
+    if (symbols == PartSymbols.glass) {
+      GlassSymbols.paintPower(canvas, body, power);
+    }
     canvas.drawCircle(center, radius, ink);
     final aperture = center - input * radius;
     canvas.drawLine(
@@ -266,11 +301,13 @@ class _ConverterDrawing extends CustomPainter {
       part.transmitting != oldDelegate.part.transmitting ||
       part.fixed != oldDelegate.part.fixed ||
       part.showTravelRing != oldDelegate.part.showTravelRing ||
-      sheet != oldDelegate.sheet;
+      sheet != oldDelegate.sheet ||
+      symbols != oldDelegate.symbols ||
+      power != oldDelegate.power;
 }
 
 class OpticalPartSymbol extends StatelessWidget {
-  const OpticalPartSymbol.source({super.key})
+  const OpticalPartSymbol.source({super.key, this.power = 0})
     : kind = null,
       receiver = false,
       turned = false,
@@ -284,6 +321,7 @@ class OpticalPartSymbol extends StatelessWidget {
     super.key,
     this.lit = false,
     this.alarm = false,
+    this.power = 0,
   }) : kind = null,
        receiver = true,
        turned = false,
@@ -298,6 +336,7 @@ class OpticalPartSymbol extends StatelessWidget {
     this.fixed = false,
     this.fitted = false,
     this.mark,
+    this.power = 0,
   }) : receiver = false,
        lit = false,
        alarm = false;
@@ -309,18 +348,25 @@ class OpticalPartSymbol extends StatelessWidget {
   final bool lit;
   final bool alarm;
   final bool fitted;
+  final double power;
   final WorkbenchIcon? mark;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _OpticalPartPainter(this, SheetLook.of(context)));
+  Widget build(BuildContext context) => GlassSymbols.animatePower(
+    context,
+    power,
+    (power) => CustomPaint(
+      painter: _OpticalPartPainter(this, SheetLook.of(context), power),
+    ),
+  );
 }
 
 class _OpticalPartPainter extends CustomPainter {
-  const _OpticalPartPainter(this.part, this.look);
+  const _OpticalPartPainter(this.part, this.look, this.power);
 
   final OpticalPartSymbol part;
   final SheetLookChoice look;
+  final double power;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -337,6 +383,7 @@ class _OpticalPartPainter extends CustomPainter {
           fixed: part.fixed,
           fitted: part.fitted,
           mark: part.mark,
+          power: power,
         ),
         style,
       );
@@ -351,11 +398,25 @@ class _OpticalPartPainter extends CustomPainter {
     } else {
       symbols.paintSource(canvas, size, style);
     }
+    if (symbols == PartSymbols.glass && part.kind == null) {
+      final s = size.shortestSide;
+      GlassSymbols.paintPower(
+        canvas,
+        Rect.fromCenter(
+          center: size.center(Offset.zero),
+          width: s * .48,
+          height: s * .43,
+        ),
+        power,
+      );
+    }
   }
 
   @override
   bool shouldRepaint(_OpticalPartPainter oldDelegate) =>
-      part != oldDelegate.part || look != oldDelegate.look;
+      part != oldDelegate.part ||
+      look != oldDelegate.look ||
+      power != oldDelegate.power;
 }
 
 Paint _stroke(Color color, double width) => Paint()
@@ -838,5 +899,221 @@ class PictogramSymbols extends PartSymbols {
       lit,
       style.beam,
     );
+  }
+}
+
+/// Smoked glass housings with polished faces and beveled frames.
+class GlassSymbols extends PartSymbols {
+  const GlassSymbols();
+
+  @override
+  String get id => 'glass';
+  @override
+  String get name => 'Glass parts';
+  @override
+  String get description => 'Polished lenses and beveled housings';
+
+  /// Eases changes in the displayed energy, including when a part cools.
+  static Widget animatePower(
+    BuildContext context,
+    double power,
+    Widget Function(double power) build,
+  ) {
+    if (SheetLook.of(context).symbols != PartSymbols.glass ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return build(power);
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: power),
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) => build(value),
+    );
+  }
+
+  /// Adds a cool glow at low power and a brighter, warmer glow at high power.
+  static void paintPower(
+    Canvas canvas,
+    Rect body,
+    double power, {
+    double opacity = 1,
+  }) {
+    if (power <= 0 || body.isEmpty) return;
+    final charge = (power / 140).clamp(0.0, 1.0);
+    final glow = math.sqrt(charge) * opacity;
+    final color = Color.lerp(
+      const Color(0xff8bd7ff),
+      const Color(0xffffa558),
+      ((charge - .16) * 1.5).clamp(0.0, 1.0),
+    )!;
+    final halo = RadialGradient(
+      colors: [
+        color.withValues(alpha: .54 * glow),
+        color.withValues(alpha: .38 * glow),
+        color.withValues(alpha: .20 * glow),
+        color.withValues(alpha: 0),
+      ],
+      stops: const [0, .44, .64, 1],
+      radius: .5,
+    ).createShader(const Rect.fromLTRB(-1, -1, 1, 1));
+    canvas.save();
+    canvas.translate(body.center.dx, body.center.dy);
+    canvas.scale(body.width * .96, body.height * 1.13);
+    canvas.drawCircle(Offset.zero, 1, Paint()..shader = halo);
+    canvas.restore();
+  }
+
+  static LinearGradient sheen(SheetStyle style, {double opacity = 1}) {
+    Color tint(double amount) =>
+        _faded(Color.lerp(style.paper, style.ink, amount)!, opacity);
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [tint(.42), tint(.24), tint(.10), tint(.25)],
+      stops: const [0, .34, .53, 1],
+    );
+  }
+
+  @override
+  void _fillHousing(
+    Canvas canvas,
+    Path housing,
+    SheetStyle style, {
+    double opacity = 1,
+  }) => canvas.drawPath(
+    housing,
+    Paint()
+      ..shader = sheen(
+        style,
+        opacity: opacity,
+      ).createShader(housing.getBounds()),
+  );
+
+  Path _bevel(Rect box, double corner) => Path()
+    ..addPolygon([
+      box.topLeft + Offset(corner, 0),
+      box.topRight - Offset(corner, 0),
+      box.topRight + Offset(0, corner),
+      box.bottomRight - Offset(0, corner),
+      box.bottomRight - Offset(corner, 0),
+      box.bottomLeft + Offset(corner, 0),
+      box.bottomLeft - Offset(0, corner),
+      box.topLeft + Offset(0, corner),
+    ], true);
+
+  @override
+  Color paintWiredPlate(
+    Canvas canvas,
+    Rect bounds,
+    SheetStyle style, {
+    required bool fixed,
+    required Color rim,
+  }) {
+    final housing = _bevel(bounds, 5);
+    _fillHousing(canvas, housing, style);
+    canvas.drawPath(housing, _stroke(rim, 1.5));
+    canvas.drawPath(_bevel(bounds.deflate(2.5), 3.5), _stroke(style.faint, .7));
+    if (fixed) {
+      _paintBoltPair(
+        canvas,
+        bounds.center,
+        Offset(bounds.width * .36, bounds.height * .26),
+        1.65,
+        rim,
+        style.paper,
+      );
+    }
+    return style.ink;
+  }
+
+  @override
+  void _paintStockOptic(Canvas canvas, OpticGlyph optic, SheetStyle style) {
+    final center = optic.center;
+    final r = optic.radius;
+    final ink = _faded(style.ink, optic.opacity);
+    final edge = _faded(style.faint, optic.opacity);
+    final splitter = optic.kind == OpticKind.splitter;
+    final housing = splitter
+        ? _bevel(Rect.fromCircle(center: center, radius: r * .79), r * .19)
+        : (Path()..addOval(Rect.fromCircle(center: center, radius: r)));
+    _fillHousing(canvas, housing, style, opacity: optic.opacity);
+    paintPower(
+      canvas,
+      housing.getBounds(),
+      optic.power,
+      opacity: optic.opacity,
+    );
+    canvas.drawPath(housing, _stroke(ink, 1.2));
+    if (splitter) {
+      final inset = Rect.fromCircle(center: center, radius: r * .66);
+      canvas.drawPath(_bevel(inset, r * .14), _stroke(edge, .7));
+    } else {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r * .79),
+        -math.pi * .94,
+        math.pi * .62,
+        false,
+        _stroke(edge, 1),
+      );
+    }
+    final face = optic.face;
+    canvas.drawLine(
+      center - face,
+      center + face,
+      _stroke(ink, splitter ? 1.4 : 2.4),
+    );
+    if (optic.fixed) {
+      _paintBoltPair(
+        canvas,
+        center,
+        optic.acrossFace * (r * .64),
+        r * .13,
+        ink,
+        _faded(style.paper, optic.opacity),
+      );
+    }
+  }
+
+  @override
+  void paintSource(Canvas canvas, Size size, SheetStyle style) {
+    final s = size.shortestSide;
+    final c = size.center(Offset.zero);
+    final housing = _bevel(
+      Rect.fromLTRB(
+        c.dx - s * .30,
+        c.dy - s * .18,
+        c.dx + s * .20,
+        c.dy + s * .18,
+      ),
+      s * .06,
+    );
+    _fillHousing(canvas, housing, style);
+    canvas.drawPath(housing, _stroke(style.ink, 1.3));
+    final lens = c + Offset(s * .1, 0);
+    canvas.drawLine(c - Offset(s * .19, 0), lens, _stroke(style.faint, 1.2));
+    _target(canvas, lens, s * .065, style, true, style.beam);
+  }
+
+  @override
+  void _paintLatch(
+    Canvas canvas,
+    Size size,
+    SheetStyle style, {
+    required bool lit,
+  }) {
+    final s = size.shortestSide;
+    final c = size.center(Offset.zero);
+    final housing = Path()
+      ..addPolygon([
+        c + Offset(-s * .18, -s * .13),
+        c + Offset(-s * .06, -s * .24),
+        c + Offset(s * .22, -s * .24),
+        c + Offset(s * .22, s * .24),
+        c + Offset(-s * .06, s * .24),
+        c + Offset(-s * .18, s * .13),
+      ], true);
+    _fillHousing(canvas, housing, style);
+    canvas.drawPath(housing, _stroke(style.ink, 1.3));
+    _target(canvas, c + Offset(s * .07, 0), s * .08, style, lit, style.beam);
   }
 }

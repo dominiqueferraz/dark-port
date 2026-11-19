@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageByteFormat, PictureRecorder;
+
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -5,6 +7,42 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'Glass glow changes from cool to warm as delivered power rises',
+    () async {
+      Future<({int red, int blue, int alpha})> glow(double power) async {
+        final recording = PictureRecorder();
+        GlassSymbols.paintPower(
+          Canvas(recording),
+          const Rect.fromLTWH(18, 18, 24, 24),
+          power,
+        );
+        final picture = recording.endRecording();
+        final image = await picture.toImage(60, 60);
+        final samples = (await image.toByteData(
+          format: ImageByteFormat.rawRgba,
+        ))!;
+        const center = (30 * 60 + 30) * 4;
+        final pixel = (
+          red: samples.getUint8(center),
+          blue: samples.getUint8(center + 2),
+          alpha: samples.getUint8(center + 3),
+        );
+        image.dispose();
+        picture.dispose();
+        return pixel;
+      }
+
+      final off = await glow(0);
+      final cool = await glow(20);
+      final hot = await glow(140);
+      expect(off.alpha, 0);
+      expect(cool.blue, greaterThan(cool.red));
+      expect(hot.red, greaterThan(hot.blue));
+      expect(hot.alpha, greaterThan(cool.alpha));
+    },
+  );
+
   const sheet = SheetStyle.paperSheet;
   for (final symbols in PartSymbols.all) {
     test('${symbols.name} retains the loose wired housing when bolted', () {

@@ -3,8 +3,11 @@ import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/workbench_part_mark.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
+import 'package:dark_port/part_symbols.dart';
+import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/socket_aim.dart';
 import 'package:dark_port/tutorial_progress.dart';
+import 'package:dark_port/workbench_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,7 +50,14 @@ void main() {
     var design = pair.withJacks(3, 3).place(8, AssemblyModule.pad);
     design = _wire(design, _feeds, 2, 8, 0);
     design = _wire(design, 8, 0, _outputs, 2);
-    expect(design.evaluate(feeds, 3), [50, 50, 35]);
+    final received = <int, double>{};
+    expect(design.evaluate(feeds, 3, receivedByModule: received), [50, 50, 35]);
+    expect(received, {3: 180, 4: 100, 8: 60});
+    final unused = design.disconnect((cell: _outputs, port: 2));
+    expect(unused.evaluate(feeds, 3, receivedByModule: received), [50, 50, 0]);
+    expect(received[8], 60);
+    expect(unused.evaluate([0, 0, 0], 3, receivedByModule: received), [0, 0, 0]);
+    expect(received, {3: 0, 4: 0, 8: 0});
     expect(design.evaluate([100, 0, 60], 3), [0, 0, 35]);
     expect(design.evaluate([0, 80, 60], 3), [0, 0, 35]);
     expect(design.evaluate([100, 80, 0], 3), [50, 50, 0]);
@@ -159,6 +169,68 @@ void main() {
     }
     final loaded = TutorialProgress.fromJson(progress.toJson());
     expect(loaded.assemblies, progress.assemblies);
+  });
+
+  testWidgets('Glass parts draw Workbench modules with beveled housings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      SheetLook(
+        choice: const SheetLookChoice(
+          style: SheetStyle.glass,
+          symbols: PartSymbols.glass,
+        ),
+        child: MaterialApp(
+          home: WorkbenchScreen(
+            blueprints: const {},
+            onSaveAssembly: (_) async => true,
+            assembly: _wire(
+              AssemblyBlueprint.blank
+                  .withJacks(1, 2)
+                  .place(4, AssemblyModule.opticalSplitter),
+              _feeds,
+              0,
+              4,
+              0,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final module = find.byKey(const ValueKey('assembly-cell-4'));
+    expect(
+      find.descendant(of: module, matching: find.text('OPT')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: module,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is ShapeDecoration &&
+              (widget.decoration as ShapeDecoration).shape
+                  is BeveledRectangleBorder,
+        ),
+      ),
+      findsOneWidget,
+    );
+    double power() => tester
+        .widget<TweenAnimationBuilder<double>>(
+          find.descendant(
+            of: module,
+            matching: find.byType(TweenAnimationBuilder<double>),
+          ),
+        )
+        .tween
+        .end!;
+    expect(power(), 100);
+    await tester.tap(find.byKey(const ValueKey('assembly-feed-0')));
+    await tester.pumpAndSettle();
+    expect(power(), 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('builds and restores mixed assemblies with named parts', (

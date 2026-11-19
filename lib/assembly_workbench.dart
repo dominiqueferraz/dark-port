@@ -16,29 +16,67 @@ String _units(double power) =>
     '${power.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} u';
 
 class _AssemblyModuleSymbol extends StatelessWidget {
-  const _AssemblyModuleSymbol({required this.module, this.selected = false});
+  const _AssemblyModuleSymbol({
+    required this.module,
+    this.selected = false,
+    this.power = 0,
+  });
 
   final AssemblyModule module;
   final bool selected;
+  final double power;
 
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    return Container(
-      alignment: Alignment.center,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: sheet.paper,
-        border: Border.all(
-          color: selected ? sheet.beam : sheet.ink,
-          width: selected ? 2 : 1,
+    final glass = context.symbols == PartSymbols.glass;
+    final rim = BorderSide(
+      color: selected ? sheet.beam : sheet.ink,
+      width: selected ? 2 : 1,
+    );
+    final label = FittedBox(
+      child: Text(context.t(module.symbol), style: draftingLettering(11)),
+    );
+    return GlassSymbols.animatePower(
+      context,
+      power,
+      (power) => Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(4),
+        decoration: ShapeDecoration(
+          color: glass ? null : sheet.paper,
+          gradient: glass ? GlassSymbols.sheen(sheet) : null,
+          shape: glass
+              ? BeveledRectangleBorder(
+                  side: rim,
+                  borderRadius: BorderRadius.circular(4),
+                )
+              : RoundedRectangleBorder(side: rim),
         ),
-      ),
-      child: FittedBox(
-        child: Text(context.t(module.symbol), style: draftingLettering(11)),
+        child: glass
+            ? SizedBox.expand(
+                child: CustomPaint(
+                  painter: _ModuleGlow(power),
+                  child: Center(child: label),
+                ),
+              )
+            : label,
       ),
     );
   }
+}
+
+class _ModuleGlow extends CustomPainter {
+  const _ModuleGlow(this.power);
+
+  final double power;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      GlassSymbols.paintPower(canvas, Offset.zero & size, power);
+
+  @override
+  bool shouldRepaint(_ModuleGlow oldDelegate) => power != oldDelegate.power;
 }
 
 typedef _JackMark = ({Offset point, Offset outward});
@@ -51,6 +89,7 @@ class _AssemblyGrid extends StatelessWidget {
     this.onInsert,
     required this.feeds,
     required this.output,
+    required this.receivedByModule,
     required this.selected,
     required this.selectedPart,
     required this.selectedEdge,
@@ -70,6 +109,7 @@ class _AssemblyGrid extends StatelessWidget {
   final VoidCallback? onInsert;
   final List<double> feeds;
   final List<double> output;
+  final Map<int, double> receivedByModule;
   final AssemblyContact? selected;
   final int? selectedPart;
   final AssemblyContact? selectedEdge;
@@ -305,7 +345,11 @@ class _AssemblyGrid extends StatelessWidget {
       child: SizedBox(
         width: rect.width,
         height: rect.height,
-        child: _AssemblyModuleSymbol(module: module, selected: selected),
+        child: _AssemblyModuleSymbol(
+          module: module,
+          selected: selected,
+          power: receivedByModule[cell] ?? 0,
+        ),
       ),
     );
   }

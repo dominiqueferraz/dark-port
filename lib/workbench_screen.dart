@@ -464,7 +464,14 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       for (final (index, feed) in feeds.indexed)
         if (_mask & (1 << index) != 0) feed else 0.0,
     ];
-    final output = preview.evaluate(active, preview.outputCount);
+    final received = context.symbols == PartSymbols.glass
+        ? <int, double>{}
+        : null;
+    final output = preview.evaluate(
+      active,
+      preview.outputCount,
+      receivedByModule: received,
+    );
     final optical = _opticalCase
         ? SplitterBlueprint.fromAssembly(_design)
         : null;
@@ -488,6 +495,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             : null,
         feeds: active,
         output: output,
+        receivedByModule: received ?? const {},
         selected: _source,
         selectedPart: _showBlueprints ? null : _part,
         selectedEdge: _showBlueprints ? null : _edge,

@@ -303,10 +303,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               selected: style == look.style,
               onTap: change == null
                   ? null
-                  : () => change(look.copyWith(style: style)),
+                  : () => change(
+                      look.copyWith(
+                        style: style,
+                        symbols: style.preferredSymbols,
+                      ),
+                    ),
               preview: SheetBackground(
                 style: style,
-                child: CustomPaint(painter: _SheetPreview(style, look.symbols)),
+                child: CustomPaint(
+                  painter: _SheetPreview(
+                    style,
+                    style.preferredSymbols ?? look.symbols,
+                  ),
+                ),
               ),
             ),
         ],

@@ -30,6 +30,8 @@ Hold a wired attenuator to choose 0, 10 or 20 u of loss. Each pad has its own se
 
 Open **Settings → General → Text Size** to choose 100%, 125%, or 150%. The setting is saved on this device. With larger text, scroll the puzzle’s information panel to read the goal, inspect parts, or use additional controls.
 
+Choose **Glass** under **Settings → Appearance → Style** for a charcoal sheet with fine mineral grain and copper circuitry etched beneath the grid, ice-blue signals and amber alarm beams. Choosing it also selects **Glass parts**, which gives the mirrors polished faces and the components beveled housings. Use **Part Symbols** to choose a different set or use Glass parts with another sheet. On the board, Glass parts glow as they receive energy, from cool blue to warm amber at higher power. The Parts guide uses the selected symbols and explains the glow.
+
 The game saves completion and committed board edits locally. **Settings → Progress → Reset progress** clears tutorial and Endless progress, achievements, discovered parts and saved blueprints after confirmation. **Settings → General → Language** offers English, Brazilian Portuguese, Spanish and the device language. If the device uses another language, the game opens in English. This revision starts a fresh game in a separate save file. Earlier game files stay on the device.
 
 ## Add a lesson

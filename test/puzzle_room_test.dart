@@ -3,10 +3,13 @@ import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_room.dart';
+import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/puzzle_console.dart';
 import 'package:dark_port/routing_challenge_boards.dart';
+import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_board_state.dart';
+import 'package:dark_port/signal_component.dart';
 import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/signal_room.dart';
 import 'package:dark_port/tutorial.dart' show benchPad;
@@ -18,6 +21,54 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/signal_cable.dart';
 
 void main() {
+  testWidgets('Glass parts cool when an installed cable is disconnected', (
+    tester,
+  ) async {
+    var state = SignalBoardState(
+      patchLeadBoard,
+      positions: {
+        ...patchLeadBoard.initialPositions,
+        'feed': const SignalPoint(.5, 1.5),
+      },
+    );
+    await tester.pumpWidget(
+      SheetLook(
+        choice: const SheetLookChoice(
+          style: SheetStyle.glass,
+          symbols: PartSymbols.glass,
+        ),
+        child: MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => SignalRoom(
+              boardState: state,
+              brief: const PuzzleBrief(title: 'Patch Lead'),
+              navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+              onChange: (next) => setState(() => state = next),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double power(String id) => tester
+        .widget<SignalComponent>(
+          find.descendant(
+            of: find.byKey(ValueKey('signal-device-$id')),
+            matching: find.byType(SignalComponent),
+          ),
+        )
+        .power;
+
+    expect(power('feed'), 100);
+    expect(power('lampOne'), 100);
+    expect(power('lampTwo'), 0);
+    await doubleTapSignalCable(tester, patchLeadBoard.initialLinks.single);
+    expect(state.links, isEmpty);
+    expect(power('feed'), 100);
+    expect(power('lampOne'), 0);
+  });
+
   testWidgets(
     'puzzle rooms accept standalone mode controls and emit snapshots',
     (tester) async {

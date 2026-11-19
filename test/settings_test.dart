@@ -60,6 +60,56 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Glass changes the sheet and parts on the current board', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final settings = _MemorySettings()
+      ..choice = const SheetLookChoice(symbols: PartSymbols.schematic);
+    await tester.pumpWidget(
+      DarkPort(store: MemoryStore(), settings: settings, audioEnabled: false),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Tutorial'));
+    await _tap(tester, find.byKey(ValueKey('lesson-${firstReflection.id}')));
+    await _tap(tester, find.text('Start lesson'));
+    final board = find.byKey(const ValueKey('optical-deck'));
+    final bounds = tester.getRect(board);
+
+    await _tap(tester, find.byTooltip('Settings'));
+    await _tap(tester, find.text('Appearance'));
+    await _tap(tester, find.bySemanticsLabel('Glass'));
+    expect(find.text('STYLE'), findsOneWidget);
+    expect(
+      settings.choice,
+      const SheetLookChoice(
+        style: SheetStyle.glass,
+        symbols: PartSymbols.glass,
+      ),
+    );
+    await _tap(tester, find.byTooltip('Back'));
+    expect(tester.getRect(board), bounds);
+    expect(SheetLook.of(tester.element(board)), settings.choice);
+    await _tap(tester, find.byTooltip('Parts guide'));
+    expect(find.text('Parts guide'), findsOneWidget);
+    await _tap(tester, find.text('Close'));
+
+    await _tap(tester, find.byTooltip('Settings'));
+    await _tap(tester, find.text('Appearance'));
+    await _tap(tester, find.bySemanticsLabel('Pictogram'));
+    expect(settings.choice.style, SheetStyle.glass);
+    expect(settings.choice.symbols, PartSymbols.pictogram);
+    await _tap(tester, find.bySemanticsLabel('Glass parts'));
+    expect(settings.choice.style, SheetStyle.glass);
+    expect(settings.choice.symbols, PartSymbols.glass);
+    await _tap(tester, find.bySemanticsLabel('Paper'));
+    expect(settings.choice.style, SheetStyle.paperSheet);
+    expect(settings.choice.symbols, PartSymbols.glass);
+    expect(find.text('STYLE'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('settings tabs share label and control lanes', (tester) async {
     await tester.binding.setSurfaceSize(const Size(667, 375));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -124,9 +174,9 @@ void main() {
       );
 
       const finalChoice = SheetLookChoice(
-        style: SheetStyle.aged,
+        style: SheetStyle.glass,
         language: GameLanguage.spanish,
-        symbols: PartSymbols.pictogram,
+        symbols: PartSymbols.glass,
         textSize: GameTextSize.extraLarge,
         audio: AudioSettings(
           masterVolume: .8,
@@ -437,6 +487,7 @@ void main() {
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
