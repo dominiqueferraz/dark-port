@@ -49,6 +49,26 @@ void main() {
     );
   });
 
+  test('later labels clear an existing callout leader', () {
+    final annotations = DraftingAnnotations(bounds: bounds);
+    expect(
+      annotations.placeBalloon(
+        anchor: anchor,
+        radius: 8,
+        reach: 10,
+        gaps: const [],
+        preferredOffset: const Offset(52, 0),
+      ),
+      isNotNull,
+    );
+    const size = Size(16, 8);
+    final label = annotations.placeLabel(size, const [
+      Offset(90, 62),
+      Offset(90, 80),
+    ]);
+    expect(label?.center, const Offset(90, 80));
+  });
+
   test('notes clear an obstacle, a live trace and the drawing edge', () {
     final annotations = DraftingAnnotations(
       bounds: bounds,

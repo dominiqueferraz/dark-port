@@ -199,13 +199,46 @@ void main() {
     final reading = find.widgetWithText(DraftingPartRow, '4-WAY SPLITTER');
     expect(tester.widget<DraftingPartRow>(reading).state, '75 u');
     final idleReading = find.widgetWithText(DraftingPartRow, '3-WAY SPLITTER');
-    final idleRatio = find.descendant(
-      of: idleReading,
-      matching: find.text('1/3'),
+    expect(tester.widget<DraftingPartRow>(idleReading).state, '0 u');
+  });
+
+  testWidgets('quiet wired loads show zero units beneath the part', (
+    tester,
+  ) async {
+    const board = fadingSplitBoard;
+    const feed = (from: 'feed', to: 'splitter', output: 0, input: 0);
+    const branch = (from: 'splitter', to: 'localLoad', output: 1, input: 0);
+
+    Finder reading(String id, String text) => find.descendant(
+      of: find.byKey(ValueKey('signal-device-$id')),
+      matching: find.text(text),
     );
-    expect(tester.widget<Text>(idleRatio).style!.fontFeatures, [
-      const FontFeature.enable('frac'),
-    ]);
+
+    for (final powered in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SignalRoom(
+            key: ValueKey(powered),
+            boardState: SignalBoardState(
+              board,
+              links: [
+                if (powered) ...[feed, branch],
+              ],
+            ),
+            brief: const PuzzleBrief(title: 'Fading Split'),
+            navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+            onChange: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(reading('feed', '120 u'), findsOneWidget);
+      expect(reading('broadcaster', '0 u'), findsOneWidget);
+      expect(reading('serviceAntenna', '0 u'), findsOneWidget);
+      expect(reading('localLoad', powered ? '60 u' : '0 u'), findsOneWidget);
+      expect(find.text(powered ? '60 / 60 u' : '0 / 60 u'), findsOneWidget);
+    }
   });
 
   testWidgets('Night Lights previews a player-selected pair of sockets', (

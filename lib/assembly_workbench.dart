@@ -12,9 +12,6 @@ String _assemblyLabel(BuildContext context, AssemblyBlueprint design) =>
 String _assemblyName(BuildContext context, AssemblyBlueprint design) =>
     design.mark.nameOr(_assemblyLabel(context, design));
 
-String _units(double power) =>
-    '${power.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} u';
-
 class _AssemblyModuleSymbol extends StatelessWidget {
   const _AssemblyModuleSymbol({
     required this.module,
@@ -257,14 +254,14 @@ class _AssemblyGrid extends StatelessWidget {
             context,
             input: true,
             port: i,
-            reading: '${_feedLabel(i)} · ${_units(feed)}',
+            reading: '${_feedLabel(i)} · ${powerReading(feed)}',
           ),
         for (final (i, reading) in output.indexed)
           _external(
             context,
             input: false,
             port: i,
-            reading: '${i + 1} · ${_units(reading)}',
+            reading: '${i + 1} · ${powerReading(reading)}',
           ),
         if (canEditJacks && feeds.length < AssemblyBlueprint.rows)
           _addJack(context, input: true),

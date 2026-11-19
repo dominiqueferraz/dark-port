@@ -5,6 +5,15 @@ import 'package:flutter/material.dart';
 import 'drafting_theme.dart';
 import 'sheet_style.dart';
 
+/// A board's label and the geometry of the part it points to.
+typedef DraftingPartCallout = ({
+  String label,
+  Offset anchor,
+  double reach,
+  Offset? preferredOffset,
+  double Function(Offset direction)? reachAt,
+});
+
 /// Places part leaders and lettering in the space between marks on a sheet.
 class DraftingAnnotations {
   DraftingAnnotations({
@@ -19,6 +28,12 @@ class DraftingAnnotations {
   final List<({Offset center, double radius})> leaderObstacles;
   final List<Rect> _obstacles;
   final List<Rect> _labels = [];
+  final List<(Offset, Offset)> _leaders = [];
+
+  Iterable<(Offset, Offset)> get _inkSpans sync* {
+    yield* traces;
+    yield* _leaders;
+  }
 
   static final _directions = [
     for (final degrees in [
@@ -42,10 +57,12 @@ class DraftingAnnotations {
       Offset.fromDirection(degrees * math.pi / 180),
   ];
 
+  void reserve(Rect area) => _obstacles.add(area);
+
   bool hasRoom(Offset point, double clearance) =>
       bounds.deflate(clearance).contains(point) &&
       !_obstacles.any((area) => area.inflate(clearance).contains(point)) &&
-      !traces.any(
+      !_inkSpans.any(
         (span) =>
             distanceToDraftingSegment(point, span.$1, span.$2) < clearance + 1,
       );
@@ -61,7 +78,7 @@ class DraftingAnnotations {
       if (!bounds.contains(clearance.topLeft) ||
           !bounds.contains(clearance.bottomRight) ||
           _obstacles.any(clearance.overlaps) ||
-          traces.any((span) => _crossesRect(span.$1, span.$2, clearance))) {
+          _inkSpans.any((span) => _crossesRect(span.$1, span.$2, clearance))) {
         continue;
       }
       _labels.add(clearance);
@@ -86,8 +103,10 @@ class DraftingAnnotations {
     ]) {
       final center = anchor + offset;
       if (!hasRoom(center, radius + 2)) continue;
+      if (offset.distance <= radius) continue;
       final direction = offset / offset.distance;
       final edge = reachAt?.call(direction) ?? reach;
+      if (edge + radius >= offset.distance) continue;
       final start = anchor + direction * edge;
       final end = center - direction * radius;
       if (_labels.any((label) => _crossesRect(start, end, label)) ||
@@ -99,9 +118,39 @@ class DraftingAnnotations {
         continue;
       }
       _obstacles.add(Rect.fromCircle(center: center, radius: radius));
+      _leaders.add((start, end));
       return (center: center, reach: edge);
     }
     return null;
+  }
+
+  void paintPartCallouts(
+    Canvas canvas,
+    Iterable<DraftingPartCallout> parts, {
+    required double radius,
+    required List<double> gaps,
+    required SheetStyle sheet,
+  }) {
+    for (final part in parts) {
+      final balloon = placeBalloon(
+        anchor: part.anchor,
+        radius: radius,
+        reach: part.reach,
+        gaps: gaps,
+        preferredOffset: part.preferredOffset,
+        reachAt: part.reachAt,
+      );
+      if (balloon == null) continue;
+      _paintPartBalloon(
+        canvas,
+        label: part.label,
+        anchor: part.anchor,
+        center: balloon.center,
+        reach: balloon.reach,
+        radius: radius,
+        sheet: sheet,
+      );
+    }
   }
 }
 
@@ -134,9 +183,9 @@ double distanceToDraftingSegment(Offset point, Offset from, Offset to) {
   return (point - (from + span * t)).distance;
 }
 
-void paintPartBalloon(
+void _paintPartBalloon(
   Canvas canvas, {
-  required String number,
+  required String label,
   required Offset anchor,
   required Offset center,
   required double reach,
@@ -157,7 +206,7 @@ void paintPartBalloon(
       ..color = sheet.ink
       ..strokeWidth = .9,
   );
-  paintLettering(canvas, number, center, size: radius * 1.3, color: sheet.ink);
+  paintLettering(canvas, label, center, size: radius * 1.3, color: sheet.ink);
 }
 
 void paintDimensionLine(

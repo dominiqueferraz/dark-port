@@ -355,6 +355,10 @@ Widget _controlsPage(Set<GuidePart> known, {required bool glass}) => ListView(
         'Tap an output and an input in either order. Tap a different socket on the same part to switch ends. The shaded diamond shows the selected output’s reach. If a route preview appears, tap the second socket again. Double-tap a cable to detach it.',
       ),
       const _ControlHelp(
+        'Board readings',
+        'Read strength and loss in units (u). A quiet signal reads 0 u. The fraction under a splitter shows its share per output. Parts shows the live strength per output.',
+      ),
+      const _ControlHelp(
         'Flip',
         'Double-tap the body of a flippable part to mirror its sockets, including when it is bolted down.',
       ),

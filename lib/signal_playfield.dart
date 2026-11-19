@@ -15,18 +15,7 @@ import 'signal_board.dart';
 import 'signal_board_state.dart';
 import 'signal_wiring.dart';
 
-typedef SignalSocket = ({String id, bool output, int index});
-
 enum SignalSocketMark { selected, confirm }
-
-Iterable<SignalSocket> signalSockets(SignalDevice device) sync* {
-  for (var index = 0; index < device.inputs; index++) {
-    yield (id: device.id, output: false, index: index);
-  }
-  for (var index = 0; index < device.outputs; index++) {
-    yield (id: device.id, output: true, index: index);
-  }
-}
 
 typedef SignalOutput = ({String id, int port});
 typedef SignalPlacement = ({String id, PlacementNode? node, bool valid});
@@ -52,11 +41,29 @@ class SignalBoardGeometry {
     height: partSize.height,
   );
 
-  Offset socketOffset(SignalSocket socket, {required bool flipped}) => project(
-    socket.output
-        ? SignalBoard.outputPort(socket.index, flipped: flipped)
-        : SignalBoard.inputPort(socket.index, flipped: flipped),
-  );
+  Offset socketOffset(SignalSocket socket, {required bool flipped}) =>
+      project(SignalBoard.socketOffset(socket, flipped: flipped));
+
+  Map<SignalSocket, Offset> socketCenters(
+    SignalDevice device, {
+    required Offset center,
+    required bool flipped,
+  }) => {
+    for (final socket in device.sockets)
+      socket: center + socketOffset(socket, flipped: flipped),
+  };
+
+  /// The under-part reading sits clear of the bottom jack on wide splitters.
+  Rect readoutBounds(SignalDevice device, {required bool flipped}) {
+    final size = partSize;
+    final reserved = device.outputs > 2 ? size.width * .25 : 0.0;
+    return Rect.fromLTWH(
+      flipped ? reserved : 0,
+      size.height * .72,
+      size.width - reserved,
+      size.height * .27,
+    );
+  }
 
   SignalSocket? socketAt(
     Offset point,
@@ -152,16 +159,7 @@ class SignalPlayfield extends StatelessWidget {
       final geometry = SignalBoardGeometry(_board, boardSize);
       final sheet = context.sheet;
       final drag = placement;
-      final socketCenters = {
-        for (final device in _board.devices)
-          for (final socket in signalSockets(device))
-            socket:
-                geometry.project(positions[device.id]!) +
-                geometry.socketOffset(
-                  socket,
-                  flipped: state.flipped.contains(device.id),
-                ),
-      };
+      final socketCenters = _socketCenters(geometry);
       final routes = _routes(geometry);
       final candidate = preview;
       final previewRoute = candidate == null
@@ -170,6 +168,7 @@ class SignalPlayfield extends StatelessWidget {
               geometry,
               included: {...state.links, candidate},
             ).where((route) => route.link == candidate).firstOrNull;
+      final lightSpans = _lightSpans(geometry);
       final radio = [
         for (final mast in _board.devices)
           if (mast.radioRange > 0) _radioCoverage(mast, geometry, sheet),
@@ -216,16 +215,11 @@ class SignalPlayfield extends StatelessWidget {
                       ),
                     ),
                   _wiring(context, geometry, sheet, routes),
-                  if (state.light case final light?)
+                  if (state.light != null)
                     IgnorePointer(
                       child: CustomPaint(
                         key: const ValueKey('signal-light-path'),
-                        painter: _SignalLight(
-                          geometry,
-                          sheet,
-                          light,
-                          deliveries,
-                        ),
+                        painter: _SignalLight(sheet, lightSpans),
                       ),
                     ),
                   if (previewRoute != null)
@@ -253,10 +247,8 @@ class SignalPlayfield extends StatelessWidget {
                             ])
                               (coverage.origin, target),
                         ],
-                        jacks: [
-                          for (final device in _board.devices)
-                            ..._deviceJacks(device).map(geometry.project),
-                        ],
+                        jacks: socketCenters.values.toList(),
+                        lightSpans: lightSpans,
                         awardBounds: awardBounds,
                         inspectedPart: inspectedPart,
                       ),
@@ -433,10 +425,7 @@ class SignalPlayfield extends StatelessWidget {
       bounds: (Offset.zero & size).deflate(1),
       parts: positions.values.map(geometry.partBounds).toList(),
       lead: SignalBoard.cableLead * step,
-      jacks: [
-        for (final device in _board.devices)
-          ..._deviceJacks(device).map(geometry.project),
-      ],
+      jacks: _socketCenters(geometry).values.toList(),
       directions: {
         for (final link in links)
           link: (
@@ -467,15 +456,34 @@ class SignalPlayfield extends StatelessWidget {
     ];
   }
 
-  Iterable<SignalPoint> _deviceJacks(SignalDevice device) sync* {
-    final center = positions[device.id]!;
-    final flipped = state.flipped.contains(device.id);
-    for (var input = 0; input < device.inputs; input++) {
-      yield center + SignalBoard.inputPort(input, flipped: flipped);
-    }
-    for (var output = 0; output < device.outputs; output++) {
-      yield center + SignalBoard.outputPort(output, flipped: flipped);
-    }
+  Map<SignalSocket, Offset> _socketCenters(SignalBoardGeometry geometry) => {
+    for (final device in _board.devices)
+      ...geometry.socketCenters(
+        device,
+        center: geometry.project(positions[device.id]!),
+        flipped: state.flipped.contains(device.id),
+      ),
+  };
+
+  List<_SignalLightSpan> _lightSpans(SignalBoardGeometry geometry) {
+    final light = state.light;
+    if (light == null) return const [];
+    final powered = {
+      for (final link in deliveries.keys)
+        if (link.output >= 0) link.to,
+    };
+    Offset project(SignalPoint point) =>
+        geometry.project(SignalPoint(point.x, -point.y));
+    return [
+      for (final beam in light.paths.segments)
+        if (powered.contains(light.emitters[beam.source].id))
+          (
+            from: project(beam.from),
+            to: project(beam.to),
+            strength: beam.strength,
+            blocked: beam.blocked,
+          ),
+    ];
   }
 
   static Offset _direction(SignalPoint point) => Offset(point.x, point.y);
@@ -526,40 +534,34 @@ class _SocketMarks extends CustomPainter {
       sheet != oldDelegate.sheet;
 }
 
-class _SignalLight extends CustomPainter {
-  const _SignalLight(this.geometry, this.sheet, this.light, this.deliveries);
+typedef _SignalLightSpan = ({
+  Offset from,
+  Offset to,
+  double strength,
+  bool blocked,
+});
 
-  final SignalBoardGeometry geometry;
+class _SignalLight extends CustomPainter {
+  const _SignalLight(this.sheet, this.spans);
+
   final SheetStyle sheet;
-  final SignalLightTrace light;
-  final Map<SignalLink, SignalDelivery> deliveries;
+  final List<_SignalLightSpan> spans;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final powered = {
-      for (final link in deliveries.keys)
-        if (link.output >= 0) link.to,
-    };
-    Offset project(SignalPoint point) =>
-        geometry.project(SignalPoint(point.x, -point.y));
     final paint = Paint()
       ..color = sheet.beam
       ..strokeCap = StrokeCap.round;
-    for (final beam in light.paths.segments) {
-      if (!powered.contains(light.emitters[beam.source].id)) continue;
-      final end = project(beam.to);
-      paint.strokeWidth = 1 + 2 * beam.strength;
-      canvas.drawLine(project(beam.from), end, paint);
-      if (beam.blocked) canvas.drawCircle(end, 2.5, paint);
+    for (final span in spans) {
+      paint.strokeWidth = 1 + 2 * span.strength;
+      canvas.drawLine(span.from, span.to, paint);
+      if (span.blocked) canvas.drawCircle(span.to, 2.5, paint);
     }
   }
 
   @override
   bool shouldRepaint(_SignalLight oldDelegate) =>
-      geometry != oldDelegate.geometry ||
-      sheet != oldDelegate.sheet ||
-      light != oldDelegate.light ||
-      deliveries != oldDelegate.deliveries;
+      sheet != oldDelegate.sheet || !listEquals(spans, oldDelegate.spans);
 }
 
 class _CableTouchTarget extends CustomPainter {
@@ -588,6 +590,7 @@ class _SignalAnnotations extends CustomPainter {
     required this.routes,
     required this.preview,
     required this.radioSpans,
+    required this.lightSpans,
     required this.jacks,
     required this.awardBounds,
     required this.inspectedPart,
@@ -600,6 +603,7 @@ class _SignalAnnotations extends CustomPainter {
   final List<SignalCablePath> routes;
   final SignalCablePath? preview;
   final List<(Offset, Offset)> radioSpans;
+  final List<_SignalLightSpan> lightSpans;
   final List<Offset> jacks;
   final Rect awardBounds;
   final String? inspectedPart;
@@ -612,21 +616,21 @@ class _SignalAnnotations extends CustomPainter {
     final board = state.board;
     final segments = [
       ...radioSpans,
+      for (final span in lightSpans) (span.from, span.to),
       for (final route in [...routes, ?preview])
         for (var i = 1; i < route.points.length; i++)
           (route.points[i - 1], route.points[i]),
     ];
     final readouts = [
-      for (final device in state.board.devices)
-        geometry
-            .project(positions[device.id]!)
-            .translate(
-              device.outputs > 2
-                  ? geometry.partSize.width *
-                        (state.flipped.contains(device.id) ? .125 : -.125)
-                  : 0,
-              geometry.partSize.height * .355,
-            ),
+      for (final device in board.devices)
+        if (device.opticKind == null)
+          geometry.partBounds(positions[device.id]!).topLeft +
+              geometry
+                  .readoutBounds(
+                    device,
+                    flipped: state.flipped.contains(device.id),
+                  )
+                  .center,
     ];
     final annotations = DraftingAnnotations(
       bounds: Offset.zero & size,
@@ -654,26 +658,22 @@ class _SignalAnnotations extends CustomPainter {
       ],
     );
     _paintObstacleLabels(canvas, annotations);
-    final gaps = [step * .32, step * .50, step * .70, step * .94, step * 1.18];
-    for (final (index, device) in state.board.devices.indexed) {
-      final anchor = geometry.project(positions[device.id]!);
-      final balloon = annotations.placeBalloon(
-        anchor: anchor,
-        radius: radius,
-        reach: reach,
-        gaps: gaps,
-      );
-      if (balloon == null) continue;
-      paintPartBalloon(
-        canvas,
-        number: '${index + 1}',
-        anchor: anchor,
-        center: balloon.center,
-        reach: balloon.reach,
-        radius: radius,
-        sheet: sheet,
-      );
-    }
+    annotations.paintPartCallouts(
+      canvas,
+      [
+        for (final device in board.devices)
+          (
+            label: board.partLabel(device.id),
+            anchor: geometry.project(positions[device.id]!),
+            reach: reach,
+            preferredOffset: null,
+            reachAt: null,
+          ),
+      ],
+      radius: radius,
+      gaps: [step * .32, step * .50, step * .70, step * .94, step * 1.18],
+      sheet: sheet,
+    );
 
     // Write the evaluator's jack-to-jack length alongside the inspected
     // lead. The small bends on the sheet are routing marks.
@@ -778,6 +778,7 @@ class _SignalAnnotations extends CustomPainter {
       state != oldDelegate.state ||
       positions != oldDelegate.positions ||
       routes != oldDelegate.routes ||
+      !listEquals(lightSpans, oldDelegate.lightSpans) ||
       preview != oldDelegate.preview ||
       radioSpans != oldDelegate.radioSpans ||
       awardBounds != oldDelegate.awardBounds ||

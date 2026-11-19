@@ -4,6 +4,14 @@ import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 
+String formatDraftingNumber(num value) =>
+    value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+String powerReading(num units, {String? target}) {
+  final value = formatDraftingNumber(units).replaceFirst('-', '−');
+  return target == null ? '$value u' : '$value / $target u';
+}
+
 /// The ruled parts list shared by every puzzle console.
 class DraftingPartsList extends StatelessWidget {
   const DraftingPartsList({super.key, required this.rows});
@@ -50,7 +58,6 @@ class DraftingPartRow extends StatelessWidget {
     this.tone = PartTone.plain,
     this.status,
     this.compact = false,
-    this.fraction = false,
   }) : header = false;
 
   const DraftingPartRow.header({super.key})
@@ -61,7 +68,6 @@ class DraftingPartRow extends StatelessWidget {
       status = null,
       tone = PartTone.plain,
       compact = false,
-      fraction = false,
       header = true;
 
   final String number;
@@ -72,7 +78,6 @@ class DraftingPartRow extends StatelessWidget {
   final String? status;
   final bool header;
   final bool compact;
-  final bool fraction;
 
   @override
   Widget build(BuildContext context) {
@@ -97,13 +102,7 @@ class DraftingPartRow extends StatelessWidget {
     final stateText = Text(
       header ? context.t(state) : state,
       textAlign: TextAlign.right,
-      style: draftingLettering(
-        size,
-        color: stateColor,
-        spacing: tracking,
-        weight: FontWeight.w600,
-        fraction: fraction,
-      ).copyWith(height: textStyle.height),
+      style: textStyle.copyWith(color: stateColor, fontWeight: FontWeight.w600),
     );
     final status = this.status;
     final symbolHeight = header

@@ -352,7 +352,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   }
 
   String _distance(SignalLink link, {Map<String, SignalPoint>? positions}) =>
-      _value(
+      formatDraftingNumber(
         (_board.distance(
                           link,
                           positions ?? _state.positions,
@@ -554,7 +554,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       for (final loss in device.lossOptions)
         loss: device.kind == SignalDeviceKind.transmitter
             ? context.t('{power} u output', {
-                'power': _value(math.max(0, device.strength - loss)),
+                'power': formatDraftingNumber(
+                  math.max(0, device.strength - loss),
+                ),
               })
             : context.t('{loss} u loss', {'loss': loss}),
     };
@@ -754,15 +756,13 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         incoming.firstOrNull;
   }
 
-  String _value(double strength) =>
-      strength.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-
   String _band(SignalDevice device) {
     if (device.mustBeQuiet) return '0';
-    if (device.tripStrength case final trip?) return '<${_value(trip)}';
-    final minimum = _value(device.minimumStrength!);
+    if (device.tripStrength case final trip?)
+      return '<${formatDraftingNumber(trip)}';
+    final minimum = formatDraftingNumber(device.minimumStrength!);
     if (device.maximumStrength == null) return '≥\u00a0$minimum';
-    final maximum = _value(device.maximumStrength!);
+    final maximum = formatDraftingNumber(device.maximumStrength!);
     return minimum == maximum ? minimum : '$minimum–$maximum';
   }
 
@@ -845,7 +845,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         : invalidSignal
         ? PartTone.warning
         : PartTone.plain;
-    final current = _value(alarm?.strength ?? delivery?.strength ?? 0);
+    final current = alarm?.strength ?? delivery?.strength ?? 0;
     final band = _band(goal);
     final source = isBlocker ? _board.alarm?.source : goal.requiredSource;
     final sourceTarget = source == null
@@ -863,21 +863,21 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         'band': band,
         'source': sourceTarget,
       }),
-      value: context.t('{value} units', {'value': current}),
+      value: context.t('{value} units', {
+        'value': formatDraftingNumber(current),
+      }),
       excludeSemantics: true,
       child: DraftingPartRow(
         compact: true,
-        number: '${_partNumber(goal)}',
+        number: _board.partLabel(goal.id),
         name: context.t(isBlocker ? 'Blocker' : goal.name).toUpperCase(),
-        state: '$current / $band u',
+        state: powerReading(current, target: band),
         status: status,
         tone: tone,
         symbol: _symbol(goal, deliveries),
       ),
     );
   }
-
-  int _partNumber(SignalDevice device) => _board.devices.indexOf(device) + 1;
 
   Widget _partsList(
     Map<SignalLink, SignalDelivery> deliveries,
@@ -907,15 +907,11 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final wrongChannel =
         device.kind == SignalDeviceKind.antenna &&
         device.read(incoming) == SignalReading.wrongChannel;
-    final reading = device.kind == SignalDeviceKind.antenna
-        ? '${_value(incoming?.strength ?? 0)} u'
-        : _partReading(device);
     return DraftingPartRow(
       compact: true,
-      number: '${_partNumber(device)}',
+      number: _board.partLabel(device.id),
       name: context.t(device.name).toUpperCase(),
-      state: reading,
-      fraction: reading == device.splitter?.fraction,
+      state: _partReading(device, deliveries) ?? '',
       status: wrongChannel ? context.t('Wrong channel') : null,
       tone: wrongChannel ? PartTone.warning : PartTone.plain,
       symbol: _symbol(device, deliveries),
@@ -981,7 +977,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           power[device.id] ?? 0,
         ),
       ),
-      readings: _partsList(deliveries, positions),
+      readings: _partsList(visibleDeliveries, positions),
       inventory: _inventory(),
       fabrication: widget.openAssembly == null
           ? null
@@ -1146,10 +1142,11 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final point = _state.positions[device.id]!;
     final flipped = _state.flipped.contains(device.id);
     final center = size.center(Offset.zero);
-    final socketCenters = {
-      for (final socket in signalSockets(device))
-        socket: center + geometry.socketOffset(socket, flipped: flipped),
-    };
+    final socketCenters = geometry.socketCenters(
+      device,
+      center: center,
+      flipped: flipped,
+    );
     SignalSocket? socketAt(Offset local) =>
         geometry.socketAt(local, socketCenters, partCenter: center);
 
@@ -1220,12 +1217,12 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     }
     final canHold = device.adjustableLoss && !_state.alarmFailed;
     final fraction = device.splitter?.fraction;
-    final reading = _partReading(device);
+    final reading = _partReading(device, deliveries);
     return Semantics(
       label: [
         context.t(device.name),
-        if (fraction != null) fraction,
-        if (device.opticKind == null && reading != fraction) reading,
+        ?fraction,
+        ?reading,
         if (device.fixed) context.t('anchored'),
       ].join(', '),
       hint: device.canTurn ? context.t('Turn the optic') : null,
@@ -1290,10 +1287,11 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               opacity: validDrop ? 1 : .55,
               child: _partFace(
                 device,
-                size,
+                geometry,
                 held || selected,
                 deliveries,
                 power,
+                reading,
               ),
             ),
           ),
@@ -1302,61 +1300,63 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     );
   }
 
-  String _partReading(SignalDevice device) {
+  String? _partReading(
+    SignalDevice device,
+    Map<SignalLink, SignalDelivery> deliveries,
+  ) {
     if (device == _board.alarm?.blocker) {
-      final power = _board.alarmPower(_state.deliveries)!;
-      return '${_value(power.strength)} u';
+      final power = _board.alarmPower(deliveries)!;
+      return powerReading(power.strength);
     }
-    final incoming = _drag == null ? _incoming(device) : null;
+    final incoming = _incoming(device, deliveries)?.strength ?? 0;
     final loss = _board.lossFor(device, _state.losses);
     return switch (device.kind) {
-      SignalDeviceKind.transmitter =>
-        '${_value(math.max(0, (_state.sourceStrengths[device.id] ?? device.strength) - loss))} u',
-      SignalDeviceKind.attenuator => loss == 0 ? '0 u' : '−$loss u',
-      SignalDeviceKind.splitter =>
-        incoming == null
-            ? device.splitter!.fraction
-            : '${_value(incoming.strength / device.outputs)} u',
-      SignalDeviceKind.mirror || SignalDeviceKind.opticalSplitter => '',
+      SignalDeviceKind.transmitter => powerReading(
+        math.max(
+          0,
+          (_state.sourceStrengths[device.id] ?? device.strength) - loss,
+        ),
+      ),
+      SignalDeviceKind.attenuator => powerReading(-loss),
+      SignalDeviceKind.splitter => powerReading(incoming / device.outputs),
+      SignalDeviceKind.mirror || SignalDeviceKind.opticalSplitter => null,
       SignalDeviceKind.assemblyCase => context.t(
         _state.assembly == null ? 'Empty' : 'Fitted',
       ),
-      SignalDeviceKind.lightEmitter || SignalDeviceKind.lightPickup =>
-        '${_value(_state.sourceStrengths[device.id] ?? incoming?.strength ?? 0)} u',
+      SignalDeviceKind.lightEmitter => powerReading(incoming),
+      SignalDeviceKind.lightPickup => powerReading(
+        incoming > 0
+            ? incoming
+            : _state.sourceStrengths[device.id] ?? device.strength,
+      ),
       SignalDeviceKind.receiver ||
       SignalDeviceKind.antenna ||
       SignalDeviceKind.relay ||
-      SignalDeviceKind.broadcaster =>
-        incoming != null
-            ? '${_value(incoming.strength)} u'
-            : device.minimumStrength == null
-            ? '—'
-            : _band(device),
+      SignalDeviceKind.broadcaster => powerReading(incoming),
     };
   }
 
   Widget _partFace(
     SignalDevice device,
-    Size size,
+    SignalBoardGeometry geometry,
     bool highlighted,
     Map<SignalLink, SignalDelivery> deliveries,
     double power,
-  ) {
-    final flipped = _state.flipped.contains(device.id);
-    final bottomPortSpace = device.outputs > 2 ? size.width * .25 : 0.0;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        _symbol(device, deliveries, highlighted: highlighted, power: power),
-        Positioned(
-          left: flipped ? bottomPortSpace : 0,
-          right: flipped ? 0 : bottomPortSpace,
-          bottom: size.height * .01,
-          height: size.height * .27,
+    String? reading,
+  ) => Stack(
+    fit: StackFit.expand,
+    children: [
+      _symbol(device, deliveries, highlighted: highlighted, power: power),
+      if ((device.splitter?.fraction ?? reading) case final mark?)
+        Positioned.fromRect(
+          rect: geometry.readoutBounds(
+            device,
+            flipped: _state.flipped.contains(device.id),
+          ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              device.splitter?.fraction ?? _partReading(device),
+              mark,
               maxLines: 1,
               style: draftingLettering(
                 11,
@@ -1366,9 +1366,8 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             ),
           ),
         ),
-      ],
-    );
-  }
+    ],
+  );
 
   Widget _symbol(
     SignalDevice device,
@@ -1410,7 +1409,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       for (var input = 0; input < blocker.inputs; input++)
         Expanded(
           child: Text(
-            '${_inputName(input)} · ${_value(_board.alarmFeed(_state.deliveries, input)?.strength ?? 0)} u',
+            '${_inputName(input)} · ${powerReading(_board.alarmFeed(_state.deliveries, input)?.strength ?? 0)}',
             style: draftingLettering(12, spacing: 0),
           ),
         ),
@@ -1440,7 +1439,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final path = _board.radioPath(mast, antenna, _state.positions);
     details.add(
       context.t('{distance} of {reach} grid steps', {
-        'distance': _value(path.distance),
+        'distance': formatDraftingNumber(path.distance),
         'reach': mast.radioRange,
       }),
     );

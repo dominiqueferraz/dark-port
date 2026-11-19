@@ -351,11 +351,9 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         for (final (index, source) in _level.sources.indexed)
           DraftingPartRow(
             compact: true,
-            number: _level.additionalSources.isEmpty
-                ? '${index + 1}'
-                : source.label,
+            number: _level.sourcePartLabel(index, source),
             name: context.t('LASER SOURCE'),
-            state: '${lightUnits(source.power)} U',
+            state: powerReading(source.power),
             symbol: const OpticalPartSymbol.source(),
           ),
         for (final (index, optic) in _layout.indexed)
@@ -380,7 +378,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         : (shown.turned ? design.mirrored : design).label;
     return DraftingPartRow(
       compact: true,
-      number: '${opticPartNumber(_level, index)}',
+      number: _level.opticPartLabel(index, shown),
       name: emptySocket ? context.t('WORKBENCH SOCKET') : kind,
       state: portAngles ?? '',
       symbol: OpticalPartSymbol.optic(
@@ -407,16 +405,18 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       if (received != null && _level.additionalSources.isNotEmpty)
         context.t('Received laser {laser}', {'laser': received}),
       if (converter.power case final required?)
-        context.t('Input target {power} u', {'power': lightUnits(required)}),
+        context.t('Input target {power} u', {
+          'power': formatDraftingNumber(required),
+        }),
     ].join(' · ');
     return DraftingPartRow(
       compact: true,
       key: ValueKey('converter-reading-${optic.id}'),
-      number: expected ?? '${opticPartNumber(_level, index)}',
+      number: _level.opticPartLabel(index, optic),
       name: context.t('CONVERTER · CH {channel}', {
         'channel': converter.channel,
       }),
-      state: context.t('{power} U IN', {'power': lightUnits(input)}),
+      state: context.t('{reading} IN', {'reading': powerReading(input)}),
       status: details,
       tone: switch (status) {
         ConverterReception.accepted => PartTone.lit,
@@ -443,15 +443,15 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       ),
       if (reading.hop case final hop?) ...[
         context.t('{distance} of {reach} grid steps', {
-          'distance': lightUnits(reading.distance!),
-          'reach': lightUnits(hop.reach),
+          'distance': formatDraftingNumber(reading.distance!),
+          'reach': formatDraftingNumber(hop.reach),
         }),
         if (hop.channel != antenna.channel)
           context.t('Received channel {channel}', {'channel': hop.channel}),
       ],
     ].join(' · ');
-    final power = lightUnits(reading.power);
-    final target = lightUnits(antenna.minimum);
+    final power = reading.power;
+    final target = formatDraftingNumber(antenna.minimum);
     return Semantics(
       key: ValueKey('optical-antenna-$index'),
       container: true,
@@ -472,10 +472,13 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       excludeSemantics: true,
       child: DraftingPartRow(
         compact: true,
-        number: '${antennaPartNumber(_level, index)}',
+        number: _level.antennaPartLabel(index),
         name:
             '${context.t(antenna.label).toUpperCase()} · ${context.t('CH {channel}', {'channel': antenna.channel})}',
-        state: '$power / ${antenna.mustBeQuiet ? '0' : '≥\u00a0$target'} U',
+        state: powerReading(
+          power,
+          target: antenna.mustBeQuiet ? '0' : '≥\u00a0$target',
+        ),
         status: diagnostic,
         tone: accepted
             ? PartTone.lit
@@ -492,13 +495,13 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     final lit = _trace.lit.contains(index);
     final alarm = _level.alarms.contains(index);
     final mustBeDark = _level.dark.contains(index);
-    final current = lightUnits(_trace.receivedPower(index) * 100);
+    final current = _trace.receivedPower(index) * 100;
     final power = receiver.requiredPower;
     final target = mustBeDark
         ? '0'
         : power == null
         ? '>0'
-        : lightUnits(power);
+        : formatDraftingNumber(power);
     final onTarget = _trace.meetsGoal(_level, index);
     return Semantics(
       key: ValueKey('optical-goal-$index'),
@@ -512,19 +515,21 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
             : context.t('{power} light units', {'power': target}),
       }),
       value: context.t('{light}, {state}', {
-        'light': context.t('{power} light units', {'power': current}),
+        'light': context.t('{power} light units', {
+          'power': formatDraftingNumber(current),
+        }),
         'state': context.t(lit ? 'lit' : 'dark'),
       }),
       excludeSemantics: true,
       child: DraftingPartRow(
         compact: true,
-        number: '${receiverPartNumber(_level, index)}',
+        number: _level.receiverPartLabel(index),
         name: [
           context.t(receiver.label).toUpperCase(),
           if (alarm && !receiver.label.toLowerCase().contains('alarm'))
             context.t('(ALARM)'),
         ].join(' '),
-        state: '$current U / $target',
+        state: powerReading(current, target: target),
         symbol: OpticalPartSymbol.receiver(lit: lit, alarm: alarm),
         tone: onTarget
             ? (alarm ? PartTone.alarmLit : PartTone.lit)

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'drafting_annotations.dart';
 import 'drafting_grid.dart';
+import 'drafting_parts.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'optical_bay.dart';
@@ -156,14 +157,22 @@ String opticalZone(OpticalLevel level, FloorPoint p) {
   return '${String.fromCharCode(65 + column)}${rows - fromBottom}';
 }
 
-/// Parts are numbered laser first, then optics in layout order, then
-/// receivers, so the drawing's balloons match the parts list.
-int opticPartNumber(OpticalLevel level, int index) =>
-    level.additionalSources.length + 2 + index;
-int receiverPartNumber(OpticalLevel level, int index) =>
-    opticPartNumber(level, level.initial.length) + index;
-int antennaPartNumber(OpticalLevel level, int index) =>
-    receiverPartNumber(level, level.receivers.length) + index;
+/// Identifiers printed on both the sheet and the parts list.
+extension OpticalPartLabels on OpticalLevel {
+  String sourcePartLabel(int index, OpticalSource source) =>
+      additionalSources.isEmpty ? '${index + 1}' : source.label;
+
+  String opticPartLabel(int index, Optic optic) =>
+      optic.converter?.requiredSource ?? '${_firstOpticNumber + index}';
+
+  String receiverPartLabel(int index) => '${_firstReceiverNumber + index}';
+
+  String antennaPartLabel(int index) =>
+      '${_firstReceiverNumber + receivers.length + index}';
+
+  int get _firstOpticNumber => additionalSources.length + 2;
+  int get _firstReceiverNumber => _firstOpticNumber + initial.length;
+}
 
 class OpticalAntennaSymbol extends StatelessWidget {
   const OpticalAntennaSymbol({super.key, this.lit = false, this.power = 0});
@@ -237,7 +246,7 @@ class OpticalDeck extends StatelessWidget {
               label: level.additionalSources.isEmpty
                   ? context.t('Laser')
                   : context.t('Laser {label}', {'label': source.label}),
-              value: '${lightUnits(source.power)} u',
+              value: powerReading(source.power),
               child: OpticalPartSymbol.source(power: source.power),
             ),
           ),
@@ -247,7 +256,7 @@ class OpticalDeck extends StatelessWidget {
             level.receivers[i].incoming,
             Semantics(
               label: context.t(level.receivers[i].label),
-              value: '${lightUnits(trace.receivedPower(i) * 100)} u',
+              value: powerReading(trace.receivedPower(i) * 100),
               child: OpticalPartSymbol.receiver(
                 lit: trace.lit.contains(i),
                 alarm: level.alarms.contains(i),
@@ -268,7 +277,7 @@ class OpticalDeck extends StatelessWidget {
                 'label': context.t(antenna.label),
                 'channel': antenna.channel,
               }),
-              value: '${lightUnits(trace.radioReadings[index].power)} u',
+              value: powerReading(trace.radioReadings[index].power),
               child: OpticalAntennaSymbol(
                 power: trace.radioReadings[index].power,
                 lit:
@@ -356,43 +365,15 @@ class _OpticalDrawing extends CustomPainter {
       if (optic.id != held?.id) optic else if (validDrop) held!,
   ];
 
-  /// How far [p] sits inside the bay wall; negative outside it.
-  double _wallClearance(Offset p) {
-    final rect = geometry.floorRect;
-    if (!rect.contains(p)) return -1;
-    return [
-      p.dx - rect.left,
-      rect.right - p.dx,
-      p.dy - rect.top,
-      rect.bottom - p.dy,
-    ].reduce(math.min);
-  }
-
-  /// Whether a note at [p] would touch the wall, a beam or another note.
-  bool _crowded(Offset p, List<Offset> reserved, double room) =>
-      _wallClearance(p) < room ||
-      (!awardBounds.isEmpty && awardBounds.inflate(room).contains(p)) ||
-      level.lightObstacles.any(
-        (block) => _blockBounds(block).inflate(room).contains(p),
-      ) ||
-      reserved.any((other) => (other - p).distance < room * 1.6) ||
-      trace.segments.any(
-        (beam) =>
-            distanceToDraftingSegment(
-              p,
-              geometry.project(beam.from),
-              geometry.project(beam.to),
-            ) <
-            room,
-      );
-
   @override
   void paint(Canvas canvas, Size size) {
     _paintZones(canvas);
     _paintPlacement(canvas);
     _paintBlocks(canvas);
-    _paintBeams(canvas);
-    _paintRadio(canvas);
+    final sources = level.sources.toList(growable: false);
+    final beams = [for (final beam in trace.segments) _beamSpan(beam, sources)];
+    _paintBeams(canvas, beams);
+    final radio = _paintRadio(canvas);
     for (final optic in layout) {
       if (optic.id != held?.id && optic.converter == null) {
         _paintOptic(canvas, optic);
@@ -401,15 +382,42 @@ class _OpticalDrawing extends CustomPainter {
     if (held case final optic? when optic.converter == null) {
       _paintOptic(canvas, optic, opacity: validDrop ? 1 : .5);
     }
-    // Annotation points that later notes and balloons keep clear of.
-    final reserved = [
-      for (final optic in _placed) geometry.project(optic.position),
-      for (final source in level.sources) geometry.source(source),
-      for (var i = 0; i < level.receivers.length; i++) geometry.receiver(i),
-      for (final antenna in level.antennas) geometry.project(antenna.position),
-    ];
-    final mirrorLeaders = _paintCallouts(canvas, reserved);
-    _paintBalloons(canvas, reserved, mirrorLeaders);
+    final radius = (geometry.glyphSize * .72).clamp(7.0, 10.0);
+    final parts = _partCallouts(sources);
+    final annotations = DraftingAnnotations(
+      bounds: geometry.floorRect,
+      obstacles: [
+        for (final part in parts)
+          Rect.fromCircle(center: part.anchor, radius: part.reach),
+        ...level.lightObstacles.map(_blockBounds),
+        if (!awardBounds.isEmpty) awardBounds,
+      ],
+      traces: [...beams, ...radio],
+    );
+    final mirrorLeaders = _paintAngleNotes(canvas, annotations);
+    annotations.paintPartCallouts(
+      canvas,
+      parts.map((part) {
+        final heading = part.mirrorId == null
+            ? part.preferredHeading
+            : mirrorLeaders[part.mirrorId];
+        return (
+          label: part.label,
+          anchor: part.anchor,
+          reach: part.reach + 1,
+          preferredOffset: heading == null
+              ? null
+              : Offset.fromDirection(
+                  heading,
+                  part.reach + radius * (part.source ? 2.4 : 4.4),
+                ),
+          reachAt: part.reachAt,
+        );
+      }),
+      radius: radius,
+      gaps: [radius * 1.4, radius * 2.2, radius * 3.2, radius * 4.3],
+      sheet: style,
+    );
   }
 
   void _paintZones(Canvas canvas) => paintDraftingGrid(
@@ -454,19 +462,23 @@ class _OpticalDrawing extends CustomPainter {
     geometry.project(FloorPoint(block.right, block.top)),
   );
 
-  void _paintBeams(Canvas canvas) {
-    final sources = level.sources.toList(growable: false);
-    for (final beam in trace.segments) {
-      final from = beam.fromOptic == null
-          ? geometry.source(sources[beam.source])
-          : geometry.project(beam.from);
-      final to = switch (beam.receiver) {
-        final receiver? =>
-          geometry.project(beam.to) +
-              (geometry.receiver(receiver) -
-                  geometry.project(level.receivers[receiver].position)),
-        null => _beamEnd(beam),
-      };
+  (Offset, Offset) _beamSpan(BeamSegment beam, List<OpticalSource> sources) {
+    final from = beam.fromOptic == null
+        ? geometry.source(sources[beam.source])
+        : geometry.project(beam.from);
+    final to = switch (beam.receiver) {
+      final receiver? =>
+        geometry.project(beam.to) +
+            geometry.receiver(receiver) -
+            geometry.project(level.receivers[receiver].position),
+      null => _beamEnd(beam),
+    };
+    return (from, to);
+  }
+
+  void _paintBeams(Canvas canvas, List<(Offset, Offset)> spans) {
+    for (final (index, beam) in trace.segments.indexed) {
+      final (from, to) = spans[index];
       final path = Path()
         ..moveTo(from.dx, from.dy)
         ..lineTo(to.dx, to.dy);
@@ -507,23 +519,28 @@ class _OpticalDrawing extends CustomPainter {
     }
   }
 
-  void _paintRadio(Canvas canvas) {
-    final active = trace.radioHops;
-    for (final hop in active) {
-      _paintRadioPath(canvas, hop, style.beam);
-    }
-    if (held case final optic?
-        when optic.converter != null &&
-            !active.any((hop) => hop.converter == optic.id)) {
-      _paintRadioPath(canvas, previewConverterReach(level, optic), style.faint);
-    }
+  List<(Offset, Offset)> _paintRadio(Canvas canvas) {
+    final paths = [
+      for (final hop in trace.radioHops) (hop, style.beam),
+      if (held case final optic?
+          when optic.converter != null &&
+              !trace.radioHops.any((hop) => hop.converter == optic.id))
+        (previewConverterReach(level, optic), style.faint),
+    ];
+    return [
+      for (final (hop, color) in paths) _paintRadioPath(canvas, hop, color),
+    ];
   }
 
-  void _paintRadioPath(Canvas canvas, OpticalRadioHop hop, Color color) {
+  (Offset, Offset) _paintRadioPath(
+    Canvas canvas,
+    OpticalRadioHop hop,
+    Color color,
+  ) {
     final start = geometry.project(hop.from);
     final end = geometry.project(hop.to);
     final length = (end - start).distance;
-    if (length <= 1) return;
+    if (length <= 1) return (start, end);
     final direction = (end - start) / length;
     final ink = _ink(1.3, color: color);
     for (var step = geometry.glyphSize * 1.3; step < length; step += 9) {
@@ -541,6 +558,7 @@ class _OpticalDrawing extends CustomPainter {
         _ink(1.6, color: style.stamp),
       );
     }
+    return (start, end);
   }
 
   bool _exitsBay(BeamSegment beam) {
@@ -614,10 +632,17 @@ class _OpticalDrawing extends CustomPainter {
 
   /// Marks the angle between the reflecting face and one of its live rays.
   /// The end of the arc at the mirror face also gives its leader a direction.
-  Map<String, double> _paintCallouts(Canvas canvas, List<Offset> reserved) {
+  Map<String, double> _paintAngleNotes(
+    Canvas canvas,
+    DraftingAnnotations annotations,
+  ) {
     final leaders = <String, double>{};
     final radius = geometry.glyphSize * 1.75;
-    final lettering = (geometry.glyphSize * .75).clamp(8.0, 11.0);
+    final text = layoutDraftingLettering(
+      '45°',
+      size: (geometry.glyphSize * .75).clamp(8.0, 11.0),
+      color: style.faint,
+    );
     for (final optic in _placed) {
       if (optic.kind == OpticKind.workbenchSplitter ||
           optic.converter != null) {
@@ -636,7 +661,7 @@ class _OpticalDrawing extends CustomPainter {
           }
           final turn = _wrap(_heading(out) - inHeading).abs();
           if ((turn - math.pi / 2).abs() > .1) continue;
-          ({double start, double sweep, Offset label})? choice;
+          ({double start, double sweep, Rect label})? choice;
           for (final start in [_heading(out), inHeading + math.pi]) {
             var sweep = _wrap(mirror - start);
             if (sweep.abs() > math.pi / 2) sweep = _wrap(sweep + math.pi);
@@ -651,9 +676,8 @@ class _OpticalDrawing extends CustomPainter {
                     14 / math.sin(math.pi / 8),
                   ),
                 );
-            final option = (start: start, sweep: sweep, label: label);
-            if (!_crowded(label, reserved, 12)) {
-              choice = option;
+            if (annotations.placeLabel(text.size, [label]) case final area?) {
+              choice = (start: start, sweep: sweep, label: area);
               break;
             }
           }
@@ -670,19 +694,17 @@ class _OpticalDrawing extends CustomPainter {
             false,
             _ink(.7, color: style.faint),
           );
-          reserved
-            ..add(label)
-            ..add(center + Offset.fromDirection(start + sweep / 2, radius));
-          paintLettering(
-            canvas,
-            '45°',
-            label,
-            size: lettering,
-            color: style.faint,
+          annotations.reserve(
+            Rect.fromCircle(
+              center: center + Offset.fromDirection(start + sweep / 2, radius),
+              radius: geometry.glyphSize * .65,
+            ),
           );
+          text.paint(canvas, label.topLeft);
         }
       }
     }
+    text.dispose();
     return leaders;
   }
 
@@ -692,7 +714,7 @@ class _OpticalDrawing extends CustomPainter {
     final radius = geometry.glyphSize;
     final start = center + direction * (radius + 1);
     final end = start + direction * (radius * .36).clamp(3.0, 6.0);
-    if (_wallClearance(end) < 3) return;
+    if (!geometry.floorRect.deflate(3).contains(end)) return;
     final middle = (start + end) / 2;
     if (trace.segments.any(
       (beam) =>
@@ -713,100 +735,47 @@ class _OpticalDrawing extends CustomPainter {
 
   double _wrap(double angle) => math.atan2(math.sin(angle), math.cos(angle));
 
-  void _paintBalloons(
-    Canvas canvas,
-    List<Offset> reserved,
-    Map<String, double> mirrorLeaders,
-  ) {
-    final r = (geometry.glyphSize * .72).clamp(7.0, 10.0);
-    final sources = level.sources.toList(growable: false);
-    final parts = <(String, Offset, double, double?, Offset?)>[
-      for (final (index, source) in sources.indexed)
-        (
-          sources.length == 1 ? '${index + 1}' : source.label,
-          geometry.source(source),
-          geometry.endpointSize * .3,
-          _sourceLeader(source.direction),
-          geometry.heading(source.direction),
+  List<_OpticalPartCallout> _partCallouts(List<OpticalSource> sources) => [
+    for (final (index, source) in sources.indexed)
+      _sourceCallout(index, source),
+    for (final (index, optic) in layout.indexed)
+      _OpticalPartCallout(
+        label: level.opticPartLabel(index, optic),
+        anchor: geometry.project(
+          optic.id == held?.id ? held!.position : optic.position,
         ),
-      for (final (index, optic) in layout.indexed)
-        (
-          optic.converter?.requiredSource ?? '${opticPartNumber(level, index)}',
-          geometry.project(
-            optic.id == held?.id ? held!.position : optic.position,
-          ),
-          geometry.glyphSize +
-              (!optic.fixed && symbols == PartSymbols.drafting ? 3 : 0),
-          mirrorLeaders[optic.id],
-          null,
-        ),
-      for (var i = 0; i < level.receivers.length; i++)
-        (
-          '${receiverPartNumber(level, i)}',
-          geometry.receiver(i),
-          geometry.endpointSize * .26,
-          null,
-          null,
-        ),
-      for (final (i, antenna) in level.antennas.indexed)
-        (
-          '${antennaPartNumber(level, i)}',
-          geometry.project(antenna.position),
-          geometry.endpointSize * .36,
-          null,
-          null,
-        ),
-    ];
-    final annotations = DraftingAnnotations(
-      bounds: geometry.floorRect,
-      obstacles: [
-        for (final (_, p, reach, _, _) in parts)
-          Rect.fromCircle(center: p, radius: reach),
-        for (final point in reserved)
-          Rect.fromCircle(center: point, radius: r * .9),
-        ...level.lightObstacles.map(_blockBounds),
-        if (!awardBounds.isEmpty) awardBounds,
-      ],
-      traces: [
-        for (final beam in trace.segments)
-          (geometry.project(beam.from), geometry.project(beam.to)),
-        for (final hop in trace.radioHops)
-          (geometry.project(hop.from), geometry.project(hop.to)),
-      ],
-    );
-    final gaps = [r * 1.4, r * 2.2, r * 3.2, r * 4.3];
-    for (final (label, anchor, reach, preferred, forward) in parts) {
-      final balloon = annotations.placeBalloon(
-        anchor: anchor,
-        radius: r,
-        reach: reach + 1,
-        gaps: gaps,
-        preferredOffset: preferred == null
-            ? null
-            : Offset.fromDirection(
-                preferred,
-                reach + r * (forward != null ? 2.4 : 4.4),
-              ),
-        reachAt: forward != null && symbols == PartSymbols.drafting
-            ? (direction) => _sourceCasingRadius(direction, forward)
-            : null,
-      );
-      if (balloon == null) continue;
-      paintPartBalloon(
-        canvas,
-        number: label,
-        anchor: anchor,
-        center: balloon.center,
-        reach: balloon.reach,
-        radius: r,
-        sheet: style,
-      );
-    }
-  }
+        reach:
+            geometry.glyphSize +
+            (!optic.fixed && symbols == PartSymbols.drafting ? 3 : 0),
+        mirrorId: optic.kind == OpticKind.mirror ? optic.id : null,
+      ),
+    for (var index = 0; index < level.receivers.length; index++)
+      _OpticalPartCallout(
+        label: level.receiverPartLabel(index),
+        anchor: geometry.receiver(index),
+        reach: geometry.endpointSize * .26,
+      ),
+    for (final (index, antenna) in level.antennas.indexed)
+      _OpticalPartCallout(
+        label: level.antennaPartLabel(index),
+        anchor: geometry.project(antenna.position),
+        reach: geometry.endpointSize * .36,
+      ),
+  ];
 
-  double _sourceLeader(BeamDirection direction) {
-    final forward = _direction(direction);
-    return (Offset(-forward.dy, forward.dx) - forward * .45).direction;
+  _OpticalPartCallout _sourceCallout(int index, OpticalSource source) {
+    final forward = geometry.heading(source.direction);
+    return _OpticalPartCallout(
+      label: level.sourcePartLabel(index, source),
+      anchor: geometry.source(source),
+      reach: geometry.endpointSize * .3,
+      source: true,
+      preferredHeading:
+          (Offset(-forward.dy, forward.dx) - forward * .45).direction,
+      reachAt: symbols == PartSymbols.drafting
+          ? (direction) => _sourceCasingRadius(direction, forward)
+          : null,
+    );
   }
 
   double _sourceCasingRadius(Offset direction, Offset forward) {
@@ -832,4 +801,24 @@ class _OpticalDrawing extends CustomPainter {
       dropSpot != oldDelegate.dropSpot ||
       validDrop != oldDelegate.validDrop ||
       awardBounds != oldDelegate.awardBounds;
+}
+
+class _OpticalPartCallout {
+  const _OpticalPartCallout({
+    required this.label,
+    required this.anchor,
+    required this.reach,
+    this.source = false,
+    this.preferredHeading,
+    this.mirrorId,
+    this.reachAt,
+  });
+
+  final String label;
+  final Offset anchor;
+  final double reach;
+  final bool source;
+  final double? preferredHeading;
+  final String? mirrorId;
+  final double Function(Offset)? reachAt;
 }

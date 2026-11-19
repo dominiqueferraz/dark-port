@@ -875,8 +875,8 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                   number: '${index + 1}',
                   name: context.t('OUTPUT'),
                   state: fixture == null
-                      ? _units(value)
-                      : '${_units(value)} / ${_units(fixture.targetsFor(_mask)[index])}',
+                      ? powerReading(value)
+                      : '${powerReading(value)} / ${powerReading(fixture.targetsFor(_mask)[index])}',
                   tone: value > 0 ? PartTone.lit : PartTone.plain,
                   symbol: const Icon(Icons.output, size: 16),
                 ),
@@ -899,7 +899,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       child: DraftingPartRow(
         number: _feedLabel(index),
         name: context.t('TEST INPUT'),
-        state: _units(active ? feed : 0),
+        state: powerReading(active ? feed : 0),
         tone: active ? PartTone.lit : PartTone.plain,
         symbol: Icon(
           active ? Icons.power_outlined : Icons.power_off_outlined,

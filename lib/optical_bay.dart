@@ -499,9 +499,6 @@ typedef _Ray = ({
   int source,
 });
 
-String lightUnits(double units) =>
-    units.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-
 bool _insideRay(double value) => value > _epsilon && value < 1 - _epsilon;
 
 double _cross(FloorPoint a, FloorPoint b) => a.x * b.y - a.y * b.x;

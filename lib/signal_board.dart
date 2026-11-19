@@ -38,6 +38,7 @@ enum SplitterType {
 }
 
 typedef SignalPoint = math.Point<double>;
+typedef SignalSocket = ({String id, bool output, int index});
 
 class SignalDevice {
   const SignalDevice(
@@ -138,6 +139,15 @@ class SignalDevice {
     SignalDeviceKind.mirror ||
     SignalDeviceKind.opticalSplitter => 0,
   };
+
+  Iterable<SignalSocket> get sockets sync* {
+    for (var index = 0; index < inputs; index++) {
+      yield (id: id, output: false, index: index);
+    }
+    for (var index = 0; index < outputs; index++) {
+      yield (id: id, output: true, index: index);
+    }
+  }
 
   SignalReading read(SignalDelivery? delivery) {
     if (delivery == null) return SignalReading.quiet;
@@ -404,6 +414,13 @@ class SignalBoard {
   static const outputOffset = SignalPoint(.37, 0);
   static const cableLead = .08;
 
+  static SignalPoint socketOffset(
+    SignalSocket socket, {
+    required bool flipped,
+  }) => socket.output
+      ? outputPort(socket.index, flipped: flipped)
+      : inputPort(socket.index, flipped: flipped);
+
   static SignalPoint inputPort(int input, {bool flipped = false}) {
     final offset = input == 0 ? inputOffset : secondInputOffset;
     return flipped ? SignalPoint(-offset.x, offset.y) : offset;
@@ -429,6 +446,10 @@ class SignalBoard {
   Map<String, SignalPoint> get initialPositions => {
     for (final device in devices) device.id: device.initialPosition,
   };
+
+  /// The same label is used on the drawing and in the parts list.
+  String partLabel(String id) =>
+      '${devices.indexWhere((device) => device.id == id) + 1}';
 
   SignalDevice? device(String id) =>
       devices.where((device) => device.id == id).firstOrNull;

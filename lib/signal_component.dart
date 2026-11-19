@@ -93,17 +93,12 @@ class _ComponentDrawing extends CustomPainter {
       height: 28,
     );
     final ports = [
-      for (var index = 0; index < device.inputs; index++)
+      for (final socket in device.sockets)
         (
-          point: SignalBoard.inputPort(index),
-          vertical: false,
-          id: (output: false, index: index),
-        ),
-      for (var index = 0; index < device.outputs; index++)
-        (
-          point: SignalBoard.outputPort(index),
-          vertical: SignalBoard.outputDirection(index).y != 0,
-          id: (output: true, index: index),
+          point: SignalBoard.socketOffset(socket, flipped: false),
+          vertical:
+              socket.output && SignalBoard.outputDirection(socket.index).y != 0,
+          id: (output: socket.output, index: socket.index),
         ),
     ];
     final rim = highlighted ? sheet.beam : sheet.ink;
