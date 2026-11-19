@@ -160,6 +160,7 @@ const nightLightsBoard = SignalBoard(
   height: 5,
   placementNodes: [],
   patchLeadStock: 5,
+  previewCables: true,
   devices: [
     SignalDevice(
       'feed',
@@ -258,25 +259,6 @@ final relayShelfBoard = SignalBoard(
     _shelfAntenna,
   ],
   goals: const [_shelfAntenna],
-  cableCorridors: [
-    for (final x in [5.0, 6.0])
-      CableCorridor([const SignalPoint(1, .75), SignalPoint(x, .75)]),
-    for (final x in [2.0, 3.0]) ...[
-      CableCorridor([
-        const SignalPoint(1, .75),
-        const SignalPoint(1.2, .75),
-        const SignalPoint(1.2, 2.12),
-        SignalPoint(x - .37, 2.12),
-      ]),
-      for (final end in [5.0, 6.0])
-        CableCorridor([
-          SignalPoint(x + .37, 2.12),
-          SignalPoint(x + .60, 2.12),
-          SignalPoint(x + .60, .75),
-          SignalPoint(end, .75),
-        ]),
-    ],
-  ],
 );
 
 const _localMastMounts = [
@@ -347,24 +329,6 @@ final twoMastsBoard = SignalBoard(
     _remoteAntenna,
   ],
   goals: const [_localAntenna, _remoteAntenna],
-  cableCorridors: [
-    const CableCorridor([
-      SignalPoint(1, 4.5),
-      SignalPoint(1.2, 4.5),
-      SignalPoint(1.2, 2.5),
-      SignalPoint(1.63, 2.5),
-    ]),
-    const CableCorridor([
-      SignalPoint(2.37, 2.5),
-      SignalPoint(8.37, 2.5),
-    ], trunk: true),
-    for (final mount in _localMastMounts)
-      CableCorridor([
-        const SignalPoint(2.29, 2.14),
-        SignalPoint(2.29, mount.position.y),
-        SignalPoint(3.13, mount.position.y),
-      ]),
-  ],
 );
 
 const _quietMounts = [

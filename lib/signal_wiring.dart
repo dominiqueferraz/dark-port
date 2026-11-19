@@ -301,7 +301,7 @@ List<SignalCablePath> layoutSignalCables(
   required List<Rect> parts,
   required double lead,
   Map<SignalLink, ({Offset from, Offset to})> directions = const {},
-  Map<SignalLink, List<Offset>> corridors = const {},
+  Map<SignalLink, List<Offset>> routesByLink = const {},
   List<Offset> jacks = const [],
 }) {
   final jackPositions = {
@@ -313,9 +313,9 @@ List<SignalCablePath> layoutSignalCables(
     final (from: from, to: to) = ports[link]!;
     final direction = directions[link];
     if ((to - from).distanceSquared < .25) continue;
-    final corridor = corridors[link];
-    final points = corridor != null
-        ? _roundBends(corridor, lead)
+    final routePoints = routesByLink[link];
+    final points = routePoints != null
+        ? _roundBends(routePoints, lead)
         : _routeCable(
             from,
             to,

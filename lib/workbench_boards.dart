@@ -7,8 +7,11 @@ const _floor = math.Rectangle<double>(-5.25, -4.2, 10.5, 7.35);
 const _laser = FloorPoint(0, -3.5);
 const _laserFoot = FloorPoint(0, -3.95);
 const _center = FloorPoint(0, 0);
+const _parkedCase = FloorPoint(2.1, -2.1);
 const _lowerMount = FloorPoint(0, -1.05);
 const workbenchSocket = Optic('W1', OpticKind.workbenchSplitter, _center);
+
+const moveFabricatedCaseNote = 'Drag the fitted case into the beam.';
 
 const workbenchTestBoard = OpticalLevel(
   title: 'Test bench',
@@ -87,10 +90,7 @@ OpticalLesson _sheet(
     direction: BeamDirection.north,
     receivers: receivers,
     goal: Set.unmodifiable(Iterable<int>.generate(receivers.length)),
-    initial: [
-      twoMounts ? workbenchSocket.at(_lowerMount) : workbenchSocket,
-      ...parts,
-    ],
+    initial: [workbenchSocket.at(_parkedCase), ...parts],
     floor: _floor,
     blocks: blocks,
     mounts: {
@@ -105,6 +105,7 @@ OpticalLesson _sheet(
   goal: goal,
   notes: [
     'Mount parts in the Workbench case and connect input A and both case outputs. Aim the outputs, then save and fit the case.',
+    moveFabricatedCaseNote,
     ...notes,
   ],
 );

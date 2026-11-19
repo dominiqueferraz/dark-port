@@ -1,4 +1,5 @@
 import 'package:dark_port/endless_boards.dart';
+import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_room.dart';
@@ -78,6 +79,48 @@ void main() {
       expect(signalState!.links, patchLeadBoard.initialLinks);
     },
   );
+
+  testWidgets('Night Lights previews a player-selected pair of sockets', (
+    tester,
+  ) async {
+    final board = corridorLightsLesson.board;
+    var state = SignalBoardState(board);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => SignalRoom(
+            boardState: state,
+            brief: const PuzzleBrief(title: 'Night Lights'),
+            navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+            onChange: (next) => setState(() => state = next),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final preview = find.byKey(const ValueKey('signal-cable-preview'));
+    final field = find.byKey(const ValueKey('signal-playfield'));
+    final geometry = SignalBoardGeometry(board, tester.getSize(field));
+    final origin = tester.getTopLeft(field);
+    const link = (from: 'threeWay', to: 'light1', output: 0, input: 0);
+    final ports = board.linkPorts(link, state.positions);
+
+    expect(preview, findsNothing);
+    await tester.tapAt(origin + geometry.project(ports.from));
+    await tester.pumpAndSettle();
+    expect(preview, findsNothing);
+
+    final input = origin + geometry.project(ports.to);
+    await tester.tapAt(input);
+    await tester.pumpAndSettle();
+    expect(preview, findsOneWidget);
+    expect(state.links, isEmpty);
+
+    await tester.tapAt(input);
+    await tester.pumpAndSettle();
+    expect(preview, findsNothing);
+    expect(state.links, [link]);
+  });
 
   testWidgets('wiring in either tap order clears both selections', (
     tester,
@@ -189,7 +232,7 @@ void main() {
     expectDeselected('twoWay');
   });
 
-  testWidgets('Two Masts guides socket taps and picks a valid body route', (
+  testWidgets('Two Masts marks selections and accepts taps near sockets', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(568, 320));
@@ -226,7 +269,6 @@ void main() {
     const splitterIn = (id: 'splitter', output: false, index: 0);
     const trunkOut = (id: 'splitter', output: true, index: 0);
     const localOut = (id: 'splitter', output: true, index: 1);
-    const feedOut = (id: 'feed', output: true, index: 0);
     const localIn = (id: 'localMast', output: false, index: 0);
     const remoteIn = (id: 'remoteMast', output: false, index: 0);
     const local = (from: 'splitter', to: 'localMast', input: 0, output: 1);
@@ -238,17 +280,12 @@ void main() {
       isFalse,
     );
     await tap(localSocketFringe);
-    expect(playfield().socketMarks, {
-      localIn: SignalSocketMark.selected,
-      localOut: SignalSocketMark.available,
-    });
+    expect(playfield().socketMarks, {localIn: SignalSocketMark.selected});
     expect(find.text('Tap an output to connect a cable.'), findsOneWidget);
     expect(playfield().selectedOutput, isNull);
 
-    // The body chooses the upper branch even though the side output is free.
-    await tester.tap(part('splitter'));
-    await tester.pump(kDoubleTapTimeout);
-    await tester.pumpAndSettle();
+    // Use the upper branch so the side socket stays free for the trunk lead.
+    await tap(socketPoint(localOut));
     expect(playfield().preview, local);
     expect(playfield().socketMarks[localOut], SignalSocketMark.confirm);
     expect(state.links, isEmpty);
@@ -270,15 +307,9 @@ void main() {
     expect(state.positions['remoteMast'], const SignalPoint(8.74, 2.5));
 
     await tap(socketPoint(splitterIn));
-    expect(playfield().socketMarks, {
-      splitterIn: SignalSocketMark.selected,
-      feedOut: SignalSocketMark.available,
-    });
+    expect(playfield().socketMarks, {splitterIn: SignalSocketMark.selected});
     await tap(socketPoint(trunkOut));
-    expect(playfield().socketMarks, {
-      trunkOut: SignalSocketMark.selected,
-      remoteIn: SignalSocketMark.available,
-    });
+    expect(playfield().socketMarks, {trunkOut: SignalSocketMark.selected});
     expect(find.text('Cable reach 6 units'), findsOneWidget);
 
     // Switching the selected end updates both the preview and the actual link.
@@ -288,7 +319,7 @@ void main() {
     expect(state.links, [local]);
     await tap(socketPoint(splitterIn));
     expect(playfield().preview, isNull);
-    expect(playfield().socketMarks[feedOut], SignalSocketMark.available);
+    expect(playfield().socketMarks, {splitterIn: SignalSocketMark.selected});
     await tap(socketPoint(trunkOut));
     await tap(socketPoint(remoteIn));
     await tap(socketPoint(remoteIn));

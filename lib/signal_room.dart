@@ -331,17 +331,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final start = _wiringStart;
     if (start == null || _drag != null || _state.alarmFailed) return const {};
     final starts = _startSockets.toList();
-    final marks = {
-      for (final device in _board.devices)
-        if (device.id != start.id)
-          for (final socket in signalSockets(device))
-            if (_connectionTo(starts, [socket]) case (
-              link: _,
-              type: _,
-              issue: null,
-            ))
-              socket: SignalSocketMark.available,
-    };
+    final marks = <SignalSocket, SignalSocketMark>{};
     if (_preview?.link case final link?) {
       final output = (id: link.from, output: true, index: link.output);
       final input = (id: link.to, output: false, index: link.input);

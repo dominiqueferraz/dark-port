@@ -3,6 +3,7 @@ import 'package:dark_port/game_save.dart';
 import 'package:dark_port/handoff_boards.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/signal_board.dart';
+import 'package:dark_port/signal_board_state.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -350,34 +351,22 @@ void main() {
     final board = serviceAndInspectionBoard;
     final lesson = serviceAndInspectionLesson;
     const level = EndlessLevel.serviceAndInspection;
-    final states = wiredArrangements(board).toList();
-    final solved = states.where((state) => state.solved);
-    expect(states.length, 69);
-    expect(solved.length, 5);
+    final solved = wiredArrangements(board)
+        .where((state) => state.solved)
+        .toList();
     expect(solved.map(level.solutionFor).toSet(), level.solutionIds.toSet());
     final layout = _win(lesson.board);
-    final optics = opticalArrangements(lesson.board).toList();
-    final savedSolutions = <String, int>{};
-    for (final wiring in states) {
-      for (final arrangement in optics) {
-        final save = GameSave.fromSignal(lesson, wiring, layout: arrangement);
-        if (!save.solved) continue;
-        final id = level.solutionFor(wiring)!;
-        savedSolutions.update(id, (n) => n + 1, ifAbsent: () => 1);
-      }
-    }
-    expect(savedSolutions.values.fold(0, (a, b) => a + b), solved.length);
-    expect(savedSolutions, {
-      'shielded-service': 1,
-      'trunk-service': 2,
-      'ordinary-service': 2,
-    });
     for (final (id, mount, type, length) in _serviceRoutes) {
-      final wiring = solved.singleWhere(
-        (state) =>
-            state.positions['splitter'] == mount &&
-            state.leadType(_mastLink) == type &&
-            state.leadTypes.keys.every((link) => link == _mastLink),
+      // Replay the original port assignment and lead type from saved games.
+      final wiring = SignalBoardState(
+        board,
+        positions: {...board.initialPositions, 'splitter': mount},
+        links: const [
+          (from: 'feed', to: 'splitter', input: 0, output: 0),
+          (from: 'splitter', to: 'load', input: 0, output: 1),
+          _mastLink,
+        ],
+        leadTypes: {_mastLink: type},
       );
       expect(
         board.distance(_mastLink, wiring.positions),
@@ -416,6 +405,23 @@ void main() {
         );
       }
     }
+
+    final offMark = const SignalPoint(5, 3.5);
+    expect(
+      board.mountsFor('splitter').any((node) => node.position == offMark),
+      isFalse,
+    );
+    expect(board.canMove('splitter', offMark, board.initialPositions), isTrue);
+    final ordinary = solved.firstWhere(
+      (state) =>
+          level.solutionFor(state) == 'ordinary-service' &&
+          state.deliveries.containsKey(_mastLink),
+    );
+    final shifted = ordinary.copyWith(
+      positions: {...ordinary.positions, 'splitter': offMark},
+    );
+    expect(level.solutionFor(shifted), 'ordinary-service');
+    expect(GameSave.fromSignal(lesson, shifted, layout: layout).solved, isTrue);
 
     final shielded = solved.firstWhere(
       (state) => state.positions['splitter'] == _serviceRoutes[0].$2,

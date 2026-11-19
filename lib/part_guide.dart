@@ -147,7 +147,7 @@ enum GuidePart {
   patch(
     _PartCategory.cables,
     'Patch lead',
-    'Tap an output or input to start. A dot marks your selection and rings show usable sockets. On sheets with route previews, tap the second socket again to install the lead. Tap the background to cancel.',
+    'Tap an output and an input in either order. A dot marks the selected socket. On sheets with route previews, tap the second socket again to install the lead. Tap the background to cancel.',
   ),
   shielded(
     _PartCategory.cables,
@@ -157,12 +157,12 @@ enum GuidePart {
   trunk(
     _PartCategory.cables,
     'Trunk lead',
-    'Follows a straight marked run and crosses walls at matching feedthroughs. Reaches up to six units within the output’s range.',
+    'Connects two aligned sockets and crosses walls at matching feedthroughs. Reaches up to six units within the output’s range.',
   ),
   interference(
     _PartCategory.cables,
     'Interference zone',
-    'Requires a shielded lead wherever a cable corridor crosses the marked area.',
+    'Requires a shielded lead when a cable crosses the marked area.',
   ),
   feedthrough(
     _PartCategory.cables,
@@ -349,7 +349,7 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
     if (known.contains(GuidePart.patch)) ...[
       const _ControlHelp(
         'Wiring',
-        'Tap a socket and then a ringed socket to connect them. Tap a different socket on the same part to switch ends. The shaded diamond shows the selected output’s reach. If a route preview appears, tap the second socket again. Double-tap a cable to detach it.',
+        'Tap an output and an input in either order. Tap a different socket on the same part to switch ends. The shaded diamond shows the selected output’s reach. If a route preview appears, tap the second socket again. Double-tap a cable to detach it.',
       ),
       const _ControlHelp(
         'Flip',

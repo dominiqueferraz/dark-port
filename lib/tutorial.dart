@@ -110,7 +110,7 @@ final patchLead = WiredLesson(
   objective: 'Power Lamp II.',
   goal: 'Power Lamp II with 90–110 u.',
   notes: [
-    'Tap either socket to start. A dot marks your selection and rings show where you can connect. The second tap shows the lead type and distance. Tap that same socket again to install it.',
+    'Tap either socket to start. A dot marks your selection. The second tap shows the lead type and distance. Tap that same socket again to install it.',
     'On ordinary sheets the lead attaches as soon as you choose both sockets. When a preview appears, tap again to confirm or tap the board background to cancel.',
     'The shaded diamond shows the output’s cable reach while you select it or move the part.',
     'A dashed cable is out of reach and carries no signal. Drag loose parts closer to bring a cable within reach.',

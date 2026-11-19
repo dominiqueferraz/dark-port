@@ -7,10 +7,10 @@ The [PRD catalogue](prd.md#group-1--signal-routing) gives the objective and diff
 | Sheets | Current fixtures and verification |
 | --- | --- |
 | 1.1–1.3 | Corner Mirror and Edge of Coverage require a cabled emitter, mirror turns and a short recovered lead. Blind Corner adds concrete and a wrong-channel feed. |
-| 1.4–1.9 | Night Lights distinguishes central and outer cable corridors. Fading Signal and Quiet Sector share a feed with a local load. Relay Shelf adds a light bridge. Two Masts lets both masts travel while the remote trunk still needs alignment. Split Bridge uses two recovered half-shares. |
+| 1.4–1.9 | Night Lights compares balanced and cascaded power distribution using open socket wiring. Fading Signal and Quiet Sector share a feed with a local load. Relay Shelf adds a light bridge and a wall with a shielded feedthrough. Two Masts lets both masts travel while the remote trunk still needs alignment. Split Bridge uses two recovered half-shares. |
 | 1.10–1.17 | Optical lanes, opposing rays and converters lead into both media on the same arrangement. The short wired legs draw power from their optical pickups. Crossed Channels requires exchanging two converters. |
-| 1.18–1.20 | Service and Inspection has three wired corridor stars fed by its optical side. One Mirror, Two Windows couples the positions of two keyed converters to one mirror. Dual Handoff adds a protected antenna. |
-| 1.21–1.26 | Optical Workbench sheets use authored socket angles. The starter case is available under Insert part. Later sheets use wired recovered feeds, radio and a reflected 25 u branch. |
+| 1.18–1.20 | Service and Inspection awards a star for each mast lead type, with supply recovered from its optical side. One Mirror, Two Windows couples the positions of two keyed converters to one mirror. Dual Handoff adds a protected antenna. |
+| 1.21–1.26 | Optical Workbench sheets begin with the loose case parked away from the beam. The player chooses the port angles and positions the fitted case. The starter case is available under Insert part. Later sheets use wired recovered feeds, radio and a reflected 25 u branch. |
 | 1.27–1.28 | The same fitted assembly and external layout must pass full-power and single-feed-off cases. Dimmed Release adds an optical enable path and a protected radio receiver. |
 
 The [current replay tests](test/revised_routing_test.dart) use the game evaluator and save reader. They check each registered star using reference positions and leads. Those searches do not enumerate every position on the open grid. Players can place loose parts on the open grid. The ring that appears during a drag shows where the part will snap. The [opening fixture coordinates](prd.md#tutorial-antenna-and-endless-opening-fixtures) show how port reach, light and radio couple in 1.1 and 1.2.
@@ -29,20 +29,20 @@ The records below describe the first published 28-sheet sequence. Slot numbers, 
 
 ### Cable types and path rules
 
-Each level declares its available lead types, quantities, and routing features. Wireless paths and optical occlusion use their own material rules. For authored cable routes, use labelled corridors and feedthroughs with deterministic paths. Cable previews and the evaluator must check the same segments.
+Each level declares its available lead types, quantities, and routing features. Wireless paths and optical occlusion use their own material rules. On obstacle sheets the game calculates an orthogonal path from the selected ports and wall openings. Cable previews and the evaluator use the same segments.
 
 | Lead type | Length and route | Authoring and debugging checks |
 | --- | --- | --- |
-| **Patch lead** | Uses the sender's reach. On open fixtures, length is the Manhattan distance between actual ports. On corridor fixtures, sum the lengths of the selected orthogonal segments. Ordinary corridors and open feedthroughs are legal. | Test exact reach and one step over. A detour around a wall can fail even when the ports are close on the grid. |
-| **Shielded lead** | Uses the sender's reach, capped at 4 units. It can follow an ordinary corridor or a marked interference corridor. A labelled feedthrough is required at a wall. | Test a patch lead and a shielded lead on the same interference path. The patch lead fails with *Shielded lead required*. The shielded lead still fails beyond 4 units. |
-| **Trunk lead** | Uses the sender's reach, capped at 6 units. It must use one straight, marked trunk run between its two endpoints. It may cross a wall at a marked trunk feedthrough. | Test a legal six-unit run, a missing feedthrough and a bent path. A passive trunk feedthrough leaves the original output's reach in force. |
+| **Patch lead** | Uses the sender's reach. On open fixtures, length is the Manhattan distance between actual ports. On obstacle sheets, the selected path must clear solid walls or cross at a matching feedthrough. | Test exact reach and one step over. A detour around a wall can fail even when the ports are close on the grid. |
+| **Shielded lead** | Uses the sender's reach, capped at 4 units. It can cross a marked interference zone. A labelled feedthrough is required at a wall. | Test a patch lead and a shielded lead on the same interference path. The patch lead fails with *Shielded lead required*. The shielded lead still fails beyond 4 units. |
+| **Trunk lead** | Uses the sender's reach, capped at 6 units. It requires two sockets aligned in a straight line. It may cross a wall at a marked trunk feedthrough. | Test a legal six-unit run, a missing feedthrough and a bent path. A passive trunk feedthrough leaves the original output's reach in force. |
 | **All leads** | Each output supports one cable and each input accepts one cable. Crossings are independent. A cable carries the full delivery when valid. A relay starts a new cable leg at its own output. | Draw occupied ports and crossings clearly. A move can invalidate an existing cable. Keep its endpoints visible and report the blocked segment or measured length. |
 
-An open board has no cable-routing obstacles. When a board has route constraints, declare every permitted corridor, waypoint, feedthrough, and branch junction. A cable may bend at corridor waypoints. A junction in the path is a bend or crossing point unless it is an actual powered component. A cable cannot split at a corridor junction. For the matching lead type, crossing a wall is legal only through an aligned opening or feedthrough declared by that fixture. Show the entire chosen route and its length before commit. Charge stock per installed cable, including an invalid cable that remains attached after a move.
+Declare interference zones, cable walls and their feedthroughs as physical features. Select a shortest orthogonal path that clears the walls, or use a compatible feedthrough when available. A cable splits only at a splitter. Show the chosen route and its length after the player selects both ends on a preview sheet. Charge stock per installed cable, including an invalid cable that remains attached after a move.
 
 Draw each lead leaving its output and entering its input in the socket’s facing direction. Round the bends and leave clearance around neighboring pins, including empty sockets. Keep any cable crossing and its overpass gap clear of the pins. On open boards, the drawn bends do not affect the port-to-port distance check.
 
-The app uses a patch lead on an ordinary route and selects a specialty lead when the route requires one. A corridor preview shows the chosen lead symbol and length before installation. Inventory symbols show available and installed stock. The Parts guide identifies each symbol and explains its use. The evaluator still checks the type of every installed lead, including after a move.
+The app uses a patch lead on an ordinary route and selects a specialty lead when the route requires one. A cable preview shows the chosen lead symbol and length before installation. Inventory symbols show available and installed stock. The Parts guide identifies each symbol and explains its use. The evaluator still checks the type of every installed lead, including after a move.
 
 E01–E03, E05, and E08 issue one patch lead each. E04, E06, and E07 list their stock in the level records. E18 issues three patch leads, one shielded lead, and one trunk lead. Its two ordinary feed legs use patch leads. E09–E17 and E19–E20 use light and radio without player-installed cables.
 
@@ -87,7 +87,7 @@ The original Signal Routing group opened a linear path with 28 playable sheets n
 
 ### Workbench sheets
 
-Each sheet has one Workbench socket with two ports, a 100 u laser, and latches with exact power and approach requirements. The starting beam stops at the empty socket, and the latches report zero until a fitted part sends light to them. Tests run all 30 blueprints, both orientations, every authored mount, and the empty socket through the game evaluator. Each sheet has one effective route. E21–E25 award the `custom-split` Solution Star, and E26 awards `filtered-branch`.
+Each sheet has one Workbench socket with two ports, a 100 u laser, and latches with exact power and approach requirements. The empty case starts away from the beam. The player fits a design and moves the case into position. Tests run all 30 blueprints, both orientations, every authored mount, and the empty socket through the game evaluator. Each sheet has one effective route. E21–E25 award the `custom-split` Solution Star, and E26 awards `filtered-branch`.
 
 | Sheet | Winning split | Fixture check |
 | --- | --- | --- |
@@ -212,7 +212,7 @@ The [exhaustive tests](test/endless_routing_test.dart) enumerate authored mounts
 
 [Fixture source](lib/handoff_boards.dart) for revision 1 has SHA-256 `93f6659291adf52ffdb3692703f51a34967097963be12174faf7fa5dc0ead960`. The evaluator snapshot comprises [optics and directional radio](lib/optical_bay.dart) at `f8f60f497722e4e4c663b42ff2160d7f12b8165c576a443e9a75a83e94d9f0b0`, [wired signals](lib/signal_board.dart) at `13e15bd9946ee14f80c7ceb2b359f9c12e1512ca1bee4b5ffc14c027990524d8`, and [radio loss](lib/radio_propagation.dart) at `df600f986e57a4bcf1b93979d1e86ff22af89ba91a50567e7c8d550bbae04ac3`.
 
-The [fixture tests](test/handoff_test.dart) check each legal authored mount and rotation. A converter’s aperture and radio direction change with its mount. E18 combines every optical arrangement with all 69 legal wired states on the authored mounts, counting socket orientations, open sockets and legal lead assignments. Invalid installed leads occupy stock and deliver zero. Removing one leaves its active routes equivalent.
+The [fixture tests](test/handoff_test.dart) check each legal authored mount and rotation. A converter’s aperture and radio direction change with its mount. E18 checks all three lead types against the optical goal and guard threshold, including a patch solve at a free grid position. Invalid installed leads occupy stock and deliver zero. Removing one leaves its active routes equivalent.
 
 | Level | Examined | Raw wins | Stable solution IDs | Winning readings |
 | --- | ---: | ---: | --- | --- |

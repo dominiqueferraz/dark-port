@@ -3,9 +3,10 @@ import 'advanced_routing_boards.dart';
 import 'assembly.dart';
 import 'endless_boards.dart';
 import 'handoff_boards.dart';
-import 'signal_board_state.dart';
 import 'routing_challenge_boards.dart';
 import 'routing_release_boards.dart';
+import 'signal_board.dart';
+import 'signal_board_state.dart';
 import 'tutorial.dart';
 import 'workbench_boards.dart';
 
@@ -91,7 +92,7 @@ final twoMastsLesson = WiredLesson(
   goal: 'Deliver at least 40 u to Local and 35 u to Remote.',
   notes: const [
     'A two-way splitter gives each mast 60 u from the 120 u feed.',
-    'A trunk lead reaches up to six units along a straight, marked run. Crossing the partition requires an aligned trunk feedthrough.',
+    'A trunk lead reaches up to six units between aligned sockets. At a wall, it needs a matching feedthrough.',
     'The feedthrough carries the cable. The concrete still blocks radio.',
   ],
 );
@@ -206,12 +207,12 @@ const splitBridgeLesson = WiredLesson(
 
 final corridorLightsLesson = WiredLesson(
   'endless.night-lights-corridors',
-  nightLightsCorridorBoard,
+  nightLightsBoard,
   title: 'Night Lights',
-  objective: 'Power three lights through the cable corridors.',
+  objective: 'Power all three lights at once.',
   goal: 'Deliver 75–150 u to each light.',
   notes: const [
-    'The centre corridor connects the three-way. The outer route uses two two-way splitters.',
+    'Each splitter divides its input evenly across all outputs.',
     'Preview each lead and confirm it at the second socket. Solve with four leads for the efficiency record.',
   ],
 );
@@ -235,7 +236,7 @@ final relayLightLesson = WiredLesson(
   goal: 'Deliver at least 40 u to the service antenna.',
   notes: const [
     'Use the mirror to feed the light pickup. Reach the mast through a relay and the shielded feedthrough.',
-    'You can place loose parts anywhere on the grid. Only cable corridors that reach both sockets can carry signal.',
+    'Place loose parts on any clear grid position. Check cable reach and the type of lead the wall opening accepts.',
   ],
 );
 final mobileMastsLesson = WiredLesson(
@@ -247,7 +248,6 @@ final mobileMastsLesson = WiredLesson(
   notes: const [
     'The splitter gives each mast 60 u. Align the remote mast with the straight trunk feedthrough.',
     'Keep the shorter branch within patch reach and the local mast close enough for its 40 u target.',
-    'Tap a mast’s input to see which splitter output reaches it. Tap that output, then tap it again to install the previewed lead.',
   ],
 );
 final quietSplitLesson = WiredLesson(
@@ -479,7 +479,7 @@ enum EndlessLevel {
     },
     nightLights || corridorLights => const {
       'balanced': 'Deliver 100 u to each of the three lights.',
-      'cascade': 'Deliver 150 u to Light 1 and 75 u each to Lights 2 and 3.',
+      'cascade': 'Deliver 150 u to one light and 75 u each to the other two.',
     },
     fadingSignal => const {
       'four-step-hop': 'Deliver at least 40 u to the service antenna over a four-step radio hop.',
@@ -526,11 +526,10 @@ enum EndlessLevel {
     },
     serviceAndInspection || routedService => const {
       'shielded-service':
-          'Complete both circuits with the four-unit shielded mast lead.',
+          'Complete both circuits with a mast lead that needs shielding.',
       'trunk-service':
-          'Complete both circuits with the six-unit trunk mast lead.',
-      'ordinary-service':
-          'Complete both circuits with the three-unit ordinary mast lead.',
+          'Complete both circuits with a trunk lead through the wall.',
+      'ordinary-service': 'Complete both circuits with an ordinary mast lead.',
     },
     oneMirrorTwoWindows => const {
       'paired-windows': 'Match both lasers to their converters and deliver 80 u to each remote.',
@@ -561,7 +560,22 @@ enum EndlessLevel {
       if (state.board != serviceAndInspectionBoard || !state.solved) {
         return null;
       }
-      return serviceSolutionAt(state.positions['splitter']!);
+      final mastLead = state.deliveries.keys.singleWhere(
+        (link) => link.to == 'broadcaster',
+      );
+      if (state.board.cableIssue(
+            mastLead,
+            state.positions,
+            flipped: state.flipped,
+          ) ==
+          null) {
+        return 'ordinary-service';
+      }
+      return switch (state.leadType(mastLead)) {
+        LeadType.patch => 'ordinary-service',
+        LeadType.shielded => 'shielded-service',
+        LeadType.trunk => 'trunk-service',
+      };
     }
     final board = switch (fixture) {
       WiredLesson(:final board) => board,
@@ -574,7 +588,7 @@ enum EndlessLevel {
         .singleWhere((link) => link.from == 'feed')
         .to) {
       'threeWay' => 'balanced',
-      'twoWayA' => 'cascade',
+      'twoWayA' || 'twoWayB' => 'cascade',
       _ => null,
     };
   }

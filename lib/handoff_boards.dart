@@ -370,27 +370,6 @@ const _serviceMounts = [
   (position: _ordinary, intersection: true),
 ];
 
-String? serviceSolutionAt(SignalPoint mount) => switch (mount) {
-  _shielded => 'shielded-service',
-  _trunk => 'trunk-service',
-  _ordinary => 'ordinary-service',
-  _ => null,
-};
-
-Iterable<CableCorridor> _serviceCorridors(SignalPoint mount) sync* {
-  final supply = _feed.initialPosition + SignalBoard.outputPort(0);
-  final input = mount + SignalBoard.inputPort(0);
-  final loadBranch = mount + SignalBoard.outputPort(1);
-  final load = _load.initialPosition + SignalBoard.inputPort(0);
-  yield CableCorridor([
-    supply,
-    SignalPoint(input.x - .17, supply.y),
-    SignalPoint(input.x - .17, input.y),
-    input,
-  ]);
-  yield CableCorridor([loadBranch, SignalPoint(loadBranch.x, load.y), load]);
-}
-
 final serviceAndInspectionBoard = SignalBoard(
   size: 13,
   height: 7,
@@ -412,20 +391,6 @@ final serviceAndInspectionBoard = SignalBoard(
     _guard,
   ],
   goals: const [_load, _service, _guard],
-  cableCorridors: [
-    for (final mount in _serviceMounts) ..._serviceCorridors(mount.position),
-    const CableCorridor([
-      SignalPoint(5.13, 2.5),
-      SignalPoint(7.5, 2.5),
-      SignalPoint(7.5, 3.5),
-      SignalPoint(8.13, 3.5),
-    ]),
-    const CableCorridor([
-      SignalPoint(2.13, 3.5),
-      SignalPoint(8.13, 3.5),
-    ], trunk: true),
-    const CableCorridor([SignalPoint(5.13, 3.5), SignalPoint(8.13, 3.5)]),
-  ],
   radioWalls: const [RadioWall(4, 3.12, 3.88)],
   feedthroughs: {
     const SignalPoint(4, 3.5): const {LeadType.trunk},
@@ -454,7 +419,7 @@ final serviceAndInspectionLesson = OpticalLesson(
       'Deliver 50 u to Inspection and at least 30 u to Remote.',
   notes: const [
     'Use the Wired and Optical views to work on both circuits. Both must satisfy their readings together.',
-    'The splitter has three legal service corridors. Preview the cable and length before installing it.',
+    'Preview the lead type and distance before installing a cable.',
   ],
 );
 

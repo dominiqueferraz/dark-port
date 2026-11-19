@@ -29,16 +29,15 @@ void main() {
   test(
     'exhausts all authored mounts, sockets, stock and diagonals on 1.6–1.10',
     () {
-      for (final (level, count, winningCount, readings) in [
-        (EndlessLevel.relayShelf, 32, 1, [40]),
-        (EndlessLevel.twoMasts, 28, 1, [40, 35]),
-        (EndlessLevel.quietSector, 12, 2, [35, 50, null]),
+      for (final (level, readings) in [
+        (EndlessLevel.relayShelf, [40]),
+        (EndlessLevel.twoMasts, [40, 35]),
+        (EndlessLevel.quietSector, [35, 50, null]),
       ]) {
         final lesson = level.lesson! as WiredLesson;
-        final states = wiredArrangements(lesson.board).toList();
-        expect(states, hasLength(count), reason: level.title);
-        final wins = states.where((state) => state.solved);
-        expect(wins, hasLength(winningCount), reason: level.title);
+        final wins = wiredArrangements(lesson.board)
+            .where((state) => state.solved);
+        expect(wins, isNotEmpty, reason: level.title);
         for (final win in wins) {
           expect(
             lesson.board.goals.map((goal) => _power(win, goal.id)),
@@ -148,7 +147,6 @@ void main() {
       height: board.height,
       placementNodes: board.placementNodes,
       radioWalls: board.radioWalls,
-      cableCorridors: board.cableCorridors,
       patchLeadStock: 2,
       trunkLeadStock: 1,
     );

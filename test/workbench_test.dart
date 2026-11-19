@@ -144,11 +144,15 @@ void main() {
         final board = lesson.board;
         expect(GameSave(lesson).solved, isFalse);
         final empty = traceOptics(board, board.initial);
-        expect(empty.lit, isEmpty, reason: level.title);
-        final incoming = empty.segments.single;
-        expect(incoming.toOptic, workbenchSocket.id, reason: level.title);
-        expect(incoming.blocked, isTrue, reason: level.title);
-        expect(incoming.fromOptic, isNull, reason: level.title);
+        final socket = board.initial.first;
+        expect(board.canPlace(socket, board.initial), isTrue);
+        expect(
+          empty.segments.any((beam) => beam.toOptic == socket.id),
+          isFalse,
+          reason: level.title,
+        );
+        final fittedAtStart = [socket.fit(expected), ...board.initial.skip(1)];
+        expect(traceOptics(board, fittedAtStart).solves(board), isFalse);
         final wins = [
           for (final design in [null, ..._designs])
             for (final layout in _layouts(board, design))

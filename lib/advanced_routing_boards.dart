@@ -309,7 +309,7 @@ final routedServiceLesson = OpticalLesson(
   goal: 'Power the 120 u pickup, Inspection Remote and both wired service loads. Keep the guard below 35 u.',
   notes: const [
     'The 240 u optical source supplies both branches. The pickup powers the wired Feed only while its beam reaches it.',
-    'The splitter has three legal service corridors. Preview the cable and confirm at the second socket.',
+    'Preview the lead type and distance before installing a cable.',
   ],
 );
 
@@ -390,6 +390,7 @@ final routedOffsetLesson = OpticalLesson(
   objective: 'Feed the diagonal latch and the wired side load.',
   goal: 'Build 45° and 90° branches. Deliver 50 u to the diagonal latch and 50 u to the wired load.',
   notes: const [
+    moveFabricatedCaseNote,
     'Turn the 90° branch with the mirror into the pickup. Patch the pickup to the load in Wired.',
   ],
 );
@@ -443,6 +444,7 @@ final routedFoldLesson = OpticalLesson(
   objective: 'Fold the side branch into a clear radio launch.',
   goal: 'Hold the diagonal latch at 50 u and deliver at least 30 u to Remote.',
   notes: const [
+    moveFabricatedCaseNote,
     'Use the Workbench case with a 45° branch and a side branch.',
     'Both folds can power the converter. One radio launch hits concrete.',
   ],
@@ -456,6 +458,7 @@ final routedSplitCaseLesson = OpticalLesson(
   objective: 'Divide the straight branch and keep the diagonal at full share.',
   goal: 'Deliver 50 u to the diagonal latch and 25 u each to the straight latch and the wired load.',
   notes: const [
+    moveFabricatedCaseNote,
     'Aim the second splitter to feed the straight latch and the side pickup. Wire the pickup to the load.',
   ],
 );
@@ -465,7 +468,7 @@ final routedFilteredLesson = OpticalLesson(
   _sheet(
     workbenchSplitAndDim.board,
     parts: [
-      workbenchSocket.at(_caseLower),
+      workbenchSplitAndDim.board.initial.first,
       const Optic(
         'M1',
         OpticKind.mirror,
@@ -497,6 +500,7 @@ final routedFilteredLesson = OpticalLesson(
   objective: 'Filter the diagonal branch, then reflect it into the pickup.',
   goal: 'Deliver 50 u to the straight latch and 25 u to the wired load.',
   notes: const [
+    moveFabricatedCaseNote,
     'Place the half-power filter in the diagonal branch inside the Workbench case.',
     'The flat mirror turns the diagonal beam down toward the pickup. Wire the pickup to the load.',
   ],
@@ -584,7 +588,6 @@ final routingDiagonalLesson = OpticalLesson(
   'endless.diagonal-latch-routing',
   _sheet(
     workbenchDiagonalLatch.board,
-    parts: [workbenchSocket.at(_caseLower)],
     marks: {
       'W1': [_mark(_caseLower), _mark(_caseCenter)],
     },

@@ -5,48 +5,6 @@ import 'optical_bay.dart';
 import 'placement_nodes.dart';
 import 'signal_board.dart';
 
-SignalLink _lead(String from, String to, [int output = 0]) =>
-    (from: from, to: to, input: 0, output: output);
-
-final nightLightsCorridorBoard = _nightLightsCorridors();
-
-SignalBoard _nightLightsCorridors() {
-  final old = nightLightsBoard;
-  final positions = old.initialPositions;
-  const banks = [
-    ('feed', 'threeWay', 0),
-    ('threeWay', 'light1', 1),
-    ('threeWay', 'light2', 0),
-    ('threeWay', 'light3', 2),
-    ('feed', 'twoWayA', 0),
-    ('twoWayA', 'light1', 1),
-    ('twoWayA', 'twoWayB', 0),
-    ('twoWayB', 'light2', 1),
-    ('twoWayB', 'light3', 0),
-  ];
-  return SignalBoard(
-    devices: old.devices,
-    goals: old.goals,
-    size: old.size,
-    height: old.height,
-    placementNodes: [],
-    patchLeadStock: 5,
-    previewCables: true,
-    cableCorridors: [
-      for (final (source, target, jack) in banks)
-        if (old.linkPorts(_lead(source, target, jack), positions) case (
-          :final from,
-          :final to,
-        ))
-          CableCorridor([
-            from,
-            if (from.y != to.y) SignalPoint(from.x, to.y),
-            to,
-          ]),
-    ],
-  );
-}
-
 const _localSixty = SignalDevice(
   'localLoad',
   'Local load',
@@ -183,15 +141,10 @@ SignalBoard _relayShelfBridge() {
     patchLeadStock: 2,
     shieldedLeadStock: 1,
     interference: const math.Rectangle(7, .4, .75, .7),
-    radioWalls: const [RadioWall(7.5, .4, 1.05)],
+    radioWalls: const [RadioWall(7.5, 0, 4.5)],
     feedthroughs: {
       const SignalPoint(7.5, .75): const {LeadType.shielded},
     },
-    cableCorridors: [
-      const CableCorridor([SignalPoint(.87, 3.5), SignalPoint(1.87, 3.5)]),
-      for (final route in old.cableCorridors!)
-        CableCorridor([for (final point in route.points) point + shift]),
-    ],
   );
 }
 
@@ -264,7 +217,6 @@ SignalBoard _twoMastsTravel() {
     trunkLeadStock: old.trunkLeadStock,
     feedthroughs: old.feedthroughs,
     radioWalls: old.radioWalls,
-    cableCorridors: old.cableCorridors,
     devices: [
       for (final part in old.devices)
         if (part.id == 'remoteMast')

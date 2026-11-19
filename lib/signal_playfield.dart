@@ -17,7 +17,7 @@ import 'signal_wiring.dart';
 
 typedef SignalSocket = ({String id, bool output, int index});
 
-enum SignalSocketMark { available, selected, confirm }
+enum SignalSocketMark { selected, confirm }
 
 Iterable<SignalSocket> signalSockets(SignalDevice device) sync* {
   for (var index = 0; index < device.inputs; index++) {
@@ -164,12 +164,12 @@ class SignalPlayfield extends StatelessWidget {
       };
       final routes = _routes(geometry);
       final candidate = preview;
-      final previewPath = candidate == null
+      final previewRoute = candidate == null
           ? null
           : _routes(
               geometry,
               included: {...state.links, candidate},
-            ).firstWhere((route) => route.link == candidate).path;
+            ).where((route) => route.link == candidate).firstOrNull;
       final radio = [
         for (final mast in _board.devices)
           if (mast.radioRange > 0) _radioCoverage(mast, geometry, sheet),
@@ -228,11 +228,11 @@ class SignalPlayfield extends StatelessWidget {
                         ),
                       ),
                     ),
-                  if (previewPath != null)
+                  if (previewRoute != null)
                     IgnorePointer(
                       child: CustomPaint(
                         key: const ValueKey('signal-cable-preview'),
-                        painter: _CablePreview(previewPath, sheet),
+                        painter: _CablePreview(previewRoute.path, sheet),
                       ),
                     ),
                   IgnorePointer(
@@ -244,13 +244,7 @@ class SignalPlayfield extends StatelessWidget {
                         state: state,
                         positions: positions,
                         routes: routes,
-                        preview: candidate == null
-                            ? null
-                            : _board.corridorFor(
-                                candidate,
-                                positions,
-                                flipped: state.flipped,
-                              ),
+                        preview: previewRoute,
                         radioSpans: [
                           for (final coverage in radio)
                             for (final target in [
@@ -455,11 +449,11 @@ class SignalPlayfield extends StatelessWidget {
             to: Offset(state.flipped.contains(link.to) ? 1 : -1, 0),
           ),
       },
-      corridors: {
+      routesByLink: {
         for (final link in links)
-          if (_board.corridorFor(link, positions, flipped: state.flipped)
-              case final corridor?)
-            link: corridor.points.map(geometry.project).toList(),
+          if (_board.cableRoute(link, positions, flipped: state.flipped)
+              case final route?)
+            link: route.points.map(geometry.project).toList(),
       },
     );
     Offset project(Offset point) => display.project(geometry.unproject(point));
@@ -520,9 +514,7 @@ class _SocketMarks extends CustomPainter {
           canvas.drawCircle(center, radius, paper);
           canvas.drawCircle(center, radius, outline);
         }
-        if (mark != SignalSocketMark.available) {
-          canvas.drawCircle(center, radius * .55, accent);
-        }
+        canvas.drawCircle(center, radius * .55, accent);
       }
     }
   }
@@ -606,7 +598,7 @@ class _SignalAnnotations extends CustomPainter {
   final SignalBoardState state;
   final Map<String, SignalPoint> positions;
   final List<SignalCablePath> routes;
-  final CableCorridor? preview;
+  final SignalCablePath? preview;
   final List<(Offset, Offset)> radioSpans;
   final List<Offset> jacks;
   final Rect awardBounds;
@@ -618,18 +610,11 @@ class _SignalAnnotations extends CustomPainter {
     final radius = (step * .19).clamp(6.0, 9.0);
     final reach = step * .22;
     final board = state.board;
-    final corridors = board.cableCorridors ?? const <CableCorridor>[];
     final segments = [
       ...radioSpans,
-      for (final route in routes)
+      for (final route in [...routes, ?preview])
         for (var i = 1; i < route.points.length; i++)
           (route.points[i - 1], route.points[i]),
-      for (final corridor in [...corridors, ?preview])
-        for (var i = 1; i < corridor.points.length; i++)
-          (
-            geometry.project(corridor.points[i - 1]),
-            geometry.project(corridor.points[i]),
-          ),
     ];
     final readouts = [
       for (final device in state.board.devices)
@@ -668,7 +653,7 @@ class _SignalAnnotations extends CustomPainter {
         for (final reading in readouts) (center: reading, radius: step * .18),
       ],
     );
-    _paintCorridorLabels(canvas, annotations);
+    _paintObstacleLabels(canvas, annotations);
     final gaps = [step * .32, step * .50, step * .70, step * .94, step * 1.18];
     for (final (index, device) in state.board.devices.indexed) {
       final anchor = geometry.project(positions[device.id]!);
@@ -732,27 +717,8 @@ class _SignalAnnotations extends CustomPainter {
 
   final GameStrings strings;
 
-  void _paintCorridorLabels(Canvas canvas, DraftingAnnotations annotations) {
+  void _paintObstacleLabels(Canvas canvas, DraftingAnnotations annotations) {
     final board = state.board;
-    for (final corridor in board.cableCorridors ?? const <CableCorridor>[]) {
-      if (!corridor.trunk) continue;
-      final from = geometry.project(corridor.points.first);
-      final to = geometry.project(corridor.points.last);
-      final span = to - from;
-      final normal = Offset(-span.dy, span.dx) / span.distance;
-      final text = layoutDraftingLettering(
-        strings.translate('TRUNK RUN'),
-        size: 9,
-        color: sheet.ink,
-      );
-      final label = annotations.placeLabel(text.size, [
-        for (final gap in [-13.0, 13.0, -23.0, 23.0])
-          for (final fraction in [.75, .25, .6, .4])
-            from + span * fraction + normal * gap,
-      ]);
-      if (label != null) text.paint(canvas, label.topLeft);
-      text.dispose();
-    }
     if (board.interference case final zone?) {
       final area = geometry.interferenceBounds(zone);
       final text = layoutDraftingLettering(
@@ -855,39 +821,18 @@ class _SignalGrid extends CustomPainter {
         canvas.drawRect(bounds, mesh..style = PaintingStyle.stroke);
       }
     }
-    Offset project(SignalPoint point) => geometry.project(point) + grid.topLeft;
-    final guide = Paint()
-      ..color = sheet.faint
-      ..strokeWidth = .8;
-    for (final corridor in board.cableCorridors ?? const <CableCorridor>[]) {
-      final points = corridor.points.map(project).toList();
-      for (var index = 1; index < points.length; index++) {
-        final delta = points[index] - points[index - 1];
-        final length = delta.distance;
-        if (length == 0) continue;
-        final unit = delta / length;
-        for (var step = 0.0; step < length; step += 7) {
-          canvas.drawLine(
-            points[index - 1] + unit * step,
-            points[index - 1] + unit * math.min(step + 3, length),
-            guide,
-          );
-        }
-      }
-    }
     if (board.interference case final zone?) {
       final area = geometry.interferenceBounds(zone).shift(grid.topLeft);
       paintHatchedBarrier(canvas, area, sheet);
     }
+    final edge = Paint()
+      ..color = sheet.ink
+      ..strokeWidth = 1.2;
     for (final jack in board.feedthroughs.keys) {
       final box = geometry.feedthroughBounds(jack).shift(grid.topLeft);
       canvas.drawRect(box, Paint()..color = sheet.paper);
-      canvas.drawRect(
-        box,
-        Paint()
-          ..color = sheet.ink
-          ..style = PaintingStyle.stroke,
-      );
+      canvas.drawLine(box.topLeft, box.topRight, edge);
+      canvas.drawLine(box.bottomLeft, box.bottomRight, edge);
     }
   }
 

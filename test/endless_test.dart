@@ -231,8 +231,8 @@ void main() {
     expect(fading.goals.single.read(weak), SignalReading.weak);
   });
 
-  test('Night Lights has exactly the two registered causal routes', () {
-    final board = nightLightsLesson.board;
+  test('Night Lights keeps both routes with open wiring', () {
+    final board = corridorLightsLesson.board;
     final wins = <String, Set<Set<SignalLink>>>{};
     var arrangements = 0;
     var rawWins = 0;
@@ -241,7 +241,7 @@ void main() {
       final state = SignalBoardState(board, links: links);
       if (!state.solved) continue;
       rawWins++;
-      final id = EndlessLevel.nightLights.solutionFor(state)!;
+      final id = EndlessLevel.corridorLights.solutionFor(state)!;
       final powered = state.deliveries.keys.toSet();
       final causal = wins.putIfAbsent(id, () => {});
       if (!causal.any((links) => setEquals(links, powered))) {

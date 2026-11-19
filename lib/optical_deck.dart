@@ -224,7 +224,6 @@ class OpticalDeck extends StatelessWidget {
             held: held,
             dropSpot: dropSpot,
             validDrop: validDrop,
-            opened: opened,
             awardBounds: awardBounds,
           ),
         ),
@@ -324,7 +323,6 @@ class _OpticalDrawing extends CustomPainter {
     required this.held,
     required this.dropSpot,
     required this.validDrop,
-    required this.opened,
     required this.awardBounds,
   });
 
@@ -336,7 +334,6 @@ class _OpticalDrawing extends CustomPainter {
   final Optic? held;
   final GridSpot? dropSpot;
   final bool validDrop;
-  final bool opened;
   final Rect awardBounds;
 
   OpticalLevel get level => geometry.level;
@@ -389,9 +386,6 @@ class _OpticalDrawing extends CustomPainter {
     _paintZones(canvas);
     _paintPlacement(canvas);
     _paintBlocks(canvas);
-    if (level == reflectionLesson && !opened && held == null) {
-      _paintReceiverDatum(canvas);
-    }
     _paintBeams(canvas);
     _paintRadio(canvas);
     for (final optic in layout) {
@@ -410,41 +404,7 @@ class _OpticalDrawing extends CustomPainter {
       for (final antenna in level.antennas) geometry.project(antenna.position),
     ];
     final mirrorLeaders = _paintCallouts(canvas, reserved);
-    if (!opened && held == null) _paintClearances(canvas, reserved);
     _paintBalloons(canvas, reserved, mirrorLeaders);
-  }
-
-  void _paintReceiverDatum(Canvas canvas) {
-    final latch = level.receivers.single.position;
-    final start = geometry.receiver(0);
-    double? crossing;
-    for (final beam in trace.segments) {
-      if (beam.from.y != beam.to.y || beam.from.y >= latch.y) continue;
-      if (latch.x < math.min(beam.from.x, beam.to.x) ||
-          latch.x > math.max(beam.from.x, beam.to.x)) {
-        continue;
-      }
-      crossing = crossing == null
-          ? beam.from.y
-          : math.max(crossing, beam.from.y);
-    }
-    if (crossing == null) return;
-    final end = geometry.project(FloorPoint(latch.x, crossing)).dy;
-    final ink = _ink(.65, color: style.faint);
-    for (var y = start.dy + geometry.endpointSize * .25; y < end; y += 12) {
-      canvas.drawLine(
-        Offset(start.dx, y),
-        Offset(start.dx, math.min(y + 7, end)),
-        ink,
-      );
-      if (y + 9 < end) {
-        canvas.drawCircle(
-          Offset(start.dx, y + 9.5),
-          .5,
-          Paint()..color = style.faint,
-        );
-      }
-    }
   }
 
   void _paintZones(Canvas canvas) => paintDraftingGrid(
@@ -743,99 +703,6 @@ class _OpticalDrawing extends CustomPainter {
 
   double _wrap(double angle) => math.atan2(math.sin(angle), math.cos(angle));
 
-  /// Dimensions every loose part that no beam reaches, measured square to
-  /// the closest beam it could intercept.
-  void _paintClearances(Canvas canvas, List<Offset> reserved) {
-    for (final optic in _placed) {
-      if (optic.fixed || optic.converter != null) continue;
-      final touched = trace.segments.any(
-        (beam) => beam.fromOptic == optic.id || beam.toOptic == optic.id,
-      );
-      if (touched) continue;
-      ({BeamSegment beam, double gap})? best;
-      for (final beam in trace.segments) {
-        final horizontal = beam.from.y == beam.to.y;
-        final along = horizontal ? optic.position.x : optic.position.y;
-        final a = horizontal ? beam.from.x : beam.from.y;
-        final b = horizontal ? beam.to.x : beam.to.y;
-        if (along < math.min(a, b) || along > math.max(a, b)) continue;
-        final gap = horizontal
-            ? optic.position.y - beam.from.y
-            : optic.position.x - beam.from.x;
-        if (gap.abs() < .05) continue;
-        if (best == null || gap.abs() < best.gap.abs()) {
-          best = (beam: beam, gap: gap);
-        }
-      }
-      if (best != null) {
-        _paintClearance(canvas, reserved, optic, best.beam, best.gap);
-      }
-    }
-  }
-
-  void _paintClearance(
-    Canvas canvas,
-    List<Offset> reserved,
-    Optic optic,
-    BeamSegment beam,
-    double gap,
-  ) {
-    final horizontal = beam.from.y == beam.to.y;
-    final center = geometry.project(optic.position);
-    final beamLine = geometry.project(beam.from);
-    final r = geometry.glyphSize;
-    final ink = _ink(.6, color: style.fineRule);
-    // Run the dimension beside the part, on whichever side has room.
-    ({Offset near, Offset far, Offset label, Offset extension})? position;
-    for (final side in [1.0, -1.0]) {
-      final across = side * r * 2.2;
-      final Offset near, far, label, extension;
-      if (horizontal) {
-        near = Offset(center.dx + across, beamLine.dy);
-        far = Offset(center.dx + across, center.dy);
-        label = (near + far) / 2 + Offset(side * r * .9, 0);
-        extension = Offset(center.dx + side * (r + 5), center.dy);
-      } else {
-        near = Offset(beamLine.dx, center.dy + across);
-        far = Offset(center.dx, center.dy + across);
-        label = (near + far) / 2 + Offset(0, side * r * .9);
-        extension = Offset(center.dx, center.dy + side * (r + 5));
-      }
-      final crossesPart = reserved.any(
-        (p) => p != center && distanceToDraftingSegment(p, near, far) < r + 5,
-      );
-      if (!crossesPart &&
-          !_crowded(label, reserved, 10) &&
-          _wallClearance(far) > 6) {
-        position = (near: near, far: far, label: label, extension: extension);
-        break;
-      }
-    }
-    if (position == null) return;
-    final (:near, :far, :label, :extension) = position;
-    canvas.drawLine(extension, far + (far - extension) / 4, ink);
-    paintDimensionLine(canvas, near, far, style);
-    for (var t = 0.0; t <= 1; t += .25) {
-      reserved.add(Offset.lerp(near, far, t)!);
-    }
-    reserved.add(label);
-    paintLettering(
-      canvas,
-      _tiles(gap.abs() / level.tileSize),
-      label,
-      size: (r * .8).clamp(8.0, 11.0),
-      color: style.ink,
-    );
-  }
-
-  String _tiles(double tiles) {
-    final halves = (tiles * 2).round();
-    if ((tiles * 2 - halves).abs() > .05) return tiles.toStringAsFixed(1);
-    final whole = halves ~/ 2;
-    if (halves.isEven) return '$whole';
-    return whole == 0 ? '½' : '$whole½';
-  }
-
   void _paintBalloons(
     Canvas canvas,
     List<Offset> reserved,
@@ -954,6 +821,5 @@ class _OpticalDrawing extends CustomPainter {
       held != oldDelegate.held ||
       dropSpot != oldDelegate.dropSpot ||
       validDrop != oldDelegate.validDrop ||
-      awardBounds != oldDelegate.awardBounds ||
-      opened != oldDelegate.opened;
+      awardBounds != oldDelegate.awardBounds;
 }
