@@ -225,7 +225,10 @@ class _ComponentDrawing extends CustomPainter {
         canvas.drawCircle(feed, 2.1, Paint()..color = glyph);
       case SignalDeviceKind.lightEmitter:
       case SignalDeviceKind.lightPickup:
-        final aperture = jack(device.lightApertureOffset);
+        // Mirroring the cable sockets leaves the optical aperture aimed
+        // along its authored light path.
+        final aim = device.lightApertureOffset;
+        final aperture = jack(flipped ? SignalPoint(-aim.x, aim.y) : aim);
         final emitting = device.kind == SignalDeviceKind.lightEmitter;
         final forward = aperture / aperture.distance * (emitting ? 1 : -1);
         final side = Offset(-forward.dy, forward.dx);

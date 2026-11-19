@@ -312,14 +312,15 @@ class GameSave {
     final layout = [for (final template in level.initial) byId[template.id]!];
     for (final optic in layout) {
       final template = level.initial.singleWhere((o) => o.id == optic.id);
-      final valid = optic.fixed
-          ? optic.position == template.position &&
-                optic.turned == template.turned
+      final validPosition = optic.fixed
+          ? optic.position == template.position
           : level.canPlace(optic, layout) &&
                 (optic.converter == null ||
-                    (optic.turned == template.turned &&
-                        level.snapAt(optic.position, maxDistance: 0) != null));
-      if (!valid) throw const FormatException('Invalid placement.');
+                    level.snapAt(optic.position, maxDistance: 0) != null);
+      if (!validPosition) throw const FormatException('Invalid placement.');
+      if (!optic.canTurn && optic.turned != template.turned) {
+        throw const FormatException('Invalid optic orientation.');
+      }
     }
     final save = signal == null
         ? GameSave(lesson, layout: layout)
@@ -470,15 +471,16 @@ class GameSave {
           !flipped.add(device.id)) {
         throw const FormatException('Invalid flipped component.');
       }
-      if (!device.fixed && !device.canFlip && !device.canTurn) {
-        throw const FormatException('Invalid component orientation.');
-      }
     }
-    for (final device in board.devices.where((device) => device.fixed)) {
-      if (legacyPad && device.id == 'secondAttenuator') continue;
+    for (final device in board.devices) {
+      if (device.canFlip ||
+          device.canTurn ||
+          (legacyPad && device.id == 'secondAttenuator')) {
+        continue;
+      }
       if (flipped.contains(device.id) !=
           board.initialFlipped.contains(device.id)) {
-        throw const FormatException('Invalid anchored component orientation.');
+        throw const FormatException('Invalid component orientation.');
       }
     }
     final losses = <String, int>{};

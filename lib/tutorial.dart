@@ -77,8 +77,8 @@ final firstReflection = OpticalLesson(
   goal: 'Get the laser beam into the latch.',
   notes: [
     'A mirror turns the beam 90°.',
-    'Drag the loose mirror until a placement ring appears. Tap the mirror to turn it a quarter turn.',
-    'Bolted parts stay in place. The beam updates after each move.',
+    'Drag the loose mirror until a placement ring appears. Tap either mirror to turn it a quarter turn.',
+    'Bolted mirrors turn in place. The beam updates after each edit.',
   ],
 );
 final dividedBeam = OpticalLesson(
@@ -137,7 +137,7 @@ final benchPad = WiredLesson(
   goal: 'Deliver exactly 30 u to the Meter.',
   notes: [
     'Hold the attenuator to choose its loss. A loss of 10 u brings the 40 u Feed down to 30 u.',
-    'Drag the attenuator until a placement ring appears. Double-tap its body to mirror its ports.',
+    'Drag the attenuator until a placement ring appears. Double-tap its body to mirror its ports. You can also flip the bolted Feed and Meter.',
   ],
 );
 final keepalive = WiredLesson(

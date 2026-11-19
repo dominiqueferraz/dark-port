@@ -1,4 +1,5 @@
 import 'package:dark_port/endless_boards.dart';
+import 'package:dark_port/game_save.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_room.dart';
 import 'package:dark_port/puzzle_console.dart';
@@ -6,6 +7,7 @@ import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_board_state.dart';
 import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/signal_room.dart';
+import 'package:dark_port/tutorial.dart' show benchPad;
 import 'package:dark_port/wired_boards.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -239,6 +241,31 @@ void main() {
     expect(state.flipped, {'attenuator'});
     expect(state.positions, board.initialPositions);
     expect(tester.widget<SignalPlayfield>(field).selectedOutput, isNull);
+
+    final feed = find.byKey(const ValueKey('signal-device-feed'));
+    await tester.drag(feed, geometry.project(const SignalPoint(-1, 0)));
+    await tester.pumpAndSettle();
+    expect(edits, 1);
+
+    await tester.tap(feed);
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tap(feed);
+    await tester.pumpAndSettle();
+    expect(edits, 2);
+    expect(state.flipped, {'attenuator', 'feed'});
+    expect(state.positions, board.initialPositions);
+
+    final saved = GameSave.fromSignal(benchPad, state);
+    final restored = GameSave.fromJson(saved.toJson());
+    expect(restored.flipped, state.flipped);
+    expect(restored.positions, board.initialPositions);
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect(state.flipped, {'attenuator'});
+    await tester.tap(find.byTooltip('Redo'));
+    await tester.pumpAndSettle();
+    expect(state.flipped, {'attenuator', 'feed'});
   });
 
   testWidgets('a radio drag previews open grid positions and their coverage', (

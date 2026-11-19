@@ -113,12 +113,11 @@ class SignalDevice {
     SignalDeviceKind.opticalSplitter => OpticKind.splitter,
     _ => null,
   };
-  bool get canTurn => !fixed && opticKind != null;
+  bool get canTurn => opticKind != null;
   bool get canFlip =>
-      !fixed &&
-      mounts == null &&
+      (fixed || mounts == null) &&
       kind != SignalDeviceKind.broadcaster &&
-      opticKind == null;
+      (hasInput || outputs > 0);
   bool get hasInput => switch (kind) {
     SignalDeviceKind.transmitter ||
     SignalDeviceKind.antenna ||

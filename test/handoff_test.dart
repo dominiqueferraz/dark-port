@@ -352,7 +352,7 @@ void main() {
     const level = EndlessLevel.serviceAndInspection;
     final states = wiredArrangements(board).toList();
     final solved = states.where((state) => state.solved);
-    expect(states.length, 32);
+    expect(states.length, 69);
     expect(solved.length, 5);
     expect(solved.map(level.solutionFor).toSet(), level.solutionIds.toSet());
     final layout = _win(lesson.board);

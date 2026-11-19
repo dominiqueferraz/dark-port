@@ -175,7 +175,10 @@ Iterable<List<Optic>> opticalArrangements(
   final fixed = board.initial.where((optic) => optic.fixed).toList();
   final pruneByTrace =
       interesting != null &&
-      board.initial.every((optic) => optic.fabricationSocket == null);
+      board.initial.every(
+        (optic) =>
+            optic.fabricationSocket == null && (!optic.fixed || !optic.canTurn),
+      );
   final unmodified = pruneByTrace ? traceOptics(board, fixed) : null;
   // If the fixed board falls short, at least one loose part must intersect a
   // ray of its trace. Until such an intersection, the rays cannot change.
@@ -183,9 +186,10 @@ Iterable<List<Optic>> opticalArrangements(
   final options = [
     for (final optic in board.initial)
       [
-        if (optic.fixed)
-          (optic: optic, intercepts: false)
-        else
+        if (optic.fixed) ...[
+          (optic: optic, intercepts: false),
+          if (optic.canTurn) (optic: optic.rotate(), intercepts: false),
+        ] else
           for (final node in board.mounts[optic.id] ?? board.placementSpots)
             if (board.canPlace(optic.at(node.position), fixed))
               for (final design in [
@@ -193,7 +197,7 @@ Iterable<List<Optic>> opticalArrangements(
                 if (optic.fabricationSocket != null)
                   ...designs.where(optic.fabricationSocket!.accepts),
               ])
-                for (final turned in [false, if (optic.converter == null) true])
+                for (final turned in [false, if (optic.canTurn) true])
                   (
                     optic: _placedOptic(optic, node.position, turned, design),
                     intercepts:

@@ -30,7 +30,7 @@ enum GuidePart {
   mirror(
     _PartCategory.optical,
     'Mirror',
-    'Reflects light across its marked face. Tap a loose mirror to turn it and watch the beam change direction.',
+    'Reflects light across its marked face. Tap the mirror to turn it in place and watch the beam change direction.',
   ),
   wiredCase(
     _PartCategory.wired,
@@ -344,13 +344,18 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
         known.contains(GuidePart.beamSplitter))
       const _ControlHelp(
         'Rotation',
-        'Tap a loose optic to turn it a quarter turn.',
+        'Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place.',
       ),
-    if (known.contains(GuidePart.patch))
+    if (known.contains(GuidePart.patch)) ...[
       const _ControlHelp(
         'Wiring',
-        'Tap an output and an input in either order. The shaded diamond shows the selected output’s cable reach. If a route preview appears, tap the second port again to install the cable. Double-tap a cable to detach it. Double-tap the body of a flippable part to mirror its sockets.',
+        'Tap an output and an input in either order. The shaded diamond shows the selected output’s cable reach. If a route preview appears, tap the second port again to install the cable. Double-tap a cable to detach it.',
       ),
+      const _ControlHelp(
+        'Flip',
+        'Double-tap the body of a flippable part to mirror its sockets, including when it is bolted down.',
+      ),
+    ],
     if (known.contains(GuidePart.broadcaster))
       const _ControlHelp(
         'Radio coverage',

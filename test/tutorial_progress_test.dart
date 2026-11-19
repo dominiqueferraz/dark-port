@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
+import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/services.dart';
@@ -98,15 +99,42 @@ void main() {
     expect(loaded.open(relayLightLesson), same(loaded));
   });
 
-  test('Bench Pad requires a flip at every legal placement dot', () {
-    const link = (from: 'attenuator', to: 'meter', input: 0, output: 0);
+  test('Bench Pad needs a flip and accepts either orientation strategy', () {
+    const links = [
+      (from: 'feed', to: 'attenuator', input: 0, output: 0),
+      (from: 'attenuator', to: 'meter', input: 0, output: 0),
+    ];
     final board = benchPad.board;
-    final positions = board.initialPositions;
-    for (final node in board.placementNodes) {
-      expect(board.canMove('attenuator', node.position, positions), isTrue);
+    for (final node in board.gridNodes) {
+      if (!board.canMove('attenuator', node.position, board.initialPositions)) {
+        continue;
+      }
+      final positions = {
+        ...board.initialPositions,
+        'attenuator': node.position,
+      };
       expect(
-        board.inReach(link, {...positions, 'attenuator': node.position}),
+        GameSave(benchPad, links: links, positions: positions).solved,
         isFalse,
+      );
+    }
+
+    final inline = {
+      ...board.initialPositions,
+      'attenuator': const SignalPoint(2.5, 2.5),
+    };
+    for (final flipped in [
+      {'attenuator'},
+      {'feed', 'meter'},
+    ]) {
+      expect(
+        GameSave(
+          benchPad,
+          links: links,
+          positions: inline,
+          flipped: flipped,
+        ).solved,
+        isTrue,
       );
     }
   });

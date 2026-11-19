@@ -872,8 +872,8 @@ Future<void> playTutorial(
   await tap(advance);
   expect(guide, findsOneWidget);
   await press('Start lesson');
-  await tap(part('feed'));
-  await tap(part('broadcaster'));
+  await tapPart('feed');
+  await tapPart('broadcaster');
   expect(find.text('The antenna is outside radio coverage.'), findsOneWidget);
   final antennaBoard = tutorialAntennaTest.board;
   final area = tester.getRect(signalBoard);

@@ -144,7 +144,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
   }
 
   void _rotate(Optic optic) {
-    if (!_canEdit || optic.fixed || optic.converter != null) return;
+    if (!_canEdit || !optic.canTurn) return;
     setState(() => _commit(optic.rotate(), BoardCue.turn));
   }
 
@@ -596,7 +596,6 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
   Widget _semanticOptic(OpticalDeckGeometry geometry, Optic optic) {
     final p = geometry.project(optic.position);
     final converter = optic.converter;
-    final canRotate = !optic.fixed && converter == null;
     final emptySocket =
         optic.fabricationSocket != null && optic.blueprint == null;
     final moves = <CustomSemanticsAction, VoidCallback>{};
@@ -643,13 +642,13 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
                 'part': context.t(optic.kind.label).toLowerCase(),
               })
             : '${context.t(optic.kind.label)} ${optic.id}',
-        button: canRotate || emptySocket,
+        button: optic.canTurn || emptySocket,
         hint: emptySocket
             ? context.t('Insert fabricated part')
-            : canRotate
+            : optic.canTurn
             ? context.t('Rotate')
             : null,
-        onTap: (canRotate || emptySocket) && _canEdit
+        onTap: (optic.canTurn || emptySocket) && _canEdit
             ? () => _activate(optic)
             : null,
         customSemanticsActions: moves,

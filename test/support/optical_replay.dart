@@ -62,8 +62,8 @@ List<List<Optic>>? _orderEdits(
         continue;
       }
       if (before.turned != after.turned &&
-          before.fabricationSocket != null &&
-          before.blueprint == null) {
+          (!before.canTurn ||
+              (before.fabricationSocket != null && before.blueprint == null))) {
         continue;
       }
       final next = layout.toList()..[index] = after;

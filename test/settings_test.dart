@@ -11,6 +11,7 @@ import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/splitter_blueprint.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -324,10 +325,11 @@ void main() {
       );
       await _tap(tester, find.byTooltip('Cerrar pista'));
       Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
-      await _tap(tester, part('feed'));
-      await _tap(tester, part('emitter'));
-      await _tap(tester, part('pickup'));
-      await _tap(tester, part('load'));
+      for (final id in ['feed', 'emitter', 'pickup', 'load']) {
+        await tester.tap(part(id));
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pumpAndSettle();
+      }
       final area = tester.getRect(
         find.byKey(const ValueKey('signal-playfield')),
       );

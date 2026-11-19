@@ -99,7 +99,19 @@ void main() {
 
       expect(find.text('Rotate'), findsNothing);
       expect(find.text('Test Beam'), findsNothing);
+      final anchor = optic('M0').position;
       await rotate('M0');
+      expect(optic('M0').turned, isTrue);
+      expect(optic('M0').position, anchor);
+      expect(
+        (await store.load())!.boards[firstReflection.id]!.layout.first.turned,
+        isTrue,
+      );
+      await move('M0', const FloorPoint(-1.05, -.27));
+      expect(optic('M0').position, anchor);
+      expect(optic('M0').turned, isTrue);
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
       expect(optic('M0').turned, isFalse);
       await rotate('M1');
       expect(optic('M1').turned, isFalse);

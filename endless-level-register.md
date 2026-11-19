@@ -155,7 +155,7 @@ Proof record fields for the final fixtures are `level_id`, `fixture_revision`, `
 
 ## App fixture proofs · E01–E05
 
-[The fixtures](lib/endless_boards.dart) start with no cables. All devices are anchored except the broadcaster on the radio boards. [The game evaluator](lib/signal_board.dart) uses actual socket coordinates. [The Endless tests](test/endless_test.dart) enumerate the mounts and cable assignments on each radio board and all legal socket assignments on Night Lights. They replay the winning routes through the game controls and exercise the failure checks and saved credit.
+[The fixtures](lib/endless_boards.dart) start with no cables. All devices are anchored except the broadcaster on the radio boards. [The game evaluator](lib/signal_board.dart) uses actual socket coordinates. [The Endless tests](test/endless_test.dart) enumerate the mounts and cable assignments on each radio board and all legal socket assignments on Night Lights. They replay the winning routes through the game controls and exercise the failure checks and saved credit. The table below records the original counts with the sockets in their starting orientation. The [fixture solver](test/puzzle_solver_test.dart) also checks the registered stars with bolted sockets allowed to flip.
 
 The fixture source has SHA-256 `e97c033213904764a62b80018dc1b1e0828bafb428b042db39399f42e2e9df9e`. The evaluator source has SHA-256 `e3c38396f18080fa72e7bad0d065b081a07540115d27824bacb997fe57481101`.
 
@@ -192,13 +192,13 @@ The verified failures include unplugged feeds, insufficient cable reach, insuffi
 
 The [fixture source](lib/endless_boards.dart) for revision 1 has SHA-256 `aed0de27daf29233ea21066483d5b0edc10367615f2c5400f59440e1a1a7b178`. The [wired evaluator](lib/signal_board.dart) has SHA-256 `ea05cc34dee67dbf0ef1df7edf29ddfc4effa9f5af8db1c80a821a5d013b96de`. The [optical evaluator](lib/optical_bay.dart) has SHA-256 `f8f60f497722e4e4c663b42ff2160d7f12b8165c576a443e9a75a83e94d9f0b0`.
 
-The [exhaustive tests](test/endless_routing_test.dart) enumerate legal placements and every available lead type and destination from each output, including leaving the output open. They check one cable per socket, stock and corridor legality. A move can leave a formerly legal cable attached and unusable. Such a cable delivers zero and occupies stock, so removing it preserves the active route and cannot introduce a new winning signature on these fixtures. The optical search tries each legal mount and both diagonals per optic.
+The [exhaustive tests](test/endless_routing_test.dart) enumerate authored mounts, socket orientations, and every available lead type and destination from each output, including leaving the output open. They check one cable per socket, stock and corridor legality. A move can leave a formerly legal cable attached and unusable. Such a cable delivers zero and occupies stock, so removing it preserves the active route and cannot introduce a new winning signature on these fixtures. The optical search tries each legal mount and both diagonals per optic.
 
 | Level and revision | Examined | Raw wins | Stable solution ID | Winning readings |
 | --- | ---: | ---: | --- | --- |
-| E06 r1 | 23 | 1 | `shielded-relay` | Service 40 u, relay and mast feeds 60 u each |
-| E07 r1 | 16 | 1 | `trunk-fed-masts` | Local 40 u, Remote 35 u |
-| E08 r1 | 6 | 1 | `screened-antenna` | North 35 u, West 50 u, protected 0 u |
+| E06 r1 | 32 | 1 | `shielded-relay` | Service 40 u, relay and mast feeds 60 u each |
+| E07 r1 | 28 | 1 | `trunk-fed-masts` | Local 40 u, Remote 35 u |
+| E08 r1 | 12 | 2 | `screened-antenna` | North 35 u, West 50 u, protected 0 u |
 | E09 r1 | 4 | 1 | `clear-turn` | Sensor 100 u |
 | E10 r1 | 8 | 1 | `two-halves` | Local and Far 50 u each |
 
@@ -212,7 +212,7 @@ The [exhaustive tests](test/endless_routing_test.dart) enumerate legal placement
 
 [Fixture source](lib/handoff_boards.dart) for revision 1 has SHA-256 `93f6659291adf52ffdb3692703f51a34967097963be12174faf7fa5dc0ead960`. The evaluator snapshot comprises [optics and directional radio](lib/optical_bay.dart) at `f8f60f497722e4e4c663b42ff2160d7f12b8165c576a443e9a75a83e94d9f0b0`, [wired signals](lib/signal_board.dart) at `13e15bd9946ee14f80c7ceb2b359f9c12e1512ca1bee4b5ffc14c027990524d8`, and [radio loss](lib/radio_propagation.dart) at `df600f986e57a4bcf1b93979d1e86ff22af89ba91a50567e7c8d550bbae04ac3`.
 
-The [fixture tests](test/handoff_test.dart) check each legal authored mount and rotation. A converter’s aperture and radio direction change with its mount. E18 combines every optical arrangement with all 32 legal wired states, counting open sockets and legal lead assignments. Invalid installed leads occupy stock and deliver zero. Removing one leaves its active routes equivalent.
+The [fixture tests](test/handoff_test.dart) check each legal authored mount and rotation. A converter’s aperture and radio direction change with its mount. E18 combines every optical arrangement with all 69 legal wired states on the authored mounts, counting socket orientations, open sockets and legal lead assignments. Invalid installed leads occupy stock and deliver zero. Removing one leaves its active routes equivalent.
 
 | Level | Examined | Raw wins | Stable solution IDs | Winning readings |
 | --- | ---: | ---: | --- | --- |
@@ -223,7 +223,7 @@ The [fixture tests](test/handoff_test.dart) check each legal authored mount and 
 | E15 r1 | 36 | 1 | `four-step-lane` | Local 50 u, Remote 30 u |
 | E16 r1 | 16 | 1 | `quarter-quarter-half` | North 25 u, East 25 u, Remote 30 u |
 | E17 r1 | 32 | 1 | `matched-channels` | Channel 9 and 12 antennas 30 u each |
-| E18 r1 | 128 | 5 | `shielded-service`, `trunk-service`, `ordinary-service` | Load 60 u, Service 40 u, Guard 30 u, Inspection 50 u, Remote 30 u |
+| E18 r1 | 276 | 5 | `shielded-service`, `trunk-service`, `ordinary-service` | Load 60 u, Service 40 u, Guard 30 u, Inspection 50 u, Remote 30 u |
 | E19 r1 | 6 | 1 | `paired-windows` | Remote L and R 80 u each |
 | E20 r1 | 24 | 1 | `paired-halves` | Local L and R 50 u each, Remote L and R 30 u each |
 

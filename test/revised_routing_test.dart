@@ -7,6 +7,7 @@ import 'package:dark_port/signal_board_state.dart';
 import 'package:dark_port/routing_challenge_boards.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -241,8 +242,11 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   }
 
   Future<void> wire(String from, String to) async {
-    await tap(part(from));
-    await tap(part(to));
+    for (final id in [from, to]) {
+      await tester.tap(part(id));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> move(

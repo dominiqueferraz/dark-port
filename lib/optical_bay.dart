@@ -70,6 +70,9 @@ class Optic {
   final SplitterBlueprint? blueprint;
   final OpticalConverter? converter;
   final bool axialMirror;
+
+  bool get canTurn => converter == null;
+
   FloorPoint get face => axialMirror
       ? (turned ? const FloorPoint(0, 1) : const FloorPoint(1, 0))
       : FloorPoint(1, turned ? -1 : 1);
