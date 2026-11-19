@@ -466,9 +466,19 @@ class _AssemblyDrawing extends CustomPainter {
       ..color = sheet.ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8;
-    if (packed) canvas.drawRect(enclosure, Paint()..color = sheet.paper);
-    canvas.drawRect(enclosure, rim);
-    canvas.drawRect(enclosure.deflate(3), rim..strokeWidth = .65);
+    if (sheet == SheetStyle.brass) {
+      final frame = RRect.fromRectAndRadius(
+        enclosure,
+        const Radius.circular(5),
+      );
+      canvas.drawRRect(frame, Paint()..color = const Color(0xff1d1814));
+      canvas.drawRRect(frame, rim..color = BrassSymbols.rimFor(sheet));
+      canvas.drawRRect(frame.deflate(3), rim..strokeWidth = .65);
+    } else {
+      if (packed) canvas.drawRect(enclosure, Paint()..color = sheet.paper);
+      canvas.drawRect(enclosure, rim);
+      canvas.drawRect(enclosure.deflate(3), rim..strokeWidth = .65);
+    }
     canvas.save();
     canvas.clipRect(enclosure);
     final routeArea = enclosure.deflate(3);
@@ -503,7 +513,9 @@ class _AssemblyDrawing extends CustomPainter {
       canvas.drawPath(
         route,
         stroke
-          ..color = sheet.beam
+          ..color = fiber && sheet == SheetStyle.brass
+              ? const Color(0xffa4ede0)
+              : sheet.beam
           ..strokeWidth = 1.65,
       );
     }

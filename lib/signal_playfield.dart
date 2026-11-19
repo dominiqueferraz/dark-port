@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'drafting_grid.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'optical_bay.dart' show BarrierMaterial;
+import 'part_symbols.dart';
 import 'placement_marks.dart';
 import 'placement_nodes.dart';
 import 'sheet_style.dart';
@@ -180,9 +182,9 @@ class SignalPlayfield extends StatelessWidget {
         child: buildPart(device, geometry),
       );
 
-      return CustomPaint(
+      Widget draw(ui.Image? artwork) => CustomPaint(
         key: const ValueKey('signal-grid'),
-        painter: _SignalGrid(geometry, _board, sheet),
+        painter: _SignalGrid(geometry, _board, sheet, artwork),
         child: Padding(
           padding: draftingGridMargins,
           child: ClipRect(
@@ -302,6 +304,9 @@ class SignalPlayfield extends StatelessWidget {
           ),
         ),
       );
+      return sheet == SheetStyle.brass && _board.feedthroughs.isNotEmpty
+          ? BrassArtwork(atlas: BrassAtlas.fittings, builder: draw)
+          : draw(null);
     },
   );
 
@@ -666,7 +671,7 @@ class _SignalAnnotations extends CustomPainter {
         for (final reading in readouts) (center: reading, radius: step * .18),
       ],
     );
-    _paintObstacleLabels(canvas, annotations);
+    if (sheet.showsDraftingNotes) _paintObstacleLabels(canvas, annotations);
     annotations.paintPartCallouts(
       canvas,
       [
@@ -680,9 +685,18 @@ class _SignalAnnotations extends CustomPainter {
           ),
       ],
       radius: radius,
-      gaps: [step * .32, step * .50, step * .70, step * .94, step * 1.18],
+      gaps: [
+        if (!sheet.showsDraftingNotes) step * .12,
+        step * .32,
+        step * .50,
+        step * .70,
+        step * .94,
+        step * 1.18,
+      ],
       sheet: sheet,
     );
+
+    if (!sheet.showsDraftingNotes) return;
 
     // Write the evaluator's jack-to-jack length alongside the inspected
     // lead. The small bends on the sheet are routing marks.
@@ -795,11 +809,12 @@ class _SignalAnnotations extends CustomPainter {
 }
 
 class _SignalGrid extends CustomPainter {
-  const _SignalGrid(this.geometry, this.board, this.sheet);
+  const _SignalGrid(this.geometry, this.board, this.sheet, this.artwork);
 
   final SignalBoardGeometry geometry;
   final SignalBoard board;
   final SheetStyle sheet;
+  final ui.Image? artwork;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -817,7 +832,8 @@ class _SignalGrid extends CustomPainter {
       final bounds = geometry.wallBounds(wall).shift(grid.topLeft);
       if (wall.material == BarrierMaterial.concrete) {
         paintConcreteBarrier(canvas, bounds, sheet);
-      } else if (sheet == SheetStyle.harborWorkshop) {
+      } else if (sheet == SheetStyle.harborWorkshop ||
+          sheet == SheetStyle.brass) {
         paintMeshBarrier(canvas, bounds, sheet);
       } else {
         final mesh = Paint()
@@ -839,7 +855,11 @@ class _SignalGrid extends CustomPainter {
     }
     for (final jack in board.feedthroughs.keys) {
       final box = geometry.feedthroughBounds(jack).shift(grid.topLeft);
-      paintFeedthrough(canvas, box, sheet);
+      if (artwork case final image?) {
+        BrassSymbols.paintFeedthrough(canvas, image, box);
+      } else {
+        paintFeedthrough(canvas, box, sheet);
+      }
     }
   }
 
@@ -847,7 +867,8 @@ class _SignalGrid extends CustomPainter {
   bool shouldRepaint(_SignalGrid oldDelegate) =>
       geometry.tile != oldDelegate.geometry.tile ||
       board != oldDelegate.board ||
-      sheet != oldDelegate.sheet;
+      sheet != oldDelegate.sheet ||
+      artwork != oldDelegate.artwork;
 }
 
 class _CablePreview extends CustomPainter {

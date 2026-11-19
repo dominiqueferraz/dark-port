@@ -4,11 +4,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'assembly.dart';
+import 'drafting_theme.dart' show draftingLettering, paintLettering;
+import 'localization.dart';
 import 'optical_bay.dart';
 import 'sheet_style.dart';
-import 'signal_board.dart' show SignalDevice, SignalDeviceKind;
+import 'signal_board.dart';
 import 'workbench_part_mark.dart';
 
+part 'brass_symbols.dart';
 part 'harbor_workshop_symbols.dart';
 
 extension WorkbenchIconSymbol on WorkbenchIcon {
@@ -35,6 +38,7 @@ class OpticGlyph {
     this.mark,
     this.axialMirror = false,
     this.power = 0,
+    this.artwork,
   });
 
   final Offset center;
@@ -47,6 +51,7 @@ class OpticGlyph {
   final WorkbenchIcon? mark;
   final bool axialMirror;
   final double power;
+  final ui.Image? artwork;
 
   /// Half the reflecting face, from the centre toward one end.
   Offset get face => axialMirror
@@ -114,6 +119,15 @@ abstract class PartSymbols {
       }
       canvas.drawPath(housing, _stroke(ink, 1.3));
     }
+    _paintCaseMark(canvas, optic, ink);
+    if (optic.fixed) {
+      _paintBoltPair(canvas, c, Offset(0, r * .73), r * .11, ink, style.paper);
+    }
+  }
+
+  void _paintCaseMark(Canvas canvas, OpticGlyph optic, Color ink) {
+    final c = optic.center;
+    final r = optic.radius;
     if (optic.mark case final mark?) {
       final symbol = mark.symbol;
       final glyph = TextPainter(
@@ -134,9 +148,6 @@ abstract class PartSymbols {
       canvas.drawCircle(c, r * .36, _fill(ink));
     } else {
       canvas.drawCircle(c, r * .36, _stroke(ink, .9));
-    }
-    if (optic.fixed) {
-      _paintBoltPair(canvas, c, Offset(0, r * .73), r * .11, ink, style.paper);
     }
   }
 
@@ -208,8 +219,9 @@ abstract class PartSymbols {
   static const glass = GlassSymbols();
   static const survey = SurveySymbols();
   static const harborWorkshop = HarborWorkshopSymbols();
+  static const brass = BrassSymbols();
   static const standard = [drafting, schematic, pictogram];
-  static const all = [...standard, glass, survey, harborWorkshop];
+  static const all = [...standard, glass, survey, harborWorkshop, brass];
   static const fallback = drafting;
 
   static PartSymbols standardById(String? id) => standard.firstWhere(
@@ -238,22 +250,35 @@ class ConverterSymbol extends StatelessWidget {
   final double power;
 
   @override
-  Widget build(BuildContext context) => GlassSymbols.animatePower(
-    context,
-    power,
-    (power) => CustomPaint(
-      painter: _ConverterDrawing(this, context.sheet, context.symbols, power),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final sheet = context.sheet;
+    final symbols = context.symbols;
+    Widget draw(double power, [ui.Image? artwork]) => CustomPaint(
+      painter: _ConverterDrawing(this, sheet, symbols, power, artwork),
+    );
+    return symbols == PartSymbols.brass
+        ? BrassArtwork(
+            atlas: BrassAtlas.fittings,
+            builder: (image) => draw(power, image),
+          )
+        : GlassSymbols.animatePower(context, power, draw);
+  }
 }
 
 class _ConverterDrawing extends CustomPainter {
-  const _ConverterDrawing(this.part, this.sheet, this.symbols, this.power);
+  const _ConverterDrawing(
+    this.part,
+    this.sheet,
+    this.symbols,
+    this.power,
+    this.artwork,
+  );
 
   final ConverterSymbol part;
   final SheetStyle sheet;
   final PartSymbols symbols;
   final double power;
+  final ui.Image? artwork;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -277,7 +302,9 @@ class _ConverterDrawing extends CustomPainter {
       ),
       _ => false,
     };
-    if (!illustrated) {
+    if (artwork case final image?) {
+      BrassSymbols.paintConverter(canvas, image, body, live: part.transmitting);
+    } else if (!illustrated) {
       symbols._fillHousing(canvas, Path()..addOval(body), sheet);
       if (symbols == PartSymbols.glass) {
         GlassSymbols.paintPower(canvas, body, power);
@@ -313,7 +340,7 @@ class _ConverterDrawing extends CustomPainter {
         ink.color,
         sheet.paper,
       );
-    } else if (part.showTravelRing) {
+    } else if (part.showTravelRing && sheet.showsDraftingNotes) {
       ink.color = sheet.faint;
       for (var i = 0; i < 12; i++) {
         canvas.drawArc(
@@ -336,6 +363,7 @@ class _ConverterDrawing extends CustomPainter {
       part.showTravelRing != oldDelegate.part.showTravelRing ||
       sheet != oldDelegate.sheet ||
       symbols != oldDelegate.symbols ||
+      artwork != oldDelegate.artwork ||
       power != oldDelegate.power;
 }
 
@@ -388,22 +416,35 @@ class OpticalPartSymbol extends StatelessWidget {
   final WorkbenchIcon? mark;
 
   @override
-  Widget build(BuildContext context) => GlassSymbols.animatePower(
-    context,
-    power,
-    (power) => CustomPaint(
-      painter: _OpticalPartPainter(this, context.sheet, context.symbols, power),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final style = context.sheet;
+    final symbols = context.symbols;
+    Widget draw(double power, [ui.Image? artwork]) => CustomPaint(
+      painter: _OpticalPartPainter(this, style, symbols, power, artwork),
+    );
+    return symbols == PartSymbols.brass
+        ? BrassArtwork(
+            atlas: BrassAtlas.fittings,
+            builder: (image) => draw(power, image),
+          )
+        : GlassSymbols.animatePower(context, power, draw);
+  }
 }
 
 class _OpticalPartPainter extends CustomPainter {
-  const _OpticalPartPainter(this.part, this.style, this.symbols, this.power);
+  const _OpticalPartPainter(
+    this.part,
+    this.style,
+    this.symbols,
+    this.power,
+    this.artwork,
+  );
 
   final OpticalPartSymbol part;
   final SheetStyle style;
   final PartSymbols symbols;
   final double power;
+  final ui.Image? artwork;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -419,6 +460,7 @@ class _OpticalPartPainter extends CustomPainter {
           fitted: part.fitted,
           mark: part.mark,
           power: power,
+          artwork: artwork,
         ),
         style,
       );
@@ -437,6 +479,15 @@ class _OpticalPartPainter extends CustomPainter {
       } else {
         workshop.paintSource(canvas, size, style, lightingAngle: part.rotation);
       }
+    } else if (artwork case final image?) {
+      BrassSymbols.paintEndpoint(
+        canvas,
+        size,
+        image,
+        receiver: part.receiver,
+        alarm: part.alarm,
+        lit: part.lit,
+      );
     } else if (part.receiver) {
       symbols.paintReceiver(
         canvas,
@@ -467,6 +518,7 @@ class _OpticalPartPainter extends CustomPainter {
       part != oldDelegate.part ||
       style != oldDelegate.style ||
       symbols != oldDelegate.symbols ||
+      artwork != oldDelegate.artwork ||
       power != oldDelegate.power;
 }
 
@@ -552,7 +604,7 @@ class DraftingSymbols extends PartSymbols {
       final base = Rect.fromCircle(center: center, radius: radius * .73);
       canvas.drawRect(base, _fill(style.paper));
       canvas.drawRect(base, _stroke(ink, 1.2));
-      if (!optic.fixed) {
+      if (!optic.fixed && style.showsDraftingNotes) {
         final travel = Path()..addRect(base.inflate(2.6));
         final perimeter = travel.computeMetrics().single;
         final dash = _stroke(ink, .9);
@@ -569,7 +621,7 @@ class DraftingSymbols extends PartSymbols {
     } else {
       canvas.drawCircle(center, radius, _fill(style.paper));
       canvas.drawCircle(center, radius, _stroke(ink, .9));
-      if (!optic.fixed) {
+      if (!optic.fixed && style.showsDraftingNotes) {
         final ring = Rect.fromCircle(center: center, radius: radius + 3.5);
         const dashes = 16;
         for (var i = 0; i < dashes; i++) {

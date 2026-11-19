@@ -24,6 +24,9 @@ class AssemblyModuleSymbol extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final symbols = context.symbols;
+    if (symbols == PartSymbols.brass) {
+      return BrassModuleSymbol(module: module, selected: selected);
+    }
     final label = FittedBox(
       fit: symbols is HarborWorkshopSymbols ? BoxFit.scaleDown : BoxFit.contain,
       child: Text(context.t(module.symbol), style: draftingLettering(11)),

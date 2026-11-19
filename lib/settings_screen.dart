@@ -1,4 +1,5 @@
 import 'dart:ui' show PointMode;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/material.dart';
 
@@ -307,15 +308,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   : () => change(look.copyWith(style: style)),
               preview: SheetBackground(
                 style: style.playfield ?? style,
-                child: CustomPaint(
-                  painter: _SheetPreview(
-                    style.playfield ?? style,
-                    HarborWorkshopArtwork.resolve(
-                      context,
-                      style.fixedSymbols ?? look.standardSymbols,
-                    ),
-                  ),
-                ),
+                child: style == SheetStyle.brass
+                    ? BrassArtwork(
+                        atlas: BrassAtlas.fittings,
+                        builder: (artwork) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Image.asset(
+                              SheetStyle.brassDriveAsset,
+                              height: 10,
+                              fit: BoxFit.contain,
+                              excludeFromSemantics: true,
+                            ),
+                            Expanded(
+                              child: CustomPaint(
+                                painter: _SheetPreview(
+                                  style,
+                                  PartSymbols.brass,
+                                  artwork: artwork,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : CustomPaint(
+                        painter: _SheetPreview(
+                          style.playfield ?? style,
+                          HarborWorkshopArtwork.resolve(
+                            context,
+                            style.fixedSymbols ?? look.standardSymbols,
+                          ),
+                        ),
+                      ),
               ),
             ),
         ],
@@ -662,10 +687,11 @@ class _OptionCard extends StatelessWidget {
 
 /// A corner of a drawing in [style]: frame, grid, a beam turned by a part.
 class _SheetPreview extends CustomPainter {
-  const _SheetPreview(this.style, this.symbols);
+  const _SheetPreview(this.style, this.symbols, {this.artwork});
 
   final SheetStyle style;
   final PartSymbols symbols;
+  final ui.Image? artwork;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -677,7 +703,8 @@ class _SheetPreview extends CustomPainter {
       ..color = style.grid
       ..strokeWidth = 1;
     for (var x = frame.left + 12; x < frame.right; x += 12) {
-      for (var y = frame.top + 4; y < frame.bottom; y += 4) {
+      final step = style.showsDraftingNotes ? 4 : 10;
+      for (var y = frame.top + 4; y < frame.bottom; y += step) {
         canvas.drawPoints(PointMode.points, [Offset(x, y)], grid);
       }
     }
@@ -705,6 +732,7 @@ class _SheetPreview extends CustomPainter {
         center: turn,
         radius: 10,
         kind: OpticKind.mirror,
+        artwork: artwork,
         turned: false,
         fixed: false,
       ),
@@ -714,7 +742,9 @@ class _SheetPreview extends CustomPainter {
 
   @override
   bool shouldRepaint(_SheetPreview oldDelegate) =>
-      style != oldDelegate.style || symbols != oldDelegate.symbols;
+      style != oldDelegate.style ||
+      symbols != oldDelegate.symbols ||
+      artwork != oldDelegate.artwork;
 }
 
 /// The parts drawn with [symbols]: loose and bolted mirrors, a splitter,

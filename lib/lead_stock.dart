@@ -2,6 +2,7 @@ import 'localization.dart';
 
 import 'package:flutter/material.dart';
 
+import 'part_symbols.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
 
@@ -83,22 +84,29 @@ class _LeadDrawing extends CustomPainter {
     final first = Offset(3, size.height - 4);
     final last = Offset(size.width - 3, 4);
     final workshop = sheet == SheetStyle.harborWorkshop;
+    final brass = sheet == SheetStyle.brass;
     final stroke = Paint()
       ..color = type == null
-          ? sheet.beam
-          : (available ? sheet.ink : sheet.faint)
-      ..strokeWidth = workshop ? 1.6 : 1.2
+          ? (brass ? const Color(0xffa4ede0) : sheet.beam)
+          : brass && available
+          ? BrassSymbols.rimFor(sheet)
+          : available
+          ? sheet.ink
+          : sheet.faint
+      ..strokeWidth = workshop ? 1.6 : (brass && type == null ? .8 : 1.2)
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
     void drawCord(Path cord) {
       if (available) {
-        if (workshop) {
+        if (workshop || brass) {
           canvas.drawPath(
-            cord.shift(const Offset(.7, 1)),
+            workshop ? cord.shift(const Offset(.7, 1)) : cord,
             Paint()
-              ..color = const Color(0xff081823)
-              ..strokeWidth = 2.8
+              ..color = workshop
+                  ? const Color(0xff081823)
+                  : const Color(0xff17120e)
+              ..strokeWidth = workshop ? 2.8 : 3.2
               ..strokeCap = StrokeCap.round
               ..style = PaintingStyle.stroke,
           );
@@ -146,7 +154,10 @@ class _LeadDrawing extends CustomPainter {
         const Rect.fromLTWH(-3.6, -2.4, 7.2, 4.8),
         const Radius.circular(1),
       );
-      canvas.drawRRect(band, Paint()..color = sheet.paper);
+      canvas.drawRRect(
+        band,
+        Paint()..color = brass ? const Color(0xff64431f) : sheet.paper,
+      );
       canvas.drawRRect(band, stroke);
       canvas.restore();
     }

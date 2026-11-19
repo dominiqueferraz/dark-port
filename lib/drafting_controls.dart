@@ -13,11 +13,13 @@ class DraftingScaffold extends StatelessWidget {
     required this.child,
     this.balanceVerticalInsets = false,
     this.resizeToAvoidBottomInset = true,
+    this.backgroundFrame,
   });
 
   final Widget child;
   final bool balanceVerticalInsets;
   final bool resizeToAvoidBottomInset;
+  final CustomPainter? backgroundFrame;
 
   EdgeInsets _minimumInsets(BuildContext context) {
     if (!balanceVerticalInsets) return EdgeInsets.zero;
@@ -37,7 +39,10 @@ class DraftingScaffold extends StatelessWidget {
         backgroundColor: sheet.paper,
         resizeToAvoidBottomInset: resizeToAvoidBottomInset,
         body: DraftingPaper(
-          child: SafeArea(minimum: _minimumInsets(context), child: child),
+          child: CustomPaint(
+            painter: backgroundFrame,
+            child: SafeArea(minimum: _minimumInsets(context), child: child),
+          ),
         ),
       ),
     );

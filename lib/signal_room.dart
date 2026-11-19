@@ -943,7 +943,8 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final visibleDeliveries = drag != null && !validDrop
         ? const <SignalLink, SignalDelivery>{}
         : deliveries;
-    final power = context.symbols == PartSymbols.glass
+    final symbols = context.symbols;
+    final power = symbols == PartSymbols.glass || symbols == PartSymbols.brass
         ? _partPower(previewState, visibleDeliveries)
         : const <String, double>{};
     return PuzzleConsole(
@@ -1343,36 +1344,38 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     Map<SignalLink, SignalDelivery> deliveries,
     double power,
     String? reading,
-  ) => Stack(
-    fit: StackFit.expand,
-    children: [
-      _symbol(device, deliveries, highlighted: highlighted, power: power),
-      if ((context.symbols == PartSymbols.survey
-              ? reading
-              : device.splitter?.fraction ?? reading)
-          case final mark?)
-        Positioned.fromRect(
-          rect: geometry.readoutBounds(
-            device,
-            flipped: _state.flipped.contains(device.id),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              mark,
-              maxLines: 1,
-              style: draftingLettering(
-                11,
-                spacing: .1,
-                fraction:
-                    device.splitter != null &&
-                    context.symbols != PartSymbols.survey,
+  ) {
+    final symbols = context.symbols;
+    final fraction =
+        symbols == PartSymbols.brass || symbols == PartSymbols.survey
+        ? null
+        : device.splitter?.fraction;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _symbol(device, deliveries, highlighted: highlighted, power: power),
+        if ((fraction ?? reading) case final mark?)
+          Positioned.fromRect(
+            rect: geometry.readoutBounds(
+              device,
+              flipped: _state.flipped.contains(device.id),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                mark,
+                maxLines: 1,
+                style: draftingLettering(
+                  11,
+                  spacing: .1,
+                  fraction: fraction != null,
+                ),
               ),
             ),
           ),
-        ),
-    ],
-  );
+      ],
+    );
+  }
 
   Widget _symbol(
     SignalDevice device,

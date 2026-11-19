@@ -197,16 +197,34 @@ void _paintPartBalloon(
     ..color = sheet.fineRule
     ..strokeWidth = .65
     ..style = PaintingStyle.stroke;
-  canvas.drawLine(anchor + direction * reach, center - direction * radius, ink);
-  canvas.drawCircle(center, radius, Paint()..color = sheet.paper);
+  if (sheet.showsDraftingNotes) {
+    canvas.drawLine(
+      anchor + direction * reach,
+      center - direction * radius,
+      ink,
+    );
+  }
+  final brass = sheet == SheetStyle.brass;
+  final badgeRadius = brass ? radius * .8 : radius;
   canvas.drawCircle(
     center,
-    radius,
+    badgeRadius,
+    Paint()..color = brass ? const Color(0xff3b342a) : sheet.paper,
+  );
+  canvas.drawCircle(
+    center,
+    badgeRadius,
     ink
-      ..color = sheet.ink
+      ..color = brass ? sheet.fineRule : sheet.ink
       ..strokeWidth = .9,
   );
-  paintLettering(canvas, label, center, size: radius * 1.3, color: sheet.ink);
+  paintLettering(
+    canvas,
+    label,
+    center,
+    size: badgeRadius * 1.3,
+    color: sheet.ink,
+  );
 }
 
 void paintDimensionLine(

@@ -82,6 +82,27 @@ class DraftingSheetFrame extends CustomPainter {
     // The Harbor workbench artwork includes its own metal rim and fasteners.
     if (sheet == SheetStyle.harborWorkshop) return;
     final bounds = Offset.zero & size;
+    if (sheet == SheetStyle.brass) {
+      final hull = RRect.fromRectAndRadius(
+        bounds.deflate(3),
+        const Radius.circular(9),
+      );
+      canvas.drawRRect(
+        hull,
+        Paint()
+          ..color = const Color(0xff10181c)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.4,
+      );
+      canvas.drawRRect(
+        hull,
+        Paint()
+          ..color = sheet.fineRule
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+      return;
+    }
     canvas.drawRect(
       bounds.deflate(.5),
       Paint()

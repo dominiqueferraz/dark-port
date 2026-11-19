@@ -1,6 +1,7 @@
 import 'dart:math' as math;
-import 'dart:ui' show Paint, PaintingStyle, Rect;
+import 'dart:ui' show Paint, PaintingStyle, Path, Rect;
 
+import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_wiring.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +63,49 @@ void main() {
       expect(strokes(0, .5), hasLength(1));
     },
   );
+
+  test('Brass traces and arrows grade the Test Line feeds', () {
+    const link = (from: 'source', to: 'load', input: 0, output: 0);
+    const route = SignalCablePath(link, [Offset(10, 60), Offset(110, 60)], []);
+    ({Paint core, Rect arrow}) render(double units, SheetStyle sheet) {
+      final canvas = TestRecordingCanvas();
+      SignalWiring(
+        routes: const [route],
+        beyondReach: const {},
+        opacities: const {link: 1},
+        deliveries: {
+          link: (source: 'beacon', channel: 12, strength: units, hop: 0),
+        },
+        referenceUnits: 300,
+        time: 1,
+        selectedOutput: null,
+        reach: null,
+        sheet: sheet,
+      ).paint(canvas, bounds.size);
+      final paths = canvas.invocations
+          .map((record) => record.invocation)
+          .where((call) => call.memberName == #drawPath)
+          .toList();
+      return (
+        core: paths[paths.length - 2].positionalArguments.last as Paint,
+        arrow: (paths.last.positionalArguments.first as Path).getBounds(),
+      );
+    }
+
+    var previous = render(25, SheetStyle.brass);
+    expect(previous.core.strokeWidth, greaterThan(1));
+    for (final units in [50.0, 100.0, 300.0]) {
+      final trace = render(units, SheetStyle.brass);
+      expect(trace.core.strokeWidth, greaterThan(previous.core.strokeWidth));
+      expect(trace.core.color.a, greaterThan(previous.core.color.a));
+      expect(trace.arrow.width, greaterThan(previous.arrow.width));
+      expect(
+        trace.core.strokeWidth,
+        lessThan(render(units, SheetStyle.paperSheet).core.strokeWidth),
+      );
+      previous = trace;
+    }
+  });
 
   test('the fourth jack is on the output side and follows a flip', () {
     expect(SignalBoard.outputPort(3), const SignalPoint(.37, .15));

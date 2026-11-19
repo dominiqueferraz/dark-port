@@ -133,8 +133,12 @@ class PuzzleConsole extends StatelessWidget {
             notes: brief.notes,
             onStart: startLesson,
           );
+    final sheet = context.sheet;
     return DraftingScaffold(
       balanceVerticalInsets: true,
+      backgroundFrame: sheet == SheetStyle.brass
+          ? DraftingSheetFrame(sheet)
+          : null,
       child: Semantics(
         container: true,
         explicitChildNodes: true,
@@ -145,38 +149,103 @@ class PuzzleConsole extends StatelessWidget {
   }
 
   double _controlWidth(BuildContext context, double width) {
-    final available = width - DraftingSheetFrame.panelGap;
-    final reservedWidth = available * _infoFlex / (_blueprintFlex + _infoFlex);
+    final brass = context.sheet == SheetStyle.brass;
+    final available = width - (brass ? 7 : DraftingSheetFrame.panelGap);
+    final reservedWidth =
+        available * (brass ? .35 : _infoFlex / (_blueprintFlex + _infoFlex));
     return SheetLook.changerOf(context) == null
         ? reservedWidth
         : math.max(reservedWidth, _minSettingsToolbarWidth);
   }
 
   Widget _console(BuildContext context, Widget? guide) {
-    return DraftingSheet(
-      child: LayoutBuilder(
-        builder: (context, constraints) => _withGuide(
-          console: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: KeyedSubtree(
-                  key: const ValueKey('landscape-viewport'),
-                  child: SurveyPlayfield(child: Builder(builder: _blueprint)),
-                ),
-              ),
-              const SizedBox(width: DraftingSheetFrame.panelGap),
-              SizedBox(
-                width: _controlWidth(context, constraints.maxWidth),
-                child: _controls(context),
-              ),
-            ],
-          ),
+    final sheet = context.sheet;
+    final brass = sheet == SheetStyle.brass;
+    final layout = LayoutBuilder(
+      builder: (context, constraints) {
+        final board = KeyedSubtree(
+          key: const ValueKey('landscape-viewport'),
+          child: SurveyPlayfield(child: Builder(builder: _blueprint)),
+        );
+        final controls = _controls(context);
+        final console = Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: brass ? 7 : DraftingSheetFrame.panelGap,
+          children: [
+            Expanded(child: brass ? _brassRecess(sheet, board) : board),
+            SizedBox(
+              width: _controlWidth(context, constraints.maxWidth),
+              child: brass
+                  ? _brassRecess(sheet, controls, instrumentPanel: true)
+                  : controls,
+            ),
+          ],
+        );
+        return _withGuide(
+          console: brass
+              ? Column(
+                  spacing: 5,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _brassDrive(constraints),
+                    Expanded(child: console),
+                  ],
+                )
+              : console,
           guide: guide,
-        ),
-      ),
+        );
+      },
     );
+    return brass
+        ? CustomPaint(
+            key: const ValueKey('brass-console-trim'),
+            painter: const _BrassConsoleTrim(),
+            child: Padding(padding: const EdgeInsets.all(10), child: layout),
+          )
+        : DraftingSheet(child: layout);
   }
+
+  Widget _brassDrive(BoxConstraints constraints) => SizedBox(
+    key: const ValueKey('brass-drive'),
+    height: math.min(
+      constraints.maxWidth * (118 / 2040),
+      constraints.maxHeight * .14,
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: Image.asset(
+        SheetStyle.brassDriveAsset,
+        excludeFromSemantics: true,
+        fit: BoxFit.fill,
+      ),
+    ),
+  );
+
+  Widget _brassRecess(
+    SheetStyle sheet,
+    Widget child, {
+    bool instrumentPanel = false,
+  }) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: instrumentPanel
+            ? const [Color(0xff252b2d), Color(0xff13191c)]
+            : const [Color(0xff283538), Color(0xff171f24)],
+      ),
+      borderRadius: BorderRadius.circular(9),
+      border: Border.all(color: sheet.fineRule, width: 1.25),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x77000000),
+          blurRadius: 3,
+          offset: Offset(0, 2),
+        ),
+      ],
+    ),
+    child: Padding(padding: const EdgeInsets.all(5), child: child),
+  );
 
   Widget _withGuide({required Widget console, required Widget? guide}) => Stack(
     fit: StackFit.passthrough,
@@ -194,7 +263,9 @@ class PuzzleConsole extends StatelessWidget {
             builder: (context, constraints) {
               final available = constraints.maxWidth;
               final width = math.min(396.0, available * .63);
-              final gap = DraftingSheetFrame.panelGap;
+              final gap = context.sheet == SheetStyle.brass
+                  ? 7.0
+                  : DraftingSheetFrame.panelGap;
               final seam =
                   available - _controlWidth(context, available) - gap / 2;
               // Leave more of the narrower info column visible.
@@ -229,8 +300,9 @@ class PuzzleConsole extends StatelessWidget {
   Widget _controls(BuildContext context) {
     final sheet = context.sheet;
     final workshop = sheet == SheetStyle.harborWorkshop;
+    final brass = sheet == SheetStyle.brass;
     return Padding(
-      padding: EdgeInsets.only(top: draftingGridMargins.top),
+      padding: EdgeInsets.only(top: brass ? 0 : draftingGridMargins.top),
       child: _PuzzlePanel(
         selection: navigation.panel,
         canSwitch: canLeave,
@@ -247,11 +319,13 @@ class PuzzleConsole extends StatelessWidget {
               decoration: BoxDecoration(
                 color: workshop ? sheet.paper : null,
                 border: Border.all(
-                  color: workshop ? sheet.fineRule : sheet.ink,
+                  color: workshop || brass ? sheet.fineRule : sheet.ink,
                   width: 1.2,
                 ),
                 borderRadius: workshop
                     ? const BorderRadius.all(Radius.circular(5))
+                    : brass
+                    ? BorderRadius.circular(3)
                     : null,
                 boxShadow: workshop ? _workshopPanelShadow : null,
               ),
@@ -473,6 +547,7 @@ class PuzzleConsole extends StatelessWidget {
   Widget _toolbar(BuildContext context) => DecoratedBox(
     key: const ValueKey('lesson-toolbar'),
     decoration: BoxDecoration(
+      color: context.sheet == SheetStyle.brass ? const Color(0xff2d251d) : null,
       gradient: context.sheet == SheetStyle.harborWorkshop
           ? const LinearGradient(
               begin: Alignment.topCenter,
@@ -482,13 +557,17 @@ class PuzzleConsole extends StatelessWidget {
             )
           : null,
       border: Border.all(
-        color: context.sheet == SheetStyle.harborWorkshop
+        color:
+            context.sheet == SheetStyle.harborWorkshop ||
+                context.sheet == SheetStyle.brass
             ? context.sheet.fineRule
             : context.sheet.ink,
         width: .9,
       ),
       borderRadius: context.sheet == SheetStyle.harborWorkshop
           ? const BorderRadius.all(Radius.circular(5))
+          : context.sheet == SheetStyle.brass
+          ? BorderRadius.circular(4)
           : null,
       boxShadow: context.sheet == SheetStyle.harborWorkshop
           ? _workshopPanelShadow
@@ -553,6 +632,87 @@ class PuzzleConsole extends StatelessWidget {
   );
 
   void _showHint(BuildContext context) => _showPuzzleHint(context, brief);
+}
+
+/// Decorative pressure-hull rail outside the board and control hit areas.
+class _BrassConsoleTrim extends CustomPainter {
+  const _BrassConsoleTrim();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rail = (Offset.zero & size).deflate(5);
+    if (rail.isEmpty) return;
+    final frame = RRect.fromRectAndRadius(rail, const Radius.circular(11));
+    final stroke = Paint()..style = PaintingStyle.stroke;
+    canvas.drawRRect(
+      frame,
+      stroke
+        ..color = const Color(0xff0e1619)
+        ..strokeWidth = 7.5,
+    );
+    canvas.drawRRect(
+      frame,
+      stroke
+        ..strokeWidth = 4.2
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xff544231), Color(0xffb58950), Color(0xff5e4935)],
+        ).createShader(rail),
+    );
+    canvas.drawRRect(
+      frame.deflate(.9),
+      stroke
+        ..shader = null
+        ..color = const Color(0xd9e2b477)
+        ..strokeWidth = .75,
+    );
+
+    for (final edge in [rail.top, rail.bottom]) {
+      for (final x in [.20, .50, .80]) {
+        _collar(canvas, Offset(rail.left + rail.width * x, edge), 0);
+      }
+    }
+    for (final edge in [rail.left, rail.right]) {
+      for (final y in [.26, .74]) {
+        _collar(canvas, Offset(edge, rail.top + rail.height * y), math.pi / 2);
+      }
+    }
+  }
+
+  void _collar(Canvas canvas, Offset position, double angle) {
+    const bounds = Rect.fromLTWH(-6, -3.8, 12, 7.6);
+    final sleeve = RRect.fromRectAndRadius(bounds, const Radius.circular(1.8));
+    canvas.save();
+    canvas.translate(position.dx, position.dy);
+    canvas.rotate(angle);
+    canvas.drawRRect(
+      sleeve,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xffd0a066), Color(0xff745036), Color(0xff35261f)],
+        ).createShader(bounds),
+    );
+    canvas.drawRRect(
+      sleeve,
+      Paint()
+        ..color = const Color(0xff171412)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .8,
+    );
+    final slot = Paint()
+      ..color = const Color(0xffdfb27a)
+      ..strokeWidth = .65;
+    for (final x in [-3.6, 3.6]) {
+      canvas.drawLine(Offset(x, -2.6), Offset(x, 2.2), slot);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BrassConsoleTrim oldDelegate) => false;
 }
 
 class PuzzleTitleBlock extends StatelessWidget {
@@ -809,6 +969,7 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
     final selection = widget.selection;
     final tab = selection?.selected ?? _localTab;
     final showingParts = tab == PuzzlePanelTab.parts;
+    final brass = sheet == SheetStyle.brass;
     final showBollard =
         sheet == SheetStyle.harborWorkshop &&
         (!showingParts || widget.leadStock == null);
@@ -847,10 +1008,11 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
             textStyle: draftingLettering(12),
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.symmetric(horizontal: 6),
+            side: brass ? BorderSide(color: sheet.fineRule) : null,
             shape: RoundedRectangleBorder(
               borderRadius: sheet == SheetStyle.harborWorkshop
                   ? const BorderRadius.all(Radius.circular(5))
-                  : BorderRadius.zero,
+                  : BorderRadius.circular(brass ? 4 : 0),
             ),
           ),
         ),

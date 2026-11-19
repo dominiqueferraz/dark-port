@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dark_port/audio_settings.dart';
 import 'package:dark_port/endless_levels.dart';
+import 'package:dark_port/game_save.dart';
 import 'package:dark_port/localization.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/part_symbols.dart';
@@ -20,6 +21,71 @@ import 'support/memory_store.dart';
 import 'support/puzzle_panel.dart';
 
 void main() {
+  testWidgets('Brass changes appearance without resetting Test Line', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final store = MemoryStore();
+    final progress = TutorialProgress(
+      completed: {
+        for (final lesson in requiredLessons.takeWhile((l) => l != testLine))
+          lesson.id,
+      },
+      boards: {testLine.id: GameSave(testLine)},
+    );
+    await store.write(progress);
+    final settings = _MemorySettings()
+      ..choice = const SheetLookChoice(standardSymbols: PartSymbols.pictogram);
+    await tester.pumpWidget(
+      DarkPort(store: store, settings: settings, audioEnabled: false),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Tutorial'));
+    await _tap(tester, find.byKey(ValueKey('lesson-${testLine.id}')));
+
+    final drive = find.byKey(const ValueKey('brass-drive'));
+    final trim = find.byKey(const ValueKey('brass-console-trim'));
+    expect(drive, findsNothing);
+    expect(trim, findsNothing);
+    await _tap(tester, find.byTooltip('Settings'));
+    await _tap(tester, find.text('Appearance'));
+    await _tapAppearanceOption(tester, 'Brass');
+    expect(settings.choice.style, SheetStyle.brass);
+    expect(settings.choice.symbols, PartSymbols.brass);
+    expect(find.text('PART SYMBOLS'), findsNothing);
+    expect(SheetLookChoice.fromJson(settings.choice.toJson()), settings.choice);
+    await _tap(tester, find.byTooltip('Back'));
+    expect(drive, findsOneWidget);
+    expect(trim, findsOneWidget);
+    final board = find.byKey(const ValueKey('signal-playfield'));
+    expect(
+      tester.getBottomLeft(drive).dy,
+      lessThan(tester.getTopLeft(board).dy),
+    );
+
+    for (final id in ['beacon', 'threeWay']) {
+      await tester.tap(find.byKey(ValueKey('signal-device-$id')));
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+    }
+    final saved = (await store.load())!.boards[testLine.id]!;
+    const feed = (from: 'beacon', to: 'threeWay', input: 0, output: 0);
+    expect(saved.links, contains(feed));
+    expect(saved.deliveries[feed]?.strength, 300);
+    expect(saved.links, containsAll(testLine.board.initialLinks));
+
+    await _tap(tester, find.byTooltip('Settings'));
+    await _tap(tester, find.text('Appearance'));
+    await _tapAppearanceOption(tester, 'Paper', towardParts: false);
+    expect(settings.choice.style, SheetStyle.paperSheet);
+    expect(settings.choice.symbols, PartSymbols.pictogram);
+    await _tap(tester, find.byTooltip('Back'));
+    expect(drive, findsNothing);
+    expect((await store.load())!.boards[testLine.id]!.links, saved.links);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('every appearance option has space to paint its preview', (
     tester,
   ) async {
@@ -43,6 +109,7 @@ void main() {
       PartSymbols.glass,
       PartSymbols.survey,
       PartSymbols.harborWorkshop,
+      PartSymbols.brass,
     ]) {
       expect(find.text(symbols.name.toUpperCase()), findsNothing);
     }

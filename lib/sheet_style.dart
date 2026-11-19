@@ -29,9 +29,13 @@ class SheetStyle {
     this.surfaceGradient,
     this.fixedSymbols,
     this.surfaceAsset,
+    this.surfaceFilter,
     this.inkWearAsset,
     this.inkSoftness = 0,
     this.playfield,
+    this.showsDraftingNotes = true,
+    this.opticalFullPowerWidth = defaultOpticalFullPowerWidth,
+    this.transparentOpticalCrossings = false,
   });
 
   final String id;
@@ -52,9 +56,17 @@ class SheetStyle {
   final Gradient? surfaceGradient;
   final PartSymbols? fixedSymbols;
   final String? surfaceAsset;
+  final ColorFilter? surfaceFilter;
   final String? inkWearAsset;
   final double inkSoftness;
   final SheetStyle? playfield;
+  final bool showsDraftingNotes;
+  final double opticalFullPowerWidth;
+
+  /// Let the existing surface show through gaps at optical crossings.
+  final bool transparentOpticalCrossings;
+
+  static const defaultOpticalFullPowerWidth = 4.05;
 
   static const light = SheetStyle(
     id: 'light',
@@ -201,6 +213,29 @@ class SheetStyle {
     fixedSymbols: PartSymbols.harborWorkshop,
   );
 
+  static const brassDriveAsset = 'assets/drafting/surfaces/brass-drive.webp';
+
+  static const brass = SheetStyle(
+    id: 'brass',
+    name: 'Brass',
+    paper: Color(0xff192327),
+    ink: Color(0xfff7e4ba),
+    faint: Color(0xffccb696),
+    grid: Color(0xff687572),
+    beam: Color(0xffff694c),
+    alarmBeam: Color(0xffffcf72),
+    stamp: Color(0xffff9b81),
+    approval: Color(0xffc2e5a6),
+    brightness: Brightness.dark,
+    fineRule: Color(0xff9d7950),
+    surfaceAsset: 'assets/drafting/surfaces/brass-cast-iron.webp',
+    surfaceFilter: ColorFilter.mode(Color(0xff30454e), BlendMode.color),
+    fixedSymbols: PartSymbols.brass,
+    showsDraftingNotes: false,
+    opticalFullPowerWidth: 3.1,
+    transparentOpticalCrossings: true,
+  );
+
   static const all = [
     light,
     blueprint,
@@ -209,6 +244,7 @@ class SheetStyle {
     glass,
     nightSurvey,
     harborWorkshop,
+    brass,
   ];
   static const fallback = paperSheet;
 
@@ -396,7 +432,11 @@ class SheetBackground extends StatelessWidget {
         gradient: style.surfaceGradient,
         image: surface == null
             ? null
-            : DecorationImage(image: AssetImage(surface), fit: BoxFit.fill),
+            : DecorationImage(
+                image: AssetImage(surface),
+                fit: BoxFit.fill,
+                colorFilter: style.surfaceFilter,
+              ),
       ),
       child: Stack(
         fit: StackFit.passthrough,

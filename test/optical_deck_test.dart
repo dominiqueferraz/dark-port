@@ -1,5 +1,7 @@
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_deck.dart';
+import 'package:dark_port/sheet_style.dart';
+import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/workbench_boards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +31,79 @@ void main() {
         final diagonalBack = diagonal.dy - visibleHeight;
         expect(diagonalBack - deck.floorRect.top, greaterThanOrEqualTo(8.99));
       }
+    }
+  });
+
+  testWidgets('Brass uses slimmer beams with transparent crossings', (
+    tester,
+  ) async {
+    const size = Size(470, 290);
+    final level = firstReflection.board;
+    final trace = traceOptics(level, level.initial);
+    const styles = [
+      SheetStyle.paperSheet,
+      SheetStyle.brass,
+      SheetStyle.blueprint,
+    ];
+    for (final style in styles) {
+      await tester.pumpWidget(
+        SheetLook(
+          choice: SheetLookChoice(style: style),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox.fromSize(
+                size: size,
+                child: OpticalDeck(
+                  geometry: OpticalDeckGeometry(level, size),
+                  layout: level.initial,
+                  trace: trace,
+                  held: null,
+                  dropSpot: null,
+                  validDrop: false,
+                  opened: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final canvas = TestRecordingCanvas();
+      tester
+          .widget<CustomPaint>(find.byType(CustomPaint).first)
+          .painter!
+          .paint(canvas, size);
+      final drawing = canvas.invocations.map((record) => record.invocation);
+      expect(
+        drawing.any((call) => call.memberName == #drawArc),
+        style != SheetStyle.brass,
+        reason: style.name,
+      );
+      final strokes = drawing
+          .where((call) => call.memberName == #drawPath)
+          .map((call) => call.positionalArguments.last as Paint);
+      final fullBeam = strokes.firstWhere(
+        (stroke) =>
+            stroke.style == PaintingStyle.stroke &&
+            stroke.color.toARGB32() == style.beam.toARGB32(),
+      );
+      expect(
+        fullBeam.strokeWidth,
+        closeTo(style == SheetStyle.brass ? 3.1 : 4.05, .001),
+        reason: style.name,
+      );
+      final knockout = strokes.first;
+      final transparent = style == SheetStyle.brass;
+      expect(
+        knockout.blendMode,
+        transparent ? BlendMode.clear : BlendMode.srcOver,
+        reason: style.name,
+      );
+      expect(
+        drawing.where((call) => call.memberName == #saveLayer),
+        hasLength(transparent ? 1 : 0),
+        reason: style.name,
+      );
     }
   });
 

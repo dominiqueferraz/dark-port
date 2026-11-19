@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/material.dart';
 
@@ -221,22 +222,27 @@ class OpticalDeck extends StatelessWidget {
     final level = geometry.level;
     final style = context.sheet;
     final symbols = context.symbols;
+    Widget draw(ui.Image? artwork) => CustomPaint(
+      painter: _OpticalDrawing(
+        style: style,
+        symbols: symbols,
+        geometry: geometry,
+        layout: layout,
+        trace: trace,
+        held: held,
+        dropSpot: dropSpot,
+        validDrop: validDrop,
+        awardBounds: awardBounds,
+        artwork: artwork,
+      ),
+    );
     return Stack(
       fit: StackFit.expand,
       children: [
-        CustomPaint(
-          painter: _OpticalDrawing(
-            style: style,
-            symbols: symbols,
-            geometry: geometry,
-            layout: layout,
-            trace: trace,
-            held: held,
-            dropSpot: dropSpot,
-            validDrop: validDrop,
-            awardBounds: awardBounds,
-          ),
-        ),
+        if (symbols == PartSymbols.brass)
+          BrassArtwork(atlas: BrassAtlas.fittings, builder: draw)
+        else
+          draw(null),
         for (final source in level.sources)
           _endpoint(
             geometry.source(source),
@@ -343,6 +349,7 @@ class _OpticalDrawing extends CustomPainter {
     required this.dropSpot,
     required this.validDrop,
     required this.awardBounds,
+    required this.artwork,
   });
 
   final SheetStyle style;
@@ -354,6 +361,7 @@ class _OpticalDrawing extends CustomPainter {
   final GridSpot? dropSpot;
   final bool validDrop;
   final Rect awardBounds;
+  final ui.Image? artwork;
 
   OpticalLevel get level => geometry.level;
 
@@ -399,7 +407,9 @@ class _OpticalDrawing extends CustomPainter {
       ],
       traces: [...beams, ...radio],
     );
-    final mirrorLeaders = _paintAngleNotes(canvas, annotations);
+    final mirrorLeaders = style.showsDraftingNotes
+        ? _paintAngleNotes(canvas, annotations)
+        : const <String, double>{};
     annotations.paintPartCallouts(
       canvas,
       parts.map((part) {
@@ -420,7 +430,13 @@ class _OpticalDrawing extends CustomPainter {
         );
       }),
       radius: radius,
-      gaps: [radius * 1.4, radius * 2.2, radius * 3.2, radius * 4.3],
+      gaps: [
+        if (!style.showsDraftingNotes) radius * .25,
+        radius * 1.4,
+        radius * 2.2,
+        radius * 3.2,
+        radius * 4.3,
+      ],
       sheet: style,
     );
   }
@@ -493,6 +509,16 @@ class _OpticalDrawing extends CustomPainter {
             (peak, source) => math.max(peak, source.power / 100),
           )
         : 1.0;
+    if (spans.isEmpty) return;
+    final transparentCrossings = style.transparentOpticalCrossings;
+    // Erase only earlier beam strokes. The surface and its markings are
+    // already painted and must stay visible beneath the clear gap.
+    if (transparentCrossings) {
+      canvas.saveLayer(geometry.floorRect.inflate(5), Paint());
+    }
+    const weakBeamWidth = .95;
+    const standardWidth = SheetStyle.defaultOpticalFullPowerWidth;
+    final peakReduction = standardWidth - style.opticalFullPowerWidth;
     for (final (index, beam) in trace.segments.indexed) {
       final (from, to) = spans[index];
       final path = Path()
@@ -504,12 +530,16 @@ class _OpticalDrawing extends CustomPainter {
       final emphasis = strength * strength;
       final thickness = workshop
           ? workshopBeamWidth(strength)
-          : .95 + 3.1 * emphasis;
-      // A paper knockout breaks lines that this beam crosses.
+          : weakBeamWidth +
+                (standardWidth - weakBeamWidth) * emphasis -
+                peakReduction * emphasis * emphasis;
       canvas.drawPath(
         path,
         Paint()
           ..color = style.paper
+          ..blendMode = transparentCrossings
+              ? BlendMode.clear
+              : BlendMode.srcOver
           ..style = PaintingStyle.stroke
           ..strokeWidth = thickness + 4,
       );
@@ -524,6 +554,7 @@ class _OpticalDrawing extends CustomPainter {
           ..style = PaintingStyle.stroke,
       );
     }
+    if (transparentCrossings) canvas.restore();
     for (final beam in trace.segments) {
       final from = geometry.project(beam.from);
       final to = geometry.project(beam.to);
@@ -559,7 +590,8 @@ class _OpticalDrawing extends CustomPainter {
     final paths = [
       for (final hop in trace.radioHops) (hop, style.beam),
       if (held case final optic?
-          when optic.converter != null &&
+          when style.showsDraftingNotes &&
+              optic.converter != null &&
               !trace.radioHops.any((hop) => hop.converter == optic.id))
         (previewConverterReach(level, optic), style.faint),
     ];
@@ -663,6 +695,7 @@ class _OpticalDrawing extends CustomPainter {
           opacity: opacity,
           fitted: optic.blueprint != null,
           mark: optic.blueprint?.mark.icon,
+          artwork: artwork,
           power: symbols == PartSymbols.glass
               ? trace.segments
                     .where((beam) => beam.toOptic == optic.id)
@@ -835,6 +868,7 @@ class _OpticalDrawing extends CustomPainter {
   bool shouldRepaint(_OpticalDrawing oldDelegate) =>
       style != oldDelegate.style ||
       symbols != oldDelegate.symbols ||
+      artwork != oldDelegate.artwork ||
       geometry.size != oldDelegate.geometry.size ||
       geometry.level != oldDelegate.geometry.level ||
       layout != oldDelegate.layout ||

@@ -76,7 +76,7 @@ final firstReflection = OpticalLesson(
   objective: 'Light the latch.',
   goal: 'Get the laser beam into the latch.',
   notes: [
-    'A mirror turns the beam 90°.',
+    'A mirror turns the beam 90°. The line across the mirror shows its reflecting face.',
     'Drag the loose mirror until a placement ring appears. Tap either mirror to turn it a quarter turn.',
     'Two bolts mark the anchored mirror. It can turn in place.',
   ],
@@ -122,7 +122,7 @@ final splitRatings = WiredLesson(
   goal: 'Power Load A with 90–110 u and Load B with 45–60 u.',
   notes: [
     'A splitter’s fraction shows the share sent to each output. A 2-way splitter sends half to each output and a 3-way splitter sends a third. The Parts tab shows the live output in units.',
-    'A share can be split again.',
+    'A share can be split again. Stronger feeds draw thicker traces.',
   ],
 );
 final benchPad = WiredLesson(

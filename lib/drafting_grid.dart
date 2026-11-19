@@ -3,6 +3,7 @@ import 'dart:ui' show PointMode;
 import 'package:flutter/material.dart';
 
 import 'drafting_theme.dart';
+import 'part_symbols.dart';
 import 'sheet_style.dart';
 
 /// Space around a puzzle grid for its row and column labels.
@@ -23,7 +24,13 @@ class DraftingPlayfield extends StatelessWidget {
   );
 }
 
-void paintHatchedBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
+void paintHatchedBarrier(
+  Canvas canvas,
+  Rect rect,
+  SheetStyle sheet, {
+  bool interference = false,
+}) {
+  final brass = sheet == SheetStyle.brass;
   final workshop = sheet == SheetStyle.harborWorkshop;
   if (workshop) {
     canvas.drawRect(
@@ -31,7 +38,10 @@ void paintHatchedBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
       Paint()..color = const Color(0xff0b1720),
     );
   }
-  final surface = Paint()..color = sheet.paper;
+  final surface = Paint()
+    ..color = brass
+        ? (interference ? const Color(0xff3c2a1c) : const Color(0xff41403a))
+        : sheet.paper;
   if (workshop && !rect.isEmpty) {
     surface.shader = const LinearGradient(
       begin: Alignment.topCenter,
@@ -44,8 +54,12 @@ void paintHatchedBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
   canvas.save();
   canvas.clipRect(rect);
   final line = Paint()
-    ..color = workshop ? const Color(0xff122331) : sheet.fineRule
-    ..strokeWidth = workshop ? 1.5 : .6;
+    ..color = workshop
+        ? const Color(0xff122331)
+        : brass && interference
+        ? sheet.alarmBeam.withValues(alpha: .52)
+        : sheet.fineRule
+    ..strokeWidth = workshop ? 1.5 : (brass ? .85 : .6);
   for (var x = rect.left - rect.height; x < rect.right; x += 5) {
     canvas.drawLine(
       Offset(x, rect.bottom),
@@ -57,13 +71,18 @@ void paintHatchedBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
   canvas.drawRect(
     rect,
     line
-      ..color = workshop ? const Color(0xff97a29e) : sheet.ink
+      ..color = workshop
+          ? const Color(0xff97a29e)
+          : brass
+          ? BrassSymbols.rimFor(sheet)
+          : sheet.ink
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke,
   );
 }
 
 void paintMeshBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
+  final brass = sheet == SheetStyle.brass;
   final workshop = sheet == SheetStyle.harborWorkshop;
   if (workshop) {
     canvas.drawRect(
@@ -71,9 +90,14 @@ void paintMeshBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
       Paint()..color = const Color(0xff081923),
     );
   }
-  canvas.drawRect(rect, Paint()..color = sheet.paper);
+  canvas.drawRect(
+    rect,
+    Paint()..color = brass ? const Color(0xff22201b) : sheet.paper,
+  );
   final ink = Paint()
-    ..color = workshop ? sheet.fineRule : sheet.ink
+    ..color = workshop
+        ? sheet.fineRule
+        : (brass ? BrassSymbols.rimFor(sheet) : sheet.ink)
     ..strokeWidth = .75
     ..style = PaintingStyle.stroke;
   canvas.save();
@@ -125,7 +149,7 @@ void paintConcreteBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
 }
 
 void paintInterferenceZone(Canvas canvas, Rect rect, SheetStyle sheet) {
-  paintHatchedBarrier(canvas, rect, sheet);
+  paintHatchedBarrier(canvas, rect, sheet, interference: true);
   if (sheet == SheetStyle.harborWorkshop) {
     canvas.drawRect(
       rect,
@@ -177,8 +201,33 @@ void paintDraftingGrid(
 }) {
   if (sheet == SheetStyle.harborWorkshop) {
     _paintWorkshopGrid(canvas, grid, tile, columns, rows, sheet);
-  } else {
+  } else if (sheet.showsDraftingNotes) {
     _paintDottedGrid(canvas, grid, tile, columns, rows, sheet);
+  } else {
+    // Mounting dimples mark legal placements on the panel.
+    final dots = [
+      for (var column = 0; column < columns; column++)
+        for (var row = 0; row < rows; row++)
+          Offset(
+            grid.left + (column + .5) * tile.width,
+            grid.bottom - (row + .5) * tile.height,
+          ),
+    ];
+    canvas.drawPoints(
+      PointMode.points,
+      dots,
+      Paint()
+        ..color = sheet.grid
+        ..strokeWidth = 1.7
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawRect(
+      grid,
+      Paint()
+        ..color = sheet.fineRule
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .9,
+    );
   }
   final labelOffset = size * .9;
   for (var i = 0; i < columns; i++) {

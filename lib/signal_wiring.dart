@@ -408,6 +408,7 @@ class SignalWiring extends CustomPainter {
     final hasCrossings = routes.any((route) => route.overpasses.isNotEmpty);
     if (hasCrossings) canvas.saveLayer(Offset.zero & size, Paint());
 
+    final brass = sheet == SheetStyle.brass;
     final clear = Paint()..blendMode = BlendMode.clear;
     for (final route in routes) {
       for (final point in route.overpasses) {
@@ -435,42 +436,56 @@ class SignalWiring extends CustomPainter {
           ? 0.0
           : (time - delivery.hop).clamp(0.0, 1.0);
       final opacity = opacities[route.link]!;
-      final idleColor = sheet.ink.withValues(alpha: opacity);
+      final idleColor = (brass ? sheet.faint : sheet.ink).withValues(
+        alpha: opacity,
+      );
+      // Use the same reference for every source and branch. Compress the
+      // scale enough to keep low-power paths readable at phone sizes.
+      final power = math.sqrt(
+        ((delivery?.strength ?? 0) / referenceUnits).clamp(0.0, 1.0),
+      );
       final accent = alternateSources.contains(delivery?.source)
           ? sheet.alarmBeam
           : sheet.beam;
-      final liveColor = accent.withValues(alpha: .19 + opacity * .81);
+      final liveColor = brass
+          ? Color.lerp(
+              accent,
+              const Color(0xfffff0cf),
+              .31 * power,
+            )!.withValues(alpha: (.42 + opacity * .58) * (.73 + .27 * power))
+          : accent.withValues(alpha: .19 + opacity * .81);
       final distance = progress * length;
       if (progress < 1) {
         canvas.drawPath(
           progress == 0 ? path : metric.extractPath(distance, length),
           Paint()
             ..color = idleColor
-            ..strokeWidth = 2
+            ..strokeWidth = brass ? 1.15 : 2
             ..style = PaintingStyle.stroke,
         );
       }
       if (delivery != null && progress > 0) {
-        // Make low-power branches distinguishable on the board's shared scale.
-        final power = math.sqrt(
-          (delivery.strength / referenceUnits).clamp(0.0, 1.0),
-        );
-        final coreWidth = 1.25 + 1.65 * power;
+        final coreWidth = brass ? .70 + 1.95 * power : 1.25 + 1.65 * power;
         final livePath = metric.extractPath(0, distance);
         canvas.drawPath(
           livePath,
           Paint()
             ..color = sheet.paper.withValues(alpha: .85)
-            ..strokeWidth = coreWidth + 1.9
+            ..strokeWidth = coreWidth + (brass ? .75 : 1.9)
             ..style = PaintingStyle.stroke,
         );
         canvas.drawPath(
           livePath,
           Paint()
-            ..color = accent.withValues(alpha: opacity * (.10 + .42 * power))
-            ..strokeWidth = coreWidth + 1.4
+            ..color = accent.withValues(
+              alpha: opacity * (brass ? .36 * power : .10 + .42 * power),
+            )
+            ..strokeWidth = coreWidth + (brass ? .9 : 1.4)
             ..style = PaintingStyle.stroke
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.3),
+            ..maskFilter = MaskFilter.blur(
+              BlurStyle.normal,
+              brass ? 1.25 : 3.3,
+            ),
         );
         canvas.drawPath(
           livePath,
@@ -482,7 +497,7 @@ class SignalWiring extends CustomPainter {
         if (progress < 1) {
           canvas.drawCircle(
             metric.getTangentForOffset(distance)!.position,
-            2.2 + 1.8 * power,
+            brass ? 1.2 + 1.65 * power : 2.2 + 1.8 * power,
             Paint()..color = liveColor,
           );
         }
@@ -492,11 +507,18 @@ class SignalWiring extends CustomPainter {
       final middle = tangent.position;
       final direction = tangent.vector;
       final side = Offset(-direction.dy, direction.dx);
-      final tip = middle + direction * 2.5;
-      final tail = middle - direction * 2.5;
+      final flowing = progress >= .5;
+      final arrowLength = brass ? 1.45 + 1.65 * (flowing ? power : 0) : 2.5;
+      final arrowWidth = brass ? 1.35 + 1.8 * (flowing ? power : 0) : 3.0;
+      final tip = middle + direction * arrowLength;
+      final tail = middle - direction * arrowLength;
       canvas.drawPath(
-        Path()..addPolygon([tip, tail + side * 3, tail - side * 3], true),
-        Paint()..color = progress >= .5 ? liveColor : idleColor,
+        Path()..addPolygon([
+          tip,
+          tail + side * arrowWidth,
+          tail - side * arrowWidth,
+        ], true),
+        Paint()..color = flowing ? liveColor : idleColor,
       );
     }
     if (hasCrossings) canvas.restore();

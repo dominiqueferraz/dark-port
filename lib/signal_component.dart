@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -27,10 +28,10 @@ class SignalComponent extends StatelessWidget {
   final Map<({bool output, int index}), Color> poweredPorts;
 
   @override
-  Widget build(BuildContext context) => GlassSymbols.animatePower(
-    context,
-    power,
-    (power) => CustomPaint(
+  Widget build(BuildContext context) {
+    final sheet = context.sheet;
+    final symbols = context.symbols;
+    Widget draw(double power, [ui.Image? artwork]) => CustomPaint(
       painter: _ComponentDrawing(
         device: device,
         highlighted: highlighted,
@@ -38,11 +39,19 @@ class SignalComponent extends StatelessWidget {
         poweredPorts: poweredPorts,
         lightPowered: lightPowered,
         power: power,
-        sheet: context.sheet,
-        symbols: context.symbols,
+        sheet: sheet,
+        symbols: symbols,
+        artwork: artwork,
       ),
-    ),
-  );
+    );
+    if (symbols == PartSymbols.brass) {
+      return BrassArtwork(
+        atlas: BrassSymbols.atlasFor(device),
+        builder: (image) => draw(power, image),
+      );
+    }
+    return GlassSymbols.animatePower(context, power, draw);
+  }
 }
 
 class _ComponentDrawing extends CustomPainter {
@@ -55,6 +64,7 @@ class _ComponentDrawing extends CustomPainter {
     required this.power,
     required this.sheet,
     required this.symbols,
+    this.artwork,
   });
 
   final SignalDevice device;
@@ -65,6 +75,7 @@ class _ComponentDrawing extends CustomPainter {
   final Map<({bool output, int index}), Color> poweredPorts;
   final SheetStyle sheet;
   final PartSymbols symbols;
+  final ui.Image? artwork;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -78,6 +89,7 @@ class _ComponentDrawing extends CustomPainter {
           turned: flipped,
           fixed: device.fixed,
           power: power,
+          artwork: artwork,
         ),
         sheet,
       );
@@ -102,7 +114,12 @@ class _ComponentDrawing extends CustomPainter {
           id: (output: socket.output, index: socket.index),
         ),
     ];
-    final rim = highlighted ? sheet.beam : sheet.ink;
+    final brass = symbols == PartSymbols.brass;
+    final rim = highlighted
+        ? sheet.beam
+        : brass
+        ? BrassSymbols.rimFor(sheet)
+        : sheet.ink;
     final lead = Paint()
       ..color = rim
       ..isAntiAlias = true
@@ -114,30 +131,104 @@ class _ComponentDrawing extends CustomPainter {
       point.y * size.height / (SignalBoard.partSize * scale),
     );
 
+    final stemShadow = Paint()
+      ..color = const Color(0x8c160e08)
+      ..strokeWidth = 3.6
+      ..style = PaintingStyle.stroke;
     for (final port in ports) {
       final end = jack(port.point);
-      if (port.vertical) {
-        final shoulder = Offset(10, end.dy.sign * 8);
-        canvas.drawPath(
-          Path()..addPolygon([
-            shoulder,
-            Offset(end.dx, end.dy.sign * 19),
-            end,
-          ], false),
-          lead,
+      final base = brass && device.kind == SignalDeviceKind.broadcaster
+          ? const Offset(-5, 11)
+          : Offset(end.dx.sign * 10, end.dy * .48);
+      final stalk = Path()
+        ..addPolygon(
+          port.vertical
+              ? [
+                  Offset(10, end.dy.sign * 8),
+                  Offset(end.dx, end.dy.sign * 19),
+                  end,
+                ]
+              : [base, Offset(end.dx.sign * 23, end.dy), end],
+          false,
         );
-      } else {
-        canvas.drawPath(
-          Path()..addPolygon([
-            Offset(end.dx.sign * 10, end.dy * .48),
-            Offset(end.dx.sign * 23, end.dy),
-            end,
-          ], false),
-          lead,
-        );
+      if (brass) canvas.drawPath(stalk.shift(const Offset(0, .7)), stemShadow);
+      canvas.drawPath(stalk, lead);
+      if (brass && device.splitter != null && port.id.output) {
+        _paintSplitterCollar(canvas, stalk, rim);
       }
     }
 
+    final opticalAim = switch (device.kind) {
+      SignalDeviceKind.lightEmitter ||
+      SignalDeviceKind.lightPickup => device.lightApertureOffset,
+      _ => null,
+    };
+    final aperture = opticalAim == null
+        ? null
+        : jack(flipped ? SignalPoint(-opticalAim.x, opticalAim.y) : opticalAim);
+    final drawn = switch (symbols) {
+      BrassSymbols brass => brass.paintInstrument(
+        canvas,
+        artwork,
+        device,
+        power,
+        rim,
+        flipped: flipped,
+        aperture: aperture,
+        lightPowered: lightPowered,
+      ),
+      _ => false,
+    };
+    if (!drawn) _paintBody(canvas, plate, rim, jack);
+
+    final jackRadius = brass ? 2.65 : 2.0;
+    final jackRim = Paint()
+      ..color = rim
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+    for (final port in ports) {
+      final center = jack(port.point);
+      canvas.drawCircle(
+        center,
+        jackRadius,
+        Paint()..color = poweredPorts[port.id] ?? sheet.paper,
+      );
+      canvas.drawCircle(center, jackRadius, jackRim);
+    }
+  }
+
+  void _paintSplitterCollar(Canvas canvas, Path stalk, Color rim) {
+    final metric = stalk.computeMetrics().first;
+    final tangent = metric.getTangentForOffset(metric.length * .74)!;
+    canvas.save();
+    canvas.translate(tangent.position.dx, tangent.position.dy);
+    canvas.rotate(tangent.vector.direction);
+    final sleeve = RRect.fromLTRBR(-3.5, -3, 3.5, 3, const Radius.circular(1));
+    canvas.drawRRect(
+      sleeve,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xffe5b975), Color(0xff93613a), Color(0xff33241c)],
+        ).createShader(sleeve.outerRect),
+    );
+    canvas.drawLine(
+      const Offset(1.65, -2.2),
+      const Offset(1.65, 2.2),
+      Paint()
+        ..color = rim
+        ..strokeWidth = .8,
+    );
+    canvas.restore();
+  }
+
+  void _paintBody(
+    Canvas canvas,
+    Rect plate,
+    Color rim,
+    Offset Function(SignalPoint) jack,
+  ) {
     final glyph = switch (symbols) {
       SurveySymbols survey => survey.paintDevicePlate(
         canvas,
@@ -305,21 +396,6 @@ class _ComponentDrawing extends CustomPainter {
           marking,
         );
     }
-
-    const jackRadius = 2.0;
-    final jackRim = Paint()
-      ..color = rim
-      ..strokeWidth = 1.2
-      ..style = PaintingStyle.stroke;
-    for (final port in ports) {
-      final center = jack(port.point);
-      canvas.drawCircle(
-        center,
-        jackRadius,
-        Paint()..color = poweredPorts[port.id] ?? sheet.paper,
-      );
-      canvas.drawCircle(center, jackRadius, jackRim);
-    }
   }
 
   @override
@@ -331,5 +407,6 @@ class _ComponentDrawing extends CustomPainter {
       flipped != oldDelegate.flipped ||
       !mapEquals(poweredPorts, oldDelegate.poweredPorts) ||
       sheet != oldDelegate.sheet ||
-      symbols != oldDelegate.symbols;
+      symbols != oldDelegate.symbols ||
+      artwork != oldDelegate.artwork;
 }

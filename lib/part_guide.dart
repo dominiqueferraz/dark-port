@@ -1,3 +1,5 @@
+import 'dart:ui' as ui show Image;
+
 import 'package:flutter/material.dart';
 
 import 'assembly.dart';
@@ -283,6 +285,8 @@ void showPartGuide(
             known,
             glass: context.symbols == PartSymbols.glass,
             nightSurvey: sheet == SheetStyle.nightSurvey,
+            brassSheet: sheet == SheetStyle.brass,
+            brassParts: context.symbols == PartSymbols.brass,
           ),
         ),
       ];
@@ -370,6 +374,8 @@ Widget _controlsPage(
   Set<GuidePart> known, {
   required bool glass,
   required bool nightSurvey,
+  required bool brassSheet,
+  required bool brassParts,
 }) => ListView(
   key: const PageStorageKey('controls'),
   padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
@@ -399,6 +405,11 @@ Widget _controlsPage(
         'Board readings',
         'Read strength and loss in units (u). A quiet signal reads 0 u. A splitter’s fraction shows its share per output. Parts shows the live strength per output.',
       ),
+      if (brassSheet)
+        const _ControlHelp(
+          'Wired signal strength',
+          'On Brass, stronger feeds have wider, brighter traces and larger arrows. Check Parts for exact readings.',
+        ),
       const _ControlHelp(
         'Flip',
         'Double-tap the body of a flippable part to mirror its sockets, including when it is bolted down.',
@@ -413,6 +424,34 @@ Widget _controlsPage(
       'Readings',
       'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint for tips. After a solve, dismiss the result to review the board. Use the Next arrow in the toolbar when you’re ready.',
     ),
+    if (brassSheet)
+      const _ControlHelp(
+        'Brass panel',
+        'The panel marks positions with small mounting dots. Follow live signals on the board and open Parts for exact readings.',
+      ),
+    if (brassParts &&
+        (known.contains(GuidePart.mirror) ||
+            known.contains(GuidePart.beamSplitter)))
+      const _ControlHelp(
+        'Brass optics',
+        'The bright line on a Brass mirror or prism marks its reflecting face. Watch the target lens to see whether it receives light.',
+      ),
+    if (brassParts &&
+        known.any(
+          (part) =>
+              part == GuidePart.twoWay ||
+              part == GuidePart.threeWay ||
+              part == GuidePart.fourWay,
+        ))
+      const _ControlHelp(
+        'Brass splitters',
+        'The windows on a Brass splitter light when it receives power. Connect cables to the jacks at the ends of the brass arms.',
+      ),
+    if (brassParts && known.contains(GuidePart.receiver))
+      const _ControlHelp(
+        'Receiver gauges',
+        'A Brass receiver’s needle rises as it receives more power. Match the exact target shown in Parts.',
+      ),
     if (glass)
       const _ControlHelp(
         'Energy glow',
@@ -601,15 +640,25 @@ class _BarrierSymbol extends StatelessWidget {
   final GuidePart kind;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _BarrierPainter(kind, context.sheet));
+  Widget build(BuildContext context) {
+    final sheet = context.sheet;
+    if (kind == GuidePart.feedthrough && sheet == SheetStyle.brass) {
+      return BrassArtwork(
+        atlas: BrassAtlas.fittings,
+        builder: (image) =>
+            CustomPaint(painter: _BarrierPainter(kind, sheet, artwork: image)),
+      );
+    }
+    return CustomPaint(painter: _BarrierPainter(kind, sheet));
+  }
 }
 
 class _BarrierPainter extends CustomPainter {
-  const _BarrierPainter(this.kind, this.sheet);
+  const _BarrierPainter(this.kind, this.sheet, {this.artwork});
 
   final GuidePart kind;
   final SheetStyle sheet;
+  final ui.Image? artwork;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -624,6 +673,14 @@ class _BarrierPainter extends CustomPainter {
       width: shape.width,
       height: shape.height,
     );
+    if (artwork case final image?) {
+      BrassSymbols.paintFeedthrough(
+        canvas,
+        image,
+        Rect.fromCenter(center: center, width: 20, height: 20),
+      );
+      return;
+    }
     switch (kind) {
       case GuidePart.mesh:
         paintMeshBarrier(canvas, bounds, sheet);
@@ -642,5 +699,7 @@ class _BarrierPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BarrierPainter oldDelegate) =>
-      kind != oldDelegate.kind || sheet != oldDelegate.sheet;
+      kind != oldDelegate.kind ||
+      sheet != oldDelegate.sheet ||
+      artwork != oldDelegate.artwork;
 }

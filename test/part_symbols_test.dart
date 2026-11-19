@@ -1,13 +1,97 @@
-import 'dart:ui' show ImageByteFormat, PictureRecorder;
+import 'dart:ui'
+    show Image, ImageByteFormat, PictureRecorder, instantiateImageCodec;
 
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/part_guide.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:flutter/material.dart';
+import 'package:dark_port/signal_board.dart';
+import 'package:flutter/material.dart' hide Image;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Brass has in-bounds artwork for every board device', () async {
+    final images = <BrassAtlas, Image>{};
+    for (final atlas in BrassAtlas.values) {
+      final bytes = await rootBundle.load(atlas.asset);
+      final codec = await instantiateImageCodec(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+      final image = (await codec.getNextFrame()).image;
+      codec.dispose();
+      images[atlas] = image;
+      addTearDown(image.dispose);
+    }
+    final devices = [
+      for (final kind in SignalDeviceKind.values)
+        if (kind != SignalDeviceKind.splitter)
+          SignalDevice(kind.name, kind.name, kind, const SignalPoint(0, 0)),
+      for (final splitter in SplitterType.values)
+        SignalDevice(
+          splitter.name,
+          splitter.label,
+          SignalDeviceKind.splitter,
+          const SignalPoint(0, 0),
+          splitter: splitter,
+        ),
+    ];
+    for (final device in devices) {
+      final kind = device.kind;
+      final atlas = images[BrassSymbols.atlasFor(device)]!;
+      final drawing = _record((canvas) {
+        if (device.opticKind case final optic?) {
+          PartSymbols.brass.paintOptic(
+            canvas,
+            OpticGlyph(
+              center: Offset.zero,
+              radius: 12,
+              kind: optic,
+              turned: false,
+              fixed: false,
+              artwork: atlas,
+            ),
+            SheetStyle.brass,
+          );
+        } else {
+          final drawn = PartSymbols.brass.paintInstrument(
+            canvas,
+            atlas,
+            device,
+            20,
+            SheetStyle.brass.ink,
+            flipped: false,
+            aperture: switch (kind) {
+              SignalDeviceKind.lightEmitter ||
+              SignalDeviceKind.lightPickup => const Offset(20, 0),
+              _ => null,
+            },
+            lightPowered: true,
+          );
+          expect(drawn, isTrue, reason: kind.name);
+        }
+      });
+      final source =
+          drawing
+                  .singleWhere((call) => call.memberName == #drawImageRect)
+                  .positionalArguments[1]
+              as Rect;
+      expect(source.left, greaterThanOrEqualTo(0), reason: kind.name);
+      expect(source.top, greaterThanOrEqualTo(0), reason: kind.name);
+      expect(source.right, lessThanOrEqualTo(atlas.width), reason: kind.name);
+      expect(source.bottom, lessThanOrEqualTo(atlas.height), reason: kind.name);
+      if (device.splitter case final splitter?) {
+        // Every window is filled and outlined exactly once.
+        expect(
+          drawing.where((call) => call.memberName == #drawOval),
+          hasLength(splitter.outputs * 2),
+        );
+      }
+    }
+  });
+
   testWidgets('Workshop guide draws every component and loads each housing', (
     tester,
   ) async {
