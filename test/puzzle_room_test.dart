@@ -1,3 +1,5 @@
+import 'package:dark_port/achievements.dart';
+import 'package:dark_port/drafting_controls.dart';
 import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/endless_boards.dart';
 import 'package:dark_port/endless_levels.dart';
@@ -22,6 +24,58 @@ import 'support/puzzle_panel.dart';
 import 'support/signal_cable.dart';
 
 void main() {
+  testWidgets('puzzle dialog close buttons are square in every appearance', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(568, 320));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    for (final style in SheetStyle.all) {
+      await tester.pumpWidget(
+        SheetLook(
+          choice: SheetLookChoice(style: style),
+          child: MaterialApp(
+            home: SignalRoom(
+              boardState: SignalBoardState(patchLeadBoard),
+              brief: const PuzzleBrief(
+                title: 'Patch Lead',
+                objective: 'Power the lamp.',
+                goal: 'Use a patch lead.',
+                achievements: [
+                  (achievement: Achievement.firstSignal, earned: false),
+                ],
+              ),
+              navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+              onChange: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final (open, close) in [
+        ('Hint', 'Close hint'),
+        ('First Signal', 'Close achievement'),
+      ]) {
+        await tester.tap(find.byTooltip(open));
+        await tester.pumpAndSettle();
+        final button = find.byTooltip(close);
+        expect(
+          tester.getSize(button),
+          consoleButtonSize,
+          reason: '$open in ${style.name}',
+        );
+        expect(
+          tester.getCenter(find.byIcon(Icons.close)),
+          tester.getCenter(button),
+        );
+        await tester.tapAt(tester.getCenter(button) - const Offset(17, 0));
+        await tester.pumpAndSettle();
+        expect(button, findsNothing);
+      }
+    }
+  });
+
   testWidgets('Glass parts cool when an installed cable is disconnected', (
     tester,
   ) async {

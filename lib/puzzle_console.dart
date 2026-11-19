@@ -534,11 +534,7 @@ class PuzzleConsole extends StatelessWidget {
           ],
         ),
         actions: [
-          consoleButton(
-            tooltip: context.t('Close achievement'),
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.close),
-          ),
+          _puzzleDialogCloseButton(context, context.t('Close achievement')),
         ],
       ),
     );
@@ -834,16 +830,20 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
           ],
         ],
       ),
-      actions: [
-        consoleButton(
-          tooltip: context.t('Close hint'),
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close),
-        ),
-      ],
+      actions: [_puzzleDialogCloseButton(context, context.t('Close hint'))],
     ),
   );
 }
+
+Widget _puzzleDialogCloseButton(BuildContext context, String tooltip) =>
+    SizedBox.fromSize(
+      size: consoleButtonSize,
+      child: consoleButton(
+        tooltip: tooltip,
+        onPressed: () => Navigator.of(context).pop(),
+        icon: const Icon(Icons.close),
+      ),
+    );
 
 class _FailureNotice extends StatelessWidget {
   const _FailureNotice(this.message);
