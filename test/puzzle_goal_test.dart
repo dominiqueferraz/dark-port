@@ -95,6 +95,10 @@ void main() {
         }
 
         Future<void> expectGoalRow(TutorialLesson lesson) async {
+          expect(
+            find.byKey(const ValueKey('landscape-lesson-details')),
+            findsOneWidget,
+          );
           await showPuzzleParts(tester);
           expectPartsLayout();
           await showPuzzleInfo(tester);

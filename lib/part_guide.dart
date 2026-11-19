@@ -370,7 +370,7 @@ Widget _controlsPage(Set<GuidePart> known, {required bool glass}) => ListView(
       ),
     const _ControlHelp(
       'Readings',
-      'Parts shows every reading with available cables below. Puzzle shows the objective and what you need to pass. Open Hint for tips. The Next arrow becomes available when the puzzle passes.',
+      'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint for tips. After a solve, dismiss the result to review the board. Use the Next arrow in the toolbar when you’re ready.',
     ),
     if (glass)
       const _ControlHelp(

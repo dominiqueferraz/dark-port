@@ -237,6 +237,7 @@ void main() {
       expect(reading('broadcaster', '0 u'), findsOneWidget);
       expect(reading('serviceAntenna', '0 u'), findsOneWidget);
       expect(reading('localLoad', powered ? '60 u' : '0 u'), findsOneWidget);
+      await showPuzzleParts(tester);
       expect(find.text(powered ? '60 / 60 u' : '0 / 60 u'), findsOneWidget);
     }
   });

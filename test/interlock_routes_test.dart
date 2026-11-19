@@ -37,21 +37,10 @@ void main() {
           expect(board().trace.lit, {0, 1, 2});
           expect(board().opened, isTrue);
           await tester.pumpAndSettle();
-          expect(
-            find.descendant(
-              of: puzzleAnnouncement,
-              matching: find.text('Next'),
-            ),
-            findsOneWidget,
-          );
           await dismissPuzzleAnnouncement(tester);
-          expect(
-            find.descendant(
-              of: puzzleAnnouncement,
-              matching: find.text('Next'),
-            ),
-            findsNothing,
-          );
+          expect(board().opened, isTrue);
+          final next = find.byKey(const ValueKey('lesson-advance'));
+          expect(tester.widget<IconButton>(next).onPressed, isNotNull);
           final restored = (await store.load())!;
           expect(restored.boards[opticalInterlock.id]!.solved, isTrue);
           expect(restored.isComplete(opticalInterlock), isTrue);
@@ -86,10 +75,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
-        findsNothing,
-      );
+      final next = find.byKey(const ValueKey('lesson-advance'));
+      expect(tester.widget<IconButton>(next).onPressed, isNull);
       final restored = (await store.load())!;
       expect(restored.boards[opticalInterlock.id]!.solved, isFalse);
       expect(restored.isUnlocked(patchLead), isFalse);

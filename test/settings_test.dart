@@ -347,7 +347,10 @@ void main() {
       await _tap(tester, find.text('Tutorial'));
       await _tap(tester, find.byKey(ValueKey('lesson-${firstReflection.id}')));
       expect(
-        find.text('Direcione o feixe do laser para a trava.'),
+        find.descendant(
+          of: find.byKey(const ValueKey('lesson-guide')),
+          matching: find.text('Direcione o feixe do laser para a trava.'),
+        ),
         findsOneWidget,
       );
       await _tap(tester, find.text('Iniciar lição'));

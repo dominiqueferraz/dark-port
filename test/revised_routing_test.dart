@@ -295,10 +295,8 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   expect(find.text('Workbench sheets'), findsNothing);
   expect(find.byTooltip('Legacy replays'), findsNothing);
   await tap(find.byTooltip('Corner Mirror · Start'));
-  expect(find.text('REMOTE LOAD'), findsOneWidget);
-  expect(find.text('CABLED LIGHT EMITTER'), findsOneWidget);
   expect(advance(), isNull);
-  expect(find.byTooltip('Hint'), findsNothing);
+  expect(find.byTooltip('Hint').hitTestable(), findsOneWidget);
   expect(find.byTooltip('Undo').hitTestable(), findsOneWidget);
   final toolbar = find.byKey(const ValueKey('lesson-toolbar'));
   expect(find.descendant(of: toolbar, matching: next), findsOneWidget);
@@ -323,6 +321,12 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
     lessThan(tester.getCenter(partsTab).dx),
   );
   final stock = find.byKey(const ValueKey('cable-inventory'));
+  expect(find.byKey(const ValueKey('puzzle-objective')), findsOneWidget);
+  expect(stock, findsNothing);
+  await showPuzzleParts(tester);
+  expect(find.text('REMOTE LOAD'), findsOneWidget);
+  expect(find.text('CABLED LIGHT EMITTER'), findsOneWidget);
+  expect(find.byTooltip('Hint'), findsNothing);
   final list = find.byKey(const ValueKey('landscape-lesson-readings'));
   expect(stock, findsOneWidget);
   expect(
@@ -362,6 +366,7 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   expect(find.text('60 / 60 u'), findsOneWidget);
   expect(find.text('Achievement earned · First Signal'), findsOneWidget);
   await dismissPuzzleAnnouncement(tester);
+  expect(find.text('60 / 60 u'), findsOneWidget);
   expect(advance(), isNotNull);
   await tap(find.byTooltip('Undo'));
   expect(advance(), isNull);

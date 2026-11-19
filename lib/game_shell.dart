@@ -52,7 +52,7 @@ class _GameShellState extends State<GameShell> {
   bool _replaying = false;
   bool _showLessonGuide = false;
   bool _showOpticalSection = false;
-  var _panelTab = PuzzlePanelTab.parts;
+  var _panelTab = PuzzlePanelTab.puzzle;
   bool _loading = true;
   bool _title = true;
   bool _endless = false;
@@ -167,7 +167,6 @@ class _GameShellState extends State<GameShell> {
           stars: level?.starsFor(after ?? const {}) ?? const [],
           starConditions: starConditions,
           achievements: achievements,
-          continuation: newlySolved ? _puzzleAdvance(board) : null,
         ),
       );
     }
@@ -313,7 +312,7 @@ class _GameShellState extends State<GameShell> {
       _showOpticalSection =
           lesson is OpticalLesson && lesson.wiredFeeds.isNotEmpty;
       _board = replay ? GameSave(lesson) : saved ?? GameSave(lesson);
-      _panelTab = PuzzlePanelTab.parts;
+      _panelTab = PuzzlePanelTab.puzzle;
       _lessonSession++;
     });
     if (!identical(progress, previous)) unawaited(_write(progress));
@@ -495,6 +494,8 @@ class _GameShellState extends State<GameShell> {
             GameSave(lesson, assembly: design, assemblyInstalled: installed),
           ),
           onBack: _showPicker,
+          advance: navigation.advance,
+          passed: navigation.passed,
         );
       case OpticalLesson():
         final signal = board.signal;

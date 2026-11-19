@@ -65,9 +65,20 @@ class PuzzleNavigation {
   final ({PuzzlePanelTab selected, ValueChanged<PuzzlePanelTab> select})? panel;
 }
 
-enum PuzzlePanelTab { parts, puzzle }
+enum PuzzlePanelTab { puzzle, parts }
 
 typedef PuzzleAdvance = ({String label, IconData icon, VoidCallback proceed});
+
+Widget puzzleAdvanceButton(
+  BuildContext context,
+  PuzzleAdvance advance, {
+  required bool enabled,
+}) => consoleButton(
+  key: const ValueKey('lesson-advance'),
+  tooltip: context.t(advance.label),
+  onPressed: enabled ? advance.proceed : null,
+  icon: Icon(advance.icon),
+);
 
 /// Shared layout for the board, readings and controls.
 class PuzzleConsole extends StatelessWidget {
@@ -490,13 +501,10 @@ class PuzzleConsole extends StatelessWidget {
           if (navigation.advance case final advance?) ...[
             const DraftingCellDivider(),
             Expanded(
-              child: consoleButton(
-                key: const ValueKey('lesson-advance'),
-                tooltip: context.t(advance.label),
-                onPressed: navigation.passed && canLeave
-                    ? advance.proceed
-                    : null,
-                icon: Icon(advance.icon),
+              child: puzzleAdvanceButton(
+                context,
+                advance,
+                enabled: navigation.passed && canLeave,
               ),
             ),
           ],
@@ -705,7 +713,7 @@ class _PuzzlePanel extends StatefulWidget {
 class _PuzzlePanelState extends State<_PuzzlePanel> {
   final _scroll = ScrollController();
   final _positions = PageStorageBucket();
-  var _localTab = PuzzlePanelTab.parts;
+  var _localTab = PuzzlePanelTab.puzzle;
 
   @override
   void dispose() {

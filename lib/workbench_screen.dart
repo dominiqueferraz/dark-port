@@ -41,6 +41,8 @@ class WorkbenchScreen extends StatefulWidget {
     this.brief,
     this.onAssemblyChange,
     this.onBack,
+    this.advance,
+    this.passed = false,
   });
 
   final Set<SplitterBlueprint> blueprints;
@@ -57,6 +59,8 @@ class WorkbenchScreen extends StatefulWidget {
   final void Function(AssemblyBlueprint, {required bool installed})?
   onAssemblyChange;
   final VoidCallback? onBack;
+  final PuzzleAdvance? advance;
+  final bool passed;
 
   @override
   State<WorkbenchScreen> createState() => _WorkbenchScreenState();
@@ -591,6 +595,12 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                     },
                     revealedParts: const {},
                   ),
+          ),
+        if (widget.advance case final advance? when _puzzleView)
+          puzzleAdvanceButton(
+            context,
+            advance,
+            enabled: !_saving && widget.passed,
           ),
       ],
     );

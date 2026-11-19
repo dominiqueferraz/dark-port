@@ -43,7 +43,6 @@ Future<void> playTutorial(
     await tap(find.byTooltip(label));
   }
 
-  final advance = find.byKey(const ValueKey('announcement-advance'));
   final panelAdvance = find.byKey(const ValueKey('lesson-advance'));
   final guide = find.byKey(const ValueKey('lesson-guide'));
 
@@ -89,6 +88,7 @@ Future<void> playTutorial(
 
   final toolbarGroup = find.byKey(const ValueKey('lesson-toolbar'));
   final readings = find.byKey(const ValueKey('landscape-lesson-readings'));
+  final puzzle = find.byKey(const ValueKey('landscape-lesson-details'));
 
   void expectPartsAlignment() {
     final viewportBounds = tester.getRect(viewport);
@@ -165,10 +165,10 @@ Future<void> playTutorial(
       tester.getRect(frame).deflate(DraftingSheetFrame.frameEdge + 7),
     );
     final boardBounds = tester.getRect(viewport);
-    final readingsBounds = tester.getRect(readings);
+    final puzzleBounds = tester.getRect(puzzle);
     expect(bounds.overlaps(boardBounds), isTrue);
-    expect(bounds.overlaps(readingsBounds), isTrue);
-    expect(bounds.right, lessThan(readingsBounds.right));
+    expect(bounds.overlaps(puzzleBounds), isTrue);
+    expect(bounds.right, lessThan(puzzleBounds.right));
     final goal = find.descendant(of: guide, matching: find.text(lesson.goal));
     final title = find.descendant(of: guide, matching: find.text(lesson.title));
     expect(goal.hitTestable(at: const Alignment(0, -.85)), findsOneWidget);
@@ -201,13 +201,13 @@ Future<void> playTutorial(
       await tester.ensureVisible(phrase);
       expect(phrase.hitTestable(at: const Alignment(0, .85)), findsOneWidget);
     }
-    expect(advance, findsNothing);
+    expect(puzzleAnnouncement, findsNothing);
     expect((await store.load())!.opened, contains(lesson.id));
     await press('Start lesson');
     expect(find.byType(GameAudio), findsNothing);
     expect(guide, findsNothing);
     expect(tester.getRect(viewport), boardBounds);
-    expect(tester.getRect(readings), readingsBounds);
+    expect(tester.getRect(puzzle), puzzleBounds);
     final board = find.byKey(
       ValueKey(lesson is OpticalLesson ? 'optical-deck' : 'signal-playfield'),
     );
@@ -215,8 +215,8 @@ Future<void> playTutorial(
       tester.widget<PuzzleConsole>(find.byType(PuzzleConsole)).brief.title,
       lesson.title,
     );
-    expectPartsAlignment();
-    final pane = tester.getRect(readings);
+    expectPuzzleAlignment();
+    final pane = tester.getRect(puzzle);
     final window = tester.getRect(viewport);
     final columnsWidth = window.width + pane.width;
     expect(pane.width, closeTo(math.max(columnsWidth * .3, 232), .5));
@@ -241,28 +241,24 @@ Future<void> playTutorial(
       within(distance: .51, from: expectedGrid.bottomRight),
     );
     expect(tester.getRect(board).right, lessThan(pane.left));
-    expectFits(find.byType(DraftingPartRow).first, tester.getRect(readings));
-    await showPuzzleInfo(tester);
-    expectPuzzleAlignment();
     expectFits(find.byTooltip('Reset room'), screen);
     expectFits(find.text(lesson.objective), tester.getRect(details));
     expectFits(find.byTooltip('Hint'), screen);
     expect(find.text(lesson.goal), findsOneWidget);
-    await showPuzzleParts(tester);
     await capture(lesson.id);
+    await showPuzzleParts(tester);
+    expectPartsAlignment();
+    expectFits(find.byType(DraftingPartRow).first, tester.getRect(readings));
   }
 
-  void expectContinuation(String label) {
-    expect(
-      find.descendant(of: puzzleAnnouncement, matching: advance),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: advance, matching: find.text(label)),
-      findsOneWidget,
-    );
-    expect(advance.hitTestable(), findsOneWidget);
-    expectFits(advance, screen);
+  Future<void> advance(TutorialLesson lesson, {String label = 'Next'}) async {
+    final console = find.byType(PuzzleConsole);
+    await dismissPuzzleAnnouncement(tester);
+    expect(tester.widget<PuzzleConsole>(console).brief.title, lesson.title);
+    expect(tester.widget<IconButton>(panelAdvance).tooltip, label);
+    expect(tester.widget<IconButton>(panelAdvance).onPressed, isNotNull);
+    expectFits(panelAdvance, screen);
+    await tap(panelAdvance);
   }
 
   await capture('qa-title');
@@ -308,22 +304,21 @@ Future<void> playTutorial(
   await move('M1', const FloorPoint(1.05, -.27));
   await rotate('M1');
   await tester.pumpAndSettle();
-  expectContinuation('Next');
   await capture('qa-reflection-solved');
-  await tap(advance);
+  await advance(firstReflection);
   await capturePhase(dividedBeam);
 
   await move('S1', const FloorPoint(-3.15, -.27));
   await tester.pumpAndSettle();
-  await tap(advance);
+  await advance(dividedBeam);
   await capturePhase(opticalInterlock);
   expect(board().trace.lit, {0});
-  expect(advance, findsNothing);
+  expect(puzzleAnnouncement, findsNothing);
   const alarmLine = FloorPoint(-3.15, .78);
   await move('M2', alarmLine);
   await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
   expect(find.textContaining('Alarm line interrupted.'), findsOneWidget);
-  expect(advance, findsNothing);
+  expect(puzzleAnnouncement, findsNothing);
   expect((await store.load())!.boards[opticalInterlock.id]!.solved, isFalse);
   await relaunch();
   await press('Tutorial');
@@ -345,9 +340,8 @@ Future<void> playTutorial(
   expect(board().trace.lit, {0, 1, 2});
   expect(board().opened, isTrue);
   await tester.pumpAndSettle();
-  expectContinuation('Next');
   await capture('qa-interlock-solved');
-  await tap(advance);
+  await advance(opticalInterlock);
   await capturePhase(patchLead);
   WiredLesson active = patchLead;
   Future<GameSave> currentSave() async =>
@@ -498,7 +492,7 @@ Future<void> playTutorial(
   expect((await currentSave()).solved, isTrue);
   await tester.pumpAndSettle();
   await capture('qa-patch-lead');
-  await tap(advance);
+  await advance(patchLead);
   active = splitRatings;
   await capturePhase(splitRatings);
 
@@ -575,7 +569,7 @@ Future<void> playTutorial(
   expectGoal('meter', '30/30', 'Online');
   expect((await currentSave()).solved, isTrue);
   await tester.pumpAndSettle();
-  await tap(advance);
+  await advance(benchPad);
   active = keepalive;
   await capturePhase(keepalive);
 
@@ -635,7 +629,7 @@ Future<void> playTutorial(
   expect((await currentSave()).solved, isTrue);
   await tester.pumpAndSettle();
   await capture('qa-keepalive');
-  await tap(advance);
+  await advance(keepalive);
   active = testLine;
   await capturePhase(testLine);
 
@@ -822,13 +816,13 @@ Future<void> playTutorial(
   await tapPort('pilot', output: true);
   await tapPort('service', output: false);
   expectGoal('service', '10/30', 'Too weak');
-  expect(advance, findsNothing);
+  expect(puzzleAnnouncement, findsNothing);
   await chooseLoss('pilot', 0);
   await dismissPuzzleAnnouncement(tester);
   expectGoal('service', '30/30', 'Online');
   expect(lossOption(0), findsNothing);
   expect(find.text('APPROVED'), findsNothing);
-  expect(advance, findsNothing);
+  expect(puzzleAnnouncement, findsNothing);
   await pressIcon('Parts guide');
   final puzzleParts = find.byKey(const PageStorageKey('puzzle'));
   final splitterEntry = find.descendant(
@@ -904,14 +898,15 @@ Future<void> playTutorial(
   expect((await currentSave()).links, solved.links);
   expectGoal('recorder', '0/90–110', 'No signal');
   expect((await currentSave()).solved, isFalse);
-  expect(advance, findsNothing);
+  expect(puzzleAnnouncement, findsNothing);
   await pressHistory('Undo');
   expectGoal('recorder', '100/90–110', 'Online');
   expect((await currentSave()).positions, solved.positions);
   await tester.pumpAndSettle();
-  await tap(advance);
+  await advance(testLine);
   expect(guide, findsOneWidget);
   await press('Start lesson');
+  await showPuzzleParts(tester);
   await tapPart('feed');
   await tapPart('broadcaster');
   expectGoal('testAntenna', '0/≥\u00a030', 'Out of coverage');
@@ -931,8 +926,7 @@ Future<void> playTutorial(
   await tester.pumpAndSettle();
   await tester.pumpAndSettle();
   expect(find.text('40 / ≥ 30 u'), findsOneWidget);
-  expectContinuation('Finish tutorial');
-  await tap(advance);
+  await advance(tutorialAntennaTest, label: 'Finish tutorial');
   expect(find.text('ALL SHEETS APPROVED'), findsOneWidget);
   await capture('qa-tutorial-complete');
   await relaunch();
@@ -942,6 +936,7 @@ Future<void> playTutorial(
   expect(find.text('ALL SHEETS APPROVED'), findsOneWidget);
   await open(testLine);
   expect(guide, findsNothing);
+  await showPuzzleParts(tester);
   expectGoal('recorder', '0/90–110', 'No signal');
   expect((await currentSave()).solved, isTrue);
   expect(puzzleAnnouncement, findsNothing);
