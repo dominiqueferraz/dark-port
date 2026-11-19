@@ -24,7 +24,7 @@ Tap a mirror or optical splitter to rotate it. Bolted optics rotate in place. Dr
 
 On conversion sheets, solid lines show light and dashed lines show radio. Mesh stops light and passes radio. Starting with One Mirror, Two Windows, match the letters on the lasers and converters. Switch between **Wired** and **Optical** on sheets with two circuits. The wired pickup gets its strength from the optical side and goes quiet if its beam is cut. In Service and Inspection, the recovered feed can power Service with an ordinary, shielded or trunk lead. Blueprint grid lines and drafting marks provide visual texture. Cable routes appear when you select both sockets or install a lead.
 
-Open **Parts guide** with the **?** button. **This puzzle** lists the types of parts on the current board. The category tabs collect parts from boards you’ve opened in Tutorial and Endless. **Controls** covers placement, rotation, wiring, readings, and undo as applicable. The guide remembers these discoveries between sessions.
+Tap the open-book button for the **Parts guide**. **This puzzle** lists the types of parts on the current board. The category tabs collect parts from boards you’ve opened in Tutorial and Endless. **Controls** covers placement, rotation, wiring, readings, and undo as applicable. The guide remembers these discoveries between sessions.
 
 Hold a wired attenuator to choose 0, 10 or 20 u of loss. Each pad has its own setting, and pads in series add their losses. Hold an adjustable transmitter to set its output independently of the pads. A change to output or loss that takes the alarm blocker out of band fails the attempt. To bypass the last pad, connect its upstream output to the blocker input it feeds.
 

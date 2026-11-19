@@ -473,7 +473,7 @@ class PuzzleConsole extends StatelessWidget {
               child: consoleButton(
                 tooltip: context.t('Parts guide'),
                 onPressed: help,
-                icon: const Icon(Icons.help_outline),
+                icon: const Icon(Icons.menu_book_outlined),
               ),
             ),
           ],
