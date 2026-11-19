@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'drafting_annotations.dart';
@@ -13,6 +14,19 @@ import 'sheet_style.dart';
 import 'signal_board.dart';
 import 'signal_board_state.dart';
 import 'signal_wiring.dart';
+
+typedef SignalSocket = ({String id, bool output, int index});
+
+enum SignalSocketMark { available, selected, confirm }
+
+Iterable<SignalSocket> signalSockets(SignalDevice device) sync* {
+  for (var index = 0; index < device.inputs; index++) {
+    yield (id: device.id, output: false, index: index);
+  }
+  for (var index = 0; index < device.outputs; index++) {
+    yield (id: device.id, output: true, index: index);
+  }
+}
 
 typedef SignalOutput = ({String id, int port});
 typedef SignalPlacement = ({String id, PlacementNode? node, bool valid});
@@ -37,6 +51,35 @@ class SignalBoardGeometry {
     width: partSize.width,
     height: partSize.height,
   );
+
+  Offset socketOffset(SignalSocket socket, {required bool flipped}) => project(
+    socket.output
+        ? SignalBoard.outputPort(socket.index, flipped: flipped)
+        : SignalBoard.inputPort(socket.index, flipped: flipped),
+  );
+
+  SignalSocket? socketAt(
+    Offset point,
+    Map<SignalSocket, Offset> sockets, {
+    Offset? partCenter,
+  }) {
+    const touchRadius = 22.0;
+    var nearest = touchRadius;
+    SignalSocket? hit;
+    for (final MapEntry(key: socket, value: center) in sockets.entries) {
+      final distance = (point - center).distance;
+      // Reserve the center of the part for body taps, holds and double taps.
+      if (partCenter != null &&
+          distance > (partCenter - center).distance * .65) {
+        continue;
+      }
+      if (distance < nearest) {
+        nearest = distance;
+        hit = socket;
+      }
+    }
+    return hit;
+  }
 
   Rect wallBounds(RadioWall wall) {
     final start = project(SignalPoint(wall.x, wall.top));
@@ -72,6 +115,8 @@ class SignalPlayfield extends StatelessWidget {
     this.inspectedPart,
     this.surfaceKey,
     this.onBackgroundTap,
+    this.onSocketTap,
+    this.socketMarks = const {},
     this.onCableDoubleTap,
     this.placement,
     this.selectedOutput,
@@ -89,6 +134,8 @@ class SignalPlayfield extends StatelessWidget {
   final String? inspectedPart;
   final Key? surfaceKey;
   final VoidCallback? onBackgroundTap;
+  final ValueChanged<SignalSocket>? onSocketTap;
+  final Map<SignalSocket, SignalSocketMark> socketMarks;
   final ValueChanged<SignalLink>? onCableDoubleTap;
   final SignalPlacement? placement;
   final SignalOutput? selectedOutput;
@@ -105,6 +152,16 @@ class SignalPlayfield extends StatelessWidget {
       final geometry = SignalBoardGeometry(_board, boardSize);
       final sheet = context.sheet;
       final drag = placement;
+      final socketCenters = {
+        for (final device in _board.devices)
+          for (final socket in signalSockets(device))
+            socket:
+                geometry.project(positions[device.id]!) +
+                geometry.socketOffset(
+                  socket,
+                  flipped: state.flipped.contains(device.id),
+                ),
+      };
       final routes = _routes(geometry);
       final candidate = preview;
       final previewPath = candidate == null
@@ -131,101 +188,130 @@ class SignalPlayfield extends StatelessWidget {
           padding: draftingGridMargins,
           child: ClipRect(
             key: const ValueKey('signal-playfield'),
-            child: Stack(
-              key: surfaceKey,
-              fit: StackFit.expand,
-              children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onBackgroundTap,
-                  child: const SizedBox.expand(),
-                ),
-                for (final coverage in radio)
-                  IgnorePointer(
-                    child: CustomPaint(
-                      key: coverage.showBoundary
-                          ? const ValueKey('signal-radio-coverage')
-                          : null,
-                      painter: coverage,
-                    ),
-                  ),
-                _wiring(context, geometry, sheet, routes),
-                if (state.light case final light?)
-                  IgnorePointer(
-                    child: CustomPaint(
-                      key: const ValueKey('signal-light-path'),
-                      painter: _SignalLight(geometry, sheet, light, deliveries),
-                    ),
-                  ),
-                if (previewPath != null)
-                  IgnorePointer(
-                    child: CustomPaint(
-                      key: const ValueKey('signal-cable-preview'),
-                      painter: _CablePreview(previewPath, sheet),
-                    ),
-                  ),
-                IgnorePointer(
-                  child: CustomPaint(
-                    painter: _SignalAnnotations(
-                      strings: GameStrings.of(context),
-                      geometry: geometry,
-                      sheet: sheet,
-                      state: state,
-                      positions: positions,
-                      routes: routes,
-                      preview: candidate == null
-                          ? null
-                          : _board.corridorFor(
-                              candidate,
-                              positions,
-                              flipped: state.flipped,
-                            ),
-                      radioSpans: [
-                        for (final coverage in radio)
-                          for (final target in [
-                            ...coverage.targets,
-                            ...coverage.blockedTargets,
-                          ])
-                            (coverage.origin, target),
-                      ],
-                      jacks: [
-                        for (final device in _board.devices)
-                          ..._deviceJacks(device).map(geometry.project),
-                      ],
-                      awardBounds: awardBounds,
-                      inspectedPart: inspectedPart,
-                    ),
-                  ),
-                ),
-                if (onCableDoubleTap case final disconnect?)
-                  for (final route in routes)
-                    GestureDetector(
-                      key: ValueKey(route.link),
-                      excludeFromSemantics: true,
-                      onDoubleTap: () => disconnect(route.link),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTapUp: (details) {
+                final socket = geometry.socketAt(
+                  details.localPosition,
+                  socketCenters,
+                );
+                if (socket != null && onSocketTap != null) {
+                  onSocketTap!(socket);
+                  return;
+                }
+                onBackgroundTap?.call();
+              },
+              child: Stack(
+                key: surfaceKey,
+                fit: StackFit.expand,
+                children: [
+                  for (final coverage in radio)
+                    IgnorePointer(
                       child: CustomPaint(
-                        foregroundPainter: _CableTouchTarget(
-                          routes,
-                          route.link,
+                        key: coverage.showBoundary
+                            ? const ValueKey('signal-radio-coverage')
+                            : null,
+                        painter: coverage,
+                      ),
+                    ),
+                  _wiring(context, geometry, sheet, routes),
+                  if (state.light case final light?)
+                    IgnorePointer(
+                      child: CustomPaint(
+                        key: const ValueKey('signal-light-path'),
+                        painter: _SignalLight(
+                          geometry,
+                          sheet,
+                          light,
+                          deliveries,
                         ),
                       ),
                     ),
-                for (final device in _board.devices)
-                  if (device.id != drag?.id) part(device),
-                if (drag != null) part(_board.device(drag.id)!),
-                if (drag?.node case final target?)
+                  if (previewPath != null)
+                    IgnorePointer(
+                      child: CustomPaint(
+                        key: const ValueKey('signal-cable-preview'),
+                        painter: _CablePreview(previewPath, sheet),
+                      ),
+                    ),
                   IgnorePointer(
                     child: CustomPaint(
-                      key: const ValueKey('signal-placement-marks'),
-                      painter: _SignalPlacementRing(
-                        geometry.project(target.position),
-                        drag!.valid,
-                        geometry.partSize.shortestSide * .57,
-                        sheet,
+                      painter: _SignalAnnotations(
+                        strings: GameStrings.of(context),
+                        geometry: geometry,
+                        sheet: sheet,
+                        state: state,
+                        positions: positions,
+                        routes: routes,
+                        preview: candidate == null
+                            ? null
+                            : _board.corridorFor(
+                                candidate,
+                                positions,
+                                flipped: state.flipped,
+                              ),
+                        radioSpans: [
+                          for (final coverage in radio)
+                            for (final target in [
+                              ...coverage.targets,
+                              ...coverage.blockedTargets,
+                            ])
+                              (coverage.origin, target),
+                        ],
+                        jacks: [
+                          for (final device in _board.devices)
+                            ..._deviceJacks(device).map(geometry.project),
+                        ],
+                        awardBounds: awardBounds,
+                        inspectedPart: inspectedPart,
                       ),
                     ),
                   ),
-              ],
+                  if (onCableDoubleTap case final disconnect?)
+                    for (final route in routes)
+                      GestureDetector(
+                        key: ValueKey(route.link),
+                        excludeFromSemantics: true,
+                        onDoubleTap: () => disconnect(route.link),
+                        child: CustomPaint(
+                          foregroundPainter: _CableTouchTarget(
+                            routes,
+                            route.link,
+                          ),
+                        ),
+                      ),
+                  for (final device in _board.devices)
+                    if (device.id != drag?.id) part(device),
+                  if (drag != null) part(_board.device(drag.id)!),
+                  if (socketMarks.isNotEmpty)
+                    IgnorePointer(
+                      child: CustomPaint(
+                        painter: _SocketMarks(
+                          {
+                            for (final MapEntry(key: socket, value: mark)
+                                in socketMarks.entries)
+                              socketCenters[socket]!: mark,
+                          },
+                          geometry.tile.shortestSide,
+                          sheet,
+                        ),
+                      ),
+                    ),
+                  if (drag?.node case final target?)
+                    IgnorePointer(
+                      child: CustomPaint(
+                        key: const ValueKey('signal-placement-marks'),
+                        painter: _SignalPlacementRing(
+                          geometry.project(target.position),
+                          drag!.valid,
+                          geometry.partSize.shortestSide * .57,
+                          sheet,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -399,6 +485,53 @@ class SignalPlayfield extends StatelessWidget {
   }
 
   static Offset _direction(SignalPoint point) => Offset(point.x, point.y);
+}
+
+class _SocketMarks extends CustomPainter {
+  const _SocketMarks(this.marks, this.step, this.sheet);
+
+  final Map<Offset, SignalSocketMark> marks;
+  final double step;
+  final SheetStyle sheet;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = (step * .13).clamp(3.0, 8.0);
+    final accent = Paint()..color = sheet.beam;
+    final outline = Paint()
+      ..color = sheet.beam
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final paper = Paint()
+      ..color = sheet.paper
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5;
+    for (final mark in SignalSocketMark.values) {
+      for (final entry in marks.entries.where((entry) => entry.value == mark)) {
+        final center = entry.key;
+        if (mark == SignalSocketMark.confirm) {
+          final target = RRect.fromRectAndRadius(
+            Rect.fromCircle(center: center, radius: radius),
+            const Radius.circular(1.5),
+          );
+          canvas.drawRRect(target, paper);
+          canvas.drawRRect(target, outline);
+        } else {
+          canvas.drawCircle(center, radius, paper);
+          canvas.drawCircle(center, radius, outline);
+        }
+        if (mark != SignalSocketMark.available) {
+          canvas.drawCircle(center, radius * .55, accent);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SocketMarks oldDelegate) =>
+      !mapEquals(marks, oldDelegate.marks) ||
+      step != oldDelegate.step ||
+      sheet != oldDelegate.sheet;
 }
 
 class _SignalLight extends CustomPainter {

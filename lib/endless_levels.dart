@@ -247,6 +247,7 @@ final mobileMastsLesson = WiredLesson(
   notes: const [
     'The splitter gives each mast 60 u. Align the remote mast with the straight trunk feedthrough.',
     'Keep the shorter branch within patch reach and the local mast close enough for its 40 u target.',
+    'Tap a mast’s input to see which splitter output reaches it. Tap that output, then tap it again to install the previewed lead.',
   ],
 );
 final quietSplitLesson = WiredLesson(

@@ -147,7 +147,7 @@ enum GuidePart {
   patch(
     _PartCategory.cables,
     'Patch lead',
-    'Tap an output and an input in either order. Ordinary sheets attach the lead as soon as you choose both. If the sheet previews the lead type and distance, tap the second socket again to install it. Tap the background to cancel a preview.',
+    'Tap an output or input to start. A dot marks your selection and rings show usable sockets. On sheets with route previews, tap the second socket again to install the lead. Tap the background to cancel.',
   ),
   shielded(
     _PartCategory.cables,
@@ -349,7 +349,7 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
     if (known.contains(GuidePart.patch)) ...[
       const _ControlHelp(
         'Wiring',
-        'Tap an output and an input in either order. The shaded diamond shows the selected output’s cable reach. If a route preview appears, tap the second port again to install the cable. Double-tap a cable to detach it.',
+        'Tap a socket and then a ringed socket to connect them. Tap a different socket on the same part to switch ends. The shaded diamond shows the selected output’s reach. If a route preview appears, tap the second socket again. Double-tap a cable to detach it.',
       ),
       const _ControlHelp(
         'Flip',

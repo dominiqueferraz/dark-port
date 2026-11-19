@@ -28,7 +28,7 @@ typedef _PartDrag = ({
   SignalPoint position,
   PlacementNode? node,
 });
-typedef _WiringStart = ({String id, int? input, int? output});
+typedef _WiringStart = ({String id, SignalSocket? socket});
 
 enum _RadioFailure {
   range('Out of coverage'),
@@ -100,7 +100,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   final _history = BoardHistory<SignalBoardState>();
   _PartDrag? _drag;
   _WiringStart? _wiringStart;
-  ({SignalLink link, LeadType? type})? _preview;
+  ({SignalLink link, LeadType type})? _preview;
   String? _inspected;
   String? _message;
   int _pulseRevision = 0;
@@ -205,54 +205,63 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     _ => context.t(issue.message),
   };
 
-  int? _freeOutput(SignalDevice device) =>
-      Iterable<int>.generate(device.outputs)
-          .where(
-            (port) => !_state.links.any(
-              (link) => link.from == device.id && link.output == port,
-            ),
-          )
-          .firstOrNull;
-
-  int _freeInput(SignalDevice device) {
-    if (!device.dualInput) return 0;
-    for (var input = 0; input < device.inputs; input++) {
+  Iterable<SignalSocket> _bodySockets(SignalDevice device) sync* {
+    for (var index = 0; index < device.outputs; index++) {
       if (!_state.links.any(
-        (link) => link.to == device.id && link.input == input,
+        (link) => link.from == device.id && link.output == index,
       )) {
-        return input;
+        yield (id: device.id, output: true, index: index);
       }
     }
-    return 0;
+    if (device.hasInput) {
+      final input = Iterable<int>.generate(device.inputs).firstWhere(
+        (index) => !_state.links.any(
+          (link) => link.to == device.id && link.input == index,
+        ),
+        orElse: () => 0,
+      );
+      yield (id: device.id, output: false, index: input);
+    }
   }
 
-  SignalLink? _linkTo(SignalDevice device, {int? outputPort, int? input}) {
-    final start = _wiringStart;
-    if (start == null || start.id == device.id) return null;
-    // When both part bodies are tapped, prefer an output from the first part.
-    if (start.output case final output?
-        when outputPort == null && device.hasInput) {
-      return (
-        from: start.id,
-        to: device.id,
-        input: input ?? _freeInput(device),
-        output: output,
-      );
+  Iterable<SignalSocket> get _startSockets => switch (_wiringStart) {
+    (id: _, socket: final socket?) => [socket],
+    (id: final id, socket: null) => _bodySockets(_device(id)),
+    null => const [],
+  };
+
+  ({SignalLink link, LeadType type, LinkIssue? issue})? _connectionTo(
+    Iterable<SignalSocket> starts,
+    Iterable<SignalSocket> ends,
+  ) {
+    ({SignalLink link, LeadType type, LinkIssue? issue})? first;
+    for (final start in starts) {
+      for (final end in ends) {
+        if (start.output == end.output || start.id == end.id) continue;
+        final (output, input) = start.output ? (start, end) : (end, start);
+        // Try other sockets in the chosen direction. Reversing the cable
+        // needs a tap on a specific socket when both parts have both ends.
+        if (first != null && first.link.from != output.id) continue;
+        final link = (
+          from: output.id,
+          to: input.id,
+          output: output.index,
+          input: input.index,
+        );
+        final (:type, :issue) = _connectionFor(link);
+        final connection = (link: link, type: type, issue: issue);
+        if (issue == null) return connection;
+        // Keep the first error to explain a tap when no socket pair works.
+        first ??= connection;
+      }
     }
-    final output = outputPort ?? _freeOutput(device);
-    if (start.input case final destination?
-        when input == null && output != null) {
-      return (
-        from: device.id,
-        to: start.id,
-        input: destination,
-        output: output,
-      );
-    }
-    return null;
+    return first;
   }
 
-  void _tapPart(SignalDevice device, {int? outputPort, int? input}) {
+  void _tapSocket(SignalSocket socket) =>
+      _tapPart(_device(socket.id), socket: socket);
+
+  void _tapPart(SignalDevice device, {SignalSocket? socket}) {
     if (_drag != null) return;
     if (device.canTurn) {
       _turn(device);
@@ -266,12 +275,15 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         _message = null;
         return;
       }
-      if (_linkTo(device, outputPort: outputPort, input: input)
-          case final link?) {
-        final (:type, :issue) = _connectionFor(link);
+      final sockets = socket == null ? _bodySockets(device) : [socket];
+      if (_connectionTo(_startSockets, sockets) case (
+        link: final link,
+        type: final type,
+        issue: final issue,
+      )) {
         final confirmed = _preview == (link: link, type: type);
-        _preview = _board.confirmsCables
-            ? (link: link, type: issue == null ? type : null)
+        _preview = _board.confirmsCables && issue == null
+            ? (link: link, type: type)
             : null;
         _message = issue == null ? null : _cableMessage(issue, link, type);
         if (issue != null) {
@@ -300,18 +312,8 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         }
       } else {
         _preview = null;
-        final start = (
-          id: device.id,
-          input: outputPort == null && device.hasInput
-              ? input ?? _freeInput(device)
-              : null,
-          output: input == null ? outputPort ?? _freeOutput(device) : null,
-        );
-        _wiringStart =
-            start == _wiringStart ||
-                (start.input == null && start.output == null)
-            ? null
-            : start;
+        final start = (id: device.id, socket: socket);
+        _wiringStart = start == _wiringStart || sockets.isEmpty ? null : start;
         _message = null;
       }
     });
@@ -321,10 +323,41 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     if (_preview?.link case final link?) {
       return (id: link.from, port: link.output);
     }
-    if (_wiringStart case (id: final id, output: final port?, input: _)) {
-      return (id: id, port: port);
+    final output = _startSockets.where((socket) => socket.output).firstOrNull;
+    return output == null ? null : (id: output.id, port: output.index);
+  }
+
+  Map<SignalSocket, SignalSocketMark> _socketMarks() {
+    final start = _wiringStart;
+    if (start == null || _drag != null || _state.alarmFailed) return const {};
+    final starts = _startSockets.toList();
+    final marks = {
+      for (final device in _board.devices)
+        if (device.id != start.id)
+          for (final socket in signalSockets(device))
+            if (_connectionTo(starts, [socket]) case (
+              link: _,
+              type: _,
+              issue: null,
+            ))
+              socket: SignalSocketMark.available,
+    };
+    if (_preview?.link case final link?) {
+      final output = (id: link.from, output: true, index: link.output);
+      final input = (id: link.to, output: false, index: link.input);
+      final outputFirst = start.id == link.from;
+      marks[output] = outputFirst
+          ? SignalSocketMark.selected
+          : SignalSocketMark.confirm;
+      marks[input] = outputFirst
+          ? SignalSocketMark.confirm
+          : SignalSocketMark.selected;
+    } else {
+      for (final socket in starts) {
+        marks[socket] = SignalSocketMark.selected;
+      }
     }
-    return null;
+    return marks;
   }
 
   String _distance(SignalLink link, {Map<String, SignalPoint>? positions}) =>
@@ -934,7 +967,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             ? null
             : (id: drag.id, node: drag.node, valid: validDrop),
         selectedOutput: selectedOutput,
-        preview: drag == null && _preview?.type != null ? _preview?.link : null,
+        preview: drag == null ? _preview?.link : null,
+        socketMarks: _socketMarks(),
+        onSocketTap: drag == null && !_state.alarmFailed ? _tapSocket : null,
         animatedRevision: drag == null && _animatePulse ? _pulseRevision : null,
         surfaceKey: _surface,
         onBackgroundTap: () => setState(_clearSelection),
@@ -1002,6 +1037,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       }
       if (part.kind == SignalDeviceKind.antenna) {
         return _diagnostic(_inspectAntenna(part));
+      }
+      if (_wiringStart?.socket?.output == false) {
+        return _diagnostic(context.t('Tap an output to connect a cable.'));
       }
     }
     if (output != null) {
@@ -1081,42 +1119,14 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final size = geometry.partSize;
     final point = _state.positions[device.id]!;
     final flipped = _state.flipped.contains(device.id);
-    final ports = [
-      for (var index = 0; index < device.inputs; index++)
-        (
-          output: false,
-          index: index,
-          offset: SignalBoard.inputPort(index, flipped: flipped),
-        ),
-      for (var index = 0; index < device.outputs; index++)
-        (
-          output: true,
-          index: index,
-          offset: SignalBoard.outputPort(index, flipped: flipped),
-        ),
-    ];
-    ({bool output, int index, SignalPoint offset})? portAt(Offset local) {
-      final point = geometry.unproject(local - size.center(Offset.zero));
-      var nearest = .18;
-      ({bool output, int index, SignalPoint offset})? hit;
-      for (final port in ports) {
-        final distance = port.offset.distanceTo(point);
-        if (distance < nearest) {
-          nearest = distance;
-          hit = port;
-        }
-      }
-      return hit;
-    }
+    final center = size.center(Offset.zero);
+    final socketCenters = {
+      for (final socket in signalSockets(device))
+        socket: center + geometry.socketOffset(socket, flipped: flipped),
+    };
+    SignalSocket? socketAt(Offset local) =>
+        geometry.socketAt(local, socketCenters, partCenter: center);
 
-    final canConnect = ports.any((port) {
-      final candidate = _linkTo(
-        device,
-        input: port.output ? null : port.index,
-        outputPort: port.output ? port.index : null,
-      );
-      return candidate != null && _connectionFor(candidate).issue == null;
-    });
     final selected = _wiringStart?.id == device.id || _inspected == device.id;
     final held = _drag?.id == device.id;
     final validDrop = !held || _validDrop(_drag!);
@@ -1134,14 +1144,14 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             ? context.t('Use input {port}', {'port': _inputName(input)})
             : context.t('Use input');
         actions[CustomSemanticsAction(label: label)] = () =>
-            _tapPart(device, input: input);
+            _tapSocket((id: device.id, output: false, index: input));
       }
       for (var port = 0; port < device.outputs; port++) {
         final label = device.outputs == 1
             ? context.t('Use output')
             : context.t('Use output {port}', {'port': port + 1});
         actions[CustomSemanticsAction(label: label)] = () =>
-            _tapPart(device, outputPort: port);
+            _tapSocket((id: device.id, output: true, index: port));
       }
       if (!_state.alarmFailed) {
         for (final link in _state.links.where(
@@ -1207,12 +1217,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                   GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
                     TapGestureRecognizer.new,
                     (tap) => tap.onTapUp = (details) {
-                      final port = portAt(details.localPosition);
-                      _tapPart(
-                        device,
-                        outputPort: port?.output == true ? port!.index : null,
-                        input: port?.output == false ? port!.index : null,
-                      );
+                      _tapPart(device, socket: socketAt(details.localPosition));
                     },
                   ),
               if (canFlip)
@@ -1220,7 +1225,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                     GestureRecognizerFactoryWithHandlers<_PartDoubleTap>(
                       _PartDoubleTap.new,
                       (tap) {
-                        tap.isBody = (local) => portAt(local) == null;
+                        tap.isBody = (local) => socketAt(local) == null;
                         tap.onDoubleTap = () => _turn(device);
                       },
                     ),
@@ -1254,12 +1259,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             },
             child: Opacity(
               opacity: validDrop ? 1 : .55,
-              child: _partFace(
-                device,
-                size,
-                held || selected || canConnect,
-                deliveries,
-              ),
+              child: _partFace(device, size, held || selected, deliveries),
             ),
           ),
         ),

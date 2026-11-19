@@ -3,6 +3,7 @@ import 'package:dark_port/game_save.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_room.dart';
 import 'package:dark_port/puzzle_console.dart';
+import 'package:dark_port/routing_challenge_boards.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_board_state.dart';
 import 'package:dark_port/signal_playfield.dart';
@@ -186,6 +187,114 @@ void main() {
     ));
     expectDeselected('threeWay');
     expectDeselected('twoWay');
+  });
+
+  testWidgets('Two Masts guides socket taps and picks a valid body route', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(568, 320));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final board = twoMastsRoutingBoard;
+    var state = SignalBoardState(board);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => SignalRoom(
+            boardState: state,
+            brief: const PuzzleBrief(title: 'Two Masts'),
+            navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+            onChange: (next) => setState(() => state = next),
+          ),
+        ),
+      ),
+    );
+
+    final field = find.byKey(const ValueKey('signal-playfield'));
+    SignalPlayfield playfield() => tester.widget(find.byType(SignalPlayfield));
+    Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
+    Offset socketPoint(SignalSocket socket) =>
+        tester.getCenter(part(socket.id)) +
+        SignalBoardGeometry(
+          board,
+          tester.getSize(field),
+        ).socketOffset(socket, flipped: false);
+    Future<void> tap(Offset point) async {
+      await tester.tapAt(point);
+      await tester.pumpAndSettle();
+    }
+
+    const splitterIn = (id: 'splitter', output: false, index: 0);
+    const trunkOut = (id: 'splitter', output: true, index: 0);
+    const localOut = (id: 'splitter', output: true, index: 1);
+    const feedOut = (id: 'feed', output: true, index: 0);
+    const localIn = (id: 'localMast', output: false, index: 0);
+    const remoteIn = (id: 'remoteMast', output: false, index: 0);
+    const local = (from: 'splitter', to: 'localMast', input: 0, output: 1);
+    const remote = (from: 'splitter', to: 'remoteMast', input: 0, output: 0);
+
+    final localSocketFringe = socketPoint(localIn) - const Offset(12, 0);
+    expect(
+      tester.getRect(part(localIn.id)).contains(localSocketFringe),
+      isFalse,
+    );
+    await tap(localSocketFringe);
+    expect(playfield().socketMarks, {
+      localIn: SignalSocketMark.selected,
+      localOut: SignalSocketMark.available,
+    });
+    expect(find.text('Tap an output to connect a cable.'), findsOneWidget);
+    expect(playfield().selectedOutput, isNull);
+
+    // The body chooses the upper branch even though the side output is free.
+    await tester.tap(part('splitter'));
+    await tester.pump(kDoubleTapTimeout);
+    await tester.pumpAndSettle();
+    expect(playfield().preview, local);
+    expect(playfield().socketMarks[localOut], SignalSocketMark.confirm);
+    expect(state.links, isEmpty);
+
+    // Tap the previewed socket to commit. The marker is also a tap target
+    // just above the component bounds.
+    final upperFringe = socketPoint(localOut) - const Offset(0, 12);
+    expect(tester.getRect(part('splitter')).contains(upperFringe), isFalse);
+    await tap(upperFringe);
+    expect(state.links, [local]);
+    expect(playfield().socketMarks, isEmpty);
+
+    final geometry = SignalBoardGeometry(board, tester.getSize(field));
+    await tester.drag(
+      part('remoteMast'),
+      geometry.project(const SignalPoint(0, 1)),
+    );
+    await tester.pumpAndSettle();
+    expect(state.positions['remoteMast'], const SignalPoint(8.74, 2.5));
+
+    await tap(socketPoint(splitterIn));
+    expect(playfield().socketMarks, {
+      splitterIn: SignalSocketMark.selected,
+      feedOut: SignalSocketMark.available,
+    });
+    await tap(socketPoint(trunkOut));
+    expect(playfield().socketMarks, {
+      trunkOut: SignalSocketMark.selected,
+      remoteIn: SignalSocketMark.available,
+    });
+    expect(find.text('Cable reach 6 units'), findsOneWidget);
+
+    // Switching the selected end updates both the preview and the actual link.
+    await tap(socketPoint(remoteIn));
+    expect(playfield().preview, remote);
+    expect(playfield().socketMarks[remoteIn], SignalSocketMark.confirm);
+    expect(state.links, [local]);
+    await tap(socketPoint(splitterIn));
+    expect(playfield().preview, isNull);
+    expect(playfield().socketMarks[feedOut], SignalSocketMark.available);
+    await tap(socketPoint(trunkOut));
+    await tap(socketPoint(remoteIn));
+    await tap(socketPoint(remoteIn));
+    expect(state.links, [local, remote]);
+    expect(state.leadType(remote), LeadType.trunk);
+    expect(playfield().socketMarks, isEmpty);
   });
 
   testWidgets('double-tapping a part body mirrors its sockets once', (
