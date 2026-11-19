@@ -175,12 +175,19 @@ void main() {
           );
           final awards = find.byKey(const ValueKey('blueprint-awards'));
           final deck = find.byType(OpticalDeck);
-          if (awards.evaluate().isNotEmpty && deck.evaluate().length == 1) {
-            final floor = tester.widget<OpticalDeck>(deck).geometry.floorRect;
-            final corner = tester.getTopLeft(deck) + floor.topLeft;
+          final wiredField = find.byKey(const ValueKey('signal-playfield'));
+          if (awards.evaluate().isNotEmpty) {
+            final corner = deck.evaluate().length == 1
+                ? tester.getTopLeft(deck) +
+                      tester
+                          .widget<OpticalDeck>(deck)
+                          .geometry
+                          .floorRect
+                          .topLeft
+                : tester.getTopLeft(wiredField);
             expect(
               tester.getTopLeft(awards),
-              within(distance: .01, from: corner + const Offset(5, 5)),
+              within(distance: .01, from: corner + const Offset(12, 12)),
               reason: lesson.title,
             );
           }

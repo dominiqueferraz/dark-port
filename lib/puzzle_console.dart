@@ -36,8 +36,8 @@ class PuzzleBrief {
   bool get hasHint => goal != null || notes.isNotEmpty || stars.isNotEmpty;
 
   Rect get awardBounds => Rect.fromLTWH(
-    5,
-    5,
+    PuzzleConsole._awardCornerInset,
+    PuzzleConsole._awardCornerInset,
     (stars.length + achievements.length) * PuzzleConsole._awardCell,
     PuzzleConsole._awardCell,
   );
@@ -115,6 +115,7 @@ class PuzzleConsole extends StatelessWidget {
   static const _awardSize = 16.0;
   static const _awardInset = 4.0;
   static const _awardCell = _awardSize + 2 * _awardInset;
+  static const _awardCornerInset = 12.0;
   static const _blueprintFlex = 7;
   static const _infoFlex = 3;
   // Leave room for the settings toolbar and its ruled dividers.

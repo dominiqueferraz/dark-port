@@ -118,11 +118,12 @@ void paintDraftingGrid(
       ..strokeWidth = survey ? 1.7 : 1
       ..strokeCap = StrokeCap.round,
   );
+  final labelOffset = size * .9;
   for (var i = 0; i < columns; i++) {
     paintLettering(
       canvas,
       String.fromCharCode(65 + i),
-      Offset(grid.left + (i + .5) * tile.width, grid.top - size * .95),
+      Offset(grid.left + (i + .5) * tile.width, grid.top - labelOffset),
       size: size,
       color: sheet.faint,
     );
@@ -132,7 +133,7 @@ void paintDraftingGrid(
       canvas,
       '${i + 1}',
       Offset(
-        grid.left - size * .9,
+        grid.left - labelOffset,
         grid.bottom - (rows - i - .5) * tile.height,
       ),
       size: size,
