@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'localization.dart';
@@ -152,36 +150,24 @@ TextPainter layoutDraftingLettering(
   textDirection: TextDirection.ltr,
 )..layout();
 
-enum DraftingStatus {
-  inProgress('IN PROGRESS'),
-  approved('APPROVED'),
-  failed('FAILED');
-
-  const DraftingStatus(this.label);
-
-  final String label;
-}
-
-/// The lesson's title block, stamped when the drawing is approved or fails.
+/// The lesson's title, sheet number and goal.
 class DraftingTitleBlock extends StatelessWidget {
   const DraftingTitleBlock({
     super.key,
     required this.title,
     required this.sheet,
-    required this.status,
     this.goal,
     this.goalAction,
   });
 
   final String title;
   final String sheet;
-  final DraftingStatus status;
   final String? goal;
   final Widget? goalAction;
 
   Widget _cell(
     BuildContext context,
-    String? label,
+    String label,
     String value, {
     double size = 12,
     double spacing = .6,
@@ -189,7 +175,6 @@ class DraftingTitleBlock extends StatelessWidget {
     final large = usesLargeText(context);
     final text = Text(
       value,
-      textAlign: label == null ? TextAlign.center : TextAlign.start,
       style: draftingLettering(
         size,
         color: context.sheet.ink,
@@ -213,7 +198,7 @@ class DraftingTitleBlock extends StatelessWidget {
 
   Widget _field(
     BuildContext context,
-    String? label,
+    String label,
     Widget value, {
     EdgeInsets? padding,
   }) {
@@ -228,16 +213,14 @@ class DraftingTitleBlock extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (label != null) ...[
-            Text(
-              label,
-              style: draftingLettering(
-                10,
-                color: context.sheet.faint,
-              ).copyWith(height: 1),
-            ),
-            SizedBox(height: large ? 3 : 1),
-          ],
+          Text(
+            label,
+            style: draftingLettering(
+              10,
+              color: context.sheet.faint,
+            ).copyWith(height: 1),
+          ),
+          SizedBox(height: large ? 3 : 1),
           value,
         ],
       ),
@@ -247,85 +230,28 @@ class DraftingTitleBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = context.sheet.ink;
-    final approved = status == DraftingStatus.approved;
     return DecoratedBox(
       decoration: BoxDecoration(border: Border.all(color: ink, width: 1.6)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _cell(
-            context,
-            context.t('TITLE'),
-            title.toUpperCase(),
-            size: 15,
-            spacing: .9,
-          ),
-          Semantics(
-            container: true,
-            liveRegion: status == DraftingStatus.failed,
-            label: context.t('Sheet {sheet}, {status}', {
-              'sheet': sheet,
-              'status': context.t(status.label).toLowerCase(),
-            }),
-            excludeSemantics: true,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: context.sheet.fineRule, width: .7),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: _cell(
+                    context,
+                    context.t('TITLE'),
+                    title.toUpperCase(),
+                    size: 15,
+                    spacing: .9,
+                  ),
                 ),
-              ),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: 4,
-                      child: _cell(context, context.t('SHEET'), sheet),
-                    ),
-                    const DraftingCellDivider(width: .7),
-                    Expanded(
-                      flex: 3,
-                      child: _cell(
-                        context,
-                        context.t('REV'),
-                        approved ? 'B' : 'A',
-                      ),
-                    ),
-                    const DraftingCellDivider(width: .7),
-                    Expanded(
-                      flex: 5,
-                      child: status == DraftingStatus.inProgress
-                          ? Center(
-                              child: _cell(
-                                context,
-                                null,
-                                context.t(status.label),
-                              ),
-                            )
-                          : Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: Center(
-                                child: SizedBox(
-                                  height: usesLargeText(context) ? null : 22,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: _StatusStamp(
-                                      key: ValueKey(status),
-                                      label: context.t(status.label),
-                                      color: approved
-                                          ? context.sheet.approval
-                                          : context.sheet.stamp,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
+                const DraftingCellDivider(width: .7),
+                Expanded(child: _cell(context, context.t('SHEET'), sheet)),
+              ],
             ),
           ),
           if (goal case final goal?) _goalRow(context, goal),
@@ -371,47 +297,4 @@ class DraftingTitleBlock extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _StatusStamp extends StatelessWidget {
-  const _StatusStamp({super.key, required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: .65, end: 1),
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOut,
-      builder: (context, scale, child) => Opacity(
-        opacity: ((scale - .65) / .35).clamp(0.0, 1.0),
-        child: Transform.scale(scale: scale, child: child),
-      ),
-      // Leave room for the rotated corners inside the status cell.
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 3),
-        child: Transform.rotate(
-          angle: -4 * math.pi / 180,
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: usesLargeText(context) ? 6 : 4,
-              vertical: usesLargeText(context) ? 2 : 1,
-            ),
-            decoration: BoxDecoration(border: Border.all(color: color)),
-            child: Text(
-              label,
-              style: draftingLettering(
-                11,
-                color: color,
-                spacing: .5,
-                weight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

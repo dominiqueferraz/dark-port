@@ -216,8 +216,6 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   List<double> get _feeds =>
       widget.fixture?.feeds ??
       (_opticalCase ? const [100] : const [100, 80, 60]);
-  bool get _solved =>
-      _mountedAssembly != null && widget.fixture!.solves(_mountedAssembly!);
   bool get _canEdit => !_saving && !_showBlueprints && !_puzzleView;
   AssemblyBlueprint _forSheet(AssemblyBlueprint design) {
     if (_opticalCase) return design.withJacks(1, 2);
@@ -809,13 +807,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       spacing: 4,
       children: [
         if (widget.brief case final brief?)
-          PuzzleTitleBlock(
-            brief: brief,
-            status: _solved
-                ? DraftingStatus.approved
-                : DraftingStatus.inProgress,
-            canHint: !_saving,
-          ),
+          PuzzleTitleBlock(brief: brief, canHint: !_saving),
         if (!_teaching && fixture == null && design.modules.isEmpty)
           Text(
             context.t(

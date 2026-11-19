@@ -23,11 +23,6 @@ void main() {
       final navigation = PuzzleNavigation(
         backLabel: 'Practice menu',
         onBack: () => leaves++,
-        advance: (
-          label: 'Next practice board',
-          icon: Icons.arrow_forward,
-          onPressed: () => fail('Neither practice board has been solved.'),
-        ),
       );
       List<Optic>? opticalLayout;
       SignalBoardState? signalState;
@@ -140,6 +135,19 @@ void main() {
       isNull,
     );
     expect(find.byIcon(Icons.link_off), findsNothing);
+    final source = find.ancestor(
+      of: part(link.from),
+      matching: find.byType(Semantics),
+    );
+    expect(
+      tester
+          .widget<Semantics>(source.first)
+          .properties
+          .customSemanticsActions!
+          .keys
+          .map((action) => action.label),
+      contains('Disconnect cable'),
+    );
 
     await tester.tapAt(signalCablePoint(tester, link));
     await tester.pump(const Duration(milliseconds: 350));
@@ -300,7 +308,7 @@ void main() {
     expect(coverage, findsNothing);
     await tester.tap(find.byKey(const ValueKey('signal-device-feed')));
     await tester.pumpAndSettle();
-    expect(find.text('Feed output · Cable reach 3 units'), findsOneWidget);
+    expect(find.text('Cable reach 3 units'), findsOneWidget);
 
     const start = SignalPoint(1.5, 1.5);
     final gesture = await tester.startGesture(project(start));
@@ -308,10 +316,7 @@ void main() {
     await tester.pump();
     expect(ring, findsOneWidget);
     expect(coverage, findsOneWidget);
-    expect(
-      find.text('Broadcaster · Radio coverage 4 grid steps'),
-      findsOneWidget,
-    );
+    expect(find.text('Radio coverage 4 grid steps'), findsOneWidget);
     expect(tester.widget<SignalPlayfield>(field).selectedOutput, isNull);
     expect(state.positions[mast], start);
 

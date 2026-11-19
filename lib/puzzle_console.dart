@@ -50,7 +50,6 @@ class PuzzleNavigation {
     this.backIcon = Icons.arrow_back,
     this.onStartLesson,
     this.onOpenSettings,
-    this.advance,
     this.circuits,
   });
 
@@ -59,17 +58,10 @@ class PuzzleNavigation {
   final IconData backIcon;
   final VoidCallback? onStartLesson;
   final VoidCallback? onOpenSettings;
-  final ({String label, IconData icon, VoidCallback onPressed})? advance;
-  final ({
-    bool opticalSelected,
-    bool wiredSolved,
-    bool opticalSolved,
-    ValueChanged<bool> selectOptical,
-  })?
-  circuits;
+  final ({bool opticalSelected, ValueChanged<bool> selectOptical})? circuits;
 }
 
-/// Shared layout for a playable board and its readings, controls and status.
+/// Shared layout for the board, readings and controls.
 class PuzzleConsole extends StatelessWidget {
   const PuzzleConsole({
     super.key,
@@ -79,12 +71,11 @@ class PuzzleConsole extends StatelessWidget {
     required this.playfield,
     this.gridBounds,
     required this.readings,
-    required this.solved,
     this.failureMessage,
     this.inventory,
     this.canLeave = true,
     this.onHelp,
-    this.feedback = const [],
+    this.feedback,
   });
 
   final PuzzleBrief brief;
@@ -94,11 +85,10 @@ class PuzzleConsole extends StatelessWidget {
   final Rect Function(Size size)? gridBounds;
   final Widget readings;
   final Widget? inventory;
-  final bool solved;
   final String? failureMessage;
   final bool canLeave;
   final VoidCallback? onHelp;
-  final List<Widget> feedback;
+  final Widget? feedback;
 
   static const _awardSize = 16.0;
   static const _awardInset = 4.0;
@@ -222,10 +212,6 @@ class PuzzleConsole extends StatelessWidget {
     const readingsKey = ValueKey('landscape-lesson-readings');
     const detailsKey = ValueKey('landscape-lesson-details');
     final objective = brief.sheet == null ? _objective() : null;
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: feedback,
-    );
     final controls = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -245,17 +231,8 @@ class PuzzleConsole extends StatelessWidget {
         _toolbar(context),
         ?inventory,
         const SizedBox(height: 6),
-        if (brief.sheet != null) ...[
-          _titleBlock(context),
-          if (failureMessage != null ||
-              feedback.isNotEmpty ||
-              (solved && navigation.advance != null))
-            const SizedBox(height: 6),
-        ],
-        if (failureMessage case final message?) ...[
-          _FailureNotice(message),
-          const SizedBox(height: 6),
-        ],
+        if (brief.sheet != null)
+          PuzzleTitleBlock(brief: brief, canHint: canLeave),
         if (objective != null)
           scrollTogether
               ? objective
@@ -263,14 +240,15 @@ class PuzzleConsole extends StatelessWidget {
                   constraints: const BoxConstraints(maxHeight: 72),
                   child: SingleChildScrollView(child: objective),
                 ),
-        if (feedback.isNotEmpty)
+        if (feedback case final detail?) ...[
+          const SizedBox(height: 6),
           scrollTogether
-              ? details
+              ? detail
               : Flexible(
                   flex: 2,
-                  child: _PanelScroll(viewportKey: detailsKey, child: details),
+                  child: _PanelScroll(viewportKey: detailsKey, child: detail),
                 ),
-        if (solved && navigation.advance != null) _advanceButton(context),
+        ],
       ],
     );
     return Padding(
@@ -284,23 +262,16 @@ class PuzzleConsole extends StatelessWidget {
   Widget? _circuitSelector(BuildContext context) {
     final circuits = navigation.circuits;
     if (circuits == null) return null;
-    ButtonSegment<bool> circuit(bool optical, String label, bool complete) =>
-        ButtonSegment(
-          value: optical,
-          label: Semantics(
-            label: complete
-                ? context.t('{label} complete', {'label': label})
-                : label,
-            child: Text(label, style: draftingLettering(12)),
-          ),
-          icon: complete ? const Icon(Icons.check, size: 12) : null,
-        );
+    ButtonSegment<bool> circuit(bool optical, String label) => ButtonSegment(
+      value: optical,
+      label: Text(label, style: draftingLettering(12)),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: SegmentedButton<bool>(
         segments: [
-          circuit(false, context.t('Wired'), circuits.wiredSolved),
-          circuit(true, context.t('Optical'), circuits.opticalSolved),
+          circuit(false, context.t('Wired')),
+          circuit(true, context.t('Optical')),
         ],
         selected: {circuits.opticalSelected},
         onSelectionChanged: canLeave
@@ -332,54 +303,56 @@ class PuzzleConsole extends StatelessWidget {
     );
   }
 
-  Widget _titleBlock(BuildContext context) => PuzzleTitleBlock(
-    brief: brief,
-    canHint: canLeave,
-    status: switch ((solved, failureMessage != null)) {
-      (_, true) => DraftingStatus.failed,
-      (true, false) => DraftingStatus.approved,
-      _ => DraftingStatus.inProgress,
-    },
-  );
-
   Widget _blueprint(BuildContext context) {
-    if (brief.stars.isEmpty && brief.achievements.isEmpty) return playfield;
+    if (failureMessage == null &&
+        brief.stars.isEmpty &&
+        brief.achievements.isEmpty) {
+      return playfield;
+    }
     final sheet = context.sheet;
     return Stack(
       children: [
         playfield,
-        Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final size = constraints.biggest;
-              final grid =
-                  gridBounds?.call(size) ??
-                  draftingGridMargins.deflateRect(Offset.zero & size);
-              final origin = grid.topLeft + brief.awardBounds.topLeft;
-              return Align(
-                alignment: Alignment.topLeft,
-                child: Padding(
-                  padding: EdgeInsets.only(left: origin.dx, top: origin.dy),
-                  child: Material(
-                    key: const ValueKey('blueprint-awards'),
-                    color: sheet.paper,
-                    shape: RoundedRectangleBorder(
-                      side: BorderSide(color: sheet.ink, width: .9),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (brief.stars.isNotEmpty) _starButton(context),
-                        for (final achievement in brief.achievements)
-                          _achievementButton(context, achievement),
-                      ],
+        if (brief.stars.isNotEmpty || brief.achievements.isNotEmpty)
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final size = constraints.biggest;
+                final grid =
+                    gridBounds?.call(size) ??
+                    draftingGridMargins.deflateRect(Offset.zero & size);
+                final origin = grid.topLeft + brief.awardBounds.topLeft;
+                return Align(
+                  alignment: Alignment.topLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: origin.dx, top: origin.dy),
+                    child: Material(
+                      key: const ValueKey('blueprint-awards'),
+                      color: sheet.paper,
+                      shape: RoundedRectangleBorder(
+                        side: BorderSide(color: sheet.ink, width: .9),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (brief.stars.isNotEmpty) _starButton(context),
+                          for (final achievement in brief.achievements)
+                            _achievementButton(context, achievement),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
+        if (failureMessage case final message?)
+          Positioned(
+            bottom: 8,
+            left: 16,
+            right: 16,
+            child: IgnorePointer(child: _FailureNotice(message)),
+          ),
       ],
     );
   }
@@ -522,21 +495,6 @@ class PuzzleConsole extends StatelessWidget {
     ),
   );
 
-  Widget _advanceButton(BuildContext context) {
-    final action = navigation.advance!;
-    return OutlinedButton.icon(
-      key: const ValueKey('lesson-advance'),
-      onPressed: canLeave ? action.onPressed : null,
-      icon: Icon(action.icon, size: 18),
-      label: Text(action.label, style: draftingLettering(14, spacing: .3)),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 40),
-        shape: const RoundedRectangleBorder(),
-        side: BorderSide(color: context.sheet.ink, width: .9),
-      ),
-    );
-  }
-
   Widget _hintButton(BuildContext context, {double? iconSize}) => consoleButton(
     tooltip: context.t('Hint'),
     onPressed: brief.hasHint && canLeave ? () => _showHint(context) : null,
@@ -547,43 +505,30 @@ class PuzzleConsole extends StatelessWidget {
 }
 
 class PuzzleTitleBlock extends StatelessWidget {
-  const PuzzleTitleBlock({
-    super.key,
-    required this.brief,
-    required this.status,
-    this.canHint = true,
-  });
+  const PuzzleTitleBlock({super.key, required this.brief, this.canHint = true});
 
   final PuzzleBrief brief;
-  final DraftingStatus status;
   final bool canHint;
 
   @override
   Widget build(BuildContext context) {
-    final solved = status == DraftingStatus.approved;
     final objective = brief.objective ?? brief.goal;
-    return Semantics(
-      key: solved ? const ValueKey('lesson-complete') : null,
-      liveRegion: solved,
-      label: solved ? context.t('Complete') : null,
-      child: DraftingTitleBlock(
-        title: brief.title,
-        sheet: brief.sheet!,
-        goal: objective,
-        goalAction: objective == null
-            ? null
-            : SizedBox.square(
-                dimension: 36,
-                child: consoleButton(
-                  tooltip: context.t('Hint'),
-                  onPressed: brief.hasHint && canHint
-                      ? () => _showPuzzleHint(context, brief)
-                      : null,
-                  icon: const Icon(Icons.lightbulb_outline, size: 16),
-                ),
+    return DraftingTitleBlock(
+      title: brief.title,
+      sheet: brief.sheet!,
+      goal: objective,
+      goalAction: objective == null
+          ? null
+          : SizedBox.square(
+              dimension: 36,
+              child: consoleButton(
+                tooltip: context.t('Hint'),
+                onPressed: brief.hasHint && canHint
+                    ? () => _showPuzzleHint(context, brief)
+                    : null,
+                icon: const Icon(Icons.lightbulb_outline, size: 16),
               ),
-        status: status,
-      ),
+            ),
     );
   }
 }
@@ -693,7 +638,7 @@ class _FailureNotice extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(color: red),
-          color: red.withValues(alpha: .07),
+          color: context.sheet.paper,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

@@ -121,19 +121,17 @@ void main() {
           Finder metadataLabel(String text) =>
               find.descendant(of: title, matching: find.text(text));
           expect(
-            tester.getTopLeft(metadataLabel('SHEET')),
-            within(
-              distance: .01,
-              from: Offset(
-                tester.getTopLeft(metadataLabel('TITLE')).dx,
-                tester.getTopLeft(metadataLabel('REV')).dy,
-              ),
-            ),
+            tester.getTopLeft(metadataLabel('SHEET')).dy,
+            closeTo(tester.getTopLeft(metadataLabel('TITLE')).dy, .01),
           );
           expect(
             tester.getTopLeft(label).dx,
             tester.getTopLeft(metadataLabel('TITLE')).dx,
           );
+          expect(metadataLabel('REV'), findsNothing);
+          expect(metadataLabel('IN PROGRESS'), findsNothing);
+          expect(metadataLabel('APPROVED'), findsNothing);
+          expect(metadataLabel('FAILED'), findsNothing);
           final rowBounds = tester.getRect(row);
           final objectiveBounds = tester.getRect(objective);
           final hintBounds = tester.getRect(hint);

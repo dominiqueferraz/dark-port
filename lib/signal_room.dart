@@ -31,13 +31,12 @@ typedef _PartDrag = ({
 typedef _WiringStart = ({String id, int? input, int? output});
 
 enum _RadioFailure {
-  range('Out of coverage', 'The antenna is outside radio coverage.'),
-  concrete('Blocked by concrete', 'Concrete blocks the radio path.');
+  range('Out of coverage'),
+  concrete('Blocked by concrete');
 
-  const _RadioFailure(this.status, this.warning);
+  const _RadioFailure(this.status);
 
   final String status;
-  final String warning;
 }
 
 class _PartPan extends Drag {
@@ -313,9 +312,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                 (start.input == null && start.output == null)
             ? null
             : start;
-        _message = _wiringStart?.output == null
-            ? null
-            : context.t('Tap an input to connect a cable.');
+        _message = null;
       }
     });
   }
@@ -499,6 +496,8 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       leadTypes: _state.leadTypes,
     );
     setState(() {
+      // A pending tap on another part can otherwise restore the old selection.
+      _partControlsRevision++;
       _clearSelection();
       _inspected = device.id;
       if (_board.interruptsAlarm(deliveries)) {
@@ -913,38 +912,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final alarmWarning = alarmAtRisk
         ? context.t('This placement would interrupt the alarm blocker.')
         : null;
-    final inspected = _inspected == null || drag != null
-        ? null
-        : _device(_inspected!);
-    final inspector = inspected == null ? null : _inspector(inspected);
-    final rangePart = _board.device(drag?.id ?? _inspected ?? '');
-    final selectedOutput = drag != null && rangePart!.outputs > 0
+    final activePart = _board.device(drag?.id ?? _inspected ?? '');
+    final selectedOutput = drag != null && activePart!.outputs > 0
         ? (id: drag.id, port: 0)
         : _selectedOutput;
-    final range = selectedOutput != null
-        ? _cableReachLabel(selectedOutput)
-        : rangePart != null && rangePart.radioRange > 0
-        ? context.t('{name} · Radio coverage {reach} grid steps', {
-            'name': context.t(rangePart.name),
-            'reach': rangePart.radioRange,
-          })
-        : null;
-    final radioWarning = _board.goals
-        .where((goal) => !goal.protected && _incoming(goal, deliveries) == null)
-        .map((goal) => _radioFailure(goal, deliveries, positions))
-        .nonNulls
-        .firstOrNull;
-    final failedCable = drag != null && !validDrop
-        ? null
-        : cableIssues.entries.firstOrNull;
-    final pathWarning =
-        alarmWarning ??
-        (failedCable == null
-            ? null
-            : _board.cableCorridors == null
-            ? context.t('Dashed cables are out of reach.')
-            : '${context.t(_state.leadType(failedCable.key).label)} · ${_cableMessage(failedCable.value, failedCable.key, _state.leadType(failedCable.key), positions: positions)}') ??
-        (radioWarning == null ? null : context.t(radioWarning.warning));
     final visibleDeliveries = drag != null && !validDrop
         ? const <SignalLink, SignalDelivery>{}
         : deliveries;
@@ -997,65 +968,86 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         puzzleParts: {...signalGuideParts(_board), ...widget.otherSectionParts},
         revealedParts: widget.revealedParts,
       ),
-      solved: drag == null && _state.solved && widget.otherSectionSolved,
       failureMessage: _state.alarmFailed
           ? context.t('Alarm tripped. Undo or reset the room.')
           : null,
-      feedback: [
-        if (range != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(range, style: draftingLettering(12, spacing: .2)),
-            ),
-          ),
-        if (!_state.alarmFailed && pathWarning != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                pathWarning,
-                style: draftingLettering(
-                  12,
-                  color: alarmWarning == null
-                      ? context.sheet.ink
-                      : context.sheet.stamp,
-                  spacing: .2,
-                ),
-              ),
-            ),
-          ),
-        if (drag != null)
-          Padding(
-            padding: EdgeInsets.only(top: range == null ? 8 : 2),
-            child: Text(
-              validDrop
-                  ? context.t('Release to place.')
-                  : drag.node != null
-                  ? context.t('Mount blocked. Try another spot.')
-                  : context.t('Move the part until a placement ring appears.'),
-              style: draftingLettering(12, spacing: .2),
-            ),
-          )
-        else if (inspector != null)
-          Padding(padding: const EdgeInsets.only(top: 4), child: inspector),
-      ],
+      feedback: _state.alarmFailed
+          ? null
+          : _actionFeedback(alarmWarning, activePart, selectedOutput),
     );
   }
 
-  String _cableReachLabel(SignalOutput output) {
-    final device = _device(output.id);
-    final port = device.outputs == 1
-        ? context.t('output')
-        : context.t('output {port}', {'port': output.port + 1});
-    return context.t('{name} {output} · Cable reach {reach} units', {
-      'name': context.t(device.name),
-      'output': port,
-      'reach': device.range,
-    });
+  Widget? _actionFeedback(
+    String? alarmWarning,
+    SignalDevice? part,
+    SignalOutput? output,
+  ) {
+    final message = alarmWarning ?? (_drag == null ? _message : null);
+    if (message != null) {
+      return _diagnostic(
+        message,
+        lead: _drag == null ? _preview?.type : null,
+        warning: alarmWarning != null,
+      );
+    }
+    if (part == null) return null;
+    if (_drag == null) {
+      if (part == _board.alarm?.blocker) return _alarmFeeds(part);
+      for (final link in _state.links) {
+        if (link.from != part.id && link.to != part.id) continue;
+        if (_installedIssue(link, _state.positions) case final issue?) {
+          final type = _state.leadType(link);
+          return _diagnostic(_cableMessage(issue, link, type));
+        }
+      }
+      if (part.kind == SignalDeviceKind.antenna) {
+        return _diagnostic(_inspectAntenna(part));
+      }
+    }
+    if (output != null) {
+      return _diagnostic(
+        context.t('Cable reach {reach} units', {
+          'reach': _device(output.id).range,
+        }),
+      );
+    }
+    if (part.radioRange > 0) {
+      return _diagnostic(
+        context.t('Radio coverage {reach} grid steps', {
+          'reach': part.radioRange,
+        }),
+      );
+    }
+    return null;
   }
+
+  Widget _diagnostic(String message, {LeadType? lead, bool warning = false}) =>
+      Semantics(
+        liveRegion: true,
+        child: Row(
+          spacing: 6,
+          children: [
+            if (lead != null)
+              Semantics(
+                label: context.t(lead.label),
+                child: LeadSymbol(
+                  key: const ValueKey('lead-preview-symbol'),
+                  type: lead,
+                ),
+              ),
+            Expanded(
+              child: Text(
+                message,
+                style: draftingLettering(
+                  12,
+                  spacing: .2,
+                  color: warning ? context.sheet.stamp : context.sheet.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget? _inventory() {
     if (_board.patchLeadStock == null) return null;
@@ -1150,6 +1142,19 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             : context.t('Use output {port}', {'port': port + 1});
         actions[CustomSemanticsAction(label: label)] = () =>
             _tapPart(device, outputPort: port);
+      }
+      if (!_state.alarmFailed) {
+        for (final link in _state.links.where(
+          (link) => link.from == device.id,
+        )) {
+          final label = device.outputs == 1
+              ? context.t('Disconnect cable')
+              : context.t('Disconnect output {port}', {
+                  'port': link.output + 1,
+                });
+          actions[CustomSemanticsAction(label: label)] = () =>
+              _disconnect(link);
+        }
       }
       if (!device.fixed) {
         final legal = _board.gridNodes
@@ -1370,110 +1375,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     ],
   );
 
-  Widget? _inspector(SignalDevice device) {
-    final delivery = _incoming(device);
-    final loss = _board.lossFor(device, _state.losses);
-    final cables = _state.links.where(
-      (link) => link.from == device.id || link.to == device.id,
-    );
-    final invalid = [
-      for (final link in cables)
-        if (_installedIssue(link, _state.positions) case final issue?)
-          (link, issue),
-    ].firstOrNull;
-    final detail =
-        _message ??
-        (invalid == null
-            ? null
-            : _cableMessage(
-                invalid.$2,
-                invalid.$1,
-                _state.leadType(invalid.$1),
-              )) ??
-        switch (device.kind) {
-          SignalDeviceKind.transmitter ||
-          SignalDeviceKind.splitter ||
-          SignalDeviceKind.relay => context.t('Reach {reach}', {
-            'reach': device.range,
-          }),
-          SignalDeviceKind.attenuator => context.t(
-            'Loss {loss} u · Output {output} u · Reach {reach}',
-            {
-              'loss': loss,
-              'output': _value(math.max(0, (delivery?.strength ?? 0) - loss)),
-              'reach': device.range,
-            },
-          ),
-          SignalDeviceKind.broadcaster when delivery != null => context.t(
-            'Channel {channel}',
-            {'channel': delivery.channel},
-          ),
-          SignalDeviceKind.antenna => _inspectAntenna(device),
-          SignalDeviceKind.assemblyCase =>
-            _state.assembly == null
-                ? context.t('Fit a Workbench blueprint.')
-                : context.t(
-                    _board.fabrication!.solves(_state.assembly!)
-                        ? 'Blueprint passes both feed checks.'
-                        : 'Blueprint misses a feed check.',
-                  ),
-          SignalDeviceKind.lightEmitter => context.t(
-            'Light output {strength} u',
-            {'strength': _value(delivery?.strength ?? 0)},
-          ),
-          SignalDeviceKind.lightPickup => context.t(
-            'Light received {strength} u · Cable reach {reach}',
-            {
-              'strength': _value(
-                _state.sourceStrengths[device.id] ?? delivery?.strength ?? 0,
-              ),
-              'reach': device.range,
-            },
-          ),
-          SignalDeviceKind.receiver
-              when device.read(delivery) == SignalReading.wrongSource =>
-            context.t('Use {source}.', {
-              'source': context.t(_device(device.requiredSource!).name),
-            }),
-          _ => null,
-        };
-    final blocker = device == _board.alarm?.blocker;
-    final previewType = _preview?.type;
-    if (detail == null && !blocker && cables.isEmpty) {
-      return null;
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (detail != null)
-          Semantics(
-            liveRegion: true,
-            child: Row(
-              spacing: 6,
-              children: [
-                if (previewType != null)
-                  Semantics(
-                    label: context.t(previewType.label),
-                    child: LeadSymbol(
-                      key: const ValueKey('lead-preview-symbol'),
-                      type: previewType,
-                    ),
-                  ),
-                Expanded(
-                  child: Text(
-                    detail,
-                    style: draftingLettering(12, spacing: .2),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (blocker) _alarmFeeds(device),
-        for (final cable in cables) _cableReading(cable, device),
-      ],
-    );
-  }
-
   String _inspectAntenna(SignalDevice antenna) {
     final details = [
       context.t('Channel {channel}', {'channel': antenna.channel}),
@@ -1501,61 +1402,14 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         'reach': mast.radioRange,
       }),
     );
-    if (delivery != null) {
-      switch (antenna.read(delivery)) {
-        case SignalReading.wrongChannel:
-          details.add(
-            context.t('Received channel {channel} (wrong channel)', {
-              'channel': delivery.channel,
-            }),
-          );
-        case SignalReading.weak:
-          details.add(
-            '${_value(delivery.strength)} u · ${context.t('Too weak')}',
-          );
-        default:
-          details.add(
-            '${_value(delivery.strength)} u${antenna.trips(delivery) ? ' · ${context.t(antenna.mustBeQuiet ? 'Signal detected' : 'Guard tripped')}' : ''}',
-          );
-      }
-    } else if (_radioFailure(antenna, deliveries, _state.positions)
-        case final failure?) {
-      details.add(context.t(failure.status));
+    if (delivery != null &&
+        antenna.read(delivery) == SignalReading.wrongChannel) {
+      details.add(
+        context.t('Received channel {channel} (wrong channel)', {
+          'channel': delivery.channel,
+        }),
+      );
     }
     return details.join(' · ');
-  }
-
-  Widget _cableReading(SignalLink cable, SignalDevice selected) {
-    final target = _device(cable.to);
-    final source = _device(cable.from);
-    final input = target.dualInput ? ' ${_inputName(cable.input)}' : '';
-    final from = context.t(source.name);
-    final to = context.t(target.name);
-    final endpoint = selected == target ? '← $from$input' : '→ $to$input';
-    return Semantics(
-      container: true,
-      label: context.t('{source} to {target}, {lead}', {
-        'source': from,
-        'target': '$to$input',
-        'lead': context.t(_state.leadType(cable).label),
-      }),
-      customSemanticsActions: _state.alarmFailed
-          ? null
-          : {
-              CustomSemanticsAction(label: context.t('Disconnect cable')): () =>
-                  _disconnect(cable),
-            },
-      child: ExcludeSemantics(
-        child: Row(
-          spacing: 6,
-          children: [
-            if (_board.confirmsCables) LeadSymbol(type: _state.leadType(cable)),
-            Expanded(
-              child: Text(endpoint, style: draftingLettering(12, spacing: .2)),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

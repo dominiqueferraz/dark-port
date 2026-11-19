@@ -11,7 +11,7 @@ import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/puzzle_console.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_wiring.dart';
-import 'package:dark_port/sheet_style.dart';
+import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
 import 'package:dark_port/wired_boards.dart';
@@ -39,7 +39,6 @@ Future<void> playTutorial(
   Future<void> press(String text) => tap(find.text(text));
   Future<void> pressIcon(String label) => tap(find.byTooltip(label));
   final advance = find.byKey(const ValueKey('lesson-advance'));
-  final complete = find.byKey(const ValueKey('lesson-complete'));
   final guide = find.byKey(const ValueKey('lesson-guide'));
 
   Finder row(TutorialLesson lesson) =>
@@ -231,19 +230,17 @@ Future<void> playTutorial(
     await capture(lesson.id);
   }
 
-  void expectAdvanceVisible(String label) {
+  void expectContinuation(String label) {
+    expect(
+      find.descendant(of: puzzleAnnouncement, matching: advance),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: advance, matching: find.text(label)),
       findsOneWidget,
     );
     expect(advance.hitTestable(), findsOneWidget);
     expectFits(advance, screen);
-    expect(
-      tester.getRect(advance).top,
-      greaterThanOrEqualTo(tester.getRect(details).bottom),
-    );
-    expect(find.byTooltip('Hint').hitTestable(), findsOneWidget);
-    expectPanelAlignment();
   }
 
   await capture('qa-title');
@@ -288,13 +285,14 @@ Future<void> playTutorial(
 
   await move('M1', const FloorPoint(1.05, -.27));
   await rotate('M1');
-  await dismissPuzzleAnnouncement(tester);
+  await tester.pumpAndSettle();
+  expectContinuation('Next lesson');
   await capture('qa-reflection-solved');
   await tap(advance);
   await capturePhase(dividedBeam);
 
   await move('S1', const FloorPoint(-3.15, -.27));
-  await dismissPuzzleAnnouncement(tester);
+  await tester.pumpAndSettle();
   await tap(advance);
   await capturePhase(opticalInterlock);
   expect(board().trace.lit, {0});
@@ -324,8 +322,8 @@ Future<void> playTutorial(
   await rotate('M2');
   expect(board().trace.lit, {0, 1, 2});
   expect(board().opened, isTrue);
-  await dismissPuzzleAnnouncement(tester);
-  expectAdvanceVisible('Next lesson');
+  await tester.pumpAndSettle();
+  expectContinuation('Next lesson');
   await capture('qa-interlock-solved');
   await tap(advance);
   await capturePhase(patchLead);
@@ -455,11 +453,16 @@ Future<void> playTutorial(
     await tapPort(to, output: false, input: input);
   }
 
-  expect(find.text('Dashed cables are out of reach.'), findsOneWidget);
+  Set<SignalLink> beyondReach() =>
+      tester.widget<SignalPlayfield>(find.byType(SignalPlayfield)).beyondReach;
+
+  expect(beyondReach(), contains(patchLeadBoard.initialLinks.single));
+  expect(find.text('Dashed cables are out of reach.'), findsNothing);
   await tapPart('lampOne');
   expect(find.textContaining('Output reaches 3'), findsOneWidget);
+  expect(find.text('← Feed'), findsNothing);
   await dragPart('feed', 3.5, 2.5);
-  expect(find.text('Dashed cables are out of reach.'), findsNothing);
+  expect(beyondReach(), isEmpty);
   await doubleTapSignalCable(tester, patchLeadBoard.initialLinks.single);
   await wire('feed', 'lampTwo');
   expect(find.byKey(const ValueKey('signal-cable-preview')), findsOneWidget);
@@ -471,7 +474,7 @@ Future<void> playTutorial(
   await tapPort('lampTwo', output: false);
   expect(find.byKey(const ValueKey('signal-cable-preview')), findsNothing);
   expect((await currentSave()).solved, isTrue);
-  await dismissPuzzleAnnouncement(tester);
+  await tester.pumpAndSettle();
   await capture('qa-patch-lead');
   await tap(advance);
   active = splitRatings;
@@ -533,7 +536,7 @@ Future<void> playTutorial(
   );
   await tapPart('attenuator');
   await tapPart('attenuator');
-  expect(find.textContaining('Loss 10 u · Output 30 u'), findsOneWidget);
+  expect(find.textContaining('Loss 10 u · Output 30 u'), findsNothing);
   expect(lossOption(10), findsNothing);
   await chooseLoss('attenuator', 20);
   expect((await currentSave()).losses['attenuator'], 20);
@@ -549,7 +552,7 @@ Future<void> playTutorial(
   await chooseLoss('attenuator', 10);
   expectGoal('meter', '30/30', 'Online');
   expect((await currentSave()).solved, isTrue);
-  await dismissPuzzleAnnouncement(tester);
+  await tester.pumpAndSettle();
   await tap(advance);
   active = keepalive;
   await capturePhase(keepalive);
@@ -608,7 +611,7 @@ Future<void> playTutorial(
   await wire('pilot', 'service');
   await chooseLoss('pilot', 0);
   expect((await currentSave()).solved, isTrue);
-  await dismissPuzzleAnnouncement(tester);
+  await tester.pumpAndSettle();
   await capture('qa-keepalive');
   await tap(advance);
   active = testLine;
@@ -659,21 +662,12 @@ Future<void> playTutorial(
   expect(
     find.descendant(
       of: failureNotice,
-      matching: find
-          .text('Alarm tripped. Undo or reset the room.')
-          .hitTestable(),
+      matching: find.text('Alarm tripped. Undo or reset the room.'),
     ),
     findsOneWidget,
   );
-  final failure = find.descendant(
-    of: find.byType(DraftingTitleBlock),
-    matching: find.text('FAILED'),
-  );
-  expect(failure, findsOneWidget);
-  expect(tester.widget<Text>(failure).style!.color, SheetStyle.fallback.stamp);
-  final failedOffset =
-      tester.getCenter(failure).dx -
-      tester.getTopLeft(find.byType(DraftingTitleBlock)).dx;
+  expect(find.ancestor(of: failureNotice, matching: viewport), findsOneWidget);
+  expect(find.text('FAILED'), findsNothing);
   expect((await currentSave()).alarmFailed, isTrue);
   await dragPart('alarmBlocker', 2.5, 5.5);
   expect((await currentSave()).alarmFailed, isTrue);
@@ -733,7 +727,7 @@ Future<void> playTutorial(
   await dragPart('beacon', 2.5, 2.5);
   expect((await currentSave()).positions['beacon'], initialBeacon);
   await dragPart('fourWay', .5, 6.5);
-  expect(find.text('Dashed cables are out of reach.'), findsOneWidget);
+  expect(beyondReach(), isNotEmpty);
   await dragPart('fourWay', 2.5, 4.5);
   await dragPart('attenuator', 2.5, 6.5);
 
@@ -804,33 +798,17 @@ Future<void> playTutorial(
 
   await doubleTapSignalCable(tester, testLineBoard.initialLinks.single);
   expectGoal('alarmBlocker', '25/25–35', 'Holding on Beacon');
-  expect(complete, findsNothing);
 
   await tapPort('pilot', output: true);
   await tapPort('service', output: false);
   expectGoal('service', '10/30', 'Too weak');
-  expect(complete, findsNothing);
   expect(advance, findsNothing);
   await chooseLoss('pilot', 0);
   await dismissPuzzleAnnouncement(tester);
   expectGoal('service', '30/30', 'Online');
-  expect(complete, findsOneWidget);
   expect(lossOption(0), findsNothing);
-  final approval = find.descendant(
-    of: find.byType(DraftingTitleBlock),
-    matching: find.text('APPROVED'),
-  );
-  expect(approval, findsOneWidget);
-  expect(
-    tester.widget<Text>(approval).style!.color,
-    SheetStyle.fallback.approval,
-  );
-  expect(
-    tester.getCenter(approval).dx -
-        tester.getTopLeft(find.byType(DraftingTitleBlock)).dx,
-    closeTo(failedOffset, .1),
-  );
-  expectAdvanceVisible('Next lesson');
+  expect(find.text('APPROVED'), findsNothing);
+  expect(advance, findsNothing);
   await pressIcon('Parts guide');
   final puzzleParts = find.byKey(const PageStorageKey('puzzle'));
   final splitterEntry = find.descendant(
@@ -848,7 +826,6 @@ Future<void> playTutorial(
   await tester.pumpAndSettle();
   expect(splitterEntry.hitTestable(), findsOneWidget);
   await press('Close');
-  expect(find.descendant(of: hud, matching: complete), findsNothing);
 
   final solved = await currentSave();
   expectGoal('alarmBlocker', '25/25–35', 'Holding on Beacon');
@@ -877,7 +854,7 @@ Future<void> playTutorial(
   final titleBounds = tester.getRect(titleBlock);
   await tester.drag(readings, const Offset(0, -240));
   await tester.pumpAndSettle();
-  expectAdvanceVisible('Next lesson');
+  expectPanelAlignment();
   expect(tester.getRect(signalBoard), boardBounds);
   expect(tester.getRect(titleBlock), titleBounds);
 
@@ -899,7 +876,7 @@ Future<void> playTutorial(
   expectGoal('recorder', '100/90–110', 'Online');
 
   await dragPart('recorder', 5.5, 5.5);
-  expect(find.text('Dashed cables are out of reach.'), findsOneWidget);
+  expect(beyondReach(), isNotEmpty);
   expect((await currentSave()).links, solved.links);
   expectGoal('recorder', '0/90–110', 'No signal');
   expect((await currentSave()).solved, isFalse);
@@ -907,13 +884,13 @@ Future<void> playTutorial(
   await pressHistory('Undo');
   expectGoal('recorder', '100/90–110', 'Online');
   expect((await currentSave()).positions, solved.positions);
-  await dismissPuzzleAnnouncement(tester);
+  await tester.pumpAndSettle();
   await tap(advance);
   expect(guide, findsOneWidget);
   await press('Start lesson');
   await tapPart('feed');
   await tapPart('broadcaster');
-  expect(find.text('The antenna is outside radio coverage.'), findsOneWidget);
+  expectGoal('testAntenna', '0/≥\u00a030', 'Out of coverage');
   final antennaBoard = tutorialAntennaTest.board;
   final area = tester.getRect(signalBoard);
   final target = antennaBoard.placementNodes.last.position;
@@ -928,12 +905,9 @@ Future<void> playTutorial(
         from,
   );
   await tester.pumpAndSettle();
-  await dismissPuzzleAnnouncement(tester);
-  expect(find.text('40 / ≥\u00a030 u'), findsOneWidget);
-  expect(
-    find.descendant(of: advance, matching: find.text('Finish tutorial')),
-    findsOneWidget,
-  );
+  await tester.pumpAndSettle();
+  expect(find.text('40 / ≥ 30 u'), findsOneWidget);
+  expectContinuation('Finish tutorial');
   await tap(advance);
   expect(find.text('ALL SHEETS APPROVED'), findsOneWidget);
   await capture('qa-tutorial-complete');

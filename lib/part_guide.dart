@@ -359,7 +359,7 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
     if (known.contains(GuidePart.broadcaster))
       const _ControlHelp(
         'Radio coverage',
-        'Tap or drag a broadcaster to see its coverage diamond. The label names the broadcaster and gives its range in grid steps.',
+        'Tap or drag a broadcaster to see its coverage diamond and range in grid steps.',
       ),
     const _ControlHelp(
       'Readings',

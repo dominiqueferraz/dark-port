@@ -283,13 +283,12 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         },
         revealedParts: widget.revealedParts,
       ),
-      solved: _opened && widget.otherSectionSolved,
       failureMessage: !_alarmFailed
           ? null
           : _history.canUndo
           ? context.t('Alarm line interrupted. Undo or reset to try again.')
           : context.t('Alarm line interrupted. Reset the room to try again.'),
-      feedback: [?_status()],
+      feedback: _actionFeedback(),
     );
   }
 
@@ -355,7 +354,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
                 ? '${index + 1}'
                 : source.label,
             name: context.t('LASER SOURCE'),
-            state: '100 U',
+            state: '${lightUnits(source.power)} U',
             symbol: const OpticalPartSymbol.source(),
           ),
         for (final (index, optic) in _layout.indexed)
@@ -381,14 +380,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     return DraftingPartRow(
       number: '${opticPartNumber(_level, index)}',
       name: emptySocket ? context.t('WORKBENCH SOCKET') : kind,
-      state: emptySocket
-          ? context.t('EMPTY SOCKET')
-          : portAngles ??
-                (optic.fixed
-                    ? context.t('FIXED')
-                    : context.t('AT {position}', {
-                        'position': opticalZone(_level, shown.position),
-                      })),
+      state: portAngles ?? '',
       symbol: OpticalPartSymbol.optic(
         shown.kind,
         turned: shown.turned,
@@ -538,57 +530,21 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     );
   }
 
-  Widget? _status() {
-    if ((_opened && _held == null) || _alarmFailed) return null;
-    final sheet = context.sheet;
-    final held = _held != null;
-    final alarmAtRisk = held && _validDrop && _trace.interruptsAlarm(_level);
-    final radio = _trace.radioReadings.indexed
-        .where(
-          (entry) =>
-              entry.$2.status != RadioReception.accepted &&
-              entry.$2.status != RadioReception.quiet,
-        )
-        .firstOrNull;
-    final converter = _trace.converterInputs.entries
-        .where(
-          (entry) =>
-              entry.value.status == ConverterReception.wrongSource ||
-              entry.value.status == ConverterReception.wrongPower,
-        )
-        .firstOrNull;
-    final status =
-        _message ??
-        (held
-            ? (alarmAtRisk
-                  ? context.t('This placement would cut power to the alarm.')
-                  : _validDrop
-                  ? context.t('Release to place.')
-                  : _dropSpot != null
-                  ? context.t('Mount blocked. Try another spot.')
-                  : context.t('Move the part until a placement ring appears.'))
-            : radio != null
-            ? '${context.t(_level.antennas[radio.$1].label)} · ${context.t(radio.$2.status.label)}'
-            : converter != null
-            ? '${context.t('Converter {converter}', {'converter': _layout.firstWhere((optic) => optic.id == converter.key).converter?.requiredSource ?? converter.key})} · ${context.t(converter.value.status.label)}'
-            : null);
-    final range = _held?.converter?.reach;
-    if (status == null && range == null) return null;
-    final text = [
-      if (range != null)
-        context.t('Radio reach {reach} grid steps', {
-          'reach': lightUnits(range),
-        }),
-      ?status,
-    ].join(' · ');
+  Widget? _actionFeedback() {
+    final alarmAtRisk =
+        _held != null && _validDrop && _trace.interruptsAlarm(_level);
+    final message = alarmAtRisk
+        ? context.t('This placement would cut power to the alarm.')
+        : _message;
+    if (_alarmFailed || message == null) return null;
     return Semantics(
       liveRegion: true,
       child: Text(
-        text,
+        message,
         style: draftingLettering(
-          11,
-          spacing: .3,
-          color: alarmAtRisk ? sheet.stamp : sheet.faint,
+          12,
+          spacing: .2,
+          color: alarmAtRisk ? context.sheet.stamp : context.sheet.ink,
         ),
       ),
     );

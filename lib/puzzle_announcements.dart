@@ -16,6 +16,7 @@ Future<void> showPuzzleAnnouncement(
   List<SolutionStar> stars = const [],
   List<String> starConditions = const [],
   List<Achievement> achievements = const [],
+  ({String label, VoidCallback proceed})? continuation,
 }) {
   final sheet = context.sheet;
   final showStarProgress = stars.length > 1;
@@ -67,6 +68,20 @@ Future<void> showPuzzleAnnouncement(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(context.t('Dismiss')),
         ),
+        if (continuation case final action?)
+          FilledButton(
+            key: const ValueKey('lesson-advance'),
+            style: FilledButton.styleFrom(
+              backgroundColor: sheet.ink,
+              foregroundColor: sheet.paper,
+              textStyle: draftingControlLettering,
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+              action.proceed();
+            },
+            child: Text(context.t(action.label)),
+          ),
       ],
     ),
   );

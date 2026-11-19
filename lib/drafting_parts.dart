@@ -54,7 +54,7 @@ class DraftingPartRow extends StatelessWidget {
   const DraftingPartRow.header({super.key})
     : number = 'NO.',
       name = 'PART',
-      state = 'STATE',
+      state = 'READING',
       symbol = null,
       status = null,
       tone = PartTone.plain,

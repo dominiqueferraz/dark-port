@@ -36,8 +36,16 @@ void main() {
 
           expect(board().trace.lit, {0, 1, 2});
           expect(board().opened, isTrue);
+          await tester.pumpAndSettle();
+          expect(
+            find.descendant(
+              of: puzzleAnnouncement,
+              matching: find.text('Next lesson'),
+            ),
+            findsOneWidget,
+          );
           await dismissPuzzleAnnouncement(tester);
-          expect(find.text('Next lesson'), findsOneWidget);
+          expect(find.text('Next lesson'), findsNothing);
           final restored = (await store.load())!;
           expect(restored.boards[opticalInterlock.id]!.solved, isTrue);
           expect(restored.isComplete(opticalInterlock), isTrue);

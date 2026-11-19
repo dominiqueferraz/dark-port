@@ -304,7 +304,7 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   await wire('feed', 'emitter');
   await wire('pickup', 'broadcaster');
   await tap(part('mirrorA'));
-  expect(find.text('The antenna is outside radio coverage.'), findsOneWidget);
+  expect(find.byTooltip('Out of coverage'), findsOneWidget);
   final open2 = edgeOfCoverageBridgeBoard;
   await move(open2, 'mirrorA', const SignalPoint(6, 1));
   await move(open2, 'mirrorB', const SignalPoint(6, 5));

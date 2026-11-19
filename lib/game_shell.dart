@@ -166,6 +166,7 @@ class _GameShellState extends State<GameShell> {
           stars: level?.starsFor(after ?? const {}) ?? const [],
           starConditions: starConditions,
           achievements: achievements,
+          continuation: newlySolved ? _tutorialContinuation(board) : null,
         ),
       );
     }
@@ -391,24 +392,29 @@ class _GameShellState extends State<GameShell> {
     return true;
   }
 
-  Widget _lessonRoom(GameSave board) {
+  ({String label, VoidCallback proceed})? _tutorialContinuation(
+    GameSave board,
+  ) {
     final index = requiredLessons.indexOf(board.lesson);
-    final progressing = !_replaying && index >= 0;
-    final next = progressing
-        ? requiredLessons
-              .skip(index + 1)
-              .where((lesson) => !_progress!.isComplete(lesson))
-              .firstOrNull
-        : null;
-    void advance() {
-      if (_board?.solved != true) return;
-      if (next == null) {
-        _showPicker();
-      } else {
-        _openLesson(next);
-      }
-    }
+    if (_replaying || index < 0) return null;
+    final next = requiredLessons
+        .skip(index + 1)
+        .where((lesson) => !_progress!.isComplete(lesson))
+        .firstOrNull;
+    return (
+      label: next == null ? 'Finish tutorial' : 'Next lesson',
+      proceed: () {
+        if (_board != board) return;
+        if (next == null) {
+          _showPicker();
+        } else {
+          _openLesson(next);
+        }
+      },
+    );
+  }
 
+  Widget _lessonRoom(GameSave board) {
     final lesson = board.lesson;
     final endlessLevel = endlessLevelsByLessonId[lesson.id];
     final result = endlessLevel == null
@@ -440,19 +446,8 @@ class _GameShellState extends State<GameShell> {
       circuits: board.opticalBoard != null && board.signal != null
           ? (
               opticalSelected: _showOpticalSection,
-              wiredSolved: board.signal!.solved,
-              opticalSolved: board.opticsSolved,
               selectOptical: (optical) =>
                   setState(() => _showOpticalSection = optical),
-            )
-          : null,
-      advance: progressing
-          ? (
-              label: next == null
-                  ? context.t('Finish tutorial')
-                  : context.t('Next lesson'),
-              icon: next == null ? Icons.check : Icons.arrow_forward,
-              onPressed: advance,
             )
           : null,
     );

@@ -125,7 +125,6 @@ void main() {
       expect(board().trace.solves(reflectionLesson), isTrue);
       expect(board().opened, isFalse);
       expect(find.text('Next lesson'), findsNothing);
-      expect(find.byKey(const ValueKey('lesson-complete')), findsNothing);
       await drag.cancel();
       await tester.pump();
       expect(board().trace.solves(reflectionLesson), isFalse);
@@ -133,13 +132,11 @@ void main() {
       await move('M1', target);
       expect(optic('M1').turned, isFalse);
       expect(board().opened, isTrue);
-      expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
       await dismissPuzzleAnnouncement(tester);
       expect(board().opened, isTrue);
       await tester.tap(find.byTooltip('Undo'));
       await tester.pump();
       expect(board().opened, isFalse);
-      expect(find.byKey(const ValueKey('lesson-complete')), findsNothing);
       await tester.tap(find.byTooltip('Redo'));
       await tester.pump();
       expect(board().opened, isTrue);
@@ -190,8 +187,14 @@ void main() {
       );
       await move('S1', const FloorPoint(-3.15, -.27));
       expect(board().trace.solves(splittingLesson), isTrue);
-      expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
-      await dismissPuzzleAnnouncement(tester);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: puzzleAnnouncement,
+          matching: find.text('Next lesson'),
+        ),
+        findsOneWidget,
+      );
       await tester.ensureVisible(find.text('Next lesson'));
       await tester.tap(find.text('Next lesson'));
       await tester.pumpAndSettle();
@@ -221,7 +224,7 @@ void main() {
 
       await move('M2', alarmLine);
       expect(board().trace.lit, isEmpty);
-      expect(find.text('FAILED'), findsOneWidget);
+      expect(find.text('FAILED'), findsNothing);
       expect(
         find.descendant(
           of: puzzleAnnouncement,
@@ -247,8 +250,14 @@ void main() {
       await rotate('M2');
       expect(board().trace.lit, {0, 1, 2});
       expect(board().opened, isTrue);
-      expect(find.byKey(const ValueKey('lesson-complete')), findsOneWidget);
-      await dismissPuzzleAnnouncement(tester);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: puzzleAnnouncement,
+          matching: find.text('Next lesson'),
+        ),
+        findsOneWidget,
+      );
       await tester.ensureVisible(find.text('Next lesson'));
       await tester.tap(find.text('Next lesson'));
       await tester.pumpAndSettle();
