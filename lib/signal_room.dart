@@ -907,13 +907,15 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final wrongChannel =
         device.kind == SignalDeviceKind.antenna &&
         device.read(incoming) == SignalReading.wrongChannel;
+    final reading = device.kind == SignalDeviceKind.antenna
+        ? '${_value(incoming?.strength ?? 0)} u'
+        : _partReading(device);
     return DraftingPartRow(
       compact: true,
       number: '${_partNumber(device)}',
       name: context.t(device.name).toUpperCase(),
-      state: device.kind == SignalDeviceKind.antenna
-          ? '${_value(incoming?.strength ?? 0)} u'
-          : _partReading(device),
+      state: reading,
+      fraction: reading == device.splitter?.fraction,
       status: wrongChannel ? context.t('Wrong channel') : null,
       tone: wrongChannel ? PartTone.warning : PartTone.plain,
       symbol: _symbol(device, deliveries),
@@ -1217,10 +1219,13 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       }
     }
     final canHold = device.adjustableLoss && !_state.alarmFailed;
+    final fraction = device.splitter?.fraction;
+    final reading = _partReading(device);
     return Semantics(
       label: [
         context.t(device.name),
-        if (device.opticKind == null) _partReading(device),
+        if (fraction != null) fraction,
+        if (device.opticKind == null && reading != fraction) reading,
         if (device.fixed) context.t('anchored'),
       ].join(', '),
       hint: device.canTurn ? context.t('Turn the optic') : null,
@@ -1351,9 +1356,13 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              _partReading(device),
+              device.splitter?.fraction ?? _partReading(device),
               maxLines: 1,
-              style: draftingLettering(11, spacing: .1),
+              style: draftingLettering(
+                11,
+                spacing: .1,
+                fraction: device.splitter != null,
+              ),
             ),
           ),
         ),

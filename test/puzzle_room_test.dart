@@ -1,3 +1,4 @@
+import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/endless_boards.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
@@ -18,6 +19,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/puzzle_panel.dart';
 import 'support/signal_cable.dart';
 
 void main() {
@@ -130,6 +132,81 @@ void main() {
       expect(signalState!.links, patchLeadBoard.initialLinks);
     },
   );
+
+  testWidgets('compact splitter specs clear the jacks when powered', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(568, 320));
+    final board = testLineBoard;
+    final field = find.byKey(const ValueKey('signal-playfield'));
+    Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
+    Finder marking(String id, String text) =>
+        find.descendant(of: part(id), matching: find.text(text));
+
+    for (final powered in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SignalRoom(
+            key: ValueKey(powered),
+            boardState: SignalBoardState(
+              board,
+              flipped: {if (powered) 'fourWay'},
+              links: [
+                ...board.initialLinks,
+                if (powered)
+                  (from: 'beacon', to: 'fourWay', output: 0, input: 0),
+              ],
+            ),
+            brief: const PuzzleBrief(title: 'Test Line'),
+            navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+            onChange: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final geometry = SignalBoardGeometry(board, tester.getSize(field));
+      for (final (id, ratio) in [
+        ('twoWay', '1/2'),
+        ('threeWay', '1/3'),
+        ('fourWay', '1/4'),
+      ]) {
+        final label = marking(id, ratio);
+        expect(tester.widget<Text>(label).style!.fontFeatures, [
+          const FontFeature.enable('frac'),
+        ]);
+
+        final center = tester.getCenter(part(id));
+        final flipped = powered && id == 'fourWay';
+        for (var port = 0; port < board.device(id)!.outputs; port++) {
+          final jack =
+              center +
+              geometry.project(SignalBoard.outputPort(port, flipped: flipped));
+          expect(
+            tester
+                .getRect(label)
+                .overlaps(Rect.fromCircle(center: jack, radius: 2)),
+            isFalse,
+            reason: '$ratio overlaps output ${port + 1}',
+          );
+        }
+      }
+      expect(marking('fourWay', '75 u'), findsNothing);
+    }
+
+    await showPuzzleParts(tester);
+    final reading = find.widgetWithText(DraftingPartRow, '4-WAY SPLITTER');
+    expect(tester.widget<DraftingPartRow>(reading).state, '75 u');
+    final idleReading = find.widgetWithText(DraftingPartRow, '3-WAY SPLITTER');
+    final idleRatio = find.descendant(
+      of: idleReading,
+      matching: find.text('1/3'),
+    );
+    expect(tester.widget<Text>(idleRatio).style!.fontFeatures, [
+      const FontFeature.enable('frac'),
+    ]);
+  });
 
   testWidgets('Night Lights previews a player-selected pair of sockets', (
     tester,

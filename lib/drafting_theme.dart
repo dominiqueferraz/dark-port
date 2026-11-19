@@ -9,12 +9,14 @@ TextStyle draftingLettering(
   Color? color,
   double spacing = 1.1,
   FontWeight weight = FontWeight.w500,
+  bool fraction = false,
 }) => TextStyle(
   fontFamily: 'DINish Condensed',
   fontFamilyFallback: const ['monospace'],
   fontSize: size,
   fontWeight: weight,
-  letterSpacing: spacing,
+  letterSpacing: fraction ? 0 : spacing,
+  fontFeatures: fraction ? const [FontFeature.enable('frac')] : null,
   height: 1.2,
   color: color,
 );

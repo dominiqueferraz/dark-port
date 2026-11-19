@@ -97,17 +97,17 @@ enum GuidePart {
   twoWay(
     _PartCategory.wired,
     '2-way splitter',
-    'Sends half the incoming strength to each output.',
+    'Each output gets half of the incoming strength, as marked on the blueprint.',
   ),
   threeWay(
     _PartCategory.wired,
     '3-way splitter',
-    'Sends a third of the incoming strength to each output.',
+    'Each output gets a third of the incoming strength, as marked on the blueprint.',
   ),
   fourWay(
     _PartCategory.wired,
     '4-way splitter',
-    'Sends a quarter of the incoming strength to each output.',
+    'Each output gets a quarter of the incoming strength, as marked on the blueprint.',
   ),
   attenuator(
     _PartCategory.wired,

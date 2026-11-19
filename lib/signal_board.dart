@@ -33,11 +33,8 @@ enum SplitterType {
   final int outputs;
   final int range;
 
-  String get fraction => switch (this) {
-    twoWay => '½',
-    threeWay => '⅓',
-    fourWay => '¼',
-  };
+  /// Digits and a slash let the drawing font shape a diagonal fraction.
+  String get fraction => '1/$outputs';
 }
 
 typedef SignalPoint = math.Point<double>;

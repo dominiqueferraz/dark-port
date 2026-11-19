@@ -124,7 +124,7 @@ final splitRatings = WiredLesson(
   objective: 'Power Load A and Load B.',
   goal: 'Power Load A with 90–110 u and Load B with 45–60 u.',
   notes: [
-    'A 2-way splitter sends half the input to each output. A 3-way splitter sends a third to each.',
+    'The fraction below a splitter shows the share sent to each output. A 2-way splitter sends half to each output and a 3-way splitter sends a third. The Parts tab shows the live output in units.',
     'A share can be split again.',
     'Each reading shows a load’s current strength and the band it needs.',
   ],
@@ -173,7 +173,7 @@ final fanOut = WiredLesson(
   objective: 'Power all four loads.',
   goal: 'Deliver 75 u to each of North, East, South and West.',
   notes: [
-    'A 4-way splitter gives each of its four outputs a quarter of its input.',
+    'The fraction below the splitter shows that each of its four outputs gets a quarter of the input.',
     'Its outputs are on the sides, top and bottom.',
   ],
 );
