@@ -898,7 +898,7 @@ class SignalBoard {
     final origin = positions[broadcaster.id]!;
     final target = positions[antenna.id]!;
     final delta = target - origin;
-    final distance = delta.x.abs() + delta.y.abs();
+    final distance = origin.distanceTo(target);
     double? hit;
     for (final wall in radioWalls) {
       if (wall.material == BarrierMaterial.mesh) continue;

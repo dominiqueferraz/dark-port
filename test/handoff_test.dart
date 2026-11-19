@@ -378,13 +378,13 @@ void main() {
             .single
             .value
             .strength,
-        30,
+        closeTo(38.7868, .0001),
       );
       expect(
         board.solves({
           for (final entry in wiring.deliveries.entries)
             entry.key: entry.key.to == 'guard'
-                ? (source: 'feed', channel: 12, strength: 35, hop: 3)
+                ? (source: 'feed', channel: 12, strength: 40, hop: 3)
                 : entry.value,
         }),
         isFalse,

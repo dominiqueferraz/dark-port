@@ -418,7 +418,7 @@ Widget _controlsPage(
     if (known.contains(GuidePart.broadcaster))
       const _ControlHelp(
         'Radio coverage',
-        'Tap or drag a broadcaster to see its coverage diamond and range in grid steps.',
+        'Tap or drag a broadcaster to see its range in rings. Each ring marks one grid step from the broadcaster. The shading fades as the signal weakens.',
       ),
     const _ControlHelp(
       'Readings',

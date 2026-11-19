@@ -298,7 +298,7 @@ final routedServiceLesson = OpticalLesson(
   wiredBoard: serviceAndInspectionBoard,
   wiredFeeds: const {'feed': 0},
   objective: 'Power wired Service from the inspection beam.',
-  goal: 'Power the 120 u pickup, Inspection Remote and both wired service loads. Keep the guard below 35 u.',
+  goal: 'Power the 120 u pickup, Inspection Remote and both wired service loads. Keep the guard below 40 u.',
   notes: const [
     'The 240 u optical source supplies both branches. The pickup powers the wired Feed only while its beam reaches it.',
     'Preview the lead type and distance before installing a cable.',

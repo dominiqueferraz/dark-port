@@ -851,13 +851,6 @@ ConverterInput _converterInput(
   return input;
 }
 
-OpticalRadioHop previewConverterReach(OpticalLevel level, Optic optic) =>
-    _transmit(level, optic, (
-      power: 0,
-      source: '',
-      status: ConverterReception.quiet,
-    ));
-
 OpticalRadioHop _transmit(
   OpticalLevel level,
   Optic optic,

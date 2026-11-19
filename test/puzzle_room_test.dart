@@ -628,6 +628,82 @@ void main() {
     expect(state.flipped, {'attenuator', 'feed'});
   });
 
+  testWidgets('Fading Signal previews weakening rings without a route line', (
+    tester,
+  ) async {
+    final board = fadingSplitBoard;
+    const mast = 'broadcaster';
+    var state = SignalBoardState(
+      board,
+      links: const [
+        (from: 'feed', to: 'splitter', input: 0, output: 0),
+        (from: 'splitter', to: mast, input: 0, output: 1),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => SignalRoom(
+            boardState: state,
+            brief: const PuzzleBrief(title: 'Fading Signal'),
+            navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+            onChange: (next) => setState(() => state = next),
+          ),
+        ),
+      ),
+    );
+
+    final field = find.byType(SignalPlayfield);
+    final coverage = find.byKey(const ValueKey('signal-radio-coverage'));
+    const hop = (
+      from: mast,
+      to: 'serviceAntenna',
+      input: 0,
+      output: SignalBoard.radioOutput,
+    );
+    final bounds = tester.getRect(
+      find.byKey(const ValueKey('signal-playfield')),
+    );
+    final geometry = SignalBoardGeometry(board, bounds.size);
+    final start = state.positions[mast]!;
+    const closer = SignalPoint(5.5, 3.5);
+    final closerCenter = geometry.project(closer);
+    expect(tester.widget<SignalPlayfield>(field).deliveries[hop]?.strength, 35);
+    expect(coverage, findsNothing);
+
+    final drag = await tester.startGesture(
+      bounds.topLeft + geometry.project(start),
+    );
+    await drag.moveTo(bounds.topLeft + closerCenter);
+    await tester.pump();
+    expect(tester.widget<SignalPlayfield>(field).deliveries[hop]?.strength, 40);
+    expect(state.positions[mast], start);
+    final canvas = TestRecordingCanvas();
+    tester.widget<CustomPaint>(coverage).painter!.paint(canvas, bounds.size);
+    final calls = canvas.invocations.map((record) => record.invocation);
+    expect(calls.where((call) => call.memberName == #drawLine), isEmpty);
+    final rings = calls
+        .where((call) => call.memberName == #drawCircle)
+        .toList();
+    expect(rings, hasLength(6));
+    expect(geometry.tile.width, closeTo(geometry.tile.height, 1e-6));
+    var lastOpacity = 1.0;
+    for (final (index, ring) in rings.indexed) {
+      final [center as Offset, radius as double, stroke as Paint] =
+          ring.positionalArguments;
+      expect((center - closerCenter).distance, lessThan(1e-6));
+      expect(radius, closeTo(geometry.tile.width * (index + 1), 1e-6));
+      expect(stroke.color.a, lessThan(lastOpacity));
+      lastOpacity = stroke.color.a;
+    }
+
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(state.positions[mast], closer);
+    expect(state.deliveries[hop]?.strength, 40);
+    expect(coverage, findsNothing);
+  });
+
   testWidgets('a radio drag previews open grid positions and their coverage', (
     tester,
   ) async {

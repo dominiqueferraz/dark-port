@@ -177,7 +177,7 @@ final tutorialAntennaTest = WiredLesson(
   objective: 'Bring the test antenna online.',
   goal: 'Deliver at least 30 u on channel 12 to the test antenna.',
   notes: const [
-    'Tap or drag the broadcaster to see its four-step radio coverage.',
+    'Tap or drag the broadcaster to see four coverage rings. Each ring marks one grid step from the broadcaster.',
     'Radio loses 5 u per grid step. Read the arriving strength at the antenna.',
   ],
 );

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dark_port/achievements.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
@@ -102,7 +104,11 @@ void main() {
 
   test('Blind Corner and Fading Signal each have one winning arrangement', () {
     for (final (level, mount, units) in [
-      (EndlessLevel.blindCorner, const SignalPoint(2.5, 2.5), 35),
+      (
+        EndlessLevel.blindCorner,
+        const SignalPoint(2.5, 2.5),
+        60 - 5 * math.sqrt(17),
+      ),
       (EndlessLevel.fadingSignal, const SignalPoint(2.5, 1.5), 40),
     ]) {
       final board = (level.lesson! as WiredLesson).board;
@@ -126,7 +132,10 @@ void main() {
         }
       }
       expect(wins.single.positions['broadcaster'], mount);
-      expect(_delivery(wins.single, board.goals.single.id)?.strength, units);
+      expect(
+        _delivery(wins.single, board.goals.single.id)?.strength,
+        closeTo(units, .00001),
+      );
       expect(level.solutionFor(wins.single), level.solutionIds.single);
     }
   });
@@ -196,7 +205,7 @@ void main() {
       target,
       cornerState.positions,
     );
-    expect(blocked.distance, 5);
+    expect(blocked.distance, math.sqrt(17));
     expect(blocked.inRange, isTrue);
     expect(blocked.blockedAt, const SignalPoint(4.5, 1));
     expect(_delivery(cornerState, target.id), isNull);

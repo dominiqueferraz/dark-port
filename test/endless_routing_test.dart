@@ -31,8 +31,11 @@ void main() {
     () {
       for (final (level, readings) in [
         (EndlessLevel.relayShelf, [40]),
-        (EndlessLevel.twoMasts, [40, 35]),
-        (EndlessLevel.quietSector, [35, 50, null]),
+        (
+          EndlessLevel.twoMasts,
+          [60 - 5 * math.sqrt(10), 60 - 5 * math.sqrt(17)],
+        ),
+        (EndlessLevel.quietSector, [60 - 5 * math.sqrt(17), 50, null]),
       ]) {
         final lesson = level.lesson! as WiredLesson;
         final wins = wiredArrangements(lesson.board)
@@ -165,14 +168,14 @@ void main() {
       leadTypes: {remote: LeadType.trunk},
     );
     final noFeedthrough = feedMasts(closed, [feed, local, remote], positions);
-    expect(_power(noFeedthrough, 'localAntenna'), 40);
+    expect(_power(noFeedthrough, 'localAntenna'), 60 - 5 * math.sqrt(10));
     expect(_power(noFeedthrough, 'remoteAntenna'), isNull);
     expect(
       _power(
         feedMasts(board, [feed, local, remote], board.initialPositions),
         'localAntenna',
       ),
-      35,
+      60 - 5 * math.sqrt(20),
     );
     expect(feedMasts(board, [feed, local], positions).solved, isFalse);
     expect(feedMasts(board, [feed, remote], positions).solved, isFalse);
@@ -187,7 +190,11 @@ void main() {
       positions: {...board.initialPositions, 'broadcaster': point},
     );
     final close = at(const SignalPoint(1.5, .5));
-    expect(board.goals.map((goal) => _power(close, goal.id)), [40, 45, 35]);
+    expect(board.goals.map((goal) => _power(close, goal.id)), [
+      40,
+      60 - 5 * math.sqrt(5),
+      60 - 5 * math.sqrt(17),
+    ]);
     expect(close.solved, isFalse);
     final screened = at(const SignalPoint(1.5, 1.5));
     final mast = board.device('broadcaster')!;
@@ -203,7 +210,7 @@ void main() {
       board.radioPath(mast, board.goals.first, third.positions).blockedAt,
       isNotNull,
     );
-    expect(_power(third, 'westAntenna'), 50);
+    expect(_power(third, 'westAntenna'), 60 - 5 * math.sqrt(2));
     expect(_power(third, 'northAntenna'), isNull);
     expect(third.solved, isFalse);
 

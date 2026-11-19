@@ -262,7 +262,7 @@ final relayShelfBoard = SignalBoard(
 );
 
 const _localMastMounts = [
-  (position: SignalPoint(3.5, .5), intersection: false),
+  (position: SignalPoint(4.5, .5), intersection: false),
   (position: SignalPoint(3.5, 1.5), intersection: false),
 ];
 const _localAntenna = SignalDevice(

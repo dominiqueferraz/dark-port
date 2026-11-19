@@ -586,31 +586,17 @@ class _OpticalDrawing extends CustomPainter {
     }
   }
 
-  List<(Offset, Offset)> _paintRadio(Canvas canvas) {
-    final paths = [
-      for (final hop in trace.radioHops) (hop, style.beam),
-      if (held case final optic?
-          when style.showsDraftingNotes &&
-              optic.converter != null &&
-              !trace.radioHops.any((hop) => hop.converter == optic.id))
-        (previewConverterReach(level, optic), style.faint),
-    ];
-    return [
-      for (final (hop, color) in paths) _paintRadioPath(canvas, hop, color),
-    ];
-  }
+  List<(Offset, Offset)> _paintRadio(Canvas canvas) => [
+    for (final hop in trace.radioHops) _paintRadioPath(canvas, hop),
+  ];
 
-  (Offset, Offset) _paintRadioPath(
-    Canvas canvas,
-    OpticalRadioHop hop,
-    Color color,
-  ) {
+  (Offset, Offset) _paintRadioPath(Canvas canvas, OpticalRadioHop hop) {
     final start = geometry.project(hop.from);
     final end = geometry.project(hop.to);
     final length = (end - start).distance;
     if (length <= 1) return (start, end);
     final direction = (end - start) / length;
-    final ink = _ink(1.3, color: color);
+    final ink = _ink(1.3, color: style.beam);
     for (var step = geometry.glyphSize * 1.3; step < length; step += 9) {
       canvas.drawLine(
         start + direction * step,

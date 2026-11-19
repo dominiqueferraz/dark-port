@@ -12,6 +12,7 @@ import 'optical_bay.dart' show BarrierMaterial;
 import 'part_symbols.dart';
 import 'placement_marks.dart';
 import 'placement_nodes.dart';
+import 'radio_propagation.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
 import 'signal_board_state.dart';
@@ -156,8 +157,17 @@ class SignalPlayfield extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DraftingPlayfield(
     builder: (context, size) {
-      final boardSize = draftingGridMargins.deflateSize(size);
-      if (boardSize.isEmpty) return const SizedBox.shrink();
+      final available = draftingGridMargins.deflateSize(size);
+      if (available.isEmpty) return const SizedBox.shrink();
+      final hasRadio = _board.devices.any((device) => device.radioRange > 0);
+      // Square cells keep the coverage rings circular and to scale.
+      final step = math.min(
+        available.width / _board.size,
+        available.height / _board.height,
+      );
+      final boardSize = hasRadio
+          ? Size(_board.size * step, _board.height * step)
+          : available;
       final geometry = SignalBoardGeometry(_board, boardSize);
       final sheet = context.sheet;
       final drag = placement;
@@ -171,10 +181,9 @@ class SignalPlayfield extends StatelessWidget {
               included: {...state.links, candidate},
             ).where((route) => route.link == candidate).firstOrNull;
       final lightSpans = _lightSpans(geometry);
-      final radio = [
-        for (final mast in _board.devices)
-          if (mast.radioRange > 0) _radioCoverage(mast, geometry, sheet),
-      ];
+      final mast = selectedOutput == null
+          ? _board.device(drag?.id ?? inspectedPart ?? '')
+          : null;
 
       Widget part(SignalDevice device) => Positioned.fromRect(
         key: ValueKey(device.id),
@@ -207,13 +216,11 @@ class SignalPlayfield extends StatelessWidget {
                 key: surfaceKey,
                 fit: StackFit.expand,
                 children: [
-                  for (final coverage in radio)
+                  if (mast != null && mast.radioRange > 0)
                     IgnorePointer(
                       child: CustomPaint(
-                        key: coverage.showBoundary
-                            ? const ValueKey('signal-radio-coverage')
-                            : null,
-                        painter: coverage,
+                        key: const ValueKey('signal-radio-coverage'),
+                        painter: _radioCoverage(mast, geometry, sheet),
                       ),
                     ),
                   _wiring(context, geometry, sheet, routes),
@@ -241,14 +248,6 @@ class SignalPlayfield extends StatelessWidget {
                         positions: positions,
                         routes: routes,
                         preview: previewRoute,
-                        radioSpans: [
-                          for (final coverage in radio)
-                            for (final target in [
-                              ...coverage.targets,
-                              ...coverage.blockedTargets,
-                            ])
-                              (coverage.origin, target),
-                        ],
                         jacks: socketCenters.values.toList(),
                         lightSpans: lightSpans,
                         awardBounds: awardBounds,
@@ -304,9 +303,17 @@ class SignalPlayfield extends StatelessWidget {
           ),
         ),
       );
-      return sheet == SheetStyle.brass && _board.feedthroughs.isNotEmpty
+      final playfield =
+          sheet == SheetStyle.brass && _board.feedthroughs.isNotEmpty
           ? BrassArtwork(atlas: BrassAtlas.fittings, builder: draw)
           : draw(null);
+      return Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox.fromSize(
+          size: draftingGridMargins.inflateSize(boardSize),
+          child: playfield,
+        ),
+      );
     },
   );
 
@@ -316,25 +323,13 @@ class SignalPlayfield extends StatelessWidget {
     SheetStyle sheet,
   ) => _RadioCoverage(
     origin: geometry.project(positions[mast.id]!),
-    radius: geometry.tile * mast.radioRange.toDouble(),
-    showBoundary:
-        selectedOutput == null && mast.id == (placement?.id ?? inspectedPart),
-    targets: [
-      for (final link in deliveries.keys)
-        if (link.from == mast.id && link.output == SignalBoard.radioOutput)
-          geometry.project(positions[link.to]!),
-    ],
-    blockedTargets: [
-      if (deliveries.keys.any((link) => link.to == mast.id))
-        for (final antenna in _board.devices)
-          if (antenna.kind == SignalDeviceKind.antenna)
-            if (_board.radioPath(mast, antenna, positions) case (
-              inRange: true,
-              blockedAt: final hit?,
-              distance: _,
-            ))
-              geometry.project(hit),
-    ],
+    tile: geometry.tile.shortestSide,
+    range: mast.radioRange,
+    emitted: deliveries.entries
+        .where((entry) => entry.key.to == mast.id)
+        .firstOrNull
+        ?.value
+        .strength,
     sheet: sheet,
   );
 
@@ -603,7 +598,6 @@ class _SignalAnnotations extends CustomPainter {
     required this.positions,
     required this.routes,
     required this.preview,
-    required this.radioSpans,
     required this.lightSpans,
     required this.jacks,
     required this.awardBounds,
@@ -616,7 +610,6 @@ class _SignalAnnotations extends CustomPainter {
   final Map<String, SignalPoint> positions;
   final List<SignalCablePath> routes;
   final SignalCablePath? preview;
-  final List<(Offset, Offset)> radioSpans;
   final List<_SignalLightSpan> lightSpans;
   final List<Offset> jacks;
   final Rect awardBounds;
@@ -629,7 +622,6 @@ class _SignalAnnotations extends CustomPainter {
     final reach = step * .22;
     final board = state.board;
     final segments = [
-      ...radioSpans,
       for (final span in lightSpans) (span.from, span.to),
       for (final route in [...routes, ?preview])
         for (var i = 1; i < route.points.length; i++)
@@ -803,7 +795,6 @@ class _SignalAnnotations extends CustomPainter {
       routes != oldDelegate.routes ||
       !listEquals(lightSpans, oldDelegate.lightSpans) ||
       preview != oldDelegate.preview ||
-      radioSpans != oldDelegate.radioSpans ||
       awardBounds != oldDelegate.awardBounds ||
       inspectedPart != oldDelegate.inspectedPart;
 }
@@ -924,76 +915,52 @@ class _SignalPlacementRing extends CustomPainter {
 class _RadioCoverage extends CustomPainter {
   const _RadioCoverage({
     required this.origin,
-    required this.radius,
-    required this.showBoundary,
-    required this.targets,
-    required this.blockedTargets,
+    required this.tile,
+    required this.range,
+    required this.emitted,
     required this.sheet,
   });
 
   final Offset origin;
-  final Size radius;
-  final bool showBoundary;
-  final List<Offset> targets;
-  final List<Offset> blockedTargets;
+  final double tile;
+  final int range;
+  final double? emitted;
   final SheetStyle sheet;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (showBoundary) {
-      final diamond = Path()
-        ..addPolygon([
-          origin.translate(radius.width, 0),
-          origin.translate(0, radius.height),
-          origin.translate(-radius.width, 0),
-          origin.translate(0, -radius.height),
-        ], true);
+    Rect at(int step) => Rect.fromCircle(center: origin, radius: tile * step);
+    final power = emitted ?? 0;
+    for (var step = 1; step <= range; step++) {
+      final distance = step - .5;
+      final strength = power > 0
+          ? radioStrength(power, distance) / power
+          : 1 - distance / range;
+      final outer = at(step);
+      final band = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addOval(outer);
+      if (step > 1) band.addOval(at(step - 1));
       canvas.drawPath(
-        diamond,
-        Paint()..color = sheet.beam.withValues(alpha: .09),
+        band,
+        Paint()..color = sheet.beam.withValues(alpha: .10 * strength),
       );
-      canvas.drawPath(
-        diamond,
+      canvas.drawCircle(
+        origin,
+        tile * step,
         Paint()
-          ..color = sheet.beam.withValues(alpha: .72)
-          ..strokeWidth = 1.5
+          ..color = sheet.beam.withValues(alpha: .22 + .40 * strength)
+          ..strokeWidth = step == range ? 1.5 : 1
           ..style = PaintingStyle.stroke,
       );
-    }
-    final trace = Paint()
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    void drawTrace(Offset target, Color color) {
-      final delta = target - origin;
-      final length = delta.distance;
-      if (length == 0) return;
-      final unit = delta / length;
-      trace.color = color;
-      for (var step = 0.0; step < length; step += 9) {
-        canvas.drawLine(
-          origin + unit * step,
-          origin + unit * math.min(step + 4, length),
-          trace,
-        );
-      }
-    }
-
-    for (final target in targets) {
-      drawTrace(target, sheet.beam);
-    }
-    for (final hit in blockedTargets) {
-      drawTrace(hit, sheet.stamp);
-      canvas.drawLine(hit.translate(-3, -3), hit.translate(3, 3), trace);
-      canvas.drawLine(hit.translate(-3, 3), hit.translate(3, -3), trace);
     }
   }
 
   @override
   bool shouldRepaint(_RadioCoverage oldDelegate) =>
       origin != oldDelegate.origin ||
-      radius != oldDelegate.radius ||
-      showBoundary != oldDelegate.showBoundary ||
-      targets != oldDelegate.targets ||
-      blockedTargets != oldDelegate.blockedTargets ||
+      tile != oldDelegate.tile ||
+      range != oldDelegate.range ||
+      emitted != oldDelegate.emitted ||
       sheet != oldDelegate.sheet;
 }

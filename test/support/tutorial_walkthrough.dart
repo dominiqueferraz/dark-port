@@ -236,10 +236,20 @@ Future<void> playTutorial(
         : tester.getRect(board);
     final expectedGrid = draftingGridMargins.deflateRect(window);
     expect(grid.topLeft, within(distance: .51, from: expectedGrid.topLeft));
-    expect(
-      grid.bottomRight,
-      within(distance: .51, from: expectedGrid.bottomRight),
-    );
+    if (lesson is WiredLesson &&
+        lesson.board.devices.any((device) => device.radioRange > 0)) {
+      final step = math.min(
+        expectedGrid.width / lesson.board.size,
+        expectedGrid.height / lesson.board.height,
+      );
+      expect(grid.width, closeTo(lesson.board.size * step, .51));
+      expect(grid.height, closeTo(lesson.board.height * step, .51));
+    } else {
+      expect(
+        grid.bottomRight,
+        within(distance: .51, from: expectedGrid.bottomRight),
+      );
+    }
     expect(tester.getRect(board).right, lessThan(pane.left));
     expectFits(find.byTooltip('Reset room'), screen);
     expectFits(find.text(lesson.objective), tester.getRect(details));

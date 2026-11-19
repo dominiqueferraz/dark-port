@@ -1,3 +1,4 @@
+import 'package:dark_port/advanced_routing_boards.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -7,6 +8,58 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('an unpowered converter draws no radio guide during a drag', (
+    tester,
+  ) async {
+    final level = routedConversionLesson.board;
+    const size = Size(470, 290);
+    final converter = level.initial.singleWhere(
+      (optic) => optic.converter != null,
+    );
+    final held = converter.at(const FloorPoint(5, 3));
+    final layout = [
+      for (final optic in level.initial)
+        if (optic == converter) held else optic,
+    ];
+    final trace = traceOptics(level, layout);
+    expect(trace.radioHops, isEmpty);
+    await tester.pumpWidget(
+      SheetLook(
+        choice: const SheetLookChoice(style: SheetStyle.paperSheet),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox.fromSize(
+              size: size,
+              child: OpticalDeck(
+                geometry: OpticalDeckGeometry(level, size),
+                layout: layout,
+                trace: trace,
+                held: held,
+                dropSpot: (position: held.position, intersection: true),
+                validDrop: true,
+                opened: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final canvas = TestRecordingCanvas();
+    tester
+        .widget<CustomPaint>(find.byType(CustomPaint).first)
+        .painter!
+        .paint(canvas, size);
+    final guide = canvas.invocations
+        .map((record) => record.invocation)
+        .where(
+          (call) =>
+              call.memberName == #drawLine &&
+              (call.positionalArguments.last as Paint).strokeWidth == 1.3,
+        );
+    expect(guide, isEmpty);
+  });
+
   test('Workbench endpoints clear the wall and stay on their beam axes', () {
     final level = workbenchSplitAndDim.board;
     final source = level.sources.first;

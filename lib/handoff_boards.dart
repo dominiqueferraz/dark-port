@@ -361,7 +361,7 @@ const _guard = SignalDevice(
   'Guard antenna',
   SignalDeviceKind.antenna,
   SignalPoint(11.5, 6.5),
-  tripStrength: 35,
+  tripStrength: 40,
   fixed: true,
 );
 const _serviceMounts = [
@@ -415,7 +415,7 @@ final serviceAndInspectionLesson = OpticalLesson(
   wiredBoard: serviceAndInspectionBoard,
   objective: 'Complete the service and inspection circuits.',
   goal:
-      'Deliver 60 u to the load and at least 40 u to Service. Keep Guard below 35 u. '
+      'Deliver 60 u to the load and at least 40 u to Service. Keep Guard below 40 u. '
       'Deliver 50 u to Inspection and at least 30 u to Remote.',
   notes: const [
     'Use the Wired and Optical views to work on both circuits. Both must satisfy their readings together.',

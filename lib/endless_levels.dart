@@ -67,6 +67,7 @@ final fadingSignalLesson = WiredLesson(
   goal: 'Deliver at least 40 u to the service antenna.',
   notes: const [
     'Radio loses 5 u per grid step. A signal can reach an antenna and still be too weak.',
+    'Use the coverage rings and the antenna reading to compare placements.',
   ],
 );
 
@@ -217,6 +218,7 @@ const fadingSplitLesson = WiredLesson(
   goal: 'Deliver exactly 60 u to the local load and at least 40 u to the antenna.',
   notes: [
     'Radio loses 5 u per grid step. A signal can reach an antenna and still be too weak.',
+    'Use the coverage rings and the antenna reading to compare placements.',
   ],
 );
 final relayLightLesson = WiredLesson(
@@ -474,7 +476,7 @@ enum EndlessLevel {
     },
     twoMasts => const {
       'trunk-fed-masts':
-          'Deliver 40 u to Local and 35 u to Remote at the same time.',
+          'Deliver at least 40 u to Local and at least 35 u to Remote.',
     },
     quietSector => const {
       'screened-antenna': 'Bring both required antennas online while the concrete screens the protected antenna.',
