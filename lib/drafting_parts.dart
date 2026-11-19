@@ -49,6 +49,7 @@ class DraftingPartRow extends StatelessWidget {
     required this.symbol,
     this.tone = PartTone.plain,
     this.status,
+    this.compact = false,
   }) : header = false;
 
   const DraftingPartRow.header({super.key})
@@ -58,6 +59,7 @@ class DraftingPartRow extends StatelessWidget {
       symbol = null,
       status = null,
       tone = PartTone.plain,
+      compact = false,
       header = true;
 
   final String number;
@@ -67,6 +69,7 @@ class DraftingPartRow extends StatelessWidget {
   final Widget? symbol;
   final String? status;
   final bool header;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +97,11 @@ class DraftingPartRow extends StatelessWidget {
       style: textStyle.copyWith(color: stateColor, fontWeight: FontWeight.w600),
     );
     final status = this.status;
+    final symbolHeight = header
+        ? 12.0
+        : compact && !large
+        ? 18.0
+        : 20.0;
     return Padding(
       padding: large
           ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)
@@ -108,7 +116,7 @@ class DraftingPartRow extends StatelessWidget {
                 style: textStyle,
               ),
             ),
-            SizedBox(width: 24, height: header ? 12 : 20, child: symbol),
+            SizedBox(width: 24, height: symbolHeight, child: symbol),
             const SizedBox(width: 3),
             Expanded(
               child: Text(

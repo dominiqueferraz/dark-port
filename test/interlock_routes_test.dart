@@ -40,12 +40,18 @@ void main() {
           expect(
             find.descendant(
               of: puzzleAnnouncement,
-              matching: find.text('Next lesson'),
+              matching: find.text('Next'),
             ),
             findsOneWidget,
           );
           await dismissPuzzleAnnouncement(tester);
-          expect(find.text('Next lesson'), findsNothing);
+          expect(
+            find.descendant(
+              of: puzzleAnnouncement,
+              matching: find.text('Next'),
+            ),
+            findsNothing,
+          );
           final restored = (await store.load())!;
           expect(restored.boards[opticalInterlock.id]!.solved, isTrue);
           expect(restored.isComplete(opticalInterlock), isTrue);
@@ -80,7 +86,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Next lesson'), findsNothing);
+      expect(
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
+        findsNothing,
+      );
       final restored = (await store.load())!;
       expect(restored.boards[opticalInterlock.id]!.solved, isFalse);
       expect(restored.isUnlocked(patchLead), isFalse);

@@ -158,12 +158,16 @@ class DraftingTitleBlock extends StatelessWidget {
     required this.sheet,
     this.goal,
     this.goalAction,
+    this.goalFontSize = 12,
+    this.instructions,
   });
 
   final String title;
   final String sheet;
   final String? goal;
   final Widget? goalAction;
+  final double goalFontSize;
+  final String? instructions;
 
   Widget _cell(
     BuildContext context,
@@ -273,13 +277,28 @@ class DraftingTitleBlock extends StatelessWidget {
             child: _field(
               context,
               context.t('GOAL'),
-              Text(
-                goal,
-                style: draftingLettering(
-                  12,
-                  color: context.sheet.ink,
-                  spacing: .3,
-                ).copyWith(height: 1.15),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(
+                    goal,
+                    style: draftingLettering(
+                      goalFontSize,
+                      color: context.sheet.ink,
+                      spacing: .3,
+                    ).copyWith(height: 1.15),
+                  ),
+                  if (instructions case final instruction?)
+                    Text(
+                      instruction,
+                      style: draftingLettering(
+                        13,
+                        color: context.sheet.ink,
+                        spacing: .3,
+                      ).copyWith(height: 1.15),
+                    ),
+                ],
               ),
               padding: EdgeInsets.fromLTRB(
                 usesLargeText(context) ? 8 : 5,

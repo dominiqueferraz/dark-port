@@ -865,6 +865,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       value: context.t('{value} units', {'value': current}),
       excludeSemantics: true,
       child: DraftingPartRow(
+        compact: true,
         number: '${_partNumber(goal)}',
         name: context.t(isBlocker ? 'Blocker' : goal.name).toUpperCase(),
         state: '$current / $band u',
@@ -906,6 +907,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         device.kind == SignalDeviceKind.antenna &&
         device.read(incoming) == SignalReading.wrongChannel;
     return DraftingPartRow(
+      compact: true,
       number: '${_partNumber(device)}',
       name: context.t(device.name).toUpperCase(),
       state: device.kind == SignalDeviceKind.antenna
@@ -970,22 +972,15 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             _movablePart(device, geometry, visibleDeliveries),
       ),
       readings: _partsList(deliveries, positions),
-      inventory: widget.openAssembly == null
-          ? _inventory()
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FabricationControls(
-                  empty: _state.assembly == null,
-                  onWorkbench: drag == null
-                      ? () => _fitAssembly(insert: false)
-                      : null,
-                  onInsert: drag == null
-                      ? () => _fitAssembly(insert: true)
-                      : null,
-                ),
-                ?_inventory(),
-              ],
+      inventory: _inventory(),
+      fabrication: widget.openAssembly == null
+          ? null
+          : FabricationControls(
+              empty: _state.assembly == null,
+              onWorkbench: drag == null
+                  ? () => _fitAssembly(insert: false)
+                  : null,
+              onInsert: drag == null ? () => _fitAssembly(insert: true) : null,
             ),
       canLeave: drag == null,
       onHelp: () => showPartGuide(

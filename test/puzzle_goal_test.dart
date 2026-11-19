@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
+import 'support/puzzle_panel.dart';
 
 void main() {
   for (final (windowDescription, size, textSize) in [
@@ -57,31 +58,21 @@ void main() {
 
         final enlarged = textSize != GameTextSize.standard;
 
-        void expectLandscapeOrder(Finder title) {
+        void expectPartsLayout() {
           final readings = find.byKey(
             const ValueKey('landscape-lesson-readings'),
           );
-          if (readings.evaluate().isEmpty) return;
+          expect(readings.hitTestable(), findsOneWidget);
+          expect(
+            tester.getRect(puzzlePanelTabs).bottom,
+            lessThan(tester.getRect(readings).top),
+          );
           final toolbar = find.byKey(const ValueKey('lesson-toolbar'));
-          final inventory = find.byKey(const ValueKey('cable-inventory'));
+          expect(toolbar.hitTestable(), findsOneWidget);
           expect(
-            tester.getBottomLeft(readings).dy,
-            lessThan(tester.getTopLeft(toolbar).dy),
+            tester.getRect(toolbar).bottom,
+            lessThan(tester.getRect(puzzlePanelTabs).top),
           );
-          expect(
-            tester.getBottomLeft(toolbar).dy,
-            lessThan(tester.getTopLeft(title).dy),
-          );
-          if (inventory.evaluate().isNotEmpty) {
-            expect(
-              tester.getTopLeft(inventory).dy,
-              greaterThanOrEqualTo(tester.getBottomLeft(toolbar).dy),
-            );
-            expect(
-              tester.getBottomLeft(inventory).dy,
-              lessThan(tester.getTopLeft(title).dy),
-            );
-          }
           if (enlarged) {
             final rows = find.descendant(
               of: readings,
@@ -104,6 +95,22 @@ void main() {
         }
 
         Future<void> expectGoalRow(TutorialLesson lesson) async {
+          await showPuzzleParts(tester);
+          expectPartsLayout();
+          await showPuzzleInfo(tester);
+          final toolbar = find.byKey(const ValueKey('lesson-toolbar'));
+          final next = find.byKey(const ValueKey('lesson-advance'));
+          if (next.evaluate().isNotEmpty) {
+            expect(next.hitTestable(), findsOneWidget);
+            expect(
+              find.descendant(of: toolbar, matching: next),
+              findsOneWidget,
+            );
+            expect(
+              tester.getRect(next).right,
+              closeTo(tester.getRect(toolbar).right, .01),
+            );
+          }
           final title = find.byType(DraftingTitleBlock);
           final row = find.byKey(const ValueKey('puzzle-objective'));
           final hint = find.byTooltip('Hint');
@@ -115,7 +122,6 @@ void main() {
           expect(find.ancestor(of: row, matching: title), findsOneWidget);
           expect(objective, findsOneWidget);
           expect(hint, findsOneWidget);
-          expect(find.ancestor(of: hint, matching: row), findsOneWidget);
           await tester.ensureVisible(row);
           await tester.pumpAndSettle();
           Finder metadataLabel(String text) =>
@@ -134,7 +140,6 @@ void main() {
           expect(metadataLabel('FAILED'), findsNothing);
           final rowBounds = tester.getRect(row);
           final objectiveBounds = tester.getRect(objective);
-          final hintBounds = tester.getRect(hint);
           expect(
             tester.getTopLeft(label).dy - rowBounds.top,
             greaterThanOrEqualTo(5.99),
@@ -153,16 +158,17 @@ void main() {
           );
           expect(tester.getTopLeft(objective).dx, tester.getTopLeft(label).dx);
           expect(hint.hitTestable(), findsOneWidget);
-          expect(tester.getSize(hint), const Size.square(36));
-          expect(
-            hintBounds.left - objectiveBounds.right,
-            greaterThanOrEqualTo(7.99),
-          );
           expect(
             tester.getRect(row).bottom,
             closeTo(tester.getRect(title).bottom, .01),
           );
-          expectLandscapeOrder(title);
+          final info = find.byKey(const ValueKey('landscape-lesson-details'));
+          expect(find.descendant(of: info, matching: title), findsOneWidget);
+          expect(toolbar.hitTestable(), findsOneWidget);
+          expect(
+            tester.getRect(toolbar).bottom,
+            lessThan(tester.getRect(info).top),
+          );
           final awards = find.byKey(const ValueKey('blueprint-awards'));
           final deck = find.byType(OpticalDeck);
           if (awards.evaluate().isNotEmpty && deck.evaluate().length == 1) {

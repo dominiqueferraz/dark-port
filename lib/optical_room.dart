@@ -257,7 +257,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       playfield: _playfield(),
       gridBounds: (size) => _geometry(size).floorRect,
       readings: _partsList(),
-      inventory: sockets.isEmpty || widget.openWorkbench == null
+      fabrication: sockets.isEmpty || widget.openWorkbench == null
           ? null
           : Column(
               mainAxisSize: MainAxisSize.min,
@@ -350,6 +350,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
           if (optic.converter != null) _opticRow(index, optic),
         for (final (index, source) in _level.sources.indexed)
           DraftingPartRow(
+            compact: true,
             number: _level.additionalSources.isEmpty
                 ? '${index + 1}'
                 : source.label,
@@ -378,6 +379,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         ? null
         : (shown.turned ? design.mirrored : design).label;
     return DraftingPartRow(
+      compact: true,
       number: '${opticPartNumber(_level, index)}',
       name: emptySocket ? context.t('WORKBENCH SOCKET') : kind,
       state: portAngles ?? '',
@@ -408,6 +410,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         context.t('Input target {power} u', {'power': lightUnits(required)}),
     ].join(' · ');
     return DraftingPartRow(
+      compact: true,
       key: ValueKey('converter-reading-${optic.id}'),
       number: expected ?? '${opticPartNumber(_level, index)}',
       name: context.t('CONVERTER · CH {channel}', {
@@ -468,6 +471,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       }),
       excludeSemantics: true,
       child: DraftingPartRow(
+        compact: true,
         number: '${antennaPartNumber(_level, index)}',
         name:
             '${context.t(antenna.label).toUpperCase()} · ${context.t('CH {channel}', {'channel': antenna.channel})}',
@@ -513,6 +517,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       }),
       excludeSemantics: true,
       child: DraftingPartRow(
+        compact: true,
         number: '${receiverPartNumber(_level, index)}',
         name: [
           context.t(receiver.label).toUpperCase(),

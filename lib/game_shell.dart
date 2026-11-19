@@ -52,6 +52,7 @@ class _GameShellState extends State<GameShell> {
   bool _replaying = false;
   bool _showLessonGuide = false;
   bool _showOpticalSection = false;
+  var _panelTab = PuzzlePanelTab.parts;
   bool _loading = true;
   bool _title = true;
   bool _endless = false;
@@ -166,7 +167,7 @@ class _GameShellState extends State<GameShell> {
           stars: level?.starsFor(after ?? const {}) ?? const [],
           starConditions: starConditions,
           achievements: achievements,
-          continuation: newlySolved ? _tutorialContinuation(board) : null,
+          continuation: newlySolved ? _puzzleAdvance(board) : null,
         ),
       );
     }
@@ -312,6 +313,7 @@ class _GameShellState extends State<GameShell> {
       _showOpticalSection =
           lesson is OpticalLesson && lesson.wiredFeeds.isNotEmpty;
       _board = replay ? GameSave(lesson) : saved ?? GameSave(lesson);
+      _panelTab = PuzzlePanelTab.parts;
       _lessonSession++;
     });
     if (!identical(progress, previous)) unawaited(_write(progress));
@@ -392,24 +394,34 @@ class _GameShellState extends State<GameShell> {
     return true;
   }
 
-  ({String label, VoidCallback proceed})? _tutorialContinuation(
-    GameSave board,
-  ) {
-    final index = requiredLessons.indexOf(board.lesson);
-    if (_replaying || index < 0) return null;
-    final next = requiredLessons
-        .skip(index + 1)
-        .where((lesson) => !_progress!.isComplete(lesson))
-        .firstOrNull;
+  PuzzleAdvance? _puzzleAdvance(GameSave board) {
+    final level = endlessLevelsByLessonId[board.lesson.id];
+    final VoidCallback? openNext;
+    final String finishLabel;
+    if (level != null) {
+      final levels = level.group.levels;
+      final next = levels
+          .skip(levels.indexOf(level) + 1)
+          .where((candidate) => candidate.lesson != null)
+          .firstOrNull;
+      openNext = next == null ? null : () => _openEndlessLevel(next);
+      finishLabel = 'Finish group';
+    } else {
+      final index = requiredLessons.indexOf(board.lesson);
+      if (_replaying || index < 0) return null;
+      final next = requiredLessons
+          .skip(index + 1)
+          .where((lesson) => !_progress!.isComplete(lesson))
+          .firstOrNull;
+      openNext = next == null ? null : () => _openLesson(next);
+      finishLabel = 'Finish tutorial';
+    }
     return (
-      label: next == null ? 'Finish tutorial' : 'Next lesson',
+      label: openNext == null ? finishLabel : 'Next',
+      icon: openNext == null ? Icons.check : Icons.arrow_forward,
       proceed: () {
-        if (_board != board) return;
-        if (next == null) {
-          _showPicker();
-        } else {
-          _openLesson(next);
-        }
+        if (_board != board || !board.solved) return;
+        (openNext ?? _showPicker)();
       },
     );
   }
@@ -441,7 +453,12 @@ class _GameShellState extends State<GameShell> {
           : context.t('Back to tutorial'),
       onBack: _showPicker,
       onOpenSettings: _openSettings,
-      backIcon: _endless ? Icons.account_tree_outlined : Icons.arrow_back,
+      advance: _puzzleAdvance(board),
+      passed: board.solved,
+      panel: (
+        selected: _panelTab,
+        select: (tab) => setState(() => _panelTab = tab),
+      ),
       onStartLesson: _showLessonGuide ? _startLesson : null,
       circuits: board.opticalBoard != null && board.signal != null
           ? (

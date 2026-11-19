@@ -363,7 +363,7 @@ Widget _controlsPage(Set<GuidePart> known) => ListView(
       ),
     const _ControlHelp(
       'Readings',
-      'Compare the current reading with the target. Open Hint for the full goal of the puzzle.',
+      'Parts shows every reading with available cables below. Puzzle shows the objective and what you need to pass. Open Hint for tips. The Next arrow becomes available when the puzzle passes.',
     ),
     const _ControlHelp(
       'Undo and reset',

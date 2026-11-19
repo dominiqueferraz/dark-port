@@ -5,6 +5,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'endless_levels.dart';
 import 'localization.dart';
+import 'puzzle_console.dart';
 import 'sheet_style.dart';
 import 'solution_stars.dart';
 
@@ -16,7 +17,7 @@ Future<void> showPuzzleAnnouncement(
   List<SolutionStar> stars = const [],
   List<String> starConditions = const [],
   List<Achievement> achievements = const [],
-  ({String label, VoidCallback proceed})? continuation,
+  PuzzleAdvance? continuation,
 }) {
   final sheet = context.sheet;
   final showStarProgress = stars.length > 1;
@@ -70,7 +71,7 @@ Future<void> showPuzzleAnnouncement(
         ),
         if (continuation case final action?)
           FilledButton(
-            key: const ValueKey('lesson-advance'),
+            key: const ValueKey('announcement-advance'),
             style: FilledButton.styleFrom(
               backgroundColor: sheet.ink,
               foregroundColor: sheet.paper,

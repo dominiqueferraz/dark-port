@@ -47,19 +47,27 @@ class PuzzleNavigation {
   const PuzzleNavigation({
     required this.backLabel,
     required this.onBack,
-    this.backIcon = Icons.arrow_back,
+    this.advance,
+    this.passed = false,
     this.onStartLesson,
     this.onOpenSettings,
     this.circuits,
+    this.panel,
   });
 
   final String backLabel;
   final VoidCallback onBack;
-  final IconData backIcon;
+  final PuzzleAdvance? advance;
+  final bool passed;
   final VoidCallback? onStartLesson;
   final VoidCallback? onOpenSettings;
   final ({bool opticalSelected, ValueChanged<bool> selectOptical})? circuits;
+  final ({PuzzlePanelTab selected, ValueChanged<PuzzlePanelTab> select})? panel;
 }
+
+enum PuzzlePanelTab { parts, puzzle }
+
+typedef PuzzleAdvance = ({String label, IconData icon, VoidCallback proceed});
 
 /// Shared layout for the board, readings and controls.
 class PuzzleConsole extends StatelessWidget {
@@ -73,6 +81,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.readings,
     this.failureMessage,
     this.inventory,
+    this.fabrication,
     this.canLeave = true,
     this.onHelp,
     this.feedback,
@@ -85,6 +94,7 @@ class PuzzleConsole extends StatelessWidget {
   final Rect Function(Size size)? gridBounds;
   final Widget readings;
   final Widget? inventory;
+  final Widget? fabrication;
   final String? failureMessage;
   final bool canLeave;
   final VoidCallback? onHelp;
@@ -204,58 +214,45 @@ class PuzzleConsole extends StatelessWidget {
   );
 
   Widget _controls(BuildContext context) {
-    final scrollTogether =
-        usesLargeText(context) ||
-        (navigation.circuits != null &&
-            inventory != null &&
-            MediaQuery.sizeOf(context).height < 360);
-    const readingsKey = ValueKey('landscape-lesson-readings');
-    const detailsKey = ValueKey('landscape-lesson-details');
-    final objective = brief.sheet == null ? _objective() : null;
-    final controls = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ?_circuitSelector(context),
-        if (scrollTogether)
-          _ReadingsFrame(key: readingsKey, child: readings)
-        else
-          Flexible(
-            flex: 5,
-            child: _PanelScroll(
-              viewportKey: readingsKey,
-              framed: true,
-              child: readings,
-            ),
-          ),
-        const SizedBox(height: 6),
-        _toolbar(context),
-        ?inventory,
-        const SizedBox(height: 6),
-        if (brief.sheet != null)
-          PuzzleTitleBlock(brief: brief, canHint: canLeave),
-        if (objective != null)
-          scrollTogether
-              ? objective
-              : ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 72),
-                  child: SingleChildScrollView(child: objective),
-                ),
-        if (feedback case final detail?) ...[
-          const SizedBox(height: 6),
-          scrollTogether
-              ? detail
-              : Flexible(
-                  flex: 2,
-                  child: _PanelScroll(viewportKey: detailsKey, child: detail),
-                ),
-        ],
-      ],
-    );
     return Padding(
       padding: EdgeInsets.only(top: draftingGridMargins.top),
-      child: scrollTogether
-          ? _PanelScroll(viewportKey: detailsKey, child: controls)
-          : controls,
+      child: _PuzzlePanel(
+        selection: navigation.panel,
+        canSwitch: canLeave,
+        actions: _toolbar(context),
+        leadStock: inventory,
+        readings: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: Border.all(color: context.sheet.ink, width: 1.2),
+              ),
+              child: readings,
+            ),
+            ?feedback,
+          ],
+        ),
+        details: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            ?_circuitSelector(context),
+            ?fabrication,
+            if (brief.sheet != null)
+              PuzzleTitleBlock(
+                brief: brief,
+                canHint: canLeave,
+                showInstructions: true,
+              )
+            else
+              ?_objective(),
+            ?feedback,
+          ],
+        ),
+      ),
     );
   }
 
@@ -461,7 +458,7 @@ class PuzzleConsole extends StatelessWidget {
             child: consoleButton(
               tooltip: navigation.backLabel,
               onPressed: canLeave ? navigation.onBack : null,
-              icon: Icon(navigation.backIcon),
+              icon: const Icon(Icons.arrow_back),
             ),
           ),
           const DraftingCellDivider(),
@@ -490,6 +487,19 @@ class PuzzleConsole extends StatelessWidget {
               ),
             ),
           ],
+          if (navigation.advance case final advance?) ...[
+            const DraftingCellDivider(),
+            Expanded(
+              child: consoleButton(
+                key: const ValueKey('lesson-advance'),
+                tooltip: context.t(advance.label),
+                onPressed: navigation.passed && canLeave
+                    ? advance.proceed
+                    : null,
+                icon: Icon(advance.icon),
+              ),
+            ),
+          ],
         ],
       ),
     ),
@@ -505,10 +515,16 @@ class PuzzleConsole extends StatelessWidget {
 }
 
 class PuzzleTitleBlock extends StatelessWidget {
-  const PuzzleTitleBlock({super.key, required this.brief, this.canHint = true});
+  const PuzzleTitleBlock({
+    super.key,
+    required this.brief,
+    this.canHint = true,
+    this.showInstructions = false,
+  });
 
   final PuzzleBrief brief;
   final bool canHint;
+  final bool showInstructions;
 
   @override
   Widget build(BuildContext context) {
@@ -517,6 +533,10 @@ class PuzzleTitleBlock extends StatelessWidget {
       title: brief.title,
       sheet: brief.sheet!,
       goal: objective,
+      goalFontSize: showInstructions ? 14 : 12,
+      instructions: showInstructions && brief.goal != objective
+          ? brief.goal
+          : null,
       goalAction: objective == null
           ? null
           : SizedBox.square(
@@ -660,38 +680,32 @@ class _FailureNotice extends StatelessWidget {
   }
 }
 
-class _ReadingsFrame extends StatelessWidget {
-  const _ReadingsFrame({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    position: DecorationPosition.foreground,
-    decoration: BoxDecoration(
-      border: Border.all(color: context.sheet.ink, width: 1.2),
-    ),
-    child: child,
-  );
-}
-
-class _PanelScroll extends StatefulWidget {
-  const _PanelScroll({
-    required this.viewportKey,
-    required this.child,
-    this.framed = false,
+class _PuzzlePanel extends StatefulWidget {
+  const _PuzzlePanel({
+    required this.selection,
+    required this.canSwitch,
+    required this.actions,
+    required this.leadStock,
+    required this.readings,
+    required this.details,
   });
 
-  final Key viewportKey;
-  final Widget child;
-  final bool framed;
+  final ({PuzzlePanelTab selected, ValueChanged<PuzzlePanelTab> select})?
+  selection;
+  final bool canSwitch;
+  final Widget actions;
+  final Widget? leadStock;
+  final Widget readings;
+  final Widget details;
 
   @override
-  State<_PanelScroll> createState() => _PanelScrollState();
+  State<_PuzzlePanel> createState() => _PuzzlePanelState();
 }
 
-class _PanelScrollState extends State<_PanelScroll> {
+class _PuzzlePanelState extends State<_PuzzlePanel> {
   final _scroll = ScrollController();
+  final _positions = PageStorageBucket();
+  var _localTab = PuzzlePanelTab.parts;
 
   @override
   void dispose() {
@@ -701,16 +715,72 @@ class _PanelScrollState extends State<_PanelScroll> {
 
   @override
   Widget build(BuildContext context) {
-    final content = Scrollbar(
-      controller: _scroll,
-      thumbVisibility: true,
-      thickness: widget.framed ? 3 : null,
-      child: SingleChildScrollView(
-        key: widget.viewportKey,
-        controller: _scroll,
-        child: widget.child,
-      ),
+    final sheet = context.sheet;
+    final selection = widget.selection;
+    final tab = selection?.selected ?? _localTab;
+    final showingParts = tab == PuzzlePanelTab.parts;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        widget.actions,
+        SegmentedButton<PuzzlePanelTab>(
+          key: const ValueKey('lesson-readings-tabs'),
+          segments: [
+            ButtonSegment(
+              value: PuzzlePanelTab.puzzle,
+              label: Text(context.t('Puzzle')),
+            ),
+            ButtonSegment(
+              value: PuzzlePanelTab.parts,
+              label: Text(context.t('Parts')),
+            ),
+          ],
+          selected: {tab},
+          onSelectionChanged: !widget.canSwitch
+              ? null
+              : (selected) {
+                  if (selection == null) {
+                    setState(() => _localTab = selected.single);
+                  } else {
+                    selection.select(selected.single);
+                  }
+                },
+          showSelectedIcon: false,
+          style: SegmentedButton.styleFrom(
+            foregroundColor: sheet.ink,
+            selectedBackgroundColor: sheet.ink,
+            selectedForegroundColor: sheet.paper,
+            textStyle: draftingLettering(12),
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            shape: const RoundedRectangleBorder(),
+          ),
+        ),
+        Flexible(
+          child: PageStorage(
+            bucket: _positions,
+            child: Scrollbar(
+              controller: _scroll,
+              thumbVisibility: true,
+              thickness: 3,
+              child: KeyedSubtree(
+                key: ValueKey(
+                  showingParts
+                      ? 'landscape-lesson-readings'
+                      : 'landscape-lesson-details',
+                ),
+                child: SingleChildScrollView(
+                  key: PageStorageKey(tab),
+                  controller: _scroll,
+                  child: showingParts ? widget.readings : widget.details,
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (showingParts) ?widget.leadStock,
+      ],
     );
-    return widget.framed ? _ReadingsFrame(child: content) : content;
   }
 }

@@ -68,7 +68,10 @@ void main() {
             widget is CustomPaint && widget.painter is DraftingSheetFrame,
       );
       expect(tester.getRect(frame).overlaps(tester.getRect(guide)), isTrue);
-      expect(find.byKey(const ValueKey('puzzle-objective')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('landscape-lesson-readings')),
+        findsOneWidget,
+      );
       await tapText('Start lesson');
       await tester.pumpAndSettle();
       expect(
@@ -124,7 +127,10 @@ void main() {
       await tester.pump();
       expect(board().trace.solves(reflectionLesson), isTrue);
       expect(board().opened, isFalse);
-      expect(find.text('Next lesson'), findsNothing);
+      expect(
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
+        findsNothing,
+      );
       await drag.cancel();
       await tester.pump();
       expect(board().trace.solves(reflectionLesson), isFalse);
@@ -189,14 +195,15 @@ void main() {
       expect(board().trace.solves(splittingLesson), isTrue);
       await tester.pumpAndSettle();
       expect(
-        find.descendant(
-          of: puzzleAnnouncement,
-          matching: find.text('Next lesson'),
-        ),
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
         findsOneWidget,
       );
-      await tester.ensureVisible(find.text('Next lesson'));
-      await tester.tap(find.text('Next lesson'));
+      await tester.ensureVisible(
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
+      );
+      await tester.tap(
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
+      );
       await tester.pumpAndSettle();
       await tapText('Start lesson');
       await tester.pumpAndSettle();
@@ -206,7 +213,10 @@ void main() {
         opticalInterlock.title,
       );
       expect(board().trace.lit, {0});
-      expect(find.text('Next lesson'), findsNothing);
+      expect(
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
+        findsNothing,
+      );
       const alarmLine = FloorPoint(-3.15, .78);
       final mirrorStart = at(optic('M2').position);
       final alarmTarget = at(alarmLine);
@@ -235,7 +245,10 @@ void main() {
       await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
       expect(board().trace.lit, isEmpty);
       expect(find.textContaining('Alarm line interrupted.'), findsOneWidget);
-      expect(find.text('Next lesson'), findsNothing);
+      expect(
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
+        findsNothing,
+      );
       await rotate('M2');
       expect(optic('M2').turned, isTrue);
       await tester.tap(find.byTooltip('Undo'));
@@ -252,14 +265,15 @@ void main() {
       expect(board().opened, isTrue);
       await tester.pumpAndSettle();
       expect(
-        find.descendant(
-          of: puzzleAnnouncement,
-          matching: find.text('Next lesson'),
-        ),
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
         findsOneWidget,
       );
-      await tester.ensureVisible(find.text('Next lesson'));
-      await tester.tap(find.text('Next lesson'));
+      await tester.ensureVisible(
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
+      );
+      await tester.tap(
+        find.descendant(of: puzzleAnnouncement, matching: find.text('Next')),
+      );
       await tester.pumpAndSettle();
       expect(
         tester.widget<PuzzleConsole>(find.byType(PuzzleConsole)).brief.title,

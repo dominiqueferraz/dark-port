@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/endless_progress.dart';
 import 'support/memory_store.dart';
+import 'support/puzzle_panel.dart';
 
 void main() {
   testWidgets('every appearance option has space to paint its preview', (
@@ -194,6 +195,7 @@ void main() {
     await tap(find.text('Start lesson'));
     final board = find.byKey(const ValueKey('optical-deck'));
     final bounds = tester.getRect(board);
+    await showPuzzleInfo(tester);
     await tap(find.byTooltip('Parts guide'));
     expect(find.text('Parts guide'), findsOneWidget);
     await tap(find.text('Close'));
@@ -299,6 +301,7 @@ void main() {
         findsOneWidget,
       );
       await _tap(tester, find.text('Iniciar lição'));
+      await showPuzzleInfo(tester);
       expect(find.text('Ilumine a trava.'), findsOneWidget);
       await _tap(tester, find.byTooltip('Configurações'));
       await _chooseLanguage(tester, 'Español');
@@ -316,6 +319,7 @@ void main() {
 
       await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
       expect(find.byKey(const ValueKey('lesson-guide')), findsNothing);
+      await showPuzzleInfo(tester);
       await _tap(tester, find.byTooltip('Pista'));
       expect(
         find.text(
@@ -390,6 +394,7 @@ void main() {
       await _tap(tester, find.text('Play'));
       await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
       await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
+      await showPuzzleInfo(tester);
       await _tap(tester, find.byTooltip('Settings'));
       await _tap(tester, find.text('Progress'));
       final reset = find.widgetWithText(OutlinedButton, 'Reset progress');

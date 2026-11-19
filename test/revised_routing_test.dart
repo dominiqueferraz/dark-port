@@ -16,6 +16,7 @@ import 'support/memory_store.dart';
 import 'support/pump_silent_game.dart';
 import 'support/puzzle_announcement.dart';
 import 'support/routing_replays.dart';
+import 'support/puzzle_panel.dart';
 
 void main() {
   test('parts can snap to free grid positions outside their fixture marks', () {
@@ -81,6 +82,10 @@ void main() {
       await tap(find.text('Play'));
       await tap(find.byKey(const ValueKey('endless-group-1')));
       await tap(find.byTooltip('Dimmed Release · Resume'));
+      await showPuzzleInfo(tester);
+      final finish = find.byKey(const ValueKey('lesson-advance'));
+      expect(find.byTooltip('Finish group'), findsOneWidget);
+      expect(tester.widget<IconButton>(finish).onPressed, isNull);
       await tap(find.text('Workbench'));
       await tap(find.byTooltip('Return to puzzle'));
       expect(find.text('Fabrication required'), findsOneWidget);
@@ -92,6 +97,11 @@ void main() {
       final saved = (await store.load())!.endlessBoards[solved.lesson.id]!;
       expect(saved.assembly, solved.assembly);
       expect(saved.solved, isTrue);
+      expect(tester.widget<IconButton>(finish).onPressed, isNotNull);
+      await tap(finish);
+      await tap(find.byTooltip('Dimmed Release · Replay'));
+      await showPuzzleInfo(tester);
+      expect(tester.widget<IconButton>(finish).onPressed, isNull);
     },
   );
 
@@ -112,6 +122,7 @@ void main() {
       await tap(find.text('Play'));
       await tap(find.byKey(const ValueKey('endless-group-1')));
       await tap(find.byTooltip('Diagonal Latch · Start'));
+      await showPuzzleInfo(tester);
       await tap(find.text('Insert part'));
       await tap(find.text('Fit to puzzle'));
       final loaded = (await store.load())!;
@@ -233,6 +244,8 @@ void main() {
 }
 
 Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
+  final next = find.byKey(const ValueKey('lesson-advance'));
+  VoidCallback? advance() => tester.widget<IconButton>(next).onPressed;
   final surface = find.byKey(const ValueKey('signal-playfield'));
   Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
   Future<void> tap(Finder finder) async {
@@ -282,6 +295,57 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   expect(find.text('Workbench sheets'), findsNothing);
   expect(find.byTooltip('Legacy replays'), findsNothing);
   await tap(find.byTooltip('Corner Mirror · Start'));
+  expect(find.text('REMOTE LOAD'), findsOneWidget);
+  expect(find.text('CABLED LIGHT EMITTER'), findsOneWidget);
+  expect(advance(), isNull);
+  expect(find.byTooltip('Hint'), findsNothing);
+  expect(find.byTooltip('Undo').hitTestable(), findsOneWidget);
+  final toolbar = find.byKey(const ValueKey('lesson-toolbar'));
+  expect(find.descendant(of: toolbar, matching: next), findsOneWidget);
+  expect(
+    tester.getRect(next).right,
+    closeTo(tester.getRect(toolbar).right, .01),
+  );
+  expect(
+    tester.getRect(toolbar).bottom,
+    lessThan(tester.getRect(puzzlePanelTabs).top),
+  );
+  final puzzleTab = find.descendant(
+    of: puzzlePanelTabs,
+    matching: find.text('Puzzle'),
+  );
+  final partsTab = find.descendant(
+    of: puzzlePanelTabs,
+    matching: find.text('Parts'),
+  );
+  expect(
+    tester.getCenter(puzzleTab).dx,
+    lessThan(tester.getCenter(partsTab).dx),
+  );
+  final stock = find.byKey(const ValueKey('cable-inventory'));
+  final list = find.byKey(const ValueKey('landscape-lesson-readings'));
+  expect(stock, findsOneWidget);
+  expect(
+    tester.getRect(stock).bottom,
+    lessThan(tester.getRect(find.byType(Scaffold)).bottom),
+  );
+  expect(tester.getRect(stock).top, greaterThan(tester.getRect(list).bottom));
+  await showPuzzleInfo(tester);
+  expect(find.text('CABLED LIGHT EMITTER'), findsNothing);
+  expect(find.byTooltip('Hint').hitTestable(), findsOneWidget);
+  expect(
+    find.descendant(
+      of: find.byKey(const ValueKey('puzzle-objective')),
+      matching: find.text(cornerMirrorBridgeLesson.goal),
+    ),
+    findsOneWidget,
+  );
+  expect(find.text(cornerMirrorBridgeLesson.notes.first), findsNothing);
+  expect(stock, findsNothing);
+  expect(find.byTooltip('Next').hitTestable(), findsOneWidget);
+  expect(advance(), isNull);
+  await showPuzzleParts(tester);
+  expect(find.text('CABLED LIGHT EMITTER'), findsOneWidget);
   await wire('feed', 'emitter');
   final open1 = cornerMirrorBridgeBoard;
   const offMark = SignalPoint(4, 2);
@@ -298,9 +362,16 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   expect(find.text('60 / 60 u'), findsOneWidget);
   expect(find.text('Achievement earned · First Signal'), findsOneWidget);
   await dismissPuzzleAnnouncement(tester);
-  await tap(find.byTooltip('Back to puzzles'));
-
-  await tap(find.byTooltip('Edge of Coverage · Start'));
+  expect(advance(), isNotNull);
+  await tap(find.byTooltip('Undo'));
+  expect(advance(), isNull);
+  await tap(find.byTooltip('Redo'));
+  await dismissPuzzleAnnouncement(tester);
+  await tap(next);
+  await showPuzzleInfo(tester);
+  expect(find.text('EDGE OF COVERAGE'), findsOneWidget);
+  expect(advance(), isNull);
+  await showPuzzleParts(tester);
   await wire('feed', 'emitter');
   await wire('pickup', 'broadcaster');
   await tap(part('mirrorA'));

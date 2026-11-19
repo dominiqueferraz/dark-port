@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'pump_silent_game.dart';
 import 'puzzle_announcement.dart';
+import 'puzzle_panel.dart';
 import 'signal_cable.dart';
 
 Future<void> playTutorial(
@@ -37,8 +38,13 @@ Future<void> playTutorial(
   }
 
   Future<void> press(String text) => tap(find.text(text));
-  Future<void> pressIcon(String label) => tap(find.byTooltip(label));
-  final advance = find.byKey(const ValueKey('lesson-advance'));
+  Future<void> pressIcon(String label) async {
+    if (label == 'Hint') await showPuzzleInfo(tester);
+    await tap(find.byTooltip(label));
+  }
+
+  final advance = find.byKey(const ValueKey('announcement-advance'));
+  final panelAdvance = find.byKey(const ValueKey('lesson-advance'));
   final guide = find.byKey(const ValueKey('lesson-guide'));
 
   Finder row(TutorialLesson lesson) =>
@@ -84,15 +90,35 @@ Future<void> playTutorial(
   final toolbarGroup = find.byKey(const ValueKey('lesson-toolbar'));
   final readings = find.byKey(const ValueKey('landscape-lesson-readings'));
 
-  void expectPanelAlignment() {
-    final toolbarBounds = tester.getRect(toolbarGroup);
+  void expectPartsAlignment() {
     final viewportBounds = tester.getRect(viewport);
     expect(viewportBounds.center.dy, closeTo(screen.center.dy, .51));
-    final readingsBounds = tester.getRect(readings);
     expect(
-      readingsBounds.top,
+      tester.getRect(toolbarGroup).top,
       closeTo(viewportBounds.top + draftingGridMargins.top, .51),
     );
+    expect(
+      tester.getRect(puzzlePanelTabs).bottom,
+      lessThan(tester.getRect(readings).top),
+    );
+    expect(
+      tester.getRect(toolbarGroup).bottom,
+      lessThan(tester.getRect(puzzlePanelTabs).top),
+    );
+  }
+
+  void expectPuzzleAlignment() {
+    final toolbarBounds = tester.getRect(toolbarGroup);
+    if (panelAdvance.evaluate().isNotEmpty) {
+      expect(
+        find.descendant(of: toolbarGroup, matching: panelAdvance),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(panelAdvance).right,
+        closeTo(toolbarBounds.right, .01),
+      );
+    }
     final titleBlock = find.byType(DraftingTitleBlock);
     expect(find.ancestor(of: details, matching: titleBlock), findsOneWidget);
     expectFits(details, tester.getRect(titleBlock));
@@ -100,16 +126,12 @@ Future<void> playTutorial(
       tester.getRect(details).bottom,
       closeTo(tester.getRect(titleBlock).bottom, .01),
     );
-    expect(
-      toolbarBounds.top - tester.getRect(readings).bottom,
-      closeTo(6, .01),
-    );
 
     final buttons = find.descendant(
       of: toolbarGroup,
       matching: find.byType(IconButton),
     );
-    expect(buttons, findsNWidgets(6));
+    expect(buttons, findsNWidgets(panelAdvance.evaluate().isEmpty ? 6 : 7));
     expect(
       find.descendant(of: toolbarGroup, matching: find.byTooltip('Settings')),
       findsOneWidget,
@@ -193,8 +215,8 @@ Future<void> playTutorial(
       tester.widget<PuzzleConsole>(find.byType(PuzzleConsole)).brief.title,
       lesson.title,
     );
-    expectPanelAlignment();
-    final pane = tester.getRect(details);
+    expectPartsAlignment();
+    final pane = tester.getRect(readings);
     final window = tester.getRect(viewport);
     final columnsWidth = window.width + pane.width;
     expect(pane.width, closeTo(math.max(columnsWidth * .3, 232), .5));
@@ -218,15 +240,15 @@ Future<void> playTutorial(
       grid.bottomRight,
       within(distance: .51, from: expectedGrid.bottomRight),
     );
-    expect(tester.getTopLeft(readings).dy, closeTo(grid.top, .51));
     expect(tester.getRect(board).right, lessThan(pane.left));
-    expectFits(find.byTooltip('Reset room'), screen);
-    expectFits(find.text(lesson.objective), pane);
-    final titleBlock = find.byType(DraftingTitleBlock);
-    expectFits(titleBlock, screen);
     expectFits(find.byType(DraftingPartRow).first, tester.getRect(readings));
+    await showPuzzleInfo(tester);
+    expectPuzzleAlignment();
+    expectFits(find.byTooltip('Reset room'), screen);
+    expectFits(find.text(lesson.objective), tester.getRect(details));
     expectFits(find.byTooltip('Hint'), screen);
-    expect(find.text(lesson.goal), findsNothing);
+    expect(find.text(lesson.goal), findsOneWidget);
+    await showPuzzleParts(tester);
     await capture(lesson.id);
   }
 
@@ -286,7 +308,7 @@ Future<void> playTutorial(
   await move('M1', const FloorPoint(1.05, -.27));
   await rotate('M1');
   await tester.pumpAndSettle();
-  expectContinuation('Next lesson');
+  expectContinuation('Next');
   await capture('qa-reflection-solved');
   await tap(advance);
   await capturePhase(dividedBeam);
@@ -323,7 +345,7 @@ Future<void> playTutorial(
   expect(board().trace.lit, {0, 1, 2});
   expect(board().opened, isTrue);
   await tester.pumpAndSettle();
-  expectContinuation('Next lesson');
+  expectContinuation('Next');
   await capture('qa-interlock-solved');
   await tap(advance);
   await capturePhase(patchLead);
@@ -617,12 +639,10 @@ Future<void> playTutorial(
   active = testLine;
   await capturePhase(testLine);
 
-  final toolbar = find.byKey(const ValueKey('signal-toolbar'));
   final hud = find.byKey(const ValueKey('signal-goals'));
   final boardBounds = tester.getRect(signalBoard);
   expect(boardBounds.bottom, lessThan(screen.bottom));
   expect(boardBounds.top, greaterThanOrEqualTo(screen.top));
-  expect(tester.getRect(toolbar).left, greaterThan(boardBounds.right));
   expect(tester.getRect(hud).left, greaterThan(boardBounds.right));
   final beaconCenter = tester.getCenter(part('beacon')).dy;
   expect(
@@ -697,10 +717,10 @@ Future<void> playTutorial(
   );
   await tapPort('alarmBlocker', output: false, input: 1);
   final redo = find.byKey(const ValueKey('signal-redo'));
-  expect(tester.widget<IconButton>(redo).onPressed, isNull);
   expectGoal('alarmBlocker', '330/25–35', 'Too strong');
   expect((await currentSave()).alarmFailed, isTrue);
   await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
+  expect(tester.widget<IconButton>(redo).onPressed, isNull);
   await pressHistory('Undo');
   expect((await currentSave()).alarmFailed, isFalse);
 
@@ -773,7 +793,7 @@ Future<void> playTutorial(
   expect(find.text('30 u output'), findsOneWidget);
   expect(find.text('20 u output'), findsOneWidget);
   expect(find.text('10 u output'), findsOneWidget);
-  expectPanelAlignment();
+  expectPartsAlignment();
   expect(find.text('Alarm 15 u'), findsNothing);
   await capture('qa-alarm-controls');
   await tap(lossOption(0));
@@ -826,6 +846,7 @@ Future<void> playTutorial(
   await tester.pumpAndSettle();
   expect(splitterEntry.hitTestable(), findsOneWidget);
   await press('Close');
+  await showPuzzleParts(tester);
 
   final solved = await currentSave();
   expectGoal('alarmBlocker', '25/25–35', 'Holding on Beacon');
@@ -850,13 +871,16 @@ Future<void> playTutorial(
   await tester.ensureVisible(hud);
   await tester.pumpAndSettle();
   await capture('qa-test-line-solved');
-  final titleBlock = find.byType(DraftingTitleBlock);
-  final titleBounds = tester.getRect(titleBlock);
+  final tabBounds = tester.getRect(puzzlePanelTabs);
   await tester.drag(readings, const Offset(0, -240));
   await tester.pumpAndSettle();
-  expectPanelAlignment();
+  expectPartsAlignment();
   expect(tester.getRect(signalBoard), boardBounds);
-  expect(tester.getRect(titleBlock), titleBounds);
+  expect(tester.getRect(puzzlePanelTabs), tabBounds);
+  await showPuzzleInfo(tester);
+  expectPuzzleAlignment();
+  expect(tester.widget<IconButton>(panelAdvance).onPressed, isNotNull);
+  await showPuzzleParts(tester);
 
   await tester.ensureVisible(signalBoard);
   await tester.pumpAndSettle();
