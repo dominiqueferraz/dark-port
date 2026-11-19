@@ -552,10 +552,19 @@ class _SignalLight extends CustomPainter {
     final paint = Paint()
       ..color = sheet.beam
       ..strokeCap = StrokeCap.round;
+    final workshop = sheet == SheetStyle.harborWorkshop;
     for (final span in spans) {
-      paint.strokeWidth = 1 + 2 * span.strength;
+      paint.strokeWidth = workshop
+          ? workshopBeamWidth(span.strength)
+          : 1 + 2 * span.strength;
       canvas.drawLine(span.from, span.to, paint);
-      if (span.blocked) canvas.drawCircle(span.to, 2.5, paint);
+      if (span.blocked) {
+        canvas.drawCircle(
+          span.to,
+          workshop ? paint.strokeWidth / 2 + .8 : 2.5,
+          paint,
+        );
+      }
     }
   }
 
@@ -807,7 +816,9 @@ class _SignalGrid extends CustomPainter {
     for (final wall in board.radioWalls) {
       final bounds = geometry.wallBounds(wall).shift(grid.topLeft);
       if (wall.material == BarrierMaterial.concrete) {
-        paintHatchedBarrier(canvas, bounds, sheet);
+        paintConcreteBarrier(canvas, bounds, sheet);
+      } else if (sheet == SheetStyle.harborWorkshop) {
+        paintMeshBarrier(canvas, bounds, sheet);
       } else {
         final mesh = Paint()
           ..color = sheet.fineRule
@@ -824,16 +835,11 @@ class _SignalGrid extends CustomPainter {
     }
     if (board.interference case final zone?) {
       final area = geometry.interferenceBounds(zone).shift(grid.topLeft);
-      paintHatchedBarrier(canvas, area, sheet);
+      paintInterferenceZone(canvas, area, sheet);
     }
-    final edge = Paint()
-      ..color = sheet.ink
-      ..strokeWidth = 1.2;
     for (final jack in board.feedthroughs.keys) {
       final box = geometry.feedthroughBounds(jack).shift(grid.topLeft);
-      canvas.drawRect(box, Paint()..color = sheet.paper);
-      canvas.drawLine(box.topLeft, box.topRight, edge);
-      canvas.drawLine(box.bottomLeft, box.bottomRight, edge);
+      paintFeedthrough(canvas, box, sheet);
     }
   }
 

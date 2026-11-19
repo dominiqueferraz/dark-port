@@ -87,7 +87,7 @@ final dividedBeam = OpticalLesson(
   objective: 'Light both latches.',
   goal: 'Light Latch I and Latch II at the same time.',
   notes: [
-    'Half the beam goes straight through a splitter. The other half turns 90°.',
+    'A splitter makes two thinner beams. Half goes straight and half turns 90°.',
     'Tap the loose splitter to change which way the reflected beam turns.',
   ],
 );

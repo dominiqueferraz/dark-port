@@ -1,12 +1,79 @@
 import 'dart:ui' show ImageByteFormat, PictureRecorder;
 
 import 'package:dark_port/optical_bay.dart';
+import 'package:dark_port/part_guide.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Workshop guide draws every component and loads each housing', (
+    tester,
+  ) async {
+    const guideButton = ValueKey('open-workshop-guide');
+    await tester.pumpWidget(
+      const SheetLook(
+        choice: SheetLookChoice(
+          style: SheetStyle.harborWorkshop,
+          symbols: PartSymbols.harborWorkshop,
+        ),
+        child: HarborWorkshopArtwork(
+          child: MaterialApp(home: _OpenWorkshopGuide(guideButton)),
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => precacheImage(
+        HarborWorkshopArtwork.asset,
+        tester.element(find.byKey(guideButton)),
+      ),
+    );
+    await tester.tap(find.byKey(guideButton));
+    await tester.pumpAndSettle();
+    final scrollable = find.descendant(
+      of: find.byKey(const PageStorageKey('puzzle')),
+      matching: find.byType(Scrollable),
+    );
+    const drawnOnBoard = {
+      GuidePart.baffle,
+      GuidePart.mesh,
+      GuidePart.concrete,
+      GuidePart.interference,
+      GuidePart.feedthrough,
+      GuidePart.opticalFiber,
+      GuidePart.patch,
+      GuidePart.shielded,
+      GuidePart.trunk,
+    };
+    final regions = <Rect>{};
+    for (final part in GuidePart.values) {
+      final row = find.byKey(ValueKey(part));
+      await tester.scrollUntilVisible(row, 90, scrollable: scrollable);
+      await tester.pumpAndSettle();
+      final symbol = find.descendant(
+        of: row,
+        matching: find.byType(CustomPaint),
+      );
+      final drawing = tester.widget<CustomPaint>(symbol);
+      final size = tester.getSize(symbol);
+      final operations = _record(
+        (canvas) => drawing.painter!.paint(canvas, size),
+      );
+      expect(operations, isNotEmpty, reason: part.label);
+      final sprites = operations.where(
+        (draw) => draw.memberName == #drawImageRect,
+      );
+      if (drawnOnBoard.contains(part)) {
+        expect(sprites, isEmpty, reason: part.label);
+      } else {
+        expect(sprites, hasLength(1), reason: part.label);
+        regions.add(sprites.single.positionalArguments[1] as Rect);
+      }
+    }
+    expect(regions, hasLength(18));
+  });
+
   test(
     'Glass glow changes from cool to warm as delivered power rises',
     () async {
@@ -91,6 +158,25 @@ void main() {
       });
     }
   }
+}
+
+class _OpenWorkshopGuide extends StatelessWidget {
+  const _OpenWorkshopGuide(this.buttonKey);
+
+  final Key buttonKey;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: TextButton(
+      key: buttonKey,
+      onPressed: () => showPartGuide(
+        context,
+        puzzleParts: GuidePart.values.toSet(),
+        revealedParts: const {},
+      ),
+      child: const Text('Open guide'),
+    ),
+  );
 }
 
 List<Invocation> _record(void Function(Canvas) paint) {

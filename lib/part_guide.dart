@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'assembly.dart';
+import 'assembly_module_symbol.dart';
 import 'drafting_grid.dart';
 import 'drafting_theme.dart';
 import 'lead_stock.dart';
@@ -71,6 +73,21 @@ enum GuidePart {
     _PartCategory.cables,
     'Optical fiber',
     'Tap an output and then an input to connect them. The Workbench uses fiber automatically for any connection to an optical socket. Fiber bends between sockets and carries the full signal along the connection.',
+  ),
+  benchInterlock(
+    _PartCategory.wired,
+    'Interlock',
+    'Forwards its first input while both inputs are powered.',
+  ),
+  benchFanout(
+    _PartCategory.wired,
+    'Fan-out',
+    'Divides its input equally between two outputs.',
+  ),
+  benchPad(
+    _PartCategory.wired,
+    '25 u pad',
+    'Removes 25 u from its input, down to zero.',
   ),
   lightReceiver(
     _PartCategory.optical,
@@ -176,6 +193,15 @@ enum GuidePart {
   final String label;
   final String description;
 }
+
+const workbenchGuideParts = {
+  GuidePart.benchInterlock,
+  GuidePart.benchFanout,
+  GuidePart.benchPad,
+  GuidePart.benchOpticalSplitter,
+  GuidePart.opticalFilter,
+  GuidePart.opticalFiber,
+};
 
 Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
   GuidePart.laser,
@@ -332,6 +358,7 @@ Widget _partsPage(String id, bool Function(GuidePart) includes) => ListView(
   children: [
     for (final part in GuidePart.values.where(includes))
       _GuidePart(
+        key: ValueKey(part),
         name: part.label,
         description: part.description,
         symbol: _symbol(part),
@@ -356,6 +383,12 @@ Widget _controlsPage(
       const _ControlHelp(
         'Rotation',
         'Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place.',
+      ),
+    if (known.contains(GuidePart.beamSplitter) ||
+        known.contains(GuidePart.workbenchSplitter))
+      const _ControlHelp(
+        'Beam width',
+        'Thinner beams carry less light. After a split, each branch stays thinner even when a mirror turns it. Check the exact readings in Parts.',
       ),
     if (known.contains(GuidePart.patch)) ...[
       const _ControlHelp(
@@ -438,7 +471,16 @@ Widget _symbol(GuidePart part) => switch (part) {
     OpticKind.workbenchSplitter,
     fitted: true,
   ),
-  GuidePart.benchOpticalSplitter => const Text('OPT'),
+  GuidePart.benchOpticalSplitter => const AssemblyModuleSymbol(
+    module: AssemblyModule.opticalSplitter,
+  ),
+  GuidePart.benchInterlock => const AssemblyModuleSymbol(
+    module: AssemblyModule.interlock,
+  ),
+  GuidePart.benchFanout => const AssemblyModuleSymbol(
+    module: AssemblyModule.fanout,
+  ),
+  GuidePart.benchPad => const AssemblyModuleSymbol(module: AssemblyModule.pad),
   GuidePart.lightReceiver => const OpticalPartSymbol.receiver(lit: true),
   GuidePart.opticalAlarm => const OpticalPartSymbol.receiver(
     lit: true,
@@ -450,8 +492,10 @@ Widget _symbol(GuidePart part) => switch (part) {
   GuidePart.concrete ||
   GuidePart.interference ||
   GuidePart.feedthrough => _BarrierSymbol(part),
-  GuidePart.opticalFilter => const Text('½'),
-  GuidePart.opticalFiber => const Icon(Icons.cable),
+  GuidePart.opticalFilter => const AssemblyModuleSymbol(
+    module: AssemblyModule.opticalFilter,
+  ),
+  GuidePart.opticalFiber => const LeadSymbol.fiber(),
   GuidePart.patch => const LeadSymbol(type: LeadType.patch),
   GuidePart.shielded => const LeadSymbol(type: LeadType.shielded),
   GuidePart.trunk => const LeadSymbol(type: LeadType.trunk),
@@ -498,6 +542,7 @@ Widget _wiredSymbol(
 
 class _GuidePart extends StatelessWidget {
   const _GuidePart({
+    super.key,
     required this.name,
     required this.description,
     required this.symbol,
@@ -579,20 +624,19 @@ class _BarrierPainter extends CustomPainter {
       width: shape.width,
       height: shape.height,
     );
-    if (kind == GuidePart.mesh) {
-      paintMeshBarrier(canvas, bounds, sheet);
-    } else {
-      paintHatchedBarrier(canvas, bounds, sheet);
-    }
-    if (kind == GuidePart.feedthrough) {
-      final jack = Rect.fromCenter(center: center, width: 11, height: 11);
-      canvas.drawRect(jack, Paint()..color = sheet.paper);
-      canvas.drawRect(
-        jack,
-        Paint()
-          ..color = sheet.ink
-          ..style = PaintingStyle.stroke,
-      );
+    switch (kind) {
+      case GuidePart.mesh:
+        paintMeshBarrier(canvas, bounds, sheet);
+      case GuidePart.concrete:
+        paintConcreteBarrier(canvas, bounds, sheet);
+      case GuidePart.interference:
+        paintInterferenceZone(canvas, bounds, sheet);
+      case GuidePart.feedthrough:
+        paintConcreteBarrier(canvas, bounds, sheet);
+        final jack = Rect.fromCenter(center: center, width: 11, height: 11);
+        paintFeedthrough(canvas, jack, sheet, outline: true);
+      default:
+        paintHatchedBarrier(canvas, bounds, sheet);
     }
   }
 

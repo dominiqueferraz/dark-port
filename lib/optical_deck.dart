@@ -219,9 +219,8 @@ class OpticalDeck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final level = geometry.level;
-    final look = SheetLook.of(context);
-    final style = look.style;
-    final symbols = look.symbols;
+    final style = context.sheet;
+    final symbols = context.symbols;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -247,7 +246,10 @@ class OpticalDeck extends StatelessWidget {
                   ? context.t('Laser')
                   : context.t('Laser {label}', {'label': source.label}),
               value: powerReading(source.power),
-              child: OpticalPartSymbol.source(power: source.power),
+              child: OpticalPartSymbol.source(
+                power: source.power,
+                rotation: geometry.heading(source.direction).direction,
+              ),
             ),
           ),
         for (var i = 0; i < level.receivers.length; i++)
@@ -261,6 +263,9 @@ class OpticalDeck extends StatelessWidget {
                 lit: trace.lit.contains(i),
                 alarm: level.alarms.contains(i),
                 power: trace.receivedPower(i) * 100,
+                rotation: geometry
+                    .heading(level.receivers[i].incoming)
+                    .direction,
               ),
             ),
           ),
@@ -372,7 +377,7 @@ class _OpticalDrawing extends CustomPainter {
     _paintBlocks(canvas);
     final sources = level.sources.toList(growable: false);
     final beams = [for (final beam in trace.segments) _beamSpan(beam, sources)];
-    _paintBeams(canvas, beams);
+    _paintBeams(canvas, beams, sources);
     final radio = _paintRadio(canvas);
     for (final optic in layout) {
       if (optic.id != held?.id && optic.converter == null) {
@@ -450,7 +455,7 @@ class _OpticalDrawing extends CustomPainter {
       final bounds = _blockBounds(barrier.bounds);
       switch (barrier.material) {
         case BarrierMaterial.concrete:
-          paintHatchedBarrier(canvas, bounds, style);
+          paintConcreteBarrier(canvas, bounds, style);
         case BarrierMaterial.mesh:
           paintMeshBarrier(canvas, bounds, style);
       }
@@ -476,17 +481,30 @@ class _OpticalDrawing extends CustomPainter {
     return (from, to);
   }
 
-  void _paintBeams(Canvas canvas, List<(Offset, Offset)> spans) {
+  void _paintBeams(
+    Canvas canvas,
+    List<(Offset, Offset)> spans,
+    List<OpticalSource> sources,
+  ) {
+    final workshop = style == SheetStyle.harborWorkshop;
+    final scale = workshop
+        ? sources.fold(
+            1.0,
+            (peak, source) => math.max(peak, source.power / 100),
+          )
+        : 1.0;
     for (final (index, beam) in trace.segments.indexed) {
       final (from, to) = spans[index];
       final path = Path()
         ..moveTo(from.dx, from.dy)
         ..lineTo(to.dx, to.dy);
       final color = _beamColor(beam);
-      final strength = beam.strength.clamp(0.0, 1.0);
+      final strength = (beam.strength / scale).clamp(0.0, 1.0);
       // Line weight carries power: full beams are heavy, branches finer.
       final emphasis = strength * strength;
-      final thickness = .95 + 3.1 * emphasis;
+      final thickness = workshop
+          ? workshopBeamWidth(strength)
+          : .95 + 3.1 * emphasis;
       // A paper knockout breaks lines that this beam crosses.
       canvas.drawPath(
         path,
@@ -498,7 +516,9 @@ class _OpticalDrawing extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = color.withValues(alpha: .4 + .6 * emphasis)
+          ..color = color.withValues(
+            alpha: workshop ? .68 + .32 * emphasis : .4 + .6 * emphasis,
+          )
           ..strokeWidth = thickness
           ..strokeCap = StrokeCap.round
           ..style = PaintingStyle.stroke,
@@ -510,11 +530,27 @@ class _OpticalDrawing extends CustomPainter {
       final length = (to - from).distance;
       if (length == 0) continue;
       final heading = (to - from) / length;
+      final strength = beam.strength / scale;
+      final arrowScale = workshop
+          ? (workshopBeamWidth(strength) / workshopBeamWidth(1)).clamp(.5, 1.0)
+          : 1.0;
       if (_exitsBay(beam)) {
         // A beam leaving the bay stops short of the wall with an arrow.
-        _arrowhead(canvas, _beamEnd(beam), heading, _beamColor(beam));
-      } else if (beam.strength >= .99 && length >= geometry.glyphSize * 4) {
-        _arrowhead(canvas, from + (to - from) * .5, heading, _beamColor(beam));
+        _arrowhead(
+          canvas,
+          _beamEnd(beam),
+          heading,
+          _beamColor(beam),
+          arrowScale,
+        );
+      } else if (strength >= .99 && length >= geometry.glyphSize * 4) {
+        _arrowhead(
+          canvas,
+          from + (to - from) * .5,
+          heading,
+          _beamColor(beam),
+          arrowScale,
+        );
       }
     }
   }
@@ -585,8 +621,14 @@ class _OpticalDrawing extends CustomPainter {
     return to - (to - from) / length * OpticalDeckGeometry._wallGap;
   }
 
-  void _arrowhead(Canvas canvas, Offset tip, Offset direction, Color color) {
-    final s = geometry.glyphSize * .55;
+  void _arrowhead(
+    Canvas canvas,
+    Offset tip,
+    Offset direction,
+    Color color,
+    double scale,
+  ) {
+    final s = geometry.glyphSize * .55 * scale;
     final side = Offset(-direction.dy, direction.dx);
     canvas.drawPath(
       Path()

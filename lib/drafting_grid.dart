@@ -24,12 +24,28 @@ class DraftingPlayfield extends StatelessWidget {
 }
 
 void paintHatchedBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
-  canvas.drawRect(rect, Paint()..color = sheet.paper);
+  final workshop = sheet == SheetStyle.harborWorkshop;
+  if (workshop) {
+    canvas.drawRect(
+      rect.shift(const Offset(2, 3)),
+      Paint()..color = const Color(0xff0b1720),
+    );
+  }
+  final surface = Paint()..color = sheet.paper;
+  if (workshop && !rect.isEmpty) {
+    surface.shader = const LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xff64808a), Color(0xff283e50), Color(0xff112331)],
+      stops: [0, .18, 1],
+    ).createShader(rect);
+  }
+  canvas.drawRect(rect, surface);
   canvas.save();
   canvas.clipRect(rect);
   final line = Paint()
-    ..color = sheet.fineRule
-    ..strokeWidth = .6;
+    ..color = workshop ? const Color(0xff122331) : sheet.fineRule
+    ..strokeWidth = workshop ? 1.5 : .6;
   for (var x = rect.left - rect.height; x < rect.right; x += 5) {
     canvas.drawLine(
       Offset(x, rect.bottom),
@@ -41,16 +57,23 @@ void paintHatchedBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
   canvas.drawRect(
     rect,
     line
-      ..color = sheet.ink
+      ..color = workshop ? const Color(0xff97a29e) : sheet.ink
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke,
   );
 }
 
 void paintMeshBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
+  final workshop = sheet == SheetStyle.harborWorkshop;
+  if (workshop) {
+    canvas.drawRect(
+      rect.shift(const Offset(1.5, 2)),
+      Paint()..color = const Color(0xff081923),
+    );
+  }
   canvas.drawRect(rect, Paint()..color = sheet.paper);
   final ink = Paint()
-    ..color = sheet.ink
+    ..color = workshop ? sheet.fineRule : sheet.ink
     ..strokeWidth = .75
     ..style = PaintingStyle.stroke;
   canvas.save();
@@ -68,7 +91,79 @@ void paintMeshBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
     );
   }
   canvas.restore();
+  if (workshop) {
+    ink
+      ..color = const Color(0xff9caaa4)
+      ..strokeWidth = 1.3;
+  }
   canvas.drawRect(rect, ink);
+}
+
+void paintConcreteBarrier(Canvas canvas, Rect rect, SheetStyle sheet) {
+  if (sheet != SheetStyle.harborWorkshop) {
+    paintHatchedBarrier(canvas, rect, sheet);
+    return;
+  }
+  if (rect.isEmpty) return;
+  canvas.drawRect(
+    rect.shift(const Offset(1.5, 2)),
+    Paint()..color = const Color(0xff091822),
+  );
+  final block = Paint()
+    ..shader = const LinearGradient(
+      colors: [Color(0xffa3a69e), Color(0xff737e7e), Color(0xff3d4d58)],
+      stops: [0, .48, 1],
+    ).createShader(rect);
+  canvas.drawRect(rect, block);
+  final joints = Paint()
+    ..color = const Color(0xff293943)
+    ..strokeWidth = 1;
+  for (var y = rect.top + 10; y < rect.bottom; y += 12) {
+    canvas.drawLine(Offset(rect.left, y), Offset(rect.right, y), joints);
+  }
+  canvas.drawRect(rect, joints..style = PaintingStyle.stroke);
+}
+
+void paintInterferenceZone(Canvas canvas, Rect rect, SheetStyle sheet) {
+  paintHatchedBarrier(canvas, rect, sheet);
+  if (sheet == SheetStyle.harborWorkshop) {
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..color = const Color(0xffb8834f)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.15,
+    );
+  }
+}
+
+void paintFeedthrough(
+  Canvas canvas,
+  Rect rect,
+  SheetStyle sheet, {
+  bool outline = false,
+}) {
+  final edge = Paint()
+    ..color = sheet.ink
+    ..strokeWidth = outline ? 1 : 1.2;
+  canvas.drawRect(rect, Paint()..color = sheet.paper);
+  if (sheet == SheetStyle.harborWorkshop) {
+    final outer = RRect.fromRectAndRadius(rect, const Radius.circular(1.4));
+    canvas.drawRRect(
+      outer.shift(const Offset(1, 1.4)),
+      Paint()..color = const Color(0xff081923),
+    );
+    canvas.drawRRect(outer, Paint()..color = const Color(0xffc6ae88));
+    canvas.drawRRect(
+      outer.deflate(1.3),
+      Paint()..color = const Color(0xff102632),
+    );
+  } else if (outline) {
+    canvas.drawRect(rect, edge..style = PaintingStyle.stroke);
+  } else {
+    canvas.drawLine(rect.topLeft, rect.topRight, edge);
+    canvas.drawLine(rect.bottomLeft, rect.bottomRight, edge);
+  }
 }
 
 void paintDraftingGrid(
@@ -80,6 +175,43 @@ void paintDraftingGrid(
   required SheetStyle sheet,
   required double size,
 }) {
+  if (sheet == SheetStyle.harborWorkshop) {
+    _paintWorkshopGrid(canvas, grid, tile, columns, rows, sheet);
+  } else {
+    _paintDottedGrid(canvas, grid, tile, columns, rows, sheet);
+  }
+  final labelOffset = size * .9;
+  for (var i = 0; i < columns; i++) {
+    paintLettering(
+      canvas,
+      String.fromCharCode(65 + i),
+      Offset(grid.left + (i + .5) * tile.width, grid.top - labelOffset),
+      size: size,
+      color: sheet.faint,
+    );
+  }
+  for (var i = 0; i < rows; i++) {
+    paintLettering(
+      canvas,
+      '${i + 1}',
+      Offset(
+        grid.left - labelOffset,
+        grid.bottom - (rows - i - .5) * tile.height,
+      ),
+      size: size,
+      color: sheet.faint,
+    );
+  }
+}
+
+void _paintDottedGrid(
+  Canvas canvas,
+  Rect grid,
+  Size tile,
+  int columns,
+  int rows,
+  SheetStyle sheet,
+) {
   final dots = <Offset>[];
   final survey = sheet == SheetStyle.nightSurvey.playfield;
   if (survey) {
@@ -118,26 +250,126 @@ void paintDraftingGrid(
       ..strokeWidth = survey ? 1.7 : 1
       ..strokeCap = StrokeCap.round,
   );
-  final labelOffset = size * .9;
-  for (var i = 0; i < columns; i++) {
-    paintLettering(
-      canvas,
-      String.fromCharCode(65 + i),
-      Offset(grid.left + (i + .5) * tile.width, grid.top - labelOffset),
-      size: size,
-      color: sheet.faint,
-    );
+}
+
+void _paintWorkshopGrid(
+  Canvas canvas,
+  Rect grid,
+  Size tile,
+  int columns,
+  int rows,
+  SheetStyle sheet,
+) {
+  final caseBounds = Rect.fromLTRB(
+    grid.left - 21,
+    grid.top - 20,
+    grid.right + 1,
+    grid.bottom + 7,
+  );
+  final casing = RRect.fromRectAndRadius(caseBounds, const Radius.circular(8));
+  canvas.drawShadow(
+    Path()..addRRect(casing),
+    const Color(0xff030910),
+    6,
+    false,
+  );
+  canvas.drawRRect(
+    casing.shift(const Offset(1.5, 3.5)),
+    Paint()..color = const Color(0xff08141e),
+  );
+  canvas.drawRRect(
+    casing,
+    Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xff58717a), Color(0xff314f61), Color(0xff152a39)],
+        stops: [0, .3, 1],
+      ).createShader(caseBounds),
+  );
+  canvas.drawRRect(
+    casing.deflate(1),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xff98a49b), Color(0xff5a7783), Color(0xff1c3241)],
+      ).createShader(caseBounds),
+  );
+  canvas.drawRect(grid, Paint()..color = sheet.paper);
+  final rule = Paint()
+    ..color = sheet.grid
+    ..strokeWidth = .65;
+  final joint = Paint()..color = sheet.fineRule;
+  for (var column = 1; column < columns; column++) {
+    final x = grid.left + column * tile.width;
+    canvas.drawLine(Offset(x, grid.top), Offset(x, grid.bottom), rule);
   }
-  for (var i = 0; i < rows; i++) {
-    paintLettering(
-      canvas,
-      '${i + 1}',
-      Offset(
-        grid.left - labelOffset,
-        grid.bottom - (rows - i - .5) * tile.height,
-      ),
-      size: size,
-      color: sheet.faint,
-    );
+  for (var row = 1; row <= rows; row++) {
+    final y = grid.bottom - row * tile.height;
+    if (y <= grid.top + 1) continue;
+    canvas.drawLine(Offset(grid.left, y), Offset(grid.right, y), rule);
+    for (var column = 1; column < columns; column++) {
+      canvas.drawCircle(Offset(grid.left + column * tile.width, y), 1, joint);
+    }
   }
+  _paintWorkshopRecess(canvas, grid);
+
+  final boltInk = Paint()..color = const Color(0xff101d28);
+  for (final center in [
+    caseBounds.topLeft + const Offset(6, 6),
+    caseBounds.bottomLeft + const Offset(6, -6),
+    caseBounds.topRight + const Offset(-6, 6),
+    caseBounds.bottomRight + const Offset(-6, -4),
+  ]) {
+    final face = Rect.fromCircle(center: center, radius: 3.4);
+    canvas.drawCircle(center + const Offset(.6, .8), 4.4, boltInk);
+    canvas.drawOval(
+      face,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xffe2ceaa), Color(0xff9b886d), Color(0xff564e48)],
+        ).createShader(face),
+    );
+    const slot = Offset(1.3, -1.3);
+    canvas.drawLine(center - slot, center + slot, boltInk..strokeWidth = 1.3);
+  }
+}
+
+void _paintWorkshopRecess(Canvas canvas, Rect grid) {
+  // The top and left walls shade the floor. The opposite edges catch light.
+  final top = Rect.fromLTWH(grid.left, grid.top, grid.width, 13);
+  final left = Rect.fromLTWH(grid.left, grid.top, 10, grid.height);
+  canvas.drawRect(
+    top,
+    Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xb0081119), Color(0x00081119)],
+      ).createShader(top),
+  );
+  canvas.drawRect(
+    left,
+    Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0x8c081119), Color(0x00081119)],
+      ).createShader(left),
+  );
+  final rim = Paint()
+    ..color = const Color(0xff08151f)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.6;
+  canvas.drawRect(grid, rim);
+  canvas.drawPath(
+    Path()
+      ..addPolygon([grid.topRight, grid.bottomRight, grid.bottomLeft], false),
+    rim
+      ..color = const Color(0xff7b9494)
+      ..strokeWidth = .9,
+  );
 }

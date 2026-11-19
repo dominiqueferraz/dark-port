@@ -34,6 +34,8 @@ Choose **Glass** under **Settings → Appearance → Style** for a charcoal shee
 
 Choose **Night Survey** for an ink-navy map with faint blue river and contour lines beneath the full working area, including in Workbench. The info panel uses warm ivory. Live signals are ice blue, with violet for alternate feeds and alarm beams. Night Survey selects **Survey parts**, which use distinct silhouettes for wired component families and place splitter ratios inside the symbol.
 
+Choose **Harbor Workshop** for an illustrated dockside repair bench with weathered steel, rope, raised buttons, and an inset teal grid. **Workshop parts** gives the optical, wired, radio, and Workbench hardware illustrated housings with chipped enamel and recessed faces. The game draws live faces, lamps, bolts, and sockets over the housings. The Parts guide uses the same drawings and shows the cables, barriers, and fittings. You can pair Workshop parts with any sheet under **Part Symbols**. Mint light and orange alarm beams narrow after a split. Each reflected branch keeps its width, and **Parts** shows the exact readings.
+
 The game saves completion and committed board edits locally. **Settings → Progress → Reset progress** clears tutorial and Endless progress, achievements, discovered parts and saved blueprints after confirmation. **Settings → General → Language** offers English, Brazilian Portuguese, Spanish and the device language. If the device uses another language, the game opens in English. This revision starts a fresh game in a separate save file. Earlier game files stay on the device.
 
 ## Add a lesson

@@ -139,12 +139,20 @@ class _ComponentDrawing extends CustomPainter {
     }
 
     final glyph = switch (symbols) {
-      final SurveySymbols survey => survey.paintDevicePlate(
+      SurveySymbols survey => survey.paintDevicePlate(
         canvas,
         plate,
         sheet,
         device,
         rim,
+      ),
+      HarborWorkshopSymbols workshop => workshop.paintSignalHousing(
+        canvas,
+        plate,
+        sheet,
+        device,
+        rim: rim,
+        flipped: flipped,
       ),
       _ => symbols.paintWiredPlate(
         canvas,

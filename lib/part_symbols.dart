@@ -1,11 +1,15 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'assembly.dart';
 import 'optical_bay.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart' show SignalDevice, SignalDeviceKind;
 import 'workbench_part_mark.dart';
+
+part 'harbor_workshop_symbols.dart';
 
 extension WorkbenchIconSymbol on WorkbenchIcon {
   IconData get symbol => switch (this) {
@@ -88,16 +92,28 @@ abstract class PartSymbols {
         c + Offset(0, r),
         c + Offset(-r, 0),
       ], true);
-    _fillHousing(canvas, housing, style);
-    if (this == glass) {
-      GlassSymbols.paintPower(
+    final illustrated = switch (this) {
+      HarborWorkshopSymbols workshop => workshop._paintSprite(
         canvas,
-        housing.getBounds(),
-        optic.power,
+        _WorkshopSprite.opticalCase,
+        c,
+        r * 2.45,
         opacity: optic.opacity,
-      );
+      ),
+      _ => false,
+    };
+    if (!illustrated) {
+      _fillHousing(canvas, housing, style);
+      if (this == glass) {
+        GlassSymbols.paintPower(
+          canvas,
+          housing.getBounds(),
+          optic.power,
+          opacity: optic.opacity,
+        );
+      }
+      canvas.drawPath(housing, _stroke(ink, 1.3));
     }
-    canvas.drawPath(housing, _stroke(ink, 1.3));
     if (optic.mark case final mark?) {
       final symbol = mark.symbol;
       final glyph = TextPainter(
@@ -191,7 +207,15 @@ abstract class PartSymbols {
   static const pictogram = PictogramSymbols();
   static const glass = GlassSymbols();
   static const survey = SurveySymbols();
-  static const all = [drafting, schematic, pictogram, glass, survey];
+  static const harborWorkshop = HarborWorkshopSymbols();
+  static const all = [
+    drafting,
+    schematic,
+    pictogram,
+    glass,
+    survey,
+    harborWorkshop,
+  ];
   static const fallback = drafting;
 
   static PartSymbols byId(String? id) =>
@@ -248,11 +272,22 @@ class _ConverterDrawing extends CustomPainter {
     final output = part.output;
     final cross = Offset(-input.dy, input.dx);
     final body = Rect.fromCircle(center: center, radius: radius);
-    symbols._fillHousing(canvas, Path()..addOval(body), sheet);
-    if (symbols == PartSymbols.glass) {
-      GlassSymbols.paintPower(canvas, body, power);
+    final illustrated = switch (symbols) {
+      HarborWorkshopSymbols workshop => workshop._paintSprite(
+        canvas,
+        _WorkshopSprite.converter,
+        center,
+        radius * 2.5,
+      ),
+      _ => false,
+    };
+    if (!illustrated) {
+      symbols._fillHousing(canvas, Path()..addOval(body), sheet);
+      if (symbols == PartSymbols.glass) {
+        GlassSymbols.paintPower(canvas, body, power);
+      }
+      canvas.drawCircle(center, radius, ink);
     }
-    canvas.drawCircle(center, radius, ink);
     final aperture = center - input * radius;
     canvas.drawLine(
       aperture - cross * radius * .65,
@@ -309,7 +344,7 @@ class _ConverterDrawing extends CustomPainter {
 }
 
 class OpticalPartSymbol extends StatelessWidget {
-  const OpticalPartSymbol.source({super.key, this.power = 0})
+  const OpticalPartSymbol.source({super.key, this.power = 0, this.rotation = 0})
     : kind = null,
       receiver = false,
       turned = false,
@@ -324,6 +359,7 @@ class OpticalPartSymbol extends StatelessWidget {
     this.lit = false,
     this.alarm = false,
     this.power = 0,
+    this.rotation = 0,
   }) : kind = null,
        receiver = true,
        turned = false,
@@ -341,7 +377,8 @@ class OpticalPartSymbol extends StatelessWidget {
     this.power = 0,
   }) : receiver = false,
        lit = false,
-       alarm = false;
+       alarm = false,
+       rotation = 0;
 
   final OpticKind? kind;
   final bool receiver;
@@ -351,6 +388,7 @@ class OpticalPartSymbol extends StatelessWidget {
   final bool alarm;
   final bool fitted;
   final double power;
+  final double rotation;
   final WorkbenchIcon? mark;
 
   @override
@@ -358,22 +396,21 @@ class OpticalPartSymbol extends StatelessWidget {
     context,
     power,
     (power) => CustomPaint(
-      painter: _OpticalPartPainter(this, SheetLook.of(context), power),
+      painter: _OpticalPartPainter(this, context.sheet, context.symbols, power),
     ),
   );
 }
 
 class _OpticalPartPainter extends CustomPainter {
-  const _OpticalPartPainter(this.part, this.look, this.power);
+  const _OpticalPartPainter(this.part, this.style, this.symbols, this.power);
 
   final OpticalPartSymbol part;
-  final SheetLookChoice look;
+  final SheetStyle style;
+  final PartSymbols symbols;
   final double power;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final symbols = look.symbols;
-    final style = look.style;
     if (part.kind case final kind?) {
       symbols.paintOptic(
         canvas,
@@ -389,6 +426,21 @@ class _OpticalPartPainter extends CustomPainter {
         ),
         style,
       );
+    } else if (symbols case final HarborWorkshopSymbols workshop) {
+      // Endpoint widgets rotate with their ports. Keep the light direction
+      // fixed to the board so neighboring parts cast shadows together.
+      if (part.receiver) {
+        workshop.paintReceiver(
+          canvas,
+          size,
+          style,
+          lit: part.lit,
+          alarm: part.alarm,
+          lightingAngle: part.rotation,
+        );
+      } else {
+        workshop.paintSource(canvas, size, style, lightingAngle: part.rotation);
+      }
     } else if (part.receiver) {
       symbols.paintReceiver(
         canvas,
@@ -417,7 +469,8 @@ class _OpticalPartPainter extends CustomPainter {
   @override
   bool shouldRepaint(_OpticalPartPainter oldDelegate) =>
       part != oldDelegate.part ||
-      look != oldDelegate.look ||
+      style != oldDelegate.style ||
+      symbols != oldDelegate.symbols ||
       power != oldDelegate.power;
 }
 

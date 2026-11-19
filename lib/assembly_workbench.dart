@@ -12,70 +12,6 @@ String _assemblyLabel(BuildContext context, AssemblyBlueprint design) =>
 String _assemblyName(BuildContext context, AssemblyBlueprint design) =>
     design.mark.nameOr(_assemblyLabel(context, design));
 
-class _AssemblyModuleSymbol extends StatelessWidget {
-  const _AssemblyModuleSymbol({
-    required this.module,
-    this.selected = false,
-    this.power = 0,
-  });
-
-  final AssemblyModule module;
-  final bool selected;
-  final double power;
-
-  @override
-  Widget build(BuildContext context) {
-    final sheet = context.sheet;
-    final glass = context.symbols == PartSymbols.glass;
-    final rim = BorderSide(
-      color: selected ? sheet.beam : sheet.ink,
-      width: selected ? 2 : 1,
-    );
-    final label = FittedBox(
-      child: Text(context.t(module.symbol), style: draftingLettering(11)),
-    );
-    return GlassSymbols.animatePower(
-      context,
-      power,
-      (power) => Container(
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(4),
-        decoration: ShapeDecoration(
-          color: glass ? null : sheet.paper,
-          gradient: glass ? GlassSymbols.sheen(sheet) : null,
-          shape: glass
-              ? BeveledRectangleBorder(
-                  side: rim,
-                  borderRadius: BorderRadius.circular(4),
-                )
-              : RoundedRectangleBorder(side: rim),
-        ),
-        child: glass
-            ? SizedBox.expand(
-                child: CustomPaint(
-                  painter: _ModuleGlow(power),
-                  child: Center(child: label),
-                ),
-              )
-            : label,
-      ),
-    );
-  }
-}
-
-class _ModuleGlow extends CustomPainter {
-  const _ModuleGlow(this.power);
-
-  final double power;
-
-  @override
-  void paint(Canvas canvas, Size size) =>
-      GlassSymbols.paintPower(canvas, Offset.zero & size, power);
-
-  @override
-  bool shouldRepaint(_ModuleGlow oldDelegate) => power != oldDelegate.power;
-}
-
 typedef _JackMark = ({Offset point, Offset outward});
 const _jackArrowLength = 18.0;
 
@@ -343,7 +279,7 @@ class _AssemblyGrid extends StatelessWidget {
       child: SizedBox(
         width: rect.width,
         height: rect.height,
-        child: _AssemblyModuleSymbol(
+        child: AssemblyModuleSymbol(
           module: module,
           selected: selected,
           power: receivedByModule[cell] ?? 0,

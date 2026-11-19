@@ -317,7 +317,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: CustomPaint(
                   painter: _SheetPreview(
                     style.playfield ?? style,
-                    style.preferredSymbols ?? look.symbols,
+                    HarborWorkshopArtwork.resolve(
+                      context,
+                      style.preferredSymbols ?? look.symbols,
+                    ),
                   ),
                 ),
               ),
@@ -344,7 +347,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     : CustomPaint(
                         painter: _SymbolsPreview(
                           look.style.playfield ?? look.style,
-                          symbols,
+                          HarborWorkshopArtwork.resolve(context, symbols),
                         ),
                       ),
               ),
@@ -554,9 +557,7 @@ class _OptionRow extends StatelessWidget {
       final cardWidth = MediaQuery.textScalerOf(context).scale(76);
       final availableColumns =
           ((constraints.maxWidth + gap) / (cardWidth + gap)).floor();
-      final columns = availableColumns >= children.length
-          ? children.length
-          : availableColumns.clamp(1, 2);
+      final columns = availableColumns.clamp(1, children.length);
       return Column(
         spacing: gap,
         children: [

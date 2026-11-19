@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'assembly.dart';
+import 'assembly_module_symbol.dart';
 import 'board_history.dart';
 import 'drafting_controls.dart';
 import 'drafting_grid.dart';
@@ -318,7 +319,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         children: [
           for (final module in AssemblyModule.values)
             _partOption(
-              _AssemblyModuleSymbol(module: module),
+              AssemblyModuleSymbol(module: module),
               context.t(module.label),
               context.t(module.rule),
               () => Navigator.pop<(AssemblyModule?,)>(context, (module,)),
@@ -589,11 +590,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                 ? null
                 : () => showPartGuide(
                     context,
-                    puzzleParts: const {
-                      GuidePart.benchOpticalSplitter,
-                      GuidePart.opticalFiber,
-                      GuidePart.opticalFilter,
-                    },
+                    puzzleParts: workbenchGuideParts,
                     revealedParts: const {},
                   ),
           ),

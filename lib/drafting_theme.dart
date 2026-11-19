@@ -23,6 +23,14 @@ TextStyle draftingLettering(
 
 final draftingControlLettering = draftingLettering(14, spacing: .35);
 
+/// Stroke width for the Workshop's exposed light paths, before any contrast
+/// outline. The quadratic scale keeps a half-power branch visibly finer while
+/// preserving a readable minimum for cascaded splits.
+double workshopBeamWidth(double strength) {
+  final power = strength.clamp(0.0, 1.0);
+  return 1 + 4 * power * power;
+}
+
 bool usesLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(14) >= 17.5;
 
@@ -50,10 +58,9 @@ class DraftingPaper extends StatelessWidget {
 
 /// A drawing-sheet border: a thin trim line around a heavy frame line.
 class DraftingSheetFrame extends CustomPainter {
-  const DraftingSheetFrame(this.ink, {required this.trim});
+  const DraftingSheetFrame(this.sheet);
 
-  final Color ink;
-  final Color trim;
+  final SheetStyle sheet;
 
   /// Inner edge of the heavy frame line, measured from the sheet's edge.
   static const frameEdge = 5.8;
@@ -72,18 +79,20 @@ class DraftingSheetFrame extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // The Harbor workbench artwork includes its own metal rim and fasteners.
+    if (sheet == SheetStyle.harborWorkshop) return;
     final bounds = Offset.zero & size;
     canvas.drawRect(
       bounds.deflate(.5),
       Paint()
-        ..color = trim
+        ..color = sheet.fineRule
         ..style = PaintingStyle.stroke
         ..strokeWidth = .6,
     );
     canvas.drawRect(
       bounds.deflate(frameEdge - .8),
       Paint()
-        ..color = ink
+        ..color = sheet.ink
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6,
     );
@@ -91,7 +100,7 @@ class DraftingSheetFrame extends CustomPainter {
 
   @override
   bool shouldRepaint(DraftingSheetFrame oldDelegate) =>
-      ink != oldDelegate.ink || trim != oldDelegate.trim;
+      sheet != oldDelegate.sheet;
 }
 
 /// A whole screen drawn as one sheet inside a frame.
@@ -104,10 +113,7 @@ class DraftingSheet extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
     child: CustomPaint(
-      painter: DraftingSheetFrame(
-        context.sheet.ink,
-        trim: context.sheet.fineRule,
-      ),
+      painter: DraftingSheetFrame(context.sheet),
       child: Padding(padding: DraftingSheetFrame.contentPadding, child: child),
     ),
   );

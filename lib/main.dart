@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'game_shell.dart';
 import 'localization.dart';
+import 'part_symbols.dart';
 import 'sheet_style.dart';
 import 'tutorial_progress.dart';
 
@@ -87,7 +88,7 @@ class _DarkPortState extends State<DarkPort> {
                   ? media.textScaler
                   : _GameTextScaler(media.textScaler, _look.textSize),
             ),
-            child: child!,
+            child: HarborWorkshopArtwork(child: child!),
           );
         },
         theme: ThemeData(

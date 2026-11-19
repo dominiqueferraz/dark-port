@@ -25,6 +25,7 @@ class SheetStyle {
     required this.approval,
     required this.brightness,
     required this.fineRule,
+    this.backdrop,
     this.surfaceGradient,
     this.preferredSymbols,
     this.surfaceAsset,
@@ -47,6 +48,7 @@ class SheetStyle {
   final Color approval;
   final Brightness brightness;
   final Color fineRule;
+  final Color? backdrop;
   final Gradient? surfaceGradient;
   final PartSymbols? preferredSymbols;
   final String? surfaceAsset;
@@ -181,7 +183,33 @@ class SheetStyle {
     fineRule: Color(0xff647b90),
   );
 
-  static const all = [light, blueprint, paperSheet, aged, glass, nightSurvey];
+  static const harborWorkshop = SheetStyle(
+    id: 'harbor-workshop',
+    name: 'Harbor Workshop',
+    paper: Color(0xff15363d),
+    backdrop: Color(0xff142438),
+    ink: Color(0xffffe7bd),
+    faint: Color(0xffccbdab),
+    grid: Color(0xff37606a),
+    beam: Color(0xff69f3df),
+    alarmBeam: Color(0xffffb36a),
+    stamp: Color(0xffff9c7c),
+    approval: Color(0xffb1eba3),
+    brightness: Brightness.dark,
+    fineRule: Color(0xff64828b),
+    surfaceAsset: 'assets/drafting/surfaces/harbor-workbench.webp',
+    preferredSymbols: PartSymbols.harborWorkshop,
+  );
+
+  static const all = [
+    light,
+    blueprint,
+    paperSheet,
+    aged,
+    glass,
+    nightSurvey,
+    harborWorkshop,
+  ];
   static const fallback = paperSheet;
 
   static SheetStyle byId(String? id) =>
@@ -304,7 +332,8 @@ extension SheetLookContext on BuildContext {
     return look?.surface ?? look?.choice.style ?? SheetStyle.fallback;
   }
 
-  PartSymbols get symbols => SheetLook.of(this).symbols;
+  PartSymbols get symbols =>
+      HarborWorkshopArtwork.resolve(this, SheetLook.of(this).symbols);
 }
 
 /// Saves preferences on the device, next to the game save.
@@ -361,7 +390,7 @@ class SheetBackground extends StatelessWidget {
     final softness = style.inkSoftness;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: style.paper,
+        color: style.backdrop ?? style.paper,
         gradient: style.surfaceGradient,
         image: surface == null
             ? null

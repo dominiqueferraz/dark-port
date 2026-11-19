@@ -50,9 +50,14 @@ class LeadStock extends StatelessWidget {
 }
 
 class LeadSymbol extends StatelessWidget {
-  const LeadSymbol({super.key, required this.type, this.available = true});
+  const LeadSymbol({
+    super.key,
+    required LeadType this.type,
+    this.available = true,
+  });
+  const LeadSymbol.fiber({super.key}) : type = null, available = true;
 
-  final LeadType type;
+  final LeadType? type;
   final bool available;
 
   @override
@@ -69,7 +74,7 @@ class LeadSymbol extends StatelessWidget {
 class _LeadDrawing extends CustomPainter {
   const _LeadDrawing(this.type, this.available, this.sheet);
 
-  final LeadType type;
+  final LeadType? type;
   final bool available;
   final SheetStyle sheet;
 
@@ -77,14 +82,27 @@ class _LeadDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final first = Offset(3, size.height - 4);
     final last = Offset(size.width - 3, 4);
+    final workshop = sheet == SheetStyle.harborWorkshop;
     final stroke = Paint()
-      ..color = available ? sheet.ink : sheet.faint
-      ..strokeWidth = 1.2
+      ..color = type == null
+          ? sheet.beam
+          : (available ? sheet.ink : sheet.faint)
+      ..strokeWidth = workshop ? 1.6 : 1.2
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
     void drawCord(Path cord) {
       if (available) {
+        if (workshop) {
+          canvas.drawPath(
+            cord.shift(const Offset(.7, 1)),
+            Paint()
+              ..color = const Color(0xff081823)
+              ..strokeWidth = 2.8
+              ..strokeCap = StrokeCap.round
+              ..style = PaintingStyle.stroke,
+          );
+        }
         canvas.drawPath(cord, stroke);
       } else {
         final line = cord.computeMetrics().single;
@@ -133,8 +151,21 @@ class _LeadDrawing extends CustomPainter {
       canvas.restore();
     }
     stroke.style = available ? PaintingStyle.fill : PaintingStyle.stroke;
-    canvas.drawCircle(first, 1.65, stroke);
-    canvas.drawCircle(last, 1.65, stroke);
+    for (final terminal in [first, last]) {
+      if (workshop && available) {
+        canvas.drawCircle(
+          terminal + const Offset(.4, .7),
+          2.65,
+          Paint()..color = const Color(0xff081823),
+        );
+        canvas.drawCircle(
+          terminal,
+          2.15,
+          Paint()..color = const Color(0xffc6ae88),
+        );
+      }
+      canvas.drawCircle(terminal, workshop && available ? 1.15 : 1.65, stroke);
+    }
   }
 
   @override

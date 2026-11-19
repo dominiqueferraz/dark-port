@@ -476,7 +476,7 @@ class _GameShellState extends State<GameShell> {
             if (wiredBoard != null) ...signalGuideParts(wiredBoard),
           },
           WiredLesson(:final board) => signalGuideParts(board),
-          AssemblyLesson() => const <GuidePart>{},
+          AssemblyLesson() => workbenchGuideParts,
         },
     };
     switch (lesson) {

@@ -93,7 +93,8 @@ Widget consoleButton({
 }) => Builder(
   builder: (context) {
     final sheet = context.sheet;
-    return IconButton.filled(
+    final workshop = sheet == SheetStyle.harborWorkshop;
+    final button = IconButton.filled(
       key: key,
       tooltip: tooltip,
       onPressed: onPressed,
@@ -106,15 +107,65 @@ Widget consoleButton({
         visualDensity: VisualDensity.standard,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         foregroundColor: emphasized ? sheet.paper : sheet.ink,
-        backgroundColor: emphasized ? sheet.ink : Colors.transparent,
+        backgroundColor: emphasized && !workshop
+            ? sheet.ink
+            : Colors.transparent,
         disabledForegroundColor: emphasized
             ? sheet.ink
             : sheet.faint.withValues(alpha: .6),
-        disabledBackgroundColor: emphasized
+        disabledBackgroundColor: emphasized && !workshop
             ? sheet.ink.withValues(alpha: .14)
             : Colors.transparent,
-        shape: const RoundedRectangleBorder(),
+        shape: RoundedRectangleBorder(
+          borderRadius: workshop
+              ? const BorderRadius.all(Radius.circular(5))
+              : BorderRadius.zero,
+        ),
       ),
+    );
+    if (!workshop) return button;
+
+    final brass = emphasized && onPressed != null;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          left: 2,
+          top: 2,
+          right: 2,
+          bottom: 4,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.all(Radius.circular(5)),
+              border: Border.all(
+                color: brass
+                    ? const Color(0xffdcc39b)
+                    : const Color(0xff68838b),
+              ),
+              boxShadow: const [
+                BoxShadow(color: Color(0xff0a131c), offset: Offset(0, 2.5)),
+              ],
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: brass
+                    ? const [
+                        Color(0xffffe7bd),
+                        Color(0xffdcc39b),
+                        Color(0xffaa8765),
+                      ]
+                    : const [
+                        Color(0xff55717a),
+                        Color(0xff2a4658),
+                        Color(0xff182e3f),
+                      ],
+                stops: const [0, .15, 1],
+              ),
+            ),
+          ),
+        ),
+        button,
+      ],
     );
   },
 );

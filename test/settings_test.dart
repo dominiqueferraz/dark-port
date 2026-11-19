@@ -97,27 +97,13 @@ void main() {
 
     await _tap(tester, find.byTooltip('Settings'));
     await _tap(tester, find.text('Appearance'));
-    final appearance = find.descendant(
-      of: find.byKey(const PageStorageKey('Appearance')),
-      matching: find.byType(Scrollable),
-    );
-    await tester.scrollUntilVisible(
-      find.text('PICTOGRAM'),
-      100,
-      scrollable: appearance,
-    );
-    await _tap(tester, find.bySemanticsLabel('Pictogram'));
+    await _tapAppearanceOption(tester, 'Pictogram');
     expect(settings.choice.style, SheetStyle.glass);
     expect(settings.choice.symbols, PartSymbols.pictogram);
-    await _tap(tester, find.bySemanticsLabel('Glass parts'));
+    await _tapAppearanceOption(tester, 'Glass parts');
     expect(settings.choice.style, SheetStyle.glass);
     expect(settings.choice.symbols, PartSymbols.glass);
-    await tester.scrollUntilVisible(
-      find.text('PAPER'),
-      -100,
-      scrollable: appearance,
-    );
-    await _tap(tester, find.bySemanticsLabel('Paper'));
+    await _tapAppearanceOption(tester, 'Paper', towardParts: false);
     expect(settings.choice.style, SheetStyle.paperSheet);
     expect(settings.choice.symbols, PartSymbols.glass);
     expect(find.text('STYLE'), findsOneWidget);
@@ -142,7 +128,7 @@ void main() {
     final bounds = tester.getRect(board);
     await _tap(tester, find.byTooltip('Settings'));
     await _tap(tester, find.text('Appearance'));
-    await _tap(tester, find.bySemanticsLabel('Night Survey'));
+    await _tapAppearanceOption(tester, 'Night Survey');
     expect(
       settings.choice,
       const SheetLookChoice(
@@ -169,6 +155,109 @@ void main() {
       ),
     );
     expect(find.text('Night Survey'), findsOneWidget);
+    await _tap(tester, find.text('Close'));
+    await _tap(tester, find.byTooltip('Settings'));
+    await _tap(tester, find.text('Appearance'));
+    await _tapAppearanceOption(tester, 'Workshop parts');
+    expect(settings.choice.style, SheetStyle.nightSurvey);
+    expect(settings.choice.symbols, PartSymbols.harborWorkshop);
+    await _tap(tester, find.byTooltip('Back'));
+    final boardContext = tester.element(board);
+    await tester.runAsync(
+      () => precacheImage(HarborWorkshopArtwork.asset, boardContext),
+    );
+    await tester.pumpAndSettle();
+    expect(boardContext.sheet, SheetStyle.nightSurvey.playfield);
+    expect(boardContext.symbols, isA<HarborWorkshopSymbols>());
+    expect(boardContext.symbols, isNot(same(PartSymbols.harborWorkshop)));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Harbor Workshop applies live alongside Glass', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final store = MemoryStore();
+    await store.write(
+      TutorialProgress(completed: {firstReflection.id, dividedBeam.id}),
+    );
+    final settings = _MemorySettings()
+      ..choice = const SheetLookChoice(
+        style: SheetStyle.glass,
+        symbols: PartSymbols.glass,
+      );
+    await tester.pumpWidget(
+      DarkPort(store: store, settings: settings, audioEnabled: false),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Tutorial'));
+    await _tap(tester, find.byKey(ValueKey('lesson-${opticalInterlock.id}')));
+    await _tap(tester, find.text('Start lesson'));
+    final board = find.byKey(const ValueKey('optical-deck'));
+    final bounds = tester.getRect(board);
+
+    await _tap(tester, find.byTooltip('Settings'));
+    await _tap(tester, find.text('Appearance'));
+    await _tapAppearanceOption(tester, 'Harbor Workshop');
+    const workshop = SheetLookChoice(
+      style: SheetStyle.harborWorkshop,
+      symbols: PartSymbols.harborWorkshop,
+    );
+    expect(settings.choice, workshop);
+    expect(SheetLookChoice.fromJson(workshop.toJson()), workshop);
+    await _tap(tester, find.byTooltip('Back'));
+    final boardContext = tester.element(board);
+    expect(SheetLook.of(boardContext), workshop);
+    await tester.runAsync(
+      () => precacheImage(HarborWorkshopArtwork.asset, boardContext),
+    );
+    await tester.pumpAndSettle();
+    expect(boardContext.symbols, isNot(same(PartSymbols.harborWorkshop)));
+    expect(tester.getRect(board), bounds);
+
+    await tester.binding.setSurfaceSize(const Size(874, 460));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Parts'));
+    final decoration = find.byKey(const ValueKey('harbor-mooring-bollard'));
+    final anchor = find.byKey(const ValueKey('harbor-mooring-anchor'));
+    final lastReading = find.text('LATCH II');
+    final panel = find.byKey(const ValueKey('landscape-lesson-readings'));
+    expect(anchor, findsOneWidget);
+    expect(
+      tester.getTopLeft(decoration).dy,
+      greaterThan(tester.getBottomLeft(lastReading).dy),
+    );
+    expect(tester.getRect(decoration).width, lessThan(120));
+    expect(
+      tester.getBottomRight(decoration).dx,
+      greaterThan(tester.getBottomRight(panel).dx),
+    );
+    expect(
+      tester.getBottomRight(decoration).dy,
+      greaterThan(tester.getBottomRight(panel).dy),
+    );
+
+    await tester.binding.setSurfaceSize(const Size(667, 320));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(anchor, findsNothing);
+    await tester.scrollUntilVisible(
+      lastReading,
+      60,
+      scrollable: find.descendant(of: panel, matching: find.byType(Scrollable)),
+    );
+    await tester.pumpAndSettle();
+    expect(lastReading.hitTestable(), findsOneWidget);
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.byTooltip('Settings'));
+    await _tap(tester, find.text('Appearance'));
+    await _tap(tester, find.bySemanticsLabel('Glass'));
+    await _tapAppearanceOption(tester, 'Workshop parts');
+    expect(settings.choice.style, SheetStyle.glass);
+    expect(settings.choice.symbols, PartSymbols.harborWorkshop);
     expect(tester.takeException(), isNull);
   });
 
@@ -555,6 +644,22 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+Future<void> _tapAppearanceOption(
+  WidgetTester tester,
+  String label, {
+  bool towardParts = true,
+}) async {
+  await tester.scrollUntilVisible(
+    find.text(label.toUpperCase()),
+    towardParts ? 80 : -80,
+    scrollable: find.descendant(
+      of: find.byKey(const PageStorageKey('Appearance')),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await _tap(tester, find.bySemanticsLabel(label));
 }
 
 Future<void> _chooseLanguage(WidgetTester tester, String label) async {

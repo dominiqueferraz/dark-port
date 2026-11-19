@@ -227,6 +227,8 @@ class PuzzleConsole extends StatelessWidget {
   );
 
   Widget _controls(BuildContext context) {
+    final sheet = context.sheet;
+    final workshop = sheet == SheetStyle.harborWorkshop;
     return Padding(
       padding: EdgeInsets.only(top: draftingGridMargins.top),
       child: _PuzzlePanel(
@@ -239,9 +241,19 @@ class PuzzleConsole extends StatelessWidget {
           spacing: 6,
           children: [
             DecoratedBox(
-              position: DecorationPosition.foreground,
+              position: workshop
+                  ? DecorationPosition.background
+                  : DecorationPosition.foreground,
               decoration: BoxDecoration(
-                border: Border.all(color: context.sheet.ink, width: 1.2),
+                color: workshop ? sheet.paper : null,
+                border: Border.all(
+                  color: workshop ? sheet.fineRule : sheet.ink,
+                  width: 1.2,
+                ),
+                borderRadius: workshop
+                    ? const BorderRadius.all(Radius.circular(5))
+                    : null,
+                boxShadow: workshop ? _workshopPanelShadow : null,
               ),
               child: readings,
             ),
@@ -461,7 +473,26 @@ class PuzzleConsole extends StatelessWidget {
   Widget _toolbar(BuildContext context) => DecoratedBox(
     key: const ValueKey('lesson-toolbar'),
     decoration: BoxDecoration(
-      border: Border.all(color: context.sheet.ink, width: .9),
+      gradient: context.sheet == SheetStyle.harborWorkshop
+          ? const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xff101c27), Color(0xff111f2c), Color(0xff263c48)],
+              stops: [0, .68, 1],
+            )
+          : null,
+      border: Border.all(
+        color: context.sheet == SheetStyle.harborWorkshop
+            ? context.sheet.fineRule
+            : context.sheet.ink,
+        width: .9,
+      ),
+      borderRadius: context.sheet == SheetStyle.harborWorkshop
+          ? const BorderRadius.all(Radius.circular(5))
+          : null,
+      boxShadow: context.sheet == SheetStyle.harborWorkshop
+          ? _workshopPanelShadow
+          : null,
     ),
     child: IntrinsicHeight(
       child: Row(
@@ -690,6 +721,10 @@ class _FailureNotice extends StatelessWidget {
   }
 }
 
+const _workshopPanelShadow = [
+  BoxShadow(color: Color(0xff09141f), offset: Offset(1.5, 3), spreadRadius: 1),
+];
+
 class _PuzzlePanel extends StatefulWidget {
   const _PuzzlePanel({
     required this.selection,
@@ -715,6 +750,7 @@ class _PuzzlePanel extends StatefulWidget {
 class _PuzzlePanelState extends State<_PuzzlePanel> {
   final _scroll = ScrollController();
   final _positions = PageStorageBucket();
+  final _bollardAnchor = LayerLink();
   var _localTab = PuzzlePanelTab.puzzle;
 
   @override
@@ -723,13 +759,60 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
     super.dispose();
   }
 
+  Widget _panelScroll(
+    PuzzlePanelTab tab,
+    Widget content, {
+    required bool showBollard,
+  }) {
+    final key = PageStorageKey(tab);
+    if (!showBollard) {
+      return SingleChildScrollView(
+        key: key,
+        controller: _scroll,
+        child: content,
+      );
+    }
+    return CustomScrollView(
+      key: key,
+      controller: _scroll,
+      slivers: [
+        SliverToBoxAdapter(child: content),
+        SliverLayoutBuilder(
+          builder: (context, constraints) {
+            // Artwork uses only the remaining space below the controls.
+            final room =
+                constraints.viewportMainAxisExtent -
+                constraints.precedingScrollExtent;
+            if (room < 56) return const SliverToBoxAdapter();
+            return SliverToBoxAdapter(
+              child: SizedBox(
+                height: room,
+                child: Align(
+                  alignment: Alignment.bottomRight,
+                  child: CompositedTransformTarget(
+                    key: const ValueKey('harbor-mooring-anchor'),
+                    link: _bollardAnchor,
+                    child: const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final selection = widget.selection;
     final tab = selection?.selected ?? _localTab;
     final showingParts = tab == PuzzlePanelTab.parts;
-    return Column(
+    final showBollard =
+        sheet == SheetStyle.harborWorkshop &&
+        (!showingParts || widget.leadStock == null);
+    final panel = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
       children: [
@@ -764,7 +847,11 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
             textStyle: draftingLettering(12),
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            shape: const RoundedRectangleBorder(),
+            shape: RoundedRectangleBorder(
+              borderRadius: sheet == SheetStyle.harborWorkshop
+                  ? const BorderRadius.all(Radius.circular(5))
+                  : BorderRadius.zero,
+            ),
           ),
         ),
         Flexible(
@@ -780,16 +867,42 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
                       ? 'landscape-lesson-readings'
                       : 'landscape-lesson-details',
                 ),
-                child: SingleChildScrollView(
-                  key: PageStorageKey(tab),
-                  controller: _scroll,
-                  child: showingParts ? widget.readings : widget.details,
+                child: _panelScroll(
+                  tab,
+                  showingParts ? widget.readings : widget.details,
+                  showBollard: showBollard,
                 ),
               ),
             ),
           ),
         ),
         if (showingParts) ?widget.leadStock,
+      ],
+    );
+    if (!showBollard) return panel;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        panel,
+        Positioned(
+          right: 0,
+          bottom: 0,
+          child: IgnorePointer(
+            child: CompositedTransformFollower(
+              link: _bollardAnchor,
+              showWhenUnlinked: false,
+              followerAnchor: Alignment.bottomRight,
+              offset: const Offset(28, 22),
+              child: Image.asset(
+                'assets/drafting/surfaces/harbor-mooring-bollard.webp',
+                key: const ValueKey('harbor-mooring-bollard'),
+                width: 112,
+                height: 75,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
