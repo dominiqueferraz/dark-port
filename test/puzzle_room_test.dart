@@ -4,7 +4,6 @@ import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_room.dart';
-import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/puzzle_console.dart';
 import 'package:dark_port/routing_challenge_boards.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -35,10 +34,7 @@ void main() {
     );
     await tester.pumpWidget(
       SheetLook(
-        choice: const SheetLookChoice(
-          style: SheetStyle.glass,
-          symbols: PartSymbols.glass,
-        ),
+        choice: const SheetLookChoice(style: SheetStyle.glass),
         child: MaterialApp(
           home: StatefulBuilder(
             builder: (context, setState) => SignalRoom(

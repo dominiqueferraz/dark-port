@@ -37,8 +37,15 @@ void main() {
     );
     expect(
       previews,
-      findsNWidgets(SheetStyle.all.length + PartSymbols.all.length),
+      findsNWidgets(SheetStyle.all.length + PartSymbols.standard.length),
     );
+    for (final symbols in [
+      PartSymbols.glass,
+      PartSymbols.survey,
+      PartSymbols.harborWorkshop,
+    ]) {
+      expect(find.text(symbols.name.toUpperCase()), findsNothing);
+    }
     for (final preview in previews.evaluate()) {
       expect(
         tester
@@ -66,7 +73,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(667, 375));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final settings = _MemorySettings()
-      ..choice = const SheetLookChoice(symbols: PartSymbols.schematic);
+      ..choice = const SheetLookChoice(standardSymbols: PartSymbols.schematic);
     await tester.pumpWidget(
       DarkPort(store: MemoryStore(), settings: settings, audioEnabled: false),
     );
@@ -81,13 +88,9 @@ void main() {
     await _tap(tester, find.text('Appearance'));
     await _tap(tester, find.bySemanticsLabel('Glass'));
     expect(find.text('STYLE'), findsOneWidget);
-    expect(
-      settings.choice,
-      const SheetLookChoice(
-        style: SheetStyle.glass,
-        symbols: PartSymbols.glass,
-      ),
-    );
+    expect(find.text('PART SYMBOLS'), findsNothing);
+    expect(settings.choice.style, SheetStyle.glass);
+    expect(settings.choice.symbols, PartSymbols.glass);
     await _tap(tester, find.byTooltip('Back'));
     expect(tester.getRect(board), bounds);
     expect(SheetLook.of(tester.element(board)), settings.choice);
@@ -97,15 +100,11 @@ void main() {
 
     await _tap(tester, find.byTooltip('Settings'));
     await _tap(tester, find.text('Appearance'));
-    await _tapAppearanceOption(tester, 'Pictogram');
-    expect(settings.choice.style, SheetStyle.glass);
-    expect(settings.choice.symbols, PartSymbols.pictogram);
-    await _tapAppearanceOption(tester, 'Glass parts');
-    expect(settings.choice.style, SheetStyle.glass);
-    expect(settings.choice.symbols, PartSymbols.glass);
     await _tapAppearanceOption(tester, 'Paper', towardParts: false);
     expect(settings.choice.style, SheetStyle.paperSheet);
-    expect(settings.choice.symbols, PartSymbols.glass);
+    expect(settings.choice.symbols, PartSymbols.schematic);
+    await _tapAppearanceOption(tester, 'Pictogram');
+    expect(settings.choice.symbols, PartSymbols.pictogram);
     expect(find.text('STYLE'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -129,13 +128,9 @@ void main() {
     await _tap(tester, find.byTooltip('Settings'));
     await _tap(tester, find.text('Appearance'));
     await _tapAppearanceOption(tester, 'Night Survey');
-    expect(
-      settings.choice,
-      const SheetLookChoice(
-        style: SheetStyle.nightSurvey,
-        symbols: PartSymbols.survey,
-      ),
-    );
+    expect(find.text('PART SYMBOLS'), findsNothing);
+    expect(settings.choice.style, SheetStyle.nightSurvey);
+    expect(settings.choice.symbols, PartSymbols.survey);
     expect(SheetLookChoice.fromJson(settings.choice.toJson()), settings.choice);
     await _tap(tester, find.byTooltip('Back'));
 
@@ -156,20 +151,7 @@ void main() {
     );
     expect(find.text('Night Survey'), findsOneWidget);
     await _tap(tester, find.text('Close'));
-    await _tap(tester, find.byTooltip('Settings'));
-    await _tap(tester, find.text('Appearance'));
-    await _tapAppearanceOption(tester, 'Workshop parts');
-    expect(settings.choice.style, SheetStyle.nightSurvey);
-    expect(settings.choice.symbols, PartSymbols.harborWorkshop);
-    await _tap(tester, find.byTooltip('Back'));
-    final boardContext = tester.element(board);
-    await tester.runAsync(
-      () => precacheImage(HarborWorkshopArtwork.asset, boardContext),
-    );
-    await tester.pumpAndSettle();
-    expect(boardContext.sheet, SheetStyle.nightSurvey.playfield);
-    expect(boardContext.symbols, isA<HarborWorkshopSymbols>());
-    expect(boardContext.symbols, isNot(same(PartSymbols.harborWorkshop)));
+    expect(tester.element(board).symbols, PartSymbols.survey);
     expect(tester.takeException(), isNull);
   });
 
@@ -181,10 +163,7 @@ void main() {
       TutorialProgress(completed: {firstReflection.id, dividedBeam.id}),
     );
     final settings = _MemorySettings()
-      ..choice = const SheetLookChoice(
-        style: SheetStyle.glass,
-        symbols: PartSymbols.glass,
-      );
+      ..choice = const SheetLookChoice(style: SheetStyle.glass);
     await tester.pumpWidget(
       DarkPort(store: store, settings: settings, audioEnabled: false),
     );
@@ -198,11 +177,9 @@ void main() {
     await _tap(tester, find.byTooltip('Settings'));
     await _tap(tester, find.text('Appearance'));
     await _tapAppearanceOption(tester, 'Harbor Workshop');
-    const workshop = SheetLookChoice(
-      style: SheetStyle.harborWorkshop,
-      symbols: PartSymbols.harborWorkshop,
-    );
+    const workshop = SheetLookChoice(style: SheetStyle.harborWorkshop);
     expect(settings.choice, workshop);
+    expect(find.text('PART SYMBOLS'), findsNothing);
     expect(SheetLookChoice.fromJson(workshop.toJson()), workshop);
     await _tap(tester, find.byTooltip('Back'));
     final boardContext = tester.element(board);
@@ -255,9 +232,8 @@ void main() {
     await _tap(tester, find.byTooltip('Settings'));
     await _tap(tester, find.text('Appearance'));
     await _tap(tester, find.bySemanticsLabel('Glass'));
-    await _tapAppearanceOption(tester, 'Workshop parts');
     expect(settings.choice.style, SheetStyle.glass);
-    expect(settings.choice.symbols, PartSymbols.harborWorkshop);
+    expect(settings.choice.symbols, PartSymbols.glass);
     expect(tester.takeException(), isNull);
   });
 
@@ -302,6 +278,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('legacy symbol choices follow the sheet and restore standard parts', () {
+    for (final style in SheetStyle.all) {
+      for (final saved in PartSymbols.all) {
+        final choice = SheetLookChoice.fromJson({
+          'style': style.id,
+          'symbols': saved.id,
+        });
+        final standard = PartSymbols.standard.contains(saved)
+            ? saved
+            : PartSymbols.drafting;
+        expect(choice.symbols, style.fixedSymbols ?? standard);
+        final reloaded = SheetLookChoice.fromJson(choice.toJson());
+        expect(reloaded.copyWith(style: SheetStyle.light).symbols, standard);
+      }
+    }
+  });
+
   test(
     'legacy appearance loads and rapid changes persist the last choice',
     () async {
@@ -327,7 +320,6 @@ void main() {
       const finalChoice = SheetLookChoice(
         style: SheetStyle.glass,
         language: GameLanguage.spanish,
-        symbols: PartSymbols.glass,
         textSize: GameTextSize.extraLarge,
         audio: AudioSettings(
           masterVolume: .8,

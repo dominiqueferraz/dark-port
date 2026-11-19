@@ -14,10 +14,7 @@ void main() {
     const guideButton = ValueKey('open-workshop-guide');
     await tester.pumpWidget(
       const SheetLook(
-        choice: SheetLookChoice(
-          style: SheetStyle.harborWorkshop,
-          symbols: PartSymbols.harborWorkshop,
-        ),
+        choice: SheetLookChoice(style: SheetStyle.harborWorkshop),
         child: HarborWorkshopArtwork(
           child: MaterialApp(home: _OpenWorkshopGuide(guideButton)),
         ),

@@ -208,18 +208,14 @@ abstract class PartSymbols {
   static const glass = GlassSymbols();
   static const survey = SurveySymbols();
   static const harborWorkshop = HarborWorkshopSymbols();
-  static const all = [
-    drafting,
-    schematic,
-    pictogram,
-    glass,
-    survey,
-    harborWorkshop,
-  ];
+  static const standard = [drafting, schematic, pictogram];
+  static const all = [...standard, glass, survey, harborWorkshop];
   static const fallback = drafting;
 
-  static PartSymbols byId(String? id) =>
-      all.firstWhere((symbols) => symbols.id == id, orElse: () => fallback);
+  static PartSymbols standardById(String? id) => standard.firstWhere(
+    (symbols) => symbols.id == id,
+    orElse: () => fallback,
+  );
 }
 
 /// An optical symbol drawn with the current sheet and symbol choices.

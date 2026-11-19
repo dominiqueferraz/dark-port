@@ -3,7 +3,6 @@ import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/workbench_part_mark.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
-import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/socket_aim.dart';
 import 'package:dark_port/tutorial_progress.dart';
@@ -49,10 +48,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       SheetLook(
-        choice: const SheetLookChoice(
-          style: SheetStyle.nightSurvey,
-          symbols: PartSymbols.survey,
-        ),
+        choice: const SheetLookChoice(style: SheetStyle.nightSurvey),
         child: MaterialApp(
           home: WorkbenchScreen(
             blueprints: const {},
@@ -204,10 +200,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       SheetLook(
-        choice: const SheetLookChoice(
-          style: SheetStyle.glass,
-          symbols: PartSymbols.glass,
-        ),
+        choice: const SheetLookChoice(style: SheetStyle.glass),
         child: MaterialApp(
           home: WorkbenchScreen(
             blueprints: const {},

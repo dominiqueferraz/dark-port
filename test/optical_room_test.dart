@@ -31,10 +31,7 @@ void main() {
         Directionality(
           textDirection: TextDirection.ltr,
           child: SheetLook(
-            choice: SheetLookChoice(
-              style: sheet,
-              symbols: sheet.preferredSymbols!,
-            ),
+            choice: SheetLookChoice(style: sheet),
             child: Center(
               child: SizedBox.fromSize(
                 size: size,

@@ -27,7 +27,7 @@ class SheetStyle {
     required this.fineRule,
     this.backdrop,
     this.surfaceGradient,
-    this.preferredSymbols,
+    this.fixedSymbols,
     this.surfaceAsset,
     this.inkWearAsset,
     this.inkSoftness = 0,
@@ -50,7 +50,7 @@ class SheetStyle {
   final Color fineRule;
   final Color? backdrop;
   final Gradient? surfaceGradient;
-  final PartSymbols? preferredSymbols;
+  final PartSymbols? fixedSymbols;
   final String? surfaceAsset;
   final String? inkWearAsset;
   final double inkSoftness;
@@ -148,7 +148,7 @@ class SheetStyle {
       ],
       stops: [0, .23, .47, .76, 1],
     ),
-    preferredSymbols: PartSymbols.glass,
+    fixedSymbols: PartSymbols.glass,
   );
 
   static const nightSurvey = SheetStyle(
@@ -164,7 +164,7 @@ class SheetStyle {
     approval: Color(0xff246447),
     brightness: Brightness.light,
     fineRule: Color(0xff8f826d),
-    preferredSymbols: PartSymbols.survey,
+    fixedSymbols: PartSymbols.survey,
     playfield: _nightSurveyMap,
   );
 
@@ -198,7 +198,7 @@ class SheetStyle {
     brightness: Brightness.dark,
     fineRule: Color(0xff64828b),
     surfaceAsset: 'assets/drafting/surfaces/harbor-workbench.webp',
-    preferredSymbols: PartSymbols.harborWorkshop,
+    fixedSymbols: PartSymbols.harborWorkshop,
   );
 
   static const all = [
@@ -239,27 +239,28 @@ enum GameTextSize {
 class SheetLookChoice {
   const SheetLookChoice({
     this.style = SheetStyle.fallback,
-    this.symbols = PartSymbols.fallback,
+    this.standardSymbols = PartSymbols.fallback,
     this.audio = const AudioSettings(),
     this.language = GameLanguage.system,
     this.textSize = GameTextSize.standard,
   });
 
   final SheetStyle style;
-  final PartSymbols symbols;
+  final PartSymbols standardSymbols;
+  PartSymbols get symbols => style.fixedSymbols ?? standardSymbols;
   final AudioSettings audio;
   final GameLanguage language;
   final GameTextSize textSize;
 
   SheetLookChoice copyWith({
     SheetStyle? style,
-    PartSymbols? symbols,
+    PartSymbols? standardSymbols,
     AudioSettings? audio,
     GameLanguage? language,
     GameTextSize? textSize,
   }) => SheetLookChoice(
     style: style ?? this.style,
-    symbols: symbols ?? this.symbols,
+    standardSymbols: standardSymbols ?? this.standardSymbols,
     audio: audio ?? this.audio,
     language: language ?? this.language,
     textSize: textSize ?? this.textSize,
@@ -267,7 +268,7 @@ class SheetLookChoice {
 
   Map<String, Object?> toJson() => {
     'style': style.id,
-    'symbols': symbols.id,
+    'symbols': standardSymbols.id,
     'audio': audio.toJson(),
     'language': language.id,
     'textSize': textSize.percent,
@@ -276,7 +277,7 @@ class SheetLookChoice {
   factory SheetLookChoice.fromJson(Map<String, Object?> json) =>
       SheetLookChoice(
         style: SheetStyle.byId(json['style'] as String?),
-        symbols: PartSymbols.byId(json['symbols'] as String?),
+        standardSymbols: PartSymbols.standardById(json['symbols'] as String?),
         language: GameLanguage.byId(json['language']),
         audio: switch (json['audio']) {
           final Map<String, Object?> sound => AudioSettings.fromJson(sound),
@@ -289,13 +290,14 @@ class SheetLookChoice {
   bool operator ==(Object other) =>
       other is SheetLookChoice &&
       other.style == style &&
-      other.symbols == symbols &&
+      other.standardSymbols == standardSymbols &&
       other.audio == audio &&
       other.language == language &&
       other.textSize == textSize;
 
   @override
-  int get hashCode => Object.hash(style, symbols, audio, language, textSize);
+  int get hashCode =>
+      Object.hash(style, standardSymbols, audio, language, textSize);
 }
 
 /// Makes the chosen look available to every screen and dialog.
