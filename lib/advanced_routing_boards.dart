@@ -100,10 +100,9 @@ final routedBranchesLesson = OpticalLesson(
   ]),
   wiredFeeds: const {'pickup1': 0, 'pickup2': 1},
   objective: 'Power both wired loads around the baffle.',
-  goal: 'Route each 50 u branch into its optical pickup and patch both short leads in the Wired view.',
+  goal: 'Deliver 50 u to each wired load.',
   notes: const [
-    'Use a mirror on each branch. Turning too early hits the baffle.',
-    'Both wired loads need the beam and a connected patch lead.',
+    'A light pickup turns light received at its marked aperture into a wired signal.',
   ],
 );
 
@@ -155,7 +154,7 @@ final routedConversionLesson = OpticalLesson(
   goal: 'Hold Inspection at 50 u and deliver at least 30 u to Remote from the turned branch.',
   notes: const [
     'The converter sends radio using the light received at its aperture.',
-    'A five-step hop arrives at 25 u. Move the converter closer and keep its input aligned.',
+    'Radio loses 5 u per grid step. A signal can reach an antenna and still be too weak.',
   ],
 );
 
@@ -168,7 +167,6 @@ final routedMeshLesson = OpticalLesson(
   goal: 'Deliver 50 u to the local wired load and at least 30 u to Remote through the mesh.',
   notes: const [
     'Concrete blocks both paths. Mesh passes radio but blocks light.',
-    'Use the Optical view to feed the pickup and converter. In Wired, patch the pickup to the local load.',
   ],
 );
 
@@ -212,8 +210,7 @@ final routedShieldLesson = OpticalLesson(
   objective: 'Use both branches to reach two antennas.',
   goal: 'Power both antennas with at least 30 u. Use the directional converter and the wired mast.',
   notes: const [
-    'Find a clear launch with enough power for Remote.',
-    'The other half powers the pickup. Patch it to the mast and move the mast while checking cable reach and coverage.',
+    'Radio travels straight to the antenna. Concrete stops a hop, even inside coverage.',
   ],
 );
 
@@ -224,10 +221,6 @@ final routedSplitTwiceLesson = OpticalLesson(
   wiredFeeds: const {'pickup1': 0},
   objective: 'Deliver one half and two quarter shares.',
   goal: 'Deliver 25 u to the wired load, 25 u to East and at least 30 u to Remote.',
-  notes: const [
-    'Reserve one 50 u branch for the radio converter. Two splits leave 25 u on each local branch.',
-    'Patch North’s pickup to the wired load in the Wired view.',
-  ],
 );
 
 const _channelLow = FloorPoint(8, 4);
@@ -270,7 +263,6 @@ final routedChannelsLesson = OpticalLesson(
   goal: 'Deliver at least 30 u on channel 9 and channel 12 to their respective antennas.',
   notes: const [
     'Power alone is insufficient. Read the transmitted channel at both antennas.',
-    'Move one converter out of the way to exchange their positions.',
   ],
 );
 
@@ -353,7 +345,7 @@ final routedDualLesson = OpticalLesson(
   objective: 'Power four targets and keep the guard quiet.',
   goal: 'Deliver 50 u to both local sensors and at least 30 u to both remote antennas. Keep the protected antenna quiet.',
   notes: const [
-    'Share one mirror. Both converters still require their own laser.',
+    'Each converter requires light from its matching laser.',
     'Moving a converter closer powers the intended antenna but can expose the protected antenna.',
   ],
 );
@@ -389,10 +381,7 @@ final routedOffsetLesson = OpticalLesson(
   wiredFeeds: const {'pickup1': 1},
   objective: 'Feed the diagonal latch and the wired side load.',
   goal: 'Build 45° and 90° branches. Deliver 50 u to the diagonal latch and 50 u to the wired load.',
-  notes: const [
-    moveFabricatedCaseNote,
-    'Turn the 90° branch with the mirror into the pickup. Patch the pickup to the load in Wired.',
-  ],
+  notes: const [moveFabricatedCaseNote],
 );
 
 const _clearFold = FloorPoint(1.05, 2.10);
@@ -445,8 +434,7 @@ final routedFoldLesson = OpticalLesson(
   goal: 'Hold the diagonal latch at 50 u and deliver at least 30 u to Remote.',
   notes: const [
     moveFabricatedCaseNote,
-    'Use the Workbench case with a 45° branch and a side branch.',
-    'Both folds can power the converter. One radio launch hits concrete.',
+    'Radio travels straight to the antenna. Concrete stops a hop, even inside coverage.',
   ],
 );
 
@@ -455,12 +443,9 @@ final routedSplitCaseLesson = OpticalLesson(
   workbenchSplitTheSplit.board,
   wiredBoard: _pickupLoads(const [('Side pickup', 'Side load', 25)]),
   wiredFeeds: const {'pickup1': 1},
-  objective: 'Divide the straight branch and keep the diagonal at full share.',
+  objective: 'Match all three target readings.',
   goal: 'Deliver 50 u to the diagonal latch and 25 u each to the straight latch and the wired load.',
-  notes: const [
-    moveFabricatedCaseNote,
-    'Aim the second splitter to feed the straight latch and the side pickup. Wire the pickup to the load.',
-  ],
+  notes: const [moveFabricatedCaseNote],
 );
 
 final routedFilteredLesson = OpticalLesson(
@@ -497,12 +482,11 @@ final routedFilteredLesson = OpticalLesson(
   ),
   wiredBoard: _pickupLoads(const [('Low-power pickup', 'Low-power load', 25)]),
   wiredFeeds: const {'pickup1': 1},
-  objective: 'Filter the diagonal branch, then reflect it into the pickup.',
+  objective: 'Match the two target readings.',
   goal: 'Deliver 50 u to the straight latch and 25 u to the wired load.',
   notes: const [
     moveFabricatedCaseNote,
-    'Place the half-power filter in the diagonal branch inside the Workbench case.',
-    'The flat mirror turns the diagonal beam down toward the pickup. Wire the pickup to the load.',
+    'A half-power filter in a Workbench case passes half the incoming light.',
   ],
 );
 
@@ -546,7 +530,6 @@ final routedWindowsLesson = OpticalLesson(
   goal:
       'Match lasers L and R and deliver at least 80 u to both remote antennas.',
   notes: const [
-    'Use both faces of the same mirror. The two converter inputs must line up with it.',
     'A blocked or weak radio path can follow an accepted optical input.',
   ],
 );
@@ -563,9 +546,6 @@ final routedBaffleLesson = OpticalLesson(
   ),
   objective: 'Light two sensors through their separate apertures.',
   goal: 'Deliver 50 u to each sensor from the marked approach.',
-  notes: const [
-    'Keep the straight half in the narrow lane. Reflect the turned half beyond the baffle.',
-  ],
 );
 
 final routedBothFacesLesson = OpticalLesson(
@@ -579,9 +559,7 @@ final routedBothFacesLesson = OpticalLesson(
   ),
   objective: 'Send both beams through the inspection slots.',
   goal: 'Deliver 100 u to North and South using both faces of one mirror.',
-  notes: const [
-    'The same diagonal reflects the beams in opposite directions. Find a position that serves both targets.',
-  ],
+  notes: const ['Both faces of a mirror reflect light.'],
 );
 
 final routingDiagonalLesson = OpticalLesson(
@@ -596,7 +574,7 @@ final routingDiagonalLesson = OpticalLesson(
   goal: 'Deliver 50 u to each latch from its marked approach.',
   notes: const [
     'Build a case in the Workbench or use the loaner under Insert part.',
-    'Move the case until the diagonal output meets the latch. Tap to mirror both exits.',
+    'Tap the case to mirror both exits.',
   ],
 );
 
@@ -612,7 +590,4 @@ final routingTwinLatchesLesson = OpticalLesson(
   ),
   objective: 'Feed both diagonal latches through the clear lane.',
   goal: 'Deliver 50 u from each of two opposing 45° outputs.',
-  notes: const [
-    'Use opposing diagonals and place the case where both latch apertures line up.',
-  ],
 );

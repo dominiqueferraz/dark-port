@@ -373,7 +373,7 @@ void main() {
       await _tap(tester, find.byTooltip('Pista'));
       expect(
         find.text(
-          'Arrastra el espejo hasta el haz. Tócalo para dirigir el haz hacia la abertura marcada del captador.',
+          'Un emisor alimentado emite luz. El captador convierte la luz que llega a su abertura marcada en una señal por cable.',
         ),
         findsOneWidget,
       );

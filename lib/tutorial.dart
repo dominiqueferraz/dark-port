@@ -22,7 +22,7 @@ sealed class TutorialLesson {
   /// The full requirements, shown in the first-visit guide and the hint.
   final String goal;
 
-  /// The controls and mechanics explained below the goal.
+  /// A short introduction to the relevant controls and mechanics.
   final List<String> notes;
 }
 
@@ -78,7 +78,7 @@ final firstReflection = OpticalLesson(
   notes: [
     'A mirror turns the beam 90°.',
     'Drag the loose mirror until a placement ring appears. Tap either mirror to turn it a quarter turn.',
-    'Two bolts mark the anchored mirror. It can turn in place. The beam updates after each edit.',
+    'Two bolts mark the anchored mirror. It can turn in place.',
   ],
 );
 final dividedBeam = OpticalLesson(
@@ -97,9 +97,7 @@ final opticalInterlock = OpticalLesson(
   objective: 'Light both latches. Keep the alarm lit.',
   goal: 'Light Latch I and Latch II. Keep the alarm lit after every move.',
   notes: [
-    'Either splitter can branch off the beam feeding the alarm.',
     'If the alarm goes dark, the attempt fails. Undo or reset to recover.',
-    'While you drag a part, a warning shows if dropping it there would cut the alarm.',
     'The hatched baffle blocks any beam that reaches it.',
   ],
 );
@@ -110,10 +108,9 @@ final patchLead = WiredLesson(
   objective: 'Power Lamp II.',
   goal: 'Power Lamp II with 90–110 u.',
   notes: [
-    'Tap either socket to start. A dot marks your selection. The second tap shows the lead type and distance. Tap that same socket again to install it.',
-    'On ordinary sheets the lead attaches as soon as you choose both sockets. When a preview appears, tap again to confirm or tap the board background to cancel.',
+    'Tap an output and an input in either order to preview a lead. Tap the second socket again to install it.',
     'The shaded diamond shows the output’s cable reach while you select it or move the part.',
-    'A dashed cable is out of reach and carries no signal. Drag loose parts closer to bring a cable within reach.',
+    'A dashed cable is out of reach and carries no signal.',
     'Double-tap a cable on the board to detach it.',
   ],
 );
@@ -126,7 +123,6 @@ final splitRatings = WiredLesson(
   notes: [
     'The fraction below a splitter shows the share sent to each output. A 2-way splitter sends half to each output and a 3-way splitter sends a third. The Parts tab shows the live output in units.',
     'A share can be split again.',
-    'Each reading shows a load’s current strength and the band it needs.',
   ],
 );
 final benchPad = WiredLesson(
@@ -136,8 +132,8 @@ final benchPad = WiredLesson(
   objective: 'Bring the Meter to 30 u.',
   goal: 'Deliver exactly 30 u to the Meter.',
   notes: [
-    'Hold the attenuator to choose its loss. A loss of 10 u brings the 40 u Feed down to 30 u.',
-    'Drag the attenuator until a placement ring appears. Double-tap its body to mirror its ports. You can also flip the bolted Feed and Meter.',
+    'An attenuator subtracts its selected loss. Hold it to change the setting.',
+    'Double-tap the attenuator to flip its sockets.',
   ],
 );
 final keepalive = WiredLesson(
@@ -149,9 +145,7 @@ final keepalive = WiredLesson(
   notes: [
     'The alarm blocker must stay within its band at every step. Changing Pilot’s output or a pad’s loss can trip the alarm. Undo or reset to recover.',
     'The alarm blocker has two inputs. Signals on both add together.',
-    'The two 10 u pads reduce Beacon to 5 u. Connect the pad closest to the blocker to input B. The blocker should read 35 u.',
-    'Hold Pilot and choose 20 u output. Then hold either pad and choose 0 u loss. Repeat with Pilot at 10 u output and the other pad at 0 u loss.',
-    'Double-tap Pilot’s cable to input A. Connect Pilot to Service, then hold Pilot and choose 30 u output.',
+    'Hold Pilot to adjust its output.',
   ],
 );
 final testLine = WiredLesson(
@@ -161,8 +155,7 @@ final testLine = WiredLesson(
   objective: 'Power all three loads. Keep the alarm blocker powered.',
   goal: 'Deliver 45–60 u to Terminal, 90–110 u to Recorder and 30 u from Pilot to Service. Keep the alarm blocker at 25–35 u and finish with Beacon as its only source.',
   notes: [
-    'Use splitter shares and adjustable pads to match the loads’ readings. Wire pads in series to add their losses.',
-    'Hold Pilot to choose its output. After lowering Pilot, hold one pad and reduce its loss. Each adjustment applies immediately and can trip the alarm.',
+    'Pads in series add their losses.',
     'The alarm blocker must stay within range after every edit, including while you change its feed.',
   ],
 );
@@ -174,7 +167,6 @@ final fanOut = WiredLesson(
   goal: 'Deliver 75 u to each of North, East, South and West.',
   notes: [
     'The fraction below the splitter shows that each of its four outputs gets a quarter of the input.',
-    'Its outputs are on the sides, top and bottom.',
   ],
 );
 
@@ -185,8 +177,7 @@ final tutorialAntennaTest = WiredLesson(
   objective: 'Bring the test antenna online.',
   goal: 'Deliver at least 30 u on channel 12 to the test antenna.',
   notes: const [
-    'Connect the feed to the broadcaster with a patch lead.',
-    'Keep the patch lead within reach as you move the broadcaster. Bring the antenna inside its four-step coverage diamond.',
+    'Tap or drag the broadcaster to see its four-step radio coverage.',
     'Radio loses 5 u per grid step. Read the arriving strength at the antenna.',
   ],
 );

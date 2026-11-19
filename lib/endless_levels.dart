@@ -19,8 +19,7 @@ final antennaTestLesson = WiredLesson(
   objective: 'Bring the test antenna online.',
   goal: 'Deliver at least 30 u to the test antenna.',
   notes: const [
-    'Connect the feed to the broadcaster with a patch lead.',
-    'Drag the broadcaster until a placement ring appears. Its shaded coverage diamond follows it and reaches four grid steps.',
+    'Tap or drag the broadcaster to see its four-step radio coverage.',
     'Radio loses 5 u per grid step inside coverage.',
   ],
 );
@@ -165,9 +164,7 @@ const cornerMirrorBridgeLesson = WiredLesson(
   objective: 'Use a mirror to power the remote load.',
   goal: 'Deliver 60 u to the remote load through the light bridge.',
   notes: [
-    'Feed → emitter → mirror → pickup → remote load.',
-    'The leads reach one unit. Patch the feed to the emitter and the pickup to the load.',
-    'Drag the mirror into the beam. Tap it to turn the beam into the pickup’s marked aperture.',
+    'A powered emitter sends light. The pickup turns light arriving at its marked aperture back into a wired signal.',
   ],
 );
 const edgeOfCoverageBridgeLesson = WiredLesson(
@@ -177,9 +174,7 @@ const edgeOfCoverageBridgeLesson = WiredLesson(
   objective: 'Bring the service antenna online through the light bridge.',
   goal: 'Deliver at least 40 u on channel 12 to the service antenna.',
   notes: [
-    'Feed → emitter → two mirrors → pickup → broadcaster → antenna.',
-    'Patch the two one-unit gaps. Turn the beam twice to reach a pickup lane.',
-    'Align the pickup and broadcaster on the same lane. Tap the broadcaster to check which lane covers the antenna.',
+    'Tap or drag the broadcaster to check its coverage. Cable reach and radio coverage are shown separately.',
   ],
 );
 const blindCornerBridgeLesson = WiredLesson(
@@ -189,7 +184,6 @@ const blindCornerBridgeLesson = WiredLesson(
   objective: 'Bring the corner antenna online around the wall.',
   goal: 'Deliver at least 35 u on channel 12 around the concrete wall.',
   notes: [
-    'The spare feed carries channel 9. The antenna needs channel 12 from the light bridge.',
     'Radio travels straight to the antenna. Concrete stops a hop, even inside coverage.',
   ],
 );
@@ -201,7 +195,6 @@ const splitBridgeLesson = WiredLesson(
   goal: 'Deliver exactly 50 u to each wired load.',
   notes: [
     'The beam splitter sends half straight and turns the other half. Both pickups keep the strength of the light they receive.',
-    'Position the mirror and pickup so the turned beam reaches the pickup and the short lead reaches the load.',
   ],
 );
 
@@ -213,7 +206,7 @@ final corridorLightsLesson = WiredLesson(
   goal: 'Deliver 75–150 u to each light.',
   notes: const [
     'Each splitter divides its input evenly across all outputs.',
-    'Preview each lead and confirm it at the second socket. Solve with four leads for the efficiency record.',
+    'Tap a specific output socket to choose which branch to wire.',
   ],
 );
 const fadingSplitLesson = WiredLesson(
@@ -223,7 +216,6 @@ const fadingSplitLesson = WiredLesson(
   objective: 'Keep the local load powered and bring the antenna online.',
   goal: 'Deliver exactly 60 u to the local load and at least 40 u to the antenna.',
   notes: [
-    'Split the 120 u feed into two 60 u shares.',
     'Radio loses 5 u per grid step. A signal can reach an antenna and still be too weak.',
   ],
 );
@@ -235,7 +227,6 @@ final relayLightLesson = WiredLesson(
       'Power the mast through the light bridge and shielded feedthrough.',
   goal: 'Deliver at least 40 u to the service antenna.',
   notes: const [
-    'Use the mirror to feed the light pickup. Reach the mast through a relay and the shielded feedthrough.',
     'Place loose parts on any clear grid position. Check cable reach and the type of lead the wall opening accepts.',
   ],
 );
@@ -246,8 +237,7 @@ final mobileMastsLesson = WiredLesson(
   objective: 'Use both masts to reach both antennas.',
   goal: 'Deliver at least 40 u to Local and at least 35 u to Remote.',
   notes: const [
-    'The splitter gives each mast 60 u. Align the remote mast with the straight trunk feedthrough.',
-    'Keep the shorter branch within patch reach and the local mast close enough for its 40 u target.',
+    'A trunk lead reaches up to six units between aligned sockets. At a wall, it needs a matching feedthrough.',
   ],
 );
 final quietSplitLesson = WiredLesson(
@@ -257,9 +247,6 @@ final quietSplitLesson = WiredLesson(
   objective:
       'Power both antennas and the local load while keeping the guard quiet.',
   goal: 'Deliver 60 u to the local load, at least 35 u to North and West, and zero to the protected antenna.',
-  notes: const [
-    'Split the feed between the local load and the mast. Use the concrete to screen the guard.',
-  ],
 );
 final routedTwinReleaseLesson = WiredLesson(
   'endless.twin-release-routing',
@@ -268,7 +255,6 @@ final routedTwinReleaseLesson = WiredLesson(
   objective: 'Enable both outputs through a light-fed interlock.',
   goal: 'Deliver 50 u to both loads. Both outputs must stay quiet with either feed off.',
   notes: const [
-    'Fit a case with an interlock and a fan-out. Patch the main feed and the recovered enable feed to its inputs.',
     'Switch feeds on and off in the Workbench to test the fitted design. The board checks both single-feed states on the same layout.',
   ],
 );
@@ -279,8 +265,7 @@ final routedDimmedReleaseLesson = WiredLesson(
   objective: 'Feed a screened mast from a light-enabled assembly.',
   goal: 'Feed the mast at 75 u and deliver at least 55 u to Remote. Keep the protected antenna quiet. Either feed alone must leave the mast quiet.',
   notes: const [
-    'Route the 20 u enable feed around the barrier. Fit an interlock and pad the 100 u main leg to 75 u.',
-    'Screen the guard while keeping enough radio power at Remote. The board checks both single-feed states.',
+    'Switch feeds on and off in the Workbench to test the fitted design. The board checks both single-feed states on the same layout.',
   ],
 );
 

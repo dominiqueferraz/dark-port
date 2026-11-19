@@ -32,18 +32,18 @@ Grant credit from committed play and read it from local progress. The starter aw
 
 ## Tutorial
 
-Open **Tutorial** from the title screen. A successful solve unlocks the next required lesson. Finished lessons replay from their starting layout. After sheet 09, offer a fresh run or a review of the completed path. The first-visit guide gives the objective, control and expected reading. Hint repeats that instruction on demand. Keep the copy focused on learning the game.
+Open **Tutorial** from the title screen. A successful solve unlocks the next required lesson. Finished lessons replay from their starting layout. After sheet 09, offer a fresh run or a review of the completed path. The first-visit guide states the goal and briefly explains the controls and rules being taught. Hint makes the same guidance available on demand. Put the route and individual moves in the fixture reference.
 
 | Sheet | Lesson | Teaching fixture and completion |
 | --- | --- | --- |
 | 01 | First reflection | Move and rotate the loose mirror to turn the anchored mirror’s beam into the latch. Compare the two diagonals. |
 | 02 | A divided beam | Use the splitter’s straight and turned outputs to light both latches. The anchored mirror finishes one branch. |
 | 03 | The interlock | Branch off the powered alarm line to light both latches. Keep the alarm lit through every edit. Show where a blocked branch stops. |
-| 04 | Patch Lead | Move the feed to compare the existing lead inside and outside reach. Select the new sockets to preview the lead type and distance, then tap the second socket again to install. Finish at 90–110 u. The guide also explains the immediate connection on ordinary sheets. |
+| 04 | Patch Lead | Move the feed to compare the existing lead inside and outside reach. Select the new sockets to preview the lead type and distance, then tap the second socket again to install. Finish at 90–110 u. The Parts guide explains the two cable attachment modes. |
 | 05 | Split Ratings | Use splitter output counts to reach 90–110 u at Load A and 45–60 u at Load B. Show what happens when a share is split again. |
 | 05A | Four-way fan-out | Optional practice after Split Ratings. Feed four loads 75 u each. Solving sheet 05 unlocks sheet 06 independently. |
 | 06 | Bench Pad | Mount and flip the attenuator as needed. Set a 10 u loss between the 40 u feed and the 30 u meter. |
-| 07 | Keepalive | Transfer the alarm blocker to Beacon alone while holding 25–35 u through every edit. Then give Service 30 u from Pilot. Guide the safe handoff step by step. |
+| 07 | Keepalive | Transfer the alarm blocker to Beacon alone while holding 25–35 u through every edit. Then give Service 30 u from Pilot. Explain that the two inputs add together and that changing power can trip the alarm. |
 | 08 | Test Line | Combine splitters, losses and the safe handoff. Finish with Terminal at 45–60 u, Recorder at 90–110 u, Service at 30 u from Pilot and the alarm at 25–35 u from Beacon alone. |
 | 09 | Antenna Test | **Required lesson.** Patch a 60 u channel-12 feed to a broadcaster. Both marks are within cable reach. Move from the mark five radio steps from the matching antenna to the one four steps away. The broadcaster reaches four steps and the antenna needs at least 30 u. Show the coverage diamond and the accepted 40 u arrival at the boundary. |
 
@@ -1287,7 +1287,7 @@ The direct lead needs 7.86 units. Check wrong orientation, a missed aperture and
 
 Pairing the pickup in one row with the broadcaster in the other needs a three-unit lead. The lower route works once both existing leads return to reach. Turning either mirror away from the active path or removing either lead breaks the solve. Equivalent successful placements of the two-turn topology earn the same star.
 
-The opening puzzles explain each stage of the route through **Hint**. The selected output or dragged part shows its cable or radio reach. The Parts guide and Hint identify the pickup’s marked approach and how to check coverage.
+The opening puzzle hints explain what the emitter and pickup do and how to check radio coverage. The selected output or dragged part shows its cable or radio reach. Refer to the Parts guide for symbol and port details.
 
 ### How a routing lesson plays
 
@@ -1345,7 +1345,7 @@ For Base Stations, give the near cell a centre at `(2,2)` and the far cell a cen
 
 For the single-receiver Pulse Timing prototype, use a fixed in-reach path on the correct channel and three source slots. The full 3.14 fixture adds a second keyed receiver whose only arrival must be in slot 2. Start with the receiver’s observed row blank. The player enables or disables each slot and presses **Step** once for each numbered slot, in order. Enabled slots emit a burst through the current route. The receiver records **Arrival** if a valid burst reaches it, or **Quiet** otherwise. Show the next slot, the target row and the observed row. An observed Quiet cell is labelled, while an untested cell is empty. After step 3, compare the entire ordered pattern with the target **Arrival · Quiet · Arrival**. Three arrivals fail, and **Arrival · Arrival · Quiet** fails with the same total as the winning pattern. Reset clears the observed row and starts a fresh run at slot 1. The player advances at their own pace, with the same result whether pulse animation is playing or paused.
 
-In Night Lights, show the required solve in Hint and the optional cable-count goal on the blueprint’s trophy icon. With a 300 u source and three loads accepting 75–150 u, space the ports so both candidate networks fit. One source cable to a two-way, one of its outputs to a load, the other to a second two-way, and two leads to the remaining loads use five cables and give 150, 75 and 75 u. One source cable to a three-way and one from each output to a load use four cables and give 100 u each. Both arrangements complete the board. The trophy fills when all three loads accept with exactly four installed leads. Replaying lets the player earn the record after finding the balanced route.
+In Night Lights, show the required load bands and Solution Star conditions in Hint. Show the optional cable-count goal on the blueprint’s trophy icon. With a 300 u source and three loads accepting 75–150 u, space the ports so both candidate networks fit. One source cable to a two-way, one of its outputs to a load, the other to a second two-way, and two leads to the remaining loads use five cables and give 150, 75 and 75 u. One source cable to a three-way and one from each output to a load use four cables and give 100 u each. Both arrangements complete the board. The trophy fills when all three loads accept with exactly four installed leads. Replaying lets the player earn the record after finding the balanced route.
 
 On the Station Map, use the example in **Station cycles** to show how early wiring affects the next deck. Feed the two-door Corridor with 100 u, restore it and connect a door to the Workroom. It carries 50 u, within the Workroom’s 45–60 u band, and falls short of the Archive’s 90 u minimum. Feed and restore the one-door Passage from another hub door to carry 100 u to the Archive. Make the readings visible before room entry so the player can trace a failed feed back through earlier splits.
 
