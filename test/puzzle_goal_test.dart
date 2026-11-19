@@ -135,14 +135,15 @@ void main() {
             tester.getTopLeft(metadataLabel('TITLE')).dx,
           );
           final rowBounds = tester.getRect(row);
-          final verticalInset = enlarged ? 5.0 : 2.0;
+          final objectiveBounds = tester.getRect(objective);
+          final hintBounds = tester.getRect(hint);
           expect(
             tester.getTopLeft(label).dy - rowBounds.top,
-            closeTo(verticalInset, .01),
+            greaterThanOrEqualTo(5.99),
           );
           expect(
-            rowBounds.bottom - tester.getBottomLeft(objective).dy,
-            greaterThanOrEqualTo(verticalInset - .01),
+            rowBounds.bottom - objectiveBounds.bottom,
+            greaterThanOrEqualTo(5.99),
           );
           expect(
             tester.getTopLeft(label).dx - rowBounds.left,
@@ -156,8 +157,8 @@ void main() {
           expect(hint.hitTestable(), findsOneWidget);
           expect(tester.getSize(hint), const Size.square(36));
           expect(
-            tester.getTopLeft(hint).dx,
-            greaterThan(tester.getTopLeft(objective).dx),
+            hintBounds.left - objectiveBounds.right,
+            greaterThanOrEqualTo(7.99),
           );
           expect(
             tester.getRect(row).bottom,

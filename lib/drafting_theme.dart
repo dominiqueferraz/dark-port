@@ -211,12 +211,19 @@ class DraftingTitleBlock extends StatelessWidget {
     );
   }
 
-  Widget _field(BuildContext context, String? label, Widget value) {
+  Widget _field(
+    BuildContext context,
+    String? label,
+    Widget value, {
+    EdgeInsets? padding,
+  }) {
     final large = usesLargeText(context);
     return Padding(
-      padding: large
-          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 5)
-          : const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      padding:
+          padding ??
+          (large
+              ? const EdgeInsets.symmetric(horizontal: 8, vertical: 5)
+              : const EdgeInsets.symmetric(horizontal: 5, vertical: 2)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,7 +353,13 @@ class DraftingTitleBlock extends StatelessWidget {
                   12,
                   color: context.sheet.ink,
                   spacing: .3,
-                ).copyWith(height: usesLargeText(context) ? 1.15 : 1),
+                ).copyWith(height: 1.15),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                usesLargeText(context) ? 8 : 5,
+                6,
+                8,
+                6,
               ),
             ),
           ),
