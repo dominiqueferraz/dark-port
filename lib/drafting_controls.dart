@@ -44,6 +44,44 @@ class DraftingScaffold extends StatelessWidget {
   }
 }
 
+class DraftingAlertDialog extends StatelessWidget {
+  const DraftingAlertDialog({
+    super.key,
+    required this.title,
+    required this.content,
+    required this.actions,
+  });
+
+  final String title;
+  final Widget content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final sheet = context.sheet;
+    return TextButtonTheme(
+      data: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: sheet.ink,
+          textStyle: draftingControlLettering,
+        ),
+      ),
+      child: AlertDialog(
+        backgroundColor: sheet.paper,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: sheet.ink, width: 1.6),
+        ),
+        scrollable: true,
+        title: Text(title),
+        titleTextStyle: draftingLettering(18, color: sheet.ink),
+        content: content,
+        contentTextStyle: draftingLettering(15, color: sheet.ink),
+        actions: actions,
+      ),
+    );
+  }
+}
+
 const consoleButtonSize = Size.square(44);
 
 Widget consoleButton({

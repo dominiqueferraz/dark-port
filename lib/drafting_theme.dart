@@ -21,6 +21,8 @@ TextStyle draftingLettering(
   color: color,
 );
 
+final draftingControlLettering = draftingLettering(14, spacing: .35);
+
 bool usesLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(14) >= 17.5;
 

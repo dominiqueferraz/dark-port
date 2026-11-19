@@ -26,9 +26,9 @@ Open **Parts guide** with the **?** button. **This puzzle** lists the types of p
 
 Hold a wired attenuator to choose 0, 10 or 20 u of loss. Pads in series add their losses. Hold an adjustable transmitter to choose its output. During a handoff, settings that would take the alarm blocker out of band are disabled. You can still bypass the last pad by connecting its upstream output to the blocker input it feeds.
 
-Open **Settings → Text Size** to choose 100%, 125%, or 150%. The setting is saved on this device. With larger text, scroll the puzzle’s information panel to read the goal, inspect parts, or use additional controls.
+Open **Settings → General → Text Size** to choose 100%, 125%, or 150%. The setting is saved on this device. With larger text, scroll the puzzle’s information panel to read the goal, inspect parts, or use additional controls.
 
-The game saves completion and committed board edits locally. **Settings → Progress → Reset progress** clears tutorial and Endless progress, achievements, discovered parts and saved blueprints after confirmation. **Settings → Language** offers English, Brazilian Portuguese, Spanish and the device language. If the device uses another language, the game opens in English. This revision starts a fresh game in a separate save file. Earlier game files stay on the device.
+The game saves completion and committed board edits locally. **Settings → Progress → Reset progress** clears tutorial and Endless progress, achievements, discovered parts and saved blueprints after confirmation. **Settings → General → Language** offers English, Brazilian Portuguese, Spanish and the device language. If the device uses another language, the game opens in English. This revision starts a fresh game in a separate save file. Earlier game files stay on the device.
 
 ## Add a lesson
 

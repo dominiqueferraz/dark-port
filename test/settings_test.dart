@@ -28,6 +28,7 @@ void main() {
         child: const MaterialApp(home: SettingsScreen()),
       ),
     );
+    await _tap(tester, find.text('Appearance'));
     final previews = find.descendant(
       of: find.byType(InkWell),
       matching: find.byType(SheetBackground),
@@ -53,6 +54,47 @@ void main() {
         isSelected: true,
         hasTapAction: true,
       ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('settings tabs share label and control lanes', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(home: SettingsScreen(onResetProgress: () async => true)),
+    );
+
+    final language = find.text('LANGUAGE');
+    final dropdown = find.byType(DropdownButton<GameLanguage>);
+    final labelX = tester.getTopLeft(language).dx;
+    final controlX = tester.getTopLeft(dropdown).dx;
+    expect(controlX, greaterThan(labelX));
+    final textSize = find.byType(SegmentedButton<GameTextSize>);
+    expect(tester.getTopLeft(textSize).dx, controlX);
+    expect(tester.getSize(textSize).width, tester.getSize(dropdown).width);
+    expect(find.byType(Slider).hitTestable(), findsNothing);
+
+    await _tap(tester, find.text('Audio'));
+    expect(language.hitTestable(), findsNothing);
+    expect(tester.getTopLeft(find.text('MASTER VOLUME')).dx, labelX);
+    for (final slider in find.byType(Slider).evaluate()) {
+      final finder = find.byElementPredicate((element) => element == slider);
+      expect(tester.getTopLeft(finder).dx, controlX);
+      expect(finder.hitTestable(), findsOneWidget);
+    }
+
+    await _tap(tester, find.text('Appearance'));
+    expect(tester.getTopLeft(find.text('STYLE')).dx, labelX);
+    expect(tester.getTopLeft(find.bySemanticsLabel('Light')).dx, controlX);
+
+    await _tap(tester, find.text('Progress'));
+    expect(tester.getTopLeft(find.text('LOCAL SAVE')).dx, labelX);
+    expect(
+      tester
+          .getTopLeft(find.widgetWithText(OutlinedButton, 'Reset progress'))
+          .dx,
+      controlX,
     );
     expect(tester.takeException(), isNull);
   });
@@ -174,31 +216,53 @@ void main() {
         ),
       ),
     );
+    await _tap(tester, find.text('Audio'));
     final sliders = find.byType(Slider);
+    await tester.drag(sliders.first, const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    expect(choice.audio.masterVolume, lessThan(1));
+    expect(sliders, findsNWidgets(3));
+
     for (final (index, value) in [(0, .8), (1, .5), (2, .25)]) {
       tester.widget<Slider>(sliders.at(index)).onChanged!(value);
       await tester.pump();
     }
-    final effects = find.bySemanticsLabel('Effects enabled');
-    await tester.ensureVisible(effects);
-    await tester.tap(effects);
-    await tester.pumpAndSettle();
-    expect(choice.audio.musicGain, .4);
-    expect(choice.audio.effectsGain, 0);
-    expect(choice.audio.effectsVolume, .25);
-    expect(
-      tester.getSemantics(effects),
-      matchesSemantics(
-        label: 'Effects enabled',
-        hasCheckedState: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        hasTapAction: true,
-      ),
-    );
-    await tester.tap(effects);
-    await tester.pumpAndSettle();
-    expect(choice.audio.effectsGain, .2);
+    final audible = choice.audio;
+    expect(audible.musicGain, .4);
+    expect(audible.effectsGain, .2);
+    for (final (label, index) in [
+      ('Music enabled', 1),
+      ('Effects enabled', 2),
+    ]) {
+      final toggle = find.bySemanticsLabel(label);
+      await _tap(tester, toggle);
+      expect(
+        tester.getSemantics(toggle),
+        matchesSemantics(
+          label: label,
+          hasCheckedState: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      for (var slider = 0; slider < 3; slider++) {
+        expect(
+          tester.widget<Slider>(sliders.at(slider)).onChanged != null,
+          slider != index,
+        );
+      }
+      await tester.drag(sliders.at(index), const Offset(120, 0));
+      await tester.pumpAndSettle();
+      expect(
+        choice.audio,
+        audible.copyWith(musicEnabled: index != 1, effectsEnabled: index != 2),
+      );
+
+      await _tap(tester, toggle);
+      expect(tester.widget<Slider>(sliders.at(index)).onChanged, isNotNull);
+      expect(choice.audio, audible);
+    }
   });
 
   testWidgets(
@@ -222,6 +286,8 @@ void main() {
       await _chooseLanguage(tester, 'Português (Brasil)');
       expect(find.text('CONFIGURAÇÕES'), findsOneWidget);
       expect(find.text('TAMANHO DO TEXTO'), findsOneWidget);
+      expect(find.text('Geral'), findsOneWidget);
+      expect(find.text('Aparência'), findsOneWidget);
       expect(settings.choice.language, GameLanguage.portuguese);
       await _tap(tester, find.byTooltip('Voltar'));
       expect(find.text('Jogar'), findsOneWidget);
@@ -237,6 +303,7 @@ void main() {
       await _chooseLanguage(tester, 'Español');
       expect(find.text('AJUSTES'), findsOneWidget);
       expect(find.text('TAMAÑO DEL TEXTO'), findsOneWidget);
+      expect(find.text('Apariencia'), findsOneWidget);
       await _tap(tester, find.byTooltip('Volver'));
       expect(find.text('Ilumina el pestillo.'), findsOneWidget);
       await _tap(tester, find.byTooltip('Volver al tutorial'));
@@ -314,8 +381,17 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
       await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
       await _tap(tester, find.byTooltip('Settings'));
+      await _tap(tester, find.text('Progress'));
       final reset = find.widgetWithText(OutlinedButton, 'Reset progress');
       await _tap(tester, reset);
+      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+      expect(dialog.backgroundColor, SheetStyle.blueprint.paper);
+      expect(
+        (dialog.shape! as RoundedRectangleBorder).side,
+        BorderSide(color: SheetStyle.blueprint.ink, width: 1.6),
+      );
+      expect(dialog.titleTextStyle?.fontFamily, 'DINish Condensed');
+      expect(dialog.contentTextStyle?.fontFamily, 'DINish Condensed');
       await _tap(tester, find.text('Cancel'));
       expect(store.data, same(before));
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'achievements.dart';
+import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'endless_levels.dart';
 import 'localization.dart';
@@ -20,26 +21,15 @@ Future<void> showPuzzleAnnouncement(
   final showStarProgress = stars.length > 1;
   return showDialog<void>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => DraftingAlertDialog(
       key: const ValueKey('puzzle-announcement'),
-      backgroundColor: sheet.paper,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: sheet.ink, width: 1.6),
-      ),
-      scrollable: true,
-      title: Text(
-        context.t(title),
-        style: draftingLettering(18, color: sheet.ink),
-      ),
+      title: context.t(title),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
         children: [
-          Text(
-            context.t(scenario),
-            style: draftingLettering(15, color: sheet.ink),
-          ),
+          Text(context.t(scenario)),
           if (failureMessage != null)
             Text(
               context.t(failureMessage),
