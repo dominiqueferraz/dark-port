@@ -44,6 +44,34 @@ AssemblyBlueprint _withExtraEnableModule(AssemblyBlueprint design) {
 }
 
 void main() {
+  testWidgets('Night Survey puts the map under the full Workbench grid', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      SheetLook(
+        choice: const SheetLookChoice(
+          style: SheetStyle.nightSurvey,
+          symbols: PartSymbols.survey,
+        ),
+        child: MaterialApp(
+          home: WorkbenchScreen(
+            blueprints: const {},
+            onSaveAssembly: (_) async => true,
+          ),
+        ),
+      ),
+    );
+    final grid = find.byKey(const ValueKey('assembly-grid'));
+    final map = find.byKey(const ValueKey('night-survey-map'));
+    expect(tester.getRect(map), tester.getRect(grid));
+    expect(tester.element(grid).sheet, SheetStyle.nightSurvey.playfield);
+    expect(tester.element(find.text('Add part')).sheet, SheetStyle.nightSurvey);
+    expect(
+      find.byKey(const ValueKey('assembly-cell-8')).hitTestable(),
+      findsOneWidget,
+    );
+  });
+
   test('three modules and three jacks on each side work independently', () {
     const feeds = [100.0, 80.0, 60.0];
     final pair = _pair(AssemblyModule.fanout);

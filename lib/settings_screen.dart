@@ -6,9 +6,12 @@ import 'audio_settings.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
+import 'night_survey.dart';
 import 'optical_bay.dart';
 import 'part_symbols.dart';
 import 'sheet_style.dart';
+import 'signal_board.dart';
+import 'signal_component.dart';
 
 /// Player preferences and the local progress reset.
 class SettingsScreen extends StatefulWidget {
@@ -310,10 +313,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
               preview: SheetBackground(
-                style: style,
+                style: style.playfield ?? style,
                 child: CustomPaint(
                   painter: _SheetPreview(
-                    style,
+                    style.playfield ?? style,
                     style.preferredSymbols ?? look.symbols,
                   ),
                 ),
@@ -335,10 +338,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ? null
                   : () => change(look.copyWith(symbols: symbols)),
               preview: SheetBackground(
-                style: look.style,
-                child: CustomPaint(
-                  painter: _SymbolsPreview(look.style, symbols),
-                ),
+                style: look.style.playfield ?? look.style,
+                child: symbols == PartSymbols.survey
+                    ? _SurveySymbolsPreview(look)
+                    : CustomPaint(
+                        painter: _SymbolsPreview(
+                          look.style.playfield ?? look.style,
+                          symbols,
+                        ),
+                      ),
               ),
             ),
         ],
@@ -671,6 +679,9 @@ class _SheetPreview extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (style == SheetStyle.nightSurvey.playfield) {
+      const SurveyContours().paint(canvas, size);
+    }
     final frame = (Offset.zero & size).deflate(6);
     final grid = Paint()
       ..color = style.grid
@@ -714,6 +725,40 @@ class _SheetPreview extends CustomPainter {
   @override
   bool shouldRepaint(_SheetPreview oldDelegate) =>
       style != oldDelegate.style || symbols != oldDelegate.symbols;
+}
+
+class _SurveySymbolsPreview extends StatelessWidget {
+  const _SurveySymbolsPreview(this.look);
+
+  final SheetLookChoice look;
+
+  static const _devices = [
+    SignalDevice('source', '', SignalDeviceKind.transmitter, SignalPoint(0, 0)),
+    SignalDevice(
+      'split',
+      '',
+      SignalDeviceKind.splitter,
+      SignalPoint(0, 0),
+      splitter: SplitterType.twoWay,
+    ),
+    SignalDevice('load', '', SignalDeviceKind.receiver, SignalPoint(0, 0)),
+  ];
+
+  @override
+  Widget build(BuildContext context) => SheetLook(
+    choice: look.copyWith(symbols: PartSymbols.survey),
+    surface: look.style.playfield,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final device in _devices)
+            Expanded(child: SignalComponent(device: device)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The parts drawn with [symbols]: loose and bolted mirrors, a splitter,

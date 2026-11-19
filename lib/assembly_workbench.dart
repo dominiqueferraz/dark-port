@@ -177,6 +177,7 @@ class _AssemblyGrid extends StatelessWidget {
     if (_grid.isEmpty) return const SizedBox.shrink();
     final sheet = context.sheet;
     return Stack(
+      key: const ValueKey('assembly-grid'),
       fit: StackFit.expand,
       children: [
         CustomPaint(

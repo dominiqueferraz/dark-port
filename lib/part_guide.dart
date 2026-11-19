@@ -253,7 +253,11 @@ void showPartGuide(
             ),
         (
           context.t('Controls'),
-          _controlsPage(known, glass: context.symbols == PartSymbols.glass),
+          _controlsPage(
+            known,
+            glass: context.symbols == PartSymbols.glass,
+            nightSurvey: sheet == SheetStyle.nightSurvey,
+          ),
         ),
       ];
       return DefaultTabController(
@@ -335,7 +339,11 @@ Widget _partsPage(String id, bool Function(GuidePart) includes) => ListView(
   ],
 );
 
-Widget _controlsPage(Set<GuidePart> known, {required bool glass}) => ListView(
+Widget _controlsPage(
+  Set<GuidePart> known, {
+  required bool glass,
+  required bool nightSurvey,
+}) => ListView(
   key: const PageStorageKey('controls'),
   padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
   children: [
@@ -356,7 +364,7 @@ Widget _controlsPage(Set<GuidePart> known, {required bool glass}) => ListView(
       ),
       const _ControlHelp(
         'Board readings',
-        'Read strength and loss in units (u). A quiet signal reads 0 u. The fraction under a splitter shows its share per output. Parts shows the live strength per output.',
+        'Read strength and loss in units (u). A quiet signal reads 0 u. A splitter’s fraction shows its share per output. Parts shows the live strength per output.',
       ),
       const _ControlHelp(
         'Flip',
@@ -376,6 +384,11 @@ Widget _controlsPage(Set<GuidePart> known, {required bool glass}) => ListView(
       const _ControlHelp(
         'Energy glow',
         'Glass parts glow as they receive energy. Stronger signals make them shine warmer. Check the exact readings and targets in Parts.',
+      ),
+    if (nightSurvey)
+      const _ControlHelp(
+        'Night Survey',
+        'The river and contour lines are printed beneath the playable grid. Ice blue marks the main signal and violet marks alternate feeds and alarm beams.',
       ),
     const _ControlHelp(
       'Undo and reset',

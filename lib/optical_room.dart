@@ -292,8 +292,11 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     );
   }
 
-  OpticalDeckGeometry _geometry(Size size) =>
-      OpticalDeckGeometry(_level, size, fill: widget.openWorkbench == null);
+  OpticalDeckGeometry _geometry(Size size) => OpticalDeckGeometry(
+    _level,
+    size,
+    fill: widget.openWorkbench == null || context.sheet.playfield != null,
+  );
 
   Widget _playfield() => DraftingPlayfield(
     builder: (context, size) {

@@ -1347,7 +1347,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     fit: StackFit.expand,
     children: [
       _symbol(device, deliveries, highlighted: highlighted, power: power),
-      if ((device.splitter?.fraction ?? reading) case final mark?)
+      if ((context.symbols == PartSymbols.survey
+              ? reading
+              : device.splitter?.fraction ?? reading)
+          case final mark?)
         Positioned.fromRect(
           rect: geometry.readoutBounds(
             device,
@@ -1361,7 +1364,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
               style: draftingLettering(
                 11,
                 spacing: .1,
-                fraction: device.splitter != null,
+                fraction:
+                    device.splitter != null &&
+                    context.symbols != PartSymbols.survey,
               ),
             ),
           ),
@@ -1374,30 +1379,39 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     Map<SignalLink, SignalDelivery> deliveries, {
     bool highlighted = false,
     double power = 0,
-  }) => SignalComponent(
-    device: device,
-    power: power,
-    flipped: _state.flipped.contains(device.id),
-    highlighted: highlighted,
-    lightPowered:
-        device.kind == SignalDeviceKind.lightEmitter ||
-            device.kind == SignalDeviceKind.lightPickup
-        ? (_state.sourceStrengths[device.id] ??
-                  _incoming(device, deliveries)?.strength ??
-                  0) >
-              0
-        : false,
-    poweredPorts: {
-      for (final MapEntry(key: link, value: delivery) in deliveries.entries)
-        if (link.output >= 0)
-          if (link.from == device.id)
-            (output: true, index: link.output): _accent(delivery.source)
-          else if (link.to == device.id)
-            (output: false, index: link.input): _accent(delivery.source),
-    },
+  }) => Builder(
+    builder: (context) => SignalComponent(
+      device: device,
+      power: power,
+      flipped: _state.flipped.contains(device.id),
+      highlighted: highlighted,
+      lightPowered:
+          device.kind == SignalDeviceKind.lightEmitter ||
+              device.kind == SignalDeviceKind.lightPickup
+          ? (_state.sourceStrengths[device.id] ??
+                    _incoming(device, deliveries)?.strength ??
+                    0) >
+                0
+          : false,
+      poweredPorts: {
+        for (final MapEntry(key: link, value: delivery) in deliveries.entries)
+          if (link.output >= 0)
+            if (link.from == device.id)
+              (output: true, index: link.output): _accent(
+                context,
+                delivery.source,
+              )
+            else if (link.to == device.id)
+              (output: false, index: link.input): _accent(
+                context,
+                delivery.source,
+              ),
+      },
+    ),
   );
 
-  Color _accent(String source) => _board.device(source)?.alternateTint == true
+  Color _accent(BuildContext context, String source) =>
+      _board.device(source)?.alternateTint == true
       ? context.sheet.alarmBeam
       : context.sheet.beam;
 

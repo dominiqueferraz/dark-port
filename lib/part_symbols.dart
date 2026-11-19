@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'optical_bay.dart';
 import 'sheet_style.dart';
+import 'signal_board.dart' show SignalDevice, SignalDeviceKind;
 import 'workbench_part_mark.dart';
 
 extension WorkbenchIconSymbol on WorkbenchIcon {
@@ -189,7 +190,8 @@ abstract class PartSymbols {
   static const schematic = SchematicSymbols();
   static const pictogram = PictogramSymbols();
   static const glass = GlassSymbols();
-  static const all = [drafting, schematic, pictogram, glass];
+  static const survey = SurveySymbols();
+  static const all = [drafting, schematic, pictogram, glass, survey];
   static const fallback = drafting;
 
   static PartSymbols byId(String? id) =>
@@ -615,6 +617,73 @@ void _target(
 ) {
   canvas.drawCircle(center, radius, _fill(lit ? color : style.paper));
   canvas.drawCircle(center, radius, _stroke(lit ? color : style.ink, 1));
+}
+
+/// Flat diagrams with a distinct outline for each main wired part family.
+class SurveySymbols extends DraftingSymbols {
+  const SurveySymbols();
+
+  @override
+  String get id => 'survey-parts';
+  @override
+  String get name => 'Survey parts';
+  @override
+  String get description => 'Distinct outlines for wired components';
+
+  Color paintDevicePlate(
+    Canvas canvas,
+    Rect bounds,
+    SheetStyle style,
+    SignalDevice device,
+    Color rim,
+  ) {
+    final plate = bounds.deflate(2);
+    final Path outline = switch (device.kind) {
+      SignalDeviceKind.transmitter =>
+        Path()..addOval(
+          Rect.fromCircle(center: plate.center, radius: plate.width / 2),
+        ),
+      SignalDeviceKind.splitter =>
+        Path()..addPolygon([
+          plate.centerLeft.translate(0, -6.5),
+          plate.topRight.translate(0, -2),
+          plate.bottomRight.translate(0, 2),
+          plate.centerLeft.translate(0, 6.5),
+        ], true),
+      SignalDeviceKind.receiver when device.dualInput =>
+        Path()..addPolygon([
+          plate.topLeft.translate(7, 0),
+          plate.topRight.translate(-7, 0),
+          plate.topRight.translate(0, 7),
+          plate.bottomRight.translate(0, -7),
+          plate.bottomRight.translate(-7, 0),
+          plate.bottomLeft.translate(7, 0),
+          plate.bottomLeft.translate(0, -7),
+          plate.topLeft.translate(0, 7),
+        ], true),
+      SignalDeviceKind.receiver => Path()..addRect(plate),
+      SignalDeviceKind.attenuator =>
+        Path()..addRRect(
+          RRect.fromRectAndRadius(plate.deflate(2), const Radius.circular(10)),
+        ),
+      _ =>
+        Path()
+          ..addRRect(RRect.fromRectAndRadius(plate, const Radius.circular(3))),
+    };
+    _fillHousing(canvas, outline, style);
+    canvas.drawPath(outline, _stroke(rim, 2));
+    if (device.fixed) {
+      _paintBoltPair(
+        canvas,
+        plate.center,
+        const Offset(10, -9),
+        1.65,
+        rim,
+        style.paper,
+      );
+    }
+    return style.ink;
+  }
 }
 
 /// Optics-diagram signs: mirrors as hatched slabs and splitters as cubes.

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'drafting_theme.dart';
 import 'part_symbols.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
@@ -137,13 +138,22 @@ class _ComponentDrawing extends CustomPainter {
       }
     }
 
-    final glyph = symbols.paintWiredPlate(
-      canvas,
-      plate,
-      sheet,
-      fixed: device.fixed,
-      rim: rim,
-    );
+    final glyph = switch (symbols) {
+      final SurveySymbols survey => survey.paintDevicePlate(
+        canvas,
+        plate,
+        sheet,
+        device,
+        rim,
+      ),
+      _ => symbols.paintWiredPlate(
+        canvas,
+        plate,
+        sheet,
+        fixed: device.fixed,
+        rim: rim,
+      ),
+    };
     if (symbols == PartSymbols.glass) {
       GlassSymbols.paintPower(canvas, plate, power);
     }
@@ -159,6 +169,19 @@ class _ComponentDrawing extends CustomPainter {
         canvas.drawCircle(Offset.zero, 8, marking);
         canvas.drawCircle(Offset.zero, 2.6, Paint()..color = glyph);
       case SignalDeviceKind.splitter:
+        if (symbols == PartSymbols.survey) {
+          canvas.save();
+          if (flipped) canvas.scale(-1, 1);
+          paintLettering(
+            canvas,
+            device.splitter!.fraction,
+            Offset.zero,
+            size: 18,
+            color: glyph,
+          );
+          canvas.restore();
+          break;
+        }
         final rows = switch (device.outputs) {
           2 => const [-4.0, 4.0],
           3 => const [-7.0, 0.0, 7.0],

@@ -81,33 +81,42 @@ void paintDraftingGrid(
   required double size,
 }) {
   final dots = <Offset>[];
-  for (var column = 1; column < columns; column++) {
-    final x = grid.left + column * tile.width;
-    for (var y = grid.top + 2; y < grid.bottom; y += 4) {
-      dots.add(Offset(x, y));
+  final survey = sheet == SheetStyle.nightSurvey.playfield;
+  if (survey) {
+    for (var column = 0; column <= columns; column++) {
+      for (var row = 0; row <= rows; row++) {
+        dots.add(grid.topLeft + Offset(column * tile.width, row * tile.height));
+      }
     }
-  }
-  for (var row = 1; row <= rows; row++) {
-    final y = grid.bottom - row * tile.height;
-    if (y <= grid.top + 1) continue;
-    for (var x = grid.left + 2; x < grid.right; x += 4) {
-      dots.add(Offset(x, y));
+  } else {
+    for (var column = 1; column < columns; column++) {
+      final x = grid.left + column * tile.width;
+      for (var y = grid.top + 2; y < grid.bottom; y += 4) {
+        dots.add(Offset(x, y));
+      }
     }
+    for (var row = 1; row <= rows; row++) {
+      final y = grid.bottom - row * tile.height;
+      if (y <= grid.top + 1) continue;
+      for (var x = grid.left + 2; x < grid.right; x += 4) {
+        dots.add(Offset(x, y));
+      }
+    }
+    canvas.drawRect(
+      grid,
+      Paint()
+        ..color = sheet.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
   }
   canvas.drawPoints(
     PointMode.points,
     dots,
     Paint()
       ..color = sheet.grid
-      ..strokeWidth = 1
+      ..strokeWidth = survey ? 1.7 : 1
       ..strokeCap = StrokeCap.round,
-  );
-  canvas.drawRect(
-    grid,
-    Paint()
-      ..color = sheet.ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4,
   );
   for (var i = 0; i < columns; i++) {
     paintLettering(

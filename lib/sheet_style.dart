@@ -30,6 +30,7 @@ class SheetStyle {
     this.surfaceAsset,
     this.inkWearAsset,
     this.inkSoftness = 0,
+    this.playfield,
   });
 
   final String id;
@@ -51,6 +52,7 @@ class SheetStyle {
   final String? surfaceAsset;
   final String? inkWearAsset;
   final double inkSoftness;
+  final SheetStyle? playfield;
 
   static const light = SheetStyle(
     id: 'light',
@@ -147,7 +149,39 @@ class SheetStyle {
     preferredSymbols: PartSymbols.glass,
   );
 
-  static const all = [light, blueprint, paperSheet, aged, glass];
+  static const nightSurvey = SheetStyle(
+    id: 'night-survey',
+    name: 'Night Survey',
+    paper: Color(0xfff8e7c7),
+    ink: Color(0xff172b3d),
+    faint: Color(0xff526173),
+    grid: Color(0xffd7c5a6),
+    beam: Color(0xff1c557e),
+    alarmBeam: Color(0xff5c4284),
+    stamp: Color(0xffa12f35),
+    approval: Color(0xff246447),
+    brightness: Brightness.light,
+    fineRule: Color(0xff8f826d),
+    preferredSymbols: PartSymbols.survey,
+    playfield: _nightSurveyMap,
+  );
+
+  static const _nightSurveyMap = SheetStyle(
+    id: 'night-survey-map',
+    name: 'Night Survey',
+    paper: Color(0xff102538),
+    ink: Color(0xfff6ecd5),
+    faint: Color(0xffdbd7c9),
+    grid: Color(0xff8197a7),
+    beam: Color(0xff8edcff),
+    alarmBeam: Color(0xffd5abff),
+    stamp: Color(0xffffa2a5),
+    approval: Color(0xffa9e8cd),
+    brightness: Brightness.dark,
+    fineRule: Color(0xff647b90),
+  );
+
+  static const all = [light, blueprint, paperSheet, aged, glass, nightSurvey];
   static const fallback = paperSheet;
 
   static SheetStyle byId(String? id) =>
@@ -242,11 +276,13 @@ class SheetLook extends InheritedWidget {
     super.key,
     required this.choice,
     this.onChanged,
+    this.surface,
     required super.child,
   });
 
   final SheetLookChoice choice;
   final ValueChanged<SheetLookChoice>? onChanged;
+  final SheetStyle? surface;
 
   static SheetLook? _of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SheetLook>();
@@ -258,11 +294,16 @@ class SheetLook extends InheritedWidget {
       _of(context)?.onChanged;
 
   @override
-  bool updateShouldNotify(SheetLook oldWidget) => choice != oldWidget.choice;
+  bool updateShouldNotify(SheetLook oldWidget) =>
+      choice != oldWidget.choice || surface != oldWidget.surface;
 }
 
 extension SheetLookContext on BuildContext {
-  SheetStyle get sheet => SheetLook.of(this).style;
+  SheetStyle get sheet {
+    final look = SheetLook._of(this);
+    return look?.surface ?? look?.choice.style ?? SheetStyle.fallback;
+  }
+
   PartSymbols get symbols => SheetLook.of(this).symbols;
 }
 

@@ -97,16 +97,78 @@ void main() {
 
     await _tap(tester, find.byTooltip('Settings'));
     await _tap(tester, find.text('Appearance'));
+    final appearance = find.descendant(
+      of: find.byKey(const PageStorageKey('Appearance')),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('PICTOGRAM'),
+      100,
+      scrollable: appearance,
+    );
     await _tap(tester, find.bySemanticsLabel('Pictogram'));
     expect(settings.choice.style, SheetStyle.glass);
     expect(settings.choice.symbols, PartSymbols.pictogram);
     await _tap(tester, find.bySemanticsLabel('Glass parts'));
     expect(settings.choice.style, SheetStyle.glass);
     expect(settings.choice.symbols, PartSymbols.glass);
+    await tester.scrollUntilVisible(
+      find.text('PAPER'),
+      -100,
+      scrollable: appearance,
+    );
     await _tap(tester, find.bySemanticsLabel('Paper'));
     expect(settings.choice.style, SheetStyle.paperSheet);
     expect(settings.choice.symbols, PartSymbols.glass);
     expect(find.text('STYLE'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Night Survey applies a full map and keeps the notebook ivory', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final settings = _MemorySettings();
+    await tester.pumpWidget(
+      DarkPort(store: MemoryStore(), settings: settings, audioEnabled: false),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Tutorial'));
+    await _tap(tester, find.byKey(ValueKey('lesson-${firstReflection.id}')));
+    await _tap(tester, find.text('Start lesson'));
+
+    final board = find.byKey(const ValueKey('optical-deck'));
+    final bounds = tester.getRect(board);
+    await _tap(tester, find.byTooltip('Settings'));
+    await _tap(tester, find.text('Appearance'));
+    await _tap(tester, find.bySemanticsLabel('Night Survey'));
+    expect(
+      settings.choice,
+      const SheetLookChoice(
+        style: SheetStyle.nightSurvey,
+        symbols: PartSymbols.survey,
+      ),
+    );
+    expect(SheetLookChoice.fromJson(settings.choice.toJson()), settings.choice);
+    await _tap(tester, find.byTooltip('Back'));
+
+    final map = find.byKey(const ValueKey('night-survey-map'));
+    expect(tester.getRect(board), bounds);
+    expect(tester.getRect(map), bounds);
+    expect(tester.element(board).sheet, SheetStyle.nightSurvey.playfield);
+    expect(tester.element(find.text('Parts')).sheet, SheetStyle.nightSurvey);
+    await _tap(tester, find.byTooltip('Parts guide'));
+    await _tap(tester, find.text('Controls'));
+    await tester.scrollUntilVisible(
+      find.text('Night Survey'),
+      100,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('controls')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(find.text('Night Survey'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

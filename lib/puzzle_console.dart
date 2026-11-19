@@ -9,6 +9,7 @@ import 'drafting_theme.dart';
 import 'endless_levels.dart';
 import 'lesson_guide.dart';
 import 'localization.dart';
+import 'night_survey.dart';
 import 'sheet_style.dart';
 import 'solution_stars.dart';
 
@@ -160,7 +161,7 @@ class PuzzleConsole extends StatelessWidget {
               Expanded(
                 child: KeyedSubtree(
                   key: const ValueKey('landscape-viewport'),
-                  child: _blueprint(context),
+                  child: SurveyPlayfield(child: Builder(builder: _blueprint)),
                 ),
               ),
               const SizedBox(width: DraftingSheetFrame.panelGap),

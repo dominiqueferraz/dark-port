@@ -11,6 +11,7 @@ import 'drafting_theme.dart';
 import 'fabrication_controls.dart';
 import 'fabrication_socket.dart';
 import 'localization.dart';
+import 'night_survey.dart';
 import 'optical_bay.dart';
 import 'part_guide.dart';
 import 'part_symbols.dart';
@@ -540,7 +541,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   }) => Row(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Expanded(flex: 5, child: preview),
+      Expanded(flex: 5, child: SurveyPlayfield(child: preview)),
       const SizedBox(width: 12),
       Expanded(
         flex: 4,

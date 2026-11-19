@@ -32,6 +32,8 @@ Open **Settings → General → Text Size** to choose 100%, 125%, or 150%. The s
 
 Choose **Glass** under **Settings → Appearance → Style** for a charcoal sheet with fine mineral grain and copper circuitry etched beneath the grid, ice-blue signals and amber alarm beams. Choosing it also selects **Glass parts**, which gives the mirrors polished faces and the components beveled housings. Use **Part Symbols** to choose a different set or use Glass parts with another sheet. On the board, Glass parts glow as they receive energy, from cool blue to warm amber at higher power. The Parts guide uses the selected symbols and explains the glow.
 
+Choose **Night Survey** for an ink-navy map with faint blue river and contour lines beneath the full working area, including in Workbench. The info panel uses warm ivory. Live signals are ice blue, with violet for alternate feeds and alarm beams. Night Survey selects **Survey parts**, which use distinct silhouettes for wired component families and place splitter ratios inside the symbol.
+
 The game saves completion and committed board edits locally. **Settings → Progress → Reset progress** clears tutorial and Endless progress, achievements, discovered parts and saved blueprints after confirmation. **Settings → General → Language** offers English, Brazilian Portuguese, Spanish and the device language. If the device uses another language, the game opens in English. This revision starts a fresh game in a separate save file. Earlier game files stay on the device.
 
 ## Add a lesson
