@@ -301,8 +301,11 @@ class PuzzleConsole extends StatelessWidget {
     final sheet = context.sheet;
     final workshop = sheet == SheetStyle.harborWorkshop;
     final brass = sheet == SheetStyle.brass;
+    final night = sheet == SheetStyle.nightSurvey;
     return Padding(
-      padding: EdgeInsets.only(top: brass ? 0 : draftingGridMargins.top),
+      padding: EdgeInsets.only(
+        top: brass || night ? 0 : draftingGridMargins.top,
+      ),
       child: _PuzzlePanel(
         selection: navigation.panel,
         canSwitch: canLeave,
@@ -726,28 +729,83 @@ class PuzzleTitleBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final objective = brief.objective ?? brief.goal;
+    final instructions = showInstructions && brief.goal != objective
+        ? brief.goal
+        : null;
+    final hint = objective == null
+        ? null
+        : SizedBox.square(
+            dimension: 36,
+            child: consoleButton(
+              tooltip: context.t('Hint'),
+              onPressed: brief.hasHint && canHint
+                  ? () => _showPuzzleHint(context, brief)
+                  : null,
+              icon: const Icon(Icons.lightbulb_outline, size: 16),
+            ),
+          );
+    if (showInstructions && context.sheet == SheetStyle.nightSurvey) {
+      return _notebookBrief(context, objective, instructions, hint);
+    }
     return DraftingTitleBlock(
       title: brief.title,
       sheet: brief.sheet!,
       goal: objective,
       goalFontSize: showInstructions ? 14 : 12,
-      instructions: showInstructions && brief.goal != objective
-          ? brief.goal
-          : null,
-      goalAction: objective == null
-          ? null
-          : SizedBox.square(
-              dimension: 36,
-              child: consoleButton(
-                tooltip: context.t('Hint'),
-                onPressed: brief.hasHint && canHint
-                    ? () => _showPuzzleHint(context, brief)
-                    : null,
-                icon: const Icon(Icons.lightbulb_outline, size: 16),
-              ),
-            ),
+      instructions: instructions,
+      goalAction: hint,
     );
   }
+
+  Widget _notebookBrief(
+    BuildContext context,
+    String? objective,
+    String? instructions,
+    Widget? hint,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 6,
+    children: [
+      Row(
+        spacing: 6,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${context.t('SHEET')} ${brief.sheet!}',
+                  style: draftingLettering(10, color: context.sheet.faint),
+                ),
+                Text(brief.title, style: draftingLettering(22, spacing: .35)),
+              ],
+            ),
+          ),
+          if (hint != null)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: surveyNotebookRule),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: hint,
+            ),
+        ],
+      ),
+      if (objective != null) ...[
+        const Divider(height: 1, thickness: 1, color: surveyNotebookRule),
+        Column(
+          key: const ValueKey('puzzle-objective'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Text(objective, style: draftingLettering(14, spacing: .3)),
+            if (instructions != null)
+              Text(instructions, style: draftingLettering(13, spacing: .3)),
+          ],
+        ),
+      ],
+    ],
+  );
 }
 
 void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
@@ -919,6 +977,74 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
     super.dispose();
   }
 
+  void _selectTab(PuzzlePanelTab tab) {
+    final selection = widget.selection;
+    if (selection == null) {
+      setState(() => _localTab = tab);
+    } else {
+      selection.select(tab);
+    }
+  }
+
+  Widget _notebookTabs(BuildContext context, PuzzlePanelTab selected) {
+    final sheet = context.sheet;
+    Widget tab(PuzzlePanelTab value, String label) {
+      final active = value == selected;
+      final paper = active ? sheet.paper : const Color(0xffeac69e);
+      return Expanded(
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Semantics(
+              selected: active,
+              child: TextButton(
+                onPressed: widget.canSwitch ? () => _selectTab(value) : null,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  foregroundColor: sheet.ink,
+                  disabledForegroundColor: active ? sheet.ink : sheet.faint,
+                  backgroundColor: paper,
+                  disabledBackgroundColor: paper,
+                  textStyle: draftingLettering(14, spacing: .4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  side: const BorderSide(color: surveyNotebookRule),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(8),
+                    ),
+                  ),
+                ),
+                child: Text(context.t(label), textAlign: TextAlign.center),
+              ),
+            ),
+            if (active)
+              // The active tab continues into the page below it.
+              Positioned(
+                left: 1,
+                right: 1,
+                bottom: 0,
+                height: 1,
+                child: IgnorePointer(child: ColoredBox(color: paper)),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return Row(
+      key: const ValueKey('lesson-readings-tabs'),
+      spacing: 3,
+      children: [
+        tab(PuzzlePanelTab.puzzle, 'Puzzle'),
+        tab(PuzzlePanelTab.parts, 'Parts'),
+      ],
+    );
+  }
+
   Widget _panelScroll(
     PuzzlePanelTab tab,
     Widget content, {
@@ -973,6 +1099,43 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
     final showBollard =
         sheet == SheetStyle.harborWorkshop &&
         (!showingParts || widget.leadStock == null);
+    final scroll = Flexible(
+      child: PageStorage(
+        bucket: _positions,
+        child: Scrollbar(
+          controller: _scroll,
+          thumbVisibility: true,
+          thickness: 3,
+          child: KeyedSubtree(
+            key: ValueKey(
+              showingParts
+                  ? 'landscape-lesson-readings'
+                  : 'landscape-lesson-details',
+            ),
+            child: _panelScroll(
+              tab,
+              showingParts ? widget.readings : widget.details,
+              showBollard: showBollard,
+            ),
+          ),
+        ),
+      ),
+    );
+    if (sheet == SheetStyle.nightSurvey) {
+      return SurveyNotebook(
+        key: const ValueKey('night-survey-notebook'),
+        tabs: _notebookTabs(context, tab),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            widget.actions,
+            scroll,
+            if (showingParts) ?widget.leadStock,
+          ],
+        ),
+      );
+    }
     final panel = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
@@ -993,13 +1156,7 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
           selected: {tab},
           onSelectionChanged: !widget.canSwitch
               ? null
-              : (selected) {
-                  if (selection == null) {
-                    setState(() => _localTab = selected.single);
-                  } else {
-                    selection.select(selected.single);
-                  }
-                },
+              : (selected) => _selectTab(selected.single),
           showSelectedIcon: false,
           style: SegmentedButton.styleFrom(
             foregroundColor: sheet.ink,
@@ -1016,28 +1173,7 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
             ),
           ),
         ),
-        Flexible(
-          child: PageStorage(
-            bucket: _positions,
-            child: Scrollbar(
-              controller: _scroll,
-              thumbVisibility: true,
-              thickness: 3,
-              child: KeyedSubtree(
-                key: ValueKey(
-                  showingParts
-                      ? 'landscape-lesson-readings'
-                      : 'landscape-lesson-details',
-                ),
-                child: _panelScroll(
-                  tab,
-                  showingParts ? widget.readings : widget.details,
-                  showBollard: showBollard,
-                ),
-              ),
-            ),
-          ),
-        ),
+        scroll,
         if (showingParts) ?widget.leadStock,
       ],
     );

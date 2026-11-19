@@ -176,7 +176,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Night Survey applies a full map and keeps the notebook ivory', (
+  testWidgets('Night Survey pairs the full map with a tabbed notebook', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(667, 375));
@@ -191,7 +191,9 @@ void main() {
     await _tap(tester, find.text('Start lesson'));
 
     final board = find.byKey(const ValueKey('optical-deck'));
+    final notebook = find.byKey(const ValueKey('night-survey-notebook'));
     final bounds = tester.getRect(board);
+    expect(notebook, findsNothing);
     await _tap(tester, find.byTooltip('Settings'));
     await _tap(tester, find.text('Appearance'));
     await _tapAppearanceOption(tester, 'Night Survey');
@@ -205,7 +207,23 @@ void main() {
     expect(tester.getRect(board), bounds);
     expect(tester.getRect(map), bounds);
     expect(tester.element(board).sheet, SheetStyle.nightSurvey.playfield);
+    expect(notebook, findsOneWidget);
+    expect(tester.getTopLeft(notebook).dy, bounds.top);
     expect(tester.element(find.text('Parts')).sheet, SheetStyle.nightSurvey);
+    expect(
+      find.byKey(const ValueKey('landscape-lesson-details')),
+      findsOneWidget,
+    );
+    await _tap(tester, find.text('Parts'));
+    expect(
+      find.byKey(const ValueKey('landscape-lesson-readings')),
+      findsOneWidget,
+    );
+    await _tap(tester, find.text('Puzzle'));
+    expect(find.byKey(const ValueKey('puzzle-objective')), findsOneWidget);
+    await _tap(tester, find.byTooltip('Hint'));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await _tap(tester, find.byTooltip('Close hint'));
     await _tap(tester, find.byTooltip('Parts guide'));
     await _tap(tester, find.text('Controls'));
     await tester.scrollUntilVisible(
