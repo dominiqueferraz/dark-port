@@ -430,6 +430,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       },
       symbol: ConverterSymbol(
         transmitting: status == ConverterReception.accepted,
+        fixed: optic.fixed,
       ),
     );
   }

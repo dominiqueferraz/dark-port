@@ -289,7 +289,8 @@ class OpticalDeck extends StatelessWidget {
         child: ConverterSymbol(
           input: geometry.heading(lane.incoming),
           output: geometry.heading(lane.outgoing),
-          movable: !optic.fixed,
+          fixed: optic.fixed,
+          showTravelRing: true,
           transmitting:
               trace.converterInputs[optic.id]?.status ==
               ConverterReception.accepted,

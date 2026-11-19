@@ -1,0 +1,91 @@
+import 'package:dark_port/optical_bay.dart';
+import 'package:dark_port/part_symbols.dart';
+import 'package:dark_port/sheet_style.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const sheet = SheetStyle.paperSheet;
+  for (final symbols in PartSymbols.all) {
+    test('${symbols.name} retains the loose wired housing when bolted', () {
+      const bounds = Rect.fromLTWH(4, 8, 45, 28);
+      List<Invocation> paint({required bool fixed}) => _record(
+        (canvas) => symbols.paintWiredPlate(
+          canvas,
+          bounds,
+          sheet,
+          fixed: fixed,
+          rim: sheet.ink,
+        ),
+      );
+
+      final bolted = paint(fixed: true);
+      _expectSameBody(paint(fixed: false).first, bolted.first);
+      _expectTwoBolts(bolted, bounds.center);
+    });
+
+    for (final kind in [
+      OpticKind.mirror,
+      OpticKind.splitter,
+      OpticKind.workbenchSplitter,
+    ]) {
+      test('${symbols.name} retains the loose ${kind.name} when bolted', () {
+        const center = Offset(20, 20);
+        for (final turned in [false, true]) {
+          List<Invocation> paint({required bool fixed}) => _record(
+            (canvas) => symbols.paintOptic(
+              canvas,
+              OpticGlyph(
+                center: center,
+                radius: 12,
+                kind: kind,
+                turned: turned,
+                fixed: fixed,
+              ),
+              sheet,
+            ),
+          );
+
+          final bolted = paint(fixed: true);
+          _expectSameBody(paint(fixed: false).first, bolted.first);
+          _expectTwoBolts(bolted, center);
+        }
+      });
+    }
+  }
+}
+
+List<Invocation> _record(void Function(Canvas) paint) {
+  final canvas = TestRecordingCanvas();
+  paint(canvas);
+  return canvas.invocations.map((record) => record.invocation).toList();
+}
+
+void _expectSameBody(Invocation loose, Invocation bolted) {
+  expect(bolted.memberName, loose.memberName);
+  List<Object?> geometry(Invocation draw) => [
+    for (final argument in draw.positionalArguments)
+      if (argument is Path)
+        [
+          argument.getBounds(),
+          for (final contour in argument.computeMetrics()) contour.length,
+        ]
+      else if (argument is! Paint)
+        argument,
+  ];
+  expect(geometry(bolted), geometry(loose));
+}
+
+void _expectTwoBolts(List<Invocation> drawing, Offset center) {
+  // Bolt heads are small filled circles in a symmetric pair on the housing.
+  final bolts = [
+    for (final draw in drawing)
+      if (draw.memberName == #drawCircle &&
+          (draw.positionalArguments[1] as double) < 3 &&
+          (draw.positionalArguments[2] as Paint).style == PaintingStyle.fill)
+        draw.positionalArguments[0] as Offset,
+  ];
+  expect(bolts, hasLength(2));
+  final midpoint = (bolts.first + bolts.last) / 2;
+  expect((midpoint - center).distance, lessThan(1e-8));
+}

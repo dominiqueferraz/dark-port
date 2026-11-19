@@ -45,6 +45,8 @@ class OpticGlyph {
   Offset get face => axialMirror
       ? (turned ? Offset(0, radius * .87) : Offset(radius * .87, 0))
       : Offset(radius * .62, radius * (turned ? .62 : -.62));
+
+  Offset get acrossFace => Offset(-face.dy, face.dx) / face.distance;
 }
 
 /// A set of signs for the parts on a drawing. Every set draws the same
@@ -105,6 +107,9 @@ abstract class PartSymbols {
       canvas.drawCircle(c, r * .36, _fill(ink));
     } else {
       canvas.drawCircle(c, r * .36, _stroke(ink, .9));
+    }
+    if (optic.fixed) {
+      _paintBoltPair(canvas, c, Offset(0, r * .73), r * .11, ink, style.paper);
     }
   }
 
@@ -176,13 +181,15 @@ class ConverterSymbol extends StatelessWidget {
     this.input = const Offset(1, 0),
     this.output = const Offset(1, 0),
     this.transmitting = false,
-    this.movable = false,
+    this.fixed = false,
+    this.showTravelRing = false,
   });
 
   final Offset input;
   final Offset output;
   final bool transmitting;
-  final bool movable;
+  final bool fixed;
+  final bool showTravelRing;
 
   @override
   Widget build(BuildContext context) =>
@@ -229,7 +236,16 @@ class _ConverterDrawing extends CustomPainter {
         ink,
       );
     }
-    if (part.movable) {
+    if (part.fixed) {
+      _paintBoltPair(
+        canvas,
+        center,
+        cross * (radius * .6),
+        radius * .16,
+        ink.color,
+        sheet.paper,
+      );
+    } else if (part.showTravelRing) {
       ink.color = sheet.faint;
       for (var i = 0; i < 12; i++) {
         canvas.drawArc(
@@ -248,7 +264,8 @@ class _ConverterDrawing extends CustomPainter {
       part.input != oldDelegate.part.input ||
       part.output != oldDelegate.part.output ||
       part.transmitting != oldDelegate.part.transmitting ||
-      part.movable != oldDelegate.part.movable ||
+      part.fixed != oldDelegate.part.fixed ||
+      part.showTravelRing != oldDelegate.part.showTravelRing ||
       sheet != oldDelegate.sheet;
 }
 
@@ -352,21 +369,31 @@ Paint _fill(Color color) => Paint()
   ..color = color
   ..isAntiAlias = true;
 
-void _paintPins(Canvas canvas, Rect bounds, Paint paint, double radius) {
-  for (final corner in [
-    bounds.topLeft,
-    bounds.topRight,
-    bounds.bottomLeft,
-    bounds.bottomRight,
-  ]) {
-    canvas.drawCircle(corner, radius, paint);
+void _paintBoltPair(
+  Canvas canvas,
+  Offset center,
+  Offset offset,
+  double radius,
+  Color ink,
+  Color surface,
+) {
+  final rim = _stroke(ink, radius * .5);
+  final slot = Offset(radius * .4, -radius * .4);
+  for (final bolt in [center - offset, center + offset]) {
+    canvas.drawCircle(bolt, radius, _fill(surface));
+    canvas.drawCircle(bolt, radius, rim);
+    canvas.drawLine(bolt - slot, bolt + slot, rim);
   }
 }
+
+// Keep the bolt heads inside the curved shoulders and clear of the part mark.
+Offset _ovalBoltOffset(Rect bounds) =>
+    Offset(bounds.width * .37, bounds.height * .25);
 
 Color _faded(Color color, double opacity) =>
     color.withValues(alpha: color.a * opacity);
 
-/// Round mirrors, travel rings for loose optics, and bolted mounting plates.
+/// Round mirrors and travel rings for loose optics.
 class DraftingSymbols extends PartSymbols {
   const DraftingSymbols();
 
@@ -378,7 +405,7 @@ class DraftingSymbols extends PartSymbols {
   @override
   String get name => 'Drafting';
   @override
-  String get description => 'Round mirrors and bolted mounting plates';
+  String get description => 'Round mirrors and dashed travel rings';
 
   @override
   Color paintWiredPlate(
@@ -388,16 +415,17 @@ class DraftingSymbols extends PartSymbols {
     required bool fixed,
     required Color rim,
   }) {
-    final plate = Path();
+    canvas.drawOval(bounds, _fill(style.paper));
+    canvas.drawOval(bounds, _stroke(rim, 1.5));
     if (fixed) {
-      plate.addRect(bounds);
-    } else {
-      plate.addOval(bounds);
-    }
-    canvas.drawPath(plate, _fill(style.paper));
-    canvas.drawPath(plate, _stroke(rim, 1.5));
-    if (fixed) {
-      _paintPins(canvas, bounds.deflate(3.5), _stroke(rim, 1), 1.25);
+      _paintBoltPair(
+        canvas,
+        bounds.center,
+        _ovalBoltOffset(bounds),
+        1.65,
+        rim,
+        style.paper,
+      );
     }
     return style.ink;
   }
@@ -407,21 +435,12 @@ class DraftingSymbols extends PartSymbols {
     final center = optic.center;
     final radius = optic.radius;
     final ink = _faded(style.ink, optic.opacity);
-    if (optic.kind == OpticKind.splitter) {
-      final base = Rect.fromCircle(
-        center: center,
-        radius: radius * (optic.fixed ? 1 : .73),
-      );
+    final splitter = optic.kind == OpticKind.splitter;
+    if (splitter) {
+      final base = Rect.fromCircle(center: center, radius: radius * .73);
       canvas.drawRect(base, _fill(style.paper));
       canvas.drawRect(base, _stroke(ink, 1.2));
-      if (optic.fixed) {
-        _paintPins(
-          canvas,
-          base.deflate(radius * .22),
-          _stroke(ink, .7),
-          radius * .10,
-        );
-      } else {
+      if (!optic.fixed) {
         final travel = Path()..addRect(base.inflate(2.6));
         final perimeter = travel.computeMetrics().single;
         final dash = _stroke(ink, .9);
@@ -454,6 +473,16 @@ class DraftingSymbols extends PartSymbols {
     }
     final face = optic.kind == OpticKind.mirror ? optic.face * 1.1 : optic.face;
     canvas.drawLine(center - face, center + face, _stroke(ink, 2.2));
+    if (optic.fixed) {
+      _paintBoltPair(
+        canvas,
+        center,
+        optic.acrossFace * (radius * .65),
+        radius * .13,
+        ink,
+        style.paper,
+      );
+    }
   }
 
   @override
@@ -527,8 +556,7 @@ void _target(
   canvas.drawCircle(center, radius, _stroke(lit ? color : style.ink, 1));
 }
 
-/// Optics-diagram signs: mirrors as hatched slabs, splitters as cubes,
-/// a pivot on loose parts and a ground mount under bolted ones.
+/// Optics-diagram signs: mirrors as hatched slabs and splitters as cubes.
 class SchematicSymbols extends PartSymbols {
   const SchematicSymbols();
 
@@ -537,7 +565,7 @@ class SchematicSymbols extends PartSymbols {
   @override
   String get name => 'Schematic';
   @override
-  String get description => 'Optics diagram: slabs, cubes and mounts';
+  String get description => 'Hatched mirror slabs and splitter cubes';
 
   @override
   Color paintWiredPlate(
@@ -548,18 +576,18 @@ class SchematicSymbols extends PartSymbols {
     required Color rim,
   }) {
     final plate = bounds.deflate(2);
-    final body = fixed
-        ? Rect.fromLTRB(plate.left, plate.top, plate.right, plate.bottom - 3)
-        : plate;
-    canvas.drawRect(body, _fill(style.paper));
-    canvas.drawRect(body, _stroke(rim, 1.5));
+    canvas.drawRect(plate, _fill(style.paper));
+    canvas.drawRect(plate, _stroke(rim, 1.5));
     if (fixed) {
-      final y = body.bottom + 3;
-      canvas.drawLine(body.bottomCenter, Offset(0, y), _stroke(rim, 1.3));
-      canvas.drawLine(Offset(-11, y), Offset(11, y), _stroke(rim, 1.3));
-      for (final x in [-7.0, 0.0, 7.0]) {
-        canvas.drawLine(Offset(x, y), Offset(x - 3, y + 3), _stroke(rim, 1));
-      }
+      final bolts = plate.deflate(3.5);
+      _paintBoltPair(
+        canvas,
+        plate.center,
+        bolts.bottomRight - plate.center,
+        1.65,
+        rim,
+        style.paper,
+      );
     } else {
       final pivot = plate.topCenter + const Offset(0, -2);
       canvas.drawCircle(pivot, 2.4, _fill(style.paper));
@@ -574,7 +602,8 @@ class SchematicSymbols extends PartSymbols {
     final r = optic.radius;
     final ink = _faded(style.ink, optic.opacity);
     final face = optic.face / .62 * .68;
-    if (optic.kind == OpticKind.splitter) {
+    final splitter = optic.kind == OpticKind.splitter;
+    if (splitter) {
       final cube = Rect.fromCircle(center: center, radius: r * .72);
       canvas.drawRect(cube, _fill(style.paper));
       canvas.drawRect(cube, _stroke(ink, 1.1));
@@ -606,26 +635,14 @@ class SchematicSymbols extends PartSymbols {
       canvas.drawPath(slab, _stroke(ink, 1.25));
     }
     if (optic.fixed) {
-      // Ground mount: a base line with hatching below it.
-      final y = center.dy + r * 1.08;
-      final half = r * .8;
-      canvas.drawLine(
-        Offset(center.dx, center.dy + r * .72),
-        Offset(center.dx, y),
-        _stroke(ink, 1),
+      _paintBoltPair(
+        canvas,
+        center,
+        splitter ? optic.acrossFace * (r * .65) : face * .76,
+        r * (splitter ? .13 : .10),
+        ink,
+        style.paper,
       );
-      canvas.drawLine(
-        Offset(center.dx - half, y),
-        Offset(center.dx + half, y),
-        _stroke(ink, 1.3),
-      );
-      for (var x = -half + r * .2; x <= half; x += r * .32) {
-        canvas.drawLine(
-          Offset(center.dx + x, y),
-          Offset(center.dx + x - r * .22, y + r * .24),
-          _stroke(ink, .7),
-        );
-      }
     } else {
       // A pivot: loose parts turn about their centre.
       canvas.drawCircle(center, r * .17, _fill(style.paper));
@@ -708,7 +725,7 @@ class SchematicSymbols extends PartSymbols {
   }
 }
 
-/// Bold filled icons with round mirrors, square splitters and pins on mounts.
+/// Bold filled icons with round mirrors and square splitters.
 class PictogramSymbols extends PartSymbols {
   const PictogramSymbols();
 
@@ -717,7 +734,7 @@ class PictogramSymbols extends PartSymbols {
   @override
   String get name => 'Pictogram';
   @override
-  String get description => 'Solid shapes with mounting pins';
+  String get description => 'Solid shapes with contrasting bolts';
 
   @override
   Color paintWiredPlate(
@@ -727,18 +744,19 @@ class PictogramSymbols extends PartSymbols {
     required bool fixed,
     required Color rim,
   }) {
-    final plate = Path();
-    if (fixed) {
-      plate.addRRect(RRect.fromRectAndRadius(bounds, const Radius.circular(3)));
-    } else {
-      plate.addOval(bounds);
-    }
-    canvas.drawPath(plate, _fill(style.ink));
+    canvas.drawOval(bounds, _fill(style.ink));
     if (rim != style.ink) {
-      canvas.drawPath(plate, _stroke(rim, 2.7));
+      canvas.drawOval(bounds, _stroke(rim, 2.7));
     }
     if (fixed) {
-      _paintPins(canvas, bounds.deflate(3.5), _fill(style.paper), 1.35);
+      _paintBoltPair(
+        canvas,
+        bounds.center,
+        _ovalBoltOffset(bounds),
+        1.65,
+        style.paper,
+        style.ink,
+      );
     }
     return style.paper;
   }
@@ -755,14 +773,18 @@ class PictogramSymbols extends PartSymbols {
     } else {
       canvas.drawCircle(center, r, _fill(ink));
     }
-    if (optic.fixed) {
-      final pin = _fill(paper);
-      for (final y in [-.64, .64]) {
-        canvas.drawCircle(center + Offset(0, r * y), r * .12, pin);
-      }
-    }
     final face = optic.face;
     canvas.drawLine(center - face, center + face, _stroke(paper, 2.6));
+    if (optic.fixed) {
+      _paintBoltPair(
+        canvas,
+        center,
+        optic.acrossFace * (r * .65),
+        r * .13,
+        paper,
+        ink,
+      );
+    }
   }
 
   @override

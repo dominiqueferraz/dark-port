@@ -78,7 +78,7 @@ final firstReflection = OpticalLesson(
   notes: [
     'A mirror turns the beam 90°.',
     'Drag the loose mirror until a placement ring appears. Tap either mirror to turn it a quarter turn.',
-    'Bolted mirrors turn in place. The beam updates after each edit.',
+    'Two bolts mark the anchored mirror. It can turn in place. The beam updates after each edit.',
   ],
 );
 final dividedBeam = OpticalLesson(
