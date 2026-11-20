@@ -4,7 +4,7 @@ An offline, landscape-only puzzle game for iOS and Android. **Play** opens the E
 
 The required path starts with **First reflection**, **A divided beam** and **The interlock**. **Patch Lead**, **Split Ratings**, **Bench Pad** and **Keepalive** teach the wired mechanics used together in **Test Line**. **Antenna Test** finishes the Tutorial with a broadcaster, its coverage rings and a fixed receiving antenna. After Split Ratings, take the **Four-way fan-out** practice branch or continue to Bench Pad. The practice board has its own completion mark.
 
-The first time you open a tutorial lesson, a bubble explains its goal and controls. Tap **Start lesson** to play. The game remembers which lessons you’ve opened, and **Hint** shows the guidance whenever you need it.
+The first time you open a tutorial lesson, a bubble explains its goal and controls. Tap **Start lesson** to play. The game remembers which lessons you’ve opened. To see the guidance again, open **Hint** and tap **Show hint**.
 
 In Endless, choose **Light** to start with **1.1 First Reflection**. Move and turn mirrors to clear baffles and enter latches through their openings. After **Around the Baffle**, **Back Door** and **Long Way Round** open together. **Back Door** opens **1.5 A Divided Beam**, which introduces splitters. You can return to **Long Way Round** later. Tap **Hint** or the stars to see your best, the Parts target and three levels of guidance. Completed boards reopen from their starting layout for replay.
 
@@ -12,7 +12,7 @@ Choose **Signal Routing** for the 28 revision 4 puzzles. **Corner Mirror** bridg
 
 Every Endless puzzle awards a star on the first solve. Meeting or beating a puzzle’s par target earns another star. **Long Way Round**, **Night Lights** and **Service and Inspection** also award bonus stars for the routes listed in **Hint**. **Night Lights** tracks a separate four-cable record.
 
-Boards open on the **Puzzle** tab, which shows the objective and the exact requirements for a pass. **Parts** shows the full list of live readings, including targets and alarms, with available cables below. Open **Hint** for tips. Dismiss the solve result to return to the solved board. Use **Next** in the toolbar when you’re ready to advance.
+Boards open on the **Puzzle** tab, which shows the objective and the exact requirements for a pass. **Parts** shows the full list of live readings, including targets and alarms, with available cables below. **Hint** opens with the goal and any star requirements. Tap **Show hint** when you want a tip. Dismiss the solve result to return to the solved board. Use **Next** in the toolbar when you’re ready to advance.
 
 Open **Workbench** from the title screen or a compatible puzzle. Choose **Add part** or tap an empty mount to fit any available component inside the case. Tap an output socket and then an input socket to connect them. Workbench uses optical fiber automatically at optical sockets. Open **Blueprints** to preview and load saved assemblies.
 

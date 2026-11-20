@@ -223,6 +223,9 @@ void main() {
     expect(find.byKey(const ValueKey('puzzle-objective')), findsOneWidget);
     await _tap(tester, find.byTooltip('Hint'));
     expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text(firstReflection.notes.first), findsNothing);
+    await _tap(tester, find.text('Show hint'));
+    expect(find.text(firstReflection.notes.first), findsOneWidget);
     await _tap(tester, find.byTooltip('Close hint'));
     await _tap(tester, find.byTooltip('Parts guide'));
     await _tap(tester, find.text('Controls'));
@@ -605,12 +608,12 @@ void main() {
       expect(find.byKey(const ValueKey('lesson-guide')), findsNothing);
       await showPuzzleInfo(tester);
       await _tap(tester, find.byTooltip('Pista'));
-      expect(
-        find.text(
-          'Un emisor alimentado emite luz. El captador convierte la luz que llega a su abertura marcada en una señal por cable.',
-        ),
-        findsOneWidget,
+      final note = find.text(
+        'Un emisor alimentado emite luz. El captador convierte la luz que llega a su abertura marcada en una señal por cable.',
       );
+      expect(note, findsNothing);
+      await _tap(tester, find.text('Mostrar pista'));
+      expect(note, findsOneWidget);
       await _tap(tester, find.byTooltip('Cerrar pista'));
       Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
       for (final id in ['feed', 'emitter', 'pickup', 'load']) {

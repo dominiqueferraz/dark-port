@@ -56,8 +56,13 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
   expect(find.text(EndlessLevel.completionStarCondition), findsOneWidget);
   expect(find.text('Par'), findsOneWidget);
   expect(find.text(EndlessLevel.parStarCondition), findsOneWidget);
+  for (final hint in lesson.hints) {
+    expect(find.text(hint), findsNothing);
+  }
+  final opened = await tester.runAsync(store.load);
+  expect(opened?.hintLevels[lesson.id], isNull);
+  await tap(find.text('Show hint'));
   expect(find.text(lesson.hints.first), findsOneWidget);
-  expect(find.text(lesson.hints.last), findsNothing);
   await tap(find.text('Next hint'));
   expect(find.text(lesson.hints[1]), findsOneWidget);
   await tap(find.byTooltip('Close hint'));
@@ -84,6 +89,8 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
   expect(guide, findsNothing);
   expect(board().layout.single.position.distanceTo(turn), lessThan(1e-8));
   await tap(starButton);
+  expect(find.text(lesson.hints[1]), findsNothing);
+  await tap(find.text('Show hint'));
   expect(find.text(lesson.hints[1]), findsOneWidget);
   await tap(find.text('Next hint'));
   expect(find.text(lesson.hints.last), findsOneWidget);
@@ -236,6 +243,22 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
     find.text(lightLongWayRound.bonusStarConditions.values.single),
     findsOneWidget,
   );
+  final firstDescription = tester.getTopLeft(
+    find.text(EndlessLevel.completionStarCondition),
+  );
+  for (final (label, description) in [
+    ('Completion', EndlessLevel.completionStarCondition),
+    ('Par', EndlessLevel.parStarCondition),
+    ('Bonus route', lightLongWayRound.bonusStarConditions.values.single),
+  ]) {
+    final start = tester.getTopLeft(find.text(description));
+    expect(start.dx, closeTo(firstDescription.dx, .01));
+    expect(start.dy, closeTo(tester.getTopLeft(find.text(label)).dy, .01));
+  }
+  final firstHint = find.text(lightLongWayRound.lesson!.hints.first);
+  expect(firstHint, findsNothing);
+  await tap(find.text('Show hint'));
+  expect(firstHint, findsOneWidget);
   await tap(find.byTooltip('Close hint'));
 
   final saved = (await tester.runAsync(store.load))!;

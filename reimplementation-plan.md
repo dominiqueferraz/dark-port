@@ -111,7 +111,7 @@ Bump `TutorialProgress.saveVersion` to 14 so `GameStore` writes `journey-v14.jso
 
 ### 0.7 Progressive hints
 
-Add `hints: [pointAt, rule, move]` to `TutorialLesson`, falling back to `notes`. `lesson_guide.dart` and `puzzle_console.dart` reveal one level per tap and remember the highest level reached per board for the playtest metrics. The first-visit bubble keeps showing the goal and controls only.
+Add `hints: [pointAt, rule, move]` to `TutorialLesson`, falling back to `notes`. The Hint dialog keeps guidance hidden on every opening until the player taps **Show hint**. That tap restores the last revealed hint if there is one. **Next hint** advances one level. Remember the highest level reached per board for playtest metrics. The first-visit bubble shows the goal and controls.
 
 **Tests.** Widget tests cover the hint progression and its persistence.
 

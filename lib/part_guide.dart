@@ -426,7 +426,7 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Readings',
-      'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint for tips.',
+      'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint and tap Show hint for guidance.',
     ),
     const _ControlHelp(
       'Puzzle results',

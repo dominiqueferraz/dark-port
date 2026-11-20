@@ -875,11 +875,10 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
   final sheet = context.sheet;
   final hasStars = brief.stars.isNotEmpty;
   final compact = hasStars || brief.hints.isNotEmpty || brief.par != null;
-  var hintLevel = brief.hintLevel;
-  if (hintLevel == 0 && brief.hints.isNotEmpty) {
-    hintLevel = 1;
-    brief.onRevealHint?.call(hintLevel);
-  }
+  final hintCount = brief.hints.isEmpty && brief.notes.isNotEmpty
+      ? 1
+      : brief.hints.length;
+  var hintLevel = 0;
   Text heading(String text) => Text(
     text,
     style: draftingLettering(
@@ -892,8 +891,7 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
   TextStyle body(double size) =>
       draftingLettering(size, color: sheet.ink, spacing: .3);
   Widget hintContent(BuildContext context) {
-    final hasGuidance =
-        brief.goal != null || brief.hints.isNotEmpty || brief.notes.isNotEmpty;
+    final hasGuidance = brief.goal != null || hintLevel > 0;
     final guidance = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -902,15 +900,15 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
           heading(context.t('GOAL')),
           const SizedBox(height: 6),
           Text(goal, style: body(16)),
-          if (brief.notes.isNotEmpty && brief.hints.isEmpty)
+          if (hintLevel > 0 && brief.notes.isNotEmpty && brief.hints.isEmpty)
             const SizedBox(height: 16),
         ],
-        if (brief.hints.isNotEmpty) ...[
+        if (hintLevel > 0 && brief.hints.isNotEmpty) ...[
           const SizedBox(height: 12),
           heading(context.t('HINT {number}', {'number': hintLevel})),
           const SizedBox(height: 6),
           Text(brief.hints[hintLevel - 1], style: body(15)),
-        ] else if (brief.notes.isNotEmpty) ...[
+        ] else if (hintLevel > 0 && brief.notes.isNotEmpty) ...[
           heading(context.t('HOW IT WORKS')),
           const SizedBox(height: 6),
           for (final note in brief.notes)
@@ -959,17 +957,15 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
                 children: [
                   SolutionStarIcon(earned: star.earned, size: 18),
                   Expanded(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 2,
-                      children: [
-                        Text(
-                          context.t(star.kind.label),
-                          style: body(15).copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        Text(context.t(star.condition), style: body(15)),
-                      ],
+                    flex: 3,
+                    child: Text(
+                      context.t(star.kind.label),
+                      style: body(15).copyWith(fontWeight: FontWeight.w600),
                     ),
+                  ),
+                  Expanded(
+                    flex: 8,
+                    child: Text(context.t(star.condition), style: body(15)),
                   ),
                 ],
               ),
@@ -1024,13 +1020,18 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
         icon: Icon(Icons.lightbulb_outline, color: sheet.ink),
         content: hintContent(context),
         actions: [
-          if (hintLevel < brief.hints.length)
+          if (hintLevel < hintCount)
             TextButton(
               onPressed: () {
-                setState(() => hintLevel++);
-                brief.onRevealHint?.call(hintLevel);
+                final next = hintLevel == 0
+                    ? brief.hintLevel.clamp(1, hintCount)
+                    : hintLevel + 1;
+                setState(() => hintLevel = next);
+                if (next > brief.hintLevel) brief.onRevealHint?.call(next);
               },
-              child: Text(context.t('Next hint')),
+              child: Text(
+                context.t(hintLevel == 0 ? 'Show hint' : 'Next hint'),
+              ),
             ),
           _puzzleDialogCloseButton(context, context.t('Close hint')),
         ],
