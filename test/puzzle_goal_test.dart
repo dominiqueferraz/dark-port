@@ -3,6 +3,7 @@ import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/optical_deck.dart';
+import 'package:dark_port/puzzle_console.dart';
 import 'package:dark_port/puzzle_result.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/tutorial.dart';
@@ -16,6 +17,76 @@ import 'support/memory_store.dart';
 import 'support/puzzle_panel.dart';
 
 void main() {
+  testWidgets('approval preserves goal geometry and failure wraps by the stamp', (
+    tester,
+  ) async {
+    const goalText = 'Light both latches and keep the alarm lit.';
+    const explanation =
+        'The alarm line was interrupted. Undo the last move or reset the room to try again.';
+    Future<void> show(PuzzleResult? result) => tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 230,
+            child: PuzzleTitleBlock(
+              brief: const PuzzleBrief(
+                title: 'Interlock',
+                sheet: '03',
+                goal: goalText,
+              ),
+              result: result,
+              failureMessage: result == PuzzleResult.failed
+                  ? explanation
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final goal = find.byKey(const ValueKey('puzzle-objective'));
+    await show(null);
+    final goalBefore = tester.getRect(goal);
+    final textBefore = tester.getRect(find.text(goalText));
+
+    await show(PuzzleResult.passed);
+    expect(tester.getRect(goal), goalBefore);
+    expect(tester.getRect(find.text(goalText)), textBefore);
+    final approval = find.byType(PuzzleResultStamp);
+    final backing = tester.widget<DecoratedBox>(
+      find.descendant(of: approval, matching: find.byType(DecoratedBox)),
+    );
+    expect((backing.decoration as BoxDecoration).color!.a, 1);
+    expect(
+      find.descendant(
+        of: goal,
+        matching: find.ancestor(of: approval, matching: find.byType(Opacity)),
+      ),
+      findsNothing,
+    );
+
+    await show(PuzzleResult.failed);
+    final row = find.byType(PuzzleFailureRow);
+    final stamp = find.descendant(
+      of: row,
+      matching: find.byType(PuzzleResultStamp),
+    );
+    final reason = find.descendant(
+      of: row,
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Text && widget.data != 'FAILED',
+      ),
+    );
+    expect(reason, findsNWidgets(2));
+    final nextToStamp = tester.getRect(reason.first);
+    final belowStamp = tester.getRect(reason.last);
+    final stampBounds = tester.getRect(stamp);
+    expect(nextToStamp.right, lessThan(stampBounds.left));
+    expect(nextToStamp.top, stampBounds.top);
+    expect(belowStamp.top, greaterThanOrEqualTo(stampBounds.bottom));
+    expect(belowStamp.right, stampBounds.right);
+  });
+
   for (final (windowDescription, size, textSize) in [
     ('a small landscape phone', const Size(568, 320), GameTextSize.standard),
     ('a landscape phone', const Size(874, 402), GameTextSize.standard),

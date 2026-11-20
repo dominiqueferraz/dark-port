@@ -47,6 +47,7 @@ class WorkbenchScreen extends StatefulWidget {
     this.onBack,
     this.advance,
     this.result,
+    this.failureMessage,
   });
 
   final Set<SplitterBlueprint> blueprints;
@@ -65,6 +66,7 @@ class WorkbenchScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final PuzzleAdvance? advance;
   final PuzzleResult? result;
+  final String? failureMessage;
 
   @override
   State<WorkbenchScreen> createState() => _WorkbenchScreenState();
@@ -487,9 +489,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         optical != null &&
         _design.evaluate(const [100], 2).every((power) => power > 0);
     final passed = _tested == _design && _testPassed;
-    final result = _puzzleView
-        ? widget.result
-        : !_showBlueprints && _teaching && _tested == _design
+    final testResult = !_showBlueprints && _teaching && _tested == _design
         ? (passed ? PuzzleResult.passed : PuzzleResult.failed)
         : null;
     final canSave =
@@ -532,8 +532,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     return _bench(
       preview: grid,
       controls: () => _tests(feeds, output, preview),
-      instruction: _teaching ? _tutorialInstruction(ready, passed) : null,
-      result: result,
+      instruction: _teaching ? _tutorialInstruction(ready, testResult) : null,
       tools: _assemblyTools,
       onTest: ready && !_saving && _mask != 0 ? () => _test(optical) : null,
       onSave: canSave ? () => _customizeAndSave(_design) : null,
@@ -545,7 +544,6 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     required Widget Function() controls,
     required Widget Function() tools,
     Widget? instruction,
-    PuzzleResult? result,
     VoidCallback? onTest,
     required VoidCallback? onSave,
   }) => Row(
@@ -565,7 +563,6 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           controls: controls,
           tools: tools,
           instruction: instruction,
-          result: result,
           onTest: onTest,
           onSave: onSave,
         ),
@@ -624,7 +621,6 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     required Widget Function() controls,
     required Widget Function() tools,
     required Widget? instruction,
-    required PuzzleResult? result,
     required VoidCallback? onTest,
     required VoidCallback? onSave,
   }) {
@@ -664,20 +660,16 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           ),
           const SizedBox(height: 2),
         ],
-        if (result != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: PuzzleResultStamp(result),
-          ),
-        if (instruction != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: instruction,
-          ),
         Expanded(
           child: SingleChildScrollView(
             key: ValueKey(_showBlueprints),
-            child: body,
+            child: instruction == null
+                ? body
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 6,
+                    children: [instruction, body],
+                  ),
           ),
         ),
         if (_saving) const LinearProgressIndicator(minHeight: 2),
@@ -845,7 +837,12 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       spacing: 4,
       children: [
         if (widget.brief case final brief?)
-          PuzzleTitleBlock(brief: brief, canHint: !_saving),
+          PuzzleTitleBlock(
+            brief: brief,
+            canHint: !_saving,
+            result: _puzzleView ? widget.result : null,
+            failureMessage: _puzzleView ? widget.failureMessage : null,
+          ),
         if (!_teaching && fixture == null && design.modules.isEmpty)
           Text(
             context.t(
@@ -958,7 +955,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     ),
   );
 
-  Widget _tutorialInstruction(bool ready, bool passed) {
+  Widget _tutorialInstruction(bool ready, PuzzleResult? result) {
+    const testGoal =
+        'Aim one case output straight and the other diagonally right. Tap Test.';
     final connected = _design.evaluate(const [100], 2);
     final straight = _design.aim((cell: AssemblyBlueprint.outputs, port: 0));
     final diagonal = _design.aim((cell: AssemblyBlueprint.outputs, port: 1));
@@ -976,14 +975,32 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         ? 'Aim the two case outputs in different directions.'
         : _mask == 0
         ? 'Turn on test input A.'
-        : _tested != _design
-        ? 'Aim one case output straight and the other diagonally right. Tap Test.'
-        : passed
+        : result == PuzzleResult.passed
         ? 'Both latches lit at 50 u each. Save the blueprint.'
-        : 'The latches need 50 u each. Check the case heading and socket aims, then test again.';
-    return _status(
+        : testGoal;
+    final instruction = _status(
       _message ??
           context.t(_source == null ? message : 'Choose an input socket.'),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        DraftingStampOverlay(
+          stamp: result == PuzzleResult.passed
+              ? const PuzzleResultStamp.approvalOverlay()
+              : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
+            children: [DraftingFieldHeading(context.t('GOAL')), instruction],
+          ),
+        ),
+        if (result == PuzzleResult.failed)
+          const PuzzleFailureRow(
+            'The latches need 50 u each. Check the case heading and socket aims, then test again.',
+          ),
+      ],
     );
   }
 

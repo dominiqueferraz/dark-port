@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/memory_store.dart';
 import 'support/pump_silent_game.dart';
+import 'support/puzzle_announcement.dart';
 
 final _straightAndRight = SplitterBlueprint(
   SplitterPort.straight,
@@ -399,7 +400,10 @@ Future<void> playWorkbench(
   expect(tester.widget<OutlinedButton>(test).onPressed, isNull);
   await wire(4, 1, -2, 1);
   await tap(test);
-  expect(find.textContaining('The latches need 50 u each'), findsOneWidget);
+  expect(
+    puzzleFailureWithMessage('The latches need 50 u each'),
+    findsOneWidget,
+  );
   expect(find.text('FAILED').hitTestable(), findsOneWidget);
   expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
   await turnOutput(1, 'right');

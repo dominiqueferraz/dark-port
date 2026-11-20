@@ -69,10 +69,7 @@ void main() {
       expect(board().trace.lit, {1, 2});
       expect(board().opened, isFalse);
       expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('puzzle-failure-notice')),
-          matching: find.textContaining('Alarm line interrupted.'),
-        ),
+        puzzleFailureWithMessage('Alarm line interrupted.'),
         findsOneWidget,
       );
       final next = find.byKey(const ValueKey('lesson-advance'));

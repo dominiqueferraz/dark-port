@@ -187,6 +187,8 @@ class DraftingTitleBlock extends StatelessWidget {
     required this.sheet,
     this.goal,
     this.goalAction,
+    this.goalStamp,
+    this.goalFooter,
     this.goalFontSize = 12,
     this.instructions,
   });
@@ -195,6 +197,8 @@ class DraftingTitleBlock extends StatelessWidget {
   final String sheet;
   final String? goal;
   final Widget? goalAction;
+  final Widget? goalStamp;
+  final Widget? goalFooter;
   final double goalFontSize;
   final String? instructions;
 
@@ -234,9 +238,10 @@ class DraftingTitleBlock extends StatelessWidget {
     String label,
     Widget value, {
     EdgeInsets? padding,
+    Widget? stamp,
   }) {
     final large = usesLargeText(context);
-    return Padding(
+    final field = Padding(
       padding:
           padding ??
           (large
@@ -246,18 +251,13 @@ class DraftingTitleBlock extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: draftingLettering(
-              10,
-              color: context.sheet.faint,
-            ).copyWith(height: 1),
-          ),
+          DraftingFieldHeading(label),
           SizedBox(height: large ? 3 : 1),
           value,
         ],
       ),
     );
+    return DraftingStampOverlay(stamp: stamp, child: field);
   }
 
   @override
@@ -288,6 +288,7 @@ class DraftingTitleBlock extends StatelessWidget {
             ),
           ),
           if (goal case final goal?) _goalRow(context, goal),
+          ?goalFooter,
         ],
       ),
     );
@@ -329,6 +330,7 @@ class DraftingTitleBlock extends StatelessWidget {
                     ),
                 ],
               ),
+              stamp: goalStamp,
               padding: EdgeInsets.fromLTRB(
                 usesLargeText(context) ? 8 : 5,
                 6,
@@ -345,4 +347,50 @@ class DraftingTitleBlock extends StatelessWidget {
       ),
     ),
   );
+}
+
+class DraftingFieldHeading extends StatelessWidget {
+  const DraftingFieldHeading(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    label,
+    style: draftingLettering(
+      10,
+      color: context.sheet.faint,
+    ).copyWith(height: 1),
+  );
+}
+
+class DraftingStampOverlay extends StatelessWidget {
+  const DraftingStampOverlay({
+    super.key,
+    required this.stamp,
+    required this.child,
+  });
+
+  final Widget? stamp;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => stamp == null
+      ? child
+      : Stack(
+          fit: StackFit.passthrough,
+          children: [
+            child,
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 4,
+              child: FractionallySizedBox(
+                widthFactor: .52,
+                alignment: Alignment.topRight,
+                child: Align(alignment: Alignment.topRight, child: stamp),
+              ),
+            ),
+          ],
+        );
 }

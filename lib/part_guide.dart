@@ -430,7 +430,7 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Puzzle results',
-      'The result stamp stays on the panel after you dismiss the dialog. APPROVED marks a solved board. FAILED marks a tripped alarm or an assembly that failed its fixture test. Follow the recovery message, or use the Next arrow when the board passes.',
+      'After you dismiss a result, Puzzle shows an opaque APPROVED stamp over the goal. If the attempt fails, the reason and recovery instructions wrap around the FAILED stamp below the goal.',
     ),
     if (brassSheet)
       const _ControlHelp(

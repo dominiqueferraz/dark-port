@@ -996,7 +996,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         revealedParts: widget.revealedParts,
       ),
       failureMessage: _state.alarmFailed
-          ? context.t('Alarm tripped. Undo or reset the room.')
+          ? context.t(
+              'The alarm blocker’s signal no longer meets its target. Undo or reset the room.',
+            )
           : null,
       feedback: _state.alarmFailed
           ? null

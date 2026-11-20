@@ -327,7 +327,8 @@ Future<void> playTutorial(
   const alarmLine = FloorPoint(-3.15, .78);
   await move('M2', alarmLine);
   await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
-  expect(find.textContaining('Alarm line interrupted.'), findsOneWidget);
+  await showPuzzleInfo(tester);
+  expect(puzzleFailureWithMessage('Alarm line interrupted.'), findsOneWidget);
   expect(puzzleAnnouncement, findsNothing);
   expect((await store.load())!.boards[opticalInterlock.id]!.solved, isFalse);
   await relaunch();
@@ -336,7 +337,9 @@ Future<void> playTutorial(
   expect(guide, findsNothing);
   expect(puzzleAnnouncement, findsNothing);
   expect(
-    find.text('Alarm line interrupted. Reset the room to try again.'),
+    puzzleFailureWithMessage(
+      'Alarm line interrupted. Reset the room to try again.',
+    ),
     findsOneWidget,
   );
   await tester.tap(find.byTooltip('Reset room'));
@@ -682,15 +685,16 @@ Future<void> playTutorial(
 
   await dragPart('alarmBlocker', 5.5, 6.5);
   await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
+  await showPuzzleInfo(tester);
   final failureNotice = find.byKey(const ValueKey('puzzle-failure-notice'));
   expect(
-    find.descendant(
-      of: failureNotice,
-      matching: find.text('Alarm tripped. Undo or reset the room.'),
+    puzzleFailureWithMessage(
+      'The alarm blocker’s signal no longer meets its target. Undo or reset the room.',
     ),
     findsOneWidget,
   );
-  expect(find.ancestor(of: failureNotice, matching: viewport), findsOneWidget);
+  expect(find.ancestor(of: failureNotice, matching: viewport), findsNothing);
+  await showPuzzleParts(tester);
   expect((await currentSave()).alarmFailed, isTrue);
   await dragPart('alarmBlocker', 2.5, 5.5);
   expect((await currentSave()).alarmFailed, isTrue);
@@ -831,7 +835,6 @@ Future<void> playTutorial(
   await dismissPuzzleAnnouncement(tester);
   expectGoal('service', '30/30', 'Online');
   expect(lossOption(0), findsNothing);
-  expect(puzzleResultStamp, findsOneWidget);
   expect(puzzleAnnouncement, findsNothing);
   await pressIcon('Parts guide');
   final puzzleParts = find.byKey(const PageStorageKey('puzzle'));

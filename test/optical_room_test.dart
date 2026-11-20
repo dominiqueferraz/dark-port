@@ -300,7 +300,10 @@ void main() {
       );
       await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
       expect(board().trace.lit, isEmpty);
-      expect(find.textContaining('Alarm line interrupted.'), findsOneWidget);
+      expect(
+        puzzleFailureWithMessage('Alarm line interrupted.'),
+        findsOneWidget,
+      );
       expect(tester.widget<IconButton>(next).onPressed, isNull);
       await rotate('M2');
       expect(optic('M2').turned, isTrue);

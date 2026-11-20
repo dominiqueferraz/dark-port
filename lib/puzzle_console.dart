@@ -52,6 +52,7 @@ class PuzzleNavigation {
     required this.onBack,
     this.advance,
     this.result,
+    this.failureMessage,
     this.onStartLesson,
     this.onOpenSettings,
     this.circuits,
@@ -62,6 +63,7 @@ class PuzzleNavigation {
   final VoidCallback onBack;
   final PuzzleAdvance? advance;
   final PuzzleResult? result;
+  final String? failureMessage;
   final VoidCallback? onStartLesson;
   final VoidCallback? onOpenSettings;
   final ({bool opticalSelected, ValueChanged<bool> selectOptical})? circuits;
@@ -167,21 +169,9 @@ class PuzzleConsole extends StatelessWidget {
       builder: (context, constraints) {
         final board = KeyedSubtree(
           key: const ValueKey('landscape-viewport'),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              BoardViewport(
-                enabled: canLeave,
-                child: SurveyPlayfield(child: Builder(builder: _blueprint)),
-              ),
-              if (failureMessage case final message?)
-                Positioned(
-                  bottom: 8,
-                  left: 16,
-                  right: 16,
-                  child: IgnorePointer(child: _FailureNotice(message)),
-                ),
-            ],
+          child: BoardViewport(
+            enabled: canLeave,
+            child: SurveyPlayfield(child: Builder(builder: _blueprint)),
           ),
         );
         final controls = _controls(context);
@@ -319,6 +309,7 @@ class PuzzleConsole extends StatelessWidget {
     final workshop = sheet == SheetStyle.harborWorkshop;
     final brass = sheet == SheetStyle.brass;
     final night = sheet == SheetStyle.nightSurvey;
+    final failure = failureMessage ?? navigation.failureMessage;
     return Padding(
       padding: EdgeInsets.only(
         top: brass || night ? 0 : draftingGridMargins.top,
@@ -327,7 +318,6 @@ class PuzzleConsole extends StatelessWidget {
         selection: navigation.panel,
         canSwitch: canLeave,
         actions: _toolbar(context),
-        result: navigation.result,
         leadStock: inventory,
         readings: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -366,9 +356,17 @@ class PuzzleConsole extends StatelessWidget {
                 brief: brief,
                 canHint: canLeave,
                 showInstructions: true,
+                result: navigation.result,
+                failureMessage: failure,
               )
-            else
-              ?_objective(),
+            else ...[
+              ?_objective(context),
+              if (failure != null)
+                PuzzleFailureRow(
+                  failure,
+                  key: const ValueKey('puzzle-failure-notice'),
+                ),
+            ],
             ?feedback,
           ],
         ),
@@ -410,13 +408,25 @@ class PuzzleConsole extends StatelessWidget {
 
   bool get _hintBesideGoal => brief.sheet != null && _objectiveText != null;
 
-  Widget? _objective() {
+  Widget? _objective(BuildContext context) {
     final objective = _objectiveText;
     if (objective == null) return null;
     return Padding(
       key: const ValueKey('puzzle-objective'),
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-      child: Text(objective, style: draftingLettering(14, spacing: .3)),
+      child: DraftingStampOverlay(
+        stamp: navigation.result == PuzzleResult.passed
+            ? const PuzzleResultStamp.approvalOverlay()
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            DraftingFieldHeading(context.t('GOAL')),
+            Text(objective, style: draftingLettering(14, spacing: .3)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -729,11 +739,15 @@ class PuzzleTitleBlock extends StatelessWidget {
     required this.brief,
     this.canHint = true,
     this.showInstructions = false,
+    this.result,
+    this.failureMessage,
   });
 
   final PuzzleBrief brief;
   final bool canHint;
   final bool showInstructions;
+  final PuzzleResult? result;
+  final String? failureMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -741,6 +755,16 @@ class PuzzleTitleBlock extends StatelessWidget {
     final instructions = showInstructions && brief.goal != objective
         ? brief.goal
         : null;
+    final stamp = result == PuzzleResult.passed
+        ? const PuzzleResultStamp.approvalOverlay()
+        : null;
+    final failure = failureMessage;
+    final footer = failure == null || stamp != null
+        ? null
+        : PuzzleFailureRow(
+            failure,
+            key: const ValueKey('puzzle-failure-notice'),
+          );
     final hint = objective == null
         ? null
         : SizedBox.square(
@@ -754,7 +778,14 @@ class PuzzleTitleBlock extends StatelessWidget {
             ),
           );
     if (showInstructions && context.sheet == SheetStyle.nightSurvey) {
-      return _notebookBrief(context, objective, instructions, hint);
+      return _notebookBrief(
+        context,
+        objective,
+        instructions,
+        hint,
+        stamp,
+        footer,
+      );
     }
     return DraftingTitleBlock(
       title: brief.title,
@@ -763,6 +794,8 @@ class PuzzleTitleBlock extends StatelessWidget {
       goalFontSize: showInstructions ? 14 : 12,
       instructions: instructions,
       goalAction: hint,
+      goalStamp: stamp,
+      goalFooter: footer,
     );
   }
 
@@ -771,6 +804,8 @@ class PuzzleTitleBlock extends StatelessWidget {
     String? objective,
     String? instructions,
     Widget? hint,
+    Widget? stamp,
+    Widget? footer,
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 6,
@@ -802,17 +837,22 @@ class PuzzleTitleBlock extends StatelessWidget {
       ),
       if (objective != null) ...[
         const Divider(height: 1, thickness: 1, color: surveyNotebookRule),
-        Column(
+        DraftingStampOverlay(
           key: const ValueKey('puzzle-objective'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
-          children: [
-            Text(objective, style: draftingLettering(14, spacing: .3)),
-            if (instructions != null)
-              Text(instructions, style: draftingLettering(13, spacing: .3)),
-          ],
+          stamp: stamp,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 6,
+            children: [
+              DraftingFieldHeading(context.t('GOAL')),
+              Text(objective, style: draftingLettering(14, spacing: .3)),
+              if (instructions != null)
+                Text(instructions, style: draftingLettering(13, spacing: .3)),
+            ],
+          ),
         ),
       ],
+      ?footer,
     ],
   );
 }
@@ -912,43 +952,6 @@ Widget _puzzleDialogCloseButton(BuildContext context, String tooltip) =>
       ),
     );
 
-class _FailureNotice extends StatelessWidget {
-  const _FailureNotice(this.message);
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final sheet = context.sheet.playfield ?? context.sheet;
-    final red = sheet.stamp;
-    return Semantics(
-      key: const ValueKey('puzzle-failure-notice'),
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: red),
-          color: sheet.paper,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
-            spacing: 7,
-            children: [
-              Icon(Icons.warning_amber_rounded, size: 16, color: red),
-              Expanded(
-                child: Text(
-                  context.t(message),
-                  style: draftingLettering(14, color: red, spacing: .2),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 const _workshopPanelShadow = [
   BoxShadow(color: Color(0xff09141f), offset: Offset(1.5, 3), spreadRadius: 1),
 ];
@@ -958,7 +961,6 @@ class _PuzzlePanel extends StatefulWidget {
     required this.selection,
     required this.canSwitch,
     required this.actions,
-    required this.result,
     required this.leadStock,
     required this.readings,
     required this.details,
@@ -968,7 +970,6 @@ class _PuzzlePanel extends StatefulWidget {
   selection;
   final bool canSwitch;
   final Widget actions;
-  final PuzzleResult? result;
   final Widget? leadStock;
   final Widget readings;
   final Widget details;
@@ -1108,13 +1109,6 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
     final tab = selection?.selected ?? _localTab;
     final showingParts = tab == PuzzlePanelTab.parts;
     final brass = sheet == SheetStyle.brass;
-    final stamp = switch (widget.result) {
-      final result? => Align(
-        alignment: Alignment.centerLeft,
-        child: PuzzleResultStamp(result),
-      ),
-      null => null,
-    };
     final showBollard =
         sheet == SheetStyle.harborWorkshop &&
         (!showingParts || widget.leadStock == null);
@@ -1149,7 +1143,6 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
           spacing: 8,
           children: [
             widget.actions,
-            ?stamp,
             scroll,
             if (showingParts) ?widget.leadStock,
           ],
@@ -1193,7 +1186,6 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
             ),
           ),
         ),
-        ?stamp,
         scroll,
         if (showingParts) ?widget.leadStock,
       ],

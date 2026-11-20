@@ -128,13 +128,12 @@ class _GameShellState extends State<GameShell> {
     }
 
     if (!board.solved) {
-      final failure = _puzzleFailure(previousBoard, board);
+      final failure = _puzzleFailure(board, previous: previousBoard);
       if (failure != null) {
         unawaited(
-          showPuzzleAnnouncement(
-            context,
+          _presentPuzzleAnnouncement(
+            board,
             result: PuzzleResult.failed,
-            scenario: board.lesson.title,
             failureMessage: failure,
           ),
         );
@@ -161,10 +160,9 @@ class _GameShellState extends State<GameShell> {
     final newlySolved = !previousBoard.solved;
     if (newlySolved || starConditions.isNotEmpty || achievements.isNotEmpty) {
       unawaited(
-        showPuzzleAnnouncement(
-          context,
+        _presentPuzzleAnnouncement(
+          board,
           result: newlySolved ? PuzzleResult.passed : null,
-          scenario: board.lesson.title,
           stars: level?.starsFor(after ?? const {}) ?? const [],
           starConditions: starConditions,
           achievements: achievements,
@@ -173,16 +171,39 @@ class _GameShellState extends State<GameShell> {
     }
   }
 
-  String? _puzzleFailure(GameSave previous, GameSave board) {
-    if (board.alarmFailed && !previous.alarmFailed) {
-      return 'Alarm tripped. Undo or reset the room.';
+  Future<void> _presentPuzzleAnnouncement(
+    GameSave board, {
+    required PuzzleResult? result,
+    String? failureMessage,
+    List<SolutionStar> stars = const [],
+    List<String> starConditions = const [],
+    List<Achievement> achievements = const [],
+  }) async {
+    await showPuzzleAnnouncement(
+      context,
+      scenario: board.lesson.title,
+      result: result,
+      failureMessage: failureMessage,
+      stars: stars,
+      starConditions: starConditions,
+      achievements: achievements,
+    );
+    if (mounted && result != null && identical(_board, board)) {
+      setState(() => _panelTab = PuzzlePanelTab.puzzle);
     }
-    if (board.opticsAlarmFailed && !previous.opticsAlarmFailed) {
+  }
+
+  String? _puzzleFailure(GameSave board, {GameSave? previous}) {
+    if (board.alarmFailed && previous?.alarmFailed != true) {
+      return 'The alarm blocker’s signal no longer meets its target. Undo or reset the room.';
+    }
+    if (board.opticsAlarmFailed && previous?.opticsAlarmFailed != true) {
       return 'Alarm line interrupted. Undo or reset to try again.';
     }
     if (board.lesson is AssemblyLesson &&
         board.assemblyInstalled &&
-        (!previous.assemblyInstalled || board.assembly != previous.assembly)) {
+        (previous?.assemblyInstalled != true ||
+            board.assembly != previous?.assembly)) {
       return 'The fitted assembly missed its targets. Fit another blueprint to try again.';
     }
     return null;
@@ -447,6 +468,7 @@ class _GameShellState extends State<GameShell> {
             (achievement: achievement, earned: achievement.isEarned(_progress)),
       ],
     );
+    final failure = board.solved ? null : _puzzleFailure(board);
     final navigation = PuzzleNavigation(
       backLabel: _endless
           ? context.t('Back to puzzles')
@@ -456,11 +478,10 @@ class _GameShellState extends State<GameShell> {
       advance: _puzzleAdvance(board),
       result: board.solved
           ? PuzzleResult.passed
-          : board.alarmFailed ||
-                board.opticsAlarmFailed ||
-                (board.lesson is AssemblyLesson && board.assemblyInstalled)
+          : failure != null
           ? PuzzleResult.failed
           : null,
+      failureMessage: failure,
       panel: (
         selected: _panelTab,
         select: (tab) => setState(() => _panelTab = tab),
@@ -503,6 +524,7 @@ class _GameShellState extends State<GameShell> {
           onBack: _showPicker,
           advance: navigation.advance,
           result: navigation.result,
+          failureMessage: navigation.failureMessage,
         );
       case OpticalLesson():
         final signal = board.signal;
