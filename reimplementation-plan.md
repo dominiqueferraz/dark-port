@@ -302,6 +302,7 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 - [x] Complete Two Beams with 1.10–1.12, independent crossings, both mirror faces and summed latch readings
 - [x] Complete Alarms with 1.13–1.15, live handoffs and alarm trip recovery in the walkthrough
 - [x] Complete Guards with 1.16–1.18, body screening and the Sealed Bay capstone
+- [x] Author and verify Light’s optional puzzles and Vale’s Notebook challenges (1.A–1.E)
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
 - [ ] Phase 1 · Group 1 · Light

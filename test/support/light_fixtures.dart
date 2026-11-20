@@ -75,6 +75,29 @@ const lightReferenceTurns =
         (position: FloorPoint(3, 5), turned: true),
         (position: FloorPoint(3, 2), turned: false),
       ],
+      'light.four-lamps': [
+        (position: FloorPoint(3, 3), turned: false),
+        (position: FloorPoint(3, 5), turned: false),
+        (position: FloorPoint(9, 3), turned: false),
+      ],
+      'light.hall-of-mirrors': [
+        (position: FloorPoint(3, 2), turned: false),
+        (position: FloorPoint(3, 5), turned: false),
+        (position: FloorPoint(10, 5), turned: false),
+        (position: FloorPoint(11, 5), turned: false),
+      ],
+      'light.return-signal': [
+        (position: FloorPoint(6, 4), turned: false),
+        (position: FloorPoint(6, 6), turned: false),
+      ],
+      'light.spare-quarter': [
+        (position: FloorPoint(3, 3), turned: false),
+        (position: FloorPoint(3, 4), turned: false),
+      ],
+      'light.dark-handoff': [
+        (position: FloorPoint(3, 2), turned: false),
+        (position: FloorPoint(3, 5), turned: true),
+      ],
     };
 
 GameSave lightWinningSave(EndlessLevel slot) {

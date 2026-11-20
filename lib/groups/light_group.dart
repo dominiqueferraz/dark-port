@@ -4,6 +4,8 @@ import '../endless_levels.dart';
 import '../optical_bay.dart';
 import '../tutorial.dart';
 
+part 'light_side_boards.dart';
+
 const firstReflectionBoard = OpticalLevel(
   title: 'First Reflection',
   laser: FloorPoint(-5.25, -2.37),
@@ -886,4 +888,9 @@ final lightGroup = List<EndlessLevel>.unmodifiable([
   lightKeepItDark,
   lightOwnShadow,
   lightSealedBay,
+  lightFourLamps,
+  lightHallOfMirrors,
+  lightReturnSignal,
+  lightSpareQuarter,
+  lightDarkHandoff,
 ]);

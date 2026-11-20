@@ -116,7 +116,19 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 - **Reference replay.** Put falling splitters at `(9, 5)` and `(3, 5)`, then a rising mirror at `(3, 2)`. The Alarm reads 25 u, Latch G reads 50 u, Latch H reads 100 u and Guard I reads 0 u.
 - **Failure and search.** The mirror trips the alarm if placed before the handoff. Splitting across y = 4 lights Guard I with 25 u even though the alarm and both latches pass. Three clear rows and two splitter assignments give six live replays at par. Latch H sits between the two laser lanes, which prevents a shared mirror from bypassing the handoff.
 
-The [Light fixture tests](test/light_group_test.dart) search beam-changing placements on the open grid at centers and intersections, with both diagonals and every part identity. They check the registered power readings and minimum parts. The [Light walkthrough](test/support/light_walkthrough.dart) replays the reference edits from a fresh save.
+### Side puzzles
+
+Four Lamps branches from Quarter Shares. Hall of Mirrors branches from Long Way Round. Sealed Bay opens all three Vale’s Notebook challenges.
+
+| Sheet | Reference replay and failure check | Parts par and lower bound |
+| --- | --- | --- |
+| 1.A **Four Lamps** | Rising splitters at `(3, 3)`, `(3, 5)` and `(9, 3)` deliver 25 u to each latch. Splitting only one branch leaves the other at 50 u. | **3**. A single beam needs three binary splits to make four terminal feeds. |
+| 1.B **Hall of Mirrors** | Rising mirrors at `(3, 2)`, `(3, 5)` and `(10, 5)` feed the latch. Leave the spare at `(11, 5)`. Row 1 hits the lower right baffle. | **3**. The east-to-north route requires an odd number of turns and the middle baffle rules out the one-turn route. |
+| 1.C **Return Signal** | Rising mirrors at `(6, 4)` and `(6, 6)` feed 100 u east and 50 u south. Reversing the shared mirror sends the feeds to the wrong routes. | **2**. Laser A needs two turns to reach the higher east-facing latch. |
+| 1.D **Spare Quarter** | Rising splitters at `(3, 3)` and `(3, 4)` keep both guards dark. The second splitter lights one guard in either orientation at `(3, 5)`. | **2**. A quarter share needs two splits. |
+| 1.E **Dark Handoff** | Put a falling mirror at `(3, 5)` to transfer the alarm, then a rising mirror at `(3, 2)` to clear the guard and feed the latch. Diverting the first beam too early trips the alarm. | **2**. The two routes reach different receivers through separate turns. |
+
+The [Light fixture tests](test/light_group_test.dart) search beam-changing placements on the open grid for the main puzzles and verify the side-puzzle reference solutions. The [Light walkthrough](test/support/light_walkthrough.dart) replays the main and side puzzles from a fresh save.
 
 ### Light callback ledger
 

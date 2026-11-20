@@ -194,7 +194,8 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
   await tap(find.byKey(const ValueKey('endless-group-light')));
   await tap(find.byKey(const ValueKey('endless-1.1')));
 
-  for (final (index, slot) in lightGroup.indexed) {
+  final main = lightGroup.where((slot) => slot.parent == null).toList();
+  for (final (index, slot) in main.indexed) {
     final save = lightWinningSave(slot);
     final board = save.opticalBoard!;
     final guide = find.byKey(const ValueKey('lesson-guide'));
@@ -249,7 +250,7 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
       await tap(find.text('Puzzle'));
     }
     await tap(
-      find.byTooltip(index == lightGroup.length - 1 ? 'Finish group' : 'Next'),
+      find.byTooltip(index == main.length - 1 ? 'Finish group' : 'Next'),
     );
   }
 
@@ -306,6 +307,18 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
   await tap(find.text('Show hint'));
   expect(firstHint, findsOneWidget);
   await tap(find.byTooltip('Close hint'));
+
+  await tap(find.byTooltip('Back to puzzles'));
+  for (final slot in lightGroup.where((slot) => slot.parent != null)) {
+    final entry = find.byKey(
+      ValueKey('endless-${slot.group.sheetNumber(slot)}'),
+    );
+    await tester.ensureVisible(entry);
+    await tap(entry);
+    await playSolution(lightWinningSave(slot));
+    await dismissPuzzleAnnouncement(tester);
+    await tap(find.byTooltip('Back to puzzles'));
+  }
 
   final saved = (await tester.runAsync(store.load))!;
   expect(

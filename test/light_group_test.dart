@@ -802,6 +802,36 @@ void main() {
     },
   );
 
+  test('side sheets open from their parent and save at par', () {
+    final main = lightGroup.where((slot) => slot.parent == null);
+    for (final slot in lightGroup.where((slot) => slot.parent != null)) {
+      final parent = slot.parent!;
+      final before = main
+          .takeWhile((level) => level != parent)
+          .fold(
+            TutorialProgress.empty,
+            (progress, level) =>
+                progress.recordEndless(lightWinningSave(level)),
+          );
+      final solution = lightWinningSave(slot);
+      final board = solution.opticalBoard!;
+      expect(before.isEndlessUnlocked(slot), isFalse);
+      expect(before.recordEndless(solution), same(before));
+      expect(GameSave(slot.lesson!).solved, isFalse);
+      expect(solution.solved, isTrue);
+      expect(opticalReplay(board, solution.layout), isNotNull);
+      expect(solution.parValue(ParMeasure.parts), slot.par!.target);
+
+      final unlocked = before.recordEndless(lightWinningSave(parent));
+      expect(unlocked.isEndlessUnlocked(slot), isTrue);
+      final restored = TutorialProgress.fromJson(
+        unlocked.recordEndless(solution).toJson(),
+      );
+      expect(restored.isEndlessComplete(slot), isTrue);
+      expect(restored.starsFor(slot).every((star) => star.earned), isTrue);
+    }
+  });
+
   for (final size in [const Size(667, 375), const Size(568, 320)]) {
     testWidgets('Light 1.1 solves, saves and replays at $size', (tester) async {
       tester.view.physicalSize = size;

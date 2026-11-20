@@ -260,9 +260,13 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 | 1.16 | **Keep It Dark** | Intro | Both latches start at 50 u. Redirect the spare half that lights the guard. A lit guard blocks completion and the player can keep editing. | Playable · new fixture |
 | 1.17 | **Own Shadow** | Twist | Breaks “parts are only for steering”. A mirror’s housing screens the guard where the beam passes outside its reflecting face. | Playable · new fixture |
 | 1.18 | **Sealed Bay** | Capstone | Hand off the live alarm, satisfy the 50 u and 100 u latches, and route the spare half past the guard. | Playable · new fixture |
-| 1.A | **Four Lamps** | Optional | Light four latches from one laser with as few parts as possible. | New |
-| 1.B | **Hall of Mirrors** | Optional | Reach a far corner through a dense baffle field. Par is one fewer mirror than the tray holds. | New |
-| 1.C–1.E | **Vale’s Notebook** | Challenge | Three challenges after the capstone that stay within light. | New |
+| 1.A | **Four Lamps** | Optional | Split both halves of one laser to feed four 25 u latches. Opens after Quarter Shares. | Playable · new fixture |
+| 1.B | **Hall of Mirrors** | Optional | Reach a far corner through four baffles using three of the four mirrors. Opens after Long Way Round. | Playable · new fixture |
+| 1.C | **Return Signal** | Challenge | Turn both opposing beams with one mirror and extend the stronger route with a second turn. | Playable · Vale’s Notebook |
+| 1.D | **Spare Quarter** | Challenge | Move the second split to a clear row because both sides of the starting row light a guard. | Playable · Vale’s Notebook |
+| 1.E | **Dark Handoff** | Challenge | Transfer the live alarm and then divert the original feed to clear the guard. | Playable · Vale’s Notebook |
+
+All three Vale’s Notebook challenges open after Sealed Bay.
 
 #### Group 2 · Wire
 
