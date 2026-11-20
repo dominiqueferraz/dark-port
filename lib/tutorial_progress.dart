@@ -122,16 +122,22 @@ class TutorialProgress {
     final best = par == null ? null : result?.bestPar[par.measure];
     return [
       (
+        kind: SolutionStarKind.completion,
         condition: EndlessLevel.completionStarCondition,
         earned: isEndlessComplete(level),
       ),
       if (par != null)
         (
+          kind: SolutionStarKind.par,
           condition: EndlessLevel.parStarCondition,
           earned: best != null && best <= par.target,
         ),
       for (final MapEntry(:key, :value) in level.bonusStarConditions.entries)
-        (condition: value, earned: result?.stars.contains(key) == true),
+        (
+          kind: SolutionStarKind.bonusRoute,
+          condition: value,
+          earned: result?.stars.contains(key) == true,
+        ),
     ];
   }
 

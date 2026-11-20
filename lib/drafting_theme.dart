@@ -381,14 +381,10 @@ class DraftingStampOverlay extends StatelessWidget {
           fit: StackFit.passthrough,
           children: [
             child,
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 4,
+            Positioned.fill(
               child: FractionallySizedBox(
-                widthFactor: .52,
-                alignment: Alignment.topRight,
-                child: Align(alignment: Alignment.topRight, child: stamp),
+                widthFactor: .78,
+                child: Center(child: stamp),
               ),
             ),
           ],

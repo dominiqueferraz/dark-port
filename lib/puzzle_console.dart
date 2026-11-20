@@ -891,6 +891,120 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
   );
   TextStyle body(double size) =>
       draftingLettering(size, color: sheet.ink, spacing: .3);
+  Widget hintContent(BuildContext context) {
+    final hasGuidance =
+        brief.goal != null || brief.hints.isNotEmpty || brief.notes.isNotEmpty;
+    final guidance = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (brief.goal case final goal?) ...[
+          heading(context.t('GOAL')),
+          const SizedBox(height: 6),
+          Text(goal, style: body(16)),
+          if (brief.notes.isNotEmpty && brief.hints.isEmpty)
+            const SizedBox(height: 16),
+        ],
+        if (brief.hints.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          heading(context.t('HINT {number}', {'number': hintLevel})),
+          const SizedBox(height: 6),
+          Text(brief.hints[hintLevel - 1], style: body(15)),
+        ] else if (brief.notes.isNotEmpty) ...[
+          heading(context.t('HOW IT WORKS')),
+          const SizedBox(height: 6),
+          for (final note in brief.notes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('–  ', style: body(15)),
+                  Expanded(child: Text(note, style: body(15))),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+    if (!hasStars && brief.par == null) return guidance;
+    final details = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasStars) ...[
+          heading(context.t('SOLUTION STARS')),
+          const SizedBox(height: 8),
+        ],
+        if (brief.par case (:final measure, :final best, :final target)) ...[
+          Text(
+            context.t('{measure} · Best {best} · Par {par}', {
+              'measure': context.t(switch (measure) {
+                ParMeasure.parts => 'Parts',
+              }),
+              'best': best ?? '—',
+              'par': target,
+            }),
+            style: body(15),
+          ),
+          if (hasStars) const SizedBox(height: 8),
+        ],
+        for (final star in brief.stars)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: MergeSemantics(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  SolutionStarIcon(earned: star.earned, size: 18),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      children: [
+                        Text(
+                          context.t(star.kind.label),
+                          style: body(15).copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        Text(context.t(star.condition), style: body(15)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+    if (hasGuidance &&
+        !usesLargeText(context) &&
+        MediaQuery.sizeOf(context).width >= 540) {
+      return SizedBox(
+        width: 600,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 24,
+          children: [
+            Expanded(child: guidance),
+            Expanded(child: details),
+          ],
+        ),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasGuidance) ...[
+          guidance,
+          Divider(height: 20, thickness: 1, color: sheet.ink),
+        ],
+        details,
+      ],
+    );
+  }
+
   showDialog<void>(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -908,81 +1022,7 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
         ),
         scrollable: true,
         icon: Icon(Icons.lightbulb_outline, color: sheet.ink),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (brief.goal case final goal?) ...[
-              heading(context.t('GOAL')),
-              const SizedBox(height: 6),
-              Text(goal, style: body(16)),
-              if (brief.notes.isNotEmpty && brief.hints.isEmpty)
-                const SizedBox(height: 16),
-            ],
-            if (brief.par case (
-              :final measure,
-              :final best,
-              :final target,
-            )) ...[
-              const SizedBox(height: 8),
-              Text(
-                context.t('{measure} · Best {best} · Par {par}', {
-                  'measure': context.t(switch (measure) {
-                    ParMeasure.parts => 'Parts',
-                  }),
-                  'best': best ?? '—',
-                  'par': target,
-                }),
-                style: body(15),
-              ),
-            ],
-            if (brief.hints.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              heading(context.t('HINT {number}', {'number': hintLevel})),
-              const SizedBox(height: 6),
-              Text(brief.hints[hintLevel - 1], style: body(15)),
-            ] else if (brief.notes.isNotEmpty) ...[
-              heading(context.t('HOW IT WORKS')),
-              const SizedBox(height: 6),
-              for (final note in brief.notes)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('–  ', style: body(15)),
-                      Expanded(child: Text(note, style: body(15))),
-                    ],
-                  ),
-                ),
-            ],
-            if (brief.stars.isNotEmpty) ...[
-              if (brief.goal != null || brief.notes.isNotEmpty)
-                Divider(
-                  key: const ValueKey('solution-stars-divider'),
-                  height: 24,
-                  thickness: 1,
-                  color: sheet.ink,
-                ),
-              heading(context.t('SOLUTION STARS')),
-              const SizedBox(height: 8),
-              for (final star in brief.stars)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    spacing: 8,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SolutionStarIcon(earned: star.earned, size: 18),
-                      Expanded(
-                        child: Text(context.t(star.condition), style: body(15)),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ],
-        ),
+        content: hintContent(context),
         actions: [
           if (hintLevel < brief.hints.length)
             TextButton(

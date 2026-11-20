@@ -52,6 +52,9 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
   );
   await tap(starButton);
   expect(find.text('Parts · Best — · Par 1'), findsOneWidget);
+  expect(find.text('Completion'), findsOneWidget);
+  expect(find.text(EndlessLevel.completionStarCondition), findsOneWidget);
+  expect(find.text('Par'), findsOneWidget);
   expect(find.text(EndlessLevel.parStarCondition), findsOneWidget);
   expect(find.text(lesson.hints.first), findsOneWidget);
   expect(find.text(lesson.hints.last), findsNothing);
@@ -222,6 +225,18 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
     tester.widgetList<SolutionStarIcon>(boardStars).map((star) => star.earned),
     [true, true, true],
   );
+  await tap(find.byTooltip('Hint'));
+  expect(find.text('Completion'), findsOneWidget);
+  expect(find.text('Par'), findsOneWidget);
+  expect(find.text('Bonus route'), findsOneWidget);
+  expect(find.text(EndlessLevel.completionStarCondition), findsOneWidget);
+  expect(find.text(EndlessLevel.parStarCondition), findsOneWidget);
+  expect(find.text('Parts · Best 3 · Par 3'), findsOneWidget);
+  expect(
+    find.text(lightLongWayRound.bonusStarConditions.values.single),
+    findsOneWidget,
+  );
+  await tap(find.byTooltip('Close hint'));
 
   final saved = (await tester.runAsync(store.load))!;
   expect(

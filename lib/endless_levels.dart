@@ -12,7 +12,17 @@ import 'signal_board_state.dart';
 import 'tutorial.dart';
 import 'workbench_boards.dart';
 
-typedef SolutionStar = ({String condition, bool earned});
+enum SolutionStarKind {
+  completion('Completion'),
+  par('Par'),
+  bonusRoute('Bonus route');
+
+  const SolutionStarKind(this.label);
+
+  final String label;
+}
+
+typedef SolutionStar = ({SolutionStarKind kind, String condition, bool earned});
 
 final antennaTestLesson = WiredLesson(
   'endless.antenna-test',

@@ -17,7 +17,7 @@ import 'support/memory_store.dart';
 import 'support/puzzle_panel.dart';
 
 void main() {
-  testWidgets('approval preserves goal geometry and failure wraps by the stamp', (
+  testWidgets('approval centers on the goal and failure wraps by the stamp', (
     tester,
   ) async {
     const goalText = 'Light both latches and keep the alarm lit.';
@@ -53,6 +53,15 @@ void main() {
     expect(tester.getRect(goal), goalBefore);
     expect(tester.getRect(find.text(goalText)), textBefore);
     final approval = find.byType(PuzzleResultStamp);
+    final goalField = find.descendant(
+      of: goal,
+      matching: find.byType(DraftingStampOverlay),
+    );
+    expect(
+      tester.getCenter(approval),
+      within(distance: .01, from: tester.getCenter(goalField)),
+    );
+    expect(tester.widget<Text>(find.text('APPROVED')).style!.fontSize, 18);
     final backing = tester.widget<DecoratedBox>(
       find.descendant(of: approval, matching: find.byType(DecoratedBox)),
     );

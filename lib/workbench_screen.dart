@@ -958,6 +958,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   Widget _tutorialInstruction(bool ready, PuzzleResult? result) {
     const testGoal =
         'Aim one case output straight and the other diagonally right. Tap Test.';
+    final approved = result == PuzzleResult.passed;
     final connected = _design.evaluate(const [100], 2);
     final straight = _design.aim((cell: AssemblyBlueprint.outputs, port: 0));
     final diagonal = _design.aim((cell: AssemblyBlueprint.outputs, port: 1));
@@ -975,27 +976,28 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         ? 'Aim the two case outputs in different directions.'
         : _mask == 0
         ? 'Turn on test input A.'
-        : result == PuzzleResult.passed
+        : approved
         ? 'Both latches lit at 50 u each. Save the blueprint.'
         : testGoal;
-    final instruction = _status(
-      _message ??
-          context.t(_source == null ? message : 'Choose an input socket.'),
-    );
+    final instruction =
+        _message ??
+        context.t(_source == null ? message : 'Choose an input socket.');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 4,
       children: [
         DraftingStampOverlay(
-          stamp: result == PuzzleResult.passed
-              ? const PuzzleResultStamp.approvalOverlay()
-              : null,
+          stamp: approved ? const PuzzleResultStamp.approvalOverlay() : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 4,
-            children: [DraftingFieldHeading(context.t('GOAL')), instruction],
+            children: [
+              DraftingFieldHeading(context.t('GOAL')),
+              _status(approved ? context.t(testGoal) : instruction),
+            ],
           ),
         ),
+        if (approved) _status(instruction),
         if (result == PuzzleResult.failed)
           const PuzzleFailureRow(
             'The latches need 50 u each. Check the case heading and socket aims, then test again.',

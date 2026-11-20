@@ -430,11 +430,11 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Puzzle results',
-      'After you dismiss a result, Puzzle shows an opaque APPROVED stamp over the goal. If the attempt fails, the reason and recovery instructions wrap around the FAILED stamp below the goal.',
+      'After you dismiss a result, Puzzle centers the APPROVED stamp over the goal. If the attempt fails, the reason and recovery instructions wrap around the FAILED stamp below the goal.',
     ),
     const _ControlHelp(
       'Stars and par',
-      'Your first solve earns a star in every Endless puzzle. Meet or beat the par target to earn another star where par is available. Open Hint to see your best score and star conditions.',
+      'Your first solve earns a star in every Endless puzzle. Meet or beat the par target to earn another star where par is available. Hint labels each star and shows how to earn it.',
     ),
     if (brassSheet)
       const _ControlHelp(
