@@ -209,6 +209,14 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
 
     await playSolution(save);
     await dismissPuzzleAnnouncement(tester);
+    if (slot == lightOneMirrorOneSplitter) {
+      await tap(find.text('Parts'));
+      expect(find.text('LATCH E'), findsOneWidget);
+      expect(find.text('LATCH F'), findsOneWidget);
+      expect(find.text('100 / 100 u'), findsOneWidget);
+      expect(find.text('50 / 50 u'), findsOneWidget);
+      await tap(find.text('Puzzle'));
+    }
     await tap(
       find.byTooltip(index == lightGroup.length - 1 ? 'Finish group' : 'Next'),
     );

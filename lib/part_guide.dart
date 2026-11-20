@@ -29,12 +29,12 @@ enum GuidePart {
   laser(
     _PartCategory.optical,
     'Laser source',
-    'Sends a continuous beam in its marked direction.',
+    'Sends a continuous beam in its marked direction. Crossing beams pass through each other.',
   ),
   mirror(
     _PartCategory.optical,
     'Mirror',
-    'Reflects light across its marked face. Tap the mirror to turn it in place and watch the beam change direction.',
+    'Both sides of the marked face reflect light. Tap the mirror to turn it in place.',
   ),
   wiredCase(
     _PartCategory.wired,
@@ -94,7 +94,7 @@ enum GuidePart {
   lightReceiver(
     _PartCategory.optical,
     'Light receiver',
-    'Reads light through its opening. The housing stops beams from other directions. Check the required reading beside its name.',
+    'Adds the power of all beams entering its opening. The housing stops beams from other directions. Check the target in Parts.',
   ),
   opticalAlarm(
     _PartCategory.optical,

@@ -299,6 +299,7 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 - [x] First Reflection playable in Light with the new registry, save, Parts par and hints
 - [x] Complete the Mirrors section with 1.2–1.4 and its test, twist and review unlocks
 - [x] Complete the Splitters section with 1.5–1.9, exact power and a two-branch baffle review
+- [x] Complete Two Beams with 1.10–1.12, independent crossings, both mirror faces and summed latch readings
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
 - [ ] Phase 1 · Group 1 · Light

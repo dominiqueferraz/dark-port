@@ -61,6 +61,25 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 - **Reference replay.** Put a rising splitter at `(3, 2)` and rising mirrors at `(3, 6)` and `(9, 2)`. Each latch receives 50 u. The starting splitter at `(3, 4)` sends the lower branch into the baffle.
 - **Search.** Two winning geometries, one on each lower crossing row, or four arrangements with distinct mirror IDs. All wins bend both branches and meet par.
 
+**1.10 Crossing Lanes** · `light.crossing-lanes` r1 · Section C intro · Parts par 1.
+
+- **Insight and fixture.** Two 100 u lasers, two directional latches and one loose mirror. Laser A already lights Latch D. Laser B crosses its beam before turning toward Latch E.
+- **Reference replay.** Put a rising mirror at `(4, 6)`. Both latches read 100 u. A falling mirror at the crossing `(4, 4)` intercepts both beams and leaves both latches dark.
+- **Search.** One winning layout leaves the intersection at `(4, 4)` unobstructed.
+
+**1.11 Both Faces** · `light.both-faces` r1 · Section C twist · Parts par 1.
+
+- **Insight and fixture.** One 100 u laser and one opposing 50 u laser approach the same loose mirror from opposite sides. One diagonal sends the stronger beam up and the weaker beam down.
+- **Reference replay.** Put a rising mirror at `(6, 4)`. Latch D reads 100 u and Latch E reads 50 u. Turning that mirror swaps the readings while both latches still receive light.
+- **Search.** One winning layout. Both arrivals leave the same mirror, one from each laser.
+
+**1.12 One Mirror, One Splitter** · `light.one-mirror-one-splitter` r1 · Section C review · Parts par 2.
+
+- **Insight and fixture.** Split Laser A’s 100 u feed so the straight half powers Latch F. Turn Laser B’s 50 u feed into the same opening as A’s turned half. This seeds 6.16.
+- **Reference replay.** Put a rising splitter at `(3, 4)` and a rising mirror at `(8.5, 3.5)`. The two arrivals enter the side latch on rows 3.75 and 4.25, giving 100 u together. The upper latch reads 50 u.
+- **Failure checks.** Remove the mirror and Latch E drops to 50 u. Remove the splitter and Latch F rises to 100 u. Turning all of Laser A’s power into Latch E with the mirror leaves Latch F dark.
+- **Search.** Two adjacent splitter positions give the same beam paths, with the mirror in the same place. Both feed Latch E with one 50 u beam from each laser and meet Parts par.
+
 The [Light fixture tests](test/light_group_test.dart) search beam-changing placements on the open grid at centers and intersections, with both diagonals and every part identity. They check the registered power readings and minimum parts. The [Light walkthrough](test/support/light_walkthrough.dart) replays the reference edits from a fresh save.
 
 ### Light callback ledger
@@ -68,9 +87,10 @@ The [Light fixture tests](test/light_group_test.dart) search beam-changing place
 | Idea | Taught in | Later sections using it | Weight |
 | --- | --- | --- | --- |
 | Route a turn around a baffle | 1.2 | 1.9 uses both ends of one baffle | 1 |
-| Trace a directional latch back from its opening | 1.3 | 1.6 fixes the split row, and 1.9 uses different approaches on the two branches | ½ after 1.9 |
-| Use the straight and turned halves | 1.5 | Later section callbacks pending | 1 |
-| Match exact power by splitting one branch again | 1.7–1.8 | Later section callbacks pending | 1 |
+| Trace a directional latch back from its opening | 1.3 | 1.6 fixes the split row, 1.9 uses different approaches and 1.12 aligns two arrivals with one opening | ½ after 1.9 |
+| Use the straight and turned halves | 1.5 | 1.12 preserves the straight feed while adding its turned half to a second beam | 1 |
+| Match an exact power target | 1.7–1.8 | 1.11 distinguishes the two mirror exits, and 1.12 checks the sum and the spare half | ½ after 1.12 |
+| Add two arrivals at one latch | 1.12 | 6.16 revisits joined arrivals with tone content | 1 |
 
 ## Current Signal Routing sequence
 

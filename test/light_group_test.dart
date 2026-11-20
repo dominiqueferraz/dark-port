@@ -357,6 +357,142 @@ void main() {
     }
   });
 
+  test('Crossing Lanes leaves the beam intersection clear', () {
+    final slot = lightCrossingLanes;
+    final reference = lightWinningSave(slot);
+    const board = crossingLanesBoard;
+    final start = traceOptics(board, board.initial);
+    expect(start.lit, {0});
+    expect(start.crossings.single.point, const FloorPoint(4, 4));
+    expect(reference.solved, isTrue);
+    expect(opticalReplay(board, reference.layout), isNotNull);
+
+    final (layout, trace) = freeOpticalLayouts(board).single;
+    expect(trace.crossings.single.point, const FloorPoint(4, 4));
+    expect(board.goal.map(trace.receivedPower), [1, 1]);
+    expect(
+      GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+      1,
+    );
+
+    final atCrossing = reference.layout.single.at(const FloorPoint(4, 4));
+    final intercepted = traceOptics(board, [atCrossing.rotate()]);
+    expect(intercepted.crossings, isEmpty);
+    expect(intercepted.lit, isEmpty);
+    expect(
+      intercepted.segments.where((beam) => beam.toOptic == 'M1'),
+      hasLength(2),
+    );
+  });
+
+  test('Both Faces turns both beams and rejects a swap', () {
+    final slot = lightBothFaces;
+    final reference = lightWinningSave(slot);
+    const board = lightBothFacesBoard;
+    expect(GameSave(slot.lesson!).solved, isFalse);
+    expect(reference.solved, isTrue);
+    expect(opticalReplay(board, reference.layout), isNotNull);
+
+    final (layout, trace) = freeOpticalLayouts(board).single;
+    final arrivals = trace.segments.where((beam) => beam.receiver != null);
+    expect(arrivals.map((beam) => beam.fromOptic), ['M1', 'M1']);
+    expect(arrivals.map((beam) => (beam.source, beam.receiver)).toSet(), {
+      (0, 0),
+      (1, 1),
+    });
+    expect(
+      GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+      1,
+    );
+
+    final reversed = traceOptics(board, [reference.layout.single.rotate()]);
+    expect(reversed.lit, {0, 1});
+    expect(board.goal.map(reversed.receivedPower), [.5, 1]);
+    expect(reversed.solves(board), isFalse);
+  });
+
+  test('One Mirror, One Splitter needs both 50 u arrivals at Latch E', () {
+    final slot = lightOneMirrorOneSplitter;
+    final reference = lightWinningSave(slot);
+    const board = oneMirrorOneSplitterBoard;
+    expect(GameSave(slot.lesson!).solved, isFalse);
+    expect(reference.solved, isTrue);
+    expect(opticalReplay(board, reference.layout), isNotNull);
+
+    final wins = freeOpticalLayouts(board).toList();
+    expect(
+      wins.map(
+        (win) => win.$1.singleWhere((optic) => optic.id == 'S1').position,
+      ),
+      unorderedEquals([const FloorPoint(3, 4), const FloorPoint(3.5, 4.5)]),
+    );
+    for (final (layout, trace) in wins) {
+      expect(board.goal.map(trace.receivedPower), [1, .5]);
+      final arrivals = trace.segments.where((beam) => beam.receiver == 0);
+      expect(arrivals.map((beam) => (beam.source, beam.strength)).toSet(), {
+        (0, .5),
+        (1, .5),
+      });
+      expect(arrivals.map((beam) => (beam.source, beam.to.y)).toSet(), {
+        (0, 4.25),
+        (1, 3.75),
+      });
+      expect(
+        GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+        2,
+      );
+    }
+    final [splitter, mirror] = reference.layout;
+    final missingMirror = traceOptics(board, [splitter]);
+    expect(board.goal.map(missingMirror.receivedPower), [.5, .5]);
+    final missingSplitter = traceOptics(board, [mirror]);
+    expect(board.goal.map(missingSplitter.receivedPower), [.5, 1]);
+    final fullPower = traceOptics(board, [mirror.at(splitter.position)]);
+    expect(board.goal.map(fullPower.receivedPower), [1, 0]);
+    expect(fullPower.solves(board), isFalse);
+  });
+
+  test(
+    'Two Beams opens after Splitters and the intro opens both follow-ups',
+    () {
+      var progress = TutorialProgress.empty;
+      for (final slot in [
+        lightFirstReflection,
+        lightAroundTheBaffle,
+        lightBackDoor,
+        lightDividedBeam,
+        lightStraightAndTurned,
+        lightHalfPower,
+      ]) {
+        progress = progress.recordEndless(lightWinningSave(slot));
+      }
+      expect(progress.isEndlessUnlocked(lightCrossingLanes), isFalse);
+      progress = progress.recordEndless(lightWinningSave(lightQuarterShares));
+      expect(progress.isEndlessComplete(lightTwoBranchesTwoBends), isFalse);
+      expect(progress.isEndlessUnlocked(lightCrossingLanes), isTrue);
+      expect(progress.isEndlessUnlocked(lightBothFaces), isFalse);
+      expect(progress.isEndlessUnlocked(lightOneMirrorOneSplitter), isFalse);
+      expect(
+        progress.recordEndless(lightWinningSave(lightBothFaces)),
+        same(progress),
+      );
+
+      final crossed = progress.recordEndless(
+        lightWinningSave(lightCrossingLanes),
+      );
+      final restored = TutorialProgress.fromJson(crossed.toJson());
+      expect(restored.isEndlessUnlocked(lightBothFaces), isTrue);
+      expect(restored.isEndlessUnlocked(lightOneMirrorOneSplitter), isTrue);
+      expect(
+        restored.nextEndlessLevel(
+          EndlessGroup.light,
+          after: lightCrossingLanes,
+        ),
+        lightBothFaces,
+      );
+    },
+  );
+
   for (final size in [const Size(667, 375), const Size(568, 320)]) {
     testWidgets('Light 1.1 solves, saves and replays at $size', (tester) async {
       tester.view.physicalSize = size;

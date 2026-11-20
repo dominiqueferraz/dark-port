@@ -391,6 +391,167 @@ final lightTwoBranchesTwoBends = EndlessLevel(
   ),
 );
 
+const crossingLanesBoard = OpticalLevel(
+  title: 'Crossing Lanes',
+  laser: FloorPoint(.9, 4),
+  laserFoot: FloorPoint(.4, 4),
+  direction: BeamDirection.east,
+  sourceLabel: 'A',
+  additionalSources: [
+    OpticalSource(
+      'B',
+      FloorPoint(4, .65),
+      FloorPoint(4, .15),
+      BeamDirection.north,
+    ),
+  ],
+  receivers: [
+    OpticalReceiver('Latch D', FloorPoint(11, 4), BeamDirection.east),
+    OpticalReceiver('Latch E', FloorPoint(9, 6), BeamDirection.east),
+  ],
+  goal: {0, 1},
+  initial: [Optic('M1', OpticKind.mirror, FloorPoint(7.5, 1.5), turned: true)],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightCrossingLanes = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 10,
+  title: crossingLanesBoard.title,
+  section: 'C',
+  role: EndlessRole.intro,
+  par: (measure: ParMeasure.parts, target: 1),
+  lesson: OpticalLesson(
+    'light.crossing-lanes',
+    crossingLanesBoard,
+    objective: 'Light both latches with one mirror.',
+    goal: 'Light Latch D and Latch E at the same time.',
+    notes: const [
+      'Two beams can cross without changing direction or losing power.',
+      'Drag the mirror to move it. Tap it to turn.',
+    ],
+    hints: const [
+      'Follow the beam that already reaches a latch.',
+      'An empty crossing leaves both beams alone. A mirror there catches both.',
+      'Leave the crossing clear. Move the mirror farther up the upright beam and turn it right into Latch E.',
+    ],
+  ),
+);
+
+const lightBothFacesBoard = OpticalLevel(
+  title: 'Both Faces',
+  laser: FloorPoint(.9, 4.15),
+  laserFoot: FloorPoint(.4, 4.15),
+  direction: BeamDirection.east,
+  sourceLabel: 'A',
+  additionalSources: [
+    OpticalSource(
+      'B',
+      FloorPoint(11.1, 3.85),
+      FloorPoint(11.6, 3.85),
+      BeamDirection.west,
+      power: 50,
+    ),
+  ],
+  receivers: [
+    OpticalReceiver(
+      'Latch D',
+      FloorPoint(6.15, 6.75),
+      BeamDirection.north,
+      requiredPower: 100,
+    ),
+    OpticalReceiver(
+      'Latch E',
+      FloorPoint(5.85, 1.25),
+      BeamDirection.south,
+      requiredPower: 50,
+    ),
+  ],
+  goal: {0, 1},
+  initial: [Optic('M1', OpticKind.mirror, FloorPoint(5, 4), turned: true)],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightBothFaces = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 11,
+  title: lightBothFacesBoard.title,
+  section: 'C',
+  role: EndlessRole.twist,
+  par: (measure: ParMeasure.parts, target: 1),
+  lesson: OpticalLesson(
+    'light.both-faces',
+    lightBothFacesBoard,
+    objective: 'Feed both latches with one mirror.',
+    goal: 'Feed Latch D with 100 u and Latch E with 50 u.',
+    hints: const [
+      'Compare the two lasers and both latch targets in Parts.',
+      'Both faces of a mirror reflect. The same diagonal bends opposing beams in opposite directions.',
+      'Place the mirror between the latches, where it can catch both beams. Turn the stronger beam up and the weaker beam down.',
+    ],
+  ),
+);
+
+const oneMirrorOneSplitterBoard = OpticalLevel(
+  title: 'One Mirror, One Splitter',
+  laser: FloorPoint(3.25, .65),
+  laserFoot: FloorPoint(3.25, .15),
+  direction: BeamDirection.north,
+  sourceLabel: 'A',
+  additionalSources: [
+    OpticalSource(
+      'B',
+      FloorPoint(8.75, .65),
+      FloorPoint(8.75, .15),
+      BeamDirection.north,
+      power: 50,
+    ),
+  ],
+  receivers: [
+    OpticalReceiver(
+      'Latch E',
+      FloorPoint(11, 4),
+      BeamDirection.east,
+      requiredPower: 100,
+    ),
+    OpticalReceiver(
+      'Latch F',
+      FloorPoint(3.25, 6.75),
+      BeamDirection.north,
+      requiredPower: 50,
+    ),
+  ],
+  goal: {0, 1},
+  initial: [
+    Optic('S1', OpticKind.splitter, FloorPoint(3, 3)),
+    Optic('M1', OpticKind.mirror, FloorPoint(8, 2), turned: true),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightOneMirrorOneSplitter = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 12,
+  title: oneMirrorOneSplitterBoard.title,
+  section: 'C',
+  role: EndlessRole.review,
+  par: (measure: ParMeasure.parts, target: 2),
+  lesson: OpticalLesson(
+    'light.one-mirror-one-splitter',
+    oneMirrorOneSplitterBoard,
+    objective: 'Bring both latches to their target readings.',
+    goal: 'Feed Latch E with 100 u and Latch F with 50 u.',
+    hints: const [
+      'Look at the opening on Latch E and compare both target readings in Parts.',
+      'A latch adds light from beams entering its opening. Two 50 u beams together give 100 u.',
+      'Split the stronger beam to keep Latch F at 50 u. Send the turned half into Latch E. Use the mirror to send the weaker beam into the same opening.',
+    ],
+  ),
+);
+
 final lightGroup = List<EndlessLevel>.unmodifiable([
   lightFirstReflection,
   lightAroundTheBaffle,
@@ -401,4 +562,7 @@ final lightGroup = List<EndlessLevel>.unmodifiable([
   lightHalfPower,
   lightQuarterShares,
   lightTwoBranchesTwoBends,
+  lightCrossingLanes,
+  lightBothFaces,
+  lightOneMirrorOneSplitter,
 ]);

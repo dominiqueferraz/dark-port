@@ -42,6 +42,12 @@ const lightReferenceTurns =
         (position: FloorPoint(3, 6), turned: false),
         (position: FloorPoint(9, 2), turned: false),
       ],
+      'light.crossing-lanes': [(position: FloorPoint(4, 6), turned: false)],
+      'light.both-faces': [(position: FloorPoint(6, 4), turned: false)],
+      'light.one-mirror-one-splitter': [
+        (position: FloorPoint(3, 4), turned: false),
+        (position: FloorPoint(8.5, 3.5), turned: false),
+      ],
     };
 
 GameSave lightWinningSave(EndlessLevel slot) {

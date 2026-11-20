@@ -12,7 +12,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision regroups the puzzles by medium into a first release of 176 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with tone chords, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks. Until a group ships in the revised form, the current build keeps its revision 4 content.
 
-**Current build.** Endless offers **Light 1.1–1.9**, the Mirrors and Splitters sections, and **Signal Routing**, the 28 revision 4 puzzles. Light intros have first-visit guides, and every Light puzzle has progressive hints and Parts par. The Tutorial has nine required lessons through Antenna Test plus the optional Four-way fan-out branch. The Workbench supports mixed assemblies with fiber-coupled optical splitters, one assembly blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers **Light 1.1–1.12**, the Mirrors, Splitters and Two Beams sections, and **Signal Routing**, the 28 revision 4 puzzles. Light intros have first-visit guides, and every Light puzzle has progressive hints and Parts par. The Tutorial has nine required lessons through Antenna Test plus the optional Four-way fan-out branch. The Workbench supports mixed assemblies with fiber-coupled optical splitters, one assembly blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
 **Status.** *Playable* means the board or part is in the mobile build and moves into its revised slot unchanged apart from layout and numbering. *Rework* means the slot reuses a playable fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -216,7 +216,7 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 #### Group 1 · Light
 
-**The rule.** Light travels straight until something turns or stops it. A mirror turns it 90°. A splitter sends half straight and turns half. A sensor reads only from its marked side. Every part body, housing and baffle is in the way, including the player’s own parts.
+**The rule.** Light travels straight until something turns or stops it. Beams pass through each other. Both faces of a mirror turn light 90°. A splitter sends half straight and turns half. A latch adds the light entering its marked opening. Every part body, housing and baffle is in the way, including the player’s own parts.
 
 **Section A · Mirrors.**
 
@@ -241,9 +241,9 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 1.10 | **Crossing Lanes** | Intro | A second laser whose shortest route crosses the first beam. Beams pass through each other, but a part can’t sit in another beam’s lane. | New |
-| 1.11 | **Both Faces** | Twist | Breaks “a mirror serves one beam”. Two opposing beams and one mirror. | Rework · 1.11 |
-| 1.12 | **One Mirror, One Splitter** | Review | One laser’s beam is split and the other turned, so 50 u of each enter one latch that needs 100 u. Two beams in one aperture add. This seeds 6.16. | New |
+| 1.10 | **Crossing Lanes** | Intro | Turn the second beam into its latch after it crosses the first beam. Placing the mirror at the crossing intercepts both beams. | Playable · new fixture |
+| 1.11 | **Both Faces** | Twist | Breaks “a mirror serves one beam”. Turn opposing 100 u and 50 u beams into their respective latches with a single mirror. The other diagonal swaps the readings. | Playable rework · 1.11 |
+| 1.12 | **One Mirror, One Splitter** | Review | Split the 100 u laser and turn the 50 u laser so two 50 u beams enter one latch. The remaining half feeds a second latch. Two beams in one aperture add. This seeds 6.16. | Playable · new fixture |
 
 **Section D · Alarms.**
 
