@@ -496,15 +496,16 @@ final lightBothFaces = EndlessLevel(
 
 const oneMirrorOneSplitterBoard = OpticalLevel(
   title: 'One Mirror, One Splitter',
-  laser: FloorPoint(3.25, .65),
-  laserFoot: FloorPoint(3.25, .15),
+  laser: FloorPoint(3, .65),
+  // Keep the nearby snap points valid when centering the laser housing.
+  laserFoot: FloorPoint(3, -.1),
   direction: BeamDirection.north,
   sourceLabel: 'A',
   additionalSources: [
     OpticalSource(
       'B',
-      FloorPoint(8.75, .65),
-      FloorPoint(8.75, .15),
+      FloorPoint(8.5, .65),
+      FloorPoint(8.5, .15),
       BeamDirection.north,
       power: 50,
     ),
@@ -512,13 +513,13 @@ const oneMirrorOneSplitterBoard = OpticalLevel(
   receivers: [
     OpticalReceiver(
       'Latch E',
-      FloorPoint(11, 4),
+      FloorPoint(11, 3.75),
       BeamDirection.east,
       requiredPower: 100,
     ),
     OpticalReceiver(
       'Latch F',
-      FloorPoint(3.25, 6.75),
+      FloorPoint(3, 6.5),
       BeamDirection.north,
       requiredPower: 50,
     ),
@@ -547,7 +548,7 @@ final lightOneMirrorOneSplitter = EndlessLevel(
     hints: const [
       'Look at the opening on Latch E and compare both target readings in Parts.',
       'The shared inlet shows where separate beams enter the same latch. Two 50 u beams together give 100 u.',
-      'Split the stronger beam to keep Latch F at 50 u. Send the turned half into Latch E. Use the mirror to send the weaker beam into the same opening.',
+      'Center the splitter on the stronger beam and send its turned half into Latch E. Center the mirror on the weaker beam and turn it into the same opening.',
     ],
   ),
 );

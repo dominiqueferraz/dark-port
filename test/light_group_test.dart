@@ -419,28 +419,22 @@ void main() {
     expect(reference.solved, isTrue);
     expect(opticalReplay(board, reference.layout), isNotNull);
 
-    final wins = freeOpticalLayouts(board).toList();
+    final (layout, trace) = freeOpticalLayouts(board).single;
+    expect(board.goal.map(trace.receivedPower), [1, .5]);
+    final arrivals = trace.segments.where((beam) => beam.receiver == 0);
     expect(
-      wins.map(
-        (win) => win.$1.singleWhere((optic) => optic.id == 'S1').position,
-      ),
-      unorderedEquals([const FloorPoint(3, 4), const FloorPoint(3.5, 4.5)]),
+      arrivals.map((beam) => (beam.source, beam.strength, beam.to.y)).toSet(),
+      {(0, .5, 4), (1, .5, 3.5)},
     );
-    for (final (layout, trace) in wins) {
-      expect(board.goal.map(trace.receivedPower), [1, .5]);
-      final arrivals = trace.segments.where((beam) => beam.receiver == 0);
-      expect(arrivals.map((beam) => (beam.source, beam.strength)).toSet(), {
-        (0, .5),
-        (1, .5),
-      });
-      expect(arrivals.map((beam) => (beam.source, beam.to.y)).toSet(), {
-        (0, 4.25),
-        (1, 3.75),
-      });
-      expect(
-        GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
-        2,
+    expect(
+      GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+      2,
+    );
+    for (final optic in layout) {
+      final incoming = trace.segments.singleWhere(
+        (beam) => beam.toOptic == optic.id,
       );
+      expect(incoming.to, optic.position);
     }
     final [splitter, mirror] = reference.layout;
     final missingMirror = traceOptics(board, [splitter]);
@@ -451,6 +445,60 @@ void main() {
     expect(board.goal.map(fullPower.receivedPower), [1, 0]);
     expect(fullPower.solves(board), isFalse);
   });
+
+  test(
+    'centering the splitter preserves previous wins and unfinished saves',
+    () {
+      final slot = lightOneMirrorOneSplitter;
+      final lesson = slot.lesson!;
+      final reference = lightWinningSave(slot);
+      final [splitter, mirror] = reference.layout;
+      final alternate = GameSave(
+        lesson,
+        layout: [splitter.at(const FloorPoint(3.5, 4.5)), mirror],
+      );
+      expect(alternate.solved, isFalse);
+      final result = (
+        revision: slot.fixtureRevision,
+        stars: <String>{},
+        fourCableRecord: false,
+        bestPar: {ParMeasure.parts: 2},
+      );
+      final oldWin = TutorialProgress(
+        endlessBoards: {lesson.id: alternate},
+        endlessResults: {lesson.id: result},
+      ).toJson();
+      final loadedWin = TutorialProgress.fromJson(oldWin);
+      expect(loadedWin.isEndlessComplete(slot), isTrue);
+      expect(
+        loadedWin.endlessBoards[lesson.id]!.layout.first.position,
+        splitter.position,
+      );
+      expect(loadedWin.starsFor(slot).map((star) => star.earned), [true, true]);
+
+      for (final draft in [
+        alternate,
+        GameSave(
+          lesson,
+          layout: [
+            splitter.at(const FloorPoint(2.5, .5)),
+            mirror.at(const FloorPoint(3, 7)),
+          ],
+        ),
+      ]) {
+        final oldDraft = TutorialProgress(endlessBoards: {lesson.id: draft})
+            .toJson();
+        final loadedDraft = TutorialProgress.fromJson(oldDraft);
+        expect(loadedDraft.isEndlessComplete(slot), isFalse);
+        expect(
+          loadedDraft.endlessBoards[lesson.id]!.layout.map(
+            (optic) => optic.position,
+          ),
+          draft.layout.map((optic) => optic.position),
+        );
+      }
+    },
+  );
 
   test(
     'Two Beams opens after Splitters and the intro opens both follow-ups',

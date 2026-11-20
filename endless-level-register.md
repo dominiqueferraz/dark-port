@@ -76,9 +76,9 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 **1.12 One Mirror, One Splitter** · `light.one-mirror-one-splitter` r1 · Section C review · Parts par 2.
 
 - **Insight and fixture.** Split Laser A’s 100 u feed so the straight half powers Latch F. Turn Laser B’s 50 u feed into the same opening as A’s turned half. This seeds 6.16.
-- **Reference replay.** Put a rising splitter at `(3, 4)` and a rising mirror at `(8.5, 3.5)`. The two arrivals enter the side latch on rows 3.75 and 4.25, giving 100 u together. The upper latch reads 50 u.
+- **Reference replay.** Put a rising splitter at `(3, 4)` and a rising mirror at `(8.5, 3.5)`. Both beams meet the centers of their optics. They enter Latch E at y = 4 and y = 3.5, giving 100 u together. Latch F reads 50 u.
 - **Failure checks.** Remove the mirror and Latch E drops to 50 u. Remove the splitter and Latch F rises to 100 u. Turning all of Laser A’s power into Latch E with the mirror leaves Latch F dark.
-- **Search.** Two adjacent splitter positions give the same beam paths, with the mirror in the same place. Both feed Latch E with one 50 u beam from each laser and meet Parts par.
+- **Search.** One winning layout feeds Latch E with one 50 u beam from each laser and meets Parts par. Saved wins at the previous alternate splitter position load with the splitter centered.
 
 The [Light fixture tests](test/light_group_test.dart) search beam-changing placements on the open grid at centers and intersections, with both diagonals and every part identity. They check the registered power readings and minimum parts. The [Light walkthrough](test/support/light_walkthrough.dart) replays the reference edits from a fresh save.
 

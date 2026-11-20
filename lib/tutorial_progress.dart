@@ -6,6 +6,8 @@ import 'package:path_provider/path_provider.dart';
 import 'assembly.dart';
 import 'endless_levels.dart';
 import 'game_save.dart';
+import 'groups/light_group.dart';
+import 'optical_bay.dart';
 import 'splitter_blueprint.dart';
 import 'tutorial.dart';
 
@@ -379,6 +381,8 @@ class TutorialProgress {
       json['endlessBoards'] ?? const [],
       endlessLevelsByLessonId.containsKey,
     );
+    final results = json['endlessResults'] ?? const {};
+    _restoreCenteredLightSplit(endless, results);
     final started = json['tutorialStarted'];
     final openedRows = json['opened'] ?? const [];
     if (openedRows is! List) {
@@ -403,11 +407,27 @@ class TutorialProgress {
       hintLevels: _readHintLevels(json['hintLevels'] ?? const {}),
       blueprints: _readBlueprints(json['blueprints'] ?? const []),
       assemblies: _readAssemblies(json['assemblies'] ?? const []),
-      endlessResults: _readEndlessResults(
-        json['endlessResults'] ?? const {},
-        endless,
-      ),
+      endlessResults: _readEndlessResults(results, endless),
     );
+  }
+
+  static void _restoreCenteredLightSplit(
+    Map<String, GameSave> boards,
+    Object results,
+  ) {
+    final lesson = lightOneMirrorOneSplitter.lesson!;
+    if (results is! Map || !results.containsKey(lesson.id)) return;
+    // Preserve credit for the previous winning placement after centering the beam.
+    if (boards[lesson.id]?.layout case [final splitter, final mirror]
+        when splitter.position == const FloorPoint(3.5, 4.5) &&
+            mirror.position == const FloorPoint(8.5, 3.5) &&
+            !splitter.turned &&
+            !mirror.turned) {
+      boards[lesson.id] = GameSave(
+        lesson,
+        layout: [splitter.at(const FloorPoint(3, 4)), mirror],
+      );
+    }
   }
 
   static Set<SplitterBlueprint> _readBlueprints(Object data) {

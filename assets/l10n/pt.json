@@ -724,7 +724,7 @@
   "Split and Dim": "Dividir e atenuar",
   "Split below the baffle and turn the side beam up into Latch B. Turn the straight beam right above the baffle into Latch A.": "Divida o feixe abaixo do anteparo e desvie o feixe lateral para cima, até a trava B. Acima do anteparo, desvie o feixe reto para a direita, até a trava A.",
   "Split the Split": "Dividir a divisão",
-  "Split the stronger beam to keep Latch F at 50 u. Send the turned half into Latch E. Use the mirror to send the weaker beam into the same opening.": "Divida o feixe mais forte para manter a trava F em 50 u. Envie a metade desviada para a trava E. Use o espelho para direcionar o feixe mais fraco à mesma abertura.",
+  "Center the splitter on the stronger beam and send its turned half into Latch E. Center the mirror on the weaker beam and turn it into the same opening.": "Centralize o divisor sobre o feixe mais forte e envie a metade desviada para a trava E. Centralize o espelho sobre o feixe mais fraco e desvie-o para a mesma abertura.",
   "Splitter": "Divisor",
   "Splitting a 50 u branch again gives two 25 u branches.": "Dividir um ramo de 50 u de novo produz dois ramos de 25 u.",
   "Splitting a branch again halves the strength arriving at the second splitter.": "Dividir um ramo de novo reduz à metade a intensidade que chega ao segundo divisor.",

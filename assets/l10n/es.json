@@ -724,7 +724,7 @@
   "Split and Dim": "Dividir y atenuar",
   "Split below the baffle and turn the side beam up into Latch B. Turn the straight beam right above the baffle into Latch A.": "Divide el haz por debajo del deflector y desvía el haz lateral hacia arriba al pestillo B. Por encima del deflector, gira el haz recto a la derecha hacia el pestillo A.",
   "Split the Split": "Dividir la división",
-  "Split the stronger beam to keep Latch F at 50 u. Send the turned half into Latch E. Use the mirror to send the weaker beam into the same opening.": "Divide el haz más potente para mantener el pestillo F en 50 u. Envía la mitad desviada al pestillo E. Usa el espejo para dirigir el haz más débil a esa misma abertura.",
+  "Center the splitter on the stronger beam and send its turned half into Latch E. Center the mirror on the weaker beam and turn it into the same opening.": "Centra el divisor sobre el haz más potente y envía la mitad desviada al pestillo E. Centra el espejo sobre el haz más débil y desvíalo hacia esa misma abertura.",
   "Splitter": "Divisor",
   "Splitting a 50 u branch again gives two 25 u branches.": "Dividir de nuevo una rama de 50 u produce dos ramas de 25 u.",
   "Splitting a branch again halves the strength arriving at the second splitter.": "Dividir una rama de nuevo reduce a la mitad la intensidad que llega al segundo divisor.",

@@ -243,7 +243,7 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 | --- | --- | --- | --- | --- |
 | 1.10 | **Crossing Lanes** | Intro | Turn the second beam into its latch after it crosses the first beam. Placing the mirror at the crossing intercepts both beams. | Playable · new fixture |
 | 1.11 | **Both Faces** | Twist | Breaks “a mirror serves one beam”. Turn opposing 100 u and 50 u beams into their respective latches with a single mirror. The other diagonal swaps the readings. | Playable rework · 1.11 |
-| 1.12 | **One Mirror, One Splitter** | Review | Split the 100 u laser and turn the 50 u laser so two 50 u beams enter one latch. The remaining half feeds a second latch. Two beams in one aperture add. This seeds 6.16. | Playable · new fixture |
+| 1.12 | **One Mirror, One Splitter** | Review | Center the splitter and mirror on their respective beams so two parallel 50 u beams enter one latch. The remaining half feeds a second latch. Two beams in one aperture add. This seeds 6.16. | Playable · new fixture |
 
 **Section D · Alarms.**
 
