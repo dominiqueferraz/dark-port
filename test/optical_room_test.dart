@@ -291,7 +291,6 @@ void main() {
 
       await move('M2', alarmLine);
       expect(board().trace.lit, isEmpty);
-      expect(find.text('FAILED'), findsNothing);
       expect(
         find.descendant(
           of: puzzleAnnouncement,

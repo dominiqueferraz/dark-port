@@ -11,6 +11,7 @@ import 'endless_levels.dart';
 import 'lesson_guide.dart';
 import 'localization.dart';
 import 'night_survey.dart';
+import 'puzzle_result.dart';
 import 'sheet_style.dart';
 import 'solution_stars.dart';
 
@@ -50,7 +51,7 @@ class PuzzleNavigation {
     required this.backLabel,
     required this.onBack,
     this.advance,
-    this.passed = false,
+    this.result,
     this.onStartLesson,
     this.onOpenSettings,
     this.circuits,
@@ -60,7 +61,7 @@ class PuzzleNavigation {
   final String backLabel;
   final VoidCallback onBack;
   final PuzzleAdvance? advance;
-  final bool passed;
+  final PuzzleResult? result;
   final VoidCallback? onStartLesson;
   final VoidCallback? onOpenSettings;
   final ({bool opticalSelected, ValueChanged<bool> selectOptical})? circuits;
@@ -326,6 +327,7 @@ class PuzzleConsole extends StatelessWidget {
         selection: navigation.panel,
         canSwitch: canLeave,
         actions: _toolbar(context),
+        result: navigation.result,
         leadStock: inventory,
         readings: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -622,7 +624,7 @@ class PuzzleConsole extends StatelessWidget {
               child: puzzleAdvanceButton(
                 context,
                 advance,
-                enabled: navigation.passed && canLeave,
+                enabled: navigation.result == PuzzleResult.passed && canLeave,
               ),
             ),
           ],
@@ -956,6 +958,7 @@ class _PuzzlePanel extends StatefulWidget {
     required this.selection,
     required this.canSwitch,
     required this.actions,
+    required this.result,
     required this.leadStock,
     required this.readings,
     required this.details,
@@ -965,6 +968,7 @@ class _PuzzlePanel extends StatefulWidget {
   selection;
   final bool canSwitch;
   final Widget actions;
+  final PuzzleResult? result;
   final Widget? leadStock;
   final Widget readings;
   final Widget details;
@@ -1104,6 +1108,13 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
     final tab = selection?.selected ?? _localTab;
     final showingParts = tab == PuzzlePanelTab.parts;
     final brass = sheet == SheetStyle.brass;
+    final stamp = switch (widget.result) {
+      final result? => Align(
+        alignment: Alignment.centerLeft,
+        child: PuzzleResultStamp(result),
+      ),
+      null => null,
+    };
     final showBollard =
         sheet == SheetStyle.harborWorkshop &&
         (!showingParts || widget.leadStock == null);
@@ -1138,6 +1149,7 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
           spacing: 8,
           children: [
             widget.actions,
+            ?stamp,
             scroll,
             if (showingParts) ?widget.leadStock,
           ],
@@ -1181,6 +1193,7 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
             ),
           ),
         ),
+        ?stamp,
         scroll,
         if (showingParts) ?widget.leadStock,
       ],

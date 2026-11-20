@@ -18,6 +18,7 @@ import 'optical_bay.dart';
 import 'part_guide.dart';
 import 'part_symbols.dart';
 import 'puzzle_console.dart';
+import 'puzzle_result.dart';
 import 'sheet_style.dart';
 import 'socket_aim.dart';
 import 'solution_stars.dart';
@@ -45,7 +46,7 @@ class WorkbenchScreen extends StatefulWidget {
     this.onAssemblyChange,
     this.onBack,
     this.advance,
-    this.passed = false,
+    this.result,
   });
 
   final Set<SplitterBlueprint> blueprints;
@@ -63,7 +64,7 @@ class WorkbenchScreen extends StatefulWidget {
   onAssemblyChange;
   final VoidCallback? onBack;
   final PuzzleAdvance? advance;
-  final bool passed;
+  final PuzzleResult? result;
 
   @override
   State<WorkbenchScreen> createState() => _WorkbenchScreenState();
@@ -486,6 +487,11 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         optical != null &&
         _design.evaluate(const [100], 2).every((power) => power > 0);
     final passed = _tested == _design && _testPassed;
+    final result = _puzzleView
+        ? widget.result
+        : !_showBlueprints && _teaching && _tested == _design
+        ? (passed ? PuzzleResult.passed : PuzzleResult.failed)
+        : null;
     final canSave =
         !_saving &&
         _design.modules.isNotEmpty &&
@@ -527,6 +533,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       preview: grid,
       controls: () => _tests(feeds, output, preview),
       instruction: _teaching ? _tutorialInstruction(ready, passed) : null,
+      result: result,
       tools: _assemblyTools,
       onTest: ready && !_saving && _mask != 0 ? () => _test(optical) : null,
       onSave: canSave ? () => _customizeAndSave(_design) : null,
@@ -538,6 +545,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     required Widget Function() controls,
     required Widget Function() tools,
     Widget? instruction,
+    PuzzleResult? result,
     VoidCallback? onTest,
     required VoidCallback? onSave,
   }) => Row(
@@ -557,6 +565,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           controls: controls,
           tools: tools,
           instruction: instruction,
+          result: result,
           onTest: onTest,
           onSave: onSave,
         ),
@@ -605,7 +614,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           puzzleAdvanceButton(
             context,
             advance,
-            enabled: !_saving && widget.passed,
+            enabled: !_saving && widget.result == PuzzleResult.passed,
           ),
       ],
     );
@@ -615,6 +624,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     required Widget Function() controls,
     required Widget Function() tools,
     required Widget? instruction,
+    required PuzzleResult? result,
     required VoidCallback? onTest,
     required VoidCallback? onSave,
   }) {
@@ -654,6 +664,11 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           ),
           const SizedBox(height: 2),
         ],
+        if (result != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PuzzleResultStamp(result),
+          ),
         if (instruction != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),

@@ -400,15 +400,19 @@ Future<void> playWorkbench(
   await wire(4, 1, -2, 1);
   await tap(test);
   expect(find.textContaining('The latches need 50 u each'), findsOneWidget);
+  expect(find.text('FAILED').hitTestable(), findsOneWidget);
   expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
   await turnOutput(1, 'right');
+  expect(find.text('FAILED'), findsNothing);
   expect(tester.widget<OutlinedButton>(test).onPressed, isNull);
   await turnOutput(1, 'right');
   await tap(test);
   expect(find.textContaining('Both latches lit').hitTestable(), findsOneWidget);
+  expect(find.text('APPROVED').hitTestable(), findsOneWidget);
   await capture?.call('workbench-tutorial-connected');
 
   await tap(key('assembly-in--2-1'));
+  expect(find.text('APPROVED'), findsNothing);
   expectOutput(1, '0 u');
   expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
   await wire(4, 1, -2, 1);

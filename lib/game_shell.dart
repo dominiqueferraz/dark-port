@@ -19,6 +19,7 @@ import 'optical_room.dart';
 import 'part_guide.dart';
 import 'puzzle_announcements.dart';
 import 'puzzle_console.dart';
+import 'puzzle_result.dart';
 import 'settings_screen.dart';
 import 'sheet_style.dart';
 import 'signal_room.dart';
@@ -132,7 +133,7 @@ class _GameShellState extends State<GameShell> {
         unawaited(
           showPuzzleAnnouncement(
             context,
-            title: 'Puzzle failed',
+            result: PuzzleResult.failed,
             scenario: board.lesson.title,
             failureMessage: failure,
           ),
@@ -162,7 +163,7 @@ class _GameShellState extends State<GameShell> {
       unawaited(
         showPuzzleAnnouncement(
           context,
-          title: newlySolved ? 'Puzzle solved' : 'Awards earned',
+          result: newlySolved ? PuzzleResult.passed : null,
           scenario: board.lesson.title,
           stars: level?.starsFor(after ?? const {}) ?? const [],
           starConditions: starConditions,
@@ -453,7 +454,13 @@ class _GameShellState extends State<GameShell> {
       onBack: _showPicker,
       onOpenSettings: _openSettings,
       advance: _puzzleAdvance(board),
-      passed: board.solved,
+      result: board.solved
+          ? PuzzleResult.passed
+          : board.alarmFailed ||
+                board.opticsAlarmFailed ||
+                (board.lesson is AssemblyLesson && board.assemblyInstalled)
+          ? PuzzleResult.failed
+          : null,
       panel: (
         selected: _panelTab,
         select: (tab) => setState(() => _panelTab = tab),
@@ -495,7 +502,7 @@ class _GameShellState extends State<GameShell> {
           ),
           onBack: _showPicker,
           advance: navigation.advance,
-          passed: navigation.passed,
+          result: navigation.result,
         );
       case OpticalLesson():
         final signal = board.signal;

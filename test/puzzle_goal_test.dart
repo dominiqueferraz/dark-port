@@ -3,6 +3,7 @@ import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/optical_deck.dart';
+import 'package:dark_port/puzzle_result.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
@@ -95,6 +96,7 @@ void main() {
         }
 
         Future<void> expectGoalRow(TutorialLesson lesson) async {
+          expect(find.byType(PuzzleResultStamp), findsNothing);
           expect(
             find.byKey(const ValueKey('landscape-lesson-details')),
             findsOneWidget,

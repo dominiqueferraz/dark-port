@@ -5,13 +5,14 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'endless_levels.dart';
 import 'localization.dart';
+import 'puzzle_result.dart';
 import 'sheet_style.dart';
 import 'solution_stars.dart';
 
 Future<void> showPuzzleAnnouncement(
   BuildContext context, {
-  required String title,
   required String scenario,
+  PuzzleResult? result,
   String? failureMessage,
   List<SolutionStar> stars = const [],
   List<String> starConditions = const [],
@@ -23,13 +24,14 @@ Future<void> showPuzzleAnnouncement(
     context: context,
     builder: (context) => DraftingAlertDialog(
       key: const ValueKey('puzzle-announcement'),
-      title: context.t(title),
+      title: context.t(result?.announcement ?? 'Awards earned'),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
         children: [
           Text(context.t(scenario)),
+          if (result != null) PuzzleResultStamp(result),
           if (failureMessage != null)
             Text(
               context.t(failureMessage),

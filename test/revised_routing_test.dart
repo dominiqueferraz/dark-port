@@ -102,6 +102,12 @@ void main() {
       await tap(find.byTooltip('Dimmed Release · Replay'));
       await showPuzzleInfo(tester);
       expect(tester.widget<IconButton>(finish).onPressed, isNull);
+      await tap(find.text('Insert part'));
+      await tap(find.byKey(ValueKey(solved.assembly!)));
+      await tap(find.text('Fit to puzzle'));
+      expect(puzzleAnnouncement, findsNothing);
+      expect(puzzleResultStamp, findsNothing);
+      expect(tester.widget<IconButton>(finish).onPressed, isNull);
     },
   );
 
@@ -369,6 +375,7 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   expect(find.text('60 / 60 u'), findsOneWidget);
   expect(advance(), isNotNull);
   await tap(find.byTooltip('Undo'));
+  expect(puzzleResultStamp, findsNothing);
   expect(advance(), isNull);
   await tap(find.byTooltip('Redo'));
   await dismissPuzzleAnnouncement(tester);

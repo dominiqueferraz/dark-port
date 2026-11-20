@@ -691,7 +691,6 @@ Future<void> playTutorial(
     findsOneWidget,
   );
   expect(find.ancestor(of: failureNotice, matching: viewport), findsOneWidget);
-  expect(find.text('FAILED'), findsNothing);
   expect((await currentSave()).alarmFailed, isTrue);
   await dragPart('alarmBlocker', 2.5, 5.5);
   expect((await currentSave()).alarmFailed, isTrue);
@@ -699,6 +698,7 @@ Future<void> playTutorial(
   expectGoal('alarmBlocker', '30/25–35', 'Holding on Pilot');
   expect((await currentSave()).alarmFailed, isFalse);
   expect(failureNotice, findsNothing);
+  expect(puzzleResultStamp, findsNothing);
 
   await pressHistory('Redo');
   expect((await currentSave()).alarmFailed, isTrue);
@@ -831,7 +831,7 @@ Future<void> playTutorial(
   await dismissPuzzleAnnouncement(tester);
   expectGoal('service', '30/30', 'Online');
   expect(lossOption(0), findsNothing);
-  expect(find.text('APPROVED'), findsNothing);
+  expect(puzzleResultStamp, findsOneWidget);
   expect(puzzleAnnouncement, findsNothing);
   await pressIcon('Parts guide');
   final puzzleParts = find.byKey(const PageStorageKey('puzzle'));

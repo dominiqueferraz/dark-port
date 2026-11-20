@@ -426,7 +426,11 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Readings',
-      'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint for tips. After a solve, dismiss the result to review the board. Use the Next arrow in the toolbar when you’re ready.',
+      'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint for tips.',
+    ),
+    const _ControlHelp(
+      'Puzzle results',
+      'The result stamp stays on the panel after you dismiss the dialog. APPROVED marks a solved board. FAILED marks a tripped alarm or an assembly that failed its fixture test. Follow the recovery message, or use the Next arrow when the board passes.',
     ),
     if (brassSheet)
       const _ControlHelp(
