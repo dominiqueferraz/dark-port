@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'assembly.dart';
 import 'assembly_module_symbol.dart';
 import 'board_history.dart';
+import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_grid.dart';
 import 'drafting_parts.dart';
@@ -542,7 +543,13 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   }) => Row(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Expanded(flex: 5, child: SurveyPlayfield(child: preview)),
+      Expanded(
+        flex: 5,
+        child: BoardViewport(
+          enabled: !_saving,
+          child: SurveyPlayfield(child: preview),
+        ),
+      ),
       const SizedBox(width: 12),
       Expanded(
         flex: 4,

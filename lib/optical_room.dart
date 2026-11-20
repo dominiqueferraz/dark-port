@@ -21,6 +21,20 @@ import 'sheet_style.dart';
 import 'splitter_blueprint.dart';
 import 'workbench_part_mark.dart';
 
+class _OpticPan extends PanGestureRecognizer {
+  late bool Function(Offset) canPick;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      canPick(event.localPosition) && super.isPointerAllowed(event);
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind kind,
+    double? deviceTouchSlop,
+  ) => globalDistanceMoved.abs() > computeHitSlop(kind, gestureSettings);
+}
+
 class OpticalRoom extends StatefulWidget {
   const OpticalRoom({
     super.key,
@@ -304,15 +318,31 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       return Listener(
         // Flutter reports a cancelled, accepted pan through onPanEnd.
         onPointerCancel: (_) => _finishDrag(cancel: true),
-        child: GestureDetector(
+        child: RawGestureDetector(
           key: const ValueKey('optical-deck'),
           behavior: HitTestBehavior.opaque,
-          dragStartBehavior: DragStartBehavior.down,
-          onTapUp: (event) => _tap(geometry, event.localPosition),
-          onPanStart: (event) => _pick(geometry, event.localPosition),
-          onPanUpdate: (event) => _move(geometry, event.localPosition),
-          onPanEnd: (_) => _finishDrag(),
-          onPanCancel: () => _finishDrag(cancel: true),
+          excludeFromSemantics: true,
+          gestures: {
+            TapGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                  TapGestureRecognizer.new,
+                  (tap) =>
+                      tap.onTapUp = (event) =>
+                          _tap(geometry, event.localPosition),
+                ),
+            _OpticPan: GestureRecognizerFactoryWithHandlers<_OpticPan>(
+              _OpticPan.new,
+              (pan) {
+                pan.dragStartBehavior = DragStartBehavior.down;
+                pan.canPick = (position) =>
+                    _canEdit && _hit(geometry, position)?.fixed == false;
+                pan.onStart = (event) => _pick(geometry, event.localPosition);
+                pan.onUpdate = (event) => _move(geometry, event.localPosition);
+                pan.onEnd = (_) => _finishDrag();
+                pan.onCancel = () => _finishDrag(cancel: true);
+              },
+            ),
+          },
           child: Stack(
             fit: StackFit.expand,
             children: [

@@ -421,6 +421,10 @@ Widget _controlsPage(
         'Tap or drag a broadcaster to see its range in rings. Each ring marks one grid step from the broadcaster. The shading fades as the signal weakens.',
       ),
     const _ControlHelp(
+      'Board zoom',
+      'Pinch to zoom. Drag open space to scroll. Use the magnifier to zoom in or fit the whole board.',
+    ),
+    const _ControlHelp(
       'Readings',
       'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint for tips. After a solve, dismiss the result to review the board. Use the Next arrow in the toolbar when you’re ready.',
     ),

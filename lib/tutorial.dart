@@ -79,6 +79,7 @@ final firstReflection = OpticalLesson(
     'A mirror turns the beam 90°. The line across the mirror shows its reflecting face.',
     'Drag the loose mirror until a placement ring appears. Tap either mirror to turn it a quarter turn.',
     'Two bolts mark the anchored mirror. It can turn in place.',
+    'Pinch the board to zoom in, then drag open space to scroll.',
   ],
 );
 final dividedBeam = OpticalLesson(

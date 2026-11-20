@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'achievements.dart';
+import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_grid.dart';
 import 'drafting_theme.dart';
@@ -165,7 +166,22 @@ class PuzzleConsole extends StatelessWidget {
       builder: (context, constraints) {
         final board = KeyedSubtree(
           key: const ValueKey('landscape-viewport'),
-          child: SurveyPlayfield(child: Builder(builder: _blueprint)),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              BoardViewport(
+                enabled: canLeave,
+                child: SurveyPlayfield(child: Builder(builder: _blueprint)),
+              ),
+              if (failureMessage case final message?)
+                Positioned(
+                  bottom: 8,
+                  left: 16,
+                  right: 16,
+                  child: IgnorePointer(child: _FailureNotice(message)),
+                ),
+            ],
+          ),
         );
         final controls = _controls(context);
         final console = Row(
@@ -403,9 +419,7 @@ class PuzzleConsole extends StatelessWidget {
   }
 
   Widget _blueprint(BuildContext context) {
-    if (failureMessage == null &&
-        brief.stars.isEmpty &&
-        brief.achievements.isEmpty) {
+    if (brief.stars.isEmpty && brief.achievements.isEmpty) {
       return playfield;
     }
     final sheet = context.sheet;
@@ -444,13 +458,6 @@ class PuzzleConsole extends StatelessWidget {
                 );
               },
             ),
-          ),
-        if (failureMessage case final message?)
-          Positioned(
-            bottom: 8,
-            left: 16,
-            right: 16,
-            child: IgnorePointer(child: _FailureNotice(message)),
           ),
       ],
     );
@@ -910,14 +917,15 @@ class _FailureNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final red = context.sheet.stamp;
+    final sheet = context.sheet.playfield ?? context.sheet;
+    final red = sheet.stamp;
     return Semantics(
       key: const ValueKey('puzzle-failure-notice'),
       liveRegion: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(color: red),
-          color: context.sheet.paper,
+          color: sheet.paper,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

@@ -1265,24 +1265,28 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                         ? () => _holdPart(device)
                         : null,
                   ),
-              ImmediateMultiDragGestureRecognizer:
-                  GestureRecognizerFactoryWithHandlers<
-                    ImmediateMultiDragGestureRecognizer
-                  >(
-                    ImmediateMultiDragGestureRecognizer.new,
-                    (pan) => pan.onStart = (position) {
-                      if (device.fixed || _drag != null || _state.alarmFailed) {
-                        return null;
-                      }
-                      _startDrag(device.id, position, geometry);
-                      return _PartPan(
-                        position,
-                        (position) =>
-                            _updateDrag(device.id, position, geometry),
-                        (cancel) => _finishDrag(id: device.id, cancel: cancel),
-                      );
-                    },
-                  ),
+              if (!device.fixed && !_state.alarmFailed)
+                ImmediateMultiDragGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      ImmediateMultiDragGestureRecognizer
+                    >(
+                      ImmediateMultiDragGestureRecognizer.new,
+                      (pan) => pan.onStart = (position) {
+                        if (device.fixed ||
+                            _drag != null ||
+                            _state.alarmFailed) {
+                          return null;
+                        }
+                        _startDrag(device.id, position, geometry);
+                        return _PartPan(
+                          position,
+                          (position) =>
+                              _updateDrag(device.id, position, geometry),
+                          (cancel) =>
+                              _finishDrag(id: device.id, cancel: cancel),
+                        );
+                      },
+                    ),
             },
             child: Opacity(
               opacity: validDrop ? 1 : .55,
