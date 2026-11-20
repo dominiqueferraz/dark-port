@@ -41,15 +41,18 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
   await tap(find.text('Start lesson'));
   expect(guide, findsNothing);
 
-  final parButton = find.byKey(const ValueKey('puzzle-par'));
   final starButton = find.byKey(const ValueKey('puzzle-solution-stars'));
   final boardStars = find.descendant(
     of: starButton,
     matching: find.byType(SolutionStarIcon),
   );
-  expect(tester.widget<SolutionStarIcon>(boardStars).earned, isFalse);
-  await tap(parButton);
+  expect(
+    tester.widgetList<SolutionStarIcon>(boardStars).map((star) => star.earned),
+    [false, false],
+  );
+  await tap(starButton);
   expect(find.text('Parts · Best — · Par 1'), findsOneWidget);
+  expect(find.text(EndlessLevel.parStarCondition), findsOneWidget);
   expect(find.text(lesson.hints.first), findsOneWidget);
   expect(find.text(lesson.hints.last), findsNothing);
   await tap(find.text('Next hint'));
@@ -77,7 +80,7 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
   await openLight();
   expect(guide, findsNothing);
   expect(board().layout.single.position.distanceTo(turn), lessThan(1e-8));
-  await tap(parButton);
+  await tap(starButton);
   expect(find.text(lesson.hints[1]), findsOneWidget);
   await tap(find.text('Next hint'));
   expect(find.text(lesson.hints.last), findsOneWidget);
@@ -86,15 +89,28 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
   await tester.pumpAndSettle();
 
   expect(board().opened, isTrue);
+  expect(
+    find.descendant(
+      of: puzzleAnnouncement,
+      matching: find.text(EndlessLevel.parStarCondition),
+    ),
+    findsOneWidget,
+  );
   await dismissPuzzleAnnouncement(tester);
-  expect(tester.widget<SolutionStarIcon>(boardStars).earned, isTrue);
-  await tap(parButton);
+  expect(
+    tester.widgetList<SolutionStarIcon>(boardStars).map((star) => star.earned),
+    [true, true],
+  );
+  await tap(starButton);
   expect(find.text('Parts · Best 1 · Par 1'), findsOneWidget);
   await tap(find.byTooltip('Close hint'));
 
   final saved = (await tester.runAsync(store.load))!;
   expect(saved.isEndlessComplete(lightFirstReflection), isTrue);
-  expect(saved.starsFor(lightFirstReflection).single.earned, isTrue);
+  expect(saved.starsFor(lightFirstReflection).map((star) => star.earned), [
+    true,
+    true,
+  ]);
   expect(saved.resultFor(lightFirstReflection)?.bestPar, {ParMeasure.parts: 1});
   expect(saved.hintLevels[lesson.id], 3);
   await tap(find.byTooltip('Back to puzzles'));
@@ -103,7 +119,10 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
     of: find.byKey(const ValueKey('endless-1.1')),
     matching: find.byType(SolutionStarIcon),
   );
-  expect(tester.widget<SolutionStarIcon>(pathStars).earned, isTrue);
+  expect(
+    tester.widgetList<SolutionStarIcon>(pathStars).map((star) => star.earned),
+    [true, true],
+  );
   await tap(find.byKey(const ValueKey('endless-1.1')));
   expect(guide, findsNothing);
   expect(board().opened, isFalse);
@@ -201,9 +220,8 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
   );
   expect(
     tester.widgetList<SolutionStarIcon>(boardStars).map((star) => star.earned),
-    [true, true],
+    [true, true, true],
   );
-  expect(find.byKey(const ValueKey('puzzle-par')), findsOneWidget);
 
   final saved = (await tester.runAsync(store.load))!;
   expect(

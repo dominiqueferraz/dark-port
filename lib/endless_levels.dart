@@ -333,6 +333,7 @@ class EndlessLevel {
   final String? Function(OpticalTrace)? classifyOpticalSolution;
 
   static const completionStarCondition = 'Complete this puzzle.';
+  static const parStarCondition = 'Meet or beat par.';
   Iterable<String> get solutionIds => solutionConditions.keys;
 
   Map<String, String> get bonusStarConditions =>
@@ -341,13 +342,6 @@ class EndlessLevel {
           solutionConditions.length > 1
       ? solutionConditions
       : const {};
-
-  List<SolutionStar> starsFor(Set<String> earned, {required bool completed}) =>
-      [
-        (condition: completionStarCondition, earned: completed),
-        for (final MapEntry(:key, :value) in bonusStarConditions.entries)
-          (condition: value, earned: earned.contains(key)),
-      ];
 
   String? solutionFor(SignalBoardState state) {
     final board = switch (lesson) {

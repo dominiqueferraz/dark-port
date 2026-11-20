@@ -101,6 +101,8 @@ E01–E03, E05, and E08 issue one patch lead each. E04, E06, and E07 list their 
 
 Award **one completion star on the first solve of every Endless puzzle**. Derive that star from saved completion so existing solves count. Award **bonus stars** for authored routes that require materially different decisions. A qualifying first solve can earn the completion star and a bonus together. Show the earned and available stars on the puzzle square and board, and list their conditions in Hint. The four-cable record in Night Lights is an [efficiency achievement](prd.md#achievements) shown beside the stars.
 
+Award **one par star** when a board’s saved best meets or beats its declared target. Hint lists the best and the target. A first solve can earn this star alongside any other qualifying stars.
+
 Use stable route IDs and store the earned IDs against the level and fixture revision. Single-route Signal Routing fixtures keep their recorded ID and display the completion star. Replays, Undo, Reset and relaunches preserve credit. When a compatible fixture revision changes the solution set, map equivalent IDs explicitly.
 
 ### What counts as distinct

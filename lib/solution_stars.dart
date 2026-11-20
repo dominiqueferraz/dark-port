@@ -53,18 +53,3 @@ class SolutionStars extends StatelessWidget {
     ],
   );
 }
-
-class ParMark extends StatelessWidget {
-  const ParMark({super.key, required this.earned, required this.size});
-
-  final bool earned;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Icon(
-    earned ? Icons.check_circle : Icons.radio_button_unchecked,
-    color: earned ? context.sheet.stamp : context.sheet.ink,
-    semanticLabel: context.t(earned ? 'On par' : 'Par'),
-    size: size,
-  );
-}

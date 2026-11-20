@@ -19,7 +19,7 @@ class DrawingPathEntry {
     this.onOpen,
     this.branchHint,
     this.stars = const [],
-    this.onPar,
+    this.showApprovalStamp = false,
     this.current = false,
     this.complete = false,
   });
@@ -33,7 +33,7 @@ class DrawingPathEntry {
   final VoidCallback? onOpen;
   final String? branchHint;
   final List<SolutionStar> stars;
-  final bool? onPar;
+  final bool showApprovalStamp;
   final bool current;
   final bool complete;
 }
@@ -195,7 +195,6 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
       value: [
         status,
         if (entry.stars.isNotEmpty) solutionStarProgress(context, entry.stars),
-        if (entry.onPar == true) context.t('On par'),
       ].join('. '),
       hint: entry.branchHint,
       button: true,
@@ -251,9 +250,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                             ),
                           ),
                         ),
-                        if (entry.stars.isNotEmpty ||
-                            entry.complete ||
-                            entry.onPar != null)
+                        if (entry.stars.isNotEmpty || entry.complete)
                           Align(
                             alignment: const Alignment(0, .78),
                             child: Padding(
@@ -268,15 +265,13 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                                   children: [
                                     if (entry.complete &&
                                         (entry.stars.isEmpty ||
-                                            entry.onPar != null))
+                                            entry.showApprovalStamp))
                                       const _MiniStamp(),
                                     if (entry.stars.isNotEmpty)
                                       SolutionStars(
                                         stars: entry.stars,
                                         size: 14,
                                       ),
-                                    if (entry.onPar case final onPar?)
-                                      ParMark(earned: onPar, size: 12),
                                   ],
                                 ),
                               ),

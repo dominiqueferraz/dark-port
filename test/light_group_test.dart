@@ -129,13 +129,43 @@ void main() {
         .recordEndless(lightWinningSave(lightFirstReflection))
         .recordEndless(lightWinningSave(lightAroundTheBaffle));
     final firstSolve = ready.recordEndless(lowerRoute);
-    expect(firstSolve.starsFor(slot).map((star) => star.earned), [true, true]);
+    expect(firstSolve.starsFor(slot).map((star) => star.earned), [
+      true,
+      true,
+      true,
+    ]);
     final regularSolve = ready.recordEndless(ordinary);
     final reloaded = TutorialProgress.fromJson(regularSolve.toJson());
-    expect(reloaded.starsFor(slot).map((star) => star.earned), [true, false]);
+    expect(reloaded.starsFor(slot).map((star) => star.earned), [
+      true,
+      true,
+      false,
+    ]);
+    // Simulate a saved solve above par. The shipped board requires three parts.
+    final aboveParJson = regularSolve.toJson();
+    final result =
+        (aboveParJson['endlessResults'] as Map)[slot.lesson!.id] as Map;
+    result['bestPar'] = {'parts': 4};
+    final abovePar = TutorialProgress.fromJson(aboveParJson);
+    expect(abovePar.starsFor(slot).map((star) => star.earned), [
+      true,
+      false,
+      false,
+    ]);
+    expect(
+      abovePar
+          .recordEndless(ordinary)
+          .starsFor(slot)
+          .map((star) => star.earned),
+      [true, true, false],
+    );
     final replay = reloaded.recordEndless(lowerRoute);
     final afterReplay = TutorialProgress.fromJson(replay.toJson());
-    expect(afterReplay.starsFor(slot).map((star) => star.earned), [true, true]);
+    expect(afterReplay.starsFor(slot).map((star) => star.earned), [
+      true,
+      true,
+      true,
+    ]);
     expect(afterReplay.resultFor(slot)!.bestPar, {ParMeasure.parts: 3});
     expect(afterReplay.recordEndless(ordinary), same(afterReplay));
     expect(afterReplay.recordEndless(lowerRoute), same(afterReplay));

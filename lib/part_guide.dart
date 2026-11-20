@@ -434,7 +434,7 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Stars and par',
-      'Your first solve earns a star in every Endless puzzle. Open Hint to see any bonus routes or par target. Parts par counts loose parts that turn, carry or stop a beam.',
+      'Your first solve earns a star in every Endless puzzle. Meet or beat the par target to earn another star where par is available. Open Hint to see your best score and star conditions.',
     ),
     if (brassSheet)
       const _ControlHelp(

@@ -50,14 +50,12 @@ class PuzzleBrief {
       stars.isNotEmpty ||
       par != null;
 
-  bool get hasMarks =>
-      stars.isNotEmpty || achievements.isNotEmpty || par != null;
+  bool get hasMarks => stars.isNotEmpty || achievements.isNotEmpty;
 
   Rect get awardBounds => Rect.fromLTWH(
     PuzzleConsole._awardCornerInset,
     PuzzleConsole._awardCornerInset,
-    (stars.length + achievements.length + (par == null ? 0 : 1)) *
-        PuzzleConsole._awardCell,
+    (stars.length + achievements.length) * PuzzleConsole._awardCell,
     PuzzleConsole._awardCell,
   );
 }
@@ -476,22 +474,6 @@ class PuzzleConsole extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (brief.par case (
-                          best: final best,
-                          :final target,
-                          measure: _,
-                        ))
-                          TextButton(
-                            key: const ValueKey('puzzle-par'),
-                            onPressed: canLeave
-                                ? () => _showHint(context)
-                                : null,
-                            style: _blueprintButtonStyle(context),
-                            child: ParMark(
-                              earned: best != null && best <= target,
-                              size: _awardSize,
-                            ),
-                          ),
                         if (brief.stars.isNotEmpty) _starButton(context),
                         for (final achievement in brief.achievements)
                           _achievementButton(context, achievement),

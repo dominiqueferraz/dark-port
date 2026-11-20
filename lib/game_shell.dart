@@ -142,19 +142,15 @@ class _GameShellState extends State<GameShell> {
     }
 
     final level = _endless ? endlessLevelsByLessonId[board.lesson.id] : null;
-    final before = level == null ? null : previous?.resultFor(level)?.stars;
-    final after = level == null ? null : progress?.resultFor(level)?.stars;
-    final completionEarned =
-        level != null &&
-        previous?.isEndlessComplete(level) != true &&
-        progress?.isEndlessComplete(level) == true;
+    final before = level == null
+        ? const <SolutionStar>[]
+        : (previous ?? TutorialProgress.empty).starsFor(level);
+    final stars = level == null
+        ? const <SolutionStar>[]
+        : (progress ?? TutorialProgress.empty).starsFor(level);
     final starConditions = [
-      if (completionEarned) EndlessLevel.completionStarCondition,
-      if (level != null)
-        for (final entry in level.bonusStarConditions.entries)
-          if (after?.contains(entry.key) == true &&
-              before?.contains(entry.key) != true)
-            entry.value,
+      for (final (index, star) in stars.indexed)
+        if (star.earned && !before[index].earned) star.condition,
     ];
     final achievements = [
       if (level != null)
@@ -168,9 +164,7 @@ class _GameShellState extends State<GameShell> {
         _presentPuzzleAnnouncement(
           board,
           result: newlySolved ? PuzzleResult.passed : null,
-          stars: level == null
-              ? const []
-              : progress?.starsFor(level) ?? const [],
+          stars: stars,
           starConditions: starConditions,
           achievements: achievements,
         ),

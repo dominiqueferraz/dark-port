@@ -116,10 +116,24 @@ class TutorialProgress {
   EndlessResult? resultFor(EndlessLevel level) =>
       endlessResults[level.lesson?.id];
 
-  List<SolutionStar> starsFor(EndlessLevel level) => level.starsFor(
-    resultFor(level)?.stars ?? const {},
-    completed: isEndlessComplete(level),
-  );
+  List<SolutionStar> starsFor(EndlessLevel level) {
+    final result = resultFor(level);
+    final par = level.par;
+    final best = par == null ? null : result?.bestPar[par.measure];
+    return [
+      (
+        condition: EndlessLevel.completionStarCondition,
+        earned: isEndlessComplete(level),
+      ),
+      if (par != null)
+        (
+          condition: EndlessLevel.parStarCondition,
+          earned: best != null && best <= par.target,
+        ),
+      for (final MapEntry(:key, :value) in level.bonusStarConditions.entries)
+        (condition: value, earned: result?.stars.contains(key) == true),
+    ];
+  }
 
   String? _starFor(EndlessLevel level, GameSave board) {
     if (board.lesson != level.lesson || !board.solved) return null;

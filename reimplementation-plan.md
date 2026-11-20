@@ -18,7 +18,7 @@ This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus
 | Endless registry | `lib/endless_levels.dart`: `EndlessLevel` enum with `legacy` entries, `EndlessGroup` with one value, per-level switches for lessons and stars | Data-driven slot records, one file per group under `lib/groups/` |
 | Lesson model | `lib/tutorial.dart`: `TutorialLesson`, `OpticalLesson`, `WiredLesson`, `AssemblyLesson`, `requiredLessons`, `practiceLessons` | Keep the lesson classes. Add progressive hints. Retire the Tutorial lists in phase 9 |
 | Progress and saves | `lib/tutorial_progress.dart` (`TutorialProgress`, `GameStore`, `journey-v13.json`), `lib/game_save.dart` | Windowed unlocks, par results, `journey-v14.json` |
-| Group and puzzle paths | `lib/endless_picker.dart`, `lib/drawing_path.dart`, `lib/tutorial_picker.dart`, `lib/game_shell.dart` | Several groups, optional branches, par marks. Title **Tutorial** becomes **How to play** |
+| Group and puzzle paths | `lib/endless_picker.dart`, `lib/drawing_path.dart`, `lib/tutorial_picker.dart`, `lib/game_shell.dart` | Several groups, optional branches and stars. Title **Tutorial** becomes **How to play** |
 | Score marks | `lib/solution_stars.dart`, `lib/achievements.dart`, `lib/achievements_screen.dart` | Board marks box with completion, par and optional stars |
 | Optics | `lib/optical_bay.dart` (`OpticalLevel`, `traceOptics`, `OpticalTrace.solves`), `lib/optical_room.dart` | No rule change. Group 1 is new data |
 | Wired and radio | `lib/signal_board.dart`, `lib/signal_playfield.dart`, `lib/radio_propagation.dart` | Feed states on signal boards, ring-based radio loss, joined arrivals at antennas, Join, Pass, Block and Filter devices, and receiver outputs |
@@ -78,7 +78,7 @@ Bump `TutorialProgress.saveVersion` to 14 so `GameStore` writes `journey-v14.jso
    - **Parts** comes from optical layouts (loose optics that a live beam segment touches) and from signal boards (loose devices that carry a delivery).
    - **Leads** and **Cable** come from installed links and their measured length.
    - **Spare power** is total source output less the strength absorbed by non-forwarding receivers. The registry rejects it on boards with radio or forwarding receivers, where readings double-count.
-2. Show one completion star on every Endless board and award bonus stars for authored routes that require a different decision. The board and path show star progress alongside par. Hint lists the par target and star conditions.
+2. Show one completion star on every Endless board, a par star where a target is declared, and bonus stars for authored routes that require a different decision. Hint lists the par target and star conditions.
 3. Add the **Group Complete** and **On Par** achievements.
 
 **Tests.** Unit tests compute each measure for fixed arrangements. They cover parked parts that don’t count, a Join and a splitter that conserve spare power, and the registry rejecting spare power on a radio board. Widget tests cover the marks box and the Hint par line.

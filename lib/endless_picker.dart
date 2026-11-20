@@ -95,7 +95,6 @@ class EndlessPicker extends StatelessWidget {
   ) {
     final unlocked = progress.isEndlessUnlocked(level);
     final saved = progress.endlessBoards[level.lesson?.id];
-    final result = progress.resultFor(level);
     final complete = progress.isEndlessComplete(level);
     final (status, icon) = !unlocked
         ? (
@@ -108,8 +107,6 @@ class EndlessPicker extends StatelessWidget {
         ? (context.t('Resume'), Icons.play_circle_outline)
         : (context.t('Start'), Icons.play_arrow);
     final number = group.sheetNumber(level);
-    final par = level.par;
-    final best = par == null ? null : result?.bestPar[par.measure];
     return DrawingPathEntry(
       key: ValueKey('endless-$number'),
       title: context.t(level.title),
@@ -119,7 +116,7 @@ class EndlessPicker extends StatelessWidget {
       icon: icon,
       onOpen: unlocked ? () => onOpen(level) : null,
       stars: progress.starsFor(level),
-      onPar: par == null ? null : best != null && best <= par.target,
+      showApprovalStamp: level.par != null,
       current: unlocked && !complete,
       complete: complete,
     );
