@@ -1,5 +1,7 @@
 # Dark Port Endless Level Register
 
+This register records the revision 4 fixtures in the current build. [PRD revision 5](prd.md#slot-catalogue) regroups them by medium, and the [reimplementation plan](reimplementation-plan.md) moves each into its new slot. Each revised group adds its own section here when it ships, giving each board’s insight, par values, failure checks and solver proof. The revision 4 sections stay until their boards are retired.
+
 ## Current Signal Routing sequence
 
 The [PRD catalogue](prd.md#group-1--signal-routing) gives the objective and difficulty of the current 28 slots. Tutorial sheet 09 now holds Antenna Test. Fresh Endless progress starts with Corner Mirror and Edge of Coverage. The game reads progress for this sequence from a new save file.
@@ -13,7 +15,7 @@ The [PRD catalogue](prd.md#group-1--signal-routing) gives the objective and diff
 | 1.21–1.26 | Optical Workbench sheets begin with the loose case parked away from the beam. The player chooses the port angles and positions the fitted case. The starter case is available under Insert part. Later sheets use wired recovered feeds, radio and a reflected 25 u branch. |
 | 1.27–1.28 | The same fitted assembly and external layout must pass full-power and single-feed-off cases. Dimmed Release adds an optical enable path and a protected radio receiver. |
 
-The [current replay tests](test/revised_routing_test.dart) use the game evaluator and save reader. They check each registered star using reference positions and leads. Players can place loose parts on the open grid. The ring that appears during a drag shows where the part will snap. The [opening fixture coordinates](prd.md#tutorial-antenna-and-endless-opening-fixtures) show how port reach, light and radio couple in 1.1 and 1.2.
+The [current replay tests](test/revised_routing_test.dart) use the game evaluator and save reader. They check each registered star using reference positions and leads. Players can place loose parts on the open grid. The ring that appears during a drag shows where the part will snap. The [opening fixture coordinates](prd.md#current-build-opening-fixtures) show how port reach, light and radio couple in 1.1 and 1.2.
 
 The [free-grid solver](test/free_grid_solver_test.dart) searches every snap point a loose part can occupy on each current sheet and on Tutorial 09. It places optics where they meet a beam, wired parts within cable reach of a positioned part or across a beam, and parks every other part off the beams. At each placement it tries every turn, flip, admissible lead, loss setting and distinct fitted design. Each win must earn a registered star and follow the sheet's intended route. For example, 1.2 must deliver 40 u at the four-step boundary, 1.14 must launch through mesh and 1.28 must screen its guard with concrete.
 
