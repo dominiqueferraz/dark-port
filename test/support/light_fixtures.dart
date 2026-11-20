@@ -48,6 +48,20 @@ const lightReferenceTurns =
         (position: FloorPoint(3, 4), turned: false),
         (position: FloorPoint(8.5, 3.5), turned: false),
       ],
+      'light.interlock': [
+        (position: FloorPoint(-3.15, .78), turned: false),
+        (position: FloorPoint(-1.05, .78), turned: false),
+        (position: FloorPoint(3.15, .78), turned: false),
+      ],
+      'light.hold-the-line': [
+        (position: FloorPoint(3, 3), turned: false),
+        (position: FloorPoint(3, 5), turned: true),
+      ],
+      'light.alarm-watch': [
+        (position: FloorPoint(9, 5), turned: true),
+        (position: FloorPoint(3, 2), turned: false),
+        (position: FloorPoint(3, 5), turned: true),
+      ],
     };
 
 GameSave lightWinningSave(EndlessLevel slot) {

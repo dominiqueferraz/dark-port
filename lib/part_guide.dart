@@ -99,7 +99,7 @@ enum GuidePart {
   opticalAlarm(
     _PartCategory.optical,
     'Optical alarm',
-    'Keep it lit through every move. Losing its light trips the alarm.',
+    'Keep it lit through every move. A replacement beam can take over in the same edit. Undo or reset after a trip.',
   ),
   baffle(_PartCategory.optical, 'Baffle', 'Stops any beam that reaches it.'),
   opticalConverter(

@@ -80,6 +80,24 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 - **Failure checks.** Remove the mirror and Latch E drops to 50 u. Remove the splitter and Latch F rises to 100 u. Turning all of Laser A’s power into Latch E with the mirror leaves Latch F dark.
 - **Search.** One winning layout feeds Latch E with one 50 u beam from each laser and meets Parts par. Saved wins at the previous alternate splitter position load with the splitter centered.
 
+**1.13 The Interlock** · `light.interlock` r1 · Section D intro · Parts par 3.
+
+- **Insight and fixture.** Tutorial 03’s two loose splitters, loose mirror and baffle. The same 100 u laser can hold the alarm and feed both latches. Keep half on the direct line and split the other half again.
+- **Reference replay.** Place rising splitters at `(-3.15, .78)` and `(-1.05, .78)`, then a rising mirror at `(3.15, .78)`. The Alarm reads 50 u and each latch reads 25 u.
+- **Failure and search.** Putting the mirror in the original alarm line interrupts the feed. The Light walkthrough trips the alarm, undoes the edit and completes the sheet. Two crossing rows and two splitter assignments give four live replays.
+
+**1.14 Hold the Line** · `light.hold-the-line` r1 · Section D twist · Parts par 2.
+
+- **Insight and fixture.** Laser A starts by feeding the alarm with 100 u. The latch needs all of A’s beam, so first hand the alarm over to Laser B’s 50 u beam.
+- **Reference replay.** Turn a mirror to the falling diagonal while it is clear of the live line. Set it at `(3, 5)` to feed the alarm from B. Put a rising mirror at `(3, 3)` to turn A into Latch F.
+- **Failure and search.** The latch mirror trips the alarm if placed first. The wrong diagonal at the crossing fails the handoff. Both mirror assignments have a live replay.
+
+**1.15 Alarm Watch** · `light.alarm-watch` r1 · Section D review · Parts par 3.
+
+- **Insight and fixture.** Laser A starts by feeding the alarm. Laser B starts by feeding 50 u into a 25 u latch. Split B first, transfer the alarm to its turned half, then divert A.
+- **Reference replay.** Put a falling splitter at `(9, 5)`, a falling mirror at `(3, 5)` and a rising mirror at `(3, 2)`, in that order. The Alarm and Latch H each read 25 u. Latch G reads 100 u.
+- **Failure and search.** Installing the handoff mirror before the split breaks the live line. Turning A before the handoff trips the alarm even with both latches satisfied. Four split rows and two mirror assignments give eight live replays.
+
 The [Light fixture tests](test/light_group_test.dart) search beam-changing placements on the open grid at centers and intersections, with both diagonals and every part identity. They check the registered power readings and minimum parts. The [Light walkthrough](test/support/light_walkthrough.dart) replays the reference edits from a fresh save.
 
 ### Light callback ledger
@@ -88,9 +106,10 @@ The [Light fixture tests](test/light_group_test.dart) search beam-changing place
 | --- | --- | --- | --- |
 | Route a turn around a baffle | 1.2 | 1.9 uses both ends of one baffle | 1 |
 | Trace a directional latch back from its opening | 1.3 | 1.6 fixes the split row, 1.9 uses different approaches and 1.12 aligns two arrivals with one opening | ½ after 1.9 |
-| Use the straight and turned halves | 1.5 | 1.12 preserves the straight feed while adding its turned half to a second beam | 1 |
+| Use the straight and turned halves | 1.5 | 1.12 adds the turned half to a second beam. 1.13 keeps the alarm on the straight half. 1.15 uses both to stage a handoff | ½ after 1.13 |
 | Match an exact power target | 1.7–1.8 | 1.11 distinguishes the two mirror exits, and 1.12 checks the sum and the spare half | ½ after 1.12 |
 | Add two arrivals at one latch | 1.12 | 6.16 revisits joined arrivals with tone content | 1 |
+| Keep a live line powered through edits | 1.13 | 1.14 transfers the live line. 1.15 stages its replacement feed before the transfer | 1 |
 
 ## Current Signal Routing sequence
 

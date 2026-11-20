@@ -553,6 +553,145 @@ final lightOneMirrorOneSplitter = EndlessLevel(
   ),
 );
 
+final lightInterlock = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 13,
+  title: 'The Interlock',
+  section: 'D',
+  role: EndlessRole.intro,
+  par: (measure: ParMeasure.parts, target: 3),
+  lesson: OpticalLesson(
+    'light.interlock',
+    sealedOpticalBay,
+    objective: 'Light both latches. Keep the alarm lit.',
+    goal: 'Light Latch A and Latch B. Keep the alarm lit after every move.',
+    notes: const [
+      'The alarm starts lit. If a move cuts its beam, undo or reset to recover.',
+      'Drag a part to move it. Tap a mirror or splitter to turn it.',
+    ],
+    hints: const [
+      'Follow the beam that is already keeping the alarm lit.',
+      'A splitter keeps part of the beam going straight to the alarm. A mirror turns the whole beam away.',
+      'Split the alarm beam above the baffle. Split the turned branch again to reach Latch A, then turn the remaining half up into Latch B.',
+    ],
+  ),
+);
+
+const holdTheLineBoard = OpticalLevel(
+  title: 'Hold the Line',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  sourceLabel: 'A',
+  additionalSources: [
+    OpticalSource(
+      'B',
+      FloorPoint(11, 5),
+      FloorPoint(11.5, 5),
+      BeamDirection.west,
+      power: 50,
+    ),
+  ],
+  receivers: [
+    OpticalReceiver('Alarm', FloorPoint(3, 6.75), BeamDirection.north),
+    OpticalReceiver(
+      'Latch F',
+      FloorPoint(9, 3),
+      BeamDirection.east,
+      requiredPower: 100,
+    ),
+  ],
+  goal: {1},
+  alarms: {0},
+  initial: [
+    Optic('M1', OpticKind.mirror, FloorPoint(7.5, 1.5)),
+    Optic('M2', OpticKind.mirror, FloorPoint(8.5, 6.5)),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightHoldTheLine = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 14,
+  title: holdTheLineBoard.title,
+  section: 'D',
+  role: EndlessRole.twist,
+  par: (measure: ParMeasure.parts, target: 2),
+  lesson: OpticalLesson(
+    'light.hold-the-line',
+    holdTheLineBoard,
+    objective: 'Feed the latch. Keep the alarm lit.',
+    goal: 'Feed Latch F with 100 u and keep the alarm lit after every move.',
+    hints: const [
+      'Find the beam that can take over the alarm while the other feeds the latch.',
+      'Set up the replacement feed before diverting the one that keeps the alarm lit.',
+      'Turn a mirror to aim Laser B up into the alarm, then slide it onto the crossing. Only then turn Laser A into Latch F with the other mirror.',
+    ],
+  ),
+);
+
+const alarmWatchBoard = OpticalLevel(
+  title: 'Alarm Watch',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  sourceLabel: 'A',
+  additionalSources: [
+    OpticalSource(
+      'B',
+      FloorPoint(9, .65),
+      FloorPoint(9, .15),
+      BeamDirection.north,
+      power: 50,
+    ),
+  ],
+  receivers: [
+    OpticalReceiver('Alarm', FloorPoint(3, 6.75), BeamDirection.north),
+    OpticalReceiver(
+      'Latch G',
+      FloorPoint(10.5, 2),
+      BeamDirection.east,
+      requiredPower: 100,
+    ),
+    OpticalReceiver(
+      'Latch H',
+      FloorPoint(9, 6.75),
+      BeamDirection.north,
+      requiredPower: 25,
+    ),
+  ],
+  goal: {1, 2},
+  alarms: {0},
+  initial: [
+    Optic('S1', OpticKind.splitter, FloorPoint(7.5, 6.5), turned: true),
+    Optic('M1', OpticKind.mirror, FloorPoint(5.5, 1.5)),
+    Optic('M2', OpticKind.mirror, FloorPoint(6.5, 3.5), turned: true),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightAlarmWatch = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 15,
+  title: alarmWatchBoard.title,
+  section: 'D',
+  role: EndlessRole.review,
+  par: (measure: ParMeasure.parts, target: 3),
+  lesson: OpticalLesson(
+    'light.alarm-watch',
+    alarmWatchBoard,
+    objective: 'Light both latches. Keep the alarm lit.',
+    goal: 'Feed Latch G with 100 u and Latch H with 25 u. Keep the alarm lit after every move.',
+    hints: const [
+      'Compare the two laser outputs with the latch targets in Parts.',
+      'Stage the sideways feed to the alarm before putting a mirror on the live line. Divert the original feed only after the alarm has its replacement.',
+      'Split Laser B toward the live line above Latch G. Catch that branch with a mirror and turn it up into the alarm. Use the other mirror to turn Laser A into Latch G.',
+    ],
+  ),
+);
+
 final lightGroup = List<EndlessLevel>.unmodifiable([
   lightFirstReflection,
   lightAroundTheBaffle,
@@ -566,4 +705,7 @@ final lightGroup = List<EndlessLevel>.unmodifiable([
   lightCrossingLanes,
   lightBothFaces,
   lightOneMirrorOneSplitter,
+  lightInterlock,
+  lightHoldTheLine,
+  lightAlarmWatch,
 ]);

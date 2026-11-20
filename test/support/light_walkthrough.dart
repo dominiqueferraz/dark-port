@@ -154,6 +154,20 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
   Offset at(FloorPoint point) =>
       tester.getTopLeft(deck) + displayedBoard().geometry.project(point);
 
+  Future<void> edit(Optic before, Optic after) async {
+    final from = at(before.position);
+    if (before.position.distanceTo(after.position) > 1e-8) {
+      final destination = at(after.position);
+      final gesture = await tester.startGesture(from);
+      await gesture.moveTo(from + const Offset(0, 35));
+      await gesture.moveTo(destination);
+      await gesture.up();
+    } else {
+      await tester.tapAt(from);
+    }
+    await tester.pumpAndSettle();
+  }
+
   Future<void> playSolution(GameSave save) async {
     final board = save.opticalBoard!;
     final replay = opticalReplay(board, save.layout)!;
@@ -168,17 +182,8 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
                 pair.$1.position.distanceTo(pair.$2.position) > 1e-8 ||
                 pair.$1.turned != pair.$2.turned,
           );
-      final from = at(before.position);
-      if (before.position.distanceTo(after.position) > 1e-8) {
-        final destination = at(after.position);
-        final gesture = await tester.startGesture(from);
-        await gesture.moveTo(from + const Offset(0, 35));
-        await gesture.moveTo(destination);
-        await gesture.up();
-      } else {
-        await tester.tapAt(from);
-      }
-      await tester.pumpAndSettle();
+      await edit(before, after);
+      expect(displayedBoard().trace.interruptsAlarm(board), isFalse);
     }
     expect(displayedBoard().opened, isTrue, reason: save.lesson.title);
   }
@@ -205,6 +210,23 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
       await tap(find.text('Parts'));
       expect(find.text('100 / 50 u'), findsOneWidget);
       await tap(find.text('Puzzle'));
+    }
+
+    if (slot == lightInterlock) {
+      final mirror = displayedBoard().layout.last;
+      await edit(mirror, mirror.at(const FloorPoint(-3.15, .78)));
+      expect(displayedBoard().trace.interruptsAlarm(board), isTrue);
+      await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
+      expect(
+        puzzleFailureWithMessage('Alarm line interrupted.'),
+        findsOneWidget,
+      );
+      expect(
+        (await tester.runAsync(store.load))!.isEndlessComplete(slot),
+        isFalse,
+      );
+      await tap(find.byTooltip('Undo'));
+      expect(displayedBoard().trace.lit, {0});
     }
 
     await playSolution(save);

@@ -153,7 +153,7 @@ Branch `codex/revision-5-light`. Group 1 uses only `OpticalLevel` features that 
 - `alarms` and `dark`;
 - free-grid placement (empty `mounts`).
 
-1. `lib/groups/light_boards.dart` holds 1.1–1.18 and 1.A–1.B in sections A–E.
+1. `lib/groups/light_group.dart` holds the Light fixtures and registry.
    - Start 1.1, 1.5 and 1.13 from `reflectionLesson`, `splittingLesson` and `sealedOpticalBay`.
    - Combine E10 and E12 into 1.9, adapt E11 for 1.11, and adapt the optical half of E16 for 1.8.
 2. Use the existing 12-tile floor for intro boards and up to 14 × 8 tiles elsewhere. Check each board at 667 × 375 and 568 × 320.
@@ -300,6 +300,7 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 - [x] Complete the Mirrors section with 1.2–1.4 and its test, twist and review unlocks
 - [x] Complete the Splitters section with 1.5–1.9, exact power and a two-branch baffle review
 - [x] Complete Two Beams with 1.10–1.12, independent crossings, both mirror faces and summed latch readings
+- [x] Complete Alarms with 1.13–1.15, live handoffs and alarm trip recovery in the walkthrough
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
 - [ ] Phase 1 · Group 1 · Light

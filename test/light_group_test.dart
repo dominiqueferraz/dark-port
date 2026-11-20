@@ -541,6 +541,131 @@ void main() {
     },
   );
 
+  final alarmFixtures = [
+    (slot: lightInterlock, powers: [.5, .25, .25], wins: 4),
+    (slot: lightHoldTheLine, powers: [.5, 1.0], wins: 2),
+    (slot: lightAlarmWatch, powers: [.25, 1.0, .25], wins: 8),
+  ];
+
+  for (final (:slot, :powers, :wins) in alarmFixtures) {
+    test('${slot.title} has a live replay for every winning layout', () {
+      final reference = lightWinningSave(slot);
+      final board = reference.opticalBoard!;
+      final start = traceOptics(board, board.initial);
+      expect(start.receivedPower(0), 1);
+      expect(start.solves(board), isFalse);
+      expect(reference.solved, isTrue);
+      expect(opticalReplay(board, reference.layout), isNotNull);
+      final solutions = freeOpticalLayouts(board).toList();
+      expect(solutions, hasLength(wins));
+      for (final (layout, trace) in solutions) {
+        expect(
+          board.receivers.indexed.map((entry) => trace.receivedPower(entry.$1)),
+          powers,
+        );
+        expect(
+          GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+          slot.par!.target,
+        );
+        final replay = opticalReplay(board, layout);
+        expect(replay, isNotNull);
+        for (final step in replay!) {
+          expect(traceOptics(board, step).interruptsAlarm(board), isFalse);
+        }
+      }
+    });
+  }
+
+  test(
+    'Hold the Line needs the new alarm feed before diverting the old one',
+    () {
+      const board = holdTheLineBoard;
+      final [latchTurn, alarmTurn] = lightWinningSave(lightHoldTheLine).layout;
+      final divertFirst = traceOptics(board, [latchTurn, board.initial.last]);
+      expect(divertFirst.receivedPower(1), 1);
+      expect(divertFirst.interruptsAlarm(board), isTrue);
+      final wrongDiagonal = traceOptics(board, [
+        board.initial.first,
+        alarmTurn.rotate(),
+      ]);
+      expect(wrongDiagonal.interruptsAlarm(board), isTrue);
+      final takeover = traceOptics(board, [board.initial.first, alarmTurn]);
+      expect(
+        takeover.segments.singleWhere((beam) => beam.receiver == 0).source,
+        1,
+      );
+      expect(takeover.receivedPower(0), .5);
+    },
+  );
+
+  test(
+    'Alarm Watch needs the branch, then the handoff, then the diversion',
+    () {
+      const board = alarmWatchBoard;
+      final start = traceOptics(board, board.initial);
+      expect(start.receivedPower(2), .5);
+      expect(start.meetsGoal(board, 2), isFalse);
+      final [splitter, latchTurn, alarmTurn] = lightWinningSave(lightAlarmWatch)
+          .layout;
+      final cutBeforeSplit = traceOptics(board, [
+        ...board.initial.take(2),
+        alarmTurn,
+      ]);
+      expect(cutBeforeSplit.interruptsAlarm(board), isTrue);
+      final cutBeforeHandoff = traceOptics(board, [
+        splitter,
+        latchTurn,
+        board.initial.last,
+      ]);
+      expect(cutBeforeHandoff.lit, {1, 2});
+      expect(cutBeforeHandoff.interruptsAlarm(board), isTrue);
+      final staged = traceOptics(board, [splitter, ...board.initial.skip(1)]);
+      expect(staged.receivedPower(0), 1);
+      expect(staged.receivedPower(2), .25);
+      final takeover = traceOptics(board, [
+        splitter,
+        board.initial[1],
+        alarmTurn,
+      ]);
+      expect(takeover.receivedPower(0), .25);
+      expect(
+        takeover.segments.singleWhere((beam) => beam.receiver == 0).source,
+        1,
+      );
+    },
+  );
+
+  test(
+    'the Two Beams twist opens Alarms and the interlock opens its follow-ups',
+    () {
+      final beforeTwist = lightGroup
+          .take(10)
+          .fold(
+            TutorialProgress.empty,
+            (progress, slot) => progress.recordEndless(lightWinningSave(slot)),
+          );
+      expect(beforeTwist.isEndlessUnlocked(lightInterlock), isFalse);
+      final beforeIntro = beforeTwist.recordEndless(
+        lightWinningSave(lightBothFaces),
+      );
+      expect(beforeIntro.isEndlessComplete(lightOneMirrorOneSplitter), isFalse);
+      expect(beforeIntro.isEndlessUnlocked(lightInterlock), isTrue);
+      expect(beforeIntro.isEndlessUnlocked(lightHoldTheLine), isFalse);
+      expect(beforeIntro.isEndlessUnlocked(lightAlarmWatch), isFalse);
+
+      final afterIntro = beforeIntro.recordEndless(
+        lightWinningSave(lightInterlock),
+      );
+      final restored = TutorialProgress.fromJson(afterIntro.toJson());
+      expect(restored.isEndlessUnlocked(lightHoldTheLine), isTrue);
+      expect(restored.isEndlessUnlocked(lightAlarmWatch), isTrue);
+      expect(
+        restored.nextEndlessLevel(EndlessGroup.light, after: lightInterlock),
+        lightHoldTheLine,
+      );
+    },
+  );
+
   for (final size in [const Size(667, 375), const Size(568, 320)]) {
     testWidgets('Light 1.1 solves, saves and replays at $size', (tester) async {
       tester.view.physicalSize = size;
