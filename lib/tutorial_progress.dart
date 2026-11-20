@@ -116,11 +116,19 @@ class TutorialProgress {
   EndlessResult? resultFor(EndlessLevel level) =>
       endlessResults[level.lesson?.id];
 
+  List<SolutionStar> starsFor(EndlessLevel level) => level.starsFor(
+    resultFor(level)?.stars ?? const {},
+    completed: isEndlessComplete(level),
+  );
+
   String? _starFor(EndlessLevel level, GameSave board) {
     if (board.lesson != level.lesson || !board.solved) return null;
-    return board.signal == null
-        ? level.solutionIds.singleOrNull
-        : level.solutionFor(board.signal!);
+    if (level.classifyOpticalSolution case final classify?) {
+      final trace = board.opticalTrace;
+      return trace == null ? null : classify(trace);
+    }
+    if (board.signal case final signal?) return level.solutionFor(signal);
+    return level.solutionIds.singleOrNull;
   }
 
   bool get tutorialComplete => requiredLessons.every(isComplete);

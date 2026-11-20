@@ -213,8 +213,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
             child: ExcludeSemantics(
               child: Column(
                 children: [
-                  // Each lesson is a sheet in the set: its number, its kind,
-                  // and its stars or tutorial approval stamp.
+                  // Each sheet shows its number, kind and earned marks.
                   Ink(
                     width: layout.square,
                     height: layout.square,
@@ -252,12 +251,9 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                             ),
                           ),
                         ),
-                        if (entry.stars.isNotEmpty)
-                          Align(
-                            alignment: const Alignment(0, .8),
-                            child: SolutionStars(stars: entry.stars, size: 14),
-                          )
-                        else if (entry.complete || entry.onPar != null)
+                        if (entry.stars.isNotEmpty ||
+                            entry.complete ||
+                            entry.onPar != null)
                           Align(
                             alignment: const Alignment(0, .78),
                             child: Padding(
@@ -270,7 +266,15 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                                   mainAxisSize: MainAxisSize.min,
                                   spacing: 3,
                                   children: [
-                                    if (entry.complete) const _MiniStamp(),
+                                    if (entry.complete &&
+                                        (entry.stars.isEmpty ||
+                                            entry.onPar != null))
+                                      const _MiniStamp(),
+                                    if (entry.stars.isNotEmpty)
+                                      SolutionStars(
+                                        stars: entry.stars,
+                                        size: 14,
+                                      ),
                                     if (entry.onPar case final onPar?)
                                       ParMark(earned: onPar, size: 12),
                                   ],

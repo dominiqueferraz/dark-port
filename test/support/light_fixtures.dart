@@ -42,8 +42,20 @@ GameSave lightWinningSave(EndlessLevel slot) {
   );
 }
 
+GameSave lightServiceGapSave() {
+  final ordinary = lightWinningSave(lightLongWayRound);
+  return GameSave(
+    ordinary.lesson,
+    layout: [
+      ordinary.layout[0].rotate(),
+      ordinary.layout[1].at(const FloorPoint(3, 1)).rotate(),
+      ordinary.layout[2].at(const FloorPoint(10, 1)),
+    ],
+  );
+}
+
 final lightMirrorFixtures = [
   (slot: lightAroundTheBaffle, wins: 6),
   (slot: lightBackDoor, wins: 8),
-  (slot: lightLongWayRound, wins: 18),
+  (slot: lightLongWayRound, wins: 36),
 ];

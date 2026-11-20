@@ -1,7 +1,9 @@
 import 'package:dark_port/endless_levels.dart';
+import 'package:dark_port/game_save.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_deck.dart';
+import 'package:dark_port/solution_stars.dart';
 import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +42,12 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
   expect(guide, findsNothing);
 
   final parButton = find.byKey(const ValueKey('puzzle-par'));
+  final starButton = find.byKey(const ValueKey('puzzle-solution-stars'));
+  final boardStars = find.descendant(
+    of: starButton,
+    matching: find.byType(SolutionStarIcon),
+  );
+  expect(tester.widget<SolutionStarIcon>(boardStars).earned, isFalse);
   await tap(parButton);
   expect(find.text('Parts · Best — · Par 1'), findsOneWidget);
   expect(find.text(lesson.hints.first), findsOneWidget);
@@ -79,16 +87,23 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
 
   expect(board().opened, isTrue);
   await dismissPuzzleAnnouncement(tester);
+  expect(tester.widget<SolutionStarIcon>(boardStars).earned, isTrue);
   await tap(parButton);
   expect(find.text('Parts · Best 1 · Par 1'), findsOneWidget);
   await tap(find.byTooltip('Close hint'));
 
   final saved = (await tester.runAsync(store.load))!;
   expect(saved.isEndlessComplete(lightFirstReflection), isTrue);
+  expect(saved.starsFor(lightFirstReflection).single.earned, isTrue);
   expect(saved.resultFor(lightFirstReflection)?.bestPar, {ParMeasure.parts: 1});
   expect(saved.hintLevels[lesson.id], 3);
   await tap(find.byTooltip('Back to puzzles'));
   expect(find.text('APPROVED'), findsOneWidget);
+  final pathStars = find.descendant(
+    of: find.byKey(const ValueKey('endless-1.1')),
+    matching: find.byType(SolutionStarIcon),
+  );
+  expect(tester.widget<SolutionStarIcon>(pathStars).earned, isTrue);
   await tap(find.byKey(const ValueKey('endless-1.1')));
   expect(guide, findsNothing);
   expect(board().opened, isFalse);
@@ -110,23 +125,8 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
   Offset at(FloorPoint point) =>
       tester.getTopLeft(deck) + displayedBoard().geometry.project(point);
 
-  await pumpSilentGame(tester, store);
-  await tester.pumpAndSettle();
-  await tap(find.text('Play'));
-  await tap(find.byKey(const ValueKey('endless-group-light')));
-  await tap(find.byKey(const ValueKey('endless-1.1')));
-
-  for (final (index, slot) in lightGroup.indexed) {
-    final save = lightWinningSave(slot);
+  Future<void> playSolution(GameSave save) async {
     final board = save.opticalBoard!;
-    final guide = find.byKey(const ValueKey('lesson-guide'));
-    if (slot.role == EndlessRole.intro) {
-      expect(guide, findsOneWidget, reason: slot.title);
-      await tap(find.text('Start lesson'));
-    }
-    expect(guide, findsNothing);
-    expect(displayedBoard().geometry.level, same(board));
-
     final replay = opticalReplay(board, save.layout)!;
     for (final target in replay.skip(1)) {
       final current = displayedBoard().layout;
@@ -151,15 +151,67 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
       }
       await tester.pumpAndSettle();
     }
-    expect(displayedBoard().opened, isTrue, reason: slot.title);
+    expect(displayedBoard().opened, isTrue, reason: save.lesson.title);
+  }
+
+  await pumpSilentGame(tester, store);
+  await tester.pumpAndSettle();
+  await tap(find.text('Play'));
+  await tap(find.byKey(const ValueKey('endless-group-light')));
+  await tap(find.byKey(const ValueKey('endless-1.1')));
+
+  for (final (index, slot) in lightGroup.indexed) {
+    final save = lightWinningSave(slot);
+    final board = save.opticalBoard!;
+    final guide = find.byKey(const ValueKey('lesson-guide'));
+    if (slot.role == EndlessRole.intro) {
+      expect(guide, findsOneWidget, reason: slot.title);
+      await tap(find.text('Start lesson'));
+    }
+    expect(guide, findsNothing);
+    expect(displayedBoard().geometry.level, same(board));
+
+    await playSolution(save);
     await dismissPuzzleAnnouncement(tester);
     await tap(
       find.byTooltip(index == lightGroup.length - 1 ? 'Finish group' : 'Next'),
     );
   }
 
+  final review = find.byKey(const ValueKey('endless-1.4'));
+  await tester.ensureVisible(review);
+  await tap(review);
+  await playSolution(lightServiceGapSave());
+  final completionCondition = find.descendant(
+    of: puzzleAnnouncement,
+    matching: find.text(EndlessLevel.completionStarCondition),
+  );
+  final bonusCondition = find.descendant(
+    of: puzzleAnnouncement,
+    matching: find.text(lightLongWayRound.bonusStarConditions.values.single),
+  );
+  expect(completionCondition, findsNothing);
+  expect(bonusCondition, findsOneWidget);
+  await dismissPuzzleAnnouncement(tester);
+
+  final starButton = find.byKey(const ValueKey('puzzle-solution-stars'));
+  final boardStars = find.descendant(
+    of: starButton,
+    matching: find.byType(SolutionStarIcon),
+  );
+  expect(
+    tester.widgetList<SolutionStarIcon>(boardStars).map((star) => star.earned),
+    [true, true],
+  );
+  expect(find.byKey(const ValueKey('puzzle-par')), findsOneWidget);
+
   final saved = (await tester.runAsync(store.load))!;
+  expect(
+    saved.starsFor(lightLongWayRound).every((star) => star.earned),
+    isTrue,
+  );
   for (final slot in lightGroup) {
+    expect(saved.starsFor(slot).first.earned, isTrue);
     expect(saved.isEndlessComplete(slot), isTrue, reason: slot.title);
     expect(saved.resultFor(slot)?.bestPar[ParMeasure.parts], slot.par!.target);
   }

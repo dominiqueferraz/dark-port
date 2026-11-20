@@ -13,7 +13,7 @@ enum Achievement {
   ),
   bothRoutes(
     'Both Routes',
-    'Earn both Solution Stars in Night Lights.',
+    'Earn both route stars in Night Lights.',
     Icons.explore_outlined,
     Icons.explore,
   ),

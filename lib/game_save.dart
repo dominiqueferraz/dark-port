@@ -145,13 +145,13 @@ class GameSave {
   Map<SignalLink, SignalDelivery> get deliveries =>
       signal?.deliveries ?? const {};
   bool get alarmFailed => signal?.alarmFailed ?? false;
-  late final OpticalTrace? _opticalTrace = switch (opticalBoard) {
+  late final OpticalTrace? opticalTrace = switch (opticalBoard) {
     final level? => traceOptics(level, layout),
     null => null,
   };
   bool get opticsAlarmFailed =>
-      _opticalTrace?.interruptsAlarm(opticalBoard!) ?? false;
-  bool get opticsSolved => _opticalTrace?.solves(opticalBoard!) ?? true;
+      opticalTrace?.interruptsAlarm(opticalBoard!) ?? false;
+  bool get opticsSolved => opticalTrace?.solves(opticalBoard!) ?? true;
 
   int parValue(ParMeasure measure) => switch (measure) {
     ParMeasure.parts => _activeLooseOptics,
@@ -159,7 +159,7 @@ class GameSave {
 
   int get _activeLooseOptics {
     final touched = {
-      for (final beam in _opticalTrace?.segments ?? const <BeamSegment>[]) ...[
+      for (final beam in opticalTrace?.segments ?? const <BeamSegment>[]) ...[
         beam.fromOptic,
         beam.toOptic,
         beam.blockingOptic,

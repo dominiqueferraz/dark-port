@@ -151,7 +151,7 @@ Grant credit from committed play and read it from local progress. Undo, replay a
 | Achievement | Kind | Condition | Status |
 | --- | --- | --- | --- |
 | First Signal | Progress | Solve any Endless puzzle. | Available |
-| Both Routes | Mastery | Earn both Solution Stars in Night Lights. | Available |
+| Both Routes | Mastery | Earn both route stars in Night Lights. | Available |
 | Four-Cable Record | Efficiency | Solve Night Lights with exactly four installed patch leads. Becomes Night Lights’ lead par in revision 5. | Available |
 | Open the Bay | Group progress | Complete **1.13 The Interlock** with the Alarm live after every edit. | Planned |
 | Group Complete | Group progress | Complete every main puzzle in a group. One award per group. | Planned |
@@ -204,10 +204,10 @@ The title-screen **Tutorial** entry becomes **How to play**. It opens the Parts 
 
 ### Scoring
 
-- **Completion.** The first committed solve completes the board and stamps it **APPROVED**.
+- **Completion.** The first committed solve earns one star and stamps the board **APPROVED**. Saved completions count toward this star.
 - **Par.** Each board declares one par measure from this list: **Parts**, loose parts that carry, turn or stop a live signal in the solved arrangement, with untouched parked parts excluded; **Leads**, installed cables; **Cable**, total lead length in units; **Spare power**, defined below. Par is the solver’s minimum for that measure, so one real solve always reaches it. A board may show a second measure for information, but it never affects the mark, because separate minimums can come from different solves that no single solve matches. The board shows the player’s best and par beside each other and fills a par mark when the declared measure meets par. Par never blocks progress.
 - **Spare power.** Total source output less the strength absorbed by terminal receivers, which are receivers that don’t forward. Declare it only on boards where strength is conserved: no radio, since coverage delivers to every antenna in range, and no forwarding receivers, whose readings pass on and would count twice. Joins and splitters conserve strength and are allowed.
-- **Solution Stars.** Keep stars only on boards with two or three genuinely different solutions, such as Night Lights’ balanced and cascade routes or Service and Inspection’s three lead types. Such a board lists each star’s condition in Hint. Most boards have no stars. Separate star conditions from the instructions. Edit order, repeat solves and unused parts earn no extra stars. The [register’s star rules](endless-level-register.md#solution-stars) still define distinct routes and revisions.
+- **Bonus stars.** Give an extra star for an authored route that asks for a materially different decision. Examples include the service gap in Long Way Round, Night Lights’ balanced and cascade routes, and Service and Inspection’s three lead types. A qualifying first solve can earn both the completion star and a bonus. Hint lists each condition separately from the instructions. Edit order, repeat solves and unused parts earn no extra stars. The [register](endless-level-register.md#solution-stars) defines distinct routes.
 - **Marks on the path.** Show the completion stamp, the par mark and any stars on each square and in the board’s icon-only box at the top left. Tapping the box opens Hint, including after a solve.
 
 ### Slot catalogue
@@ -225,7 +225,7 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 | 1.1 | **First Reflection** | Intro | Light the latch with one mirror. Both diagonals turn the beam, and only one turns it toward the latch. | Playable rework · Tutorial 01 |
 | 1.2 | **Around the Baffle** | Test | Two mirrors take the beam below a baffle and up into the latch. Three crossing rows work. | Playable · new fixture |
 | 1.3 | **Back Door** | Twist | Breaks “any beam that reaches the latch lights it”. The latch faces away, so overshoot it and come back. | Playable · new fixture |
-| 1.4 | **Long Way Round** | Review | Three mirrors through the gap between two staggered baffles reach the latch from its open side. | Playable · new fixture |
+| 1.4 | **Long Way Round** | Review | Use three mirrors to reach the latch. The upper route threads between the baffles. A bonus route turns down first to use the lower service gap. | Playable · new fixture |
 
 **Section B · Splitters.**
 
@@ -321,7 +321,7 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 3.1 | **Split Ratings** | Intro | Deliver 90–110 u to Load A and 45–60 u to Load B. A share can be split again. | Playable · Tutorial 05 |
-| 3.2 | **Night Lights** | Test | Feed three 75–150 u loads from 300 u. Two Solution Stars, balanced and cascade. Par: 4 leads. | Playable · 1.4 |
+| 3.2 | **Night Lights** | Test | Feed three 75–150 u loads from 300 u. Two bonus stars, balanced and cascade. Par: 4 leads. | Playable · 1.4 |
 | 3.3 | **Unused Share** | Twist | Breaks “an empty output saves power”. A three-way gives a third with an output empty. | New |
 | 3.4 | **Three Bands** | Review | Three loads with different bands from one feed. | New |
 
@@ -445,7 +445,7 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 | 5.17 | **One Mirror, Two Windows** | Twist | Breaks “right power and angle is enough”. The swapped pairing reaches both apertures and is rejected. | Rework · 1.19 |
 | 5.18 | **Where to Switch** | Review | One feed, one remote load and three obstacles. Several orders of media win. Par: Parts. | New |
 | 5.19 | **Dual Handoff** | Capstone | Two local sensors, two keyed antenna arrivals and a protected receiver, sharing one mirror. | Rework · 1.20 |
-| 5.A | **Service and Inspection** | Optional | Three Solution Stars, one for each mast lead type. | Rework · 1.18 |
+| 5.A | **Service and Inspection** | Optional | Three bonus stars, one for each mast lead type. | Rework · 1.18 |
 | 5.B | **Diagonal Latch** | Workbench | Opens after 5.15 Converter Bench. Fit the lesson blueprint or a loaner so the straight and 45° ports reach both latches with 50 u. | Playable · 1.21 |
 | 5.C | **Twin Latches** | Workbench | Breaks “one case fits all”. The design from 5.B serves only one latch. | Playable · 1.22 |
 | 5.D | **Offset Latch** | Workbench | Build a 45°/90° case and turn the side branch into a pickup. | Playable · 1.23 |

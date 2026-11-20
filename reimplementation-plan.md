@@ -78,7 +78,7 @@ Bump `TutorialProgress.saveVersion` to 14 so `GameStore` writes `journey-v14.jso
    - **Parts** comes from optical layouts (loose optics that a live beam segment touches) and from signal boards (loose devices that carry a delivery).
    - **Leads** and **Cable** come from installed links and their measured length.
    - **Spare power** is total source output less the strength absorbed by non-forwarding receivers. The registry rejects it on boards with radio or forwarding receivers, where readings double-count.
-2. Replace `SolutionStars` with a `BoardMarks` widget. It shows the completion stamp, a par mark and an optional row of stars, both on the board and in path squares. Hint lists par as “Best 5 · Par 4” beneath the goal, with stars underneath when declared.
+2. Show one completion star on every Endless board and award bonus stars for authored routes that require a different decision. The board and path show star progress alongside par. Hint lists the par target and star conditions.
 3. Add the **Group Complete** and **On Par** achievements.
 
 **Tests.** Unit tests compute each measure for fixed arrangements. They cover parked parts that don’t count, a Join and a splitter that conserve spare power, and the registry rejecting spare power on a radio board. Widget tests cover the marks box and the Hint par line.
@@ -290,9 +290,8 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 ## Decisions to confirm
 
 1. Radio loss of 10 u per ring. The alternative is 5 u per ring, which keeps current numbers closer but makes thresholds finer.
-2. Whether Solution Stars survive at all beyond Night Lights and Service and Inspection.
-3. Whether to split group 9 into Data and Timing before it is authored.
-4. Whether tone chords should later replace channel numbers, or channels stay as addresses and tones as content, as this revision specifies.
+2. Whether to split group 9 into Data and Timing before it is authored.
+3. Whether tone chords should later replace channel numbers, or channels stay as addresses and tones as content, as this revision specifies.
 
 ## Progress
 

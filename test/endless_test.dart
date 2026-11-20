@@ -316,6 +316,11 @@ void main() {
       expect(Achievement.firstSignal.isEarned(start), isTrue);
       expect(Achievement.bothRoutes.isEarned(start), isFalse);
       expect(start.resultFor(level)!.stars, {'cascade'});
+      expect(start.starsFor(level).map((star) => star.earned), [
+        true,
+        false,
+        true,
+      ]);
       expect(start.recordEndless(first), same(start));
       final both = start.recordEndless(extra);
       expect(both.resultFor(level)!.stars, {'cascade', 'balanced'});
@@ -332,6 +337,11 @@ void main() {
       await store.write(earned);
       final loaded = (await store.load())!;
       expect(loaded.resultFor(level)!.stars, {'cascade', 'balanced'});
+      expect(loaded.starsFor(level).map((star) => star.earned), [
+        true,
+        true,
+        true,
+      ]);
       expect(loaded.resultFor(level)!.fourCableRecord, isTrue);
       expect(Achievement.fourCableRecord.isEarned(loaded), isTrue);
       expect(loaded.endlessBoards[corridorLightsLesson.id]!.links, _cascade);

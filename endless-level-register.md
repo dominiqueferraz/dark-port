@@ -24,9 +24,10 @@ This register records the playable fixtures. [PRD revision 5](prd.md#slot-catalo
 
 **1.4 Long Way Round** · `light.long-way-round` r1 · Section A review · Parts par 3.
 
-- **Insight and fixture.** One 100 u laser, one latch, three loose mirrors and two staggered baffles. The crossing lane must clear the first baffle above and the second below.
+- **Insight and fixture.** One 100 u laser, one latch, three loose mirrors and two staggered baffles. One route threads between the baffles. The bonus route turns down to pass around the lower end of the first baffle, then climbs to the latch.
 - **Reference replay.** Put rising diagonals at `(3, 2)`, `(3, 5)` and `(10, 5)`. The latch receives 100 u. Row 4 hits the first baffle and row 6 hits the second.
-- **Search.** Three solved geometries on crossing row 5, or 18 arrangements with distinct mirror IDs.
+- **Bonus replay.** Put falling diagonals at `(3, 2)` and `(3, 1)`, then a rising diagonal at `(10, 1)`. The latch receives 100 u and the lower passage earns a bonus star. Opening the gap preserves earlier layouts and their par.
+- **Search.** Three solved geometries on each crossing row, for 36 arrangements with distinct mirror IDs. Only row 1 earns the bonus star.
 
 For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the beam-changing positions among the free grid’s centers and intersections, with both diagonals and each mirror identity. Every win meets the registered Parts par.
 
@@ -98,9 +99,9 @@ E01–E03, E05, and E08 issue one patch lead each. E04, E06, and E07 list their 
 
 ## Solution Stars
 
-Award **one Solution Star per distinct winning route**, up to the fixture's verified count of one, two, or three. The first star completes the level and earns its mastery credit. Replaying a solved route earns zero additional stars. Every verified alternative stays available in replay. Show filled stars for earned routes and outlined stars for unearned routes. Display them on the entry square and in a small icon-only box overlaid inside the playing area’s top-left corner. In Hint, list each star with its earning condition below a rule separating it from the goal and instructions. Describe the required readings or constraints so the player can work out the wiring. The four-cable record in Night Lights is an [efficiency achievement](prd.md#achievements). Its trophy icon sits beside the stars and fills when earned.
+Award **one completion star on the first solve of every Endless puzzle**. Derive that star from saved completion so existing solves count. Award **bonus stars** for authored routes that require materially different decisions. A qualifying first solve can earn the completion star and a bonus together. Show the earned and available stars on the puzzle square and board, and list their conditions in Hint. The four-cable record in Night Lights is an [efficiency achievement](prd.md#achievements) shown beside the stars.
 
-Use stable solution IDs and store the set of earned IDs against the level and fixture revision. In Endless, award stars on the registered fixture. Keep random variant completion as ordinary replay or practice credit until that variant has its own authored star mapping. Repeated rooms, Undo, reset, and restarts must not duplicate credit. Save the earned ID with the solve and preserve it when reloading. When a compatible fixture revision changes the solution set, map equivalent IDs explicitly.
+Use stable route IDs and store the earned IDs against the level and fixture revision. Single-route Signal Routing fixtures keep their recorded ID and display the completion star. Replays, Undo, Reset and relaunches preserve credit. When a compatible fixture revision changes the solution set, map equivalent IDs explicitly.
 
 ### What counts as distinct
 
@@ -137,7 +138,7 @@ The original Signal Routing group opened a linear path with 28 playable sheets n
 
 ### Workbench sheets
 
-Each sheet has one Workbench socket with two ports, a 100 u laser, and latches with exact power and approach requirements. The empty case starts away from the beam. The player fits a design and moves the case into position. Tests run all 30 blueprints, both orientations, every authored mount, and the empty socket through the game evaluator. Each sheet has one effective route. E21–E25 award the `custom-split` Solution Star, and E26 awards `filtered-branch`.
+Each sheet has one Workbench socket with two ports, a 100 u laser, and latches with exact power and approach requirements. The empty case starts away from the beam. The player fits a design and moves the case into position. Tests run all 30 blueprints, both orientations, every authored mount, and the empty socket through the game evaluator. Each sheet has one effective route and awards the completion star. E21–E25 record `custom-split`, and E26 records `filtered-branch`.
 
 | Sheet | Winning split | Fixture check |
 | --- | --- | --- |
@@ -150,7 +151,7 @@ Each sheet has one Workbench socket with two ports, a 100 u laser, and latches w
 
 #### Wired Workbench sheets
 
-Both wired sheets open with an empty fabrication socket. **Insert part** lists saved blueprints with the required external ports. The fitted part earns the `paired-assembly` Solution Star when it passes every feed combination. The examples below use two modules. Larger designs earn the same star when their outputs match.
+Both wired sheets open with an empty fabrication socket. **Insert part** lists saved blueprints with the required external ports. The fitted part earns the completion star when it passes every feed combination, recorded as `paired-assembly`. The examples below use two modules. Larger designs earn the same star when their outputs match.
 
 | Sheet | Feeds | Example solution and acceptance checks |
 | --- | --- | --- |
@@ -199,7 +200,7 @@ Both wired sheets open with an empty fabrication socket. **Insert part** lists s
 3. **Count canonical solutions.** Record assignments tested, raw wins, canonical signatures, tool and evaluator version, and the fixture hash. Attach a winning replay and readings to each signature. Test a duplicate replay, alternate move order, spare disconnected pieces and interchangeable parts to confirm they map as intended. A cap or timeout yields a partial result. Claim an exact count only after exhaustion.
 4. **Prove necessity.** For each required mechanic freeze or remove its operative part and repeat the search. Record the goal that fails and the count. Use a deliberately successful test mutation when practical, such as adding one unit of reach to both failing paths, to show the check can detect an unintended solution.
 5. **Debug from the route.** Record each cable's endpoints, type, corridor, measured length, limiting reach and first illegal segment. For light, record incident direction and branch strength at every optic. For radio, record source channel, emitted strength, range, distance, occluder and final reading. Compare these with each receiver's actual and required readings. Distinguish out of range, blocked, weak, wrong channel, and valid delivery in the inspector and test output.
-6. **Release the verified count.** Require the exact intended number of signatures. If an unexpected fourth solution appears, inspect the replay and revise the fixture or its equivalence rules on their merits. Verify that each replay earns one star on first completion, none on repeat, and survives reload. Ship only the star count proved for that revision.
+6. **Verify the awards.** Check the completion star on the first solve and each bonus on its registered replay. Inspect unexpected winning signatures to see whether they bypass the intended lesson. Verify that earned stars survive reload and a repeat solve earns no duplicate.
 
 Proof record fields for the final fixtures are `level_id`, `fixture_revision`, `fixture_hash`, `evaluator_version`, `component_budget`, `search_domain`, `examined`, `raw_wins`, `solution_ids`, `replays`, `failed_checks`, and `status`.
 

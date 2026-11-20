@@ -4,6 +4,7 @@ import 'endless_boards.dart';
 import 'groups/light_group.dart';
 import 'light_bridge_boards.dart';
 import 'handoff_boards.dart';
+import 'optical_bay.dart';
 import 'routing_challenge_boards.dart';
 import 'routing_release_boards.dart';
 import 'signal_board.dart';
@@ -291,6 +292,7 @@ class EndlessLevel {
     this.isNightLights = false,
     this.solutionConditions = const {},
     this.classifySolution,
+    this.classifyOpticalSolution,
   });
 
   const EndlessLevel._routing(
@@ -328,13 +330,24 @@ class EndlessLevel {
   final bool isNightLights;
   final Map<String, String> solutionConditions;
   final String? Function(SignalBoardState)? classifySolution;
+  final String? Function(OpticalTrace)? classifyOpticalSolution;
 
+  static const completionStarCondition = 'Complete this puzzle.';
   Iterable<String> get solutionIds => solutionConditions.keys;
 
-  List<SolutionStar> starsFor(Set<String> earned) => [
-    for (final MapEntry(:key, :value) in solutionConditions.entries)
-      (condition: value, earned: earned.contains(key)),
-  ];
+  Map<String, String> get bonusStarConditions =>
+      classifySolution != null ||
+          classifyOpticalSolution != null ||
+          solutionConditions.length > 1
+      ? solutionConditions
+      : const {};
+
+  List<SolutionStar> starsFor(Set<String> earned, {required bool completed}) =>
+      [
+        (condition: completionStarCondition, earned: completed),
+        for (final MapEntry(:key, :value) in bonusStarConditions.entries)
+          (condition: value, earned: earned.contains(key)),
+      ];
 
   String? solutionFor(SignalBoardState state) {
     final board = switch (lesson) {

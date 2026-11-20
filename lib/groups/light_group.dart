@@ -118,6 +118,8 @@ final lightBackDoor = EndlessLevel(
   ),
 );
 
+const _lowerBaffle = math.Rectangle<double>(4.75, 1.55, .5, 2.90);
+
 const longWayRoundBoard = OpticalLevel(
   title: 'Long Way Round',
   laser: FloorPoint(1, 2),
@@ -132,13 +134,23 @@ const longWayRoundBoard = OpticalLevel(
     Optic('M2', OpticKind.mirror, FloorPoint(6.5, 2.5), turned: true),
     Optic('M3', OpticKind.mirror, FloorPoint(10.5, 3.5), turned: true),
   ],
-  blocks: [
-    math.Rectangle<double>(4.75, 0, .5, 4.45),
-    math.Rectangle<double>(7.75, 5.55, .5, 2.45),
-  ],
+  blocks: [_lowerBaffle, math.Rectangle<double>(7.75, 5.55, .5, 2.45)],
   floor: _routingFloor,
   tileSize: 1,
 );
+
+const _serviceGapStar = 'service-gap';
+
+String? _longWayRoundStar(OpticalTrace trace) =>
+    trace.segments.any(
+      (beam) =>
+          beam.from.x < _lowerBaffle.left &&
+          beam.to.x > _lowerBaffle.right &&
+          beam.from.y < _lowerBaffle.top &&
+          beam.to.y < _lowerBaffle.top,
+    )
+    ? _serviceGapStar
+    : null;
 
 final lightLongWayRound = EndlessLevel(
   group: EndlessGroup.light,
@@ -147,14 +159,18 @@ final lightLongWayRound = EndlessLevel(
   section: 'A',
   role: EndlessRole.review,
   par: (measure: ParMeasure.parts, target: 3),
+  solutionConditions: const {
+    _serviceGapStar: 'Guide the beam through the gap below the first baffle.',
+  },
+  classifyOpticalSolution: _longWayRoundStar,
   lesson: OpticalLesson(
     'light.long-way-round',
     longWayRoundBoard,
     objective: 'Light the latch beyond the baffles.',
     goal: 'Deliver light to the latch on the other side.',
     hints: const [
-      'Look for a lane that stays clear across both baffles.',
-      'A beam runs straight until it meets a part. The lane across must clear both ends of the baffles.',
+      'Look for a lane that stays clear across the board.',
+      'A beam runs straight until it meets a part. The lane across must clear both baffles.',
       'Turn up before the first baffle, cross between the two ends, then turn up into the latch.',
     ],
   ),

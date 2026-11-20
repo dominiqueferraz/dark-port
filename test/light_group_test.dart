@@ -10,6 +10,7 @@ import 'support/free_grid_search.dart';
 import 'support/light_fixtures.dart';
 import 'support/light_walkthrough.dart';
 import 'support/memory_store.dart';
+import 'support/optical_replay.dart';
 
 void main() {
   test('Light 1.1 requires its only mirror and meets Parts par', () {
@@ -67,8 +68,15 @@ void main() {
           );
         } else {
           final crossing = trace.segments[2];
-          expect(crossing.from.y, greaterThan(board.blocks.first.bottom));
-          expect(crossing.from.y, lessThan(board.blocks.last.top));
+          final usesServiceGap = crossing.from.y < board.blocks.first.top;
+          if (!usesServiceGap) {
+            expect(crossing.from.y, greaterThan(board.blocks.first.bottom));
+            expect(crossing.from.y, lessThan(board.blocks.last.top));
+          }
+          expect(
+            slot.classifyOpticalSolution!(trace),
+            usesServiceGap ? 'service-gap' : isNull,
+          );
         }
       }
     });
@@ -106,6 +114,31 @@ void main() {
       expect(blocked.segments.last.to.x, wall);
       expect(blocked.lit, isEmpty);
     }
+  });
+
+  test('Long Way Round awards a bonus for the lower route on replay', () {
+    final slot = lightLongWayRound;
+    final ordinary = lightWinningSave(slot);
+    final lowerRoute = lightServiceGapSave();
+    expect(lowerRoute.solved, isTrue);
+    expect(
+      opticalReplay(lowerRoute.opticalBoard!, lowerRoute.layout),
+      isNotNull,
+    );
+    final ready = TutorialProgress.empty
+        .recordEndless(lightWinningSave(lightFirstReflection))
+        .recordEndless(lightWinningSave(lightAroundTheBaffle));
+    final firstSolve = ready.recordEndless(lowerRoute);
+    expect(firstSolve.starsFor(slot).map((star) => star.earned), [true, true]);
+    final regularSolve = ready.recordEndless(ordinary);
+    final reloaded = TutorialProgress.fromJson(regularSolve.toJson());
+    expect(reloaded.starsFor(slot).map((star) => star.earned), [true, false]);
+    final replay = reloaded.recordEndless(lowerRoute);
+    final afterReplay = TutorialProgress.fromJson(replay.toJson());
+    expect(afterReplay.starsFor(slot).map((star) => star.earned), [true, true]);
+    expect(afterReplay.resultFor(slot)!.bestPar, {ParMeasure.parts: 3});
+    expect(afterReplay.recordEndless(ordinary), same(afterReplay));
+    expect(afterReplay.recordEndless(lowerRoute), same(afterReplay));
   });
 
   test('the mirror intro opens the test, then the twist and review', () {
