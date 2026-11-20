@@ -218,10 +218,187 @@ final lightDividedBeam = EndlessLevel(
   ),
 );
 
+const straightAndTurnedBoard = OpticalLevel(
+  title: 'Straight and Turned',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  receivers: [
+    OpticalReceiver('Latch I', FloorPoint(3, 6.75), BeamDirection.north),
+    OpticalReceiver('Latch II', FloorPoint(10, 3), BeamDirection.east),
+  ],
+  goal: {0, 1},
+  initial: [
+    Optic('S1', OpticKind.splitter, FloorPoint(6.5, 1.5), turned: true),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightStraightAndTurned = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 6,
+  title: straightAndTurnedBoard.title,
+  section: 'B',
+  role: EndlessRole.test,
+  par: (measure: ParMeasure.parts, target: 1),
+  lesson: OpticalLesson(
+    'light.straight-and-turned',
+    straightAndTurnedBoard,
+    objective: 'Light both latches with one splitter.',
+    goal: 'Light Latch I and Latch II at the same time.',
+    hints: const [
+      'Look at the openings on both latches.',
+      'The straight half stays in the laser lane. The other half leaves at a right angle.',
+      'Put the splitter where the laser lane meets the row of Latch II. Turn the side beam toward its opening.',
+    ],
+  ),
+);
+
+const halfPowerBoard = OpticalLevel(
+  title: 'Half Power',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  receivers: [
+    OpticalReceiver(
+      'Latch',
+      FloorPoint(9, 4),
+      BeamDirection.east,
+      requiredPower: 50,
+    ),
+  ],
+  goal: {0},
+  initial: [
+    Optic('M1', OpticKind.mirror, FloorPoint(3, 4)),
+    Optic('S1', OpticKind.splitter, FloorPoint(7, 1.5)),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightHalfPower = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 7,
+  title: halfPowerBoard.title,
+  section: 'B',
+  role: EndlessRole.twist,
+  par: (measure: ParMeasure.parts, target: 1),
+  lesson: OpticalLesson(
+    'light.half-power',
+    halfPowerBoard,
+    objective: 'Deliver exactly 50 u to the latch.',
+    goal: 'Deliver exactly 50 u to the latch.',
+    hints: const [
+      'Open Parts and compare the reading at the latch with its target.',
+      'The mirror turns the full 100 u. Either output of a splitter carries half the incoming power.',
+      'Move the mirror out of the way and put the splitter in its place. Use the turned half to feed the latch.',
+    ],
+  ),
+);
+
+const quarterSharesBoard = OpticalLevel(
+  title: 'Quarter Shares',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  receivers: [
+    OpticalReceiver(
+      'Latch I',
+      FloorPoint(3, 6.75),
+      BeamDirection.north,
+      requiredPower: 50,
+    ),
+    OpticalReceiver(
+      'Latch II',
+      FloorPoint(10, 3),
+      BeamDirection.east,
+      requiredPower: 25,
+    ),
+    OpticalReceiver(
+      'Latch III',
+      FloorPoint(7, 6.75),
+      BeamDirection.north,
+      requiredPower: 25,
+    ),
+  ],
+  goal: {0, 1, 2},
+  initial: [
+    Optic('S1', OpticKind.splitter, FloorPoint(3, 3), turned: true),
+    Optic('S2', OpticKind.splitter, FloorPoint(8.5, 1.5), turned: true),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightQuarterShares = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 8,
+  title: quarterSharesBoard.title,
+  section: 'B',
+  role: EndlessRole.test,
+  par: (measure: ParMeasure.parts, target: 2),
+  lesson: OpticalLesson(
+    'light.quarter-shares',
+    quarterSharesBoard,
+    objective: 'Deliver 50 u, 25 u and 25 u.',
+    goal: 'Feed Latch I with 50 u and Latches II and III with 25 u each.',
+    hints: const [
+      'Check which latch needs a full half of the laser’s power.',
+      'A splitter on a 50 u branch makes two 25 u beams. Keep the other branch at 50 u.',
+      'Turn the first splitter right. Place the second on that side beam directly below Latch III and turn half of it up.',
+    ],
+  ),
+);
+
+const twoBranchesTwoBendsBoard = OpticalLevel(
+  title: 'Two Branches, Two Bends',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  receivers: [
+    OpticalReceiver('Latch I', FloorPoint(9, 6), BeamDirection.east),
+    OpticalReceiver('Latch II', FloorPoint(9, 4), BeamDirection.north),
+  ],
+  goal: {0, 1},
+  initial: [
+    Optic('S1', OpticKind.splitter, FloorPoint(3, 4)),
+    Optic('M1', OpticKind.mirror, FloorPoint(4.5, 6.5), turned: true),
+    Optic('M2', OpticKind.mirror, FloorPoint(9.5, 1.5)),
+  ],
+  blocks: [math.Rectangle<double>(5.75, 2.55, .5, 2.9)],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightTwoBranchesTwoBends = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 9,
+  title: twoBranchesTwoBendsBoard.title,
+  section: 'B',
+  role: EndlessRole.review,
+  par: (measure: ParMeasure.parts, target: 3),
+  lesson: OpticalLesson(
+    'light.two-branches-two-bends',
+    twoBranchesTwoBendsBoard,
+    objective: 'Guide both halves around the baffle.',
+    goal: 'Light Latch I and Latch II at the same time.',
+    hints: const [
+      'Trace a clear lane from each latch’s opening back toward the laser.',
+      'Each branch needs a clear lane past the baffle and one mirror turn.',
+      'Split below the baffle and turn the side beam up into Latch II. Turn the straight beam right above the baffle into Latch I.',
+    ],
+  ),
+);
+
 final lightGroup = List<EndlessLevel>.unmodifiable([
   lightFirstReflection,
   lightAroundTheBaffle,
   lightBackDoor,
   lightLongWayRound,
   lightDividedBeam,
+  lightStraightAndTurned,
+  lightHalfPower,
+  lightQuarterShares,
+  lightTwoBranchesTwoBends,
 ]);

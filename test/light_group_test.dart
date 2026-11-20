@@ -232,6 +232,131 @@ void main() {
     expect(splitWithoutMirror.receivedPower(1), 0);
   });
 
+  final splitterCases = [
+    (slot: lightStraightAndTurned, powers: [.5, .5], winsByParts: {1: 1}),
+    (slot: lightHalfPower, powers: [.5], winsByParts: {1: 1, 2: 22}),
+    (slot: lightQuarterShares, powers: [.5, .25, .25], winsByParts: {2: 2}),
+    (slot: lightTwoBranchesTwoBends, powers: [.5, .5], winsByParts: {3: 4}),
+  ];
+
+  for (final (:slot, :powers, :winsByParts) in splitterCases) {
+    test('${slot.title} has only the registered free-grid wins', () {
+      final reference = lightWinningSave(slot);
+      final board = reference.opticalBoard!;
+      final par = slot.par!.target;
+      expect(GameSave(slot.lesson!).solved, isFalse);
+      expect(reference.solved, isTrue);
+      expect(opticalReplay(board, reference.layout), isNotNull);
+      expect(reference.parValue(ParMeasure.parts), par);
+
+      final partCounts = <int, int>{};
+      for (final (layout, trace) in freeOpticalLayouts(board)) {
+        expect(board.goal.map(trace.receivedPower), powers);
+        final parts = GameSave(
+          slot.lesson!,
+          layout: layout,
+        ).parValue(ParMeasure.parts);
+        expect(parts, greaterThanOrEqualTo(par));
+        partCounts.update(parts, (count) => count + 1, ifAbsent: () => 1);
+        if (slot == lightHalfPower && parts == 1) {
+          expect(trace.segments.first.toOptic, 'S1');
+        }
+        if (slot == lightQuarterShares) {
+          expect(
+            trace.segments.singleWhere((beam) => beam.receiver == 0).fromOptic,
+            trace.segments.first.toOptic,
+          );
+        }
+        if (slot == lightTwoBranchesTwoBends) {
+          final baffle = board.blocks.single;
+          final upper = trace.segments.singleWhere(
+            (beam) => beam.receiver == 0,
+          );
+          final lower = trace.segments.singleWhere(
+            (beam) => beam.receiver == 1,
+          );
+          expect(upper.from.y, greaterThan(baffle.bottom));
+          expect(upper.from.x, lessThan(baffle.left));
+          expect(lower.from.y, lessThan(baffle.top));
+          expect(lower.from.x, greaterThan(baffle.right));
+        }
+      }
+      expect(partCounts, winsByParts);
+    });
+  }
+
+  test('a 100 u beam hits the Half Power latch but fails its target', () {
+    const board = halfPowerBoard;
+    final mirror = board.initial.first;
+    final fullPower = traceOptics(board, [mirror]);
+    expect(fullPower.lit, {0});
+    expect(fullPower.receivedPower(0), 1);
+    expect(fullPower.meetsGoal(board, 0), isFalse);
+
+    final splitter = board.initial.last.at(const FloorPoint(6, 4));
+    final abovePar = GameSave(
+      lightHalfPower.lesson!,
+      layout: [mirror, splitter],
+    );
+    expect(abovePar.solved, isTrue);
+    expect(abovePar.parValue(ParMeasure.parts), 2);
+  });
+
+  test('splitting the wrong half starves the 50 u latch', () {
+    final reference = lightWinningSave(lightQuarterShares);
+    final layout = [
+      reference.layout.first,
+      reference.layout.last.at(const FloorPoint(3, 5)),
+    ];
+    final trace = traceOptics(quarterSharesBoard, layout);
+    expect(trace.receivedPower(0), .25);
+    expect(trace.receivedPower(1), .5);
+    expect(trace.meetsGoal(quarterSharesBoard, 0), isFalse);
+    expect(trace.solves(quarterSharesBoard), isFalse);
+  });
+
+  test('splitting beside the baffle cuts off the lower branch', () {
+    final reference = lightWinningSave(lightTwoBranchesTwoBends);
+    final layout = [
+      twoBranchesTwoBendsBoard.initial.first,
+      ...reference.layout.skip(1),
+    ];
+    final trace = traceOptics(twoBranchesTwoBendsBoard, layout);
+    expect(trace.receivedPower(0), .5);
+    expect(trace.receivedPower(1), 0);
+    final blocked = trace.segments.singleWhere((beam) => beam.blocked);
+    expect(blocked.to, const FloorPoint(5.75, 4));
+  });
+
+  test('the Splitters tests unlock the twist and then the review', () {
+    var progress = TutorialProgress.empty;
+    for (final slot in [
+      lightFirstReflection,
+      lightAroundTheBaffle,
+      lightBackDoor,
+      lightDividedBeam,
+    ]) {
+      progress = progress.recordEndless(lightWinningSave(slot));
+    }
+    expect(progress.isEndlessUnlocked(lightStraightAndTurned), isTrue);
+    expect(progress.isEndlessUnlocked(lightQuarterShares), isTrue);
+    expect(progress.isEndlessUnlocked(lightHalfPower), isFalse);
+    expect(progress.isEndlessUnlocked(lightTwoBranchesTwoBends), isFalse);
+    expect(
+      progress.recordEndless(lightWinningSave(lightHalfPower)),
+      same(progress),
+    );
+
+    for (final slot in [lightStraightAndTurned, lightQuarterShares]) {
+      final tested = progress.recordEndless(lightWinningSave(slot));
+      expect(tested.isEndlessUnlocked(lightHalfPower), isTrue);
+      expect(tested.isEndlessUnlocked(lightTwoBranchesTwoBends), isFalse);
+      final twisted = tested.recordEndless(lightWinningSave(lightHalfPower));
+      final restored = TutorialProgress.fromJson(twisted.toJson());
+      expect(restored.isEndlessUnlocked(lightTwoBranchesTwoBends), isTrue);
+    }
+  });
+
   for (final size in [const Size(667, 375), const Size(568, 320)]) {
     testWidgets('Light 1.1 solves, saves and replays at $size', (tester) async {
       tester.view.physicalSize = size;

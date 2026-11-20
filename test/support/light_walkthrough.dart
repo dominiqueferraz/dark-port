@@ -200,6 +200,13 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
     expect(guide, findsNothing);
     expect(displayedBoard().geometry.level, same(board));
 
+    if (slot == lightHalfPower) {
+      expect(displayedBoard().opened, isFalse);
+      await tap(find.text('Parts'));
+      expect(find.text('100 / 50 u'), findsOneWidget);
+      await tap(find.text('Puzzle'));
+    }
+
     await playSolution(save);
     await dismissPuzzleAnnouncement(tester);
     await tap(

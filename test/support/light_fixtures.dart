@@ -26,6 +26,22 @@ const lightReferenceTurns =
         (position: FloorPoint(3, 2), turned: false),
         (position: FloorPoint(9, 2), turned: false),
       ],
+      'light.straight-and-turned': [
+        (position: FloorPoint(3, 3), turned: false),
+      ],
+      'light.half-power': [
+        (position: FloorPoint(6.5, 2.5), turned: false),
+        (position: FloorPoint(3, 4), turned: false),
+      ],
+      'light.quarter-shares': [
+        (position: FloorPoint(3, 3), turned: false),
+        (position: FloorPoint(7, 3), turned: false),
+      ],
+      'light.two-branches-two-bends': [
+        (position: FloorPoint(3, 2), turned: false),
+        (position: FloorPoint(3, 6), turned: false),
+        (position: FloorPoint(9, 2), turned: false),
+      ],
     };
 
 GameSave lightWinningSave(EndlessLevel slot) {

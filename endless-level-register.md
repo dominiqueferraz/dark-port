@@ -37,6 +37,41 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 - **Reference replay.** Tap the splitter at `(3, 2)` to direct its turned branch right. Move the mirror to `(9, 2)` on the rising diagonal. Each latch receives 50 u. Putting the mirror before the splitter consumes the straight path to Latch I.
 - **Search.** Six solved geometries on crossing rows 1–6. The free-grid search checks beam-changing centers and intersections in both diagonals. Every win meets Parts par and puts the splitter first.
 
+**1.6 Straight and Turned** · `light.straight-and-turned` r1 · Section B test · Parts par 1.
+
+- **Insight and fixture.** One 100 u laser, two latches and one loose splitter. The straight output already lines up with Latch I. The row of Latch II determines the split.
+- **Reference replay.** Put a rising splitter at `(3, 3)`. Both latches receive 50 u. The falling diagonal sends the turned branch away from Latch II.
+- **Search.** One winning arrangement. An empty layout feeds only Latch I.
+
+**1.7 Half Power** · `light.half-power` r1 · Section B twist · Parts par 1.
+
+- **Insight and fixture.** One 100 u laser, one exact 50 u latch, one mirror and one splitter. The starting mirror delivers 100 u. Parts shows `100 / 50 u` and the puzzle stays unsolved.
+- **Reference replay.** Park the mirror at `(6.5, 2.5)`. Replace it with a rising splitter at `(3, 4)`. The latch receives 50 u. A splitter at `(6, 4)` after the starting mirror also delivers 50 u and uses two parts.
+- **Search.** One winning geometry at par and 22 beam-changing arrangements above par. All wins halve the feed.
+
+**1.8 Quarter Shares** · `light.quarter-shares` r1 · Section B test · Parts par 2.
+
+- **Insight and fixture.** One 100 u laser, two loose splitters and three exact latches. Preserve the straight 50 u branch and split the turned branch again.
+- **Reference replay.** Put rising splitters at `(3, 3)` and `(7, 3)` for 50, 25 and 25 u. A second splitter at `(3, 5)` drops Latch I to 25 u and leaves Latch II at 50 u.
+- **Search.** One winning geometry, or two arrangements with distinct splitter IDs. Both wins meet par.
+
+**1.9 Two Branches, Two Bends** · `light.two-branches-two-bends` r1 · Section B review · Parts par 3.
+
+- **Insight and fixture.** One 100 u laser, one splitter, two loose mirrors, two directional latches and one baffle. Turn the upper half across above the baffle. Send the lower half across first and then turn it up.
+- **Reference replay.** Put a rising splitter at `(3, 2)` and rising mirrors at `(3, 6)` and `(9, 2)`. Each latch receives 50 u. The starting splitter at `(3, 4)` sends the lower branch into the baffle.
+- **Search.** Two winning geometries, one on each lower crossing row, or four arrangements with distinct mirror IDs. All wins bend both branches and meet par.
+
+The [Light fixture tests](test/light_group_test.dart) search beam-changing placements on the open grid at centers and intersections, with both diagonals and every part identity. They check the registered power readings and minimum parts. The [Light walkthrough](test/support/light_walkthrough.dart) replays the reference edits from a fresh save.
+
+### Light callback ledger
+
+| Idea | Taught in | Later sections using it | Weight |
+| --- | --- | --- | --- |
+| Route a turn around a baffle | 1.2 | 1.9 uses both ends of one baffle | 1 |
+| Trace a directional latch back from its opening | 1.3 | 1.6 fixes the split row, and 1.9 uses different approaches on the two branches | ½ after 1.9 |
+| Use the straight and turned halves | 1.5 | Later section callbacks pending | 1 |
+| Match exact power by splitting one branch again | 1.7–1.8 | Later section callbacks pending | 1 |
+
 ## Current Signal Routing sequence
 
 The [revision 4 catalogue](prd.md#group-1--signal-routing) gives the objective and difficulty of the 28 slots. Tutorial sheet 09 holds Antenna Test. Signal Routing starts with Corner Mirror and Edge of Coverage. Both groups use `journey-v14.json`.

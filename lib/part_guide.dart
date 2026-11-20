@@ -54,7 +54,7 @@ enum GuidePart {
   beamSplitter(
     _PartCategory.optical,
     'Beam splitter',
-    'Sends half the light straight through and turns the other half 90°. Tap the splitter to change the direction of the turned half.',
+    'Sends half the light straight through and turns the other half 90°. Tap to change the direction of the turned half. Splitting a 50 u branch gives two 25 u beams.',
   ),
   workbenchSplitter(
     _PartCategory.optical,
