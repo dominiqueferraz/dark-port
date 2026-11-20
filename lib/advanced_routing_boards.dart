@@ -273,8 +273,8 @@ final routedChannelsLesson = OpticalLesson(
         ],
     },
     antennas: const [
-      OpticalAntenna('Antenna 9', FloorPoint(11, 4), channel: 9, minimum: 30),
-      OpticalAntenna('Antenna 12', FloorPoint(11, 6), channel: 12, minimum: 30),
+      OpticalAntenna('Antenna', FloorPoint(11, 4), channel: 9, minimum: 30),
+      OpticalAntenna('Antenna', FloorPoint(11, 6), channel: 12, minimum: 30),
     ],
   ),
   objective: 'Route both beams to their matching antenna channels.',

@@ -51,7 +51,7 @@ enum PartTone { plain, lit, alarmLit, warning }
 class DraftingPartRow extends StatelessWidget {
   const DraftingPartRow({
     super.key,
-    required this.number,
+    required this.reference,
     required this.name,
     required this.state,
     required this.symbol,
@@ -61,7 +61,7 @@ class DraftingPartRow extends StatelessWidget {
   }) : header = false;
 
   const DraftingPartRow.header({super.key})
-    : number = 'NO.',
+    : reference = 'REF.',
       name = 'PART',
       state = 'READING',
       symbol = null,
@@ -70,7 +70,7 @@ class DraftingPartRow extends StatelessWidget {
       compact = false,
       header = true;
 
-  final String number;
+  final String reference;
   final String name;
   final String state;
   final PartTone tone;
@@ -120,7 +120,7 @@ class DraftingPartRow extends StatelessWidget {
             SizedBox(
               width: large ? MediaQuery.textScalerOf(context).scale(21) : 21,
               child: Text(
-                header ? context.t(number) : number,
+                header ? context.t(reference) : reference,
                 style: textStyle,
               ),
             ),

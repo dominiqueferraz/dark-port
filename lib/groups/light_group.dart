@@ -182,8 +182,8 @@ const dividedBeamBoard = OpticalLevel(
   laserFoot: FloorPoint(3, .15),
   direction: BeamDirection.north,
   receivers: [
-    OpticalReceiver('Latch I', FloorPoint(3, 6.75), BeamDirection.north),
-    OpticalReceiver('Latch II', FloorPoint(9, 6.75), BeamDirection.north),
+    OpticalReceiver('Latch A', FloorPoint(3, 6.75), BeamDirection.north),
+    OpticalReceiver('Latch B', FloorPoint(9, 6.75), BeamDirection.north),
   ],
   goal: {0, 1},
   initial: [
@@ -205,7 +205,7 @@ final lightDividedBeam = EndlessLevel(
     'light.divided-beam',
     dividedBeamBoard,
     objective: 'Light both latches.',
-    goal: 'Light Latch I and Latch II at the same time.',
+    goal: 'Light Latch A and Latch B at the same time.',
     notes: const [
       'Drag the splitter or mirror to move it. Tap either part to turn it.',
       'Open Parts to check how much light reaches each latch.',
@@ -213,7 +213,7 @@ final lightDividedBeam = EndlessLevel(
     hints: const [
       'Follow the two beams leaving the splitter.',
       'A splitter makes two thinner beams. Half goes straight and half turns 90°.',
-      'Turn the splitter to send its side beam toward Latch II. Put the mirror on that beam directly below the latch to turn it up.',
+      'Turn the splitter to send its side beam toward Latch B. Put the mirror on that beam directly below the latch to turn it up.',
     ],
   ),
 );
@@ -224,8 +224,8 @@ const straightAndTurnedBoard = OpticalLevel(
   laserFoot: FloorPoint(3, .15),
   direction: BeamDirection.north,
   receivers: [
-    OpticalReceiver('Latch I', FloorPoint(3, 6.75), BeamDirection.north),
-    OpticalReceiver('Latch II', FloorPoint(10, 3), BeamDirection.east),
+    OpticalReceiver('Latch A', FloorPoint(3, 6.75), BeamDirection.north),
+    OpticalReceiver('Latch B', FloorPoint(10, 3), BeamDirection.east),
   ],
   goal: {0, 1},
   initial: [
@@ -246,11 +246,11 @@ final lightStraightAndTurned = EndlessLevel(
     'light.straight-and-turned',
     straightAndTurnedBoard,
     objective: 'Light both latches with one splitter.',
-    goal: 'Light Latch I and Latch II at the same time.',
+    goal: 'Light Latch A and Latch B at the same time.',
     hints: const [
       'Look at the openings on both latches.',
       'The straight half stays in the laser lane. The other half leaves at a right angle.',
-      'Put the splitter where the laser lane meets the row of Latch II. Turn the side beam toward its opening.',
+      'Put the splitter where the laser lane meets the row of Latch B. Turn the side beam toward its opening.',
     ],
   ),
 );
@@ -304,19 +304,19 @@ const quarterSharesBoard = OpticalLevel(
   direction: BeamDirection.north,
   receivers: [
     OpticalReceiver(
-      'Latch I',
+      'Latch A',
       FloorPoint(3, 6.75),
       BeamDirection.north,
       requiredPower: 50,
     ),
     OpticalReceiver(
-      'Latch II',
+      'Latch B',
       FloorPoint(10, 3),
       BeamDirection.east,
       requiredPower: 25,
     ),
     OpticalReceiver(
-      'Latch III',
+      'Latch C',
       FloorPoint(7, 6.75),
       BeamDirection.north,
       requiredPower: 25,
@@ -342,11 +342,11 @@ final lightQuarterShares = EndlessLevel(
     'light.quarter-shares',
     quarterSharesBoard,
     objective: 'Deliver 50 u, 25 u and 25 u.',
-    goal: 'Feed Latch I with 50 u and Latches II and III with 25 u each.',
+    goal: 'Feed Latch A with 50 u and Latches B and C with 25 u each.',
     hints: const [
       'Check which latch needs a full half of the laser’s power.',
       'A splitter on a 50 u branch makes two 25 u beams. Keep the other branch at 50 u.',
-      'Turn the first splitter right. Place the second on that side beam directly below Latch III and turn half of it up.',
+      'Turn the first splitter right. Place the second on that side beam directly below Latch C and turn half of it up.',
     ],
   ),
 );
@@ -357,8 +357,8 @@ const twoBranchesTwoBendsBoard = OpticalLevel(
   laserFoot: FloorPoint(3, .15),
   direction: BeamDirection.north,
   receivers: [
-    OpticalReceiver('Latch I', FloorPoint(9, 6), BeamDirection.east),
-    OpticalReceiver('Latch II', FloorPoint(9, 4), BeamDirection.north),
+    OpticalReceiver('Latch A', FloorPoint(9, 6), BeamDirection.east),
+    OpticalReceiver('Latch B', FloorPoint(9, 4), BeamDirection.north),
   ],
   goal: {0, 1},
   initial: [
@@ -382,11 +382,11 @@ final lightTwoBranchesTwoBends = EndlessLevel(
     'light.two-branches-two-bends',
     twoBranchesTwoBendsBoard,
     objective: 'Guide both halves around the baffle.',
-    goal: 'Light Latch I and Latch II at the same time.',
+    goal: 'Light Latch A and Latch B at the same time.',
     hints: const [
       'Trace a clear lane from each latch’s opening back toward the laser.',
       'Each branch needs a clear lane past the baffle and one mirror turn.',
-      'Split below the baffle and turn the side beam up into Latch II. Turn the straight beam right above the baffle into Latch I.',
+      'Split below the baffle and turn the side beam up into Latch B. Turn the straight beam right above the baffle into Latch A.',
     ],
   ),
 );

@@ -284,7 +284,7 @@ void main() {
     await _tap(tester, find.text('Parts'));
     final decoration = find.byKey(const ValueKey('harbor-mooring-bollard'));
     final anchor = find.byKey(const ValueKey('harbor-mooring-anchor'));
-    final lastReading = find.text('LATCH II');
+    final lastReading = find.text('LATCH B');
     final panel = find.byKey(const ValueKey('landscape-lesson-readings'));
     expect(anchor, findsOneWidget);
     expect(

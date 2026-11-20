@@ -151,7 +151,7 @@ SignalBoard _bench({
 
 const _lampOne = SignalDevice(
   'lampOne',
-  'Lamp I',
+  'Lamp A',
   SignalDeviceKind.receiver,
   SignalPoint(3.5, 1.5),
   minimumStrength: 90,
@@ -160,7 +160,7 @@ const _lampOne = SignalDevice(
 );
 const _lampTwo = SignalDevice(
   'lampTwo',
-  'Lamp II',
+  'Lamp B',
   SignalDeviceKind.receiver,
   SignalPoint(5.5, 2.5),
   minimumStrength: 90,

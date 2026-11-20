@@ -134,7 +134,7 @@ final fadingSignalBoard = _radioBoard(target: _serviceAntenna, range: 6);
 
 const _lightOne = SignalDevice(
   'light1',
-  'Light 1',
+  'Light C',
   SignalDeviceKind.receiver,
   SignalPoint(5.5, 2),
   minimumStrength: 75,
@@ -144,7 +144,7 @@ const _lightOne = SignalDevice(
 
 const _lightTwo = SignalDevice(
   'light2',
-  'Light 2',
+  'Light D',
   SignalDeviceKind.receiver,
   SignalPoint(7.5, 3.5),
   minimumStrength: 75,
@@ -154,7 +154,7 @@ const _lightTwo = SignalDevice(
 
 const _lightThree = SignalDevice(
   'light3',
-  'Light 3',
+  'Light E',
   SignalDeviceKind.receiver,
   SignalPoint(7, 4.5),
   minimumStrength: 75,

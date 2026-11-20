@@ -158,23 +158,6 @@ String opticalZone(OpticalLevel level, FloorPoint p) {
   return '${String.fromCharCode(65 + column)}${rows - fromBottom}';
 }
 
-/// Identifiers printed on both the sheet and the parts list.
-extension OpticalPartLabels on OpticalLevel {
-  String sourcePartLabel(int index, OpticalSource source) =>
-      additionalSources.isEmpty ? '${index + 1}' : source.label;
-
-  String opticPartLabel(int index, Optic optic) =>
-      optic.converter?.requiredSource ?? '${_firstOpticNumber + index}';
-
-  String receiverPartLabel(int index) => '${_firstReceiverNumber + index}';
-
-  String antennaPartLabel(int index) =>
-      '${_firstReceiverNumber + receivers.length + index}';
-
-  int get _firstOpticNumber => additionalSources.length + 2;
-  int get _firstReceiverNumber => _firstOpticNumber + initial.length;
-}
-
 class OpticalAntennaSymbol extends StatelessWidget {
   const OpticalAntennaSymbol({super.key, this.lit = false, this.power = 0});
 
@@ -799,9 +782,9 @@ class _OpticalDrawing extends CustomPainter {
   List<_OpticalPartCallout> _partCallouts(List<OpticalSource> sources) => [
     for (final (index, source) in sources.indexed)
       _sourceCallout(index, source),
-    for (final (index, optic) in layout.indexed)
+    for (final optic in layout)
       _OpticalPartCallout(
-        label: level.opticPartLabel(index, optic),
+        label: level.opticPartLabel(optic.id),
         anchor: geometry.project(
           optic.id == held?.id ? held!.position : optic.position,
         ),
@@ -827,7 +810,7 @@ class _OpticalDrawing extends CustomPainter {
   _OpticalPartCallout _sourceCallout(int index, OpticalSource source) {
     final forward = geometry.heading(source.direction);
     return _OpticalPartCallout(
-      label: level.sourcePartLabel(index, source),
+      label: level.sourcePartLabel(index),
       anchor: geometry.source(source),
       reach: geometry.endpointSize * .3,
       source: true,

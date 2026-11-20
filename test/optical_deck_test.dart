@@ -1,4 +1,5 @@
 import 'package:dark_port/advanced_routing_boards.dart';
+import 'package:dark_port/handoff_boards.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -8,6 +9,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('optical parts reserve the letters used in their names', () {
+    const interlock = sealedOpticalBay;
+    expect(interlock.receiverPartLabel(1), 'A');
+    expect(interlock.receiverPartLabel(2), 'B');
+    expect(interlock.sourcePartLabel(0), 'C');
+
+    final level = dualHandoffLesson.board;
+    final labels = [
+      for (final (index, _) in level.sources.indexed)
+        level.sourcePartLabel(index),
+      for (final optic in level.initial) level.opticPartLabel(optic.id),
+      for (final (index, _) in level.receivers.indexed)
+        level.receiverPartLabel(index),
+      for (final (index, _) in level.antennas.indexed)
+        level.antennaPartLabel(index),
+    ];
+    expect(labels.take(2), ['L', 'R']);
+    expect(labels, everyElement(matches(r'^[A-Z]+$')));
+    expect(labels.toSet(), hasLength(labels.length));
+  });
+
   testWidgets('an unpowered converter draws no radio guide during a drag', (
     tester,
   ) async {

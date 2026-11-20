@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'fabrication_socket.dart';
+import 'part_references.dart';
 import 'placement_nodes.dart';
 import 'radio_propagation.dart';
 import 'splitter_blueprint.dart';
@@ -243,6 +244,30 @@ class OpticalLevel {
     yield* additionalSources;
   }
 
+  static final _partLabels = Expando<List<String>>();
+
+  List<String> get _references => _partLabels[this] ??= partReferences([
+    for (final source in sources) source.label,
+    for (final optic in initial) optic.kind.label,
+    for (final receiver in receivers) receiver.label,
+    for (final antenna in antennas) antenna.label,
+  ]);
+
+  int get _firstOptic => additionalSources.length + 1;
+  int get _firstReceiver => _firstOptic + initial.length;
+
+  String sourcePartLabel(int index) => _references[index];
+
+  String opticPartLabel(String id) {
+    final (index, _) = initial.indexed.firstWhere((entry) => entry.$2.id == id);
+    return _references[_firstOptic + index];
+  }
+
+  String receiverPartLabel(int index) => _references[_firstReceiver + index];
+
+  String antennaPartLabel(int index) =>
+      _references[_firstReceiver + receivers.length + index];
+
   Iterable<math.Rectangle<double>> get lightObstacles sync* {
     yield* blocks;
     for (final barrier in barriers) {
@@ -340,8 +365,8 @@ const splittingLesson = OpticalLevel(
   laserFoot: FloorPoint(-3.15, -3.65),
   direction: BeamDirection.north,
   receivers: [
-    OpticalReceiver('Latch I', FloorPoint(-3.15, 3.177), BeamDirection.north),
-    OpticalReceiver('Latch II', FloorPoint(1.05, 3.177), BeamDirection.north),
+    OpticalReceiver('Latch A', FloorPoint(-3.15, 3.177), BeamDirection.north),
+    OpticalReceiver('Latch B', FloorPoint(1.05, 3.177), BeamDirection.north),
   ],
   goal: {0, 1},
   initial: [
@@ -358,8 +383,8 @@ const sealedOpticalBay = OpticalLevel(
   direction: BeamDirection.north,
   receivers: [
     OpticalReceiver('Alarm', FloorPoint(-3.15, 3.177), BeamDirection.north),
-    OpticalReceiver('Latch I', FloorPoint(-1.05, 3.177), BeamDirection.north),
-    OpticalReceiver('Latch II', FloorPoint(3.15, 3.177), BeamDirection.north),
+    OpticalReceiver('Latch A', FloorPoint(-1.05, 3.177), BeamDirection.north),
+    OpticalReceiver('Latch B', FloorPoint(3.15, 3.177), BeamDirection.north),
   ],
   goal: {1, 2},
   alarms: {0},

@@ -33,15 +33,15 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 
 **1.5 A Divided Beam** · `light.divided-beam` r1 · Section B intro · Parts par 2.
 
-- **Insight and fixture.** One 100 u laser, two latches, one loose splitter and one loose mirror. The straight half powers Latch I while the mirror returns the turned half toward Latch II.
-- **Reference replay.** Tap the splitter at `(3, 2)` to direct its turned branch right. Move the mirror to `(9, 2)` on the rising diagonal. Each latch receives 50 u. Putting the mirror before the splitter consumes the straight path to Latch I.
+- **Insight and fixture.** One 100 u laser, two latches, one loose splitter and one loose mirror. The straight half powers Latch A while the mirror returns the turned half toward Latch B.
+- **Reference replay.** Tap the splitter at `(3, 2)` to direct its turned branch right. Move the mirror to `(9, 2)` on the rising diagonal. Each latch receives 50 u. Putting the mirror before the splitter consumes the straight path to Latch A.
 - **Search.** Six solved geometries on crossing rows 1–6. The free-grid search checks beam-changing centers and intersections in both diagonals. Every win meets Parts par and puts the splitter first.
 
 **1.6 Straight and Turned** · `light.straight-and-turned` r1 · Section B test · Parts par 1.
 
-- **Insight and fixture.** One 100 u laser, two latches and one loose splitter. The straight output already lines up with Latch I. The row of Latch II determines the split.
-- **Reference replay.** Put a rising splitter at `(3, 3)`. Both latches receive 50 u. The falling diagonal sends the turned branch away from Latch II.
-- **Search.** One winning arrangement. An empty layout feeds only Latch I.
+- **Insight and fixture.** One 100 u laser, two latches and one loose splitter. The straight output already lines up with Latch A. The row of Latch B determines the split.
+- **Reference replay.** Put a rising splitter at `(3, 3)`. Both latches receive 50 u. The falling diagonal sends the turned branch away from Latch B.
+- **Search.** One winning arrangement. An empty layout feeds only Latch A.
 
 **1.7 Half Power** · `light.half-power` r1 · Section B twist · Parts par 1.
 
@@ -52,7 +52,7 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 **1.8 Quarter Shares** · `light.quarter-shares` r1 · Section B test · Parts par 2.
 
 - **Insight and fixture.** One 100 u laser, two loose splitters and three exact latches. Preserve the straight 50 u branch and split the turned branch again.
-- **Reference replay.** Put rising splitters at `(3, 3)` and `(7, 3)` for 50, 25 and 25 u. A second splitter at `(3, 5)` drops Latch I to 25 u and leaves Latch II at 50 u.
+- **Reference replay.** Put rising splitters at `(3, 3)` and `(7, 3)` for 50, 25 and 25 u. A second splitter at `(3, 5)` drops Latch A to 25 u and leaves Latch B at 50 u.
 - **Search.** One winning geometry, or two arrangements with distinct splitter IDs. Both wins meet par.
 
 **1.9 Two Branches, Two Bends** · `light.two-branches-two-bends` r1 · Section B review · Parts par 3.
@@ -267,12 +267,12 @@ Night Lights uses the app’s standard splitter sockets and five patch leads. Ou
 | Three-way | `(2.63, 1.5)` | `(3.37, 1.5), (3.29, 1.14), (3.29, 1.86)` | 6 |
 | Two-way A | `(1.13, 3)` | `(1.87, 3), (1.79, 2.64)` | 4 |
 | Two-way B | `(5.13, 3.5)` | `(5.87, 3.5), (5.79, 3.14)` | 2 |
-| Light 1 | `(5.13, 2)` | — | — |
-| Light 2 | `(7.13, 3.5)` | — | — |
-| Light 3 | `(6.63, 4.5)` | — | — |
+| Light C | `(5.13, 2)` | — | — |
+| Light D | `(7.13, 3.5)` | — | — |
+| Light E | `(6.63, 4.5)` | — | — |
 
-- **Balanced.** Wire the feed to the Three-way. Wire its outputs 0, 1 and 2 to Lights 2, 1 and 3 respectively.
-- **Cascade.** Wire the feed to Two-way A. Wire A’s output 0 to Two-way B and output 1 to Light 1. Wire B’s outputs 0 and 1 to Lights 3 and 2 respectively.
+- **Balanced.** Wire the feed to the Three-way. Wire its outputs 0, 1 and 2 to Lights D, C and E respectively.
+- **Cascade.** Wire the feed to Two-way A. Wire A’s output 0 to Two-way B and output 1 to Light C. Wire B’s outputs 0 and 1 to Lights E and D respectively.
 
 The verified failures include unplugged feeds, insufficient cable reach, insufficient radio reach and wrong-channel delivery on E02, an in-range radio path blocked by concrete on E03, a sixth cable and a 50 u branch on E04, and a clear in-range 35 u hop on E05. Removing the E03 wall gives two winning mounts.
 
@@ -312,8 +312,8 @@ The [fixture tests](test/handoff_test.dart) check each legal authored mount and 
 | E16 r1 | 16 | 1 | `quarter-quarter-half` | North 25 u, East 25 u, Remote 30 u |
 | E17 r1 | 32 | 1 | `matched-channels` | Channel 9 and 12 antennas 30 u each |
 | E18 r1 | 276 | 5 | `shielded-service`, `trunk-service`, `ordinary-service` | Load 60 u, Service 40 u, Guard 38.79 u, Inspection 50 u, Remote 30 u |
-| E19 r1 | 6 | 1 | `paired-windows` | Remote L and R 80 u each |
-| E20 r1 | 24 | 1 | `paired-halves` | Local L and R 50 u each, Remote L and R 30 u each |
+| E19 r1 | 6 | 1 | `paired-windows` | Upper and lower remote antennas 80 u each |
+| E20 r1 | 24 | 1 | `paired-halves` | Left and right local sensors 50 u each, upper and lower remote antennas 30 u each |
 
 Optical coordinates use y increasing north. The two wired feed legs on E18 use y increasing down. The fixture source records the exact obstacles, apertures and starting arrangements.
 
@@ -322,9 +322,9 @@ Optical coordinates use y increasing north. The two wired feed legs on E18 use y
 - **E13.** One laser, one splitter, one mirror, one local sensor, one converter and one antenna. Turn the 50 u branch south at `(3, 5)` and then east from `(3, 3)` into the converter at `(5, 3)`. The antenna sits four steps east. The wrong mirror leaves Inspection lit and Remote quiet. Extending reach and moving the antenna one step farther yields 25 u.
 - **E14–E15.** Each uses one laser, one splitter, one steering mirror, one movable converter, one local sensor, one antenna and two barriers. Feed the converter from the mirror at `(7, 3)` into its south mount at `(7, 1)`. The antenna is four steps north and the mesh passes the hop. E14’s west launch is also four steps and hits concrete. E15’s east launch hits concrete at three steps and its west launch arrives clear at 25 u from five steps. Swapping E14’s materials swaps its winning lane.
 - **E16.** One laser, two splitters, one mirror, two sensors, one converter and one antenna. The splitter at `(3, 5)` divides the north branch for the two sensors. Turn the straight half south from `(8, 3)` to the converter. The mount at `(8, 5)` feeds the converter 25 u instead. Remote then measures 5 u.
-- **E17.** One laser, one splitter, two mirrors, two converters, two antennas and one shield. Turn at `(8, 5)` toward converter 9 and at `(3, 7)` toward converter 12. The four-step hops each deliver 30 u. The five-step channel-9 path also reaches the channel-12 antenna, which rejects its channel. With swapped converter channels, antenna 9 rejects channel 12 and the remaining matching signal at antenna 12 is only 25 u.
+- **E17.** One laser, one splitter, two mirrors, two converters, two antennas and one shield. Turn at `(8, 5)` toward converter 9 and at `(3, 7)` toward converter 12. The four-step hops each deliver 30 u. The five-step channel-9 path also reaches the channel-12 antenna, which rejects its channel. With swapped converter channels, the channel-9 antenna rejects channel 12 and the remaining matching signal at the channel-12 antenna is only 25 u.
 - **E18.** The wired view has six devices, an interference zone, a concrete wall with a trunk feedthrough, three patch leads, one shielded lead and one trunk lead. Patch Feed to the splitter and output 1 to Load. The mast takes output 0 from one of three mounts. At `(4.76, 2.5)`, use the four-unit shielded corridor via x=7.5. At `(1.76, 3.5)`, use the straight six-unit trunk run through `(4, 3.5)`. At `(4.76, 3.5)`, use the three-unit ordinary route. The optional shielded lead on an ordinary leg adds no distinct route. The optical view uses E13’s parts and route plus a mesh screen. An open wired leg, missed converter aperture or guard reading of 40 u fails the joint solve.
-- **E19.** Two lasers, one shared mirror, two keyed converters, two mesh windows and two antennas. Mount the mirror at `(5, 4)` and turn L north to converter L and R south to converter R. Both 100 u feeds reach their remotes at 80 u. On the other diagonal the converters see 100 u from the wrong lasers. Removing the key requirement admits that swapped route.
+- **E19.** Two lasers, one shared mirror, two keyed converters, two mesh windows and two antennas. Mount the mirror at `(5, 4)` and turn laser L north and laser R south toward their matching converters. Both 100 u feeds reach their remotes at 80 u. On the other diagonal the converters see 100 u from the wrong lasers. Removing the key requirement admits that swapped route.
 - **E20.** Add two splitters, two local sensors and two baffles to the E19 pairing. Turn the left splitter north and the right splitter south. Keep the shared mirror at `(5, 4)` on the same diagonal as E19. Either wrong splitter turn blanks its local sensor, and either adjacent mirror mark loses both remotes. The wrong mirror diagonal still delivers 50 u to both inputs, which reject the swapped lasers.
 
 ## Appendix A · Exhaustive reference fixtures

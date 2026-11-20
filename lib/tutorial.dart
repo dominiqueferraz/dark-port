@@ -92,7 +92,7 @@ final dividedBeam = OpticalLesson(
   'bay.splitting',
   splittingLesson,
   objective: 'Light both latches.',
-  goal: 'Light Latch I and Latch II at the same time.',
+  goal: 'Light Latch A and Latch B at the same time.',
   notes: [
     'A splitter makes two thinner beams. Half goes straight and half turns 90°.',
     'Tap the loose splitter to change which way the reflected beam turns.',
@@ -102,7 +102,7 @@ final opticalInterlock = OpticalLesson(
   'bay.interlock',
   sealedOpticalBay,
   objective: 'Light both latches. Keep the alarm lit.',
-  goal: 'Light Latch I and Latch II. Keep the alarm lit after every move.',
+  goal: 'Light Latch A and Latch B. Keep the alarm lit after every move.',
   notes: [
     'If the alarm goes dark, the attempt fails. Undo or reset to recover.',
     'The hatched baffle blocks any beam that reaches it.',
@@ -112,9 +112,10 @@ final patchLead = WiredLesson(
   'line.patch',
   patchLeadBoard,
   title: 'Patch Lead',
-  objective: 'Power Lamp II.',
-  goal: 'Power Lamp II with 90–110 u.',
+  objective: 'Power Lamp B.',
+  goal: 'Power Lamp B with 90–110 u.',
   notes: [
+    'Find Lamp B by matching its letter on the board and in Parts.',
     'Tap an output and an input in either order to preview a lead. Tap the second socket again to install it.',
     'The shaded diamond shows the output’s cable reach while you select it or move the part.',
     'A dashed cable is out of reach and carries no signal.',

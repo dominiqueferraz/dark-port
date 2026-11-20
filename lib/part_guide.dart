@@ -429,6 +429,10 @@ Widget _controlsPage(
       'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint and tap Show hint for guidance.',
     ),
     const _ControlHelp(
+      'Part references',
+      'Match the letter next to a part on the puzzle board with its reference in Parts.',
+    ),
+    const _ControlHelp(
       'Puzzle results',
       'After you dismiss a result, Puzzle centers the APPROVED stamp over the goal. If the attempt fails, the reason and recovery instructions wrap around the FAILED stamp below the goal.',
     ),
