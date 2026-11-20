@@ -22,22 +22,21 @@ enum Achievement {
     'Solve Night Lights with exactly four installed patch leads.',
     Icons.emoji_events_outlined,
     Icons.emoji_events,
-    blueprint: EndlessLevel.corridorLights,
   );
 
   const Achievement(
     this.title,
     this.condition,
     this.unearnedIcon,
-    this.earnedIcon, {
-    this.blueprint,
-  });
+    this.earnedIcon,
+  );
 
   final String title;
   final String condition;
   final IconData unearnedIcon;
   final IconData earnedIcon;
-  final EndlessLevel? blueprint;
+  EndlessLevel? get blueprint =>
+      this == fourCableRecord ? EndlessLevel.corridorLights : null;
 
   bool isEarned(TutorialProgress? progress) => switch (this) {
     firstSignal =>

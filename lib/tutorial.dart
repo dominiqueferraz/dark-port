@@ -11,6 +11,7 @@ sealed class TutorialLesson {
     required this.objective,
     required this.goal,
     this.notes = const [],
+    this.hints = const [],
   });
 
   final String id;
@@ -24,6 +25,8 @@ sealed class TutorialLesson {
 
   /// A short introduction to the relevant controls and mechanics.
   final List<String> notes;
+
+  final List<String> hints;
 }
 
 class OpticalLesson extends TutorialLesson {
@@ -33,6 +36,7 @@ class OpticalLesson extends TutorialLesson {
     required super.objective,
     required super.goal,
     super.notes,
+    super.hints,
     this.wiredBoard,
     this.wiredFeeds = const {},
   }) : super(title: board.title);
@@ -52,6 +56,7 @@ class WiredLesson extends TutorialLesson {
     required super.objective,
     required super.goal,
     super.notes,
+    super.hints,
   });
 
   final SignalBoard board;
@@ -65,6 +70,7 @@ class AssemblyLesson extends TutorialLesson {
     required super.objective,
     required super.goal,
     super.notes,
+    super.hints,
   });
 
   final AssemblyFixture fixture;

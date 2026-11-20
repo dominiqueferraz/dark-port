@@ -1,10 +1,18 @@
 # Dark Port Endless Level Register
 
-This register records the revision 4 fixtures in the current build. [PRD revision 5](prd.md#slot-catalogue) regroups them by medium, and the [reimplementation plan](reimplementation-plan.md) moves each into its new slot. Each revised group adds its own section here when it ships, giving each board’s insight, par values, failure checks and solver proof. The revision 4 sections stay until their boards are retired.
+This register records the playable fixtures. [PRD revision 5](prd.md#slot-catalogue) groups the puzzles by medium. Each revised group records its board insights, par values, failure checks and solver proofs. The revision 4 sections stay until their boards are retired.
+
+## Light
+
+**1.1 First Reflection** · `light.first-reflection` r1 · Section A intro · Parts par 1.
+
+- **Insight and fixture.** One 100 u laser, one directional latch and one loose mirror. Each diagonal turns the beam 90°. The latch accepts the northbound turn.
+- **Reference replay.** Move the mirror to `(1.05, -2.37)` and tap it once. The latch receives 100 u. The starting layout and the other diagonal leave the latch dark.
+- **Search.** The [Light fixture test](test/light_group_test.dart) checks the open-grid placements and both diagonals. One winning arrangement uses the mirror, and no route reaches the latch with the mirror removed.
 
 ## Current Signal Routing sequence
 
-The [PRD catalogue](prd.md#group-1--signal-routing) gives the objective and difficulty of the current 28 slots. Tutorial sheet 09 now holds Antenna Test. Fresh Endless progress starts with Corner Mirror and Edge of Coverage. The game reads progress for this sequence from a new save file.
+The [revision 4 catalogue](prd.md#group-1--signal-routing) gives the objective and difficulty of the 28 slots. Tutorial sheet 09 holds Antenna Test. Signal Routing starts with Corner Mirror and Edge of Coverage. Both groups use `journey-v14.json`.
 
 | Sheets | Current fixtures and verification |
 | --- | --- |

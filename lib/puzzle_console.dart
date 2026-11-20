@@ -23,6 +23,10 @@ class PuzzleBrief {
     this.objective,
     this.goal,
     this.notes = const [],
+    this.hints = const [],
+    this.hintLevel = 0,
+    this.onRevealHint,
+    this.par,
     this.stars = const [],
     this.achievements = const [],
   });
@@ -32,15 +36,28 @@ class PuzzleBrief {
   final String? objective;
   final String? goal;
   final List<String> notes;
+  final List<String> hints;
+  final int hintLevel;
+  final ValueChanged<int>? onRevealHint;
+  final ({ParMeasure measure, int target, int? best})? par;
   final List<SolutionStar> stars;
   final List<AchievementStatus> achievements;
 
-  bool get hasHint => goal != null || notes.isNotEmpty || stars.isNotEmpty;
+  bool get hasHint =>
+      goal != null ||
+      notes.isNotEmpty ||
+      hints.isNotEmpty ||
+      stars.isNotEmpty ||
+      par != null;
+
+  bool get hasMarks =>
+      stars.isNotEmpty || achievements.isNotEmpty || par != null;
 
   Rect get awardBounds => Rect.fromLTWH(
     PuzzleConsole._awardCornerInset,
     PuzzleConsole._awardCornerInset,
-    (stars.length + achievements.length) * PuzzleConsole._awardCell,
+    (stars.length + achievements.length + (par == null ? 0 : 1)) *
+        PuzzleConsole._awardCell,
     PuzzleConsole._awardCell,
   );
 }
@@ -431,46 +448,61 @@ class PuzzleConsole extends StatelessWidget {
   }
 
   Widget _blueprint(BuildContext context) {
-    if (brief.stars.isEmpty && brief.achievements.isEmpty) {
+    if (!brief.hasMarks) {
       return playfield;
     }
     final sheet = context.sheet;
     return Stack(
       children: [
         playfield,
-        if (brief.stars.isNotEmpty || brief.achievements.isNotEmpty)
-          Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final size = constraints.biggest;
-                final grid =
-                    gridBounds?.call(size) ??
-                    draftingGridMargins.deflateRect(Offset.zero & size);
-                final origin = grid.topLeft + brief.awardBounds.topLeft;
-                return Align(
-                  alignment: Alignment.topLeft,
-                  child: Padding(
-                    padding: EdgeInsets.only(left: origin.dx, top: origin.dy),
-                    child: Material(
-                      key: const ValueKey('blueprint-awards'),
-                      color: sheet.paper,
-                      shape: RoundedRectangleBorder(
-                        side: BorderSide(color: sheet.ink, width: .9),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (brief.stars.isNotEmpty) _starButton(context),
-                          for (final achievement in brief.achievements)
-                            _achievementButton(context, achievement),
-                        ],
-                      ),
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = constraints.biggest;
+              final grid =
+                  gridBounds?.call(size) ??
+                  draftingGridMargins.deflateRect(Offset.zero & size);
+              final origin = grid.topLeft + brief.awardBounds.topLeft;
+              return Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: EdgeInsets.only(left: origin.dx, top: origin.dy),
+                  child: Material(
+                    key: const ValueKey('blueprint-awards'),
+                    color: sheet.paper,
+                    shape: RoundedRectangleBorder(
+                      side: BorderSide(color: sheet.ink, width: .9),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (brief.par case (
+                          best: final best,
+                          :final target,
+                          measure: _,
+                        ))
+                          TextButton(
+                            key: const ValueKey('puzzle-par'),
+                            onPressed: canLeave
+                                ? () => _showHint(context)
+                                : null,
+                            style: _blueprintButtonStyle(context),
+                            child: ParMark(
+                              earned: best != null && best <= target,
+                              size: _awardSize,
+                            ),
+                          ),
+                        if (brief.stars.isNotEmpty) _starButton(context),
+                        for (final achievement in brief.achievements)
+                          _achievementButton(context, achievement),
+                      ],
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
+        ),
       ],
     );
   }
@@ -860,6 +892,12 @@ class PuzzleTitleBlock extends StatelessWidget {
 void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
   final sheet = context.sheet;
   final hasStars = brief.stars.isNotEmpty;
+  final compact = hasStars || brief.hints.isNotEmpty || brief.par != null;
+  var hintLevel = brief.hintLevel;
+  if (hintLevel == 0 && brief.hints.isNotEmpty) {
+    hintLevel = 1;
+    brief.onRevealHint?.call(hintLevel);
+  }
   Text heading(String text) => Text(
     text,
     style: draftingLettering(
@@ -873,71 +911,108 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
       draftingLettering(size, color: sheet.ink, spacing: .3);
   showDialog<void>(
     context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: sheet.paper,
-      insetPadding: hasStars
-          ? const EdgeInsets.symmetric(horizontal: 40, vertical: 16)
-          : null,
-      iconPadding: hasStars ? const EdgeInsets.fromLTRB(24, 14, 24, 2) : null,
-      contentPadding: hasStars ? const EdgeInsets.fromLTRB(24, 8, 24, 8) : null,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: sheet.ink, width: 1.6),
-      ),
-      scrollable: true,
-      icon: Icon(Icons.lightbulb_outline, color: sheet.ink),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (brief.goal case final goal?) ...[
-            heading(context.t('GOAL')),
-            const SizedBox(height: 6),
-            Text(goal, style: body(16)),
-            if (brief.notes.isNotEmpty) const SizedBox(height: 16),
-          ],
-          if (brief.notes.isNotEmpty) ...[
-            heading(context.t('HOW IT WORKS')),
-            const SizedBox(height: 6),
-            for (final note in brief.notes)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('–  ', style: body(15)),
-                    Expanded(child: Text(note, style: body(15))),
-                  ],
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        backgroundColor: sheet.paper,
+        insetPadding: compact
+            ? const EdgeInsets.symmetric(horizontal: 40, vertical: 16)
+            : null,
+        iconPadding: compact ? const EdgeInsets.fromLTRB(24, 14, 24, 2) : null,
+        contentPadding: compact
+            ? const EdgeInsets.fromLTRB(24, 8, 24, 8)
+            : null,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: sheet.ink, width: 1.6),
+        ),
+        scrollable: true,
+        icon: Icon(Icons.lightbulb_outline, color: sheet.ink),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (brief.goal case final goal?) ...[
+              heading(context.t('GOAL')),
+              const SizedBox(height: 6),
+              Text(goal, style: body(16)),
+              if (brief.notes.isNotEmpty && brief.hints.isEmpty)
+                const SizedBox(height: 16),
+            ],
+            if (brief.par case (
+              :final measure,
+              :final best,
+              :final target,
+            )) ...[
+              const SizedBox(height: 8),
+              Text(
+                context.t('{measure} · Best {best} · Par {par}', {
+                  'measure': context.t(switch (measure) {
+                    ParMeasure.parts => 'Parts',
+                  }),
+                  'best': best ?? '—',
+                  'par': target,
+                }),
+                style: body(15),
+              ),
+            ],
+            if (brief.hints.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              heading(context.t('HINT {number}', {'number': hintLevel})),
+              const SizedBox(height: 6),
+              Text(brief.hints[hintLevel - 1], style: body(15)),
+            ] else if (brief.notes.isNotEmpty) ...[
+              heading(context.t('HOW IT WORKS')),
+              const SizedBox(height: 6),
+              for (final note in brief.notes)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('–  ', style: body(15)),
+                      Expanded(child: Text(note, style: body(15))),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-          if (brief.stars.isNotEmpty) ...[
-            if (brief.goal != null || brief.notes.isNotEmpty)
-              Divider(
-                key: const ValueKey('solution-stars-divider'),
-                height: 24,
-                thickness: 1,
-                color: sheet.ink,
-              ),
-            heading(context.t('SOLUTION STARS')),
-            const SizedBox(height: 8),
-            for (final star in brief.stars)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  spacing: 8,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SolutionStarIcon(earned: star.earned, size: 18),
-                    Expanded(
-                      child: Text(context.t(star.condition), style: body(15)),
-                    ),
-                  ],
+            ],
+            if (brief.stars.isNotEmpty) ...[
+              if (brief.goal != null || brief.notes.isNotEmpty)
+                Divider(
+                  key: const ValueKey('solution-stars-divider'),
+                  height: 24,
+                  thickness: 1,
+                  color: sheet.ink,
                 ),
-              ),
+              heading(context.t('SOLUTION STARS')),
+              const SizedBox(height: 8),
+              for (final star in brief.stars)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    spacing: 8,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SolutionStarIcon(earned: star.earned, size: 18),
+                      Expanded(
+                        child: Text(context.t(star.condition), style: body(15)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ],
+        ),
+        actions: [
+          if (hintLevel < brief.hints.length)
+            TextButton(
+              onPressed: () {
+                setState(() => hintLevel++);
+                brief.onRevealHint?.call(hintLevel);
+              },
+              child: Text(context.t('Next hint')),
+            ),
+          _puzzleDialogCloseButton(context, context.t('Close hint')),
         ],
       ),
-      actions: [_puzzleDialogCloseButton(context, context.t('Close hint'))],
     ),
   );
 }

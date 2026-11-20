@@ -13,6 +13,7 @@ typedef EndlessResult = ({
   int revision,
   Set<String> stars,
   bool fourCableRecord,
+  Map<ParMeasure, int> bestPar,
 });
 
 class TutorialProgress {
@@ -22,6 +23,7 @@ class TutorialProgress {
     this.tutorialStarted = true,
     Map<String, GameSave> endlessBoards = const {},
     Map<String, EndlessResult> endlessResults = const {},
+    Map<String, int> hintLevels = const {},
     Set<String> opened = const {},
     Set<SplitterBlueprint> blueprints = const {},
     Set<AssemblyBlueprint> assemblies = const {},
@@ -29,6 +31,7 @@ class TutorialProgress {
        boards = Map.unmodifiable(boards),
        endlessBoards = Map.unmodifiable(endlessBoards),
        endlessResults = Map.unmodifiable(endlessResults),
+       hintLevels = Map.unmodifiable(hintLevels),
        blueprints = Set.unmodifiable(blueprints),
        assemblies = Set.unmodifiable(assemblies),
        opened = Set.unmodifiable({
@@ -39,7 +42,7 @@ class TutorialProgress {
          ...endlessResults.keys,
        });
 
-  static const saveVersion = 13;
+  static const saveVersion = 14;
   static final empty = TutorialProgress(tutorialStarted: false);
 
   final Set<String> completed;
@@ -47,6 +50,7 @@ class TutorialProgress {
   final bool tutorialStarted;
   final Map<String, GameSave> endlessBoards;
   final Map<String, EndlessResult> endlessResults;
+  final Map<String, int> hintLevels;
   final Set<String> opened;
   final Set<SplitterBlueprint> blueprints;
   final Set<AssemblyBlueprint> assemblies;
@@ -61,12 +65,15 @@ class TutorialProgress {
       return this;
     }
     if (lessonsById.containsKey(lesson.id) && !isUnlocked(lesson)) return this;
+    final slot = endlessLevelsByLessonId[lesson.id];
+    if (slot?.role != null && !isEndlessUnlocked(slot!)) return this;
     return TutorialProgress(
       completed: completed,
       boards: boards,
       tutorialStarted: tutorialStarted,
       endlessBoards: endlessBoards,
       endlessResults: endlessResults,
+      hintLevels: hintLevels,
       opened: {...opened, lesson.id},
       blueprints: blueprints,
       assemblies: assemblies,
@@ -99,6 +106,7 @@ class TutorialProgress {
       tutorialStarted: tutorialStarted,
       endlessBoards: endlessBoards,
       endlessResults: endlessResults,
+      hintLevels: hintLevels,
       opened: opened,
       blueprints: blueprints,
       assemblies: assemblies,
@@ -111,7 +119,7 @@ class TutorialProgress {
   String? _starFor(EndlessLevel level, GameSave board) {
     if (board.lesson != level.lesson || !board.solved) return null;
     return board.signal == null
-        ? level.solutionIds.single
+        ? level.solutionIds.singleOrNull
         : level.solutionFor(board.signal!);
   }
 
@@ -120,6 +128,7 @@ class TutorialProgress {
   TutorialProgress restartTutorial() => TutorialProgress(
     endlessBoards: endlessBoards,
     endlessResults: endlessResults,
+    hintLevels: hintLevels,
     opened: opened.where(endlessLevelsByLessonId.containsKey).toSet(),
     blueprints: blueprints,
     assemblies: assemblies,
@@ -160,6 +169,28 @@ class TutorialProgress {
       boards: {...boards, board.lesson.id: board},
       endlessBoards: endlessBoards,
       endlessResults: endlessResults,
+      hintLevels: hintLevels,
+      opened: opened,
+      blueprints: blueprints,
+      assemblies: assemblies,
+    );
+  }
+
+  TutorialProgress revealHint(EndlessLevel slot, int count) {
+    final lesson = slot.lesson;
+    if (lesson == null ||
+        !isEndlessUnlocked(slot) ||
+        count > lesson.hints.length ||
+        count <= (hintLevels[lesson.id] ?? 0)) {
+      return this;
+    }
+    return TutorialProgress(
+      completed: completed,
+      boards: boards,
+      tutorialStarted: tutorialStarted,
+      endlessBoards: endlessBoards,
+      endlessResults: endlessResults,
+      hintLevels: {...hintLevels, lesson.id: count},
       opened: opened,
       blueprints: blueprints,
       assemblies: assemblies,
@@ -170,15 +201,27 @@ class TutorialProgress {
     final id = board.lesson.id;
     final level = endlessLevelsByLessonId[id];
     if (level == null || level.lesson != board.lesson) return this;
+    if (level.role != null && !isEndlessUnlocked(level)) return this;
     final saved = endlessBoards[id];
     final previous = resultFor(level);
     final star = _starFor(level, board);
     final record =
         level.isNightLights && star == 'balanced' && board.links.length == 4;
+    final par = level.par;
+    final bestPar = previous?.bestPar ?? const <ParMeasure, int>{};
+    final score = par != null && board.solved
+        ? board.parValue(par.measure)
+        : null;
+    final previousBest = par == null ? null : bestPar[par.measure];
+    final improvement =
+        score != null && (previousBest == null || score < previousBest)
+        ? score
+        : null;
     final newCredit =
-        star != null &&
-        (previous?.stars.contains(star) != true ||
-            (record && previous?.fourCableRecord != true));
+        improvement != null ||
+        (star != null &&
+            (previous?.stars.contains(star) != true ||
+                (record && previous?.fourCableRecord != true)));
     final fittedAssembly =
         board.assemblyInstalled &&
         board.solved &&
@@ -193,13 +236,18 @@ class TutorialProgress {
       opened: opened,
       blueprints: blueprints,
       assemblies: assemblies,
+      hintLevels: hintLevels,
       endlessResults: {
         ...endlessResults,
         if (newCredit)
           id: (
             revision: level.fixtureRevision,
-            stars: Set<String>.unmodifiable({...?previous?.stars, star}),
+            stars: Set<String>.unmodifiable({...?previous?.stars, ?star}),
             fourCableRecord: record || previous?.fourCableRecord == true,
+            bestPar: Map.unmodifiable({
+              ...bestPar,
+              if (par != null) par.measure: ?improvement,
+            }),
           ),
       },
     );
@@ -210,6 +258,7 @@ class TutorialProgress {
     'completed': completed.toList(),
     'boards': boards.values.map((board) => board.toJson()).toList(),
     if (opened.isNotEmpty) 'opened': opened.toList(),
+    if (hintLevels.isNotEmpty) 'hintLevels': hintLevels,
     if (blueprints.isNotEmpty)
       'blueprints': blueprints.map((blueprint) => blueprint.toJson()).toList(),
     if (assemblies.isNotEmpty)
@@ -226,6 +275,11 @@ class TutorialProgress {
             'revision': value.revision,
             'stars': value.stars.toList(),
             if (value.fourCableRecord) 'fourCableRecord': true,
+            if (value.bestPar.isNotEmpty)
+              'bestPar': {
+                for (final score in value.bestPar.entries)
+                  score.key.name: score.value,
+              },
           },
       },
   };
@@ -271,6 +325,7 @@ class TutorialProgress {
       tutorialStarted: started != false,
       opened: opened,
       endlessBoards: endless,
+      hintLevels: _readHintLevels(json['hintLevels'] ?? const {}),
       blueprints: _readBlueprints(json['blueprints'] ?? const []),
       assemblies: _readAssemblies(json['assemblies'] ?? const []),
       endlessResults: _readEndlessResults(
@@ -290,6 +345,23 @@ class TutorialProgress {
   static Set<AssemblyBlueprint> _readAssemblies(Object data) {
     if (data is! List) throw const FormatException('Invalid assembly library.');
     return data.map(AssemblyBlueprint.fromJson).toSet();
+  }
+
+  static Map<String, int> _readHintLevels(Object data) {
+    if (data is! Map) throw const FormatException('Invalid hint levels.');
+    final levels = <String, int>{};
+    for (final MapEntry(:key, :value) in data.entries) {
+      final hints = endlessLevelsByLessonId[key]?.lesson?.hints;
+      if (key is! String ||
+          value is! int ||
+          value < 1 ||
+          hints == null ||
+          value > hints.length) {
+        throw const FormatException('Invalid hint level.');
+      }
+      levels[key] = value;
+    }
+    return levels;
   }
 
   static Map<String, EndlessResult> _readEndlessResults(
@@ -316,7 +388,20 @@ class TutorialProgress {
           }
         }
         final record = result['fourCableRecord'];
-        if (stars.isEmpty ||
+        final par = level.par;
+        final rawPar = result['bestPar'];
+        final bestPar = <ParMeasure, int>{};
+        if (rawPar != null) {
+          if (rawPar is! Map ||
+              par == null ||
+              rawPar.length != 1 ||
+              rawPar[par.measure.name] is! int ||
+              (rawPar[par.measure.name] as int) < 0) {
+            throw const FormatException('Invalid par score.');
+          }
+          bestPar[par.measure] = rawPar[par.measure.name] as int;
+        }
+        if ((stars.isEmpty && bestPar.isEmpty) ||
             (record != null && record != true) ||
             (record == true &&
                 (!level.isNightLights || !stars.contains('balanced')))) {
@@ -326,6 +411,7 @@ class TutorialProgress {
           revision: level.fixtureRevision,
           stars: Set.unmodifiable(stars),
           fourCableRecord: record == true,
+          bestPar: Map.unmodifiable(bestPar),
         );
       } else {
         throw const FormatException('Invalid Endless fixture revision.');

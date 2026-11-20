@@ -13,7 +13,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('prior progress versions cannot be restored as current progress', () {
-    for (final version in [1, 11, 12]) {
+    for (final version in [1, 11, 12, 13]) {
       final old = TutorialProgress(completed: {firstReflection.id}).toJson()
         ..['version'] = version;
       expect(() => TutorialProgress.fromJson(old), throwsFormatException);
@@ -34,10 +34,10 @@ void main() {
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-    final previous = File('${directory.path}/journey.json');
+    final previous = File('${directory.path}/journey-v13.json');
     final old = jsonEncode(
       TutorialProgress(completed: {firstReflection.id}).toJson()
-        ..['version'] = 12,
+        ..['version'] = 13,
     );
     await previous.writeAsString(old);
     final store = GameStore();
@@ -52,7 +52,7 @@ void main() {
     );
     await store.write(fresh);
     expect(await previous.readAsString(), old);
-    expect(await File('${directory.path}/journey-v13.json').exists(), isTrue);
+    expect(await File('${directory.path}/journey-v14.json').exists(), isTrue);
     final restored = (await GameStore().load())!;
     expect(restored.toJson(), fresh.toJson());
     expect(restored.completed, isEmpty);

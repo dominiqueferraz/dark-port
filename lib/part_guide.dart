@@ -432,6 +432,11 @@ Widget _controlsPage(
       'Puzzle results',
       'After you dismiss a result, Puzzle shows an opaque APPROVED stamp over the goal. If the attempt fails, the reason and recovery instructions wrap around the FAILED stamp below the goal.',
     ),
+    if (known.contains(GuidePart.mirror))
+      const _ControlHelp(
+        'Par and hints',
+        'On a Light puzzle, tap the par mark or Hint to see your best and the target. Parts par counts loose parts that turn, carry or stop a beam. Use Next hint to reveal more guidance.',
+      ),
     if (brassSheet)
       const _ControlHelp(
         'Brass panel',

@@ -6,7 +6,9 @@ The required path starts with **First reflection**, **A divided beam** and **The
 
 The first time you open a tutorial lesson, a bubble explains its goal and controls. Tap **Start lesson** to play. The game remembers which lessons you’ve opened, and **Hint** shows the guidance whenever you need it.
 
-In Endless, choose **Signal Routing** for 28 puzzles. **Corner Mirror** bridges a gap with light and two short leads. **Edge of Coverage** adds a second mirror turn and a radio hop. The later sheets build toward protected receivers and Workbench assemblies that must pass multiple feed states. Each puzzle opens directly to its board. Tap **Hint** for its goal and guidance. Solve the board to enable the **Next** arrow in the toolbar. The last sheet uses **Finish group** to return to the puzzle path. Completed sheets are marked in red. Each registered winning route earns a Solution Star, and **Night Lights** also tracks a four-cable record. See the [Endless level register](endless-level-register.md) for the fixtures and replay checks.
+In Endless, choose **Light** for **1.1 First Reflection**. Move and turn one mirror to light the latch. Tap **Hint** or the par mark to see your best, the Parts target and three levels of guidance. Completed boards reopen from their starting layout for replay.
+
+Choose **Signal Routing** for the 28 revision 4 puzzles. **Corner Mirror** bridges a gap with light and two short leads. **Edge of Coverage** adds a second mirror turn and a radio hop. The later sheets build toward protected receivers and Workbench assemblies that must pass multiple feed states. Solve the board to enable the **Next** arrow in the toolbar. The last sheet uses **Finish group** to return to the puzzle path. Completed sheets are marked in red. Each registered winning route earns a Solution Star, and **Night Lights** also tracks a four-cable record. See the [Endless level register](endless-level-register.md) for the fixtures and replay checks.
 
 Boards open on the **Puzzle** tab, which shows the objective and the exact requirements for a pass. **Parts** shows the full list of live readings, including targets and alarms, with available cables below. Open **Hint** for tips. Dismiss the solve result to return to the solved board. Use **Next** in the toolbar when you’re ready to advance.
 
@@ -66,7 +68,7 @@ Run `flutter analyze` and `bin/test`. The test wrapper forwards Flutter test arg
 
 Run `bin/test test/puzzle_solver_test.dart` to check every playable fixture. The solver searches reference placements, orientations, ports, and supported settings, then checks tutorial unlocks or Endless stars and save reloads. The Test Line bypass search keeps both pads at their starting loss and covers two layouts with specified part pairings. A separate search allows pad adjustments along the reference two-pad route. Widget tests replay adjustable-pad handoffs for Keepalive and Test Line at 667 × 375, and for Keepalive at 568 × 320 with 150% text. They check the alarm and save after each edit. The wired Workbench search covers up to two modules, with larger working designs exercised by the assembly tests.
 
-Run the walkthroughs in `integration_test/` on iOS with `bin/test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. Use `onboarding_test.dart` for the Tutorial, `endless_test.dart` for Signal Routing, or `workbench_test.dart` for the Workbench tutorial and blueprint reuse. All three exercise local save storage.
+Run the walkthroughs in `integration_test/` on iOS with `bin/test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. Use `light_group_test.dart` for First Reflection, `onboarding_test.dart` for the Tutorial, `endless_test.dart` for Signal Routing, or `workbench_test.dart` for the Workbench tutorial and blueprint reuse. All four exercise local save storage.
 
 ## Design references
 

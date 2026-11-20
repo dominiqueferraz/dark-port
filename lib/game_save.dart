@@ -152,6 +152,24 @@ class GameSave {
   bool get opticsAlarmFailed =>
       _opticalTrace?.interruptsAlarm(opticalBoard!) ?? false;
   bool get opticsSolved => _opticalTrace?.solves(opticalBoard!) ?? true;
+
+  int parValue(ParMeasure measure) => switch (measure) {
+    ParMeasure.parts => _activeLooseOptics,
+  };
+
+  int get _activeLooseOptics {
+    final touched = {
+      for (final beam in _opticalTrace?.segments ?? const <BeamSegment>[]) ...[
+        beam.fromOptic,
+        beam.toOptic,
+        beam.blockingOptic,
+      ],
+    };
+    return layout
+        .where((optic) => !optic.fixed && touched.contains(optic.id))
+        .length;
+  }
+
   bool get solved => switch (lesson) {
     AssemblyLesson(:final fixture) =>
       assemblyInstalled && fixture.solves(assembly!),

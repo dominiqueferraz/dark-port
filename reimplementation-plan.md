@@ -297,6 +297,7 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 ## Progress
 
 - [x] PRD revision 5 and this plan
+- [x] First Reflection playable in Light with the new registry, save, Parts par and hints
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
 - [ ] Phase 1 · Group 1 · Light

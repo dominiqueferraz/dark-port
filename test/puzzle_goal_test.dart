@@ -311,12 +311,15 @@ void main() {
         }
 
         for (final group in EndlessGroup.values) {
-          await tap(find.byKey(ValueKey('endless-group-${group.number}')));
+          await tap(find.byKey(ValueKey('endless-group-${group.name}')));
           for (final level in group.levels) {
             final lesson = level.lesson;
             if (lesson == null) continue;
             final sheet = group.sheetNumber(level);
             await tap(find.byKey(ValueKey('endless-$sheet')));
+            if (level.role == EndlessRole.intro) {
+              await tap(find.text('Start lesson'));
+            }
             expectEndlessBoardWithoutPrompts(sheet);
             await expectGoalRow(lesson);
             final optical = find.widgetWithText(

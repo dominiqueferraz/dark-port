@@ -379,6 +379,7 @@ typedef BeamSegment = ({
   int? receiver,
   String? fromOptic,
   String? toOptic,
+  String? blockingOptic,
   bool blocked,
   int source,
 });
@@ -618,6 +619,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
     var (_, distance) = _rayBounds(origin, direction, level.floor);
     Optic? hit;
     int? receiver;
+    String? blockingOptic;
     var blocked = false;
     final heading = FloorPoint(direction.x, direction.y);
 
@@ -626,6 +628,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
       int? sensor,
       Optic? optic,
       bool hitHousing = false,
+      String? blocker,
     }) {
       if (at > distance + _epsilon) return;
       final opaque = hitHousing || (sensor == null && optic == null);
@@ -637,11 +640,17 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
       blocked = opaque;
       receiver = sensor;
       hit = optic;
+      blockingOptic = blocker;
     }
 
-    void opaque((double, double) bounds, {Optic? optic}) {
+    void opaque((double, double) bounds, {Optic? optic, String? blocker}) {
       if (_entry(bounds) case final entry?) {
-        contact(entry, optic: optic, hitHousing: true);
+        contact(
+          entry,
+          optic: optic,
+          hitHousing: true,
+          blocker: blocker ?? optic?.id,
+        );
       }
     }
 
@@ -667,6 +676,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
           depth: _receiverDepth,
           halfWidth: _receiverHalfWidth,
         ),
+        blocker: optic?.id,
       );
     }
 
@@ -739,7 +749,10 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
           continue;
         }
       }
-      opaque(_partBounds(ray, optic.position, OpticalLevel.opticRadius));
+      opaque(
+        _partBounds(ray, optic.position, OpticalLevel.opticRadius),
+        blocker: optic.id,
+      );
     }
 
     if (distance <= _epsilon) continue;
@@ -754,6 +767,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
       receiver: receiver,
       fromOptic: ray.previous,
       toOptic: hit?.id,
+      blockingOptic: blockingOptic,
       blocked: blocked,
       source: ray.source,
     ));

@@ -594,7 +594,10 @@ void main() {
       await _tap(tester, find.byTooltip('Volver al tutorial'));
       await _tap(tester, find.byTooltip('Volver a la pantalla de inicio'));
       await _tap(tester, find.text('Jugar'));
-      await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('endless-group-signalRouting')),
+      );
       expect(find.byTooltip('Espejo de esquina · Empezar'), findsOneWidget);
       expect(find.byTooltip('Límite de cobertura · Bloqueado'), findsOneWidget);
 
@@ -673,7 +676,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Play'));
-      await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('endless-group-signalRouting')),
+      );
       await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
       await showPuzzleInfo(tester);
       await _tap(tester, find.byTooltip('Settings'));
@@ -709,7 +715,10 @@ void main() {
       await _tap(tester, find.byTooltip('Back'));
       expect(find.text('DARK PORT'), findsOneWidget);
       await _tap(tester, find.text('Play'));
-      await _tap(tester, find.byKey(const ValueKey('endless-group-1')));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('endless-group-signalRouting')),
+      );
       expect(find.byTooltip('Corner Mirror · Start'), findsOneWidget);
       expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);
     },

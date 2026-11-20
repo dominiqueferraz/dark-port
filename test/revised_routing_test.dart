@@ -58,7 +58,7 @@ void main() {
       tester.view.physicalSize = const Size(667, 375);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
-      const level = EndlessLevel.routedDimmedRelease;
+      final level = EndlessLevel.routedDimmedRelease;
       final solved = routingReplays(level).first;
       final store = MemoryStore();
       final progress = completeEndless(level.group.levels.take(27))
@@ -80,7 +80,7 @@ void main() {
       }
 
       await tap(find.text('Play'));
-      await tap(find.byKey(const ValueKey('endless-group-1')));
+      await tap(find.byKey(const ValueKey('endless-group-signalRouting')));
       await tap(find.byTooltip('Dimmed Release · Resume'));
       await showPuzzleInfo(tester);
       final finish = find.byKey(const ValueKey('lesson-advance'));
@@ -126,7 +126,7 @@ void main() {
       }
 
       await tap(find.text('Play'));
-      await tap(find.byKey(const ValueKey('endless-group-1')));
+      await tap(find.byKey(const ValueKey('endless-group-signalRouting')));
       await tap(find.byTooltip('Diagonal Latch · Start'));
       await showPuzzleInfo(tester);
       await tap(find.text('Insert part'));
@@ -177,7 +177,7 @@ void main() {
   }
 
   test('the bridge is live across wiring, mirror geometry, and coverage', () {
-    const level = EndlessLevel.edgeOfCoverageBridge;
+    final level = EndlessLevel.edgeOfCoverageBridge;
     final board = edgeOfCoverageBridgeBoard;
     final upper = SignalBoardState(
       board,
@@ -296,7 +296,7 @@ Future<void> playCurrentOpening(WidgetTester tester, GameStore store) async {
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
   await tap(find.text('Play'));
-  await tap(find.byKey(const ValueKey('endless-group-1')));
+  await tap(find.byKey(const ValueKey('endless-group-signalRouting')));
   expect(find.byTooltip('Edge of Coverage · Locked'), findsOneWidget);
   expect(find.text('Workbench sheets'), findsNothing);
   expect(find.byTooltip('Legacy replays'), findsNothing);

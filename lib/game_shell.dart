@@ -330,7 +330,8 @@ class _GameShellState extends State<GameShell> {
       _endlessFocus = endlessLevel;
       _replaying = replay;
       _showLessonGuide =
-          endlessLevel == null && !previous.opened.contains(lesson.id);
+          (endlessLevel == null || endlessLevel.role == EndlessRole.intro) &&
+          !previous.opened.contains(lesson.id);
       _showOpticalSection =
           lesson is OpticalLesson && lesson.wiredFeeds.isNotEmpty;
       _board = replay ? GameSave(lesson) : saved ?? GameSave(lesson);
@@ -341,6 +342,14 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _startLesson() => setState(() => _showLessonGuide = false);
+
+  void _revealHint(EndlessLevel level, int count) {
+    final previous = _progress ?? TutorialProgress.empty;
+    final progress = previous.revealHint(level, count);
+    if (identical(progress, previous)) return;
+    setState(() => _progress = progress);
+    unawaited(_write(progress));
+  }
 
   void _openEndlessGroup(EndlessGroup group) => setState(() {
     _endlessGroup = group;
@@ -453,6 +462,7 @@ class _GameShellState extends State<GameShell> {
     final result = endlessLevel == null
         ? null
         : _progress?.resultFor(endlessLevel);
+    final par = endlessLevel?.par;
     final brief = PuzzleBrief(
       title: context.t(lesson.title),
       sheet: endlessLevel == null
@@ -461,6 +471,18 @@ class _GameShellState extends State<GameShell> {
       objective: context.t(lesson.objective),
       goal: context.t(lesson.goal),
       notes: [for (final note in lesson.notes) context.t(note)],
+      hints: [for (final hint in lesson.hints) context.t(hint)],
+      hintLevel: _progress?.hintLevels[lesson.id] ?? 0,
+      onRevealHint: endlessLevel == null
+          ? null
+          : (count) => _revealHint(endlessLevel, count),
+      par: par == null
+          ? null
+          : (
+              measure: par.measure,
+              target: par.target,
+              best: result?.bestPar[par.measure],
+            ),
       stars: endlessLevel?.starsFor(result?.stars ?? const {}) ?? const [],
       achievements: [
         for (final achievement in Achievement.values)

@@ -310,7 +310,7 @@ void main() {
 
       Future<void> open(int number) async {
         await tap(find.text('Play'));
-        await tap(find.byKey(const ValueKey('endless-group-1')));
+        await tap(find.byKey(const ValueKey('endless-group-signalRouting')));
         await tap(find.byKey(ValueKey('endless-1.$number')));
         expect(lessonGuide, findsNothing);
         await tap(find.byTooltip('Parts guide'));

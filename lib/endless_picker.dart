@@ -7,6 +7,13 @@ import 'endless_levels.dart';
 import 'localization.dart';
 import 'tutorial_progress.dart';
 
+String _groupTitle(BuildContext context, EndlessGroup group) {
+  if (group != EndlessGroup.light) return context.t(group.title);
+  const key = 'Light (medium)';
+  final title = context.t(key);
+  return title == key ? group.title : title;
+}
+
 class EndlessGroups extends StatelessWidget {
   const EndlessGroups({super.key, required this.onBack, required this.onOpen});
 
@@ -23,9 +30,11 @@ class EndlessGroups extends StatelessWidget {
       entries: {
         for (final group in EndlessGroup.values)
           group: DrawingPathEntry(
-            key: ValueKey('endless-group-${group.number}'),
-            title: context.t(group.title),
-            number: '${group.number}',
+            key: ValueKey('endless-group-${group.name}'),
+            title: _groupTitle(context, group),
+            number: group == EndlessGroup.signalRouting
+                ? 'R4'
+                : '${group.number}',
             kind: context.t('GROUP'),
             status: context.t('Open'),
             icon: Icons.arrow_forward,
@@ -57,14 +66,20 @@ class EndlessPicker extends StatelessWidget {
     final progress = this.progress ?? TutorialProgress.empty;
     final levels = group.levels;
     return _EndlessRegister(
-      title: context.t(group.title).toUpperCase(),
-      caption: context.t('GROUP {number}', {'number': group.number}),
+      title: _groupTitle(context, group).toUpperCase(),
+      caption: group == EndlessGroup.signalRouting
+          ? context.t('REVISION 4')
+          : context.t('GROUP {number}', {'number': group.number}),
       backLabel: context.t('Back to Endless groups'),
       onBack: onBack,
       path: DrawingPath(
         highlightCompleted: true,
         scrollKey: const ValueKey('endless-level-line'),
-        main: levels,
+        main: [
+          for (final level in levels)
+            if (level.parent == null) level,
+        ],
+        branches: {for (final level in levels) level: ?level.parent},
         entries: {
           for (final level in levels) level: _entry(context, level, progress),
         },
@@ -93,6 +108,8 @@ class EndlessPicker extends StatelessWidget {
         ? (context.t('Resume'), Icons.play_circle_outline)
         : (context.t('Start'), Icons.play_arrow);
     final number = group.sheetNumber(level);
+    final par = level.par;
+    final best = par == null ? null : result?.bestPar[par.measure];
     return DrawingPathEntry(
       key: ValueKey('endless-$number'),
       title: context.t(level.title),
@@ -102,6 +119,7 @@ class EndlessPicker extends StatelessWidget {
       icon: icon,
       onOpen: unlocked ? () => onOpen(level) : null,
       stars: level.starsFor(result?.stars ?? const {}),
+      onPar: par == null ? null : best != null && best <= par.target,
       current: unlocked && !complete,
       complete: complete,
     );

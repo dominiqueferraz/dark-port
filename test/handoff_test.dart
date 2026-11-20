@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/board_arrangements.dart';
 
-const _fixtures = [
+final _fixtures = [
   (EndlessLevel.bothFaces, 6, [100, 100], <int>[]),
   (EndlessLevel.twoBranchesTwoBends, 32, [50, 50], <int>[]),
   (EndlessLevel.firstConversion, 4, [50], [30]),
@@ -350,7 +350,7 @@ void main() {
   test('service wiring has three canonical routes and needs a live optical circuit', () {
     final board = serviceAndInspectionBoard;
     final lesson = serviceAndInspectionLesson;
-    const level = EndlessLevel.serviceAndInspection;
+    final level = EndlessLevel.serviceAndInspection;
     final solved = wiredArrangements(board)
         .where((state) => state.solved)
         .toList();

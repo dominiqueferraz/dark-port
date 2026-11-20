@@ -1,7 +1,8 @@
-import 'light_bridge_boards.dart';
 import 'advanced_routing_boards.dart';
 import 'assembly.dart';
 import 'endless_boards.dart';
+import 'groups/light_group.dart';
+import 'light_bridge_boards.dart';
 import 'handoff_boards.dart';
 import 'routing_challenge_boards.dart';
 import 'routing_release_boards.dart';
@@ -130,8 +131,6 @@ final splitAroundBaffleLesson = OpticalLesson(
     'The mirror preserves its branch’s strength. Drag it between the two mounts to change where that branch turns.',
   ],
 );
-
-const _signalRouting = EndlessGroup.signalRouting;
 
 const twinReleaseLesson = AssemblyLesson(
   'endless.twin-release',
@@ -272,268 +271,63 @@ final routedDimmedReleaseLesson = WiredLesson(
   ],
 );
 
-enum EndlessLevel {
-  antennaTest(_signalRouting, 1, 'Antenna Test', legacy: true),
-  edgeOfCoverage(_signalRouting, 2, 'Edge of Coverage', legacy: true),
-  blindCorner(_signalRouting, 3, 'Blind Corner', legacy: true),
-  nightLights(_signalRouting, 4, 'Night Lights', legacy: true),
-  fadingSignal(_signalRouting, 5, 'Fading Signal', legacy: true),
-  relayShelf(_signalRouting, 6, 'Relay Shelf', legacy: true),
-  twoMasts(_signalRouting, 7, 'Two Masts', legacy: true),
-  quietSector(_signalRouting, 8, 'Quiet Sector', legacy: true),
-  cornerMirror(_signalRouting, 9, 'Corner Mirror', legacy: true),
-  splitAroundTheBaffle(
-    _signalRouting,
-    10,
-    'Split Around the Baffle',
-    legacy: true,
-  ),
-  bothFaces(_signalRouting, 11, 'Both Faces', legacy: true),
-  twoBranchesTwoBends(
-    _signalRouting,
-    12,
-    'Two Branches, Two Bends',
-    legacy: true,
-  ),
-  firstConversion(_signalRouting, 13, 'First Conversion', legacy: true),
-  meshWindow(_signalRouting, 14, 'Mesh Window', legacy: true),
-  aroundTheShield(_signalRouting, 15, 'Around the Shield', legacy: true),
-  splitTwice(_signalRouting, 16, 'Split Twice', legacy: true),
-  crossedChannels(_signalRouting, 17, 'Crossed Channels', legacy: true),
-  serviceAndInspection(
-    _signalRouting,
-    18,
-    'Service and Inspection',
-    legacy: true,
-  ),
-  oneMirrorTwoWindows(
-    _signalRouting,
-    19,
-    'One Mirror, Two Windows',
-    legacy: true,
-  ),
-  dualHandoff(_signalRouting, 20, 'Dual Handoff', legacy: true),
-  diagonalLatch(_signalRouting, 21, 'Diagonal Latch', legacy: true),
-  twinLatches(_signalRouting, 22, 'Twin Latches', legacy: true),
-  offsetLatch(_signalRouting, 23, 'Offset Latch', legacy: true),
-  returnFold(_signalRouting, 24, 'Return Fold', legacy: true),
-  splitTheSplit(_signalRouting, 25, 'Split the Split', legacy: true),
-  splitAndDim(_signalRouting, 26, 'Split and Dim', legacy: true),
-  twinRelease(_signalRouting, 27, 'Twin Release', legacy: true),
-  dimmedRelease(_signalRouting, 28, 'Dimmed Release', legacy: true),
-  cornerMirrorBridge(_signalRouting, 1, 'Corner Mirror'),
-  edgeOfCoverageBridge(_signalRouting, 2, 'Edge of Coverage'),
-  blindCornerBridge(_signalRouting, 3, 'Blind Corner'),
-  splitBridge(_signalRouting, 9, 'Split Bridge'),
-  corridorLights(_signalRouting, 4, 'Night Lights'),
-  fadingSplit(_signalRouting, 5, 'Fading Signal'),
-  relayLight(_signalRouting, 6, 'Relay Shelf'),
-  mobileMasts(_signalRouting, 7, 'Two Masts'),
-  quietSplit(_signalRouting, 8, 'Quiet Sector'),
-  routedBranches(_signalRouting, 12, 'Two Branches, Two Bends'),
-  routedConversion(_signalRouting, 13, 'First Conversion'),
-  routedMesh(_signalRouting, 14, 'Mesh Window'),
-  routedShield(_signalRouting, 15, 'Around the Shield'),
-  routedSplitTwice(_signalRouting, 16, 'Split Twice'),
-  routedChannels(_signalRouting, 17, 'Crossed Channels'),
-  routedService(_signalRouting, 18, 'Service and Inspection'),
-  routedWindows(_signalRouting, 19, 'One Mirror, Two Windows'),
-  routedDual(_signalRouting, 20, 'Dual Handoff'),
-  routedOffset(_signalRouting, 23, 'Offset Latch'),
-  routedFold(_signalRouting, 24, 'Return Fold'),
-  routedSplitCase(_signalRouting, 25, 'Split the Split'),
-  routedFiltered(_signalRouting, 26, 'Split and Dim'),
-  routedTwinRelease(_signalRouting, 27, 'Twin Release'),
-  routingBaffle(_signalRouting, 10, 'Split Around the Baffle'),
-  routingBothFaces(_signalRouting, 11, 'Both Faces'),
-  routingDiagonal(_signalRouting, 21, 'Diagonal Latch'),
-  routingTwinLatches(_signalRouting, 22, 'Twin Latches'),
-  routedDimmedRelease(_signalRouting, 28, 'Dimmed Release');
+enum ParMeasure { parts }
 
-  const EndlessLevel(
-    this.group,
-    this.number,
-    this.title, {
+enum EndlessRole { intro, test, twist, review, capstone, optional, challenge }
+
+class EndlessLevel {
+  const EndlessLevel({
+    required this.group,
+    required this.number,
+    required this.title,
+    required this.lesson,
+    this.section,
+    this.role,
+    this.parent,
+    this.sideLabel,
+    this.par,
+    this.fixtureRevision = 1,
     this.legacy = false,
+    this.isNightLights = false,
+    this.solutionConditions = const {},
+    this.classifySolution,
   });
 
+  const EndlessLevel._routing(
+    int number,
+    String title,
+    TutorialLesson lesson,
+    Map<String, String> solutionConditions, {
+    bool legacy = false,
+    bool isNightLights = false,
+    int fixtureRevision = 1,
+    String? Function(SignalBoardState)? classifySolution,
+  }) : this(
+         group: EndlessGroup.signalRouting,
+         number: number,
+         title: title,
+         lesson: lesson,
+         solutionConditions: solutionConditions,
+         legacy: legacy,
+         isNightLights: isNightLights,
+         fixtureRevision: fixtureRevision,
+         classifySolution: classifySolution,
+       );
+
+  final EndlessGroup group;
   final int number;
   final String title;
-  final EndlessGroup group;
+  final TutorialLesson? lesson;
+  final String? section;
+  final EndlessRole? role;
+  final EndlessLevel? parent;
+  final String? sideLabel;
+  final ({ParMeasure measure, int target})? par;
+  final int fixtureRevision;
   final bool legacy;
-  TutorialLesson? get lesson => switch (this) {
-    corridorLights => corridorLightsLesson,
-    fadingSplit => fadingSplitLesson,
-    relayLight => relayLightLesson,
-    mobileMasts => mobileMastsLesson,
-    quietSplit => quietSplitLesson,
-    routedBranches => routedBranchesLesson,
-    routedConversion => routedConversionLesson,
-    routedMesh => routedMeshLesson,
-    routedShield => routedShieldLesson,
-    routedSplitTwice => routedSplitTwiceLesson,
-    routedChannels => routedChannelsLesson,
-    routedService => routedServiceLesson,
-    routedWindows => routedWindowsLesson,
-    routedDual => routedDualLesson,
-    routedOffset => routedOffsetLesson,
-    routedFold => routedFoldLesson,
-    routedSplitCase => routedSplitCaseLesson,
-    routedFiltered => routedFilteredLesson,
-    routedTwinRelease => routedTwinReleaseLesson,
-    routedDimmedRelease => routedDimmedReleaseLesson,
-    cornerMirrorBridge => cornerMirrorBridgeLesson,
-    edgeOfCoverageBridge => edgeOfCoverageBridgeLesson,
-    blindCornerBridge => blindCornerBridgeLesson,
-    splitBridge => splitBridgeLesson,
-    antennaTest => antennaTestLesson,
-    edgeOfCoverage => edgeOfCoverageLesson,
-    blindCorner => blindCornerLesson,
-    nightLights => nightLightsLesson,
-    fadingSignal => fadingSignalLesson,
-    relayShelf => relayShelfLesson,
-    twoMasts => twoMastsLesson,
-    quietSector => quietSectorLesson,
-    cornerMirror => cornerMirrorLesson,
-    routingBaffle => routedBaffleLesson,
-    splitAroundTheBaffle => splitAroundBaffleLesson,
-    routingBothFaces => routedBothFacesLesson,
-    bothFaces => bothFacesLesson,
-    twoBranchesTwoBends => twoBranchesTwoBendsLesson,
-    firstConversion => firstConversionLesson,
-    meshWindow => meshWindowLesson,
-    aroundTheShield => aroundTheShieldLesson,
-    splitTwice => splitTwiceLesson,
-    crossedChannels => crossedChannelsLesson,
-    serviceAndInspection => serviceAndInspectionLesson,
-    oneMirrorTwoWindows => oneMirrorTwoWindowsLesson,
-    dualHandoff => dualHandoffLesson,
-    routingDiagonal => routingDiagonalLesson,
-    diagonalLatch => workbenchDiagonalLatch,
-    routingTwinLatches => routingTwinLatchesLesson,
-    twinLatches => workbenchTwinLatches,
-    offsetLatch => workbenchOffsetLatch,
-    returnFold => workbenchReturnFold,
-    splitTheSplit => workbenchSplitTheSplit,
-    splitAndDim => workbenchSplitAndDim,
-    twinRelease => twinReleaseLesson,
-    dimmedRelease => dimmedReleaseLesson,
-  };
-
-  bool get isNightLights => this == nightLights || this == corridorLights;
-
-  int get fixtureRevision => this == edgeOfCoverage ? 2 : 1;
-
-  Map<String, String> get solutionConditions => switch (this) {
-    fadingSplit ||
-    relayLight ||
-    mobileMasts ||
-    quietSplit ||
-    routedBranches ||
-    routedConversion ||
-    routedMesh ||
-    routedShield ||
-    routedSplitTwice ||
-    routedChannels ||
-    routedWindows ||
-    routedDual ||
-    routedOffset ||
-    routedFold ||
-    routedSplitCase ||
-    routedFiltered ||
-    routedTwinRelease ||
-    routingBaffle ||
-    routingBothFaces ||
-    routingDiagonal ||
-    routingTwinLatches ||
-    routedDimmedRelease => {'complete-route': lesson!.goal},
-    cornerMirrorBridge => {'light-bridge': cornerMirrorBridgeLesson.goal},
-    edgeOfCoverageBridge => {
-      'bridge-and-radio': edgeOfCoverageBridgeLesson.goal,
-    },
-    blindCornerBridge => {
-      'bridge-around-concrete': blindCornerBridgeLesson.goal,
-    },
-    splitBridge => {'two-bridge-halves': splitBridgeLesson.goal},
-    antennaTest => const {
-      'coverage-boundary':
-          'Deliver at least 30 u to the test antenna over a powered radio hop.',
-    },
-    edgeOfCoverage => const {
-      'coverage-boundary': 'Use the channel-12 feed to deliver at least 40 u to the service antenna at the coverage boundary.',
-    },
-    blindCorner => const {
-      'around-concrete': 'Deliver at least 35 u to the corner antenna around the concrete wall.',
-    },
-    nightLights || corridorLights => const {
-      'balanced': 'Deliver 100 u to each of the three lights.',
-      'cascade': 'Deliver 150 u to one light and 75 u each to the other two.',
-    },
-    fadingSignal => const {
-      'four-step-hop': 'Deliver at least 40 u to the service antenna over a four-step radio hop.',
-    },
-    relayShelf => const {
-      'shielded-relay': 'Deliver 40 u to the service antenna through a powered relay and a shielded cable leg.',
-    },
-    twoMasts => const {
-      'trunk-fed-masts':
-          'Deliver at least 40 u to Local and at least 35 u to Remote.',
-    },
-    quietSector => const {
-      'screened-antenna': 'Bring both required antennas online while the concrete screens the protected antenna.',
-    },
-    cornerMirror => const {
-      'clear-turn':
-          'Deliver all 100 u to the sensor by turning around the baffle.',
-    },
-    splitAroundTheBaffle => const {
-      'two-halves': 'Deliver 50 u to each sensor, with one branch routed around the baffle.',
-    },
-    bothFaces => const {
-      'shared-diagonal': 'Deliver 100 u to each sensor using the same mirror.',
-    },
-    twoBranchesTwoBends => const {
-      'opposite-ends':
-          'Take both 50 u branches around opposite ends of the baffle.',
-    },
-    firstConversion => const {
-      'first-radio-hop': 'Deliver 50 u to Inspection and 30 u to Remote.',
-    },
-    meshWindow => const {
-      'mesh-hop': 'Deliver 30 u to Remote through a mesh wall.',
-    },
-    aroundTheShield => const {
-      'four-step-lane': 'Deliver 30 u to Remote without hitting concrete.',
-    },
-    splitTwice => const {
-      'quarter-quarter-half':
-          'Deliver 25 u to each local sensor and reserve 50 u for conversion.',
-    },
-    crossedChannels => const {
-      'matched-channels': 'Deliver 30 u to each antenna on its own channel.',
-    },
-    serviceAndInspection || routedService => const {
-      'shielded-service':
-          'Complete both circuits with a mast lead that needs shielding.',
-      'trunk-service':
-          'Complete both circuits with a trunk lead through the wall.',
-      'ordinary-service': 'Complete both circuits with an ordinary mast lead.',
-    },
-    oneMirrorTwoWindows => const {
-      'paired-windows': 'Match both lasers to their converters and deliver 80 u to each remote.',
-    },
-    dualHandoff => const {
-      'paired-halves':
-          'Deliver 50 u to each local sensor and 30 u to each paired remote.',
-    },
-    diagonalLatch ||
-    twinLatches ||
-    offsetLatch ||
-    returnFold ||
-    splitTheSplit => {'custom-split': lesson!.goal},
-    splitAndDim => {'filtered-branch': lesson!.goal},
-    twinRelease || dimmedRelease => {'paired-assembly': lesson!.goal},
-  };
+  final bool isNightLights;
+  final Map<String, String> solutionConditions;
+  final String? Function(SignalBoardState)? classifySolution;
 
   Iterable<String> get solutionIds => solutionConditions.keys;
 
@@ -543,60 +337,613 @@ enum EndlessLevel {
   ];
 
   String? solutionFor(SignalBoardState state) {
-    final fixture = lesson;
-    if (this == serviceAndInspection || this == routedService) {
-      if (state.board != serviceAndInspectionBoard || !state.solved) {
-        return null;
-      }
-      final mastLead = state.deliveries.keys.singleWhere(
-        (link) => link.to == 'broadcaster',
-      );
-      if (state.board.cableIssue(
-            mastLead,
-            state.positions,
-            flipped: state.flipped,
-          ) ==
-          null) {
-        return 'ordinary-service';
-      }
-      return switch (state.leadType(mastLead)) {
-        LeadType.patch => 'ordinary-service',
-        LeadType.shielded => 'shielded-service',
-        LeadType.trunk => 'trunk-service',
-      };
-    }
-    final board = switch (fixture) {
+    final board = switch (lesson) {
       WiredLesson(:final board) => board,
       OpticalLesson(:final wiredBoard) => wiredBoard,
       _ => null,
     };
     if (board != state.board || !state.solved) return null;
-    if (!isNightLights) return solutionIds.single;
-    return switch (state.deliveries.keys
-        .singleWhere((link) => link.from == 'feed')
-        .to) {
-      'threeWay' => 'balanced',
-      'twoWayA' || 'twoWayB' => 'cascade',
-      _ => null,
-    };
+    final classify = classifySolution;
+    return classify == null ? solutionIds.singleOrNull : classify(state);
   }
+
+  static final antennaTest = EndlessLevel._routing(
+    1,
+    'Antenna Test',
+    antennaTestLesson,
+    const {
+      'coverage-boundary':
+          'Deliver at least 30 u to the test antenna over a powered radio hop.',
+    },
+    legacy: true,
+  );
+
+  static final edgeOfCoverage = EndlessLevel._routing(
+    2,
+    'Edge of Coverage',
+    edgeOfCoverageLesson,
+    const {
+      'coverage-boundary': 'Use the channel-12 feed to deliver at least 40 u to the service antenna at the coverage boundary.',
+    },
+    legacy: true,
+    fixtureRevision: 2,
+  );
+
+  static final blindCorner = EndlessLevel._routing(
+    3,
+    'Blind Corner',
+    blindCornerLesson,
+    const {
+      'around-concrete': 'Deliver at least 35 u to the corner antenna around the concrete wall.',
+    },
+    legacy: true,
+  );
+
+  static final nightLights = EndlessLevel._routing(
+    4,
+    'Night Lights',
+    nightLightsLesson,
+    const {
+      'balanced': 'Deliver 100 u to each of the three lights.',
+      'cascade': 'Deliver 150 u to one light and 75 u each to the other two.',
+    },
+    legacy: true,
+    isNightLights: true,
+    classifySolution: _nightLightsSolution,
+  );
+
+  static final fadingSignal = EndlessLevel._routing(
+    5,
+    'Fading Signal',
+    fadingSignalLesson,
+    const {
+      'four-step-hop': 'Deliver at least 40 u to the service antenna over a four-step radio hop.',
+    },
+    legacy: true,
+  );
+
+  static final relayShelf = EndlessLevel._routing(
+    6,
+    'Relay Shelf',
+    relayShelfLesson,
+    const {
+      'shielded-relay': 'Deliver 40 u to the service antenna through a powered relay and a shielded cable leg.',
+    },
+    legacy: true,
+  );
+
+  static final twoMasts = EndlessLevel._routing(
+    7,
+    'Two Masts',
+    twoMastsLesson,
+    const {
+      'trunk-fed-masts':
+          'Deliver at least 40 u to Local and at least 35 u to Remote.',
+    },
+    legacy: true,
+  );
+
+  static final quietSector = EndlessLevel._routing(
+    8,
+    'Quiet Sector',
+    quietSectorLesson,
+    const {
+      'screened-antenna': 'Bring both required antennas online while the concrete screens the protected antenna.',
+    },
+    legacy: true,
+  );
+
+  static final cornerMirror = EndlessLevel._routing(
+    9,
+    'Corner Mirror',
+    cornerMirrorLesson,
+    const {
+      'clear-turn':
+          'Deliver all 100 u to the sensor by turning around the baffle.',
+    },
+    legacy: true,
+  );
+
+  static final splitAroundTheBaffle = EndlessLevel._routing(
+    10,
+    'Split Around the Baffle',
+    splitAroundBaffleLesson,
+    const {
+      'two-halves': 'Deliver 50 u to each sensor, with one branch routed around the baffle.',
+    },
+    legacy: true,
+  );
+
+  static final bothFaces = EndlessLevel._routing(
+    11,
+    'Both Faces',
+    bothFacesLesson,
+    const {
+      'shared-diagonal': 'Deliver 100 u to each sensor using the same mirror.',
+    },
+    legacy: true,
+  );
+
+  static final twoBranchesTwoBends = EndlessLevel._routing(
+    12,
+    'Two Branches, Two Bends',
+    twoBranchesTwoBendsLesson,
+    const {
+      'opposite-ends':
+          'Take both 50 u branches around opposite ends of the baffle.',
+    },
+    legacy: true,
+  );
+
+  static final firstConversion = EndlessLevel._routing(
+    13,
+    'First Conversion',
+    firstConversionLesson,
+    const {'first-radio-hop': 'Deliver 50 u to Inspection and 30 u to Remote.'},
+    legacy: true,
+  );
+
+  static final meshWindow = EndlessLevel._routing(
+    14,
+    'Mesh Window',
+    meshWindowLesson,
+    const {'mesh-hop': 'Deliver 30 u to Remote through a mesh wall.'},
+    legacy: true,
+  );
+
+  static final aroundTheShield = EndlessLevel._routing(
+    15,
+    'Around the Shield',
+    aroundTheShieldLesson,
+    const {
+      'four-step-lane': 'Deliver 30 u to Remote without hitting concrete.',
+    },
+    legacy: true,
+  );
+
+  static final splitTwice = EndlessLevel._routing(
+    16,
+    'Split Twice',
+    splitTwiceLesson,
+    const {
+      'quarter-quarter-half':
+          'Deliver 25 u to each local sensor and reserve 50 u for conversion.',
+    },
+    legacy: true,
+  );
+
+  static final crossedChannels = EndlessLevel._routing(
+    17,
+    'Crossed Channels',
+    crossedChannelsLesson,
+    const {
+      'matched-channels': 'Deliver 30 u to each antenna on its own channel.',
+    },
+    legacy: true,
+  );
+
+  static final serviceAndInspection = EndlessLevel._routing(
+    18,
+    'Service and Inspection',
+    serviceAndInspectionLesson,
+    const {
+      'shielded-service':
+          'Complete both circuits with a mast lead that needs shielding.',
+      'trunk-service':
+          'Complete both circuits with a trunk lead through the wall.',
+      'ordinary-service': 'Complete both circuits with an ordinary mast lead.',
+    },
+    legacy: true,
+    classifySolution: _serviceSolution,
+  );
+
+  static final oneMirrorTwoWindows = EndlessLevel._routing(
+    19,
+    'One Mirror, Two Windows',
+    oneMirrorTwoWindowsLesson,
+    const {
+      'paired-windows': 'Match both lasers to their converters and deliver 80 u to each remote.',
+    },
+    legacy: true,
+  );
+
+  static final dualHandoff = EndlessLevel._routing(
+    20,
+    'Dual Handoff',
+    dualHandoffLesson,
+    const {
+      'paired-halves':
+          'Deliver 50 u to each local sensor and 30 u to each paired remote.',
+    },
+    legacy: true,
+  );
+
+  static final diagonalLatch = EndlessLevel._routing(
+    21,
+    'Diagonal Latch',
+    workbenchDiagonalLatch,
+    {'custom-split': workbenchDiagonalLatch.goal},
+    legacy: true,
+  );
+
+  static final twinLatches = EndlessLevel._routing(
+    22,
+    'Twin Latches',
+    workbenchTwinLatches,
+    {'custom-split': workbenchTwinLatches.goal},
+    legacy: true,
+  );
+
+  static final offsetLatch = EndlessLevel._routing(
+    23,
+    'Offset Latch',
+    workbenchOffsetLatch,
+    {'custom-split': workbenchOffsetLatch.goal},
+    legacy: true,
+  );
+
+  static final returnFold = EndlessLevel._routing(
+    24,
+    'Return Fold',
+    workbenchReturnFold,
+    {'custom-split': workbenchReturnFold.goal},
+    legacy: true,
+  );
+
+  static final splitTheSplit = EndlessLevel._routing(
+    25,
+    'Split the Split',
+    workbenchSplitTheSplit,
+    {'custom-split': workbenchSplitTheSplit.goal},
+    legacy: true,
+  );
+
+  static final splitAndDim = EndlessLevel._routing(
+    26,
+    'Split and Dim',
+    workbenchSplitAndDim,
+    {'filtered-branch': workbenchSplitAndDim.goal},
+    legacy: true,
+  );
+
+  static final twinRelease = EndlessLevel._routing(
+    27,
+    'Twin Release',
+    twinReleaseLesson,
+    {'paired-assembly': twinReleaseLesson.goal},
+    legacy: true,
+  );
+
+  static final dimmedRelease = EndlessLevel._routing(
+    28,
+    'Dimmed Release',
+    dimmedReleaseLesson,
+    {'paired-assembly': dimmedReleaseLesson.goal},
+    legacy: true,
+  );
+
+  static final cornerMirrorBridge = EndlessLevel._routing(
+    1,
+    'Corner Mirror',
+    cornerMirrorBridgeLesson,
+    {'light-bridge': cornerMirrorBridgeLesson.goal},
+  );
+
+  static final edgeOfCoverageBridge = EndlessLevel._routing(
+    2,
+    'Edge of Coverage',
+    edgeOfCoverageBridgeLesson,
+    {'bridge-and-radio': edgeOfCoverageBridgeLesson.goal},
+  );
+
+  static final blindCornerBridge = EndlessLevel._routing(
+    3,
+    'Blind Corner',
+    blindCornerBridgeLesson,
+    {'bridge-around-concrete': blindCornerBridgeLesson.goal},
+  );
+
+  static final splitBridge = EndlessLevel._routing(
+    9,
+    'Split Bridge',
+    splitBridgeLesson,
+    {'two-bridge-halves': splitBridgeLesson.goal},
+  );
+
+  static final corridorLights = EndlessLevel._routing(
+    4,
+    'Night Lights',
+    corridorLightsLesson,
+    const {
+      'balanced': 'Deliver 100 u to each of the three lights.',
+      'cascade': 'Deliver 150 u to one light and 75 u each to the other two.',
+    },
+    isNightLights: true,
+    classifySolution: _nightLightsSolution,
+  );
+
+  static final fadingSplit = EndlessLevel._routing(
+    5,
+    'Fading Signal',
+    fadingSplitLesson,
+    {'complete-route': fadingSplitLesson.goal},
+  );
+
+  static final relayLight = EndlessLevel._routing(
+    6,
+    'Relay Shelf',
+    relayLightLesson,
+    {'complete-route': relayLightLesson.goal},
+  );
+
+  static final mobileMasts = EndlessLevel._routing(
+    7,
+    'Two Masts',
+    mobileMastsLesson,
+    {'complete-route': mobileMastsLesson.goal},
+  );
+
+  static final quietSplit = EndlessLevel._routing(
+    8,
+    'Quiet Sector',
+    quietSplitLesson,
+    {'complete-route': quietSplitLesson.goal},
+  );
+
+  static final routedBranches = EndlessLevel._routing(
+    12,
+    'Two Branches, Two Bends',
+    routedBranchesLesson,
+    {'complete-route': routedBranchesLesson.goal},
+  );
+
+  static final routedConversion = EndlessLevel._routing(
+    13,
+    'First Conversion',
+    routedConversionLesson,
+    {'complete-route': routedConversionLesson.goal},
+  );
+
+  static final routedMesh = EndlessLevel._routing(
+    14,
+    'Mesh Window',
+    routedMeshLesson,
+    {'complete-route': routedMeshLesson.goal},
+  );
+
+  static final routedShield = EndlessLevel._routing(
+    15,
+    'Around the Shield',
+    routedShieldLesson,
+    {'complete-route': routedShieldLesson.goal},
+  );
+
+  static final routedSplitTwice = EndlessLevel._routing(
+    16,
+    'Split Twice',
+    routedSplitTwiceLesson,
+    {'complete-route': routedSplitTwiceLesson.goal},
+  );
+
+  static final routedChannels = EndlessLevel._routing(
+    17,
+    'Crossed Channels',
+    routedChannelsLesson,
+    {'complete-route': routedChannelsLesson.goal},
+  );
+
+  static final routedService = EndlessLevel._routing(
+    18,
+    'Service and Inspection',
+    routedServiceLesson,
+    const {
+      'shielded-service':
+          'Complete both circuits with a mast lead that needs shielding.',
+      'trunk-service':
+          'Complete both circuits with a trunk lead through the wall.',
+      'ordinary-service': 'Complete both circuits with an ordinary mast lead.',
+    },
+    classifySolution: _serviceSolution,
+  );
+
+  static final routedWindows = EndlessLevel._routing(
+    19,
+    'One Mirror, Two Windows',
+    routedWindowsLesson,
+    {'complete-route': routedWindowsLesson.goal},
+  );
+
+  static final routedDual = EndlessLevel._routing(
+    20,
+    'Dual Handoff',
+    routedDualLesson,
+    {'complete-route': routedDualLesson.goal},
+  );
+
+  static final routedOffset = EndlessLevel._routing(
+    23,
+    'Offset Latch',
+    routedOffsetLesson,
+    {'complete-route': routedOffsetLesson.goal},
+  );
+
+  static final routedFold = EndlessLevel._routing(
+    24,
+    'Return Fold',
+    routedFoldLesson,
+    {'complete-route': routedFoldLesson.goal},
+  );
+
+  static final routedSplitCase = EndlessLevel._routing(
+    25,
+    'Split the Split',
+    routedSplitCaseLesson,
+    {'complete-route': routedSplitCaseLesson.goal},
+  );
+
+  static final routedFiltered = EndlessLevel._routing(
+    26,
+    'Split and Dim',
+    routedFilteredLesson,
+    {'complete-route': routedFilteredLesson.goal},
+  );
+
+  static final routedTwinRelease = EndlessLevel._routing(
+    27,
+    'Twin Release',
+    routedTwinReleaseLesson,
+    {'complete-route': routedTwinReleaseLesson.goal},
+  );
+
+  static final routingBaffle = EndlessLevel._routing(
+    10,
+    'Split Around the Baffle',
+    routedBaffleLesson,
+    {'complete-route': routedBaffleLesson.goal},
+  );
+
+  static final routingBothFaces = EndlessLevel._routing(
+    11,
+    'Both Faces',
+    routedBothFacesLesson,
+    {'complete-route': routedBothFacesLesson.goal},
+  );
+
+  static final routingDiagonal = EndlessLevel._routing(
+    21,
+    'Diagonal Latch',
+    routingDiagonalLesson,
+    {'complete-route': routingDiagonalLesson.goal},
+  );
+
+  static final routingTwinLatches = EndlessLevel._routing(
+    22,
+    'Twin Latches',
+    routingTwinLatchesLesson,
+    {'complete-route': routingTwinLatchesLesson.goal},
+  );
+
+  static final routedDimmedRelease = EndlessLevel._routing(
+    28,
+    'Dimmed Release',
+    routedDimmedReleaseLesson,
+    {'complete-route': routedDimmedReleaseLesson.goal},
+  );
+
+  static final values = List<EndlessLevel>.unmodifiable([
+    ...lightGroup,
+    antennaTest,
+    edgeOfCoverage,
+    blindCorner,
+    nightLights,
+    fadingSignal,
+    relayShelf,
+    twoMasts,
+    quietSector,
+    cornerMirror,
+    splitAroundTheBaffle,
+    bothFaces,
+    twoBranchesTwoBends,
+    firstConversion,
+    meshWindow,
+    aroundTheShield,
+    splitTwice,
+    crossedChannels,
+    serviceAndInspection,
+    oneMirrorTwoWindows,
+    dualHandoff,
+    diagonalLatch,
+    twinLatches,
+    offsetLatch,
+    returnFold,
+    splitTheSplit,
+    splitAndDim,
+    twinRelease,
+    dimmedRelease,
+    cornerMirrorBridge,
+    edgeOfCoverageBridge,
+    blindCornerBridge,
+    splitBridge,
+    corridorLights,
+    fadingSplit,
+    relayLight,
+    mobileMasts,
+    quietSplit,
+    routedBranches,
+    routedConversion,
+    routedMesh,
+    routedShield,
+    routedSplitTwice,
+    routedChannels,
+    routedService,
+    routedWindows,
+    routedDual,
+    routedOffset,
+    routedFold,
+    routedSplitCase,
+    routedFiltered,
+    routedTwinRelease,
+    routingBaffle,
+    routingBothFaces,
+    routingDiagonal,
+    routingTwinLatches,
+    routedDimmedRelease,
+  ]);
+}
+
+String? _nightLightsSolution(SignalBoardState state) => switch (state
+    .deliveries
+    .keys
+    .singleWhere((link) => link.from == 'feed')
+    .to) {
+  'threeWay' => 'balanced',
+  'twoWayA' || 'twoWayB' => 'cascade',
+  _ => null,
+};
+
+String _serviceSolution(SignalBoardState state) {
+  final mastLead = state.deliveries.keys.singleWhere(
+    (link) => link.to == 'broadcaster',
+  );
+  if (state.board.cableIssue(
+        mastLead,
+        state.positions,
+        flipped: state.flipped,
+      ) ==
+      null) {
+    return 'ordinary-service';
+  }
+  return switch (state.leadType(mastLead)) {
+    LeadType.patch => 'ordinary-service',
+    LeadType.shielded => 'shielded-service',
+    LeadType.trunk => 'trunk-service',
+  };
 }
 
 enum EndlessGroup {
+  light(1, 'Light'),
   signalRouting(1, 'Signal Routing');
 
   const EndlessGroup(this.number, this.title);
 
   final int number;
   final String title;
-  List<EndlessLevel> get levels =>
-      EndlessLevel.values
-          .where((level) => level.group == this && !level.legacy)
-          .toList()
-        ..sort((a, b) => a.number.compareTo(b.number));
 
-  String sheetNumber(EndlessLevel level) => '$number.${level.number}';
+  List<EndlessLevel> get levels => _groupLevels[this]!;
+
+  String sheetNumber(EndlessLevel level) =>
+      '$number.${level.sideLabel ?? level.number}';
 }
+
+final _groupLevels = {
+  for (final group in EndlessGroup.values)
+    group: List<EndlessLevel>.unmodifiable(
+      EndlessLevel.values
+          .where((level) => level.group == group && !level.legacy)
+          .toList()
+        ..sort((a, b) => a.number.compareTo(b.number)),
+    ),
+};
 
 final endlessLevelsByLessonId = Map<String, EndlessLevel>.unmodifiable({
   for (final group in EndlessGroup.values)

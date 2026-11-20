@@ -19,6 +19,7 @@ class DrawingPathEntry {
     this.onOpen,
     this.branchHint,
     this.stars = const [],
+    this.onPar,
     this.current = false,
     this.complete = false,
   });
@@ -32,6 +33,7 @@ class DrawingPathEntry {
   final VoidCallback? onOpen;
   final String? branchHint;
   final List<SolutionStar> stars;
+  final bool? onPar;
   final bool current;
   final bool complete;
 }
@@ -190,9 +192,11 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
 
     return Semantics(
       label: entry.title,
-      value: entry.stars.isEmpty
-          ? status
-          : '$status. ${solutionStarProgress(context, entry.stars)}',
+      value: [
+        status,
+        if (entry.stars.isNotEmpty) solutionStarProgress(context, entry.stars),
+        if (entry.onPar == true) context.t('On par'),
+      ].join('. '),
       hint: entry.branchHint,
       button: true,
       enabled: unlocked,
@@ -253,10 +257,26 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                             alignment: const Alignment(0, .8),
                             child: SolutionStars(stars: entry.stars, size: 14),
                           )
-                        else if (entry.complete)
-                          const Align(
-                            alignment: Alignment(0, .78),
-                            child: _MiniStamp(),
+                        else if (entry.complete || entry.onPar != null)
+                          Align(
+                            alignment: const Alignment(0, .78),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: 3,
+                                  children: [
+                                    if (entry.complete) const _MiniStamp(),
+                                    if (entry.onPar case final onPar?)
+                                      ParMark(earned: onPar, size: 12),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                       ],
                     ),
