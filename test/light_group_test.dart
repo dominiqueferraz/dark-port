@@ -113,12 +113,60 @@ void main() {
     final lockedWin = lightWinningSave(lightBackDoor);
     expect(fresh.recordEndless(lockedWin), same(fresh));
     final intro = fresh.recordEndless(lightWinningSave(lightFirstReflection));
-    expect(intro.isEndlessUnlocked(lightAroundTheBaffle), isTrue);
+    final restoredIntro = TutorialProgress.fromJson(intro.toJson());
+    expect(restoredIntro.isEndlessUnlocked(lightAroundTheBaffle), isTrue);
     expect(intro.isEndlessUnlocked(lightBackDoor), isFalse);
     expect(intro.isEndlessUnlocked(lightLongWayRound), isFalse);
     final tested = intro.recordEndless(lightWinningSave(lightAroundTheBaffle));
     expect(tested.isEndlessUnlocked(lightBackDoor), isTrue);
     expect(tested.isEndlessUnlocked(lightLongWayRound), isTrue);
+  });
+
+  test('the splitter intro needs Back Door and allows skipping the review', () {
+    final tested = TutorialProgress.empty
+        .recordEndless(lightWinningSave(lightFirstReflection))
+        .recordEndless(lightWinningSave(lightAroundTheBaffle));
+    final reviewed = tested.recordEndless(lightWinningSave(lightLongWayRound));
+    expect(reviewed.isEndlessUnlocked(lightDividedBeam), isFalse);
+    final twisted = tested.recordEndless(lightWinningSave(lightBackDoor));
+    expect(twisted.isEndlessUnlocked(lightDividedBeam), isTrue);
+    expect(twisted.isEndlessComplete(lightLongWayRound), isFalse);
+    expect(
+      twisted.nextEndlessLevel(EndlessGroup.light, after: lightLongWayRound),
+      lightDividedBeam,
+    );
+    final restored = TutorialProgress.fromJson(twisted.toJson());
+    expect(restored.isEndlessUnlocked(lightDividedBeam), isTrue);
+  });
+
+  test('the splitter must intercept the laser before the mirror', () {
+    final slot = lightDividedBeam;
+    final reference = lightWinningSave(slot);
+    final board = dividedBeamBoard;
+    expect(reference.solved, isTrue);
+    expect(GameSave(slot.lesson!).solved, isFalse);
+
+    final arrangements = freeOpticalLayouts(board).toList();
+    expect(arrangements, hasLength(6));
+    for (final (layout, trace) in arrangements) {
+      expect(trace.receivedPower(0), .5);
+      expect(trace.receivedPower(1), .5);
+      expect(trace.segments.first.toOptic, 'S1');
+      expect(
+        GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+        2,
+      );
+    }
+
+    final mirrorFirst = traceOptics(board, [
+      board.initial.first.at(const FloorPoint(6, 1)).rotate(),
+      board.initial.last.at(const FloorPoint(3, 1)),
+    ]);
+    expect(mirrorFirst.segments.first.toOptic, 'M1');
+    expect(mirrorFirst.lit, isEmpty);
+    final splitWithoutMirror = traceOptics(board, [reference.layout.first]);
+    expect(splitWithoutMirror.receivedPower(0), .5);
+    expect(splitWithoutMirror.receivedPower(1), 0);
   });
 
   for (final size in [const Size(667, 375), const Size(568, 320)]) {

@@ -160,9 +160,52 @@ final lightLongWayRound = EndlessLevel(
   ),
 );
 
+const dividedBeamBoard = OpticalLevel(
+  title: 'A Divided Beam',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  receivers: [
+    OpticalReceiver('Latch I', FloorPoint(3, 6.75), BeamDirection.north),
+    OpticalReceiver('Latch II', FloorPoint(9, 6.75), BeamDirection.north),
+  ],
+  goal: {0, 1},
+  initial: [
+    Optic('S1', OpticKind.splitter, FloorPoint(3, 2), turned: true),
+    Optic('M1', OpticKind.mirror, FloorPoint(8.5, 4.5)),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightDividedBeam = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 5,
+  title: dividedBeamBoard.title,
+  section: 'B',
+  role: EndlessRole.intro,
+  par: (measure: ParMeasure.parts, target: 2),
+  lesson: OpticalLesson(
+    'light.divided-beam',
+    dividedBeamBoard,
+    objective: 'Light both latches.',
+    goal: 'Light Latch I and Latch II at the same time.',
+    notes: const [
+      'Drag the splitter or mirror to move it. Tap either part to turn it.',
+      'Open Parts to check how much light reaches each latch.',
+    ],
+    hints: const [
+      'Follow the two beams leaving the splitter.',
+      'A splitter makes two thinner beams. Half goes straight and half turns 90°.',
+      'Turn the splitter to send its side beam toward Latch II. Put the mirror on that beam directly below the latch to turn it up.',
+    ],
+  ),
+);
+
 final lightGroup = List<EndlessLevel>.unmodifiable([
   lightFirstReflection,
   lightAroundTheBaffle,
   lightBackDoor,
   lightLongWayRound,
+  lightDividedBeam,
 ]);

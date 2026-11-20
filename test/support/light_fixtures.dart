@@ -22,6 +22,10 @@ const lightReferenceTurns =
         (position: FloorPoint(3, 5), turned: false),
         (position: FloorPoint(10, 5), turned: false),
       ],
+      'light.divided-beam': [
+        (position: FloorPoint(3, 2), turned: false),
+        (position: FloorPoint(9, 2), turned: false),
+      ],
     };
 
 GameSave lightWinningSave(EndlessLevel slot) {

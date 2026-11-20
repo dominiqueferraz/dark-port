@@ -30,6 +30,12 @@ This register records the playable fixtures. [PRD revision 5](prd.md#slot-catalo
 
 For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the beam-changing positions among the free grid’s centers and intersections, with both diagonals and each mirror identity. Every win meets the registered Parts par.
 
+**1.5 A Divided Beam** · `light.divided-beam` r1 · Section B intro · Parts par 2.
+
+- **Insight and fixture.** One 100 u laser, two latches, one loose splitter and one loose mirror. The straight half powers Latch I while the mirror returns the turned half toward Latch II.
+- **Reference replay.** Tap the splitter at `(3, 2)` to direct its turned branch right. Move the mirror to `(9, 2)` on the rising diagonal. Each latch receives 50 u. Putting the mirror before the splitter consumes the straight path to Latch I.
+- **Search.** Six solved geometries on crossing rows 1–6. The free-grid search checks beam-changing centers and intersections in both diagonals. Every win meets Parts par and puts the splitter first.
+
 ## Current Signal Routing sequence
 
 The [revision 4 catalogue](prd.md#group-1--signal-routing) gives the objective and difficulty of the 28 slots. Tutorial sheet 09 holds Antenna Test. Signal Routing starts with Corner Mirror and Edge of Coverage. Both groups use `journey-v14.json`.
