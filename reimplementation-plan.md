@@ -6,7 +6,7 @@ This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus
 
 - **Player-facing goal.** Every board rests on one nameable insight, built on the open grid, inside a group that explores one medium in depth. See [Puzzle design](prd.md#puzzle-design).
 - **Composition over special cases.** New behaviors are primitives or named compositions with complete rules. Named parts such as the alarm blocker share one evaluator with their composition. Main-path boards never require the Workbench.
-- **Keep main playable.** Each phase lands as reviewed commits on a `codex/revision-5-*` branch and is promoted only with explicit authorization. Until phase 9 the revision 4 Tutorial and Signal Routing group stay available, and finished revision 5 groups appear in the group path in front of them.
+- **Keep main playable.** Each phase lands as reviewed commits on a `codex/revision-5-*` branch and is promoted only with explicit authorization.
 - **No save migrations.** The game is unreleased. Revision 5 writes a new save file and starts empty, with no compatibility code for revision 4 saves.
 - **Documentation travels with code.** Each change that alters a component, rule or board updates the PRD, level register, README, Parts guide and in-game Hint in the same commit. That includes Spanish and Brazilian Portuguese strings in `assets/l10n/`.
 - **Verification.** Every phase ends with `flutter analyze`, `bin/test` and the relevant integration walkthrough on an iOS simulator. Each authored board needs a reference replay, its failure checks and a solver report before it is registered.
@@ -15,17 +15,17 @@ This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus
 
 | Concern | Current location | Revision 5 change |
 | --- | --- | --- |
-| Endless registry | `lib/endless_levels.dart`: `EndlessLevel` enum with `legacy` entries, `EndlessGroup` with one value, per-level switches for lessons and stars | Data-driven slot records, one file per group under `lib/groups/` |
-| Lesson model | `lib/tutorial.dart`: `TutorialLesson`, `OpticalLesson`, `WiredLesson`, `AssemblyLesson`, `requiredLessons`, `practiceLessons` | Keep the lesson classes. Add progressive hints. Retire the Tutorial lists in phase 9 |
-| Progress and saves | `lib/tutorial_progress.dart` (`TutorialProgress`, `GameStore`, `journey-v13.json`), `lib/game_save.dart` | Windowed unlocks, par results, `journey-v14.json` |
-| Group and puzzle paths | `lib/endless_picker.dart`, `lib/drawing_path.dart`, `lib/tutorial_picker.dart`, `lib/game_shell.dart` | Several groups, optional branches and stars. Title **Tutorial** becomes **How to play** |
+| Endless registry | `lib/endless_levels.dart`: `EndlessLevel` and `EndlessGroup` | Data-driven slot records, one file per group under `lib/groups/` |
+| Lesson model | `lib/tutorial.dart`: `TutorialLesson`, `OpticalLesson`, `WiredLesson`, `AssemblyLesson` | Shared lesson types include progressive hints |
+| Progress and saves | `lib/tutorial_progress.dart` (`TutorialProgress`, `GameStore`, `journey-v14.json`), `lib/game_save.dart` | Windowed unlocks, par results, `journey-v14.json` |
+| Group and puzzle paths | `lib/endless_picker.dart`, `lib/drawing_path.dart`, `lib/game_shell.dart` | Several groups, optional branches and stars. The title opens **How to play** |
 | Score marks | `lib/solution_stars.dart`, `lib/achievements.dart`, `lib/achievements_screen.dart` | Board marks box with completion, par and optional stars |
 | Optics | `lib/optical_bay.dart` (`OpticalLevel`, `traceOptics`, `OpticalTrace.solves`), `lib/optical_room.dart` | No rule change. Group 1 is new data |
 | Wired and radio | `lib/signal_board.dart`, `lib/signal_playfield.dart`, `lib/radio_propagation.dart` | Feed states on signal boards, ring-based radio loss, joined arrivals at antennas, Join, Pass, Block and Filter devices, and receiver outputs |
 | Workbench | `lib/assembly.dart`, `lib/assembly_workbench.dart`, `lib/workbench_screen.dart` | The interlock shares its rule with the board Pass. Cases stay optional |
-| Boards | `lib/wired_boards.dart`, `lib/endless_boards.dart`, `lib/light_bridge_boards.dart`, `lib/routing_challenge_boards.dart`, `lib/advanced_routing_boards.dart`, `lib/workbench_boards.dart`, `lib/handoff_boards.dart`, `lib/routing_release_boards.dart` | Reused, reworked or retired according to each group’s *Source* column |
+| Boards | `lib/groups/light_group.dart`, `lib/groups/light_side_boards.dart`, `lib/workbench_boards.dart` | Reused, reworked or retired according to each group’s *Source* column |
 | Guides | `lib/lesson_guide.dart`, `lib/part_guide.dart`, `lib/puzzle_console.dart` | Hint levels, par lines, How to play |
-| Solver and tests | `test/support/free_grid_search.dart`, `test/free_grid_solver_test.dart`, `test/puzzle_solver_test.dart`, `test/revised_routing_test.dart`, `test/tutorial_progress_test.dart`, `integration_test/` | Insight signatures, par minimums, near misses, per-group test files |
+| Solver and tests | `test/support/free_grid_search.dart`, `test/light_group_test.dart`, `test/tutorial_progress_test.dart`, `integration_test/` | Insight signatures, par minimums, near misses, per-group test files |
 
 ## Phase 0 · Foundations
 
@@ -115,7 +115,7 @@ Add `hints: [pointAt, rule, move]` to `TutorialLesson`, falling back to `notes`.
 
 **Tests.** Widget tests cover the hint progression and its persistence.
 
-**Exit gate for phase 0.** The game plays exactly as before, with revision 4 content shown through the new registry, par lines visible on revision 4 boards and the new save file in use. Run analyze, `bin/test` and `integration_test/endless_test.dart`.
+**Exit gate for phase 0.** The game plays exactly as before, with revision 4 content shown through the new registry, par lines visible on revision 4 boards and the new save file in use. Run analyze, `bin/test` and the then-current Signal Routing walkthrough.
 
 ## Phase S · Crossing slice
 
@@ -154,10 +154,10 @@ Branch `codex/revision-5-light`. Group 1 uses only `OpticalLevel` features that 
 - free-grid placement (empty `mounts`).
 
 1. `lib/groups/light_group.dart` holds the Light fixtures and registry.
-   - Start 1.1, 1.5 and 1.13 from `reflectionLesson`, `splittingLesson` and `sealedOpticalBay`.
+   - Rework the original reflection and splitting fixtures for 1.1 and 1.5, and use `sealedOpticalBay` for 1.13.
    - Combine E10 and E12 into 1.9, adapt E11 for 1.11, and adapt the optical half of E16 for 1.8.
 2. Use the existing 12-tile floor for intro boards and up to 14 × 8 tiles elsewhere. Check each board at 667 × 375 and 568 × 320.
-3. `integration_test/light_group_test.dart` plays the Light main path through Sealed Bay from a fresh save, including an alarm trip and recovery.
+3. `integration_test/light_group_test.dart` opens How to play and solves all 23 Light boards from a fresh save, including an alarm trip and recovery.
 
 ## Phase 2 · Group 2 · Wire
 
@@ -250,13 +250,12 @@ Branch `codex/revision-5-send`.
 
 ## Phase 9 · Retire the Tutorial and revision 4 group
 
-Branch `codex/revision-5-retire`.
+Implemented on `codex/revision-5-light` alongside the completed Light fixtures. Wire and Power follow in their own phases.
 
-1. Remove `tutorial_picker.dart`, the `requiredLessons` and `practiceLessons` lists, `restartTutorial` and the Tutorial save fields.
-2. Turn the title-screen **Tutorial** into **How to play**, opening the Parts guide’s Controls tab with links to the teaching intro slots.
-3. Remove the `signalRouting` group, its legacy slots and any board constant no revision 5 slot references.
-4. Replace `integration_test/onboarding_test.dart` with a groups 1–3 walkthrough. Update `test/tutorial_walkthrough_test.dart` and `test/tutorial_progress_test.dart`.
-5. Rewrite the README play guide and the register’s current-sequence section. Remove revision 4 sections that are no longer playable. Update the PRD *Current build* paragraph.
+1. Remove the separate Tutorial and revision 4 Signal Routing boards, picker, scoring and saved state.
+2. Open the Parts guide on Controls from **How to play**. Link each Light intro through the usual unlock rules.
+3. Keep the Workbench and shared component engines. Read registered Light progress and Workbench libraries from existing revision 5 saves.
+4. Exercise How to play in the Light walkthrough and test mixed saves. Update the README, level register and PRD.
 
 **Gate.** Full `bin/test`, all integration walkthroughs on iOS and Android, an airplane-mode first launch and relaunch after process termination.
 
@@ -305,7 +304,7 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 - [x] Author and verify Light’s optional puzzles and Vale’s Notebook challenges (1.A–1.E)
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
-- [ ] Phase 1 · Group 1 · Light
+- [ ] Playtest Light with five players starting from fresh saves
 - [ ] Phase 2 · Group 2 · Wire
 - [ ] Phase 3 · Group 3 · Power
 - [ ] Phase 4 · Group 4 · Radio
@@ -313,5 +312,6 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 - [ ] Phase 6 · Group 6 · Tones
 - [ ] Phase 7 · Group 7 · Control
 - [ ] Phase 8 · Group 8 · Send and Keys
-- [ ] Phase 9 · Retire the Tutorial and revision 4 group
+- [x] Retire the Tutorial and revision 4 group and add How to play
+- [ ] Phase 9 · Platform and offline validation
 - [ ] Phase 10 · Tune and beta

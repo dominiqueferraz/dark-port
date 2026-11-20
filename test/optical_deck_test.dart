@@ -1,11 +1,10 @@
-import 'package:dark_port/advanced_routing_boards.dart';
+import 'dart:math' as math;
+
 import 'package:dark_port/drafting_annotations.dart';
 import 'package:dark_port/groups/light_group.dart';
-import 'package:dark_port/handoff_boards.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/workbench_boards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,7 +19,7 @@ void main() {
     expect(interlock.receiverPartLabel(2), 'B');
     expect(interlock.sourcePartLabel(0), 'C');
 
-    final level = dualHandoffLesson.board;
+    final level = lightBothFacesBoard;
     final labels = [
       for (final (index, _) in level.sources.indexed)
         level.sourcePartLabel(index),
@@ -30,7 +29,7 @@ void main() {
       for (final (index, _) in level.antennas.indexed)
         level.antennaPartLabel(index),
     ];
-    expect(labels.take(2), ['L', 'R']);
+    expect(labels.take(2), ['A', 'B']);
     expect(labels, everyElement(matches(r'^[A-Z]+$')));
     expect(labels.toSet(), hasLength(labels.length));
   });
@@ -38,7 +37,7 @@ void main() {
   testWidgets('an unpowered converter draws no radio guide during a drag', (
     tester,
   ) async {
-    final level = routedConversionLesson.board;
+    final level = _converterBoard;
     const size = Size(470, 290);
     final converter = level.initial.singleWhere(
       (optic) => optic.converter != null,
@@ -88,7 +87,7 @@ void main() {
   });
 
   test('Workbench endpoints clear the wall and stay on their beam axes', () {
-    final level = workbenchSplitAndDim.board;
+    final level = workbenchDiagonalBench;
     final source = level.sources.first;
     final latch = level.receivers[1];
     for (final size in [const Size(300, 240), const Size(540, 340)]) {
@@ -118,7 +117,7 @@ void main() {
     tester,
   ) async {
     const size = Size(470, 290);
-    final level = firstReflection.board;
+    final level = firstReflectionBoard;
     final trace = traceOptics(level, level.initial);
     const styles = [
       SheetStyle.paperSheet,
@@ -239,10 +238,10 @@ void main() {
       );
     }
 
-    final mirrorBoard = bothFacesLesson.board;
-    final (mirrorGrid, mirrorTrace, mirrorDrawing) = await draw(mirrorBoard, [
-      mirrorBoard.initial.single.at(const FloorPoint(5.5, 4)),
-    ]);
+    final (mirrorGrid, mirrorTrace, mirrorDrawing) = await draw(
+      lightBothFacesBoard,
+      lightWinningSave(lightBothFaces).layout,
+    );
     final contacts = mirrorTrace.segments
         .where((beam) => beam.toOptic == 'M1')
         .map((beam) => mirrorGrid.project(beam.to));
@@ -365,3 +364,30 @@ void main() {
     },
   );
 }
+
+final _converterBoard = OpticalLevel(
+  title: 'Converter preview',
+  laser: FloorPoint(1, 1),
+  laserFoot: FloorPoint(.5, 1),
+  direction: BeamDirection.east,
+  receivers: [],
+  goal: {},
+  initial: [
+    Optic(
+      'C1',
+      OpticKind.converter,
+      FloorPoint(4, 3),
+      converter: OpticalConverter(
+        channel: 12,
+        reach: 4,
+        lanes: {
+          const FloorPoint(5, 3): (
+            incoming: BeamDirection.east,
+            outgoing: BeamDirection.north,
+          ),
+        },
+      ),
+    ),
+  ],
+  floor: math.Rectangle<double>(0, 0, 10, 7),
+);

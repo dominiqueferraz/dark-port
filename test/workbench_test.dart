@@ -2,12 +2,9 @@ import 'dart:math' as math;
 
 import 'package:dark_port/assembly.dart';
 import 'package:dark_port/drafting_parts.dart';
-import 'package:dark_port/endless_levels.dart';
-import 'package:dark_port/game_save.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/socket_aim.dart';
 import 'package:dark_port/splitter_blueprint.dart';
-import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
 import 'package:dark_port/workbench_boards.dart';
 import 'package:dark_port/workbench_part_mark.dart';
@@ -23,7 +20,6 @@ final _straightAndRight = SplitterBlueprint(
   SplitterPort.right45,
 );
 final _twin = SplitterBlueprint(SplitterPort.left45, SplitterPort.right45);
-final _offset = SplitterBlueprint(SplitterPort.left45, SplitterPort.right90);
 final _filtered = SplitterBlueprint(
   SplitterPort.straight,
   SplitterPort.right45,
@@ -129,59 +125,35 @@ void main() {
     );
   });
 
-  test(
-    'six sheets require a custom splitter and have one effective route each',
-    () async {
-      var progress = TutorialProgress(tutorialStarted: false);
-      for (final (level, expected) in [
-        (EndlessLevel.diagonalLatch, _straightAndRight),
-        (EndlessLevel.twinLatches, _twin),
-        (EndlessLevel.offsetLatch, _offset),
-        (EndlessLevel.returnFold, _offset),
-        (EndlessLevel.splitTheSplit, _straightAndRight),
-        (EndlessLevel.splitAndDim, _filtered),
-      ]) {
-        final lesson = level.lesson! as OpticalLesson;
-        final board = lesson.board;
-        expect(GameSave(lesson).solved, isFalse);
-        final empty = traceOptics(board, board.initial);
-        final socket = board.initial.first;
-        expect(board.canPlace(socket, board.initial), isTrue);
-        expect(
-          empty.segments.any((beam) => beam.toOptic == socket.id),
-          isFalse,
-          reason: level.title,
-        );
-        final fittedAtStart = [socket.fit(expected), ...board.initial.skip(1)];
-        expect(traceOptics(board, fittedAtStart).solves(board), isFalse);
-        final wins = [
-          for (final design in [null, ..._designs])
-            for (final layout in _layouts(board, design))
-              if (traceOptics(board, layout).solves(board)) layout,
-        ];
-        // Mirroring a mirrored recipe (or the symmetric twin) gives the same ray path.
-        expect(wins, hasLength(2), reason: level.title);
-        for (final layout in wins) {
-          final socket = layout.first;
-          expect(
-            socket.turned ? socket.blueprint?.mirrored : socket.blueprint,
-            expected,
-            reason: level.title,
-          );
-          expect(socket.position, const FloorPoint(0, 0));
-          expect(
-            traceOptics(board, layout).segments,
-            unorderedEquals(traceOptics(board, wins.first).segments),
-          );
-        }
-        progress = progress.saveBlueprint(expected);
-      }
-      final store = MemoryStore();
-      await store.write(progress);
-      final loaded = (await store.load())!;
-      expect(loaded.blueprints, {_straightAndRight, _twin, _offset, _filtered});
-    },
-  );
+  test('the Workbench test fixture needs a correctly aimed splitter', () {
+    final board = workbenchDiagonalBench;
+    final empty = traceOptics(board, board.initial);
+    final socket = board.initial.single;
+    expect(board.canPlace(socket, board.initial), isTrue);
+    expect(empty.segments.any((beam) => beam.toOptic == socket.id), isFalse);
+    expect(
+      traceOptics(board, [socket.fit(_straightAndRight)]).solves(board),
+      isFalse,
+    );
+    final wins = [
+      for (final design in [null, ..._designs])
+        for (final layout in _layouts(board, design))
+          if (traceOptics(board, layout).solves(board)) layout,
+    ];
+    expect(wins, hasLength(2));
+    for (final layout in wins) {
+      final socket = layout.single;
+      expect(
+        socket.turned ? socket.blueprint?.mirrored : socket.blueprint,
+        _straightAndRight,
+      );
+      expect(socket.position, const FloorPoint(0, 0));
+      expect(
+        traceOptics(board, layout).segments,
+        unorderedEquals(traceOptics(board, wins.first).segments),
+      );
+    }
+  });
 
   test('diagonal rays respect both the wall and the receiver approach', () {
     OpticalLevel board({bool blocked = false, bool wrongApproach = false}) =>

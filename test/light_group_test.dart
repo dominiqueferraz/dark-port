@@ -16,11 +16,11 @@ void main() {
   test('Light 1.1 requires its only mirror and meets Parts par', () {
     final ids = [
       for (final group in EndlessGroup.values)
-        for (final slot in group.levels) slot.lesson!.id,
+        for (final slot in group.levels) slot.lesson.id,
     ];
     expect(ids.toSet(), hasLength(ids.length));
 
-    final lesson = lightFirstReflection.lesson!;
+    final lesson = lightFirstReflection.lesson;
     final board = firstReflectionBoard;
     expect(traceOptics(board, const []).solves(board), isFalse);
     expect(GameSave(lesson).parValue(ParMeasure.parts), 0);
@@ -47,13 +47,13 @@ void main() {
       final reference = lightWinningSave(slot);
       final board = reference.opticalBoard!;
       expect(reference.solved, isTrue);
-      expect(GameSave(slot.lesson!).solved, isFalse);
+      expect(GameSave(slot.lesson).solved, isFalse);
       final arrangements = freeOpticalLayouts(board).toList();
       expect(arrangements, hasLength(wins));
       for (final (layout, trace) in arrangements) {
         expect(trace.receivedPower(0), 1);
         expect(
-          GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+          GameSave(slot.lesson, layout: layout).parValue(ParMeasure.parts),
           slot.par!.target,
         );
         if (slot == lightAroundTheBaffle) {
@@ -144,7 +144,7 @@ void main() {
     // Simulate a saved solve above par. The shipped board requires three parts.
     final aboveParJson = regularSolve.toJson();
     final result =
-        (aboveParJson['endlessResults'] as Map)[slot.lesson!.id] as Map;
+        (aboveParJson['endlessResults'] as Map)[slot.lesson.id] as Map;
     result['bestPar'] = {'parts': 4};
     final abovePar = TutorialProgress.fromJson(aboveParJson);
     expect(abovePar.starsFor(slot).map((star) => star.earned), [
@@ -207,7 +207,7 @@ void main() {
     final reference = lightWinningSave(slot);
     final board = dividedBeamBoard;
     expect(reference.solved, isTrue);
-    expect(GameSave(slot.lesson!).solved, isFalse);
+    expect(GameSave(slot.lesson).solved, isFalse);
 
     final arrangements = freeOpticalLayouts(board).toList();
     expect(arrangements, hasLength(6));
@@ -216,7 +216,7 @@ void main() {
       expect(trace.receivedPower(1), .5);
       expect(trace.segments.first.toOptic, 'S1');
       expect(
-        GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+        GameSave(slot.lesson, layout: layout).parValue(ParMeasure.parts),
         2,
       );
     }
@@ -244,7 +244,7 @@ void main() {
       final reference = lightWinningSave(slot);
       final board = reference.opticalBoard!;
       final par = slot.par!.target;
-      expect(GameSave(slot.lesson!).solved, isFalse);
+      expect(GameSave(slot.lesson).solved, isFalse);
       expect(reference.solved, isTrue);
       expect(opticalReplay(board, reference.layout), isNotNull);
       expect(reference.parValue(ParMeasure.parts), par);
@@ -253,7 +253,7 @@ void main() {
       for (final (layout, trace) in freeOpticalLayouts(board)) {
         expect(board.goal.map(trace.receivedPower), powers);
         final parts = GameSave(
-          slot.lesson!,
+          slot.lesson,
           layout: layout,
         ).parValue(ParMeasure.parts);
         expect(parts, greaterThanOrEqualTo(par));
@@ -295,7 +295,7 @@ void main() {
 
     final splitter = board.initial.last.at(const FloorPoint(6, 4));
     final abovePar = GameSave(
-      lightHalfPower.lesson!,
+      lightHalfPower.lesson,
       layout: [mirror, splitter],
     );
     expect(abovePar.solved, isTrue);
@@ -370,10 +370,7 @@ void main() {
     final (layout, trace) = freeOpticalLayouts(board).single;
     expect(trace.crossings.single.point, const FloorPoint(4, 4));
     expect(board.goal.map(trace.receivedPower), [1, 1]);
-    expect(
-      GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
-      1,
-    );
+    expect(GameSave(slot.lesson, layout: layout).parValue(ParMeasure.parts), 1);
 
     final atCrossing = reference.layout.single.at(const FloorPoint(4, 4));
     final intercepted = traceOptics(board, [atCrossing.rotate()]);
@@ -389,7 +386,7 @@ void main() {
     final slot = lightBothFaces;
     final reference = lightWinningSave(slot);
     const board = lightBothFacesBoard;
-    expect(GameSave(slot.lesson!).solved, isFalse);
+    expect(GameSave(slot.lesson).solved, isFalse);
     expect(reference.solved, isTrue);
     expect(opticalReplay(board, reference.layout), isNotNull);
 
@@ -400,10 +397,7 @@ void main() {
       (0, 0),
       (1, 1),
     });
-    expect(
-      GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
-      1,
-    );
+    expect(GameSave(slot.lesson, layout: layout).parValue(ParMeasure.parts), 1);
 
     final reversed = traceOptics(board, [reference.layout.single.rotate()]);
     expect(reversed.lit, {0, 1});
@@ -415,7 +409,7 @@ void main() {
     final slot = lightOneMirrorOneSplitter;
     final reference = lightWinningSave(slot);
     const board = oneMirrorOneSplitterBoard;
-    expect(GameSave(slot.lesson!).solved, isFalse);
+    expect(GameSave(slot.lesson).solved, isFalse);
     expect(reference.solved, isTrue);
     expect(opticalReplay(board, reference.layout), isNotNull);
 
@@ -426,10 +420,7 @@ void main() {
       arrivals.map((beam) => (beam.source, beam.strength, beam.to.y)).toSet(),
       {(0, .5, 4), (1, .5, 3.5)},
     );
-    expect(
-      GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
-      2,
-    );
+    expect(GameSave(slot.lesson, layout: layout).parValue(ParMeasure.parts), 2);
     for (final optic in layout) {
       final incoming = trace.segments.singleWhere(
         (beam) => beam.toOptic == optic.id,
@@ -450,7 +441,7 @@ void main() {
     'centering the splitter preserves previous wins and unfinished saves',
     () {
       final slot = lightOneMirrorOneSplitter;
-      final lesson = slot.lesson!;
+      final lesson = slot.lesson;
       final reference = lightWinningSave(slot);
       final [splitter, mirror] = reference.layout;
       final alternate = GameSave(
@@ -461,7 +452,6 @@ void main() {
       final result = (
         revision: slot.fixtureRevision,
         stars: <String>{},
-        fourCableRecord: false,
         bestPar: {ParMeasure.parts: 2},
       );
       final oldWin = TutorialProgress(
@@ -564,7 +554,7 @@ void main() {
           powers,
         );
         expect(
-          GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+          GameSave(slot.lesson, layout: layout).parValue(ParMeasure.parts),
           slot.par!.target,
         );
         final replay = opticalReplay(board, layout);
@@ -684,7 +674,7 @@ void main() {
       for (final (layout, trace) in solutions) {
         expect(trace.receivedPower(board.dark.single), 0);
         expect(
-          GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+          GameSave(slot.lesson, layout: layout).parValue(ParMeasure.parts),
           slot.par!.target,
         );
         if (slot == lightOwnShadow) {
@@ -817,7 +807,7 @@ void main() {
       final board = solution.opticalBoard!;
       expect(before.isEndlessUnlocked(slot), isFalse);
       expect(before.recordEndless(solution), same(before));
-      expect(GameSave(slot.lesson!).solved, isFalse);
+      expect(GameSave(slot.lesson).solved, isFalse);
       expect(solution.solved, isTrue);
       expect(opticalReplay(board, solution.layout), isNotNull);
       expect(solution.parValue(ParMeasure.parts), slot.par!.target);

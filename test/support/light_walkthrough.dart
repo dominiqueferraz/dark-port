@@ -5,7 +5,7 @@ import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/solution_stars.dart';
 import 'package:dark_port/tutorial_progress.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'light_fixtures.dart';
@@ -23,7 +23,7 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
     await tap(find.text('Play'));
     expect(
       find.byKey(const ValueKey('endless-group-signalRouting')),
-      findsOneWidget,
+      findsNothing,
     );
     await tap(find.byKey(const ValueKey('endless-group-light')));
     await tap(find.byKey(const ValueKey('endless-1.1')));
@@ -31,10 +31,10 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
 
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await openLight();
+  await _openFirstReflectionFromGuide(tester);
 
   final guide = find.byKey(const ValueKey('lesson-guide'));
-  final lesson = lightFirstReflection.lesson!;
+  final lesson = lightFirstReflection.lesson;
   expect(guide, findsOneWidget);
   expect(find.text(lesson.notes.first), findsOneWidget);
   expect(find.text(lesson.hints.last), findsNothing);
@@ -140,6 +140,16 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
     board().layout.single.position,
     firstReflectionBoard.initial.single.position,
   );
+
+  await tap(find.byTooltip('Back to puzzles'));
+  await tap(find.byTooltip('Back to Endless groups'));
+  await tap(find.byTooltip('Return to title'));
+  await tap(find.text('How to play'));
+  await tap(find.text('1.1 First Reflection'));
+  expect(guide, findsOneWidget);
+  expect(find.text(lesson.notes.first), findsOneWidget);
+  final reviewed = await tester.runAsync(store.load);
+  expect(reviewed?.isEndlessComplete(lightFirstReflection), isTrue);
 }
 
 Future<void> playLightPath(WidgetTester tester, GameStore store) async {
@@ -190,9 +200,7 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
 
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await tap(find.text('Play'));
-  await tap(find.byKey(const ValueKey('endless-group-light')));
-  await tap(find.byKey(const ValueKey('endless-1.1')));
+  await _openFirstReflectionFromGuide(tester);
 
   final main = lightGroup.where((slot) => slot.parent == null).toList();
   for (final (index, slot) in main.indexed) {
@@ -302,7 +310,7 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
     expect(start.dx, closeTo(firstDescription.dx, .01));
     expect(start.dy, closeTo(tester.getTopLeft(find.text(label)).dy, .01));
   }
-  final firstHint = find.text(lightLongWayRound.lesson!.hints.first);
+  final firstHint = find.text(lightLongWayRound.lesson.hints.first);
   expect(firstHint, findsNothing);
   await tap(find.text('Show hint'));
   expect(firstHint, findsOneWidget);
@@ -317,7 +325,7 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
     await tap(entry);
     await playSolution(lightWinningSave(slot));
     await dismissPuzzleAnnouncement(tester);
-    await tap(find.byTooltip('Back to puzzles'));
+    await tap(find.byTooltip('Finish puzzle'));
   }
 
   final saved = (await tester.runAsync(store.load))!;
@@ -330,4 +338,26 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
     expect(saved.isEndlessComplete(slot), isTrue, reason: slot.title);
     expect(saved.resultFor(slot)?.bestPar[ParMeasure.parts], slot.par!.target);
   }
+}
+
+Future<void> _openFirstReflectionFromGuide(WidgetTester tester) async {
+  Future<void> tap(Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  expect(find.text('Tutorial'), findsNothing);
+  await tap(find.text('How to play'));
+  expect(find.byKey(const PageStorageKey('controls')), findsOneWidget);
+  expect(find.text('Practice puzzles'), findsOneWidget);
+  for (final (sheet, name) in [
+    ('1.5', 'A Divided Beam'),
+    ('1.10', 'Crossing Lanes'),
+    ('1.13', 'The Interlock'),
+    ('1.16', 'Keep It Dark'),
+  ]) {
+    final link = find.widgetWithText(TextButton, '$sheet $name');
+    expect(tester.widget<TextButton>(link).onPressed, isNull);
+  }
+  await tap(find.text('1.1 First Reflection'));
 }

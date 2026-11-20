@@ -8,7 +8,6 @@ import 'localization.dart';
 import 'tutorial_progress.dart';
 
 String _groupTitle(BuildContext context, EndlessGroup group) {
-  if (group != EndlessGroup.light) return context.t(group.title);
   const key = 'Light (medium)';
   final title = context.t(key);
   return title == key ? group.title : title;
@@ -32,9 +31,7 @@ class EndlessGroups extends StatelessWidget {
           group: DrawingPathEntry(
             key: ValueKey('endless-group-${group.name}'),
             title: _groupTitle(context, group),
-            number: group == EndlessGroup.signalRouting
-                ? 'R4'
-                : '${group.number}',
+            number: '${group.number}',
             kind: context.t('GROUP'),
             status: context.t('Open'),
             icon: Icons.arrow_forward,
@@ -67,9 +64,7 @@ class EndlessPicker extends StatelessWidget {
     final levels = group.levels;
     return _EndlessRegister(
       title: _groupTitle(context, group).toUpperCase(),
-      caption: group == EndlessGroup.signalRouting
-          ? context.t('REVISION 4')
-          : context.t('GROUP {number}', {'number': group.number}),
+      caption: context.t('GROUP {number}', {'number': group.number}),
       backLabel: context.t('Back to Endless groups'),
       onBack: onBack,
       path: DrawingPath(
@@ -94,13 +89,10 @@ class EndlessPicker extends StatelessWidget {
     TutorialProgress progress,
   ) {
     final unlocked = progress.isEndlessUnlocked(level);
-    final saved = progress.endlessBoards[level.lesson?.id];
+    final saved = progress.endlessBoards[level.lesson.id];
     final complete = progress.isEndlessComplete(level);
     final (status, icon) = !unlocked
-        ? (
-            level.lesson == null ? context.t('Planned') : context.t('Locked'),
-            Icons.lock_outline,
-          )
+        ? (context.t('Locked'), Icons.lock_outline)
         : complete
         ? (context.t('Replay'), Icons.replay)
         : saved != null

@@ -268,10 +268,13 @@ Set<GuidePart> signalGuideParts(SignalBoard board) => {
   if (board.feedthroughs.isNotEmpty) GuidePart.feedthrough,
 };
 
+typedef TeachingPuzzle = ({String sheet, String title, VoidCallback? open});
+
 void showPartGuide(
   BuildContext context, {
   required Set<GuidePart> puzzleParts,
   required Set<GuidePart> revealedParts,
+  List<TeachingPuzzle> teachingPuzzles = const [],
 }) {
   final known = {...revealedParts, ...puzzleParts};
   showDialog<void>(
@@ -279,7 +282,11 @@ void showPartGuide(
     builder: (context) {
       final sheet = context.sheet;
       final tabs = [
-        (context.t('This puzzle'), _partsPage('puzzle', puzzleParts.contains)),
+        if (puzzleParts.isNotEmpty)
+          (
+            context.t('This puzzle'),
+            _partsPage('puzzle', puzzleParts.contains),
+          ),
         for (final category in _PartCategory.values)
           if (known.any((part) => part._category == category))
             (
@@ -293,6 +300,7 @@ void showPartGuide(
           context.t('Controls'),
           _controlsPage(
             known,
+            teachingPuzzles: teachingPuzzles,
             glass: context.symbols == PartSymbols.glass,
             nightSurvey: sheet == SheetStyle.nightSurvey,
             brassSheet: sheet == SheetStyle.brass,
@@ -302,6 +310,7 @@ void showPartGuide(
       ];
       return DefaultTabController(
         length: tabs.length,
+        initialIndex: teachingPuzzles.isEmpty ? 0 : tabs.length - 1,
         child: Dialog(
           backgroundColor: sheet.paper,
           insetPadding: const EdgeInsets.symmetric(
@@ -382,6 +391,7 @@ Widget _partsPage(String id, bool Function(GuidePart) includes) => ListView(
 
 Widget _controlsPage(
   Set<GuidePart> known, {
+  required List<TeachingPuzzle> teachingPuzzles,
   required bool glass,
   required bool nightSurvey,
   required bool brassSheet,
@@ -390,6 +400,7 @@ Widget _controlsPage(
   key: const PageStorageKey('controls'),
   padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
   children: [
+    if (teachingPuzzles.isNotEmpty) _TeachingPuzzles(puzzles: teachingPuzzles),
     const _ControlHelp(
       'Placement',
       'Drag a loose part around the grid. The ring shows where it will snap. Release when the ring shows a valid position. Look for bolts on a part’s body to tell if it is fixed.',
@@ -494,6 +505,44 @@ Widget _controlsPage(
     ),
   ],
 );
+
+class _TeachingPuzzles extends StatelessWidget {
+  const _TeachingPuzzles({required this.puzzles});
+
+  final List<TeachingPuzzle> puzzles;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        context.t('Practice puzzles'),
+        style: draftingLettering(14, color: context.sheet.ink),
+      ),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final puzzle in puzzles)
+            TextButton.icon(
+              onPressed: puzzle.open == null
+                  ? null
+                  : () {
+                      Navigator.of(context).pop();
+                      puzzle.open!();
+                    },
+              icon: Icon(
+                puzzle.open == null ? Icons.lock_outline : Icons.play_arrow,
+                size: 16,
+                semanticLabel: puzzle.open == null ? context.t('Locked') : null,
+              ),
+              label: Text('${puzzle.sheet} ${context.t(puzzle.title)}'),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+    ],
+  );
+}
 
 class _ControlHelp extends StatelessWidget {
   const _ControlHelp(this.title, this.description);

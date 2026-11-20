@@ -101,7 +101,7 @@ const lightReferenceTurns =
     };
 
 GameSave lightWinningSave(EndlessLevel slot) {
-  final lesson = slot.lesson! as OpticalLesson;
+  final lesson = slot.lesson as OpticalLesson;
   final turns = lightReferenceTurns[lesson.id]!;
   return GameSave(
     lesson,

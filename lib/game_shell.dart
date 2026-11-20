@@ -12,6 +12,7 @@ import 'endless_picker.dart';
 import 'fabrication_socket.dart';
 import 'game_audio.dart';
 import 'game_save.dart';
+import 'groups/light_group.dart';
 import 'localization.dart';
 import 'optical_bay.dart';
 import 'optical_deck.dart';
@@ -25,11 +26,8 @@ import 'sheet_style.dart';
 import 'signal_room.dart';
 import 'splitter_blueprint.dart';
 import 'tutorial.dart';
-import 'tutorial_picker.dart';
 import 'tutorial_progress.dart';
 import 'workbench_screen.dart';
-
-enum _TutorialChoice { review, restart }
 
 class GameShell extends StatefulWidget {
   const GameShell({
@@ -50,21 +48,16 @@ class GameShell extends StatefulWidget {
 class _GameShellState extends State<GameShell> {
   TutorialProgress? _progress;
   GameSave? _board;
-  bool _replaying = false;
   bool _showLessonGuide = false;
   bool _showOpticalSection = false;
   var _panelTab = PuzzlePanelTab.puzzle;
   bool _loading = true;
   bool _title = true;
-  bool _endless = false;
   EndlessGroup? _endlessGroup;
   EndlessLevel? _endlessFocus;
-  bool _startingTutorial = false;
-  bool _tutorialStartFailed = false;
   bool _loadFailed = false;
   int _writeRevision = 0;
   int _lessonSession = 0;
-  TutorialLesson? _pickerFocus;
   String? _error;
 
   @override
@@ -115,12 +108,7 @@ class _GameShellState extends State<GameShell> {
     final previous = _progress;
     setState(() {
       _board = board;
-      if (_endless || !_replaying) {
-        final progress = previous ?? TutorialProgress(tutorialStarted: false);
-        _progress = _endless
-            ? progress.recordEndless(board)
-            : progress.record(board);
-      }
+      _progress = (previous ?? TutorialProgress.empty).recordEndless(board);
     });
     final progress = _progress;
     if (progress != null && !identical(previous, progress)) {
@@ -141,22 +129,17 @@ class _GameShellState extends State<GameShell> {
       return;
     }
 
-    final level = _endless ? endlessLevelsByLessonId[board.lesson.id] : null;
-    final before = level == null
-        ? const <SolutionStar>[]
-        : (previous ?? TutorialProgress.empty).starsFor(level);
-    final stars = level == null
-        ? const <SolutionStar>[]
-        : (progress ?? TutorialProgress.empty).starsFor(level);
+    final level = endlessLevelsByLessonId[board.lesson.id]!;
+    final before = (previous ?? TutorialProgress.empty).starsFor(level);
+    final stars = (progress ?? TutorialProgress.empty).starsFor(level);
     final starConditions = [
       for (final (index, star) in stars.indexed)
         if (star.earned && !before[index].earned) star.condition,
     ];
     final achievements = [
-      if (level != null)
-        for (final achievement in Achievement.values)
-          if (achievement.isEarned(progress) && !achievement.isEarned(previous))
-            achievement,
+      for (final achievement in Achievement.values)
+        if (achievement.isEarned(progress) && !achievement.isEarned(previous))
+          achievement,
     ];
     final newlySolved = !previousBoard.solved;
     if (newlySolved || starConditions.isNotEmpty || achievements.isNotEmpty) {
@@ -210,132 +193,53 @@ class _GameShellState extends State<GameShell> {
     return null;
   }
 
-  Future<void> _startTutorial() async {
-    setState(() => _startingTutorial = true);
-    final fresh = (_progress ?? TutorialProgress.empty).restartTutorial();
-    final saved = await _write(fresh);
-    if (!mounted) return;
-    setState(() {
-      _startingTutorial = false;
-      _tutorialStartFailed = !saved;
-      if (saved) {
-        _progress = fresh;
-        _title = false;
-        _board = null;
-        _loadFailed = false;
-        _pickerFocus = null;
-      }
-    });
-  }
+  void _openEndless() => setState(() => _title = false);
 
-  Future<void> _openTutorial() async {
-    final replay = _progress?.tutorialComplete == true;
-    if (_progress?.tutorialStarted == true && !replay) {
-      setState(() => _title = false);
-      return;
-    }
-    if (replay || _loadFailed) {
-      final choice = await showDialog<_TutorialChoice>(
-        context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: context.sheet.paper,
-          shape: RoundedRectangleBorder(
-            side: BorderSide(color: context.sheet.ink, width: 1.6),
-          ),
-          title: Text(
-            replay
-                ? context.t('Want to run the tutorial again?')
-                : context.t('Replace unreadable save?'),
-            style: draftingLettering(16, color: context.sheet.ink, spacing: .4),
-          ),
-          content: Text(
-            replay
-                ? context.t(
-                    'Start from the first lesson again. Your Endless progress and blueprints will be kept.',
-                  )
-                : context.t('This replaces the saved progress on this device.'),
-            style: draftingLettering(13, color: context.sheet.ink, spacing: .2),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              style: TextButton.styleFrom(foregroundColor: context.sheet.ink),
-              child: Text(context.t('Cancel')),
-            ),
-            if (replay)
-              TextButton(
-                onPressed: () => Navigator.pop(context, _TutorialChoice.review),
-                child: Text(context.t('View lessons')),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, _TutorialChoice.restart),
-              style: TextButton.styleFrom(foregroundColor: context.sheet.stamp),
-              child: Text(
-                replay ? context.t('Run again') : context.t('Replace save'),
-              ),
-            ),
-          ],
-        ),
-      );
-      if (!mounted || choice == null) return;
-      if (choice == _TutorialChoice.review) {
-        setState(() => _title = false);
-        return;
-      }
-    }
-    await _startTutorial();
-  }
-
-  void _openEndless() => setState(() {
-    _title = false;
-    _endless = true;
-    if (_tutorialStartFailed) {
-      _tutorialStartFailed = false;
-      _error = null;
-    }
-  });
-
-  void _openLesson(TutorialLesson lesson) {
-    final progress = _progress!;
-    if (!progress.isUnlocked(lesson)) return;
-    _openBoard(
-      lesson,
-      saved: progress.boards[lesson.id],
-      replay: progress.isComplete(lesson),
-    );
-  }
-
-  void _openEndlessLevel(EndlessLevel level) {
-    final lesson = level.lesson;
+  void _openHowToPlay() {
     final progress = _progress ?? TutorialProgress.empty;
-    if (lesson == null || !progress.isEndlessUnlocked(level)) return;
-    final saved = progress.endlessBoards[lesson.id];
-    _openBoard(
-      lesson,
-      saved: saved,
-      replay: saved?.solved == true,
-      endlessLevel: level,
+    final intros = [
+      for (final group in EndlessGroup.values)
+        for (final level in group.levels)
+          if (level.role == EndlessRole.intro) level,
+    ];
+    showPartGuide(
+      context,
+      puzzleParts: const {},
+      revealedParts: {
+        for (final level in intros) ..._guideParts(level.lesson),
+        for (final lesson in progress.openedLessons) ..._guideParts(lesson),
+      },
+      teachingPuzzles: [
+        for (final level in intros)
+          (
+            sheet: level.group.sheetNumber(level),
+            title: level.title,
+            open: !_loadFailed && progress.isEndlessUnlocked(level)
+                ? () => _openEndlessLevel(level, reviewGuide: true)
+                : null,
+          ),
+      ],
     );
   }
 
-  void _openBoard(
-    TutorialLesson lesson, {
-    GameSave? saved,
-    required bool replay,
-    EndlessLevel? endlessLevel,
-  }) {
-    final previous = _progress ?? TutorialProgress(tutorialStarted: false);
+  void _openEndlessLevel(EndlessLevel level, {bool reviewGuide = false}) {
+    final lesson = level.lesson;
+    final previous = _progress ?? TutorialProgress.empty;
+    if (!previous.isEndlessUnlocked(level)) return;
+
+    final saved = previous.endlessBoards[lesson.id];
     final progress = previous.open(lesson);
     setState(() {
       _progress = progress;
-      _endlessFocus = endlessLevel;
-      _replaying = replay;
+      _title = false;
+      _endlessGroup = level.group;
+      _endlessFocus = level;
       _showLessonGuide =
-          (endlessLevel == null || endlessLevel.role == EndlessRole.intro) &&
-          !previous.opened.contains(lesson.id);
+          level.role == EndlessRole.intro &&
+          (reviewGuide || !previous.opened.contains(lesson.id));
       _showOpticalSection =
           lesson is OpticalLesson && lesson.wiredFeeds.isNotEmpty;
-      _board = replay ? GameSave(lesson) : saved ?? GameSave(lesson);
+      _board = saved == null || saved.solved ? GameSave(lesson) : saved;
       _panelTab = PuzzlePanelTab.puzzle;
       _lessonSession++;
     });
@@ -362,14 +266,7 @@ class _GameShellState extends State<GameShell> {
     _endlessFocus = null;
   });
 
-  void _showPicker() => setState(() {
-    final lesson = _board?.lesson;
-    _pickerFocus =
-        !_endless && (_replaying || practiceLessons.containsKey(lesson))
-        ? lesson
-        : null;
-    _board = null;
-  });
+  void _showPicker() => setState(() => _board = null);
 
   Future<SplitterBlueprint?> _openWorkbench({
     FabricationSocket<SplitterBlueprint>? socket,
@@ -377,11 +274,7 @@ class _GameShellState extends State<GameShell> {
   }) => Navigator.of(context).push<SplitterBlueprint>(
     MaterialPageRoute(
       builder: (_) => WorkbenchScreen(
-        blueprints: {
-          ...?_progress?.blueprints,
-          if (insert && _endlessFocus == EndlessLevel.routingDiagonal)
-            SplitterBlueprint(SplitterPort.straight, SplitterPort.right45),
-        },
+        blueprints: _progress?.blueprints ?? const {},
         opticalSocket: socket,
         startWithBlueprints: insert,
         assemblies: _progress?.assemblies ?? const {},
@@ -417,7 +310,7 @@ class _GameShellState extends State<GameShell> {
   Future<bool> _saveWorkbench(
     TutorialProgress Function(TutorialProgress) change,
   ) async {
-    final previous = _progress ?? TutorialProgress(tutorialStarted: false);
+    final previous = _progress ?? TutorialProgress.empty;
     final progress = change(previous);
     if (identical(progress, previous)) return true;
     if (!await _write(progress) || !mounted) return false;
@@ -425,62 +318,42 @@ class _GameShellState extends State<GameShell> {
     return true;
   }
 
-  PuzzleAdvance? _puzzleAdvance(GameSave board) {
-    final level = endlessLevelsByLessonId[board.lesson.id];
-    final VoidCallback? openNext;
-    final String finishLabel;
-    if (level != null) {
-      final next = level.role == null
-          ? level.group.levels
-                .where(
-                  (candidate) =>
-                      candidate.number > level.number &&
-                      candidate.lesson != null,
-                )
-                .firstOrNull
-          : _progress?.nextEndlessLevel(level.group, after: level);
-      openNext = next == null ? null : () => _openEndlessLevel(next);
-      finishLabel = 'Finish group';
-    } else {
-      final index = requiredLessons.indexOf(board.lesson);
-      if (_replaying || index < 0) return null;
-      final next = requiredLessons
-          .skip(index + 1)
-          .where((lesson) => !_progress!.isComplete(lesson))
-          .firstOrNull;
-      openNext = next == null ? null : () => _openLesson(next);
-      finishLabel = 'Finish tutorial';
-    }
+  PuzzleAdvance _puzzleAdvance(GameSave board, EndlessLevel level) {
+    final next = level.parent == null
+        ? _progress?.nextEndlessLevel(level.group, after: level)
+        : null;
     return (
-      label: openNext == null ? finishLabel : 'Next',
-      icon: openNext == null ? Icons.check : Icons.arrow_forward,
+      label: next != null
+          ? 'Next'
+          : level.parent != null
+          ? 'Finish puzzle'
+          : 'Finish group',
+      icon: next == null ? Icons.check : Icons.arrow_forward,
       proceed: () {
         if (_board != board || !board.solved) return;
-        (openNext ?? _showPicker)();
+        if (next == null) {
+          _showPicker();
+        } else {
+          _openEndlessLevel(next);
+        }
       },
     );
   }
 
   Widget _lessonRoom(GameSave board) {
     final lesson = board.lesson;
-    final endlessLevel = endlessLevelsByLessonId[lesson.id];
-    final result = endlessLevel == null
-        ? null
-        : _progress?.resultFor(endlessLevel);
-    final par = endlessLevel?.par;
+    final level = endlessLevelsByLessonId[lesson.id]!;
+    final result = _progress?.resultFor(level);
+    final par = level.par;
     final brief = PuzzleBrief(
       title: context.t(lesson.title),
-      sheet: endlessLevel == null
-          ? sheetOfSet(lesson)
-          : endlessLevel.group.sheetNumber(endlessLevel),
+      sheet: level.group.sheetNumber(level),
       objective: context.t(lesson.objective),
       goal: context.t(lesson.goal),
       notes: [for (final note in lesson.notes) context.t(note)],
       hints: [for (final hint in lesson.hints) context.t(hint)],
       hintLevel: _progress?.hintLevels[lesson.id] ?? 0,
-      onRevealHint: endlessLevel == null
-          ? null
-          : (count) => _revealHint(endlessLevel, count),
+      onRevealHint: (count) => _revealHint(level, count),
       par: par == null
           ? null
           : (
@@ -488,23 +361,14 @@ class _GameShellState extends State<GameShell> {
               target: par.target,
               best: result?.bestPar[par.measure],
             ),
-      stars: endlessLevel == null
-          ? const []
-          : (_progress ?? TutorialProgress.empty).starsFor(endlessLevel),
-      achievements: [
-        for (final achievement in Achievement.values)
-          if (endlessLevel != null && achievement.blueprint == endlessLevel)
-            (achievement: achievement, earned: achievement.isEarned(_progress)),
-      ],
+      stars: (_progress ?? TutorialProgress.empty).starsFor(level),
     );
     final failure = board.solved ? null : _puzzleFailure(board);
     final navigation = PuzzleNavigation(
-      backLabel: _endless
-          ? context.t('Back to puzzles')
-          : context.t('Back to tutorial'),
+      backLabel: context.t('Back to puzzles'),
       onBack: _showPicker,
       onOpenSettings: _openSettings,
-      advance: _puzzleAdvance(board),
+      advance: _puzzleAdvance(board, level),
       result: board.solved
           ? PuzzleResult.passed
           : failure != null
@@ -527,14 +391,7 @@ class _GameShellState extends State<GameShell> {
     final revealedParts = {
       for (final revealed
           in _progress?.openedLessons ?? const <TutorialLesson>[])
-        ...switch (revealed) {
-          OpticalLesson(:final board, :final wiredBoard) => {
-            ...opticalGuideParts(board),
-            if (wiredBoard != null) ...signalGuideParts(wiredBoard),
-          },
-          WiredLesson(:final board) => signalGuideParts(board),
-          AssemblyLesson() => workbenchGuideParts,
-        },
+        ..._guideParts(revealed),
     };
     switch (lesson) {
       case AssemblyLesson():
@@ -637,21 +494,16 @@ class _GameShellState extends State<GameShell> {
       _progress = fresh;
       _board = null;
       _title = true;
-      _endless = false;
       _endlessGroup = null;
       _endlessFocus = null;
-      _pickerFocus = null;
       _loadFailed = false;
-      _tutorialStartFailed = false;
       _error = null;
     });
     return true;
   }
 
   void _retry() {
-    if (_tutorialStartFailed) {
-      unawaited(_startTutorial());
-    } else if (_loadFailed) {
+    if (_loadFailed) {
       unawaited(_load());
     } else if (_progress case final progress?) {
       unawaited(_write(progress));
@@ -660,10 +512,9 @@ class _GameShellState extends State<GameShell> {
 
   void _openTitle() => setState(() {
     _title = true;
-    _endless = false;
+    _board = null;
     _endlessGroup = null;
     _endlessFocus = null;
-    _pickerFocus = null;
   });
 
   @override
@@ -682,9 +533,9 @@ class _GameShellState extends State<GameShell> {
     final group = _endlessGroup;
     final safeArea = MediaQuery.paddingOf(context);
     return PopScope(
-      canPop: _title && !_startingTutorial,
+      canPop: _title,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_title && !_startingTutorial) {
+        if (!didPop && !_title) {
           if (board != null) {
             if (_showLessonGuide) {
               _startLesson();
@@ -700,32 +551,20 @@ class _GameShellState extends State<GameShell> {
       },
       child: Stack(
         children: [
-          AbsorbPointer(
-            absorbing: _startingTutorial,
-            child: _title
-                ? _titleConsole()
-                : board != null
-                ? _lessonRoom(board)
-                : _endless
-                ? group == null
-                      ? EndlessGroups(
-                          onBack: _openTitle,
-                          onOpen: _openEndlessGroup,
-                        )
-                      : EndlessPicker(
-                          group: group,
-                          onBack: _showEndlessGroups,
-                          onOpen: _openEndlessLevel,
-                          progress: _progress,
-                          focus: _endlessFocus,
-                        )
-                : TutorialPicker(
-                    progress: _progress!,
-                    onBack: _openTitle,
-                    onOpen: _openLesson,
-                    focusLesson: _pickerFocus,
-                  ),
-          ),
+          if (_title)
+            _titleConsole()
+          else if (board != null)
+            _lessonRoom(board)
+          else if (group == null)
+            EndlessGroups(onBack: _openTitle, onOpen: _openEndlessGroup)
+          else
+            EndlessPicker(
+              group: group,
+              onBack: _showEndlessGroups,
+              onOpen: _openEndlessLevel,
+              progress: _progress,
+              focus: _endlessFocus,
+            ),
           if (_error != null)
             Positioned(
               left: safeArea.left + 12,
@@ -749,22 +588,13 @@ class _GameShellState extends State<GameShell> {
                         ),
                       ),
                       TextButton(
-                        onPressed: _startingTutorial || _loading
-                            ? null
-                            : _retry,
+                        onPressed: _loading ? null : _retry,
                         child: Text(context.t('Retry')),
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-          if (_startingTutorial)
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: LinearProgressIndicator(minHeight: 2),
             ),
         ],
       ),
@@ -829,7 +659,7 @@ class _GameShellState extends State<GameShell> {
         )
       else ...[
         _action(context.t('Play'), _loadFailed ? null : _openEndless),
-        _action(context.t('Tutorial'), _openTutorial),
+        _action(context.t('How to play'), _openHowToPlay),
         if (!_loadFailed) ...[
           _action(
             context.t('Achievements'),
@@ -952,10 +782,11 @@ class _TitleViewport extends StatelessWidget {
   final double height;
 
   static final _layout = [
-    reflectionLesson.initial.first,
-    reflectionLesson.initial.last.at(const FloorPoint(1.05, -.27)).rotate(),
+    firstReflectionBoard.initial.single
+        .at(const FloorPoint(1.05, -2.37))
+        .rotate(),
   ];
-  static final _trace = traceOptics(reflectionLesson, _layout);
+  static final _trace = traceOptics(firstReflectionBoard, _layout);
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -970,7 +801,7 @@ class _TitleViewport extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, constraints) => OpticalDeck(
                   geometry: OpticalDeckGeometry(
-                    reflectionLesson,
+                    firstReflectionBoard,
                     constraints.biggest,
                   ),
                   layout: _layout,
@@ -997,3 +828,12 @@ class _TitleViewport extends StatelessWidget {
     ),
   );
 }
+
+Set<GuidePart> _guideParts(TutorialLesson lesson) => switch (lesson) {
+  OpticalLesson(:final board, :final wiredBoard) => {
+    ...opticalGuideParts(board),
+    if (wiredBoard != null) ...signalGuideParts(wiredBoard),
+  },
+  WiredLesson(:final board) => signalGuideParts(board),
+  AssemblyLesson() => workbenchGuideParts,
+};

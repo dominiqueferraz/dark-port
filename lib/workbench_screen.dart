@@ -89,7 +89,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     final design = SplitterBlueprint.fromAssembly(assembly);
     if (design == null) return false;
     final board = aimedWorkbenchBench(
-      workbenchDiagonalLatch.board,
+      workbenchDiagonalBench,
       design.inputDirection(),
     );
     return traceOptics(board, [workbenchSocket.fit(design)]).solves(board);
@@ -145,7 +145,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   }
 
   void _test(SplitterBlueprint design) => setState(() {
-    final board = workbenchDiagonalLatch.board;
+    final board = workbenchDiagonalBench;
     _tested = _design;
     _testPassed =
         _mask != 0 &&

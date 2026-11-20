@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/light_fixtures.dart';
 
 List<Optic> interlockRoute(double row) => [
   sealedOpticalBay.initial[0].at(FloorPoint(-3.15, row)).rotate(),
@@ -170,25 +173,23 @@ void main() {
     expect(traceOptics(blocked, []).solves(blocked), isFalse);
   });
 
-  test('each tutorial lesson requires its optical rule', () {
-    for (final level in [reflectionLesson, splittingLesson, sealedOpticalBay]) {
+  test('intro boards require their optical rule', () {
+    for (final level in [
+      firstReflectionBoard,
+      dividedBeamBoard,
+      sealedOpticalBay,
+    ]) {
       expect(traceOptics(level, level.initial).solves(level), isFalse);
     }
 
-    final reflection = [
-      reflectionLesson.initial.first,
-      reflectionLesson.initial.last.at(const FloorPoint(1.05, -.27)).rotate(),
-    ];
-    final reflected = traceOptics(reflectionLesson, reflection);
-    expect(reflected.solves(reflectionLesson), isTrue);
+    final reflection = lightWinningSave(lightFirstReflection).layout;
+    final reflected = traceOptics(firstReflectionBoard, reflection);
+    expect(reflected.solves(firstReflectionBoard), isTrue);
     expect(reflected.crossings, isEmpty);
     expect(reflected.receivedPower(0), 1);
-    final splitting = [
-      splittingLesson.initial.first.at(const FloorPoint(-3.15, -.27)),
-      splittingLesson.initial.last,
-    ];
-    final split = traceOptics(splittingLesson, splitting);
-    expect(split.solves(splittingLesson), isTrue);
+    final splitting = lightWinningSave(lightDividedBeam).layout;
+    final split = traceOptics(dividedBeamBoard, splitting);
+    expect(split.solves(dividedBeamBoard), isTrue);
     expect(split.crossings, isEmpty);
     expect(split.receivedPower(0), .5);
     expect(split.receivedPower(1), .5);
@@ -248,13 +249,6 @@ void main() {
       expect(
         spot.position.distanceTo(const FloorPoint(-3.15, -2.37)),
         lessThan(1e-8),
-      );
-      expect(
-        reflectionLesson.canPlace(
-          reflectionLesson.initial.first,
-          reflectionLesson.initial,
-        ),
-        isFalse,
       );
       for (final position in [
         const FloorPoint(-1.05, -.27),

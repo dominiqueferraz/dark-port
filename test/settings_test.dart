@@ -1,91 +1,23 @@
 import 'dart:io';
 
 import 'package:dark_port/audio_settings.dart';
-import 'package:dark_port/endless_levels.dart';
-import 'package:dark_port/game_save.dart';
+import 'package:dark_port/groups/light_group.dart';
+import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/localization.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/settings_screen.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/splitter_blueprint.dart';
-import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/endless_progress.dart';
+import 'support/light_fixtures.dart';
 import 'support/memory_store.dart';
 import 'support/puzzle_panel.dart';
 
 void main() {
-  testWidgets('Brass changes appearance without resetting Test Line', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(667, 375));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final store = MemoryStore();
-    final progress = TutorialProgress(
-      completed: {
-        for (final lesson in requiredLessons.takeWhile((l) => l != testLine))
-          lesson.id,
-      },
-      boards: {testLine.id: GameSave(testLine)},
-    );
-    await store.write(progress);
-    final settings = _MemorySettings()
-      ..choice = const SheetLookChoice(standardSymbols: PartSymbols.pictogram);
-    await tester.pumpWidget(
-      DarkPort(store: store, settings: settings, audioEnabled: false),
-    );
-    await tester.pumpAndSettle();
-    await _tap(tester, find.text('Tutorial'));
-    await _tap(tester, find.byKey(ValueKey('lesson-${testLine.id}')));
-
-    final drive = find.byKey(const ValueKey('brass-drive'));
-    final trim = find.byKey(const ValueKey('brass-console-trim'));
-    expect(drive, findsNothing);
-    expect(trim, findsNothing);
-    await _tap(tester, find.byTooltip('Settings'));
-    await _tap(tester, find.text('Appearance'));
-    await _tapAppearanceOption(tester, 'Brass');
-    expect(settings.choice.style, SheetStyle.brass);
-    expect(settings.choice.symbols, PartSymbols.brass);
-    expect(find.text('PART SYMBOLS'), findsNothing);
-    expect(SheetLookChoice.fromJson(settings.choice.toJson()), settings.choice);
-    await _tap(tester, find.byTooltip('Back'));
-    expect(drive, findsOneWidget);
-    expect(trim, findsOneWidget);
-    final board = find.byKey(const ValueKey('signal-playfield'));
-    expect(
-      tester.getBottomLeft(drive).dy,
-      lessThan(tester.getTopLeft(board).dy),
-    );
-
-    for (final id in ['beacon', 'threeWay']) {
-      await tester.tap(find.byKey(ValueKey('signal-device-$id')));
-      await tester.pump(kDoubleTapTimeout);
-      await tester.pumpAndSettle();
-    }
-    final saved = (await store.load())!.boards[testLine.id]!;
-    const feed = (from: 'beacon', to: 'threeWay', input: 0, output: 0);
-    expect(saved.links, contains(feed));
-    expect(saved.deliveries[feed]?.strength, 300);
-    expect(saved.links, containsAll(testLine.board.initialLinks));
-
-    await _tap(tester, find.byTooltip('Settings'));
-    await _tap(tester, find.text('Appearance'));
-    await _tapAppearanceOption(tester, 'Paper', towardParts: false);
-    expect(settings.choice.style, SheetStyle.paperSheet);
-    expect(settings.choice.symbols, PartSymbols.pictogram);
-    await _tap(tester, find.byTooltip('Back'));
-    expect(drive, findsNothing);
-    expect((await store.load())!.boards[testLine.id]!.links, saved.links);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('every appearance option has space to paint its preview', (
     tester,
   ) async {
@@ -145,8 +77,7 @@ void main() {
       DarkPort(store: MemoryStore(), settings: settings, audioEnabled: false),
     );
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('Tutorial'));
-    await _tap(tester, find.byKey(ValueKey('lesson-${firstReflection.id}')));
+    await _openLight(tester, 1);
     await _tap(tester, find.text('Start lesson'));
     final board = find.byKey(const ValueKey('optical-deck'));
     final bounds = tester.getRect(board);
@@ -186,8 +117,7 @@ void main() {
       DarkPort(store: MemoryStore(), settings: settings, audioEnabled: false),
     );
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('Tutorial'));
-    await _tap(tester, find.byKey(ValueKey('lesson-${firstReflection.id}')));
+    await _openLight(tester, 1);
     await _tap(tester, find.text('Start lesson'));
 
     final board = find.byKey(const ValueKey('optical-deck'));
@@ -223,9 +153,9 @@ void main() {
     expect(find.byKey(const ValueKey('puzzle-objective')), findsOneWidget);
     await _tap(tester, find.byTooltip('Hint'));
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text(firstReflection.notes.first), findsNothing);
+    expect(find.text(lightFirstReflection.lesson.hints.first), findsNothing);
     await _tap(tester, find.text('Show hint'));
-    expect(find.text(firstReflection.notes.first), findsOneWidget);
+    expect(find.text(lightFirstReflection.lesson.hints.first), findsOneWidget);
     await _tap(tester, find.byTooltip('Close hint'));
     await _tap(tester, find.byTooltip('Parts guide'));
     await _tap(tester, find.text('Controls'));
@@ -248,7 +178,9 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final store = MemoryStore();
     await store.write(
-      TutorialProgress(completed: {firstReflection.id, dividedBeam.id}),
+      lightGroup.take(12).fold(TutorialProgress.empty, (progress, level) {
+        return progress.recordEndless(lightWinningSave(level));
+      }),
     );
     final settings = _MemorySettings()
       ..choice = const SheetLookChoice(style: SheetStyle.glass);
@@ -256,8 +188,7 @@ void main() {
       DarkPort(store: store, settings: settings, audioEnabled: false),
     );
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('Tutorial'));
-    await _tap(tester, find.byKey(ValueKey('lesson-${opticalInterlock.id}')));
+    await _openLight(tester, 13);
     await _tap(tester, find.text('Start lesson'));
     final board = find.byKey(const ValueKey('optical-deck'));
     final bounds = tester.getRect(board);
@@ -467,9 +398,8 @@ void main() {
       );
     }
     await tap(find.byTooltip('Back'));
-    await tap(find.text('Tutorial'));
-    await tap(find.byKey(ValueKey('lesson-${firstReflection.id}')));
-    final lastNote = find.text(firstReflection.notes.last);
+    await _openLight(tester, 1);
+    final lastNote = find.text(lightFirstReflection.lesson.notes.last);
     await tester.ensureVisible(lastNote);
     await tester.pumpAndSettle();
     expect(lastNote.hitTestable(), findsOneWidget);
@@ -484,7 +414,7 @@ void main() {
     await tap(option(GameTextSize.standard));
     await tap(find.byTooltip('Back'));
     expect(tester.getRect(board), bounds);
-    expect(find.text(firstReflection.objective), findsOneWidget);
+    expect(find.text(lightFirstReflection.lesson.objective), findsOneWidget);
   });
 
   testWidgets('audio sliders and ticks update independent settings', (
@@ -575,8 +505,9 @@ void main() {
       expect(settings.choice.language, GameLanguage.portuguese);
       await _tap(tester, find.byTooltip('Voltar'));
       expect(find.text('Jogar'), findsOneWidget);
-      await _tap(tester, find.text('Tutorial'));
-      await _tap(tester, find.byKey(ValueKey('lesson-${firstReflection.id}')));
+      await _tap(tester, find.text('Como jogar'));
+      expect(find.text('Desafios de prática'), findsOneWidget);
+      await _tap(tester, find.text('1.1 Primeira reflexão'));
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('lesson-guide')),
@@ -594,52 +525,17 @@ void main() {
       expect(find.text('Apariencia'), findsOneWidget);
       await _tap(tester, find.byTooltip('Volver'));
       expect(find.text('Ilumina el pestillo.'), findsOneWidget);
-      await _tap(tester, find.byTooltip('Volver al tutorial'));
-      await _tap(tester, find.byTooltip('Volver a la pantalla de inicio'));
-      await _tap(tester, find.text('Jugar'));
-      await _tap(
-        tester,
-        find.byKey(const ValueKey('endless-group-signalRouting')),
-      );
-      expect(find.byTooltip('Espejo de esquina · Empezar'), findsOneWidget);
-      expect(find.byTooltip('Límite de cobertura · Bloqueado'), findsOneWidget);
-
-      await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
-      expect(find.byKey(const ValueKey('lesson-guide')), findsNothing);
-      await showPuzzleInfo(tester);
       await _tap(tester, find.byTooltip('Pista'));
-      final note = find.text(
-        'Un emisor alimentado emite luz. El captador convierte la luz que llega a su abertura marcada en una señal por cable.',
-      );
-      expect(note, findsNothing);
       await _tap(tester, find.text('Mostrar pista'));
-      expect(note, findsOneWidget);
       await _tap(tester, find.byTooltip('Cerrar pista'));
-      Finder part(String id) => find.byKey(ValueKey('signal-device-$id'));
-      for (final id in ['feed', 'emitter', 'pickup', 'load']) {
-        await tester.tap(part(id));
-        await tester.pump(kDoubleTapTimeout);
-        await tester.pumpAndSettle();
-      }
-      final area = tester.getRect(
-        find.byKey(const ValueKey('signal-playfield')),
-      );
-      final geometry = SignalBoardGeometry(
-        cornerMirrorBridgeLesson.board,
-        area.size,
-      );
-      final from = tester.getCenter(part('mirror'));
-      final target = cornerMirrorBridgeLesson.board
-          .mountsFor('mirror')
-          .first
-          .position;
-      await tester.dragFrom(
-        from,
-        area.topLeft + geometry.project(target) - from,
-      );
-      await tester.pumpAndSettle();
-      await _tap(tester, part('mirror'));
-      expect(find.text('Desafío resuelto'), findsOneWidget);
+      final deck = find.byType(OpticalDeck);
+      final board = tester.widget<OpticalDeck>(deck);
+      expect(board.layout.single.turned, isTrue);
+      await _tap(tester, find.byTooltip('Volver a los desafíos'));
+      await _tap(tester, find.byTooltip('Volver a los grupos de Sin fin'));
+      await _tap(tester, find.byTooltip('Volver a la pantalla de inicio'));
+      await _tap(tester, find.text('Cómo jugar'));
+      expect(find.text('Desafíos de práctica'), findsOneWidget);
       await _tap(tester, find.text('Cerrar'));
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -665,13 +561,11 @@ void main() {
         ..choice = const SheetLookChoice(style: SheetStyle.blueprint);
       final store = MemoryStore();
       await store.write(
-        completeEndless(
-          [EndlessLevel.cornerMirrorBridge],
-          progress: TutorialProgress(completed: {firstReflection.id})
-              .saveBlueprint(
-                SplitterBlueprint(SplitterPort.straight, SplitterPort.right45),
-              ),
-        ),
+        TutorialProgress.empty
+            .recordEndless(lightWinningSave(lightFirstReflection))
+            .saveBlueprint(
+              SplitterBlueprint(SplitterPort.straight, SplitterPort.right45),
+            ),
       );
       final before = store.data;
       await tester.pumpWidget(
@@ -679,10 +573,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Play'));
-      await _tap(
-        tester,
-        find.byKey(const ValueKey('endless-group-signalRouting')),
-      );
+      await _tap(tester, find.byKey(const ValueKey('endless-group-light')));
       await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
       await showPuzzleInfo(tester);
       await _tap(tester, find.byTooltip('Settings'));
@@ -718,12 +609,9 @@ void main() {
       await _tap(tester, find.byTooltip('Back'));
       expect(find.text('DARK PORT'), findsOneWidget);
       await _tap(tester, find.text('Play'));
-      await _tap(
-        tester,
-        find.byKey(const ValueKey('endless-group-signalRouting')),
-      );
-      expect(find.byTooltip('Corner Mirror · Start'), findsOneWidget);
-      expect(find.byTooltip('Blind Corner · Locked'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('endless-group-light')));
+      expect(find.byTooltip('First Reflection · Start'), findsOneWidget);
+      expect(find.byTooltip('Around the Baffle · Locked'), findsOneWidget);
     },
   );
 }
@@ -764,4 +652,13 @@ class _MemorySettings extends SettingsStore {
 
   @override
   Future<void> write(SheetLookChoice value) async => choice = value;
+}
+
+Future<void> _openLight(WidgetTester tester, int number) async {
+  await _tap(tester, find.text('Play'));
+  await _tap(tester, find.byKey(const ValueKey('endless-group-light')));
+  final sheet = find.byKey(ValueKey('endless-1.$number'));
+  await tester.ensureVisible(sheet);
+  await tester.pumpAndSettle();
+  await _tap(tester, sheet);
 }
