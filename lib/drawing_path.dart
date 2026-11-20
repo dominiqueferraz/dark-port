@@ -19,6 +19,7 @@ class DrawingPathEntry {
     this.onOpen,
     this.branchHint,
     this.stars = const [],
+    this.showApprovalStamp = false,
     this.current = false,
     this.complete = false,
   });
@@ -32,6 +33,7 @@ class DrawingPathEntry {
   final VoidCallback? onOpen;
   final String? branchHint;
   final List<SolutionStar> stars;
+  final bool showApprovalStamp;
   final bool current;
   final bool complete;
 }
@@ -190,9 +192,10 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
 
     return Semantics(
       label: entry.title,
-      value: entry.stars.isEmpty
-          ? status
-          : '$status. ${solutionStarProgress(context, entry.stars)}',
+      value: [
+        status,
+        if (entry.stars.isNotEmpty) solutionStarProgress(context, entry.stars),
+      ].join('. '),
       hint: entry.branchHint,
       button: true,
       enabled: unlocked,
@@ -209,8 +212,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
             child: ExcludeSemantics(
               child: Column(
                 children: [
-                  // Each lesson is a sheet in the set: its number, its kind,
-                  // and its stars or tutorial approval stamp.
+                  // Each sheet shows its number, kind and earned marks.
                   Ink(
                     width: layout.square,
                     height: layout.square,
@@ -248,15 +250,32 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                             ),
                           ),
                         ),
-                        if (entry.stars.isNotEmpty)
+                        if (entry.stars.isNotEmpty || entry.complete)
                           Align(
-                            alignment: const Alignment(0, .8),
-                            child: SolutionStars(stars: entry.stars, size: 14),
-                          )
-                        else if (entry.complete)
-                          const Align(
-                            alignment: Alignment(0, .78),
-                            child: _MiniStamp(),
+                            alignment: const Alignment(0, .78),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: 3,
+                                  children: [
+                                    if (entry.complete &&
+                                        (entry.stars.isEmpty ||
+                                            entry.showApprovalStamp))
+                                      const _MiniStamp(),
+                                    if (entry.stars.isNotEmpty)
+                                      SolutionStars(
+                                        stars: entry.stars,
+                                        size: 14,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                       ],
                     ),

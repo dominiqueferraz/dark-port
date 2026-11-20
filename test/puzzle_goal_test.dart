@@ -1,6 +1,7 @@
 import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/endless_levels.dart';
+import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/puzzle_console.dart';
@@ -12,12 +13,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/endless_progress.dart';
+import 'support/light_fixtures.dart';
 import 'support/memory_store.dart';
 import 'support/puzzle_panel.dart';
 
 void main() {
-  testWidgets('approval preserves goal geometry and failure wraps by the stamp', (
+  testWidgets('approval centers on the goal and failure wraps by the stamp', (
     tester,
   ) async {
     const goalText = 'Light both latches and keep the alarm lit.';
@@ -53,6 +54,15 @@ void main() {
     expect(tester.getRect(goal), goalBefore);
     expect(tester.getRect(find.text(goalText)), textBefore);
     final approval = find.byType(PuzzleResultStamp);
+    final goalField = find.descendant(
+      of: goal,
+      matching: find.byType(DraftingStampOverlay),
+    );
+    expect(
+      tester.getCenter(approval),
+      within(distance: .01, from: tester.getCenter(goalField)),
+    );
+    expect(tester.widget<Text>(find.text('APPROVED')).style!.fontSize, 18);
     final backing = tester.widget<DecoratedBox>(
       find.descendant(of: approval, matching: find.byType(DecoratedBox)),
     );
@@ -109,16 +119,11 @@ void main() {
           await font.load();
         });
 
-        final tutorial = [...requiredLessons, ...practiceLessons.keys];
         final store = MemoryStore();
         await store.write(
-          completeEndless(
-            EndlessGroup.signalRouting.levels,
-            progress: TutorialProgress(
-              completed: requiredLessons.map((lesson) => lesson.id).toSet(),
-              opened: tutorial.map((lesson) => lesson.id).toSet(),
-            ),
-          ),
+          lightGroup.fold(TutorialProgress.empty, (progress, level) {
+            return progress.recordEndless(lightWinningSave(level));
+          }),
         );
 
         Future<void> tap(Finder finder) async {
@@ -277,19 +282,11 @@ void main() {
           );
           await tap(find.byTooltip('Back'));
           expect(
-            MediaQuery.textScalerOf(tester.element(find.text('Tutorial')))
+            MediaQuery.textScalerOf(tester.element(find.text('How to play')))
                 .scale(16),
             16 * textSize.factor,
           );
         }
-        await tap(find.text('Tutorial'));
-        await tap(find.text('View lessons'));
-        for (final lesson in tutorial) {
-          await tap(find.byKey(ValueKey('lesson-${lesson.id}')));
-          await expectGoalRow(lesson);
-          await tap(find.byTooltip('Back to tutorial'));
-        }
-        await tap(find.byTooltip('Return to title'));
         await tap(find.text('Play'));
 
         void expectEndlessBoardWithoutPrompts(String sheet) {
@@ -311,10 +308,9 @@ void main() {
         }
 
         for (final group in EndlessGroup.values) {
-          await tap(find.byKey(ValueKey('endless-group-${group.number}')));
+          await tap(find.byKey(ValueKey('endless-group-${group.name}')));
           for (final level in group.levels) {
             final lesson = level.lesson;
-            if (lesson == null) continue;
             final sheet = group.sheetNumber(level);
             await tap(find.byKey(ValueKey('endless-$sheet')));
             expectEndlessBoardWithoutPrompts(sheet);

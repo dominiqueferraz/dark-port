@@ -1,7 +1,7 @@
 import 'package:dark_port/assembly.dart';
 import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/workbench_part_mark.dart';
-import 'package:dark_port/endless_levels.dart';
+import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/socket_aim.dart';
@@ -12,6 +12,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/memory_store.dart';
 import 'support/pump_silent_game.dart';
+
+const _twoOutputFixture = AssemblyLesson(
+  'test.two-output',
+  AssemblyFixture(feeds: [100, 60], targets: [50, 50]),
+  title: 'Two output test',
+  objective: '',
+  goal: '',
+);
+
+const _oneOutputFixture = AssemblyLesson(
+  'test.one-output',
+  AssemblyFixture(feeds: [100, 20], targets: [75]),
+  title: 'One output test',
+  objective: '',
+  goal: '',
+);
 
 const _feeds = AssemblyBlueprint.inputs;
 const _outputs = AssemblyBlueprint.outputs;
@@ -80,7 +96,11 @@ void main() {
     final unused = design.disconnect((cell: _outputs, port: 2));
     expect(unused.evaluate(feeds, 3, receivedByModule: received), [50, 50, 0]);
     expect(received[8], 60);
-    expect(unused.evaluate([0, 0, 0], 3, receivedByModule: received), [0, 0, 0]);
+    expect(unused.evaluate([0, 0, 0], 3, receivedByModule: received), [
+      0,
+      0,
+      0,
+    ]);
     expect(received, {3: 0, 4: 0, 8: 0});
     expect(design.evaluate([100, 0, 60], 3), [0, 0, 35]);
     expect(design.evaluate([0, 80, 60], 3), [0, 0, 35]);
@@ -93,7 +113,7 @@ void main() {
     final recovered = AssemblyBlueprint.fromJson(design.toJson());
     expect(recovered, design);
     expect(recovered.evaluate(feeds, 3), [50, 50, 35]);
-    expect(twinReleaseLesson.fixture.accepts(design), isFalse);
+    expect(_twoOutputFixture.fixture.accepts(design), isFalse);
     final moved = design.orient(8, (turns: 1, flipped: true)).move(8, 7);
     expect(moved.orientation(7), (turns: 1, flipped: true));
     expect(moved.evaluate(feeds, 3), [50, 50, 35]);
@@ -138,26 +158,25 @@ void main() {
         true,
         true,
       ]);
-      expect(twinReleaseLesson.fixture.solves(design), isTrue);
+      expect(_twoOutputFixture.fixture.solves(design), isTrue);
       final detached = design.disconnect((cell: _outputs, port: 1));
       expect(detached.evaluate([100, 20], 2), [50, 0]);
       final moved = design.orient(4, (turns: 1, flipped: true)).move(4, 8);
       expect(moved.wires.where(moved.isFiber), hasLength(3));
-      final progress = TutorialProgress(tutorialStarted: false)
-          .saveAssembly(moved);
+      final progress = TutorialProgress.empty.saveAssembly(moved);
       final saved = TutorialProgress.fromJson(progress.toJson())
           .assemblies
           .single;
       expect(saved, moved);
-      expect(twinReleaseLesson.fixture.solves(saved), isTrue);
+      expect(_twoOutputFixture.fixture.solves(saved), isTrue);
     },
   );
 
   test('fabrication sockets check ports and the fitted part is tested as a black box', () {
-    var progress = TutorialProgress(tutorialStarted: false);
+    var progress = TutorialProgress.empty;
     for (final (lesson, part) in [
-      (twinReleaseLesson, AssemblyModule.fanout),
-      (dimmedReleaseLesson, AssemblyModule.pad),
+      (_twoOutputFixture, AssemblyModule.fanout),
+      (_oneOutputFixture, AssemblyModule.pad),
     ]) {
       final design = _pair(part);
       final expanded = _withExtraEnableModule(design);
@@ -285,7 +304,7 @@ void main() {
     design = _wire(design, 0, 0, _outputs, 0);
     design = _wire(design, 0, 1, _outputs, 1);
     expect(fixture.solves(design), isTrue);
-    expect(twinReleaseLesson.fixture.solves(design), isFalse);
+    expect(_twoOutputFixture.fixture.solves(design), isFalse);
   });
 }
 

@@ -10,11 +10,11 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Endless is the default game.** Choose **Play** on the title screen to open the puzzle register and resume saved progress. Ship authored puzzles in numbered groups. Each group teaches one medium or one way of combining media. It explores that idea across many puzzles before the next group adds another. Completed sheets use red ink. The campaign comes later and reuses the tested boards and components for the missing crew story and the Station Map.
 
-**Revision 5.** This revision regroups the puzzles by medium into a first release of 176 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with tone chords, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks. Until a group ships in the revised form, the current build keeps its revision 4 content.
+**Revision 5.** This revision regroups the puzzles by medium into a first release of 176 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with tone chords, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
 
-**Current build.** The Tutorial has nine required lessons through Antenna Test plus the optional Four-way fan-out branch. The Workbench supports mixed assemblies with fiber-coupled optical splitters, one assembly blueprint library and a replayable fabrication lesson. Endless has 28 Signal Routing puzzles with independent saves, replays and Solution Stars. The [level register](endless-level-register.md) records those fixtures. The *Source* column of each revised group names the current fixture that a slot reuses or reworks.
+**Current build.** Endless offers **Light**, with 18 main puzzles through Sealed Bay, two optional branches and three Notebook challenges. **How to play** opens the Parts guide on Controls. Light teaches new mechanics in five first-visit bubbles on the puzzle boards. Every Light puzzle has progressive hints and Parts par. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
-**Status.** *Playable* means the board or part is in the mobile build and moves into its revised slot unchanged apart from layout and numbering. *Rework* means the slot reuses a playable fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
+**Status.** *Playable* means the board or part is in the mobile build. *Carryover* means a planned slot reuses a revision 4 fixture largely as designed. *Rework* means the slot reuses an earlier fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
 ## Puzzle design
 
@@ -28,7 +28,7 @@ These principles apply to every authored board. A board that breaks one needs a 
 6. **Every board asks for a new decision.** A board must ask the player to decide something the previous board didn’t. A mirrored, shifted or reskinned layout of the same decision is not a board: fold it into its neighbor. Teaching one thing at a time does not mean one board per variation.
 7. **Complexity budget.** Count a board’s active ideas: each part type the solution needs and each constraint type in play, such as approach, exact power, alarm, guard, reach, wall, channel or feed state. An intro uses at most two, a test or twist three, a review four and a group capstone five. Chunked ideas count as half, as described in the [learning framework](#learning-framework). An intro has one or two goals, and a capstone at most four. A board over budget is split.
 8. **New idea, test, twist, grow.** Every section runs this loop, and the [learning framework](#learning-framework) sets how ideas recur and reframe across sections. An **Intro** shows one new rule with one safe change. Up to three **Test** boards each show a different consequence of it, adding no parts. A short section may go straight from its intro to the twist when the intro already exercised the rule. At least one **Twist** breaks an assumption the section has just built. Its row names that assumption as “Breaks …”, and the board’s plausible first move is the one that fails. A **Review** grows the idea by combining it with the section’s earlier boards. The group **Capstone** grows it further, combining the group’s sections with at most one idea from an earlier group. A group’s final section may skip its intro when it adds nothing new.
-9. **Goals, not solutions.** The objective states what must be true at the end. Hint level 1 points at the relevant part or reading. Level 2 names the rule. Only level 3 describes the move. Never name the trap in the brief.
+9. **Goals, not solutions.** The objective states what must be true at the end. The Hint dialog starts with the goal and any star requirements. Tap **Show hint** to reveal guidance, then **Next hint** to see more. Hint level 1 points at the relevant part or reading. Level 2 names the rule. Only level 3 describes the move. Never name the trap in the brief.
 10. **Robustness boards.** Some boards check one arrangement against several feed states or sends. Introduce this in a simple form in group 3 and build on it in groups 7 and 8.
 11. **Act on the diagnostic.** Every board makes at least one component’s rule matter through placement, orientation, wiring or configuration. Give the player a short objective and a diagnostic they can act on, whether the obstacle is a concrete shield, a cable detour, a wrong mirror diagonal or a signal that arrives too weak. Use shared parts, limited stock, exact strength bands and protected endpoints only where they change the winning solution.
 12. **Compose, don’t special-case.** A new behavior enters as a primitive or a named composition of primitives, never as a part with a one-off rule. Every board can be solved with the parts on the board. The Workbench is an optional, reusable way to package a combination.
@@ -151,19 +151,19 @@ Grant credit from committed play and read it from local progress. Undo, replay a
 | Achievement | Kind | Condition | Status |
 | --- | --- | --- | --- |
 | First Signal | Progress | Solve any Endless puzzle. | Available |
-| Both Routes | Mastery | Earn both Solution Stars in Night Lights. | Available |
-| Four-Cable Record | Efficiency | Solve Night Lights with exactly four installed patch leads. Becomes Night Lights’ lead par in revision 5. | Available |
 | Open the Bay | Group progress | Complete **1.13 The Interlock** with the Alarm live after every edit. | Planned |
 | Group Complete | Group progress | Complete every main puzzle in a group. One award per group. | Planned |
 | On Par | Efficiency | Meet par on every main puzzle in a group. One award per group. | Planned |
 | Carrier Handoff | Discovery | Complete an Endless puzzle that needs a successful optical-to-radio conversion. | Planned |
 | Made to Fit | Workshop | Complete two distinct authored puzzles while using the same saved blueprint. | Planned |
 
-## Tutorial
+## How to play
 
-Revision 5 retires the separate Tutorial path. Its lessons become puzzles in groups 1–4, with the same first-visit guide bubble and Hint. A player who opens **Play** on a fresh save starts at **1.1 First Reflection**. Each intro puzzle explains the controls it needs, so no puzzle depends on an earlier one for controls only.
+**How to play** opens the Parts guide’s **Controls** tab. Start playing from **Play → Light** at **1.1 First Reflection**. Each of the five Light intros opens a teaching bubble over the board on the first visit. Tap **Start lesson** to begin. Hint and the Parts guide are available during play and replay. Workbench keeps its hands-on tutorial inside the Workbench.
 
-| Current lesson | Revised slot |
+The revision 4 Tutorial lessons are carried forward as teaching puzzles in groups 1–4. Light’s five intros are available as the relevant sections open.
+
+| Revision 4 lesson | Revised slot |
 | --- | --- |
 | 01 First reflection | 1.1 First Reflection |
 | 02 A divided beam | 1.5 A Divided Beam |
@@ -177,8 +177,6 @@ Revision 5 retires the separate Tutorial path. Its lessons become puzzles in gro
 | 09 Antenna Test | 4.1 Antenna Test |
 
 Each intro puzzle keeps its lesson’s teaching fixture and completion check, recorded in [Appendix F](#appendix-f--revision-4-tutorial-and-signal-routing-catalogue), unless its revised row says otherwise.
-
-The title-screen **Tutorial** entry becomes **How to play**. It opens the Parts guide’s **Controls** tab and links to the intro puzzle that teaches each control. The Workbench tutorial stays in the Workbench. Until revision 5 ships, the current Tutorial behaves as described in the [level register](endless-level-register.md#current-signal-routing-sequence).
 
 ## Endless mode
 
@@ -200,15 +198,15 @@ The title-screen **Tutorial** entry becomes **How to play**. It opens the Parts 
   - three **notebook challenges** after the capstone. From group 2 on, each combines the group just finished with an earlier one and names both. They have no intro, are held to the capstone budget and are authored with each group’s playtest.
 - **Teaching order.** Each puzzle opens directly to its board. A main puzzle may assume only rules taught earlier in its group, in an earlier group or in its own brief. Optional puzzles may assume anything taught on the main path before them. Keep the Workbench lesson available from the first fabrication board.
 - **Standalone fixtures.** Issue required parts, leads and loaner blueprints on the board. Give Dispatch Code its header and Dark Port its channel, header and optical targets. Keep campaign discoveries separate from Endless completion.
-- **Saves and replay.** Save by stable board ID and fixture revision. A completed board reopens from its initial layout for replay. Revision 5 uses a new save file and begins with empty progress, following the no-migration rule for unreleased builds.
+- **Saves and replay.** Save by stable board ID and fixture revision. A completed board reopens from its initial layout for replay. Revision 5 uses `journey-v14.json`. Loading that file keeps registered Light boards, best scores, hints, discoveries and Workbench designs. Earlier save versions have separate files.
 
 ### Scoring
 
-- **Completion.** The first committed solve completes the board and stamps it **APPROVED**.
-- **Par.** Each board declares one par measure from this list: **Parts**, loose parts that carry or redirect a live path in the solved arrangement, with parked parts not counted; **Leads**, installed cables; **Cable**, total lead length in units; **Spare power**, defined below. Par is the solver’s minimum for that measure, so one real solve always reaches it. A board may show a second measure for information, but it never affects the mark, because separate minimums can come from different solves that no single solve matches. The board shows the player’s best and par beside each other and fills a par mark when the declared measure meets par. Par never blocks progress.
+- **Completion.** The first committed solve earns one star and stamps the board **APPROVED**. Saved completions count toward this star.
+- **Par.** Each board declares one par measure. **Parts** counts loose parts that carry, turn or stop a live signal in the solved arrangement. **Leads** counts installed cables. **Cable** measures their total length, and **Spare power** is defined below. Par is the solver’s minimum for that measure, so at least one solve can reach it. A board may show a second measure for information. The declared measure alone determines the star. Hint shows the player’s best next to the target. Meeting or beating the target earns a par star. Par never blocks progress.
 - **Spare power.** Total source output less the strength absorbed by terminal receivers, which are receivers that don’t forward. Declare it only on boards where strength is conserved: no radio, since coverage delivers to every antenna in range, and no forwarding receivers, whose readings pass on and would count twice. Joins and splitters conserve strength and are allowed.
-- **Solution Stars.** Keep stars only on boards with two or three genuinely different solutions, such as Night Lights’ balanced and cascade routes or Service and Inspection’s three lead types. Such a board lists each star’s condition in Hint. Most boards have no stars. Separate star conditions from the instructions. Edit order, repeat solves and unused parts earn no extra stars. The [register’s star rules](endless-level-register.md#solution-stars) still define distinct routes and revisions.
-- **Marks on the path.** Show the completion stamp, the par mark and any stars on each square and in the board’s icon-only box at the top left. Tapping the box opens Hint, including after a solve.
+- **Bonus stars.** Give an extra star for an authored route that asks for a materially different decision. Examples include the service gap in Long Way Round, Night Lights’ balanced and cascade routes, and Service and Inspection’s three lead types. A qualifying first solve can earn both the completion star and a bonus. Hint lists each condition separately from the instructions. Edit order, repeat solves and unused parts earn no extra stars. The level register records each playable board’s qualifying routes.
+- **Star display.** Show completion, par and bonus stars together on the puzzle path and in the board’s icon-only box at the top left. Hint labels the stars in that order and explains how to earn each one. Tapping the box opens Hint, including after a solve.
 
 ### Slot catalogue
 
@@ -216,53 +214,57 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 #### Group 1 · Light
 
-**The rule.** Light travels straight until something turns or stops it. A mirror turns it 90°. A splitter sends half straight and turns half. A sensor reads only from its marked side. Every part body, housing and baffle is in the way, including the player’s own parts.
+**The rule.** Light travels straight until something turns or stops it. Beams pass through each other. Both faces of a mirror turn light 90°. A splitter sends half straight and turns half. A latch adds the light entering its marked opening. Every part body, housing and baffle is in the way, including the player’s own parts.
 
 **Section A · Mirrors.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 1.1 | **First Reflection** | Intro | Light the latch with one mirror. Both diagonals turn the beam, and only one turns it toward the latch. | Rework · Tutorial 01 |
-| 1.2 | **Around the Baffle** | Test | A wall blocks every lane but the laser’s own. Two mirrors take the beam under the wall and then up. Many positions work. | New |
-| 1.3 | **Back Door** | Twist | Breaks “any beam that reaches the latch lights it”. The latch faces away, so overshoot it and come back. | New |
-| 1.4 | **Long Way Round** | Review | Three mirrors through two baffles to reach the latch from its open side. | New |
+| 1.1 | **First Reflection** | Intro | Light the latch with one mirror. Both diagonals turn the beam, and only one turns it toward the latch. | Playable rework · Tutorial 01 |
+| 1.2 | **Around the Baffle** | Test | Two mirrors take the beam below a baffle and up into the latch. Three crossing rows work. | Playable · new fixture |
+| 1.3 | **Back Door** | Twist | Breaks “any beam that reaches the latch lights it”. The latch faces away, so overshoot it and come back. | Playable · new fixture |
+| 1.4 | **Long Way Round** | Review | Use three mirrors to reach the latch. The upper route threads between the baffles. A bonus route turns down first to use the lower service gap. | Playable · new fixture |
 
 **Section B · Splitters.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 1.5 | **A Divided Beam** | Intro | Light two latches with one splitter and one mirror. A mirror placed first takes the whole beam, so split first. | Rework · Tutorial 02 |
-| 1.6 | **Straight and Turned** | Test | Two latches, one splitter, no mirror. Find the spot and turn that send each half home. | New |
-| 1.7 | **Half Power** | Twist | Breaks “lit is enough”. The latch needs exactly 50 u, so a mirror alone is too strong. | New |
-| 1.8 | **Quarter Shares** | Test | Deliver 50, 25 and 25 u. Halve the half that has room to be halved. | Rework · optical part of 1.16 |
-| 1.9 | **Two Branches, Two Bends** | Review | Take both halves round opposite ends of one baffle. The far branch has to turn back before the baffle closes its lane. | Rework · 1.10 and 1.12 combined |
+| 1.5 | **A Divided Beam** | Intro | Light two latches with one loose splitter and one loose mirror. A mirror placed first takes the whole beam, so split first. | Playable rework · Tutorial 02 |
+| 1.6 | **Straight and Turned** | Test | Two latches, one splitter, no mirror. Find the spot and turn that send each half home. | Playable · new fixture |
+| 1.7 | **Half Power** | Twist | Breaks “lit is enough”. The latch needs exactly 50 u, and the starting mirror supplies 100 u. | Playable · new fixture |
+| 1.8 | **Quarter Shares** | Test | Deliver 50, 25 and 25 u. Halve the turned branch to keep the straight one at 50 u. | Playable rework · optical part of 1.16 |
+| 1.9 | **Two Branches, Two Bends** | Review | Take both halves around opposite ends of one baffle. Split before the baffle closes the lower lane, then bend each branch into its latch. | Playable rework · 1.10 and 1.12 combined |
 
 **Section C · Two beams.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 1.10 | **Crossing Lanes** | Intro | A second laser whose shortest route crosses the first beam. Beams pass through each other, but a part can’t sit in another beam’s lane. | New |
-| 1.11 | **Both Faces** | Twist | Breaks “a mirror serves one beam”. Two opposing beams and one mirror. | Rework · 1.11 |
-| 1.12 | **One Mirror, One Splitter** | Review | One laser’s beam is split and the other turned, so 50 u of each enter one latch that needs 100 u. Two beams in one aperture add. This seeds 6.16. | New |
+| 1.10 | **Crossing Lanes** | Intro | Turn the second beam into its latch after it crosses the first beam. Placing the mirror at the crossing intercepts both beams. | Playable · new fixture |
+| 1.11 | **Both Faces** | Twist | Breaks “a mirror serves one beam”. Turn opposing 100 u and 50 u beams into their respective latches with a single mirror. The other diagonal swaps the readings. | Playable rework · 1.11 |
+| 1.12 | **One Mirror, One Splitter** | Review | Center the splitter and mirror on their respective beams so two parallel 50 u beams enter one latch. The remaining half feeds a second latch. Two beams in one aperture add. This seeds 6.16. | Playable · new fixture |
 
 **Section D · Alarms.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 1.13 | **The Interlock** | Intro | Branch the alarm’s own beam to light both latches while the Alarm stays lit after every edit. | Playable · Tutorial 03 |
-| 1.14 | **Hold the Line** | Twist | Breaks “only the final layout matters”. The right parts in the wrong order trip the alarm. | New |
-| 1.15 | **Alarm Watch** | Review | Two latches and the alarm. The edit order matters twice. | New |
+| 1.14 | **Hold the Line** | Twist | Breaks “only the final layout matters”. Transfer the alarm to the 50 u laser before turning the 100 u laser to the latch. | Playable · new fixture |
+| 1.15 | **Alarm Watch** | Review | Stage a split, hand off the alarm, then divert the original feed. The split also supplies a 25 u latch. | Playable · new fixture |
 
 **Section E · Guards.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 1.16 | **Keep It Dark** | Intro | Two latches need 50 u each. Only splits give 50 u, and every spare half must miss the guard. | New |
-| 1.17 | **Own Shadow** | Twist | Breaks “parts are only for steering”. A parked part’s body screens the guard. | New |
-| 1.18 | **Sealed Bay** | Capstone | Two lasers, a live alarm, a dark guard and latches at 50 and 100 u. | New |
-| 1.A | **Four Lamps** | Optional | Light four latches from one laser with as few parts as possible. | New |
-| 1.B | **Hall of Mirrors** | Optional | Reach a far corner through a dense baffle field. Par is one fewer mirror than the tray holds. | New |
-| 1.C–1.E | **Vale’s Notebook** | Challenge | Three challenges after the capstone that stay within light. | New |
+| 1.16 | **Keep It Dark** | Intro | Both latches start at 50 u. Redirect the spare half that lights the guard. A lit guard blocks completion and the player can keep editing. | Playable · new fixture |
+| 1.17 | **Own Shadow** | Twist | Breaks “parts are only for steering”. A mirror’s housing screens the guard where the beam passes outside its reflecting face. | Playable · new fixture |
+| 1.18 | **Sealed Bay** | Capstone | Hand off the live alarm, satisfy the 50 u and 100 u latches, and route the spare half past the guard. | Playable · new fixture |
+| 1.A | **Four Lamps** | Optional | Split both halves of one laser to feed four 25 u latches. Opens after Quarter Shares. | Playable · new fixture |
+| 1.B | **Hall of Mirrors** | Optional | Reach a far corner through four baffles using three of the four mirrors. Opens after Long Way Round. | Playable · new fixture |
+| 1.C | **Return Signal** | Challenge | Turn both opposing beams with one mirror and extend the stronger route with a second turn. | Playable · Vale’s Notebook |
+| 1.D | **Spare Quarter** | Challenge | Move the second split to a clear row because both sides of the starting row light a guard. | Playable · Vale’s Notebook |
+| 1.E | **Dark Handoff** | Challenge | Transfer the live alarm and then divert the original feed to clear the guard. | Playable · Vale’s Notebook |
+
+All three Vale’s Notebook challenges open after Sealed Bay.
 
 #### Group 2 · Wire
 
@@ -272,7 +274,7 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.1 | **Patch Lead** | Intro | Power Lamp B with 90–110 u. Moving the feed shows the lead inside and outside reach, and a lead out of reach goes dashed. | Playable · Tutorial 04 |
+| 2.1 | **Patch Lead** | Intro | Power Lamp B with 90–110 u. Moving the feed shows the lead inside and outside reach, and a lead out of reach goes dashed. | Carryover · Tutorial 04 |
 | 2.2 | **Right Socket** | Test | Two lamps each want a particular output socket. Tap the socket, not the body. | New |
 | 2.3 | **Swap the Feed** | Twist | Breaks “an input can take two leads”. A new lead replaces the old one. | New |
 | 2.4 | **Two Lamps** | Review | Two loads, one lead each, both in reach from one feed position. | New |
@@ -320,8 +322,8 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 3.1 | **Split Ratings** | Intro | Deliver 90–110 u to Load A and 45–60 u to Load B. A share can be split again. | Playable · Tutorial 05 |
-| 3.2 | **Night Lights** | Test | Feed three 75–150 u loads from 300 u. Two Solution Stars, balanced and cascade. Par: 4 leads. | Playable · 1.4 |
+| 3.1 | **Split Ratings** | Intro | Deliver 90–110 u to Load A and 45–60 u to Load B. A share can be split again. | Carryover · Tutorial 05 |
+| 3.2 | **Night Lights** | Test | Feed three 75–150 u loads from 300 u. Two bonus stars, balanced and cascade. Par: 4 leads. | Carryover · 1.4 |
 | 3.3 | **Unused Share** | Twist | Breaks “an empty output saves power”. A three-way gives a third with an output empty. | New |
 | 3.4 | **Three Bands** | Review | Three loads with different bands from one feed. | New |
 
@@ -329,7 +331,7 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 3.5 | **Bench Pad** | Intro | Bring the Meter to exactly 30 u from 40 u. The pad starts facing the wrong way. | Playable · Tutorial 06 |
+| 3.5 | **Bench Pad** | Intro | Bring the Meter to exactly 30 u from 40 u. The pad starts facing the wrong way. | Carryover · Tutorial 06 |
 | 3.6 | **Two Pads** | Test | Losses in series add. Reach a value no single setting gives. | New |
 | 3.7 | **Pad or Split** | Twist | Breaks “any way down to the value works”. Only one choice leaves the second load in band. | New |
 | 3.8 | **Exact Change** | Review | Deliver exactly 50, 30 and 20 u from one 100 u feed. | New |
@@ -346,11 +348,11 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 3.12 | **Keepalive** | Intro | Transfer the alarm blocker to Beacon alone while holding 25–35 u. Then give Service 30 u from Pilot. | Playable · Tutorial 07 |
+| 3.12 | **Keepalive** | Intro | Transfer the alarm blocker to Beacon alone while holding 25–35 u. Then give Service 30 u from Pilot. | Carryover · Tutorial 07 |
 | 3.13 | **Either Feed** | Test | One arrangement keeps the load in band with A alone, B alone and both. | Trial · needs feed states on signal boards |
 | 3.14 | **Handoff Order** | Twist | Breaks “pad changes can come in any order”. One order drops the alarm. | New |
-| 3.15 | **Test Line** | Capstone | Terminal at 45–60 u, Recorder at 90–110 u, Service at 30 u from Pilot and the alarm at 25–35 u from Beacon alone. | Playable · Tutorial 08 |
-| 3.A | **Four-way Fan-out** | Optional | Feed four loads 75 u each. | Playable · Tutorial 05A |
+| 3.15 | **Test Line** | Capstone | Terminal at 45–60 u, Recorder at 90–110 u, Service at 30 u from Pilot and the alarm at 25–35 u from Beacon alone. | Carryover · Tutorial 08 |
+| 3.A | **Four-way Fan-out** | Optional | Feed four loads 75 u each. | Carryover · Tutorial 05A |
 | 3.B | **Spare Power** | Optional | Meet every band and waste as little as possible. Par: Spare power. | New |
 | 3.C | **Brownout** | Challenge | Five exact bands from one 300 u feed. | New |
 | 3.D–3.E | **Vale’s Notebook** | Challenge | Two more challenges, each combining power with wire or light. | New |
@@ -406,10 +408,10 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 5.1 | **Corner Mirror** | Intro | Feed a remote load through a cable, light and cable bridge. The pickup’s short lead decides where to catch the beam. | Playable · 1.1 |
-| 5.2 | **Split Bridge** | Test | Split one beam across two pickups, each feeding a half-power load. | Playable · 1.9 |
+| 5.1 | **Corner Mirror** | Intro | Feed a remote load through a cable, light and cable bridge. The pickup’s short lead decides where to catch the beam. | Carryover · 1.1 |
+| 5.2 | **Split Bridge** | Test | Split one beam across two pickups, each feeding a half-power load. | Carryover · 1.9 |
 | 5.3 | **Dark Pickup** | Twist | Reframe, seed 2.6. Breaks “a legal lead always delivers”. A pickup with no accepted beam supplies nothing. | New |
-| 5.4 | **Relay Shelf** | Review | Light crosses the gap that cable can’t, then a relay restarts reach to cross the wall light can’t. | Playable · 1.6 |
+| 5.4 | **Relay Shelf** | Review | Light crosses the gap that cable can’t, then a relay restarts reach to cross the wall light can’t. | Carryover · 1.6 |
 
 **Section B · Light into radio.**
 
@@ -445,13 +447,13 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 | 5.17 | **One Mirror, Two Windows** | Twist | Breaks “right power and angle is enough”. The swapped pairing reaches both apertures and is rejected. | Rework · 1.19 |
 | 5.18 | **Where to Switch** | Review | One feed, one remote load and three obstacles. Several orders of media win. Par: Parts. | New |
 | 5.19 | **Dual Handoff** | Capstone | Two local sensors, two keyed antenna arrivals and a protected receiver, sharing one mirror. | Rework · 1.20 |
-| 5.A | **Service and Inspection** | Optional | Three Solution Stars, one for each mast lead type. | Rework · 1.18 |
-| 5.B | **Diagonal Latch** | Workbench | Opens after 5.15 Converter Bench. Fit the lesson blueprint or a loaner so the straight and 45° ports reach both latches with 50 u. | Playable · 1.21 |
-| 5.C | **Twin Latches** | Workbench | Breaks “one case fits all”. The design from 5.B serves only one latch. | Playable · 1.22 |
-| 5.D | **Offset Latch** | Workbench | Build a 45°/90° case and turn the side branch into a pickup. | Playable · 1.23 |
-| 5.E | **Split the Split** | Workbench | Reserve 50 u for the diagonal latch and get two 25 u branches. | Playable · 1.25 |
-| 5.F | **Split and Dim** | Workbench | Hold the straight latch at 50 u and a reflected pickup at 25 u with an inline filter. | Playable · 1.26 |
-| 5.G | **Return Fold** | Workbench | Keep the diagonal latch lit and fold the side branch into a converter. | Playable · 1.24 |
+| 5.A | **Service and Inspection** | Optional | Three bonus stars, one for each mast lead type. | Rework · 1.18 |
+| 5.B | **Diagonal Latch** | Workbench | Opens after 5.15 Converter Bench. Fit the lesson blueprint or a loaner so the straight and 45° ports reach both latches with 50 u. | Carryover · 1.21 |
+| 5.C | **Twin Latches** | Workbench | Breaks “one case fits all”. The design from 5.B serves only one latch. | Carryover · 1.22 |
+| 5.D | **Offset Latch** | Workbench | Build a 45°/90° case and turn the side branch into a pickup. | Carryover · 1.23 |
+| 5.E | **Split the Split** | Workbench | Reserve 50 u for the diagonal latch and get two 25 u branches. | Carryover · 1.25 |
+| 5.F | **Split and Dim** | Workbench | Hold the straight latch at 50 u and a reflected pickup at 25 u with an inline filter. | Carryover · 1.26 |
+| 5.G | **Return Fold** | Workbench | Keep the diagonal latch lit and fold the side branch into a converter. | Carryover · 1.24 |
 | 5.H | **Long Haul** | Challenge | Light, cable and radio twice each on one route. | New |
 | 5.I–5.J | **Vale’s Notebook** | Challenge | Two more challenges, each combining crossing with radio or power. | New |
 
@@ -546,7 +548,7 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 | 7.17 | **Dimmed Release** | Capstone | Gate and pad the 100 u leg to 75 u and feed a mast that clears the guard. Every feed state must pass. | Rework · 1.28, built on the board |
 | 7.A | **Shortcut** | Optional | Solve a larger Both Keys board twice over, with saved gates or from the tray. | New |
 | 7.B | **Build a Splitter** | Workbench | Opens after 7.5 Twin Release. Build and save a three-way case that gives three 100 u shares from 300 u. | Planned · campaign 4.2 |
-| 7.C | **Twin Release Case** | Workbench | Solve 7.5’s goals with one fitted case. | Playable · 1.27 |
+| 7.C | **Twin Release Case** | Workbench | Solve 7.5’s goals with one fitted case. | Carryover · 1.27 |
 | 7.D | **Dimmed Release Case** | Workbench | Opens after 7.17. Solve its gate and pad inside one case. | Rework · 1.28, retuned for ring loss |
 | 7.E | **Made to Fit** | Workbench | Fit one saved design to two sockets on the same board. | Planned · needs two fabrication sockets |
 | 7.F | **Full Interlock** | Challenge | Four feed states, three gates, one guard. | New |
@@ -663,7 +665,7 @@ The [reimplementation plan](reimplementation-plan.md) gives the phases, files, t
 2. Extend the solver to report each board’s winning arrangements by insight signature, its par values and its plausible near misses.
 3. Build a short crossing slice from existing boards and playtest it on devices: one lesson each for light, cable and radio, then boards that combine all three. This tests whether changing medium is fun before content scales up.
 4. Author and verify group 1 · Light, then playtest it from a fresh save before converting the other groups.
-5. Convert groups 2–5 and the Workbench side paths from the current Tutorial and Signal Routing fixtures, adopting ring-based radio loss in group 4. Build the Join, Pass, Block and Filter primitives, tone chords and receiver outputs. Then author group 6 · Tones, group 7 · Control and group 8 · Send and Keys. Author the new boards in each, and author each group’s notebook challenges after its playtest.
+5. Convert groups 2–5 and the Workbench side paths from the archived Tutorial and Signal Routing designs, adopting ring-based radio loss in group 4. Build the Join, Pass, Block and Filter primitives, tone chords and receiver outputs. Then author group 6 · Tones, group 7 · Control and group 8 · Send and Keys. Author the new boards in each, and author each group’s notebook challenges after its playtest.
 6. Retire the Tutorial path and the revision 4 Signal Routing group. Update the Parts guide, Hint text, README and level register in the same changes.
 
 ### Next · Groups 9–12
@@ -704,7 +706,7 @@ These rules hold on every board. Groups introduce new parts while reusing these 
 
 - A board has **anchored** and **loose** parts. An anchored version of a loose part keeps the same body shape and size, with two bolts drawn on the body. Travel rings and pivot marks indicate loose parts where the symbol set uses them. Anchored mirrors and optical splitters can turn in place, and anchored wired parts with flippable sockets can mirror them in place. Drag a loose part to any free grid position. Grid centers, intersections and authored positions are snap points. During a drag, a ring shows where the part will snap and whether that position is valid. Release at a valid position to place the part. As it moves, preview the primary cable output’s reach, broadcaster coverage or the updated optical path, according to the device. A cancelled drag restores the start state. An in-progress drag is never saved and cancels when the app loses focus.
 - Each committed move, rotation, flip, link, disconnect, setting change, send or reset is one command and one undo step. **Undo**, **Redo** and **Reset** are always available.
-- **Minimum fixture.** Give every level the fewest components that support its registered goals, distinct routes, optional records and teaching checks. Apply this to fixed equipment, trays, variants and practice boards. Size any issued lead stock to those same requirements. Assign each part a role and reuse existing parts for comparisons wherever possible. Remove any part whose absence leaves every registered route and check intact. Record counts and roles in the [level register](endless-level-register.md#minimum-component-budgets).
+- **Minimum fixture.** Give every level the fewest components that support its registered goals, distinct routes, optional records and teaching checks. Apply this to fixed equipment, trays, variants and practice boards. Size any issued lead stock to those same requirements. Assign each part a role and reuse existing parts for comparisons wherever possible. Remove any part whose absence leaves every registered route and check intact. Record counts and roles in the [level register](endless-level-register.md).
 - Every board ships with a winning reference replay. Test plausible bypasses for the taught rule. Use the full free-grid search domain before claiming that a search is exhaustive.
 
 ### When a board evaluates
@@ -784,7 +786,7 @@ The near lead checks the feed’s reach. The far lead checks the pickup’s own 
 - **Patch leads.** Ordinary sheets install a lead after both sockets are selected. Patch Lead, Night Lights and sheets with specialty leads show the route, its two selected sockets, type and distance before installation. Tap the same second socket again to confirm or tap the board background to cancel. The preview uses no stock. Use sender reach. Measure the orthogonal distance between the two selected ports. Where a sheet has cable obstacles, derive the route from the ports, walls and feedthroughs. Choose the bends from the available shortest routes.
 - **Socket clearance.** Lead each cable straight out of its output and into its input for a short distance, then round the turns. Route around neighboring pins, including unused ones. Keep any overpass gap away from the sockets. On open boards, use the same port-to-port distance for reach even when the rendered lead curves.
 - **Shielded leads.** Use sender reach capped at four units. These can cross interference zones and use matching feedthroughs. **Trunk leads** use sender reach capped at six units and require aligned sockets, with any wall crossing at a matching feedthrough.
-- **Placement and feedback.** Count installed leads against stock. On boards with limited stock, show one inventory symbol per lead. Use solid symbols for available leads and dashed symbols for installed leads. The route determines the lead type. Use patch leads for ordinary routes and specialty leads where required. Show the matching symbol in the preview and explain every type in the Parts guide. Recheck length and each segment after a move. Show the first failed condition on a still screen. Teach lead types at 2.11–2.15, then combine all three in 5.A Service and Inspection. The [playable-build register](endless-level-register.md#cable-types-and-path-rules) gives the current fixtures’ exact stock, constraints and checks.
+- **Placement and feedback.** Count installed leads against stock. On boards with limited stock, show one inventory symbol per lead. Use solid symbols for available leads and dashed symbols for installed leads. The route determines the lead type. Use patch leads for ordinary routes and specialty leads where required. Show the matching symbol in the preview and explain every type in the Parts guide. Recheck length and each segment after a move. Show the first failed condition on a still screen. Teach lead types at 2.11–2.15, then combine all three in 5.A Service and Inspection.
 
 ### Interference wording and feedback
 
@@ -1058,10 +1060,11 @@ Use the same drafting sheets, part symbols and type across Tutorial and Endless.
 - **Harbor Workshop.** Offer a cartoon repair bench alongside Glass, with illustrated steel panels and rope around a recessed teal grid. Shade the upper and left edges of the playing surface and give the toolbar individual raised buttons. Tuck the small mooring bollard over the lower-right rim when the puzzle panel has room for it. Workshop parts share illustrated three-quarter-view housings across the board, Parts guide, and previews for optical, wired, radio, and fabricated parts and all five Workbench modules. Draw reflecting faces, live lamps, fixing bolts, branch marks, and sockets from game state. Use drawn paths and fittings for cables and fiber, and scale the illustrated wall, mesh, and feedthrough treatments to the board geometry. Draw exposed light on optical and hybrid boards with a heavier full-power stroke and fine, readable branches after each split. A mirror retains the incoming branch's width. The Parts guide and Divided Beam lesson explain what the thinner paths mean.
 - **Brass.** Use a Victorian submarine console with a blue-black pressure hull, bronze fittings, a visible piston and an observation window into the sea. Surround the main console with a procedural bronze rail and pipe collars outside the controls and playfield. On Brass, use mounting dots, compact letter badges and live paths. Omit drafting leaders, angle arcs, witness marks, travel rings, cable length notes and obstacle callouts. Brass uses its own part symbols. Draw compact wired parts with analog receiver dials, brass binding posts for splitters, a coil or pilot lamp for sources, and a knurled knob for attenuators. Receiver needles follow incoming power. Give the two-, three- and four-way splitters distinct machined housings, one illuminated window per output when fed, and a bronze collar on each output arm. Keep the fraction on the housing and live output below it. Seat beam-splitting prisms in octagonal mounts without obscuring the reflecting face. Use a 3.1 logical-pixel core for full-power optical beams on Brass. Clear crossings within the beam layer so the panel shows through naturally. Parts retains the exact reading and target. Use lacquered contacts for relays, copper whip masts for broadcasters, brass dishes for antennas, and separate housings for wired cases, emitters and pickups. Draw the actual reflecting face over brass-mounted mirror and prism artwork. Keep source and receiver apertures and optical-to-radio direction marks aligned with live routes. Use compact housings in the Workbench picker, mounts and Parts guide for the interlock, fan-out, pad, optical splitter and filter. Show brass feedthrough collars, distinguish iron baffles from mesh and amber interference hatching, and identify optical fiber by its blue-green core. Use thin continuous cable tracers with a warm coral normal feed and gold alternate feed. Scale trace width, brightness and arrow size to the delivered strength on the board’s shared scale. Keep the faintest live leads visible and retain the out-of-range dash and reach fading.
 - **Board zoom.** Start with the whole playing area in view. Pinch to zoom up to 3× and drag open space to scroll within the board edges. The magnifier jumps to 2× and becomes **Fit board** while zoomed. Keep the information panel in place. Support the same controls in Tutorial, Endless and the Workbench. Keep zoom and scroll as view state.
-- **Puzzle layout.** Place the board and information panel side by side with equal vertical safe margins. Open on **Puzzle**, the left tab with the title, sheet number, objective and exact completion requirements. Keep solution tips in Hint. Make the goal text larger than the parts readings and keep full Hint, fabrication and circuit controls on **Puzzle**. Put **Parts** on the right with the complete parts list and live target and alarm readings in the same scrollable table, with cable stock directly below. Share the toolbar above both tabs, with **Next** at its right end on the required Tutorial path and in Endless. Enable it only while the board passes. Dismiss the solve result to return to the current board. Advance only through the toolbar. Use **Finish tutorial** and **Finish group** at the end of their paths. Show alarm recovery under the goal and action feedback for selections, previews and moves that would interrupt the alarm. Show component symbols without names on the board and retain their readings and names for assistive technology. On wired sheets, use u for strength and configured loss, with 0 u for quiet signals. Show the splitter fraction on or beneath its symbol and the live strength per output in Parts. Use a word for fabrication state and symbol-only marks for passive optics.
+- **Puzzle layout.** Place the board and information panel side by side with equal vertical safe margins. Open on **Puzzle**, the left tab with the title, sheet number, objective and exact completion requirements. Keep solution tips in Hint. Make the goal text larger than the parts readings and keep full Hint, fabrication and circuit controls on **Puzzle**. Put **Parts** on the right with the complete parts list and live target and alarm readings in the same scrollable table, with cable stock directly below. Share the toolbar above both tabs, with **Next** at its right end on the Endless main path. Enable it only while the board passes. Dismiss the solve result to return to the current board. Advance only through the toolbar. Use **Finish group** at the capstone and **Finish puzzle** on side puzzles. Show alarm recovery under the goal and action feedback for selections, previews and moves that would interrupt the alarm. Show component symbols without names on the board and retain their readings and names for assistive technology. On wired sheets, use u for strength and configured loss, with 0 u for quiet signals. Show the splitter fraction on or beneath its symbol and the live strength per output in Parts. Use a word for fabrication state and symbol-only marks for passive optics.
 - **Path strength and reach.** Show the units carried by each live segment through its thickness and glow. On wired boards, larger deliveries draw thicker traces and larger travelling pulses. Use a shared scale based on the board’s strongest rated transmitter so split and attenuated branches can be compared even as source settings change. Compress the scale to keep low-unit feeds visible. Continue to fade cables near the reach limit and draw out-of-range cables as neutral dashes. Use exact readings at devices for thresholds and retain thickness cues with reduced motion.
-- **Result stamps.** Show **APPROVED** when the entire puzzle passes and **FAILED** when an alarm trips or an assembly fails its fixture test. Show the stamp in the result dialog. On dismissal, open Puzzle. Overlay APPROVED at the upper right of the titled goal area. Use an opaque backing to cover the text beneath the stamp without shifting the goal text. Put FAILED at the right of a separate row directly below the goal. Wrap the reason and recovery instructions to its left and underneath it. Use the same placement across circuits. Clear it when the current board returns to an unfinished state. In the Workbench tutorial, stamp the result of **Test** and clear it when the design or feeds change. Use angled ink on drawing sheets and the Night Survey notebook, a tinted indicator on Glass, and a framed status plate on Harbor Workshop and Brass. Use the theme’s approval and warning colors with explicit result text.
+- **Result stamps.** Show **APPROVED** when the entire puzzle passes and **FAILED** when an alarm trips or an assembly fails its fixture test. Show the stamp in the result dialog. On dismissal, open Puzzle and center the larger APPROVED stamp over the goal. Use an opaque backing to cover the text beneath the stamp without shifting the goal text. Put FAILED at the right of a separate row directly below the goal. Wrap the reason and recovery instructions to its left and underneath it. Use the same placement across circuits. Clear it when the current board returns to an unfinished state. In the Workbench tutorial, stamp the result of **Test**, put the blueprint save instruction below the stamped goal, and clear the stamp when the design or feeds change. Use angled ink on drawing sheets and the Night Survey notebook, a tinted indicator on Glass, and a framed status plate on Harbor Workshop and Brass. Use the theme’s approval and warning colors with explicit result text.
 - **Sealed Bay.** Keep the laser, latches and anchored mirrors at their authored positions. Drag loose parts until a placement ring appears. Tap any mirror or optical splitter to rotate it in place. Lay out the movable parts around the initial beam. Draw the straight rays on their actual approach and exit sides, with a bright, thick core at full power and visibly thinner, dimmer branches after each split. Leave a visible gap where independent rays cross. The telemetry shows received light in units relative to the 100-unit laser. A latch or alarm that needs light requires a reading above zero.
+- **Shared optics.** Align the reflecting face with the projected grid. On drafting sheets, draw one angle mark per optic at a live point of reflection. When separate beam lanes reach the same latch, draw one centered inlet across their ends.
 - **Test Line.** Foreground signals use coral for Beacon and pale gold for Pilot. The board starts with the Recorder above the three-way splitter and the Terminal to its right. The four-way splitter has two right-side outputs and one each at the top and bottom. Move the alarm branch into reach to route it below the main split.
 
 ## Mobile interaction and presentation
@@ -1740,9 +1743,9 @@ Vary the channel, the header and the optical condition independently in tests. T
 
 The examples below specify reference fixtures for authoring and testing. Coordinates use board-length units and give the position of each named port, aperture or antenna. Columns increase to the right and rows increase downwards. Use a small number of printed placement marks to suggest places to try. The free grid is available throughout a puzzle. The [slot catalogue](#slot-catalogue) gives the planned place and goal for each revised fixture. The numbered [campaign board references](#board-references) preserve their story versions.
 
-### Current-build opening fixtures
+### Revision 4 opening fixtures
 
-These reference fixtures are playable in revision 4 and use its 5 u per grid step radio loss. Retune their antenna minimums for ring loss when they move to 4.1 and 5.5.
+These reference fixtures were playable in revision 4 and use its 5 u per grid step radio loss. Retune their antenna minimums for ring loss when they move to 4.1 and 5.5.
 
 Coordinates use board units and identify sockets, apertures or device centres as labelled. Optical headings describe the direction of travel. These are reference routes. Loose parts can also occupy any free grid position.
 
@@ -1865,7 +1868,7 @@ Bolt down unrelated parts in lessons. Let the player continue into the next benc
 - **Playable boards against the code.** The Sealed Bay readings (50 on Alarm, 25 per latch), the Test Line bands, splitter reaches of six, four and seven, the 0/10/20 loss steps, the Pilot-only Service check and the handoff totals 30 → 35 → 25 → 35 → 25 → 35 → 25 all match `lib/optical_bay.dart` and `lib/signal_board.dart`. The story text quoted in **Scene script** matches `lib/game_shell.dart` and `lib/game_save.dart`. No playable board changes.
 - **Planned arithmetic.** Split Ratings, Bench Pad, Keepalive and the Melody’s 300 ÷ 3 were recomputed by hand. The coherent loop was derived from the stated phase rules and agrees with the Door Cutting table at every plate setting.
 - **Dependencies.** Every board’s prerequisites were traced through both branch orders. Each rule a board leans on is taught earlier on every path.
-- **Open at that review.** Reach-based necessity had yet to be proved for the planned campaign boards. The subsequent [Signal Routing register](endless-level-register.md#appendix-a--exhaustive-reference-fixtures) supplies coordinate checks for seven different Endless reference fixtures. The junction-controller map that this check covered has since been replaced; see Appendix E.
+- **Open at that review.** Reach-based necessity had yet to be proved for the planned campaign boards. Revision 4 added coordinate checks for seven Endless reference fixtures. The junction-controller map that this check covered has since been replaced; see Appendix E.
 
 ### Problems found and the fix made
 
@@ -1912,7 +1915,7 @@ Revision 2 carried forward the story account, component rules and authored fixtu
 
 ## Appendix F · Revision 4 Tutorial and Signal Routing catalogue
 
-This is the revision 4 specification of the current build, kept so the revision 5 *Source* references and the ideas behind each fixture stay on record. Slot numbers and cross-references in these tables use revision 4 numbering. The [level register](endless-level-register.md) records the fixtures’ coordinates, proofs and replays.
+The revision 4 catalogue records the fixture designs behind revision 5’s *Source* references. Slot numbers and cross-references in these tables use revision 4 numbering.
 
 ### Tutorial lessons
 

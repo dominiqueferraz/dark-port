@@ -1,12 +1,16 @@
-import 'package:dark_port/advanced_routing_boards.dart';
-import 'package:dark_port/handoff_boards.dart';
+import 'dart:math' as math;
+
+import 'package:dark_port/drafting_annotations.dart';
+import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/workbench_boards.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/light_fixtures.dart';
 
 void main() {
   test('optical parts reserve the letters used in their names', () {
@@ -15,7 +19,7 @@ void main() {
     expect(interlock.receiverPartLabel(2), 'B');
     expect(interlock.sourcePartLabel(0), 'C');
 
-    final level = dualHandoffLesson.board;
+    final level = lightBothFacesBoard;
     final labels = [
       for (final (index, _) in level.sources.indexed)
         level.sourcePartLabel(index),
@@ -25,7 +29,7 @@ void main() {
       for (final (index, _) in level.antennas.indexed)
         level.antennaPartLabel(index),
     ];
-    expect(labels.take(2), ['L', 'R']);
+    expect(labels.take(2), ['A', 'B']);
     expect(labels, everyElement(matches(r'^[A-Z]+$')));
     expect(labels.toSet(), hasLength(labels.length));
   });
@@ -33,7 +37,7 @@ void main() {
   testWidgets('an unpowered converter draws no radio guide during a drag', (
     tester,
   ) async {
-    final level = routedConversionLesson.board;
+    final level = _converterBoard;
     const size = Size(470, 290);
     final converter = level.initial.singleWhere(
       (optic) => optic.converter != null,
@@ -83,7 +87,7 @@ void main() {
   });
 
   test('Workbench endpoints clear the wall and stay on their beam axes', () {
-    final level = workbenchSplitAndDim.board;
+    final level = workbenchDiagonalBench;
     final source = level.sources.first;
     final latch = level.receivers[1];
     for (final size in [const Size(300, 240), const Size(540, 340)]) {
@@ -113,7 +117,7 @@ void main() {
     tester,
   ) async {
     const size = Size(470, 290);
-    final level = firstReflection.board;
+    final level = firstReflectionBoard;
     final trace = traceOptics(level, level.initial);
     const styles = [
       SheetStyle.paperSheet,
@@ -182,6 +186,122 @@ void main() {
     }
   });
 
+  testWidgets('two-beam optics keep their faces and inlets aligned', (
+    tester,
+  ) async {
+    const size = Size(470, 290);
+    await tester.runAsync(() async {
+      final font = FontLoader('DINish Condensed')
+        ..addFont(
+          rootBundle.load('assets/drafting/DINishCondensed-Regular.ttf'),
+        );
+      await font.load();
+    });
+
+    Future<(OpticalDeckGeometry, OpticalTrace, List<Invocation>)> draw(
+      OpticalLevel level,
+      List<Optic> layout,
+    ) async {
+      final geometry = OpticalDeckGeometry(level, size, fill: true);
+      final trace = traceOptics(level, layout);
+      await tester.pumpWidget(
+        SheetLook(
+          choice: const SheetLookChoice(style: SheetStyle.paperSheet),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox.fromSize(
+                size: size,
+                child: OpticalDeck(
+                  geometry: geometry,
+                  layout: layout,
+                  trace: trace,
+                  held: null,
+                  dropSpot: null,
+                  validDrop: false,
+                  opened: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final canvas = TestRecordingCanvas();
+      tester
+          .widget<CustomPaint>(find.byType(CustomPaint).first)
+          .painter!
+          .paint(canvas, size);
+      return (
+        geometry,
+        trace,
+        canvas.invocations.map((record) => record.invocation).toList(),
+      );
+    }
+
+    final (mirrorGrid, mirrorTrace, mirrorDrawing) = await draw(
+      lightBothFacesBoard,
+      lightWinningSave(lightBothFaces).layout,
+    );
+    final contacts = mirrorTrace.segments
+        .where((beam) => beam.toOptic == 'M1')
+        .map((beam) => mirrorGrid.project(beam.to));
+    expect(contacts, hasLength(2));
+    final face = mirrorDrawing.singleWhere(
+      (call) =>
+          call.memberName == #drawLine &&
+          ((call.positionalArguments.last as Paint).strokeWidth - 2.2).abs() <
+              .001,
+    );
+    for (final contact in contacts) {
+      expect(
+        distanceToDraftingSegment(
+          contact,
+          face.positionalArguments[0] as Offset,
+          face.positionalArguments[1] as Offset,
+        ),
+        closeTo(0, 1e-8),
+      );
+    }
+    final note = mirrorDrawing.singleWhere(
+      (call) =>
+          call.memberName == #drawArc &&
+          ((call.positionalArguments.last as Paint).strokeWidth - .7).abs() <
+              .001,
+    );
+    expect(contacts, contains((note.positionalArguments.first as Rect).center));
+
+    final (latchGrid, latchTrace, latchDrawing) = await draw(
+      oneMirrorOneSplitterBoard,
+      lightWinningSave(lightOneMirrorOneSplitter).layout,
+    );
+    final strokes = latchDrawing
+        .where((call) => call.memberName == #drawPath)
+        .take(latchTrace.segments.length * 2)
+        .toList();
+    final inlet = latchDrawing.singleWhere(
+      (call) =>
+          call.memberName == #drawLine &&
+          (call.positionalArguments.last as Paint).strokeWidth == 1.5 &&
+          (call.positionalArguments.last as Paint).color.toARGB32() ==
+              SheetStyle.paperSheet.ink.toARGB32(),
+    );
+    final top = inlet.positionalArguments[0] as Offset;
+    final bottom = inlet.positionalArguments[1] as Offset;
+    final body = latchGrid.receiver(0);
+    expect(top.dx, lessThan(body.dx));
+    expect((top.dy + bottom.dy) / 2, closeTo(body.dy, 1e-8));
+    for (final (index, beam) in latchTrace.segments.indexed) {
+      if (beam.receiver != 0) continue;
+      final path = strokes[index * 2 + 1].positionalArguments.first as Path;
+      final metric = path.computeMetrics().single;
+      final end = metric.getTangentForOffset(metric.length)!.position;
+      expect(end.dx, closeTo(top.dx, .001));
+      expect(end.dy, closeTo(latchGrid.project(beam.to).dy, .001));
+      expect(end.dy, inExclusiveRange(top.dy, bottom.dy));
+    }
+    expect(latchTrace.receivedPower(0), 1);
+  });
+
   testWidgets(
     'the unlabeled interlock renders distinct full, half and quarter power',
     (tester) async {
@@ -244,3 +364,30 @@ void main() {
     },
   );
 }
+
+final _converterBoard = OpticalLevel(
+  title: 'Converter preview',
+  laser: FloorPoint(1, 1),
+  laserFoot: FloorPoint(.5, 1),
+  direction: BeamDirection.east,
+  receivers: [],
+  goal: {},
+  initial: [
+    Optic(
+      'C1',
+      OpticKind.converter,
+      FloorPoint(4, 3),
+      converter: OpticalConverter(
+        channel: 12,
+        reach: 4,
+        lanes: {
+          const FloorPoint(5, 3): (
+            incoming: BeamDirection.east,
+            outgoing: BeamDirection.north,
+          ),
+        },
+      ),
+    ),
+  ],
+  floor: math.Rectangle<double>(0, 0, 10, 7),
+);

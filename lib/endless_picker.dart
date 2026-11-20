@@ -7,6 +7,12 @@ import 'endless_levels.dart';
 import 'localization.dart';
 import 'tutorial_progress.dart';
 
+String _groupTitle(BuildContext context, EndlessGroup group) {
+  const key = 'Light (medium)';
+  final title = context.t(key);
+  return title == key ? group.title : title;
+}
+
 class EndlessGroups extends StatelessWidget {
   const EndlessGroups({super.key, required this.onBack, required this.onOpen});
 
@@ -23,8 +29,8 @@ class EndlessGroups extends StatelessWidget {
       entries: {
         for (final group in EndlessGroup.values)
           group: DrawingPathEntry(
-            key: ValueKey('endless-group-${group.number}'),
-            title: context.t(group.title),
+            key: ValueKey('endless-group-${group.name}'),
+            title: _groupTitle(context, group),
             number: '${group.number}',
             kind: context.t('GROUP'),
             status: context.t('Open'),
@@ -57,14 +63,18 @@ class EndlessPicker extends StatelessWidget {
     final progress = this.progress ?? TutorialProgress.empty;
     final levels = group.levels;
     return _EndlessRegister(
-      title: context.t(group.title).toUpperCase(),
+      title: _groupTitle(context, group).toUpperCase(),
       caption: context.t('GROUP {number}', {'number': group.number}),
       backLabel: context.t('Back to Endless groups'),
       onBack: onBack,
       path: DrawingPath(
         highlightCompleted: true,
         scrollKey: const ValueKey('endless-level-line'),
-        main: levels,
+        main: [
+          for (final level in levels)
+            if (level.parent == null) level,
+        ],
+        branches: {for (final level in levels) level: ?level.parent},
         entries: {
           for (final level in levels) level: _entry(context, level, progress),
         },
@@ -79,14 +89,10 @@ class EndlessPicker extends StatelessWidget {
     TutorialProgress progress,
   ) {
     final unlocked = progress.isEndlessUnlocked(level);
-    final saved = progress.endlessBoards[level.lesson?.id];
-    final result = progress.resultFor(level);
+    final saved = progress.endlessBoards[level.lesson.id];
     final complete = progress.isEndlessComplete(level);
     final (status, icon) = !unlocked
-        ? (
-            level.lesson == null ? context.t('Planned') : context.t('Locked'),
-            Icons.lock_outline,
-          )
+        ? (context.t('Locked'), Icons.lock_outline)
         : complete
         ? (context.t('Replay'), Icons.replay)
         : saved != null
@@ -101,7 +107,8 @@ class EndlessPicker extends StatelessWidget {
       status: status,
       icon: icon,
       onOpen: unlocked ? () => onOpen(level) : null,
-      stars: level.starsFor(result?.stars ?? const {}),
+      stars: progress.starsFor(level),
+      showApprovalStamp: level.par != null,
       current: unlocked && !complete,
       complete: complete,
     );

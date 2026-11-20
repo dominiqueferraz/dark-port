@@ -40,7 +40,7 @@ class PuzzleResultStamp extends StatelessWidget {
       sheet != SheetStyle.harborWorkshop;
 
   TextStyle _labelStyle(SheetStyle sheet) => draftingLettering(
-    15,
+    _opaqueBacking ? 18 : 15,
     color: result == PuzzleResult.passed ? sheet.approval : sheet.stamp,
     spacing: 1.25,
     weight: FontWeight.w600,

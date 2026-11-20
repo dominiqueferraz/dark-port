@@ -29,12 +29,12 @@ enum GuidePart {
   laser(
     _PartCategory.optical,
     'Laser source',
-    'Sends a continuous beam in its marked direction.',
+    'Sends a continuous beam in its marked direction. Crossing beams pass through each other.',
   ),
   mirror(
     _PartCategory.optical,
     'Mirror',
-    'Reflects light across its marked face. Tap the mirror to turn it in place and watch the beam change direction.',
+    'Both sides of the marked face reflect light. The housing stops a beam that misses the face. Tap the mirror to turn it in place.',
   ),
   wiredCase(
     _PartCategory.wired,
@@ -54,7 +54,7 @@ enum GuidePart {
   beamSplitter(
     _PartCategory.optical,
     'Beam splitter',
-    'Sends half the light straight through and turns the other half 90°.',
+    'Sends half the light straight through and turns the other half 90°. Tap to change the direction of the turned half. Splitting a 50 u branch gives two 25 u beams.',
   ),
   workbenchSplitter(
     _PartCategory.optical,
@@ -94,12 +94,17 @@ enum GuidePart {
   lightReceiver(
     _PartCategory.optical,
     'Light receiver',
-    'Reads light from its marked approach. Check the required reading beside its name.',
+    'Adds the power of all beams entering its opening. A shared inlet joins beams arriving on separate lanes. The housing stops beams from other directions. Check the target in Parts.',
   ),
   opticalAlarm(
     _PartCategory.optical,
     'Optical alarm',
-    'Keep it lit through every move. Losing its light trips the alarm.',
+    'Keep it lit through every move. A replacement beam can take over in the same edit. Undo or reset after a trip.',
+  ),
+  opticalGuard(
+    _PartCategory.optical,
+    'Optical guard',
+    'Keep its reading at 0 u to complete the puzzle. If a beam lights it, you can keep editing to clear the beam.',
   ),
   baffle(_PartCategory.optical, 'Baffle', 'Stops any beam that reaches it.'),
   opticalConverter(
@@ -214,8 +219,13 @@ Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
       OpticKind.workbenchSplitter => GuidePart.workbenchSplitter,
       OpticKind.converter => GuidePart.opticalConverter,
     },
-  if (board.receivers.length > board.alarms.length) GuidePart.lightReceiver,
+  if (board.receivers.indexed.any(
+    (entry) =>
+        !board.alarms.contains(entry.$1) && !board.dark.contains(entry.$1),
+  ))
+    GuidePart.lightReceiver,
   if (board.alarms.isNotEmpty) GuidePart.opticalAlarm,
+  if (board.dark.isNotEmpty) GuidePart.opticalGuard,
   if (board.blocks.isNotEmpty) GuidePart.baffle,
   if (board.antennas.isNotEmpty) GuidePart.antenna,
   if (board.barriers.any((wall) => wall.material == BarrierMaterial.mesh))
@@ -262,6 +272,7 @@ void showPartGuide(
   BuildContext context, {
   required Set<GuidePart> puzzleParts,
   required Set<GuidePart> revealedParts,
+  bool openToControls = false,
 }) {
   final known = {...revealedParts, ...puzzleParts};
   showDialog<void>(
@@ -269,7 +280,11 @@ void showPartGuide(
     builder: (context) {
       final sheet = context.sheet;
       final tabs = [
-        (context.t('This puzzle'), _partsPage('puzzle', puzzleParts.contains)),
+        if (puzzleParts.isNotEmpty)
+          (
+            context.t('This puzzle'),
+            _partsPage('puzzle', puzzleParts.contains),
+          ),
         for (final category in _PartCategory.values)
           if (known.any((part) => part._category == category))
             (
@@ -292,6 +307,7 @@ void showPartGuide(
       ];
       return DefaultTabController(
         length: tabs.length,
+        initialIndex: openToControls ? tabs.length - 1 : 0,
         child: Dialog(
           backgroundColor: sheet.paper,
           insetPadding: const EdgeInsets.symmetric(
@@ -426,7 +442,7 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Readings',
-      'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint for tips.',
+      'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint and tap Show hint for guidance.',
     ),
     const _ControlHelp(
       'Part references',
@@ -434,7 +450,11 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Puzzle results',
-      'After you dismiss a result, Puzzle shows an opaque APPROVED stamp over the goal. If the attempt fails, the reason and recovery instructions wrap around the FAILED stamp below the goal.',
+      'After you dismiss a result, Puzzle centers the APPROVED stamp over the goal. If the attempt fails, the reason and recovery instructions wrap around the FAILED stamp below the goal.',
+    ),
+    const _ControlHelp(
+      'Stars and par',
+      'Your first solve earns a star in every Endless puzzle. Meet or beat the par target to earn another star where par is available. Hint labels each star and shows how to earn it.',
     ),
     if (brassSheet)
       const _ControlHelp(
@@ -537,6 +557,7 @@ Widget _symbol(GuidePart part) => switch (part) {
     lit: true,
     alarm: true,
   ),
+  GuidePart.opticalGuard => const OpticalPartSymbol.receiver(),
   GuidePart.opticalConverter => const ConverterSymbol(),
   GuidePart.baffle ||
   GuidePart.mesh ||

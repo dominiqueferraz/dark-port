@@ -8,22 +8,24 @@ import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_board_state.dart';
 import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/signal_room.dart';
-import 'package:dark_port/wired_boards.dart';
+import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/workbench_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/signal_fixtures.dart';
 
 void main() {
   final viewport = find.byType(BoardViewport);
   final navigation = PuzzleNavigation(backLabel: 'Back', onBack: () {});
 
   testWidgets('pinch over an optic zooms without editing it', (tester) async {
-    var layout = reflectionLesson.initial;
+    var layout = firstReflectionBoard.initial;
     await tester.pumpWidget(
       MaterialApp(
         home: OpticalRoom(
-          level: reflectionLesson,
+          level: firstReflectionBoard,
           layout: layout,
           brief: const PuzzleBrief(title: 'First reflection'),
           navigation: navigation,
@@ -54,7 +56,7 @@ void main() {
 
     expect(tester.getRect(deck).width, closeTo(original.width * 1.6, .01));
     expect(tester.getRect(controls), toolbar);
-    expect(layout, reflectionLesson.initial);
+    expect(layout, firstReflectionBoard.initial);
     expect(find.byTooltip('Fit board'), findsOneWidget);
 
     final movedDeck = tester.getRect(deck);
@@ -65,9 +67,9 @@ void main() {
     await pan.up();
     await tester.pump();
     expect(tester.getRect(deck).left, lessThan(movedDeck.left));
-    expect(layout, reflectionLesson.initial);
+    expect(layout, firstReflectionBoard.initial);
 
-    const target = FloorPoint(1.05, -.27);
+    const target = FloorPoint(1.05, -2.37);
     final drag = await tester.startGesture(at(layout.last.position));
     await drag.moveTo(at(target));
     await drag.up();
@@ -94,7 +96,7 @@ void main() {
   testWidgets(
     'a zoomed wired board scrolls and snaps parts under the pointer',
     (tester) async {
-      final board = patchLeadBoard;
+      final board = cableTestBoard;
       const start = SignalPoint(2.5, 2.5);
       const target = SignalPoint(3.5, 2.5);
       var state = SignalBoardState(

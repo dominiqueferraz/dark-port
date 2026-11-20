@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'endless_levels.dart';
 import 'sheet_style.dart';
 import 'tutorial_progress.dart';
 
@@ -10,47 +9,21 @@ enum Achievement {
     'Solve any Endless puzzle.',
     Icons.flag_outlined,
     Icons.flag,
-  ),
-  bothRoutes(
-    'Both Routes',
-    'Earn both Solution Stars in Night Lights.',
-    Icons.explore_outlined,
-    Icons.explore,
-  ),
-  fourCableRecord(
-    'Four-Cable Record',
-    'Solve Night Lights with exactly four installed patch leads.',
-    Icons.emoji_events_outlined,
-    Icons.emoji_events,
-    blueprint: EndlessLevel.corridorLights,
   );
 
   const Achievement(
     this.title,
     this.condition,
     this.unearnedIcon,
-    this.earnedIcon, {
-    this.blueprint,
-  });
+    this.earnedIcon,
+  );
 
   final String title;
   final String condition;
   final IconData unearnedIcon;
   final IconData earnedIcon;
-  final EndlessLevel? blueprint;
-
-  bool isEarned(TutorialProgress? progress) => switch (this) {
-    firstSignal =>
-      progress?.endlessBoards.values.any((board) => board.solved) ?? false,
-    bothRoutes =>
-      progress
-              ?.resultFor(EndlessLevel.corridorLights)
-              ?.stars
-              .containsAll(EndlessLevel.corridorLights.solutionIds) ??
-          false,
-    fourCableRecord =>
-      progress?.resultFor(EndlessLevel.corridorLights)?.fourCableRecord == true,
-  };
+  bool isEarned(TutorialProgress? progress) =>
+      progress?.endlessBoards.values.any((board) => board.solved) ?? false;
 }
 
 typedef AchievementStatus = ({Achievement achievement, bool earned});

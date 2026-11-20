@@ -343,39 +343,6 @@ class OpticalLevel {
 // Twelve tiles wide so the bay fills a landscape drawing sheet.
 const _floor = math.Rectangle<double>(-6.3, -4.47, 12.6, 7.647);
 
-const reflectionLesson = OpticalLevel(
-  title: 'First reflection',
-  laser: FloorPoint(-3.15, -3.126),
-  laserFoot: FloorPoint(-3.15, -3.65),
-  direction: BeamDirection.north,
-  receivers: [
-    OpticalReceiver('Latch', FloorPoint(1.05, 3.177), BeamDirection.north),
-  ],
-  goal: {0},
-  initial: [
-    Optic('M0', OpticKind.mirror, FloorPoint(-3.15, -.27), fixed: true),
-    Optic('M1', OpticKind.mirror, FloorPoint(2.625, -1.845), turned: true),
-  ],
-  floor: _floor,
-);
-
-const splittingLesson = OpticalLevel(
-  title: 'A divided beam',
-  laser: FloorPoint(-3.15, -3.126),
-  laserFoot: FloorPoint(-3.15, -3.65),
-  direction: BeamDirection.north,
-  receivers: [
-    OpticalReceiver('Latch A', FloorPoint(-3.15, 3.177), BeamDirection.north),
-    OpticalReceiver('Latch B', FloorPoint(1.05, 3.177), BeamDirection.north),
-  ],
-  goal: {0, 1},
-  initial: [
-    Optic('S1', OpticKind.splitter, FloorPoint(-1.575, -1.845)),
-    Optic('M0', OpticKind.mirror, FloorPoint(1.05, -.27), fixed: true),
-  ],
-  floor: _floor,
-);
-
 const sealedOpticalBay = OpticalLevel(
   title: 'The interlock',
   laser: FloorPoint(-3.15, -3.126),
@@ -404,6 +371,7 @@ typedef BeamSegment = ({
   int? receiver,
   String? fromOptic,
   String? toOptic,
+  String? blockingOptic,
   bool blocked,
   int source,
 });
@@ -643,6 +611,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
     var (_, distance) = _rayBounds(origin, direction, level.floor);
     Optic? hit;
     int? receiver;
+    String? blockingOptic;
     var blocked = false;
     final heading = FloorPoint(direction.x, direction.y);
 
@@ -651,6 +620,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
       int? sensor,
       Optic? optic,
       bool hitHousing = false,
+      String? blocker,
     }) {
       if (at > distance + _epsilon) return;
       final opaque = hitHousing || (sensor == null && optic == null);
@@ -662,11 +632,17 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
       blocked = opaque;
       receiver = sensor;
       hit = optic;
+      blockingOptic = blocker;
     }
 
-    void opaque((double, double) bounds, {Optic? optic}) {
+    void opaque((double, double) bounds, {Optic? optic, String? blocker}) {
       if (_entry(bounds) case final entry?) {
-        contact(entry, optic: optic, hitHousing: true);
+        contact(
+          entry,
+          optic: optic,
+          hitHousing: true,
+          blocker: blocker ?? optic?.id,
+        );
       }
     }
 
@@ -692,6 +668,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
           depth: _receiverDepth,
           halfWidth: _receiverHalfWidth,
         ),
+        blocker: optic?.id,
       );
     }
 
@@ -764,7 +741,10 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
           continue;
         }
       }
-      opaque(_partBounds(ray, optic.position, OpticalLevel.opticRadius));
+      opaque(
+        _partBounds(ray, optic.position, OpticalLevel.opticRadius),
+        blocker: optic.id,
+      );
     }
 
     if (distance <= _epsilon) continue;
@@ -779,6 +759,7 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
       receiver: receiver,
       fromOptic: ray.previous,
       toOptic: hit?.id,
+      blockingOptic: blockingOptic,
       blocked: blocked,
       source: ray.source,
     ));
