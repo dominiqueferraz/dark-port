@@ -209,20 +209,11 @@ class _GameShellState extends State<GameShell> {
         for (final level in intros) ..._guideParts(level.lesson),
         for (final lesson in progress.openedLessons) ..._guideParts(lesson),
       },
-      teachingPuzzles: [
-        for (final level in intros)
-          (
-            sheet: level.group.sheetNumber(level),
-            title: level.title,
-            open: !_loadFailed && progress.isEndlessUnlocked(level)
-                ? () => _openEndlessLevel(level, reviewGuide: true)
-                : null,
-          ),
-      ],
+      openToControls: true,
     );
   }
 
-  void _openEndlessLevel(EndlessLevel level, {bool reviewGuide = false}) {
+  void _openEndlessLevel(EndlessLevel level) {
     final lesson = level.lesson;
     final previous = _progress ?? TutorialProgress.empty;
     if (!previous.isEndlessUnlocked(level)) return;
@@ -236,7 +227,7 @@ class _GameShellState extends State<GameShell> {
       _endlessFocus = level;
       _showLessonGuide =
           level.role == EndlessRole.intro &&
-          (reviewGuide || !previous.opened.contains(lesson.id));
+          !previous.opened.contains(lesson.id);
       _showOpticalSection =
           lesson is OpticalLesson && lesson.wiredFeeds.isNotEmpty;
       _board = saved == null || saved.solved ? GameSave(lesson) : saved;

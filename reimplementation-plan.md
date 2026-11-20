@@ -157,7 +157,7 @@ Branch `codex/revision-5-light`. Group 1 uses only `OpticalLevel` features that 
    - Rework the original reflection and splitting fixtures for 1.1 and 1.5, and use `sealedOpticalBay` for 1.13.
    - Combine E10 and E12 into 1.9, adapt E11 for 1.11, and adapt the optical half of E16 for 1.8.
 2. Use the existing 12-tile floor for intro boards and up to 14 × 8 tiles elsewhere. Check each board at 667 × 375 and 568 × 320.
-3. `integration_test/light_group_test.dart` opens How to play and solves all 23 Light boards from a fresh save, including an alarm trip and recovery.
+3. `integration_test/light_group_test.dart` checks How to play and solves all 23 Light boards from a fresh save through Play, including the five first-visit bubbles and alarm recovery.
 
 ## Phase 2 · Group 2 · Wire
 
@@ -253,7 +253,7 @@ Branch `codex/revision-5-send`.
 Implemented on `codex/revision-5-light` alongside the completed Light fixtures. Wire and Power follow in their own phases.
 
 1. Remove the separate Tutorial and revision 4 Signal Routing boards, picker, scoring and saved state.
-2. Open the Parts guide on Controls from **How to play**. Link each Light intro through the usual unlock rules.
+2. Open the Parts guide on Controls from **How to play**. Show the teaching bubbles over the Light intro boards on the first visit through Play.
 3. Keep the Workbench and shared component engines. Read registered Light progress and Workbench libraries from existing revision 5 saves.
 4. Exercise How to play in the Light walkthrough and test mixed saves. Update the README, level register and PRD.
 

@@ -12,7 +12,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision regroups the puzzles by medium into a first release of 176 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with tone chords, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
 
-**Current build.** Endless offers **Light**, with 18 main puzzles through Sealed Bay, two optional branches and three Notebook challenges. **How to play** opens the Parts guide on Controls and links to Light’s five intros. Every Light puzzle has progressive hints and Parts par. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers **Light**, with 18 main puzzles through Sealed Bay, two optional branches and three Notebook challenges. **How to play** opens the Parts guide on Controls. Light teaches new mechanics in five first-visit bubbles on the puzzle boards. Every Light puzzle has progressive hints and Parts par. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
 **Status.** *Playable* means the board or part is in the mobile build. *Carryover* means a planned slot reuses a revision 4 fixture largely as designed. *Rework* means the slot reuses an earlier fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -159,7 +159,7 @@ Grant credit from committed play and read it from local progress. Undo, replay a
 
 ## How to play
 
-**How to play** opens the Parts guide’s **Controls** tab. Its practice links open unlocked teaching puzzles in their normal group and show their lesson guide again. On a fresh save, start with **1.1 First Reflection**. Each intro has its own first-visit guide and Hint. Workbench keeps its hands-on tutorial inside the Workbench.
+**How to play** opens the Parts guide’s **Controls** tab. Start playing from **Play → Light** at **1.1 First Reflection**. Each of the five Light intros opens a teaching bubble over the board on the first visit. Tap **Start lesson** to begin. Hint and the Parts guide are available during play and replay. Workbench keeps its hands-on tutorial inside the Workbench.
 
 The revision 4 Tutorial lessons are carried forward as teaching puzzles in groups 1–4. Light’s five intros are available as the relevant sections open.
 

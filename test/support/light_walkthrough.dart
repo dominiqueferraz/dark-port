@@ -19,19 +19,11 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openLight() async {
-    await tap(find.text('Play'));
-    expect(
-      find.byKey(const ValueKey('endless-group-signalRouting')),
-      findsNothing,
-    );
-    await tap(find.byKey(const ValueKey('endless-group-light')));
-    await tap(find.byKey(const ValueKey('endless-1.1')));
-  }
-
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await _openFirstReflectionFromGuide(tester);
+  await _checkControlsReference(tester);
+  expect(await tester.runAsync(store.load), isNull);
+  await _openFirstReflection(tester);
 
   final guide = find.byKey(const ValueKey('lesson-guide'));
   final lesson = lightFirstReflection.lesson;
@@ -85,7 +77,7 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await openLight();
+  await _openFirstReflection(tester);
   expect(guide, findsNothing);
   expect(board().layout.single.position.distanceTo(turn), lessThan(1e-8));
   await tap(starButton);
@@ -140,16 +132,6 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
     board().layout.single.position,
     firstReflectionBoard.initial.single.position,
   );
-
-  await tap(find.byTooltip('Back to puzzles'));
-  await tap(find.byTooltip('Back to Endless groups'));
-  await tap(find.byTooltip('Return to title'));
-  await tap(find.text('How to play'));
-  await tap(find.text('1.1 First Reflection'));
-  expect(guide, findsOneWidget);
-  expect(find.text(lesson.notes.first), findsOneWidget);
-  final reviewed = await tester.runAsync(store.load);
-  expect(reviewed?.isEndlessComplete(lightFirstReflection), isTrue);
 }
 
 Future<void> playLightPath(WidgetTester tester, GameStore store) async {
@@ -200,7 +182,8 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
 
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
-  await _openFirstReflectionFromGuide(tester);
+  await _checkControlsReference(tester);
+  await _openFirstReflection(tester);
 
   final main = lightGroup.where((slot) => slot.parent == null).toList();
   for (final (index, slot) in main.indexed) {
@@ -209,6 +192,13 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
     final guide = find.byKey(const ValueKey('lesson-guide'));
     if (slot.role == EndlessRole.intro) {
       expect(guide, findsOneWidget, reason: slot.title);
+      expect(
+        find.descendant(
+          of: guide,
+          matching: find.text(slot.lesson.notes.first),
+        ),
+        findsOneWidget,
+      );
       await tap(find.text('Start lesson'));
     }
     expect(guide, findsNothing);
@@ -340,24 +330,27 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
   }
 }
 
-Future<void> _openFirstReflectionFromGuide(WidgetTester tester) async {
-  Future<void> tap(Finder finder) async {
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
-
+Future<void> _checkControlsReference(WidgetTester tester) async {
   expect(find.text('Tutorial'), findsNothing);
-  await tap(find.text('How to play'));
+  await tester.tap(find.text('How to play'));
+  await tester.pumpAndSettle();
   expect(find.byKey(const PageStorageKey('controls')), findsOneWidget);
-  expect(find.text('Practice puzzles'), findsOneWidget);
-  for (final (sheet, name) in [
-    ('1.5', 'A Divided Beam'),
-    ('1.10', 'Crossing Lanes'),
-    ('1.13', 'The Interlock'),
-    ('1.16', 'Keep It Dark'),
-  ]) {
-    final link = find.widgetWithText(TextButton, '$sheet $name');
-    expect(tester.widget<TextButton>(link).onPressed, isNull);
-  }
-  await tap(find.text('1.1 First Reflection'));
+  expect(find.text('Placement'), findsOneWidget);
+  expect(find.text('Practice puzzles'), findsNothing);
+  expect(find.text('1.1 First Reflection'), findsNothing);
+  await tester.tap(find.text('Close'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openFirstReflection(WidgetTester tester) async {
+  await tester.tap(find.text('Play'));
+  await tester.pumpAndSettle();
+  expect(
+    find.byKey(const ValueKey('endless-group-signalRouting')),
+    findsNothing,
+  );
+  await tester.tap(find.byKey(const ValueKey('endless-group-light')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('endless-1.1')));
+  await tester.pumpAndSettle();
 }

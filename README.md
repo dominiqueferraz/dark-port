@@ -1,10 +1,10 @@
 # Dark Port
 
-An offline, landscape-only puzzle game for iOS and Android. Choose **Play → Light** to start at **1.1 First Reflection**. **How to play** opens the Parts guide on **Controls**, with links to the five Light teaching puzzles. Open an available puzzle from the guide to review its lesson. Locked entries become available as you solve their prerequisites.
+An offline, landscape-only puzzle game for iOS and Android. Choose **Play → Light** to start at **1.1 First Reflection**. **How to play** opens the Parts guide on **Controls** as a reference.
 
 Light has 18 main puzzles and five side puzzles. The main path teaches mirrors, splitters, two beams, alarms and guards, then brings them together in **1.18 Sealed Bay**. Two optional puzzles branch from the main path. Solving Sealed Bay opens Vale’s three Notebook challenges. See the [Endless level register](endless-level-register.md) for the full path and reference solves.
 
-The first visit to a Light intro opens a short guide. Tap **Start lesson** to play. Drag a loose part until the placement ring shows where it will snap. Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place. Use **Parts** to compare live readings with the targets. If an alarm trips, undo the last edit or reset the room.
+The first visit to each of Light’s five teaching puzzles shows a short lesson bubble over the board. Tap **Start lesson** to play. On later visits, open **Hint** or the **Parts guide** for help. Drag a loose part until the placement ring shows where it will snap. Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place. Use **Parts** to compare live readings with the targets. If an alarm trips, undo the last edit or reset the room.
 
 Use the open-book button for the **Parts guide**. **This puzzle** lists the components on the board, and the category tabs collect those discovered on puzzles you’ve opened. **Hint** shows the goal, star conditions and Parts par. Reveal one hint at a time. Every board awards completion and par stars, and **Long Way Round** has a bonus route.
 

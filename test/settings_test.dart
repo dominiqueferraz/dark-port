@@ -506,8 +506,11 @@ void main() {
       await _tap(tester, find.byTooltip('Voltar'));
       expect(find.text('Jogar'), findsOneWidget);
       await _tap(tester, find.text('Como jogar'));
-      expect(find.text('Desafios de prática'), findsOneWidget);
-      await _tap(tester, find.text('1.1 Primeira reflexão'));
+      expect(find.text('Controles'), findsOneWidget);
+      await _tap(tester, find.text('Fechar'));
+      await _tap(tester, find.text('Jogar'));
+      await _tap(tester, find.byKey(const ValueKey('endless-group-light')));
+      await _tap(tester, find.byKey(const ValueKey('endless-1.1')));
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('lesson-guide')),
@@ -535,7 +538,7 @@ void main() {
       await _tap(tester, find.byTooltip('Volver a los grupos de Sin fin'));
       await _tap(tester, find.byTooltip('Volver a la pantalla de inicio'));
       await _tap(tester, find.text('Cómo jugar'));
-      expect(find.text('Desafíos de práctica'), findsOneWidget);
+      expect(find.text('Controles'), findsOneWidget);
       await _tap(tester, find.text('Cerrar'));
 
       await tester.pumpWidget(const SizedBox.shrink());
