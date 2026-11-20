@@ -137,8 +137,16 @@ class TutorialProgress {
   bool isEndlessComplete(EndlessLevel level) =>
       endlessBoards[level.lesson?.id]?.solved == true;
 
-  EndlessLevel? nextEndlessLevel(EndlessGroup group) =>
-      group.levels.where((level) => !isEndlessComplete(level)).firstOrNull;
+  EndlessLevel? nextEndlessLevel(EndlessGroup group, {EndlessLevel? after}) =>
+      group.levels
+          .where(
+            (level) =>
+                level.parent == null &&
+                (after == null || level.number > after.number) &&
+                !isEndlessComplete(level) &&
+                (level.role == null || _sectionAllows(level)),
+          )
+          .firstOrNull;
 
   bool isEndlessUnlocked(EndlessLevel level) {
     final lesson = level.lesson;
@@ -146,7 +154,46 @@ class TutorialProgress {
       return false;
     }
     if (isEndlessComplete(level)) return true;
-    return level == nextEndlessLevel(level.group);
+    return level.role == null
+        ? level == nextEndlessLevel(level.group)
+        : _sectionAllows(level);
+  }
+
+  bool _sectionAllows(EndlessLevel level) {
+    if (level.parent case final parent?) return isEndlessComplete(parent);
+    final main = level.group.levels.where((slot) => slot.parent == null);
+    final previous = main
+        .takeWhile((slot) => slot.section != level.section)
+        .lastOrNull
+        ?.section;
+    if (previous != null &&
+        !_sectionFinished(main.where((slot) => slot.section == previous))) {
+      return false;
+    }
+    if (level.role == EndlessRole.intro) return true;
+
+    final peers = main.where(
+      (slot) => slot.section == level.section && slot != level,
+    );
+    final intro = peers.where((slot) => slot.role == EndlessRole.intro);
+    if (!intro.every(isEndlessComplete)) return false;
+    final tests = peers.where((slot) => slot.role == EndlessRole.test);
+    return switch (level.role) {
+      EndlessRole.test => true,
+      EndlessRole.twist => tests.isEmpty || tests.any(isEndlessComplete),
+      EndlessRole.review =>
+        peers.where((slot) => !isEndlessComplete(slot)).length <= 1,
+      _ => false,
+    };
+  }
+
+  bool _sectionFinished(Iterable<EndlessLevel> section) {
+    final pending = section.where((slot) => !isEndlessComplete(slot));
+    return pending.length <= 1 &&
+        pending.every(
+          (slot) =>
+              slot.role != EndlessRole.intro && slot.role != EndlessRole.twist,
+        );
   }
 
   bool isComplete(TutorialLesson lesson) =>

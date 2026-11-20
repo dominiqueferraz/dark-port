@@ -10,6 +10,26 @@ This register records the playable fixtures. [PRD revision 5](prd.md#slot-catalo
 - **Reference replay.** Move the mirror to `(1.05, -2.37)` and tap it once. The latch receives 100 u. The starting layout and the other diagonal leave the latch dark.
 - **Search.** The [Light fixture test](test/light_group_test.dart) checks the open-grid placements and both diagonals. One winning arrangement uses the mirror, and no route reaches the latch with the mirror removed.
 
+**1.2 Around the Baffle** · `light.around-the-baffle` r1 · Section A test · Parts par 2.
+
+- **Insight and fixture.** One 100 u laser, one latch, two loose mirrors and one baffle. The ray must turn across the board below the baffle, then turn back up.
+- **Reference replay.** Put mirrors at `(2, 2)` and `(9, 2)`, both on the rising diagonal. The latch receives 100 u. Crossing on row 4 strikes the baffle and leaves the latch dark.
+- **Search.** Three solved geometries across rows 1–3, or six arrangements with distinct mirror IDs.
+
+**1.3 Back Door** · `light.back-door` r1 · Section A twist · Parts par 2.
+
+- **Insight and fixture.** One 100 u laser, one latch and two loose mirrors. A beam hitting the back of the latch stops there. The opening faces east, so the ray must overshoot before returning west.
+- **Reference replay.** Put a rising diagonal at `(9, 2)` and a falling diagonal at `(9, 6)`. The latch receives 100 u. Feeding it from the west through turns at `(5, 2)` and `(5, 6)` hits the housing and leaves it dark.
+- **Search.** Four solved geometries, or eight arrangements with distinct mirror IDs. Every winning ray enters from the east.
+
+**1.4 Long Way Round** · `light.long-way-round` r1 · Section A review · Parts par 3.
+
+- **Insight and fixture.** One 100 u laser, one latch, three loose mirrors and two staggered baffles. The crossing lane must clear the first baffle above and the second below.
+- **Reference replay.** Put rising diagonals at `(3, 2)`, `(3, 5)` and `(10, 5)`. The latch receives 100 u. Row 4 hits the first baffle and row 6 hits the second.
+- **Search.** Three solved geometries on crossing row 5, or 18 arrangements with distinct mirror IDs.
+
+For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the beam-changing positions among the free grid’s centers and intersections, with both diagonals and each mirror identity. Every win meets the registered Parts par.
+
 ## Current Signal Routing sequence
 
 The [revision 4 catalogue](prd.md#group-1--signal-routing) gives the objective and difficulty of the 28 slots. Tutorial sheet 09 holds Antenna Test. Signal Routing starts with Corner Mirror and Edge of Coverage. Both groups use `journey-v14.json`.

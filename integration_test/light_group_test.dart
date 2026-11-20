@@ -12,7 +12,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy =
       LiveTestWidgetsFlutterBindingFramePolicy.onlyPumps;
 
-  testWidgets('native walkthrough solves and replays Light 1.1', (
+  testWidgets('native walkthrough solves the Light path from a fresh save', (
     tester,
   ) async {
     await useLandscape(tester);
@@ -20,7 +20,7 @@ void main() {
     final temp = await support.createTemp('light-walkthrough-');
     try {
       final save = File('${temp.path}/journey-v14.json');
-      await playFirstReflection(tester, GameStore(locate: () async => save));
+      await playLightPath(tester, GameStore(locate: () async => save));
     } finally {
       await temp.delete(recursive: true);
     }

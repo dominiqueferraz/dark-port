@@ -6,7 +6,7 @@ The required path starts with **First reflection**, **A divided beam** and **The
 
 The first time you open a tutorial lesson, a bubble explains its goal and controls. Tap **Start lesson** to play. The game remembers which lessons you’ve opened, and **Hint** shows the guidance whenever you need it.
 
-In Endless, choose **Light** for **1.1 First Reflection**. Move and turn one mirror to light the latch. Tap **Hint** or the par mark to see your best, the Parts target and three levels of guidance. Completed boards reopen from their starting layout for replay.
+In Endless, choose **Light** to start with **1.1 First Reflection**. Move and turn mirrors to clear baffles and enter latches through their openings. After **Around the Baffle**, **Back Door** and **Long Way Round** open together. Tap **Hint** or the par mark to see your best, the Parts target and three levels of guidance. Completed boards reopen from their starting layout for replay.
 
 Choose **Signal Routing** for the 28 revision 4 puzzles. **Corner Mirror** bridges a gap with light and two short leads. **Edge of Coverage** adds a second mirror turn and a radio hop. The later sheets build toward protected receivers and Workbench assemblies that must pass multiple feed states. Solve the board to enable the **Next** arrow in the toolbar. The last sheet uses **Finish group** to return to the puzzle path. Completed sheets are marked in red. Each registered winning route earns a Solution Star, and **Night Lights** also tracks a four-cable record. See the [Endless level register](endless-level-register.md) for the fixtures and replay checks.
 

@@ -429,11 +429,15 @@ class _GameShellState extends State<GameShell> {
     final VoidCallback? openNext;
     final String finishLabel;
     if (level != null) {
-      final levels = level.group.levels;
-      final next = levels
-          .skip(levels.indexOf(level) + 1)
-          .where((candidate) => candidate.lesson != null)
-          .firstOrNull;
+      final next = level.role == null
+          ? level.group.levels
+                .where(
+                  (candidate) =>
+                      candidate.number > level.number &&
+                      candidate.lesson != null,
+                )
+                .firstOrNull
+          : _progress?.nextEndlessLevel(level.group, after: level);
       openNext = next == null ? null : () => _openEndlessLevel(next);
       finishLabel = 'Finish group';
     } else {

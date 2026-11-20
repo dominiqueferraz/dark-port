@@ -94,7 +94,7 @@ enum GuidePart {
   lightReceiver(
     _PartCategory.optical,
     'Light receiver',
-    'Reads light from its marked approach. Check the required reading beside its name.',
+    'Reads light through its opening. The housing stops beams from other directions. Check the required reading beside its name.',
   ),
   opticalAlarm(
     _PartCategory.optical,

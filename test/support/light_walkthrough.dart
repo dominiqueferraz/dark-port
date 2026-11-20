@@ -6,6 +6,8 @@ import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'light_fixtures.dart';
+import 'optical_replay.dart';
 import 'pump_silent_game.dart';
 import 'puzzle_announcement.dart';
 
@@ -85,7 +87,7 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
   expect(saved.isEndlessComplete(lightFirstReflection), isTrue);
   expect(saved.resultFor(lightFirstReflection)?.bestPar, {ParMeasure.parts: 1});
   expect(saved.hintLevels[lesson.id], 3);
-  await tap(find.byTooltip('Finish group'));
+  await tap(find.byTooltip('Back to puzzles'));
   expect(find.text('APPROVED'), findsOneWidget);
   await tap(find.byKey(const ValueKey('endless-1.1')));
   expect(guide, findsNothing);
@@ -94,4 +96,71 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
     board().layout.single.position,
     firstReflectionBoard.initial.single.position,
   );
+}
+
+Future<void> playLightPath(WidgetTester tester, GameStore store) async {
+  Future<void> tap(Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  final deck = find.byKey(const ValueKey('optical-deck'));
+  OpticalDeck displayedBoard() =>
+      tester.widget<OpticalDeck>(find.byType(OpticalDeck));
+  Offset at(FloorPoint point) =>
+      tester.getTopLeft(deck) + displayedBoard().geometry.project(point);
+
+  await pumpSilentGame(tester, store);
+  await tester.pumpAndSettle();
+  await tap(find.text('Play'));
+  await tap(find.byKey(const ValueKey('endless-group-light')));
+  await tap(find.byKey(const ValueKey('endless-1.1')));
+
+  for (final (index, slot) in lightGroup.indexed) {
+    final save = lightWinningSave(slot);
+    final board = save.opticalBoard!;
+    final guide = find.byKey(const ValueKey('lesson-guide'));
+    if (slot.role == EndlessRole.intro) {
+      expect(guide, findsOneWidget, reason: slot.title);
+      await tap(find.text('Start lesson'));
+    }
+    expect(guide, findsNothing);
+    expect(displayedBoard().geometry.level, same(board));
+
+    final replay = opticalReplay(board, save.layout)!;
+    for (final target in replay.skip(1)) {
+      final current = displayedBoard().layout;
+      final (before, after) =
+          Iterable.generate(
+            current.length,
+            (index) => (current[index], target[index]),
+          ).singleWhere(
+            (pair) =>
+                pair.$1.position.distanceTo(pair.$2.position) > 1e-8 ||
+                pair.$1.turned != pair.$2.turned,
+          );
+      final from = at(before.position);
+      if (before.position.distanceTo(after.position) > 1e-8) {
+        final destination = at(after.position);
+        final gesture = await tester.startGesture(from);
+        await gesture.moveTo(from + const Offset(0, 35));
+        await gesture.moveTo(destination);
+        await gesture.up();
+      } else {
+        await tester.tapAt(from);
+      }
+      await tester.pumpAndSettle();
+    }
+    expect(displayedBoard().opened, isTrue, reason: slot.title);
+    await dismissPuzzleAnnouncement(tester);
+    await tap(
+      find.byTooltip(index == lightGroup.length - 1 ? 'Finish group' : 'Next'),
+    );
+  }
+
+  final saved = (await tester.runAsync(store.load))!;
+  for (final slot in lightGroup) {
+    expect(saved.isEndlessComplete(slot), isTrue, reason: slot.title);
+    expect(saved.resultFor(slot)?.bestPar[ParMeasure.parts], slot.par!.target);
+  }
 }

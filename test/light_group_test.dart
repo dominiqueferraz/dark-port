@@ -2,10 +2,12 @@ import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/optical_bay.dart';
+import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/free_grid_search.dart';
+import 'support/light_fixtures.dart';
 import 'support/light_walkthrough.dart';
 import 'support/memory_store.dart';
 
@@ -39,6 +41,86 @@ void main() {
     expect(GameSave(lesson, layout: [screen]).parValue(ParMeasure.parts), 1);
   });
 
+  for (final (:slot, :wins) in lightMirrorFixtures) {
+    test('${slot.title} requires its registered route on the free grid', () {
+      final reference = lightWinningSave(slot);
+      final board = reference.opticalBoard!;
+      expect(reference.solved, isTrue);
+      expect(GameSave(slot.lesson!).solved, isFalse);
+      final arrangements = freeOpticalLayouts(board).toList();
+      expect(arrangements, hasLength(wins));
+      for (final (layout, trace) in arrangements) {
+        expect(trace.receivedPower(0), 1);
+        expect(
+          GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+          slot.par!.target,
+        );
+        if (slot == lightAroundTheBaffle) {
+          expect(trace.segments[1].from.y, lessThan(board.blocks.single.top));
+        } else if (slot == lightBackDoor) {
+          final arrival = trace.segments.singleWhere(
+            (beam) => beam.receiver == 0,
+          );
+          expect(
+            arrival.from.x,
+            greaterThan(board.receivers.single.position.x),
+          );
+        } else {
+          final crossing = trace.segments[2];
+          expect(crossing.from.y, greaterThan(board.blocks.first.bottom));
+          expect(crossing.from.y, lessThan(board.blocks.last.top));
+        }
+      }
+    });
+  }
+
+  test('the baffles and the back of the latch stop the plausible routes', () {
+    OpticalTrace route(OpticalLevel board, List<FloorPoint> turns) =>
+        traceOptics(board, [
+          for (final (index, point) in turns.indexed)
+            Optic('M${index + 1}', OpticKind.mirror, point),
+        ]);
+
+    final tooHigh = route(aroundTheBaffleBoard, const [
+      FloorPoint(2, 4),
+      FloorPoint(9, 4),
+    ]);
+    expect(tooHigh.segments.last.to.x, 5.75);
+    expect(tooHigh.lit, isEmpty);
+
+    final wrongSide = route(backDoorBoard, const [
+      FloorPoint(5, 2),
+      FloorPoint(5, 6),
+    ]);
+    expect(wrongSide.segments.last.to.x, closeTo(7, .25));
+    expect(wrongSide.segments.last.to.y, 6);
+    expect(wrongSide.segments.last.blocked, isTrue);
+    expect(wrongSide.lit, isEmpty);
+
+    for (final (row, wall) in [(4.0, 4.75), (6.0, 7.75)]) {
+      final blocked = route(longWayRoundBoard, [
+        const FloorPoint(3, 2),
+        FloorPoint(3, row),
+        FloorPoint(10, row),
+      ]);
+      expect(blocked.segments.last.to.x, wall);
+      expect(blocked.lit, isEmpty);
+    }
+  });
+
+  test('the mirror intro opens the test, then the twist and review', () {
+    final fresh = TutorialProgress.empty;
+    final lockedWin = lightWinningSave(lightBackDoor);
+    expect(fresh.recordEndless(lockedWin), same(fresh));
+    final intro = fresh.recordEndless(lightWinningSave(lightFirstReflection));
+    expect(intro.isEndlessUnlocked(lightAroundTheBaffle), isTrue);
+    expect(intro.isEndlessUnlocked(lightBackDoor), isFalse);
+    expect(intro.isEndlessUnlocked(lightLongWayRound), isFalse);
+    final tested = intro.recordEndless(lightWinningSave(lightAroundTheBaffle));
+    expect(tested.isEndlessUnlocked(lightBackDoor), isTrue);
+    expect(tested.isEndlessUnlocked(lightLongWayRound), isTrue);
+  });
+
   for (final size in [const Size(667, 375), const Size(568, 320)]) {
     testWidgets('Light 1.1 solves, saves and replays at $size', (tester) async {
       tester.view.physicalSize = size;
@@ -46,6 +128,14 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await playFirstReflection(tester, MemoryStore());
+    });
+
+    testWidgets('the Light path plays and saves at $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await playLightPath(tester, MemoryStore());
     });
   }
 }

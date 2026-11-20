@@ -43,4 +43,126 @@ final lightFirstReflection = EndlessLevel(
   ),
 );
 
-final lightGroup = List<EndlessLevel>.unmodifiable([lightFirstReflection]);
+const _routingFloor = math.Rectangle<double>(0, 0, 12, 8);
+
+const aroundTheBaffleBoard = OpticalLevel(
+  title: 'Around the Baffle',
+  laser: FloorPoint(2, .65),
+  laserFoot: FloorPoint(2, .15),
+  direction: BeamDirection.north,
+  receivers: [
+    OpticalReceiver('Latch', FloorPoint(9, 6.75), BeamDirection.north),
+  ],
+  goal: {0},
+  initial: [
+    Optic('M1', OpticKind.mirror, FloorPoint(3, 4), turned: true),
+    Optic('M2', OpticKind.mirror, FloorPoint(10, 3), turned: true),
+  ],
+  blocks: [math.Rectangle<double>(5.75, 3.55, .5, 4.45)],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightAroundTheBaffle = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 2,
+  title: aroundTheBaffleBoard.title,
+  section: 'A',
+  role: EndlessRole.test,
+  par: (measure: ParMeasure.parts, target: 2),
+  lesson: OpticalLesson(
+    'light.around-the-baffle',
+    aroundTheBaffleBoard,
+    objective: 'Light the latch across the baffle.',
+    goal: 'Deliver light to the latch on the other side.',
+    hints: const [
+      'Look for clear space around the baffle.',
+      'A baffle stops light. A mirror can turn the beam before it hits.',
+      'Turn the beam across below the baffle, then turn it up into the latch.',
+    ],
+  ),
+);
+
+const backDoorBoard = OpticalLevel(
+  title: 'Back Door',
+  laser: FloorPoint(1, 2),
+  laserFoot: FloorPoint(.5, 2),
+  direction: BeamDirection.east,
+  receivers: [OpticalReceiver('Latch', FloorPoint(7, 6), BeamDirection.west)],
+  goal: {0},
+  initial: [
+    Optic('M1', OpticKind.mirror, FloorPoint(3, 5)),
+    Optic('M2', OpticKind.mirror, FloorPoint(8, 4)),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightBackDoor = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 3,
+  title: backDoorBoard.title,
+  section: 'A',
+  role: EndlessRole.twist,
+  par: (measure: ParMeasure.parts, target: 2),
+  lesson: OpticalLesson(
+    'light.back-door',
+    backDoorBoard,
+    objective: 'Light the latch.',
+    goal: 'Get the laser beam into the latch.',
+    hints: const [
+      'Check which side of the latch has the opening.',
+      'The latch only reads light entering its opening. Its housing stops light from other directions.',
+      'Let the beam pass the latch, then use both mirrors to turn it back into the opening.',
+    ],
+  ),
+);
+
+const longWayRoundBoard = OpticalLevel(
+  title: 'Long Way Round',
+  laser: FloorPoint(1, 2),
+  laserFoot: FloorPoint(.5, 2),
+  direction: BeamDirection.east,
+  receivers: [
+    OpticalReceiver('Latch', FloorPoint(10, 6.75), BeamDirection.north),
+  ],
+  goal: {0},
+  initial: [
+    Optic('M1', OpticKind.mirror, FloorPoint(2.5, 6.5), turned: true),
+    Optic('M2', OpticKind.mirror, FloorPoint(6.5, 2.5), turned: true),
+    Optic('M3', OpticKind.mirror, FloorPoint(10.5, 3.5), turned: true),
+  ],
+  blocks: [
+    math.Rectangle<double>(4.75, 0, .5, 4.45),
+    math.Rectangle<double>(7.75, 5.55, .5, 2.45),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightLongWayRound = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 4,
+  title: longWayRoundBoard.title,
+  section: 'A',
+  role: EndlessRole.review,
+  par: (measure: ParMeasure.parts, target: 3),
+  lesson: OpticalLesson(
+    'light.long-way-round',
+    longWayRoundBoard,
+    objective: 'Light the latch beyond the baffles.',
+    goal: 'Deliver light to the latch on the other side.',
+    hints: const [
+      'Look for a lane that stays clear across both baffles.',
+      'A beam runs straight until it meets a part. The lane across must clear both ends of the baffles.',
+      'Turn up before the first baffle, cross between the two ends, then turn up into the latch.',
+    ],
+  ),
+);
+
+final lightGroup = List<EndlessLevel>.unmodifiable([
+  lightFirstReflection,
+  lightAroundTheBaffle,
+  lightBackDoor,
+  lightLongWayRound,
+]);

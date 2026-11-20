@@ -12,7 +12,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision regroups the puzzles by medium into a first release of 176 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with tone chords, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks. Until a group ships in the revised form, the current build keeps its revision 4 content.
 
-**Current build.** Endless opens to **Light**, which starts with **1.1 First Reflection**, and **Signal Routing**, the 28 revision 4 puzzles. First Reflection has a first-visit guide, progressive hints and Parts par. The Tutorial has nine required lessons through Antenna Test plus the optional Four-way fan-out branch. The Workbench supports mixed assemblies with fiber-coupled optical splitters, one assembly blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers **Light 1.1–1.4**, the Mirrors section from First Reflection through Long Way Round, and **Signal Routing**, the 28 revision 4 puzzles. Light intros have first-visit guides, and every Light puzzle has progressive hints and Parts par. The Tutorial has nine required lessons through Antenna Test plus the optional Four-way fan-out branch. The Workbench supports mixed assemblies with fiber-coupled optical splitters, one assembly blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
 **Status.** *Playable* means the board or part is in the mobile build and moves into its revised slot unchanged apart from layout and numbering. *Rework* means the slot reuses a playable fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -223,9 +223,9 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 1.1 | **First Reflection** | Intro | Light the latch with one mirror. Both diagonals turn the beam, and only one turns it toward the latch. | Playable rework · Tutorial 01 |
-| 1.2 | **Around the Baffle** | Test | A wall blocks every lane but the laser’s own. Two mirrors take the beam under the wall and then up. Many positions work. | New |
-| 1.3 | **Back Door** | Twist | Breaks “any beam that reaches the latch lights it”. The latch faces away, so overshoot it and come back. | New |
-| 1.4 | **Long Way Round** | Review | Three mirrors through two baffles to reach the latch from its open side. | New |
+| 1.2 | **Around the Baffle** | Test | Two mirrors take the beam below a baffle and up into the latch. Three crossing rows work. | Playable · new fixture |
+| 1.3 | **Back Door** | Twist | Breaks “any beam that reaches the latch lights it”. The latch faces away, so overshoot it and come back. | Playable · new fixture |
+| 1.4 | **Long Way Round** | Review | Three mirrors through the gap between two staggered baffles reach the latch from its open side. | Playable · new fixture |
 
 **Section B · Splitters.**
 

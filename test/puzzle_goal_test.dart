@@ -113,7 +113,7 @@ void main() {
         final store = MemoryStore();
         await store.write(
           completeEndless(
-            EndlessGroup.signalRouting.levels,
+            [for (final group in EndlessGroup.values) ...group.levels],
             progress: TutorialProgress(
               completed: requiredLessons.map((lesson) => lesson.id).toSet(),
               opened: tutorial.map((lesson) => lesson.id).toSet(),
@@ -317,9 +317,6 @@ void main() {
             if (lesson == null) continue;
             final sheet = group.sheetNumber(level);
             await tap(find.byKey(ValueKey('endless-$sheet')));
-            if (level.role == EndlessRole.intro) {
-              await tap(find.text('Start lesson'));
-            }
             expectEndlessBoardWithoutPrompts(sheet);
             await expectGoalRow(lesson);
             final optical = find.widgetWithText(

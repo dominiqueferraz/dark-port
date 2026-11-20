@@ -298,6 +298,7 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 
 - [x] PRD revision 5 and this plan
 - [x] First Reflection playable in Light with the new registry, save, Parts par and hints
+- [x] Complete the Mirrors section with 1.2–1.4 and its test, twist and review unlocks
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
 - [ ] Phase 1 · Group 1 · Light

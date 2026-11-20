@@ -1,0 +1,45 @@
+import 'package:dark_port/endless_levels.dart';
+import 'package:dark_port/game_save.dart';
+import 'package:dark_port/groups/light_group.dart';
+import 'package:dark_port/optical_bay.dart';
+import 'package:dark_port/tutorial.dart';
+
+const lightReferenceTurns =
+    <String, List<({FloorPoint position, bool turned})>>{
+      'light.first-reflection': [
+        (position: FloorPoint(1.05, -2.37), turned: false),
+      ],
+      'light.around-the-baffle': [
+        (position: FloorPoint(2, 2), turned: false),
+        (position: FloorPoint(9, 2), turned: false),
+      ],
+      'light.back-door': [
+        (position: FloorPoint(9, 2), turned: false),
+        (position: FloorPoint(9, 6), turned: true),
+      ],
+      'light.long-way-round': [
+        (position: FloorPoint(3, 2), turned: false),
+        (position: FloorPoint(3, 5), turned: false),
+        (position: FloorPoint(10, 5), turned: false),
+      ],
+    };
+
+GameSave lightWinningSave(EndlessLevel slot) {
+  final lesson = slot.lesson! as OpticalLesson;
+  final turns = lightReferenceTurns[lesson.id]!;
+  return GameSave(
+    lesson,
+    layout: [
+      for (final (index, initial) in lesson.board.initial.indexed)
+        (initial.turned == turns[index].turned ? initial : initial.rotate()).at(
+          turns[index].position,
+        ),
+    ],
+  );
+}
+
+final lightMirrorFixtures = [
+  (slot: lightAroundTheBaffle, wins: 6),
+  (slot: lightBackDoor, wins: 8),
+  (slot: lightLongWayRound, wins: 18),
+];
