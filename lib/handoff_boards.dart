@@ -158,9 +158,11 @@ const _westLane = FloorPoint(2, 5);
 
 OpticalLevel _launchLanes({required bool longLane}) {
   final concreteLane = longLane ? _eastLane : const FloorPoint(3, 5);
+  // Away from its marks, the converter keeps the first lane's aim. The south
+  // lane aims through the mesh, so a free-grid launch cannot skip it.
   final lanes = {
-    concreteLane: (incoming: _north, outgoing: longLane ? _west : _east),
     _southLane: (incoming: _south, outgoing: _north),
+    concreteLane: (incoming: _north, outgoing: longLane ? _west : _east),
     if (longLane) _westLane: (incoming: _north, outgoing: _east),
   };
   return OpticalLevel(

@@ -128,7 +128,9 @@ const edgeOfCoverageBridgeBoard = SignalBoard(
   ],
   initialFlipped: {'mirrorB'},
   patchLeadStock: 2,
-  radioWalls: [RadioWall(7, .5, 2.5, material: BarrierMaterial.mesh)],
+  // The mesh fence stops light and passes radio. The pickup stays on the
+  // near side, so the antenna remains at the edge of coverage.
+  radioWalls: [RadioWall(9, 0, 6, material: BarrierMaterial.mesh)],
 );
 
 const _cornerMastLanes = [

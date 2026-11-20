@@ -83,15 +83,15 @@ Start with one mirror across a gap beyond cable reach, then couple two turns to 
 | 1.9 | **Split Bridge** | Split one beam across two pickups and turn one branch with a mirror. Patch each pickup to its own wired load. Both loads require half power. The remote pickup must line up with the beam and leave its short patch within reach. |
 | 1.10 | **Split Around the Baffle** | Deliver two exact 50 u readings from different accepted approaches. The local branch fits a narrow lane. Turn the far branch with a mirror past the baffle. A near miss gets the power right at the wrong approach. |
 | 1.11 | **Both Faces** | Turn opposing beams to separate directional sensors with the two sides of one mirror. One mark satisfies only one sensor. Find the shared mark and diagonal that satisfy both. |
-| 1.12 | **Two Branches, Two Bends** | Route both halves around one obstruction and recover them on short local leads. The two branches compete for one mounting position. Find a layout where both ports and both exact half-power loads pass. |
+| 1.12 | **Two Branches, Two Bends** | Route both halves around one obstruction and recover them on short local leads. The anchored splitter divides the beam before the obstruction. The two branches compete for one mounting position. Find a layout where both ports and both exact half-power loads pass. |
 | 1.13 | **First Conversion** | Keep a local sensor at 50 u and convert the other half directly to radio. Enter the converter from its marked approach and choose a launch position that leaves the remote antenna enough power. |
-| 1.14 | **Mesh Window** | Feed a converter and local pickup from a common split. Send radio through mesh and light through the open lane. The obvious radio launch is within range but hits concrete. |
-| 1.15 | **Around the Shield** | Reach two antennas on different sides of a shield using one converter and one wired mast. The closest clear launch position loses an optical branch. The longer legal launch needs the full available share. |
+| 1.14 | **Mesh Window** | Feed a converter and local pickup from a common split. Send radio through mesh and light through the open lane. The obvious radio launch is within range but hits concrete. Away from its launch marks, the converter aims through the mesh. |
+| 1.15 | **Around the Shield** | Reach two antennas on different sides of a shield using one converter and one wired mast. The closest clear launch position loses an optical branch. The longer legal launch needs the full available share. Away from its launch marks, the converter aims through the mesh. |
 | 1.16 | **Split Twice** | Reserve 50 u for a remote converter and divide the other half into two exact 25 u feeds. One quarter takes a short cable detour through a pickup and the other a mirror turn. Accept all three at once. |
 | 1.17 | **Crossed Channels** | Steer both optical branches into converters for channels 9 and 12. Both apparent radio pairings can be strong. Only the crossed channel pairing passes both exact-match antennas. |
 | 1.18 | **Service and Inspection** | Complete the optical inspection and recover one branch to power wired Service. Keep the guard below 40 u. Award a star for each mast lead that solves under the same optical and guard checks: ordinary, shielded through interference, and trunk through the wall. |
 | 1.19 | **One Mirror, Two Windows** | Use both faces of one mirror to match lasers L and R to source-keyed converters. Find the shared position where both radio windows are clear. The swapped route can have the right power and angle at both apertures. |
-| 1.20 | **Dual Handoff** | Hold two local 50 u sensors, two keyed antenna arrivals and a protected receiver at zero. Share one mirror between the lasers. A tempting launch position reaches both remotes but exposes the guard. |
+| 1.20 | **Dual Handoff** | Hold two local 50 u sensors, two keyed antenna arrivals and a protected receiver at zero. Each laser has an anchored splitter that turns in place. Share one mirror between the lasers. A tempting launch position reaches both remotes but exposes the guard. |
 | 1.21 | **Diagonal Latch** | Fit the lesson blueprint or a loaner. Choose its mount and flip so the straight and 45° ports reach both latches with 50 u from the right directions. |
 | 1.22 | **Twin Latches** | Build a case with two opposing 45° branches. Find the mount where both 50 u beams enter the latches and clear a screen. Reusing the straight-and-diagonal design serves only one latch. |
 | 1.23 | **Offset Latch** | Build a 45°/90° case. Feed the diagonal latch and use a mirror to turn the side branch into a pickup within short cable reach of its load. |
@@ -1264,7 +1264,7 @@ The examples below specify reference fixtures for authoring and testing. Coordin
 
 Coordinates use board units and identify sockets, apertures or device centres as labelled. Optical headings describe the direction of travel. These are reference routes. Loose parts can also occupy any free grid position.
 
-**Tutorial 09 · Antenna Test.** The near lead reaches both reference broadcaster positions. Patching at the starting position powers the broadcaster at 60 u while the antenna is out of coverage. Moving the broadcaster to a position four steps from the antenna without repatching delivers 40 u on channel 12. Removing the lead quiets both devices.
+**Tutorial 09 · Antenna Test.** The near lead reaches both reference broadcaster positions. Its two-unit reach leaves no position inside coverage nearer than four steps. Patching at the starting position powers the broadcaster at 60 u while the antenna is out of coverage. Moving the broadcaster to a position four steps from the antenna without repatching delivers 40 u on channel 12. Removing the lead quiets both devices.
 
 **Endless 1.1 · Corner Mirror.** The fixed feed supplies 60 u on channel 12. Issue two one-unit leads. The mirror steers light from the emitter into the pickup, where the second cable carries it to the exact 60 u target.
 
@@ -1278,7 +1278,7 @@ Coordinates use board units and identify sockets, apertures or device centres as
 
 The direct lead needs 7.86 units. Check wrong orientation, a missed aperture and each disconnected lead independently.
 
-**Endless 1.2 · Edge of Coverage.** Keep the feed and emitter and issue the same two leads. Mesh across the emitter lane stops light from shortcutting directly to a pickup near the antenna. The pickup and broadcaster have open placement. These two reference layouts isolate cable reach and radio coverage.
+**Endless 1.2 · Edge of Coverage.** Keep the feed and emitter and issue the same two leads. A full-height mesh fence at x = 9 stops light and passes radio. The pickup stays on the emitter side, so its one-unit lead keeps the broadcaster at least four steps from the antenna. The pickup and broadcaster have open placement. These two reference layouts isolate cable reach and radio coverage.
 
 | Element | Upper example | Lower example |
 | --- | --- | --- |

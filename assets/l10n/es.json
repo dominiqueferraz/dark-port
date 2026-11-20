@@ -550,7 +550,7 @@
   "Reach {reach}": "Alcance {reach}",
   "Read strength and loss in units (u). A quiet signal reads 0 u. A splitter’s fraction shows its share per output. Parts shows the live strength per output.": "Lee la intensidad y la pérdida en unidades (u). Sin señal, la lectura es 0 u. La fracción del divisor indica la parte que recibe cada salida. La pestaña Piezas muestra la intensidad actual por salida.",
   "Readings": "Lecturas",
-  "Reads light at its aperture and sends that strength in its marked radio direction. Some inputs require a particular laser or strength.": "Recibe luz por su abertura y transmite esa intensidad en la dirección de radio indicada. Algunas entradas requieren un láser o una intensidad específicos.",
+  "Reads light at its aperture and sends that strength in its marked radio direction. Each launch mark can set its own direction. Elsewhere it keeps its default direction. Some inputs require a particular laser or strength.": "Recibe luz por su abertura y transmite esa intensidad en la dirección de radio indicada. Cada marca de lanzamiento puede fijar su propia dirección. Fuera de ellas, mantiene su dirección predeterminada. Algunas entradas requieren un láser o una intensidad específicos.",
   "Reads light from its marked approach. Check the required reading beside its name.": "Recibe luz desde la dirección indicada. Consulta la lectura requerida junto a su nombre.",
   "Received channel {channel}": "Canal {channel} recibido",
   "Received channel {channel} (wrong channel)": "Canal {channel} recibido (canal incorrecto)",
@@ -855,5 +855,8 @@
   "{power} light units": "{power} unidades de luz",
   "{power} u output": "Salida de {power} u",
   "{power} units. {diagnostic}.": "{power} unidades. {diagnostic}.",
-  "{value} units": "{value} unidades"
+  "{value} units": "{value} unidades",
+  "The mesh fence stops light and lets radio through.": "La valla de malla bloquea la luz y deja pasar la radio.",
+  "The bolted splitter stays in place. Tap it to change which way its turned half travels.": "El divisor atornillado se queda en su sitio. Tócalo para cambiar la dirección de la mitad desviada.",
+  "The bolted splitters stay in place. Tap one to change which way its turned half travels.": "Los divisores atornillados se quedan en su sitio. Toca uno para cambiar la dirección de la mitad desviada."
 }

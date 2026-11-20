@@ -263,10 +263,13 @@ class OpticalLevel {
     rows: (floor.height / tileSize).ceil(),
   ).where((spot) => _onDeck(spot.position));
 
-  Iterable<GridSpot> get freeSpots => {
+  static final _freeSpots = Expando<List<GridSpot>>();
+
+  // Placement checks read this on every drag frame, so build it once.
+  Iterable<GridSpot> get freeSpots => _freeSpots[this] ??= List.unmodifiable({
     ...placementSpots,
     if (mounts.isNotEmpty) ..._gridSpots,
-  };
+  });
 
   bool canMove(Optic optic) => !optic.fixed;
 

@@ -13,7 +13,21 @@ The [PRD catalogue](prd.md#group-1--signal-routing) gives the objective and diff
 | 1.21–1.26 | Optical Workbench sheets begin with the loose case parked away from the beam. The player chooses the port angles and positions the fitted case. The starter case is available under Insert part. Later sheets use wired recovered feeds, radio and a reflected 25 u branch. |
 | 1.27–1.28 | The same fitted assembly and external layout must pass full-power and single-feed-off cases. Dimmed Release adds an optical enable path and a protected radio receiver. |
 
-The [current replay tests](test/revised_routing_test.dart) use the game evaluator and save reader. They check each registered star using reference positions and leads. Those searches do not enumerate every position on the open grid. Players can place loose parts on the open grid. The ring that appears during a drag shows where the part will snap. The [opening fixture coordinates](prd.md#tutorial-antenna-and-endless-opening-fixtures) show how port reach, light and radio couple in 1.1 and 1.2.
+The [current replay tests](test/revised_routing_test.dart) use the game evaluator and save reader. They check each registered star using reference positions and leads. Players can place loose parts on the open grid. The ring that appears during a drag shows where the part will snap. The [opening fixture coordinates](prd.md#tutorial-antenna-and-endless-opening-fixtures) show how port reach, light and radio couple in 1.1 and 1.2.
+
+The [free-grid solver](test/free_grid_solver_test.dart) searches every snap point a loose part can occupy on each current sheet and on Tutorial 09. It places optics where they meet a beam, wired parts within cable reach of a positioned part or across a beam, and parks every other part off the beams. At each placement it tries every turn, flip, admissible lead, loss setting and distinct fitted design. Each win must earn a registered star and follow the sheet's intended route. For example, 1.2 must deliver 40 u at the four-step boundary, 1.14 must launch through mesh and 1.28 must screen its guard with concrete.
+
+The first free-grid run found four shortcuts, now closed, and one fixture was anchored to match its record:
+
+| Sheet | Shortcut | Fixture change |
+| --- | --- | --- |
+| 1.2 Edge of Coverage | The pickup slid along a lane until the broadcaster sat beside the antenna. | A full-height mesh fence at x = 9 stops light and passes radio. |
+| 1.12 Two Branches, Two Bends | A loose splitter divided the beam past the baffle, so one mirror solved it. | The splitter is anchored at its mark and turns in place. |
+| 1.14 Mesh Window and 1.15 Around the Shield | Off its marks, the converter aimed along its first lane and reached the antenna without crossing mesh. | Away from its marks, the converter keeps the south lane's aim through the mesh. |
+| 1.20 Dual Handoff | The two single-mark splitters were loose. They are only useful at their marks, and leaving them loose made the free-grid proof intractable. | Both splitters are anchored at their marks and turn in place. |
+| Tutorial 09 Antenna Test | The three-unit lead reached a broadcaster position three steps from the antenna. | The feed has two units of reach, so only the four-step position is inside coverage. |
+
+Closer launches that still respect the taught rule remain valid. In 1.5, 1.13 and 1.17 the mast or converter can sit nearer its antenna than the reference mark.
 
 ## Original fixture records
 
@@ -167,7 +181,7 @@ The fixture source has SHA-256 `e97c033213904764a62b80018dc1b1e0828bafb428b042db
 | E04 r1 | 2,233 | 3 | `balanced`, `cascade` | Use the socket orders below. The three lights read 100/100/100 u or 150/75/75 u. |
 | E05 r1 | 4 | 1 | `four-step-hop` | Feed the mast at `(2.5, 1.5)`. The service antenna reads 40 u. |
 
-App coordinates increase right and down. All four radio boards issue one patch lead. The channel-12 feed socket is at `(.87, 1.5)`. Its cable reach is 2 on E02 and 3 on the other boards. The mast input is .37 units left of its centre. E01 and E05 start at `(1.5, 1.5)` and have a second mount at `(2.5, 1.5)`. E03 starts at `(2.5, .5)`, with a second mount at `(2.5, 2.5)`. All four channel-12 targets are at `(6.5, 1.5)`. The E03 concrete segment is at x=4.5, from y=0 to 1.25.
+App coordinates increase right and down. All four radio boards issue one patch lead. The channel-12 feed socket is at `(.87, 1.5)`. Its cable reach is 2 on E01 and E02 and 3 on E03 and E05. The mast input is .37 units left of its centre. E01 and E05 start at `(1.5, 1.5)` and have a second mount at `(2.5, 1.5)`. E03 starts at `(2.5, .5)`, with a second mount at `(2.5, 2.5)`. All four channel-12 targets are at `(6.5, 1.5)`. The E03 concrete segment is at x=4.5, from y=0 to 1.25.
 
 E02 keeps the start and boundary mounts and adds `(1.5, 2.5)`, `(3.5, .5)`, `(3.5, 1.5)` and `(4.5, 1.5)`. The grid marks all six mounts with small rings. The channel-9 output is at `(2.87, .5)` with cable reach 3. The 18 assignments cover six mounts and three cable states per mount. Eight assignments allow the player to connect a feed directly. Four more retain an out-of-range cable after a move. Revision 1 saves retain their mount, cable and earned star when upgraded to revision 2.
 
@@ -253,7 +267,7 @@ These are small, runnable reference models for seven boards. Counts apply to the
 
 ### Radio marks E01, E03, and E05
 
-Each fixture has one source at `(0,1)`, output reach 3, one patch lead, and a broadcaster whose input is at the chosen mark in the point model. The point is also its radio origin. The fixed target is at `(6,1)`, channel 12. Check both disconnected and connected states at each mark.
+Each fixture has one source at `(0,1)`, output reach 2 on E01 and 3 on E03 and E05, one patch lead, and a broadcaster whose input is at the chosen mark in the point model. The point is also its radio origin. The fixed target is at `(6,1)`, channel 12. Check both disconnected and connected states at each mark.
 
 | Level | Broadcaster marks | Power / reach / minimum | Barrier | Winning state |
 | --- | --- | --- | --- | --- |
@@ -343,14 +357,14 @@ def radio_marks():
     corner_marks = ((2, 2), (2, 0))
     wall = (4, Fraction(5, 4), Fraction(5, 2))
     fixtures = (
-        ("E01", straight_marks, 4, 30, None, (2, 1), 40),
-        ("E03", corner_marks, 5, 35, wall, (2, 0), 35),
-        ("E05", straight_marks, 6, 40, None, (2, 1), 40),
+        ("E01", straight_marks, 4, 30, None, (2, 1), 40, 2),
+        ("E03", corner_marks, 5, 35, wall, (2, 0), 35, 3),
+        ("E05", straight_marks, 6, 40, None, (2, 1), 40, 3),
     )
-    for level, marks, reach, minimum, barrier, winner, expected in fixtures:
+    for level, marks, reach, minimum, barrier, winner, expected, lead in fixtures:
         wins = []
         for mount, connected in product(marks, (False, True)):
-            if not connected or distance((0, 1), mount) > 3:
+            if not connected or distance((0, 1), mount) > lead:
                 continue
             _, units = radio(mount, (6, 1), 60, reach, wall=barrier)
             if units >= minimum:

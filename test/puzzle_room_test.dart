@@ -736,7 +736,7 @@ void main() {
     expect(coverage, findsNothing);
     await tester.tap(find.byKey(const ValueKey('signal-device-feed')));
     await tester.pumpAndSettle();
-    expect(find.text('Cable reach 3 units'), findsOneWidget);
+    expect(find.text('Cable reach 2 units'), findsOneWidget);
 
     const start = SignalPoint(1.5, 1.5);
     final gesture = await tester.startGesture(project(start));

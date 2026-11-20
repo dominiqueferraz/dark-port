@@ -105,7 +105,7 @@ enum GuidePart {
   opticalConverter(
     _PartCategory.radio,
     'Optical-to-radio converter',
-    'Reads light at its aperture and sends that strength in its marked radio direction. Some inputs require a particular laser or strength.',
+    'Reads light at its aperture and sends that strength in its marked radio direction. Each launch mark can set its own direction. Elsewhere it keeps its default direction. Some inputs require a particular laser or strength.',
   ),
   mesh(_PartCategory.radio, 'Mesh wall', 'Stops light and lets radio pass.'),
   transmitter(

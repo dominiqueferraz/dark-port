@@ -41,6 +41,7 @@ SignalBoard _radioBoard({
   required int range,
   List<PlacementNode> mounts = _straightMounts,
   List<RadioWall> walls = const [],
+  int feedReach = 3,
 }) => SignalBoard(
   size: 7,
   height: 3,
@@ -48,12 +49,13 @@ SignalBoard _radioBoard({
   patchLeadStock: 1,
   radioWalls: walls,
   devices: [
-    const SignalDevice(
+    SignalDevice(
       'feed',
       'Feed',
       SignalDeviceKind.transmitter,
-      SignalPoint(.5, 1.5),
+      const SignalPoint(.5, 1.5),
       strength: 60,
+      cableRange: feedReach,
       fixed: true,
     ),
     SignalDevice(
@@ -68,7 +70,12 @@ SignalBoard _radioBoard({
   goals: [target],
 );
 
-final antennaTestBoard = _radioBoard(target: _testAntenna, range: 4);
+// With reach 2, the only reachable mount in coverage is four steps out.
+final antennaTestBoard = _radioBoard(
+  target: _testAntenna,
+  range: 4,
+  feedReach: 2,
+);
 
 const edgeOfCoverageBoard = SignalBoard(
   size: 7,

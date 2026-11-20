@@ -13,6 +13,15 @@ const _south = BeamDirection.south;
 
 GridSpot _mark(FloorPoint point) => (position: point, intersection: true);
 
+/// A bolted copy of a stock optic. It keeps its position and turns in place.
+Optic _anchored(Optic optic) => Optic(
+  optic.id,
+  optic.kind,
+  optic.position,
+  turned: optic.turned,
+  fixed: true,
+);
+
 OpticalLevel _sheet(
   OpticalLevel board, {
   List<Optic>? parts,
@@ -93,7 +102,15 @@ SignalBoard _pickupLoads(List<(String, String, double)> targets) {
 
 final routedBranchesLesson = OpticalLesson(
   'endless.two-branches-two-bends-routing',
-  twoBranchesTwoBendsLesson.board,
+  // The anchored splitter divides the beam before the baffle. A loose one
+  // could split beyond it and skip both bends.
+  _sheet(
+    twoBranchesTwoBendsLesson.board,
+    parts: [
+      for (final optic in twoBranchesTwoBendsLesson.board.initial)
+        optic.id == 'S1' ? _anchored(optic) : optic,
+    ],
+  ),
   wiredBoard: _pickupLoads(const [
     ('North pickup', 'North load', 50),
     ('East pickup', 'East load', 50),
@@ -103,6 +120,7 @@ final routedBranchesLesson = OpticalLesson(
   goal: 'Deliver 50 u to each wired load.',
   notes: const [
     'A light pickup turns light received at its marked aperture into a wired signal.',
+    'The bolted splitter stays in place. Tap it to change which way its turned half travels.',
   ],
 );
 
@@ -310,7 +328,10 @@ final routedDualLesson = OpticalLesson(
   _sheet(
     dualHandoffLesson.board,
     parts: [
-      ...dualHandoffLesson.board.initial.take(3),
+      // Each laser has a rotatable splitter anchored at its mark.
+      for (final optic in dualHandoffLesson.board.initial.take(2))
+        _anchored(optic),
+      dualHandoffLesson.board.initial[2],
       _converter(
         'CL',
         const FloorPoint(6, 6),
@@ -346,6 +367,7 @@ final routedDualLesson = OpticalLesson(
   goal: 'Deliver 50 u to both local sensors and at least 30 u to both remote antennas. Keep the protected antenna quiet.',
   notes: const [
     'Each converter requires light from its matching laser.',
+    'The bolted splitters stay in place. Tap one to change which way its turned half travels.',
     'Moving a converter closer powers the intended antenna but can expose the protected antenna.',
   ],
 );

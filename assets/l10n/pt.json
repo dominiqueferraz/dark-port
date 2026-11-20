@@ -550,7 +550,7 @@
   "Reach {reach}": "Alcance {reach}",
   "Read strength and loss in units (u). A quiet signal reads 0 u. A splitter’s fraction shows its share per output. Parts shows the live strength per output.": "Leia a intensidade e a perda em unidades (u). Sem sinal, a leitura é 0 u. A fração do divisor indica a parcela por saída. A aba Peças mostra a intensidade atual por saída.",
   "Readings": "Leituras",
-  "Reads light at its aperture and sends that strength in its marked radio direction. Some inputs require a particular laser or strength.": "Recebe luz na abertura e transmite sua intensidade na direção de rádio indicada. Algumas entradas exigem um laser ou uma intensidade específica.",
+  "Reads light at its aperture and sends that strength in its marked radio direction. Each launch mark can set its own direction. Elsewhere it keeps its default direction. Some inputs require a particular laser or strength.": "Recebe luz na abertura e transmite sua intensidade na direção de rádio indicada. Cada marca de lançamento pode definir sua própria direção. Fora delas, mantém a direção padrão. Algumas entradas exigem um laser ou uma intensidade específica.",
   "Reads light from its marked approach. Check the required reading beside its name.": "Recebe luz pela direção indicada. Confira a leitura exigida ao lado do nome.",
   "Received channel {channel}": "Canal {channel} recebido",
   "Received channel {channel} (wrong channel)": "Canal {channel} recebido (canal incorreto)",
@@ -855,5 +855,8 @@
   "{power} light units": "{power} unidades de luz",
   "{power} u output": "Saída de {power} u",
   "{power} units. {diagnostic}.": "{power} unidades. {diagnostic}.",
-  "{value} units": "{value} unidades"
+  "{value} units": "{value} unidades",
+  "The mesh fence stops light and lets radio through.": "A cerca de malha bloqueia a luz e deixa o rádio passar.",
+  "The bolted splitter stays in place. Tap it to change which way its turned half travels.": "O divisor parafusado fica no lugar. Toque nele para mudar a direção da metade desviada.",
+  "The bolted splitters stay in place. Tap one to change which way its turned half travels.": "Os divisores parafusados ficam no lugar. Toque em um deles para mudar a direção da metade desviada."
 }

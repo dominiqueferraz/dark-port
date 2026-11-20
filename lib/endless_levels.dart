@@ -176,6 +176,7 @@ const edgeOfCoverageBridgeLesson = WiredLesson(
   goal: 'Deliver at least 40 u on channel 12 to the service antenna.',
   notes: [
     'Tap or drag the broadcaster to check its coverage. Cable reach and radio coverage are shown separately.',
+    'The mesh fence stops light and lets radio through.',
   ],
 );
 const blindCornerBridgeLesson = WiredLesson(
