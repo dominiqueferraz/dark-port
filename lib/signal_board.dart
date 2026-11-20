@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'assembly.dart';
 import 'optical_bay.dart';
+import 'part_references.dart';
 import 'placement_nodes.dart';
 import 'radio_propagation.dart';
 
@@ -447,9 +448,19 @@ class SignalBoard {
     for (final device in devices) device.id: device.initialPosition,
   };
 
-  /// The same label is used on the drawing and in the parts list.
+  static final _partLabels = Expando<Map<String, String>>();
+
+  Map<String, String> _buildPartLabels() {
+    final references = partReferences(devices.map((device) => device.name));
+    return {
+      for (final (index, device) in devices.indexed)
+        device.id: references[index],
+    };
+  }
+
+  /// The same letter is used on the drawing and in the parts list.
   String partLabel(String id) =>
-      '${devices.indexWhere((device) => device.id == id) + 1}';
+      (_partLabels[this] ??= _buildPartLabels())[id]!;
 
   SignalDevice? device(String id) =>
       devices.where((device) => device.id == id).firstOrNull;

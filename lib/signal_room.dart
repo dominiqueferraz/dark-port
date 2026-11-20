@@ -869,7 +869,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       excludeSemantics: true,
       child: DraftingPartRow(
         compact: true,
-        number: _board.partLabel(goal.id),
+        reference: _board.partLabel(goal.id),
         name: context.t(isBlocker ? 'Blocker' : goal.name).toUpperCase(),
         state: powerReading(current, target: band),
         status: status,
@@ -909,7 +909,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         device.read(incoming) == SignalReading.wrongChannel;
     return DraftingPartRow(
       compact: true,
-      number: _board.partLabel(device.id),
+      reference: _board.partLabel(device.id),
       name: context.t(device.name).toUpperCase(),
       state: _partReading(device, deliveries) ?? '',
       status: wrongChannel ? context.t('Wrong channel') : null,

@@ -864,7 +864,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             rows: [
               if (_puzzleView)
                 DraftingPartRow(
-                  number: '1',
+                  reference: '—',
                   name: _mountedAssembly == null
                       ? context.t(fixture!.socket.label)
                       : _assemblyName(context, _mountedAssembly!),
@@ -887,7 +887,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                     _source = null;
                   }),
                   child: DraftingPartRow(
-                    number: '—',
+                    reference: '—',
                     name: context.t('CASE HEADING'),
                     state: context.t(
                       const ['N', 'E', 'S', 'W'][design.caseTurns],
@@ -899,7 +899,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
               for (final (index, value) in output.indexed)
                 DraftingPartRow(
                   key: ValueKey('assembly-output-$index'),
-                  number: '${index + 1}',
+                  reference: '${index + 1}',
                   name: context.t('OUTPUT'),
                   state: fixture == null
                       ? powerReading(value)
@@ -924,7 +924,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         _tested = null;
       }),
       child: DraftingPartRow(
-        number: _feedLabel(index),
+        reference: _feedLabel(index),
         name: context.t('TEST INPUT'),
         state: powerReading(active ? feed : 0),
         tone: active ? PartTone.lit : PartTone.plain,

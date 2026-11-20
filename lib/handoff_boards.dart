@@ -309,8 +309,8 @@ final crossedChannelsLesson = OpticalLesson(
       ),
     ],
     antennas: const [
-      OpticalAntenna('Antenna 9', FloorPoint(12, 3), channel: 9, minimum: 30),
-      OpticalAntenna('Antenna 12', FloorPoint(13, 3), channel: 12, minimum: 30),
+      OpticalAntenna('Antenna', FloorPoint(12, 3), channel: 9, minimum: 30),
+      OpticalAntenna('Antenna', FloorPoint(13, 3), channel: 12, minimum: 30),
     ],
   ),
   objective: 'Bring both channel-matched antennas online.',
@@ -442,13 +442,13 @@ OpticalLevel _pairedHandoff({required bool split}) {
     receivers: [
       if (split) ...[
         OpticalReceiver(
-          'Local L',
+          'Left local sensor',
           FloorPoint(left.x, 7),
           _north,
           requiredPower: 50,
         ),
         OpticalReceiver(
-          'Local R',
+          'Right local sensor',
           FloorPoint(right.x, 1),
           _south,
           requiredPower: 50,
@@ -513,13 +513,13 @@ OpticalLevel _pairedHandoff({required bool split}) {
     ],
     antennas: [
       OpticalAntenna(
-        'Remote L',
+        'Lower remote',
         const FloorPoint(9, 6),
         channel: 12,
         minimum: split ? 30 : 80,
       ),
       OpticalAntenna(
-        'Remote R',
+        'Upper remote',
         const FloorPoint(9, 2),
         channel: 12,
         minimum: split ? 30 : 80,
@@ -532,9 +532,9 @@ final oneMirrorTwoWindowsLesson = OpticalLesson(
   'endless.one-mirror-two-windows',
   _pairedHandoff(split: false),
   objective: 'Match each laser to its converter.',
-  goal: 'Send laser L to converter L and laser R to converter R. Both remotes need at least 80 u.',
+  goal: 'Send lasers L and R to their matching converters. Both remotes need at least 80 u.',
   notes: const [
-    'The converters check which laser sent the beam. Match the L and R markings.',
+    'Check the converter readings in Parts to see which laser each converter requires.',
     'A converter can have light at its input and still reject the laser.',
   ],
 );

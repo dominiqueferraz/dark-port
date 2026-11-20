@@ -279,7 +279,9 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
               children: [
                 for (final optic in sockets)
                   FabricationControls(
-                    label: sockets.length > 1 ? optic.id : null,
+                    label: sockets.length > 1
+                        ? _level.opticPartLabel(optic.id)
+                        : null,
                     empty: optic.blueprint == null,
                     onWorkbench: _canEdit
                         ? () => _fitBlueprint(optic, insert: false)
@@ -379,27 +381,27 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         if (showTargetsFirst) ...receivers,
         for (final (index, antenna) in _level.antennas.indexed)
           _antennaReading(index, antenna),
-        for (final (index, optic) in _layout.indexed)
-          if (optic.converter != null) _opticRow(index, optic),
+        for (final optic in _layout)
+          if (optic.converter != null) _opticRow(optic),
         for (final (index, source) in _level.sources.indexed)
           DraftingPartRow(
             compact: true,
-            number: _level.sourcePartLabel(index, source),
+            reference: _level.sourcePartLabel(index),
             name: context.t('LASER SOURCE'),
             state: powerReading(source.power),
             symbol: const OpticalPartSymbol.source(),
           ),
-        for (final (index, optic) in _layout.indexed)
-          if (optic.converter == null) _opticRow(index, optic),
+        for (final optic in _layout)
+          if (optic.converter == null) _opticRow(optic),
         if (!showTargetsFirst) ...receivers,
       ],
     );
   }
 
-  Widget _opticRow(int index, Optic optic) {
+  Widget _opticRow(Optic optic) {
     final shown = optic.id == _held?.id ? _held! : optic;
     if (shown.converter case final converter?) {
-      return _converterReading(index, shown, converter);
+      return _converterReading(shown, converter);
     }
     final design = shown.blueprint;
     final kind = design == null || design.mark.name.isEmpty
@@ -411,7 +413,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         : (shown.turned ? design.mirrored : design).label;
     return DraftingPartRow(
       compact: true,
-      number: _level.opticPartLabel(index, shown),
+      reference: _level.opticPartLabel(shown.id),
       name: emptySocket ? context.t('WORKBENCH SOCKET') : kind,
       state: portAngles ?? '',
       symbol: OpticalPartSymbol.optic(
@@ -424,7 +426,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     );
   }
 
-  Widget _converterReading(int index, Optic optic, OpticalConverter converter) {
+  Widget _converterReading(Optic optic, OpticalConverter converter) {
     final reading = _trace.converterInputs[optic.id];
     final status = reading?.status ?? ConverterReception.quiet;
     final input = reading?.power ?? 0;
@@ -445,10 +447,12 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     return DraftingPartRow(
       compact: true,
       key: ValueKey('converter-reading-${optic.id}'),
-      number: _level.opticPartLabel(index, optic),
-      name: context.t('CONVERTER · CH {channel}', {
-        'channel': converter.channel,
-      }),
+      reference: _level.opticPartLabel(optic.id),
+      name: [
+        context.t('CONVERTER · CH {channel}', {'channel': converter.channel}),
+        if (expected != null)
+          context.t('Laser {label}', {'label': expected}).toUpperCase(),
+      ].join(' · '),
       state: context.t('{reading} IN', {'reading': powerReading(input)}),
       status: details,
       tone: switch (status) {
@@ -505,7 +509,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       excludeSemantics: true,
       child: DraftingPartRow(
         compact: true,
-        number: _level.antennaPartLabel(index),
+        reference: _level.antennaPartLabel(index),
         name:
             '${context.t(antenna.label).toUpperCase()} · ${context.t('CH {channel}', {'channel': antenna.channel})}',
         state: powerReading(
@@ -556,7 +560,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       excludeSemantics: true,
       child: DraftingPartRow(
         compact: true,
-        number: _level.receiverPartLabel(index),
+        reference: _level.receiverPartLabel(index),
         name: [
           context.t(receiver.label).toUpperCase(),
           if (alarm && !receiver.label.toLowerCase().contains('alarm'))
@@ -595,6 +599,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
 
   Widget _semanticOptic(OpticalDeckGeometry geometry, Optic optic) {
     final p = geometry.project(optic.position);
+    final reference = _level.opticPartLabel(optic.id);
     final converter = optic.converter;
     final emptySocket =
         optic.fabricationSocket != null && optic.blueprint == null;
@@ -632,7 +637,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       child: Semantics(
         label: converter != null
             ? context.t('Converter {converter}, channel {channel}', {
-                'converter': converter.requiredSource ?? optic.id,
+                'converter': reference,
                 'channel': converter.channel,
               })
             : optic.blueprint != null
@@ -641,7 +646,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
             ? context.t('Fixed {part}', {
                 'part': context.t(optic.kind.label).toLowerCase(),
               })
-            : '${context.t(optic.kind.label)} ${optic.id}',
+            : '${context.t(optic.kind.label)} $reference',
         button: optic.canTurn || emptySocket,
         hint: emptySocket
             ? context.t('Insert fabricated part')

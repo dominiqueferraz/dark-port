@@ -485,6 +485,17 @@ Future<void> playTutorial(
   Set<SignalLink> beyondReach() =>
       tester.widget<SignalPlayfield>(find.byType(SignalPlayfield)).beyondReach;
 
+  final lamps = {
+    for (final row in tester.widgetList<DraftingPartRow>(
+      find.byType(DraftingPartRow),
+    ))
+      if (row.name.startsWith('LAMP ')) row.name: row.reference,
+  };
+  expect(lamps, {'LAMP A': 'A', 'LAMP B': 'B'});
+  expect(patchLeadBoard.partLabel('lampOne'), 'A');
+  expect(patchLeadBoard.partLabel('lampTwo'), 'B');
+  expect(patchLeadBoard.partLabel('feed'), 'C');
+
   expect(beyondReach(), contains(patchLeadBoard.initialLinks.single));
   expect(find.text('Dashed cables are out of reach.'), findsNothing);
   await tapPart('lampOne');

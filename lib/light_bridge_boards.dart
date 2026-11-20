@@ -87,14 +87,14 @@ const edgeOfCoverageBridgeBoard = SignalBoard(
     _emitter,
     SignalDevice(
       'mirrorA',
-      'Mirror I',
+      'Mirror A',
       SignalDeviceKind.mirror,
       SignalPoint(4, 1),
       mounts: _firstTurn,
     ),
     SignalDevice(
       'mirrorB',
-      'Mirror II',
+      'Mirror B',
       SignalDeviceKind.mirror,
       SignalPoint(4, 3),
       mounts: _secondTurn,
