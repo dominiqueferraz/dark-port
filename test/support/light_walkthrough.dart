@@ -229,6 +229,15 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
       expect(displayedBoard().trace.lit, {0});
     }
 
+    if (slot == lightKeepItDark) {
+      expect(displayedBoard().opened, isFalse);
+      await tap(find.text('Parts'));
+      expect(find.text('50 / 0 u'), findsOneWidget);
+      expect(find.byTooltip('Guard lit'), findsOneWidget);
+      expect(find.text('A lit guard blocks completion.'), findsOneWidget);
+      await tap(find.text('Puzzle'));
+    }
+
     await playSolution(save);
     await dismissPuzzleAnnouncement(tester);
     if (slot == lightOneMirrorOneSplitter) {

@@ -62,6 +62,19 @@ const lightReferenceTurns =
         (position: FloorPoint(3, 2), turned: false),
         (position: FloorPoint(3, 5), turned: true),
       ],
+      'light.keep-it-dark': [
+        (position: FloorPoint(3, 3), turned: false),
+        (position: FloorPoint(9, 3), turned: true),
+      ],
+      'light.own-shadow': [
+        (position: FloorPoint(3, 4), turned: false),
+        (position: FloorPoint(8, 4), turned: false),
+      ],
+      'light.sealed-bay': [
+        (position: FloorPoint(9, 5), turned: true),
+        (position: FloorPoint(3, 5), turned: true),
+        (position: FloorPoint(3, 2), turned: false),
+      ],
     };
 
 GameSave lightWinningSave(EndlessLevel slot) {

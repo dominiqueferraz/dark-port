@@ -12,7 +12,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision regroups the puzzles by medium into a first release of 176 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with tone chords, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks. Until a group ships in the revised form, the current build keeps its revision 4 content.
 
-**Current build.** Endless offers **Light 1.1–1.15**, the Mirrors, Splitters, Two Beams and Alarms sections, and **Signal Routing**, the 28 revision 4 puzzles. Light intros have first-visit guides, and every Light puzzle has progressive hints and Parts par. The Tutorial has nine required lessons through Antenna Test plus the optional Four-way fan-out branch. The Workbench supports mixed assemblies with fiber-coupled optical splitters, one assembly blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers **Light 1.1–1.18**, the main path through Sealed Bay, and **Signal Routing**, the 28 revision 4 puzzles. Light intros have first-visit guides, and every Light puzzle has progressive hints and Parts par. The Tutorial has nine required lessons through Antenna Test plus the optional Four-way fan-out branch. The Workbench supports mixed assemblies with fiber-coupled optical splitters, one assembly blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
 **Status.** *Playable* means the board or part is in the mobile build and moves into its revised slot unchanged apart from layout and numbering. *Rework* means the slot reuses a playable fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -257,9 +257,9 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 1.16 | **Keep It Dark** | Intro | Two latches need 50 u each. Only splits give 50 u, and every spare half must miss the guard. | New |
-| 1.17 | **Own Shadow** | Twist | Breaks “parts are only for steering”. A parked part’s body screens the guard. | New |
-| 1.18 | **Sealed Bay** | Capstone | Two lasers, a live alarm, a dark guard and latches at 50 and 100 u. | New |
+| 1.16 | **Keep It Dark** | Intro | Both latches start at 50 u. Redirect the spare half that lights the guard. A lit guard blocks completion and the player can keep editing. | Playable · new fixture |
+| 1.17 | **Own Shadow** | Twist | Breaks “parts are only for steering”. A mirror’s housing screens the guard where the beam passes outside its reflecting face. | Playable · new fixture |
+| 1.18 | **Sealed Bay** | Capstone | Hand off the live alarm, satisfy the 50 u and 100 u latches, and route the spare half past the guard. | Playable · new fixture |
 | 1.A | **Four Lamps** | Optional | Light four latches from one laser with as few parts as possible. | New |
 | 1.B | **Hall of Mirrors** | Optional | Reach a far corner through a dense baffle field. Par is one fewer mirror than the tray holds. | New |
 | 1.C–1.E | **Vale’s Notebook** | Challenge | Three challenges after the capstone that stay within light. | New |

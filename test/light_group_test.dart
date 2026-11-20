@@ -666,6 +666,142 @@ void main() {
     },
   );
 
+  final guardFixtures = [
+    (slot: lightKeepItDark, wins: 22),
+    (slot: lightOwnShadow, wins: 24),
+    (slot: lightSealedBay, wins: 6),
+  ];
+  for (final (:slot, :wins) in guardFixtures) {
+    test('${slot.title} has only the registered free-grid guard routes', () {
+      final reference = lightWinningSave(slot);
+      final board = reference.opticalBoard!;
+      final start = traceOptics(board, board.initial);
+      expect(start.solves(board), isFalse);
+      expect(reference.solved, isTrue);
+      expect(opticalReplay(board, reference.layout), isNotNull);
+      final solutions = freeOpticalLayouts(board).toList();
+      expect(solutions, hasLength(wins));
+      for (final (layout, trace) in solutions) {
+        expect(trace.receivedPower(board.dark.single), 0);
+        expect(
+          GameSave(slot.lesson!, layout: layout).parValue(ParMeasure.parts),
+          slot.par!.target,
+        );
+        if (slot == lightOwnShadow) {
+          final stopped = trace.segments.singleWhere(
+            (beam) => beam.source == 1,
+          );
+          expect(stopped.blocked, isTrue);
+          expect(stopped.blockingOptic, isNotNull);
+          expect(stopped.toOptic, isNull);
+        }
+        if (slot == lightSealedBay) {
+          expect(trace.receivedPower(0), .25);
+          expect(
+            trace.segments.singleWhere((beam) => beam.receiver == 0).source,
+            1,
+          );
+          expect(opticalReplay(board, layout), isNotNull);
+        }
+      }
+    });
+  }
+
+  test('the guard can block completion even when both latches meet target', () {
+    const board = keepItDarkBoard;
+    final initial = traceOptics(board, board.initial);
+    expect(
+      board.goal.every((index) => initial.meetsGoal(board, index)),
+      isTrue,
+    );
+    expect(initial.receivedPower(2), .5);
+    expect(initial.interruptsAlarm(board), isFalse);
+    final cleared = traceOptics(board, [
+      board.initial.first,
+      board.initial.last.rotate(),
+    ]);
+    expect(cleared.solves(board), isTrue);
+  });
+
+  test('Own Shadow leaves only the housing within reach of the guard beam', () {
+    const board = ownShadowBoard;
+    final [latchTurn, screen] = lightWinningSave(lightOwnShadow).layout;
+    final unshielded = traceOptics(board, [latchTurn]);
+    expect(unshielded.lit, {0, 1});
+    expect(
+      board.canPlace(screen.at(const FloorPoint(8.5, 3.5)), [latchTurn]),
+      isFalse,
+    );
+    expect(
+      traceOptics(board, [latchTurn, screen.rotate()]).solves(board),
+      isTrue,
+    );
+  });
+
+  test('Sealed Bay rejects both a live guard and an early alarm cut', () {
+    const board = lightSealedBayBoard;
+    final [branch, handoff, turn] = lightWinningSave(lightSealedBay).layout;
+    final guardLane = traceOptics(board, [
+      branch.at(const FloorPoint(9, 4)),
+      handoff.at(const FloorPoint(3, 4)),
+      turn,
+    ]);
+    expect(guardLane.receivedPower(3), .25);
+    expect(
+      board.goal.every((index) => guardLane.meetsGoal(board, index)),
+      isTrue,
+    );
+    expect(guardLane.interruptsAlarm(board), isFalse);
+    expect(guardLane.solves(board), isFalse);
+
+    final cut = traceOptics(board, [...board.initial.take(2), turn]);
+    expect(cut.interruptsAlarm(board), isTrue);
+  });
+
+  test(
+    'Sealed Bay needs every intro and twist and allows two unfinished boards',
+    () {
+      TutorialProgress reachGuards({bool skipThirdReview = false}) {
+        final skipped = {
+          lightLongWayRound,
+          lightOneMirrorOneSplitter,
+          if (skipThirdReview) lightAlarmWatch,
+        };
+        return lightGroup
+            .takeWhile((slot) => slot != lightOwnShadow)
+            .where((slot) => !skipped.contains(slot))
+            .fold(
+              TutorialProgress.empty,
+              (progress, slot) =>
+                  progress.recordEndless(lightWinningSave(slot)),
+            );
+      }
+
+      final exact = reachGuards();
+      expect(exact.isEndlessUnlocked(lightOwnShadow), isTrue);
+      expect(exact.isEndlessUnlocked(lightSealedBay), isFalse);
+      final ready = exact.recordEndless(lightWinningSave(lightOwnShadow));
+      expect(ready.isEndlessUnlocked(lightSealedBay), isTrue);
+      expect(
+        ready.nextEndlessLevel(EndlessGroup.light, after: lightOwnShadow),
+        lightSealedBay,
+      );
+      final missingPractice = reachGuards(skipThirdReview: true)
+          .recordEndless(lightWinningSave(lightOwnShadow));
+      expect(missingPractice.isEndlessUnlocked(lightSealedBay), isFalse);
+      expect(
+        missingPractice.recordEndless(lightWinningSave(lightSealedBay)),
+        same(missingPractice),
+      );
+      final completed = ready.recordEndless(lightWinningSave(lightSealedBay));
+      final restored = TutorialProgress.fromJson(completed.toJson());
+      expect(restored.starsFor(lightSealedBay).map((star) => star.earned), [
+        true,
+        true,
+      ]);
+    },
+  );
+
   for (final size in [const Size(667, 375), const Size(568, 320)]) {
     testWidgets('Light 1.1 solves, saves and replays at $size', (tester) async {
       tester.view.physicalSize = size;

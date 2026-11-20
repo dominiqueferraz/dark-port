@@ -692,6 +692,181 @@ final lightAlarmWatch = EndlessLevel(
   ),
 );
 
+const keepItDarkBoard = OpticalLevel(
+  title: 'Keep It Dark',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  sourceLabel: 'A',
+  additionalSources: [
+    OpticalSource(
+      'B',
+      FloorPoint(9, .65),
+      FloorPoint(9, .15),
+      BeamDirection.north,
+    ),
+  ],
+  receivers: [
+    OpticalReceiver(
+      'Latch E',
+      FloorPoint(7, 3),
+      BeamDirection.east,
+      requiredPower: 50,
+    ),
+    OpticalReceiver(
+      'Latch F',
+      FloorPoint(9, 6.75),
+      BeamDirection.north,
+      requiredPower: 50,
+    ),
+    OpticalReceiver('Guard G', FloorPoint(11.25, 3), BeamDirection.east),
+  ],
+  goal: {0, 1},
+  dark: {2},
+  initial: [
+    Optic('S1', OpticKind.splitter, FloorPoint(3, 3)),
+    Optic('S2', OpticKind.splitter, FloorPoint(9, 3)),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightKeepItDark = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 16,
+  title: keepItDarkBoard.title,
+  section: 'E',
+  role: EndlessRole.intro,
+  par: (measure: ParMeasure.parts, target: 2),
+  lesson: OpticalLesson(
+    'light.keep-it-dark',
+    keepItDarkBoard,
+    objective: 'Keep the guard dark and power both latches.',
+    goal: 'Feed Latches E and F with 50 u each. Keep Guard G at 0 u.',
+    notes: const [
+      'A guard must read 0 u. A lit guard blocks the solve. You can keep editing to clear it.',
+      'Open Parts to compare the live readings with their targets.',
+    ],
+    hints: const [
+      'Follow the beam into Guard G, then check which splitter produces it.',
+      'Turning a splitter changes the side beam and keeps the straight beam going.',
+      'Turn the splitter on Laser B so its side beam points away from the guard.',
+    ],
+  ),
+);
+
+const ownShadowBoard = OpticalLevel(
+  title: 'Own Shadow',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  sourceLabel: 'A',
+  additionalSources: [
+    OpticalSource(
+      'B',
+      FloorPoint(8.31, .65),
+      FloorPoint(8.31, .15),
+      BeamDirection.north,
+      power: 50,
+    ),
+  ],
+  receivers: [
+    OpticalReceiver('Latch E', FloorPoint(6.5, 4), BeamDirection.east),
+    OpticalReceiver('Guard F', FloorPoint(8.31, 6.75), BeamDirection.north),
+  ],
+  goal: {0},
+  dark: {1},
+  initial: [
+    Optic('M1', OpticKind.mirror, FloorPoint(4.5, 1.5)),
+    Optic('M2', OpticKind.mirror, FloorPoint(7, 5)),
+  ],
+  blocks: [math.Rectangle<double>(8.72, .85, .4, 5.95)],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightOwnShadow = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 17,
+  title: ownShadowBoard.title,
+  section: 'E',
+  role: EndlessRole.twist,
+  par: (measure: ParMeasure.parts, target: 2),
+  lesson: OpticalLesson(
+    'light.own-shadow',
+    ownShadowBoard,
+    objective: 'Light the latch and keep the guard dark.',
+    goal: 'Light Latch E while keeping Guard F at 0 u.',
+    hints: const [
+      'Look at the narrow space beside the beam aimed at the guard.',
+      'A beam stops when it hits a mirror’s body outside the reflecting face.',
+      'Slide one mirror along the left side of the baffle until its rim clips Laser B’s beam. Turn Laser A into Latch E with the other mirror.',
+    ],
+  ),
+);
+
+const lightSealedBayBoard = OpticalLevel(
+  title: 'Sealed Bay',
+  laser: FloorPoint(3, .65),
+  laserFoot: FloorPoint(3, .15),
+  direction: BeamDirection.north,
+  sourceLabel: 'A',
+  additionalSources: [
+    OpticalSource(
+      'B',
+      FloorPoint(9, .65),
+      FloorPoint(9, .15),
+      BeamDirection.north,
+    ),
+  ],
+  receivers: [
+    OpticalReceiver('Alarm', FloorPoint(3, 6.75), BeamDirection.north),
+    OpticalReceiver(
+      'Latch G',
+      FloorPoint(9, 6.75),
+      BeamDirection.north,
+      requiredPower: 50,
+    ),
+    OpticalReceiver(
+      'Latch H',
+      FloorPoint(7, 2),
+      BeamDirection.east,
+      requiredPower: 100,
+    ),
+    OpticalReceiver('Guard I', FloorPoint(1.25, 4), BeamDirection.west),
+  ],
+  goal: {1, 2},
+  alarms: {0},
+  dark: {3},
+  initial: [
+    Optic('S1', OpticKind.splitter, FloorPoint(7.5, 5.5), turned: true),
+    Optic('S2', OpticKind.splitter, FloorPoint(5.5, 6.5)),
+    Optic('M1', OpticKind.mirror, FloorPoint(5.5, 1.5)),
+  ],
+  floor: _routingFloor,
+  tileSize: 1,
+);
+
+final lightSealedBay = EndlessLevel(
+  group: EndlessGroup.light,
+  number: 18,
+  title: lightSealedBayBoard.title,
+  section: 'E',
+  role: EndlessRole.capstone,
+  par: (measure: ParMeasure.parts, target: 3),
+  lesson: OpticalLesson(
+    'light.sealed-bay',
+    lightSealedBayBoard,
+    objective: 'Light both latches. Keep the alarm lit and the guard dark.',
+    goal: 'Feed Latch G with 50 u and Latch H with 100 u. Keep the alarm lit after every move and Guard I at 0 u to finish.',
+    hints: const [
+      'Trace the alarm’s current feed and look for a clear lane away from the guard.',
+      'Split Laser B twice to feed the upper latch and the alarm. Check where the spare branch goes before diverting Laser A.',
+      'Place left-turning splitters on both laser lanes at the same height, above the guard. Once Laser B reaches the alarm, use the mirror to turn Laser A right into Latch H.',
+    ],
+  ),
+);
+
 final lightGroup = List<EndlessLevel>.unmodifiable([
   lightFirstReflection,
   lightAroundTheBaffle,
@@ -708,4 +883,7 @@ final lightGroup = List<EndlessLevel>.unmodifiable([
   lightInterlock,
   lightHoldTheLine,
   lightAlarmWatch,
+  lightKeepItDark,
+  lightOwnShadow,
+  lightSealedBay,
 ]);

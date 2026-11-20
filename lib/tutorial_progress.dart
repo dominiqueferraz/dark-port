@@ -192,12 +192,18 @@ class TutorialProgress {
   bool _sectionAllows(EndlessLevel level) {
     if (level.parent case final parent?) return isEndlessComplete(parent);
     final main = level.group.levels.where((slot) => slot.parent == null);
+    if (level.role == EndlessRole.capstone) {
+      return _requiredBoardsSolved(main.where((slot) => slot != level), 2);
+    }
     final previous = main
         .takeWhile((slot) => slot.section != level.section)
         .lastOrNull
         ?.section;
     if (previous != null &&
-        !_sectionFinished(main.where((slot) => slot.section == previous))) {
+        !_requiredBoardsSolved(
+          main.where((slot) => slot.section == previous),
+          1,
+        )) {
       return false;
     }
     if (level.role == EndlessRole.intro) return true;
@@ -217,9 +223,12 @@ class TutorialProgress {
     };
   }
 
-  bool _sectionFinished(Iterable<EndlessLevel> section) {
-    final pending = section.where((slot) => !isEndlessComplete(slot));
-    return pending.length <= 1 &&
+  bool _requiredBoardsSolved(
+    Iterable<EndlessLevel> levels,
+    int allowedUnsolved,
+  ) {
+    final pending = levels.where((slot) => !isEndlessComplete(slot));
+    return pending.length <= allowedUnsolved &&
         pending.every(
           (slot) =>
               slot.role != EndlessRole.intro && slot.role != EndlessRole.twist,

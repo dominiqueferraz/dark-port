@@ -157,7 +157,7 @@ Branch `codex/revision-5-light`. Group 1 uses only `OpticalLevel` features that 
    - Start 1.1, 1.5 and 1.13 from `reflectionLesson`, `splittingLesson` and `sealedOpticalBay`.
    - Combine E10 and E12 into 1.9, adapt E11 for 1.11, and adapt the optical half of E16 for 1.8.
 2. Use the existing 12-tile floor for intro boards and up to 14 × 8 tiles elsewhere. Check each board at 667 × 375 and 568 × 320.
-3. `integration_test/light_group_test.dart` plays 1.1, 1.5 and 1.13 from a fresh save, including an alarm trip and recovery.
+3. `integration_test/light_group_test.dart` plays the Light main path through Sealed Bay from a fresh save, including an alarm trip and recovery.
 
 ## Phase 2 · Group 2 · Wire
 
@@ -301,6 +301,7 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 - [x] Complete the Splitters section with 1.5–1.9, exact power and a two-branch baffle review
 - [x] Complete Two Beams with 1.10–1.12, independent crossings, both mirror faces and summed latch readings
 - [x] Complete Alarms with 1.13–1.15, live handoffs and alarm trip recovery in the walkthrough
+- [x] Complete Guards with 1.16–1.18, body screening and the Sealed Bay capstone
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
 - [ ] Phase 1 · Group 1 · Light

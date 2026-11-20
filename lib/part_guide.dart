@@ -34,7 +34,7 @@ enum GuidePart {
   mirror(
     _PartCategory.optical,
     'Mirror',
-    'Both sides of the marked face reflect light. Tap the mirror to turn it in place.',
+    'Both sides of the marked face reflect light. The housing stops a beam that misses the face. Tap the mirror to turn it in place.',
   ),
   wiredCase(
     _PartCategory.wired,
@@ -100,6 +100,11 @@ enum GuidePart {
     _PartCategory.optical,
     'Optical alarm',
     'Keep it lit through every move. A replacement beam can take over in the same edit. Undo or reset after a trip.',
+  ),
+  opticalGuard(
+    _PartCategory.optical,
+    'Optical guard',
+    'Keep its reading at 0 u to complete the puzzle. If a beam lights it, you can keep editing to clear the beam.',
   ),
   baffle(_PartCategory.optical, 'Baffle', 'Stops any beam that reaches it.'),
   opticalConverter(
@@ -214,8 +219,13 @@ Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
       OpticKind.workbenchSplitter => GuidePart.workbenchSplitter,
       OpticKind.converter => GuidePart.opticalConverter,
     },
-  if (board.receivers.length > board.alarms.length) GuidePart.lightReceiver,
+  if (board.receivers.indexed.any(
+    (entry) =>
+        !board.alarms.contains(entry.$1) && !board.dark.contains(entry.$1),
+  ))
+    GuidePart.lightReceiver,
   if (board.alarms.isNotEmpty) GuidePart.opticalAlarm,
+  if (board.dark.isNotEmpty) GuidePart.opticalGuard,
   if (board.blocks.isNotEmpty) GuidePart.baffle,
   if (board.antennas.isNotEmpty) GuidePart.antenna,
   if (board.barriers.any((wall) => wall.material == BarrierMaterial.mesh))
@@ -541,6 +551,7 @@ Widget _symbol(GuidePart part) => switch (part) {
     lit: true,
     alarm: true,
   ),
+  GuidePart.opticalGuard => const OpticalPartSymbol.receiver(),
   GuidePart.opticalConverter => const ConverterSymbol(),
   GuidePart.baffle ||
   GuidePart.mesh ||

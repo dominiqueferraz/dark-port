@@ -567,10 +567,11 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
             context.t('(ALARM)'),
         ].join(' '),
         state: powerReading(current, target: target),
+        status: mustBeDark && lit ? context.t('Guard lit') : null,
         symbol: OpticalPartSymbol.receiver(lit: lit, alarm: alarm),
         tone: onTarget
             ? (alarm ? PartTone.alarmLit : PartTone.lit)
-            : alarm
+            : alarm || mustBeDark
             ? PartTone.warning
             : PartTone.plain,
       ),
@@ -580,8 +581,11 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
   Widget? _actionFeedback() {
     final alarmAtRisk =
         _held != null && _validDrop && _trace.interruptsAlarm(_level);
+    final guardLit = _message == null && _level.dark.any(_trace.lit.contains);
     final message = alarmAtRisk
         ? context.t('This placement would cut power to the alarm.')
+        : guardLit
+        ? context.t('A lit guard blocks completion.')
         : _message;
     if (_alarmFailed || message == null) return null;
     return Semantics(
@@ -591,7 +595,9 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         style: draftingLettering(
           12,
           spacing: .2,
-          color: alarmAtRisk ? context.sheet.stamp : context.sheet.ink,
+          color: alarmAtRisk || guardLit
+              ? context.sheet.stamp
+              : context.sheet.ink,
         ),
       ),
     );
