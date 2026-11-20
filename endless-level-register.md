@@ -69,7 +69,7 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 
 **1.11 Both Faces** · `light.both-faces` r1 · Section C twist · Parts par 1.
 
-- **Insight and fixture.** One 100 u laser and one opposing 50 u laser approach the same loose mirror from opposite sides. One diagonal sends the stronger beam up and the weaker beam down.
+- **Insight and fixture.** One 100 u laser and one opposing 50 u laser share a row. Both strike the same loose mirror from opposite sides. One diagonal sends the stronger beam up and the weaker beam down along the latches’ shared column.
 - **Reference replay.** Put a rising mirror at `(6, 4)`. Latch D reads 100 u and Latch E reads 50 u. Turning that mirror swaps the readings while both latches still receive light.
 - **Search.** One winning layout. Both arrivals leave the same mirror, one from each laser.
 

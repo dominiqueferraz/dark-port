@@ -15,6 +15,10 @@ import 'sheet_style.dart';
 import 'signal_board.dart';
 import 'signal_component.dart';
 
+typedef _ReceiverInlet = ({Offset center, Offset axis, Offset halfBar});
+
+double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
+
 class OpticalDeckGeometry {
   const OpticalDeckGeometry(this.level, this.size, {this.fill = false});
 
@@ -367,8 +371,26 @@ class _OpticalDrawing extends CustomPainter {
     _paintPlacement(canvas);
     _paintBlocks(canvas);
     final sources = level.sources.toList(growable: false);
-    final beams = [for (final beam in trace.segments) _beamSpan(beam, sources)];
+    final inlets = _receiverInlets(sources);
+    final beams = [
+      for (final beam in trace.segments) _beamSpan(beam, sources, inlets),
+    ];
     _paintBeams(canvas, beams, sources);
+    for (final MapEntry(key: index, value: inlet) in inlets.entries) {
+      canvas.drawLine(
+        inlet.center,
+        geometry.receiver(index),
+        _ink(
+          1.5,
+          color: level.alarms.contains(index) ? style.alarmBeam : style.beam,
+        ),
+      );
+      canvas.drawLine(
+        inlet.center - inlet.halfBar,
+        inlet.center + inlet.halfBar,
+        _ink(1.5),
+      );
+    }
     final radio = _paintRadio(canvas);
     for (final optic in layout) {
       if (optic.id != held?.id && optic.converter == null) {
@@ -388,7 +410,12 @@ class _OpticalDrawing extends CustomPainter {
         ...level.lightObstacles.map(_blockBounds),
         if (!awardBounds.isEmpty) awardBounds,
       ],
-      traces: [...beams, ...radio],
+      traces: [
+        ...beams,
+        for (final inlet in inlets.values)
+          (inlet.center - inlet.halfBar, inlet.center + inlet.halfBar),
+        ...radio,
+      ],
     );
     final mirrorLeaders = style.showsDraftingNotes
         ? _paintAngleNotes(canvas, annotations)
@@ -466,17 +493,61 @@ class _OpticalDrawing extends CustomPainter {
     geometry.project(FloorPoint(block.right, block.top)),
   );
 
-  (Offset, Offset) _beamSpan(BeamSegment beam, List<OpticalSource> sources) {
-    final from = beam.fromOptic == null
-        ? geometry.source(sources[beam.source])
-        : geometry.project(beam.from);
-    final to = switch (beam.receiver) {
-      final receiver? =>
+  Offset _beamStart(BeamSegment beam, List<OpticalSource> sources) =>
+      beam.fromOptic == null
+      ? geometry.source(sources[beam.source])
+      : geometry.project(beam.from);
+
+  Map<int, _ReceiverInlet> _receiverInlets(List<OpticalSource> sources) {
+    final arrivals = <int, List<BeamSegment>>{};
+    for (final beam in trace.segments) {
+      if (beam.receiver case final index?) {
+        (arrivals[index] ??= []).add(beam);
+      }
+    }
+    final inlets = <int, _ReceiverInlet>{};
+    for (final MapEntry(key: index, value: beams) in arrivals.entries) {
+      if (beams.length < 2) continue;
+      final receiver = level.receivers[index];
+      final axis = geometry.heading(receiver.incoming);
+      final cross = Offset(-axis.dy, axis.dx);
+      final body = geometry.receiver(index);
+      final starts = [
+        for (final beam in beams) _beamStart(beam, sources) - body,
+      ];
+      final lanes = [for (final start in starts) _dot(start, cross)];
+      if (lanes.reduce(math.max) - lanes.reduce(math.min) < 1) continue;
+      // Keep the inlet in front of the housing and past both beam starts.
+      final available = starts
+          .map((start) => -_dot(start, axis))
+          .reduce(math.min);
+      final depth = math.min(geometry.endpointSize * .34, available - 1);
+      if (depth <= geometry.endpointSize * .24) continue;
+      final halfWidth = lanes.map((lane) => lane.abs()).reduce(math.max) + 2.5;
+      inlets[index] = (
+        center: body - axis * depth,
+        axis: axis,
+        halfBar: cross * halfWidth,
+      );
+    }
+    return inlets;
+  }
+
+  (Offset, Offset) _beamSpan(
+    BeamSegment beam,
+    List<OpticalSource> sources,
+    Map<int, _ReceiverInlet> inlets,
+  ) {
+    final from = _beamStart(beam, sources);
+    final receiver = beam.receiver;
+    if (receiver == null) return (from, _beamEnd(beam));
+    if (inlets[receiver] case final inlet?) {
+      return (from, from + inlet.axis * _dot(inlet.center - from, inlet.axis));
+    }
+    final to =
         geometry.project(beam.to) +
-            geometry.receiver(receiver) -
-            geometry.project(level.receivers[receiver].position),
-      null => _beamEnd(beam),
-    };
+        geometry.receiver(receiver) -
+        geometry.project(level.receivers[receiver].position);
     return (from, to);
   }
 
@@ -538,9 +609,8 @@ class _OpticalDrawing extends CustomPainter {
       );
     }
     if (transparentCrossings) canvas.restore();
-    for (final beam in trace.segments) {
-      final from = geometry.project(beam.from);
-      final to = geometry.project(beam.to);
+    for (final (index, beam) in trace.segments.indexed) {
+      final (from, to) = spans[index];
       final length = (to - from).distance;
       if (length == 0) continue;
       final heading = (to - from) / length;
@@ -550,13 +620,7 @@ class _OpticalDrawing extends CustomPainter {
           : 1.0;
       if (_exitsBay(beam)) {
         // A beam leaving the bay stops short of the wall with an arrow.
-        _arrowhead(
-          canvas,
-          _beamEnd(beam),
-          heading,
-          _beamColor(beam),
-          arrowScale,
-        );
+        _arrowhead(canvas, to, heading, _beamColor(beam), arrowScale);
       } else if (strength >= .99 && length >= geometry.glyphSize * 4) {
         _arrowhead(
           canvas,
@@ -647,9 +711,36 @@ class _OpticalDrawing extends CustomPainter {
     );
   }
 
-  Offset _diagonal(Optic optic, double radius) =>
-      Offset(optic.face.x, -optic.face.y) *
-      (radius * (optic.axialMirror ? .87 : .62));
+  Offset? _faceDirection(Optic optic) {
+    final face =
+        geometry.project(optic.position + optic.face) -
+        geometry.project(optic.position);
+    return face.distanceSquared == 0 ? null : face / face.distance;
+  }
+
+  Iterable<BeamSegment> _arrivalsAt(Optic optic) =>
+      trace.segments.where((beam) => beam.toOptic == optic.id && !beam.blocked);
+
+  Offset? _projectedFace(Optic optic) {
+    final direction = _faceDirection(optic);
+    if (direction == null) return null;
+    final radius = geometry.glyphSize;
+    var halfLength = radius * (optic.axialMirror ? .87 : .62 * math.sqrt2);
+    if (optic.kind == OpticKind.mirror) {
+      final arrivals = _arrivalsAt(optic).toList();
+      if (arrivals.length > 1) {
+        // On a stretched grid a valid second hit can extend past the symbol.
+        final center = geometry.project(optic.position);
+        for (final beam in arrivals) {
+          halfLength = math.max(
+            halfLength,
+            (geometry.project(beam.to) - center).distance,
+          );
+        }
+      }
+    }
+    return direction * halfLength;
+  }
 
   void _paintOptic(Canvas canvas, Optic optic, {double opacity = 1}) =>
       symbols.paintOptic(
@@ -660,6 +751,7 @@ class _OpticalDrawing extends CustomPainter {
           kind: optic.kind,
           turned: optic.turned,
           axialMirror: optic.axialMirror,
+          projectedFace: _projectedFace(optic),
           fixed: optic.fixed,
           opacity: opacity,
           fitted: optic.blueprint != null,
@@ -674,7 +766,7 @@ class _OpticalDrawing extends CustomPainter {
         style,
       );
 
-  /// Marks the angle between the reflecting face and one of its live rays.
+  /// Gives each optic a single angle note at a live reflection.
   /// The end of the arc at the mirror face also gives its leader a direction.
   Map<String, double> _paintAngleNotes(
     Canvas canvas,
@@ -687,15 +779,18 @@ class _OpticalDrawing extends CustomPainter {
       size: (geometry.glyphSize * .75).clamp(8.0, 11.0),
       color: style.faint,
     );
+    optics:
     for (final optic in _placed) {
       if (optic.kind == OpticKind.workbenchSplitter ||
           optic.converter != null) {
         continue;
       }
-      final center = geometry.project(optic.position);
-      final mirror = _diagonal(optic, 1).direction;
-      for (final incoming in trace.segments) {
-        if (incoming.toOptic != optic.id) continue;
+      final opticCenter = geometry.project(optic.position);
+      final mirror = _faceDirection(optic)?.direction;
+      if (mirror == null) continue;
+      final arrivals = _arrivalsAt(optic).toList();
+      for (final incoming in arrivals) {
+        final center = geometry.project(incoming.to);
         final inHeading = _heading(incoming);
         for (final out in trace.segments) {
           if (out.fromOptic != optic.id ||
@@ -709,6 +804,11 @@ class _OpticalDrawing extends CustomPainter {
           for (final start in [_heading(out), inHeading + math.pi]) {
             var sweep = _wrap(mirror - start);
             if (sweep.abs() > math.pi / 2) sweep = _wrap(sweep + math.pi);
+            final arcMiddle =
+                center + Offset.fromDirection(start + sweep / 2, radius);
+            if ((arcMiddle - opticCenter).distance < geometry.glyphSize + 4) {
+              continue;
+            }
             // Far enough out along the bisector that the lettering clears
             // both rays forming the angle.
             final label =
@@ -728,8 +828,11 @@ class _OpticalDrawing extends CustomPainter {
           if (choice == null) continue;
           final (:start, :sweep, :label) = choice;
           if (optic.kind == OpticKind.mirror) {
-            leaders.putIfAbsent(optic.id, () => start + sweep);
-            _paintMirrorDatum(canvas, center, start + math.pi);
+            leaders[optic.id] = start + sweep;
+            if (arrivals.length == 1 &&
+                (center - opticCenter).distanceSquared < .25) {
+              _paintMirrorDatum(canvas, center, start + math.pi);
+            }
           }
           canvas.drawArc(
             Rect.fromCircle(center: center, radius: radius),
@@ -745,6 +848,7 @@ class _OpticalDrawing extends CustomPainter {
             ),
           );
           text.paint(canvas, label.topLeft);
+          continue optics;
         }
       }
     }
@@ -840,6 +944,7 @@ class _OpticalDrawing extends CustomPainter {
       artwork != oldDelegate.artwork ||
       geometry.size != oldDelegate.geometry.size ||
       geometry.level != oldDelegate.geometry.level ||
+      geometry.fill != oldDelegate.geometry.fill ||
       layout != oldDelegate.layout ||
       trace != oldDelegate.trace ||
       held != oldDelegate.held ||

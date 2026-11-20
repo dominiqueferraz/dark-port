@@ -1,4 +1,6 @@
 import 'package:dark_port/advanced_routing_boards.dart';
+import 'package:dark_port/drafting_annotations.dart';
+import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/handoff_boards.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_deck.dart';
@@ -6,7 +8,10 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/workbench_boards.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/light_fixtures.dart';
 
 void main() {
   test('optical parts reserve the letters used in their names', () {
@@ -180,6 +185,122 @@ void main() {
         reason: style.name,
       );
     }
+  });
+
+  testWidgets('two-beam optics keep their faces and inlets aligned', (
+    tester,
+  ) async {
+    const size = Size(470, 290);
+    await tester.runAsync(() async {
+      final font = FontLoader('DINish Condensed')
+        ..addFont(
+          rootBundle.load('assets/drafting/DINishCondensed-Regular.ttf'),
+        );
+      await font.load();
+    });
+
+    Future<(OpticalDeckGeometry, OpticalTrace, List<Invocation>)> draw(
+      OpticalLevel level,
+      List<Optic> layout,
+    ) async {
+      final geometry = OpticalDeckGeometry(level, size, fill: true);
+      final trace = traceOptics(level, layout);
+      await tester.pumpWidget(
+        SheetLook(
+          choice: const SheetLookChoice(style: SheetStyle.paperSheet),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox.fromSize(
+                size: size,
+                child: OpticalDeck(
+                  geometry: geometry,
+                  layout: layout,
+                  trace: trace,
+                  held: null,
+                  dropSpot: null,
+                  validDrop: false,
+                  opened: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final canvas = TestRecordingCanvas();
+      tester
+          .widget<CustomPaint>(find.byType(CustomPaint).first)
+          .painter!
+          .paint(canvas, size);
+      return (
+        geometry,
+        trace,
+        canvas.invocations.map((record) => record.invocation).toList(),
+      );
+    }
+
+    final mirrorBoard = bothFacesLesson.board;
+    final (mirrorGrid, mirrorTrace, mirrorDrawing) = await draw(mirrorBoard, [
+      mirrorBoard.initial.single.at(const FloorPoint(5.5, 4)),
+    ]);
+    final contacts = mirrorTrace.segments
+        .where((beam) => beam.toOptic == 'M1')
+        .map((beam) => mirrorGrid.project(beam.to));
+    expect(contacts, hasLength(2));
+    final face = mirrorDrawing.singleWhere(
+      (call) =>
+          call.memberName == #drawLine &&
+          ((call.positionalArguments.last as Paint).strokeWidth - 2.2).abs() <
+              .001,
+    );
+    for (final contact in contacts) {
+      expect(
+        distanceToDraftingSegment(
+          contact,
+          face.positionalArguments[0] as Offset,
+          face.positionalArguments[1] as Offset,
+        ),
+        closeTo(0, 1e-8),
+      );
+    }
+    final note = mirrorDrawing.singleWhere(
+      (call) =>
+          call.memberName == #drawArc &&
+          ((call.positionalArguments.last as Paint).strokeWidth - .7).abs() <
+              .001,
+    );
+    expect(contacts, contains((note.positionalArguments.first as Rect).center));
+
+    final (latchGrid, latchTrace, latchDrawing) = await draw(
+      oneMirrorOneSplitterBoard,
+      lightWinningSave(lightOneMirrorOneSplitter).layout,
+    );
+    final strokes = latchDrawing
+        .where((call) => call.memberName == #drawPath)
+        .take(latchTrace.segments.length * 2)
+        .toList();
+    final inlet = latchDrawing.singleWhere(
+      (call) =>
+          call.memberName == #drawLine &&
+          (call.positionalArguments.last as Paint).strokeWidth == 1.5 &&
+          (call.positionalArguments.last as Paint).color.toARGB32() ==
+              SheetStyle.paperSheet.ink.toARGB32(),
+    );
+    final top = inlet.positionalArguments[0] as Offset;
+    final bottom = inlet.positionalArguments[1] as Offset;
+    final body = latchGrid.receiver(0);
+    expect(top.dx, lessThan(body.dx));
+    expect((top.dy + bottom.dy) / 2, closeTo(body.dy, 1e-8));
+    for (final (index, beam) in latchTrace.segments.indexed) {
+      if (beam.receiver != 0) continue;
+      final path = strokes[index * 2 + 1].positionalArguments.first as Path;
+      final metric = path.computeMetrics().single;
+      final end = metric.getTangentForOffset(metric.length)!.position;
+      expect(end.dx, closeTo(top.dx, .001));
+      expect(end.dy, closeTo(latchGrid.project(beam.to).dy, .001));
+      expect(end.dy, inExclusiveRange(top.dy, bottom.dy));
+    }
+    expect(latchTrace.receivedPower(0), 1);
   });
 
   testWidgets(

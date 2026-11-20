@@ -94,7 +94,7 @@ enum GuidePart {
   lightReceiver(
     _PartCategory.optical,
     'Light receiver',
-    'Adds the power of all beams entering its opening. The housing stops beams from other directions. Check the target in Parts.',
+    'Adds the power of all beams entering its opening. A shared inlet joins beams arriving on separate lanes. The housing stops beams from other directions. Check the target in Parts.',
   ),
   opticalAlarm(
     _PartCategory.optical,

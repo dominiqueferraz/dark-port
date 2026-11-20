@@ -37,6 +37,7 @@ class OpticGlyph {
     this.fitted = false,
     this.mark,
     this.axialMirror = false,
+    this.projectedFace,
     this.power = 0,
     this.artwork,
   });
@@ -50,13 +51,18 @@ class OpticGlyph {
   final bool fitted;
   final WorkbenchIcon? mark;
   final bool axialMirror;
+
+  /// Half the reflecting face as projected on the board.
+  final Offset? projectedFace;
   final double power;
   final ui.Image? artwork;
 
   /// Half the reflecting face, from the centre toward one end.
-  Offset get face => axialMirror
-      ? (turned ? Offset(0, radius * .87) : Offset(radius * .87, 0))
-      : Offset(radius * .62, radius * (turned ? .62 : -.62));
+  Offset get face =>
+      projectedFace ??
+      (axialMirror
+          ? (turned ? Offset(0, radius * .87) : Offset(radius * .87, 0))
+          : Offset(radius * .62, radius * (turned ? .62 : -.62)));
 
   Offset get acrossFace => Offset(-face.dy, face.dx) / face.distance;
 }

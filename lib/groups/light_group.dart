@@ -441,15 +441,15 @@ final lightCrossingLanes = EndlessLevel(
 
 const lightBothFacesBoard = OpticalLevel(
   title: 'Both Faces',
-  laser: FloorPoint(.9, 4.15),
-  laserFoot: FloorPoint(.4, 4.15),
+  laser: FloorPoint(.9, 4),
+  laserFoot: FloorPoint(.4, 4),
   direction: BeamDirection.east,
   sourceLabel: 'A',
   additionalSources: [
     OpticalSource(
       'B',
-      FloorPoint(11.1, 3.85),
-      FloorPoint(11.6, 3.85),
+      FloorPoint(11.1, 4),
+      FloorPoint(11.6, 4),
       BeamDirection.west,
       power: 50,
     ),
@@ -457,13 +457,13 @@ const lightBothFacesBoard = OpticalLevel(
   receivers: [
     OpticalReceiver(
       'Latch D',
-      FloorPoint(6.15, 6.75),
+      FloorPoint(6, 6.75),
       BeamDirection.north,
       requiredPower: 100,
     ),
     OpticalReceiver(
       'Latch E',
-      FloorPoint(5.85, 1.25),
+      FloorPoint(6, 1.25),
       BeamDirection.south,
       requiredPower: 50,
     ),
@@ -546,7 +546,7 @@ final lightOneMirrorOneSplitter = EndlessLevel(
     goal: 'Feed Latch E with 100 u and Latch F with 50 u.',
     hints: const [
       'Look at the opening on Latch E and compare both target readings in Parts.',
-      'A latch adds light from beams entering its opening. Two 50 u beams together give 100 u.',
+      'The shared inlet shows where separate beams enter the same latch. Two 50 u beams together give 100 u.',
       'Split the stronger beam to keep Latch F at 50 u. Send the turned half into Latch E. Use the mirror to send the weaker beam into the same opening.',
     ],
   ),
