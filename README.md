@@ -4,11 +4,11 @@ An offline, landscape-only puzzle game for iOS and Android. Choose **Play → Li
 
 Light has 18 main puzzles and five side puzzles. The main path teaches mirrors, splitters, two beams, alarms and guards, then brings them together in **1.18 Sealed Bay**. Two optional puzzles branch from the main path. Solving Sealed Bay opens Vale’s three Notebook challenges. See the [Endless level register](endless-level-register.md) for the full path and reference solves.
 
-Solving every Light intro and twist unlocks **Play → Wire**. Its first five puzzles teach socket-to-socket reach, mirroring bolted sockets, freeing an occupied output, finding one position for two cable runs, and extending a cable run with a relay.
+Solving every Light intro and twist unlocks **Play → Wire**. Wire’s 16 main puzzles teach socket reach, chained relays, wall openings, shielding and trunk alignment before combining all three lead types in **2.16 Mixed Leads**. **2.A Cable Golf** opens after Two Rooms. Mixed Leads opens three Notebook challenges, including two that carry signals through light and wire.
 
 The first visit to a Light or Wire intro shows a short lesson bubble over the board. Tap **Start lesson** to play. On later visits, open **Hint** or the **Parts guide** for help. Drag a loose part until the placement ring shows where it will snap. Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place. Use **Parts** to compare live readings with the targets. If an alarm trips, undo the last edit or reset the room.
 
-Use the open-book button for the **Parts guide**. **This puzzle** lists the components on the board, and the category tabs collect those discovered on puzzles you’ve opened. **Hint** shows the goal, star conditions and par. Light counts Parts and Wire counts Leads. Reveal one hint at a time. Every board awards completion and par stars, and **Long Way Round** has a bonus route.
+Use the open-book button for the **Parts guide**. **This puzzle** lists the components on the board, and the category tabs collect those discovered on puzzles you’ve opened. **Hint** shows the goal, star conditions and par. Light counts Parts. Wire counts Leads, and Cable Golf measures total cable length. Reveal one hint at a time. Every board awards completion and par stars, and **Long Way Round** has a bonus route.
 
 Dismiss the result to return to the solved board. **Next** opens the next available main puzzle. **Finish group** and **Finish puzzle** return to the path. In-progress boards resume from their last committed edit, and completed boards replay from their starting layout.
 
@@ -46,9 +46,9 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `bin/test`. The test wrapper forwards Flutter test arguments and records one build per invocation that reaches compilation. The suite covers Light’s 23 fixtures, unlocks, par, hint and replay behavior, existing saves, and Workbench assemblies.
+Run `flutter analyze` and `bin/test`. The test wrapper forwards Flutter test arguments and records one build per invocation that reaches compilation. The suite covers the 23 Light and 20 Wire fixtures, unlocks, par, hints, replays, existing saves, and Workbench assemblies.
 
-The native walkthroughs are `integration_test/light_group_test.dart` for How to play, all Light puzzles and alarm recovery, and `integration_test/workbench_test.dart` for the Workbench lesson and blueprint reuse. Run a walkthrough on iOS with `bin/test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. Both use local save storage.
+The native walkthroughs cover How to play and Light in `integration_test/light_group_test.dart`, the full Wire path in `integration_test/wire_group_test.dart`, and the Workbench lesson and blueprint reuse in `integration_test/workbench_test.dart`. Run a walkthrough on iOS with `bin/test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. The walkthroughs use local save storage.
 
 ## Art references
 

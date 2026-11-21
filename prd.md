@@ -12,7 +12,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision regroups the puzzles by medium into a first release of 176 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with tone chords, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
 
-**Current build.** Endless offers **Light**, with 18 main puzzles through Sealed Bay, two optional branches and three Notebook challenges, and **Wire 2.1–2.5**, from Patch Lead through Long Reach. **How to play** opens the Parts guide on Controls. Light uses Parts par and Wire uses Leads par. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers **Light**, with 18 main puzzles through Sealed Bay, two optional branches and three Notebook challenges, and **Wire**, with 16 main puzzles through Mixed Leads, one optional puzzle and three Notebook challenges. **How to play** opens the Parts guide on Controls. Light uses Parts par. Wire uses Leads par and Cable par on Cable Golf. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
 **Status.** *Playable* means the board or part is in the mobile build. *Carryover* means a planned slot reuses a revision 4 fixture largely as designed. *Rework* means the slot reuses an earlier fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -284,35 +284,37 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 2.5 | **Long Reach** | Intro | Deliver 30 u to Lamp C with one relay and two leads. The relay’s starting position is in reach of the feed, and the lamp is beyond its output’s reach. | Playable · campaign 3.1 |
-| 2.6 | **Dead Relay** | Twist | Breaks “a relay is a source”. Its legal lead carries nothing until its own feed arrives. | New |
-| 2.7 | **Relay Chain** | Review | Two relays, three legs. Each relay spot depends on the one before. | New |
+| 2.6 | **Dead Relay** | Twist | Breaks “a relay is a source”. The lamp’s installed lead is legal and quiet. Supply the relay from the remaining output while keeping the other lamp powered. | Playable · new fixture |
+| 2.7 | **Relay Chain** | Review | Arrange two relays across three cable legs. Each leg has its own reach. | Playable · new fixture |
 
 **Section C · Walls.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.8 | **Feedthrough** | Intro | A wall stops the lead except at its opening, so the route bends and its length grows. | New |
-| 2.9 | **Close but Walled** | Twist | Breaks “near on the grid means short”. Ports one step apart across a wall are out of reach. | New |
-| 2.10 | **Two Rooms** | Review | Feed loads in two rooms through one opening and a relay. | New |
+| 2.8 | **Feedthrough** | Intro | Preview the bent route through an opening above the two sockets. The detour counts toward reach. | Playable · new fixture |
+| 2.9 | **Close but Walled** | Twist | Breaks “near on the grid means short”. Choose the transmitter closer to the opening so the detour fits its reach. | Playable · new fixture |
+| 2.10 | **Two Rooms** | Review | Feed a local lamp directly and place a relay in the far room after the opening. | Playable · new fixture |
 
 **Section D · Shielded leads.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.11 | **Shielded Lead** | Intro | An interference zone needs a shielded lead. Choose where it crosses. | Rework · 1.6 wired leg |
-| 2.12 | **Shield Cap** | Twist | Breaks “a shielded lead reaches like a patch lead”. Its four-unit cap needs a relay. | New |
-| 2.13 | **Noisy Corridor** | Review | Two zones and a wall on one route. | New |
+| 2.11 | **Shielded Lead** | Intro | Power a lamp on each side of an interference strip with one patch lead and one shielded lead. Choose which leg crosses. | Playable · new fixture |
+| 2.12 | **Shield Cap** | Twist | Breaks “a shielded lead reaches like a patch lead”. Move a relay before the strip to bring the shielded leg within four units. | Playable · new fixture |
+| 2.13 | **Noisy Corridor** | Review | Put a relay in the clear pocket between two noisy strips. Both legs need shielding and one must cross a matching opening. | Playable · new fixture |
 
 **Section E · Trunk leads.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.14 | **Trunk Line** | Intro | A trunk lead reaches six units through a wall between aligned sockets. Move the load into line. | Rework · 1.7 trunk leg |
-| 2.15 | **Out of Line** | Twist | Breaks “a trunk bends like a patch lead”. The relay spot that shortens the leg breaks alignment. | New |
-| 2.16 | **Mixed Leads** | Capstone | One long route needs a relay, a feedthrough, a shielded leg and a trunk leg. | New |
-| 2.A | **Cable Golf** | Optional | Feed four loads with as little cable as possible. Par: Cable. | New |
-| 2.B | **Long Corridor** | Challenge | Cross three rooms with two relays and every lead type. | New |
-| 2.C–2.D | **Vale’s Notebook** | Challenge | Two more challenges, each combining wire with light. | New |
+| 2.14 | **Trunk Line** | Intro | Choose the output that lines up with the trunk feedthrough and the lamp. The other jack is higher and cannot make a straight run. | Playable · new fixture |
+| 2.15 | **Out of Line** | Twist | Breaks “a trunk bends like a patch lead”. Align the relay with the trunk opening and use a patch lead for the offset to the lamp. | Playable · new fixture |
+| 2.16 | **Mixed Leads** | Capstone | Build one route through a patch feedthrough, across interference and through a trunk feedthrough. Two relays separate the three leg types. | Playable · new fixture |
+| 2.A | **Cable Golf** | Optional | Feed four loads with as little cable as possible. Opens after Two Rooms. Cable par is 5.22 units. | Playable · new fixture |
+| 2.B | **Long Corridor** | Challenge | Cross three rooms with two relays and every lead type while powering a local lamp. Opens after Mixed Leads. | Playable · new fixture |
+| 2.C | **Borrowed Reach** | Challenge | Bridge a wired reach gap by turning an optical beam into a pickup. Opens after Mixed Leads. | Playable · wire + light |
+| 2.D | **Two Exits** | Challenge | Split a beam before its pickups and wire both halves onward. Opens after Mixed Leads. | Playable · wire + light |
+
 
 #### Group 3 · Power
 
@@ -783,10 +785,10 @@ The near lead checks the feed’s reach. The far lead checks the pickup’s own 
 ### Radio and cable routing
 
 - **Radio coverage.** A broadcaster covers whole rings around its centre, out to its radius. A receiver whose straight-line distance is more than *k − 1* and at most *k* grid steps is in ring *k*. On a clear path within the radius it receives `max(0, emitted units − 10 × k)`. Directional converter hops are axial, so their distance is already a whole number of steps. Use square grid cells on broadcaster boards. Tap or drag the broadcaster to show concentric rings at one-step intervals, each labelled with the strength it delivers. The shading fades ring by ring, and the antenna reports actual arrival and channel. Directional converters draw a dashed hop while transmitting. Compare range, material, channel and strength independently. Concrete stops radio and light. Mesh passes radio and stops light. Same-channel arrivals at one antenna join and their strengths add, as the [component model](#one-signal-one-port-model) describes. Revision 4 boards read only the strongest arrival until phase 4 of the plan.
-- **Patch leads.** Ordinary sheets install a lead after both sockets are selected. Patch Lead, Night Lights and sheets with specialty leads show the route, its two selected sockets, type and distance before installation. Tap the same second socket again to confirm or tap the board background to cancel. The preview uses no stock. Use sender reach. Measure the orthogonal distance between the two selected ports. Where a sheet has cable obstacles, derive the route from the ports, walls and feedthroughs. Choose the bends from the available shortest routes.
+- **Patch leads.** Ordinary sheets install a lead after both sockets are selected. Patch Lead, Night Lights and sheets with specialty leads show the route, its two selected sockets, type and distance before installation. Tap the same second socket again to confirm or tap the board background to cancel. The preview uses no stock. Use sender reach. Measure the orthogonal distance between the two selected ports. Where a sheet has cable obstacles, derive the route from the ports, walls and feedthroughs. Measure the shortest available route through matching wall openings, including detours outside the two endpoints’ rows.
 - **Socket clearance.** Lead each cable straight out of its output and into its input for a short distance, then round the turns. Route around neighboring pins, including unused ones. Keep any overpass gap away from the sockets. On open boards, use the same port-to-port distance for reach even when the rendered lead curves.
 - **Shielded leads.** Use sender reach capped at four units. These can cross interference zones and use matching feedthroughs. **Trunk leads** use sender reach capped at six units and require aligned sockets, with any wall crossing at a matching feedthrough.
-- **Placement and feedback.** Count installed leads against stock. On boards with limited stock, show one inventory symbol per lead. Use solid symbols for available leads and dashed symbols for installed leads. The route determines the lead type. Use patch leads for ordinary routes and specialty leads where required. Show the matching symbol in the preview and explain every type in the Parts guide. Recheck length and each segment after a move. Show the first failed condition on a still screen. Teach lead types at 2.11–2.15, then combine all three in 5.A Service and Inspection.
+- **Placement and feedback.** Count installed leads against stock. On boards with limited stock, show one inventory symbol per lead. Use solid symbols for available leads and dashed symbols for installed leads. Each wall opening lists the lead types it accepts. The route determines the lead type. Use patch leads for ordinary routes and specialty leads where required. Show the matching symbol in the preview and explain every type in the Parts guide. Recheck length and each segment after a move. Show the first failed condition on a still screen. Teach lead types at 2.11–2.15, then combine all three in 2.16 Mixed Leads, 2.B Long Corridor and later in 5.A Service and Inspection.
 
 ### Interference wording and feedback
 

@@ -291,7 +291,7 @@ class SignalBoard {
     this.shieldedLeadStock = 0,
     this.trunkLeadStock = 0,
     this.radioWalls = const [],
-    this.interference,
+    this.interferenceZones = const [],
     this.feedthroughs = const {},
     this.fabrication,
     this.testFeeds = const [],
@@ -313,11 +313,12 @@ class SignalBoard {
   final int trunkLeadStock;
   final List<RadioWall> radioWalls;
   bool get hasCableObstacles =>
-      interference != null ||
+      interferenceZones.isNotEmpty ||
+      radioWalls.isNotEmpty ||
       feedthroughs.isNotEmpty ||
       trunkLeadStock > 0 ||
       shieldedLeadStock > 0;
-  final math.Rectangle<double>? interference;
+  final List<math.Rectangle<double>> interferenceZones;
   final Map<SignalPoint, Set<LeadType>> feedthroughs;
   final AssemblyFixture? fabrication;
   final List<String> testFeeds;
@@ -538,8 +539,9 @@ class SignalBoard {
     SignalLink link,
     Map<String, SignalPoint> positions, {
     Set<String> flipped = const {},
+    LeadType type = LeadType.patch,
   }) {
-    final route = cableRoute(link, positions, flipped: flipped);
+    final route = cableRoute(link, positions, flipped: flipped, type: type);
     if (route != null) return route.length;
     final ports = linkPorts(link, positions, flipped: flipped);
     final offset = ports.to - ports.from;
@@ -558,13 +560,10 @@ class SignalBoard {
     SignalLink link,
     Map<String, SignalPoint> positions, {
     Set<String> flipped = const {},
+    LeadType type = LeadType.patch,
   }) {
     if (!hasCableObstacles) return null;
     final (from: from, to: to) = linkPorts(link, positions, flipped: flipped);
-    if ((from.x - to.x).abs() < 1e-9 || (from.y - to.y).abs() < 1e-9) {
-      return CableRoute([from, to]);
-    }
-
     CableRoute bendAtX(double x) =>
         CableRoute([from, SignalPoint(x, from.y), SignalPoint(x, to.y), to]);
     CableRoute bendAtY(double y) =>
@@ -572,8 +571,16 @@ class SignalBoard {
 
     final midpoint = (from + to) * .5;
     final verticalOutput = outputDirection(link.output).y != 0;
-    final preferred = verticalOutput ? bendAtY(to.y) : bendAtX(midpoint.x);
-    if (_passesWalls(preferred, LeadType.patch)) return preferred;
+    final aligned =
+        (from.x - to.x).abs() < 1e-9 || (from.y - to.y).abs() < 1e-9;
+    final preferred = aligned
+        ? CableRoute([from, to])
+        : verticalOutput
+        ? bendAtY(to.y)
+        : bendAtX(midpoint.x);
+    if (type == LeadType.trunk || _passesWalls(preferred, type)) {
+      return preferred;
+    }
 
     // Try bends near either socket and aligned openings. Keep the route
     // between the endpoints so every candidate has the same lead length.
@@ -590,13 +597,92 @@ class SignalBoard {
           bendAtY(opening.y),
     ];
     return alternatives
-            .where((route) => _passesWalls(route, LeadType.patch))
+            .where((route) => _passesWalls(route, type))
             .firstOrNull ??
-        [preferred, ...alternatives].where(_passesWalls).firstOrNull ??
+        _routeThroughWalls(from, to, type) ??
         preferred;
   }
 
-  bool _passesWalls(CableRoute route, [LeadType? type]) {
+  CableRoute? _routeThroughWalls(
+    SignalPoint from,
+    SignalPoint to,
+    LeadType type,
+  ) {
+    final left = math.min(from.x, to.x);
+    final right = math.max(from.x, to.x);
+    final direction = from.x < to.x ? 1 : -1;
+    final columns =
+        radioWalls
+            .map((wall) => wall.x)
+            .where((x) => left < x && x < right)
+            .toSet()
+            .toList()
+          ..sort((a, b) => direction * a.compareTo(b));
+    if (columns.isEmpty) return null;
+
+    // Between wall columns the cable can change rows freely. Keep the
+    // shortest path to each exit row before considering the next column.
+    var routes = [
+      CableRoute([from]),
+    ];
+    var previousX = from.x;
+    for (final x in columns) {
+      final walls = radioWalls.where((wall) => wall.x == x);
+      final rows = {
+        from.y,
+        to.y,
+        for (final wall in walls) ...[
+          if (wall.top > cableLead) wall.top - cableLead,
+          if (wall.bottom < height - cableLead) wall.bottom + cableLead,
+        ],
+        for (final MapEntry(key: jack, value: types) in feedthroughs.entries)
+          if (jack.x == x && types.contains(type)) jack.y,
+      };
+      final bend = (previousX + x) / 2;
+      routes = [
+        for (final row in rows)
+          ?_shortestRoute([
+            for (final route in routes)
+              CableRoute([
+                ...route.points,
+                SignalPoint(bend, route.points.last.y),
+                SignalPoint(bend, row),
+                SignalPoint(x, row),
+              ]),
+          ], type),
+      ];
+      if (routes.isEmpty) return null;
+      previousX = x;
+    }
+    final bend = (previousX + to.x) / 2;
+    final route = _shortestRoute([
+      for (final route in routes)
+        CableRoute([
+          ...route.points,
+          SignalPoint(bend, route.points.last.y),
+          SignalPoint(bend, to.y),
+          to,
+        ]),
+    ], type);
+    if (route == null) return null;
+    return CableRoute([
+      for (final (index, point) in route.points.indexed)
+        if (index == 0 || point != route.points[index - 1]) point,
+    ]);
+  }
+
+  CableRoute? _shortestRoute(List<CableRoute> routes, LeadType type) {
+    CableRoute? best;
+    for (final route in routes) {
+      if ((best == null || route.length < best.length) &&
+          _passesWalls(route, type)) {
+        best = route;
+      }
+    }
+    return best;
+  }
+
+  bool _passesWalls(CableRoute route, LeadType type) {
     for (var i = 1; i < route.points.length; i++) {
       final a = route.points[i - 1];
       final b = route.points[i];
@@ -607,9 +693,7 @@ class SignalBoard {
         if ((a.x - b.x).abs() < 1e-9) return false;
         final hit = a + (b - a) * intercept;
         if (!feedthroughs.entries.any(
-          (entry) =>
-              _samePoint(hit, entry.key) &&
-              (type == null || entry.value.contains(type)),
+          (entry) => _samePoint(hit, entry.key) && entry.value.contains(type),
         )) {
           return false;
         }
@@ -627,7 +711,7 @@ class SignalBoard {
     Set<String> flipped = const {},
     LeadType type = LeadType.patch,
   }) {
-    final route = cableRoute(link, positions, flipped: flipped);
+    final route = cableRoute(link, positions, flipped: flipped, type: type);
     final ports = linkPorts(link, positions, flipped: flipped);
     final offset = ports.to - ports.from;
     final length = route?.length ?? (offset.x.abs() + offset.y.abs());
@@ -636,10 +720,12 @@ class SignalBoard {
       return LinkIssue.trunk;
     }
     if (route == null) return null;
-    if (interference case final zone? when type != LeadType.shielded) {
-      for (var i = 1; i < route.points.length; i++) {
-        if (_crossesZone(route.points[i - 1], route.points[i], zone)) {
-          return LinkIssue.interference;
+    if (type != LeadType.shielded) {
+      for (final zone in interferenceZones) {
+        for (var i = 1; i < route.points.length; i++) {
+          if (_crossesZone(route.points[i - 1], route.points[i], zone)) {
+            return LinkIssue.interference;
+          }
         }
       }
     }

@@ -6,6 +6,7 @@ import 'achievements.dart';
 import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_grid.dart';
+import 'drafting_parts.dart';
 import 'drafting_theme.dart';
 import 'endless_levels.dart';
 import 'lesson_guide.dart';
@@ -940,9 +941,12 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
               'measure': context.t(switch (measure) {
                 ParMeasure.parts => 'Parts',
                 ParMeasure.leads => 'Leads',
+                ParMeasure.cable => 'Cable',
               }),
-              'best': best ?? '—',
-              'par': target,
+              'best': best == null
+                  ? '—'
+                  : formatDraftingNumber(measure.displayValue(best)),
+              'par': formatDraftingNumber(measure.displayValue(target)),
             }),
             style: body(15),
           ),

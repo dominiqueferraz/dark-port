@@ -5,58 +5,55 @@ import 'package:dark_port/game_save.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/groups/wire_group.dart';
 import 'package:dark_port/signal_board.dart';
-import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/tutorial_progress.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/board_arrangements.dart';
-import 'support/light_fixtures.dart';
 import 'support/memory_store.dart';
-import 'support/pump_silent_game.dart';
-import 'support/puzzle_announcement.dart';
-import 'support/signal_cable.dart';
 import 'support/wire_fixtures.dart';
-
-TutorialProgress _readyForWire() => lightGroup
-    .where(
-      (level) =>
-          level.parent == null &&
-          level != lightLongWayRound &&
-          level.role != EndlessRole.capstone,
-    )
-    .fold(TutorialProgress.empty, (progress, level) {
-      return progress.recordEndless(lightWinningSave(level));
-    });
+import 'support/wire_walkthrough.dart';
 
 void main() {
   for (final level in wireGroup) {
     test(
-      '${level.title} starts unsolved and all winning circuits meet par',
+      '${level.title} starts unsolved and its reference circuit meets par',
       () {
         final start = GameSave(level.lesson);
         final win = wireWinningSave(level);
         final par = level.par!;
         expect(start.solved, isFalse);
-        expect(win.solved, isTrue);
+        expect(win.solved, isTrue, reason: '${level.title}: ${win.deliveries}');
         expect(win.parValue(par.measure), par.target);
 
-        final wins = wiredArrangements(
-          win.wiredBoard!,
-          freeGrid: true,
-        ).where((state) => state.solved).toList();
-        expect(wins, isNotEmpty);
-        for (final state in wins) {
-          expect(state.links, hasLength(par.target));
-          expect(state.links, unorderedEquals(win.links));
-          if (level == wireRightSocket) expect(state.flipped, isEmpty);
+        for (final lead in win.links) {
+          expect(
+            win.signal!
+                .copyWith(
+                  links: win.links.where((link) => link != lead).toList(),
+                )
+                .solved,
+            isFalse,
+            reason: 'Every reference lead must contribute to a goal.',
+          );
         }
-        if (level == wireTwoLamps) {
-          expect(wins.map((state) => state.positions['feedC']).toSet(), {
-            const SignalPoint(4, 4),
-            const SignalPoint(5, 4),
-          });
+        if (level.number <= 5) {
+          final wins = wiredArrangements(
+            win.wiredBoard!,
+            freeGrid: true,
+          ).where((state) => state.solved).toList();
+          expect(wins, isNotEmpty);
+          for (final state in wins) {
+            expect(state.links, hasLength(par.target));
+            expect(state.links, unorderedEquals(win.links));
+            if (level == wireRightSocket) expect(state.flipped, isEmpty);
+          }
+          if (level == wireTwoLamps) {
+            expect(wins.map((state) => state.positions['feedC']).toSet(), {
+              const SignalPoint(4, 4),
+              const SignalPoint(5, 4),
+            });
+          }
         }
 
         for (final save in [start, win]) {
@@ -70,13 +67,103 @@ void main() {
     );
   }
 
+  test('Cable Golf par is the shortest complete circuit on the free grid', () {
+    final level = wireCableGolf;
+    final win = wireWinningSave(level);
+    var longerWin = false;
+    for (final state in wiredArrangements(win.wiredBoard!, freeGrid: true)) {
+      if (!state.solved) continue;
+      final score = GameSave.fromSignal(
+        level.lesson,
+        state,
+      ).parValue(ParMeasure.cable);
+      expect(score, greaterThanOrEqualTo(level.par!.target));
+      longerWin |= score > level.par!.target;
+    }
+    expect(longerWin, isTrue);
+  });
+
+  test(
+    'opening detours and specialty leads use their own routes and reach',
+    () {
+      final detour = wireWinningSave(wireFeedthrough).signal!;
+      expect(
+        detour.board.distance(detour.links.single, detour.positions),
+        closeTo(5.76, 1e-9),
+      );
+      final twoWalls = SignalBoard(
+        devices: detour.board.devices,
+        goals: detour.board.goals,
+        size: detour.board.size,
+        height: detour.board.height,
+        placementNodes: const [],
+        radioWalls: const [RadioWall(3, 0, 5), RadioWall(5, 0, 5)],
+        feedthroughs: {
+          const SignalPoint(3, 1.5): const {LeadType.patch},
+          const SignalPoint(5, 3.5): const {LeadType.patch},
+        },
+      );
+      final link = detour.links.single;
+      final route = twoWalls.cableRoute(link, detour.positions)!;
+      expect(route.length, closeTo(7.76, 1e-9));
+      expect(
+        route.points,
+        containsAllInOrder([
+          const SignalPoint(3, 1.5),
+          const SignalPoint(5, 3.5),
+        ]),
+      );
+      expect(twoWalls.cableIssue(link, detour.positions), LinkIssue.range);
+      final close = wireWinningSave(wireCloseButWalled).signal!;
+      expect(
+        close.board.cableIssue(lead('feedA', 'lampC'), close.positions),
+        LinkIssue.range,
+      );
+      final shield = wireWinningSave(wireShieldCap).signal!;
+      final direct = lead('feedA', 'lampC');
+      expect(
+        shield.board.cableIssue(direct, shield.positions),
+        LinkIssue.interference,
+      );
+      expect(
+        shield.board.cableIssue(
+          direct,
+          shield.positions,
+          type: LeadType.shielded,
+        ),
+        LinkIssue.range,
+      );
+      final trunk = GameSave(wireOutOfLine.lesson).signal!;
+      expect(
+        trunk.board.cableIssue(
+          lead('feedA', 'relayB'),
+          trunk.positions,
+          type: LeadType.trunk,
+        ),
+        LinkIssue.trunk,
+      );
+      final mixed = wireWinningSave(wireMixedLeads).signal!;
+      expect(mixed.copyWith(leadTypes: const {}).solved, isFalse);
+    },
+  );
+
+  test('the notebook circuits depend on the Light components', () {
+    for (final level in [wireBorrowedReach, wireTwoExits]) {
+      final win = wireWinningSave(level).signal!;
+      expect(
+        win.copyWith(positions: win.board.initialPositions).solved,
+        isFalse,
+      );
+    }
+  });
+
   test('Wire follows Light teaching gates and saves Leads par', () {
     final fresh = TutorialProgress.empty;
     expect(fresh.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);
     expect(fresh.nextEndlessLevel(EndlessGroup.wire), isNull);
     expect(fresh.recordEndless(wireWinningSave(wirePatchLead)), same(fresh));
 
-    var progress = _readyForWire();
+    var progress = readyForWire();
     expect(progress.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
     expect(progress.isEndlessComplete(lightLongWayRound), isFalse);
     expect(progress.isEndlessComplete(lightSealedBay), isFalse);
@@ -104,6 +191,20 @@ void main() {
     expect(restored.isEndlessUnlocked(wireTwoLamps), isTrue);
     expect(restored.isEndlessComplete(wireLongReach), isTrue);
     expect(
+      restored.nextEndlessLevel(EndlessGroup.wire, after: wireLongReach),
+      same(wireDeadRelay),
+    );
+    for (final locked in [
+      wireFeedthrough,
+      wireCableGolf,
+      wireMixedLeads,
+      wireLongCorridor,
+      wireBorrowedReach,
+      wireTwoExits,
+    ]) {
+      expect(restored.isEndlessUnlocked(locked), isFalse, reason: locked.title);
+    }
+    expect(
       restored.starsFor(wireLongReach).every((star) => star.earned),
       isTrue,
     );
@@ -111,7 +212,7 @@ void main() {
   });
 
   test('replacement fixtures preserve progress for compatible sheets', () {
-    final progress = wireGroup.fold(_readyForWire(), (progress, level) {
+    final progress = wireGroup.fold(readyForWire(), (progress, level) {
       final opened = progress.open(level.lesson).revealHint(level, 2);
       return opened.recordEndless(wireWinningSave(level));
     });
@@ -213,155 +314,11 @@ void main() {
     },
   );
 
-  testWidgets('play the five Wire puzzles through the Endless register', (
+  testWidgets('play every Wire puzzle through the Endless register', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(568, 320));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final store = MemoryStore();
-    final wire = find.byKey(const ValueKey('endless-group-wire'));
-    final guide = find.byKey(const ValueKey('lesson-guide'));
-    final field = find.byKey(const ValueKey('signal-playfield'));
-
-    Future<void> tap(Finder finder) async {
-      await tester.ensureVisible(finder);
-      await tester.pumpAndSettle();
-      await tester.tap(finder);
-      await tester.pumpAndSettle();
-    }
-
-    SignalPlayfield playfield() => tester.widget(find.byType(SignalPlayfield));
-
-    SignalBoardGeometry geometry() =>
-        SignalBoardGeometry(playfield().state.board, tester.getSize(field));
-
-    Future<void> tapSocket(
-      String id, {
-      required bool output,
-      int index = 0,
-    }) async {
-      final state = playfield().state;
-      final offset = geometry().socketOffset((
-        id: id,
-        output: output,
-        index: index,
-      ), flipped: state.flipped.contains(id));
-      await tester.tapAt(
-        tester.getTopLeft(field) +
-            geometry().project(state.positions[id]!) +
-            offset,
-      );
-      await tester.pumpAndSettle();
-    }
-
-    Future<void> wireLead(SignalLink link, {bool confirm = false}) async {
-      await tapSocket(link.from, output: true, index: link.output);
-      await tapSocket(link.to, output: false);
-      if (confirm) {
-        expect(playfield().preview, link);
-        expect(playfield().state.links, isNot(contains(link)));
-        await tapSocket(link.to, output: false);
-      }
-    }
-
-    Future<void> move(String id, SignalPoint to) async {
-      final start = tester.getCenter(find.byKey(ValueKey('signal-device-$id')));
-      final end = tester.getTopLeft(field) + geometry().project(to);
-      final gesture = await tester.startGesture(start);
-      await gesture.moveTo(Offset.lerp(start, end, .5)!);
-      await gesture.moveTo(end);
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(playfield().state.positions[id], to);
-    }
-
-    Future<void> flip(String id) async {
-      final part = find.byKey(ValueKey('signal-device-$id'));
-      await tester.tap(part);
-      await tester.pump(kDoubleTapMinTime);
-      await tester.tap(part);
-      await tester.pumpAndSettle();
-    }
-
-    await pumpSilentGame(tester, store);
-    await tester.pumpAndSettle();
-    await tap(find.text('Play'));
-    expect(find.byTooltip('Wire · Locked'), findsOneWidget);
-    await tap(wire);
-    expect(find.byKey(const ValueKey('endless-2.1')), findsNothing);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await store.write(_readyForWire());
-    await pumpSilentGame(tester, store);
-    await tester.pumpAndSettle();
-    await tap(find.text('Play'));
-    await tap(wire);
-    await tap(find.byKey(const ValueKey('endless-2.1')));
-    for (final level in wireGroup) {
-      if (level.role == EndlessRole.intro) {
-        expect(guide, findsOneWidget);
-        await tap(find.text('Start lesson'));
-      }
-      expect(guide, findsNothing);
-      final win = wireWinningSave(level).signal!;
-      final start = playfield().state;
-      expect(start.board, same(win.board));
-      if (level == wirePatchLead) {
-        final demo = start.links.single;
-        expect(playfield().beyondReach, contains(demo));
-        await move('feed', const SignalPoint(2.5, 1.5));
-        expect(playfield().beyondReach, isNot(contains(demo)));
-        expect(playfield().state.deliveries[demo]?.strength, 100);
-        await doubleTapSignalCable(tester, demo);
-        expect(playfield().state.links, isEmpty);
-        await tap(find.byTooltip('Hint'));
-        expect(find.text('Leads · Best — · Par 1'), findsOneWidget);
-        await tap(find.byTooltip('Close hint'));
-      }
-      for (final entry in win.positions.entries) {
-        if (entry.value != start.positions[entry.key]) {
-          await move(entry.key, entry.value);
-        }
-      }
-      if (level == wireRightSocket) {
-        await wireLead(win.links.single);
-        expect(playfield().state.links, isEmpty);
-        await flip('feedA');
-        expect(playfield().state.flipped, {'lampB'});
-        await wireLead(win.links.single);
-        expect(playfield().state.links, isEmpty);
-        await flip('lampB');
-        expect(playfield().state.flipped, isEmpty);
-      }
-      if (level == wireSwapTheFeed) {
-        await wireLead(win.links.last);
-        expect(playfield().state.links, start.links);
-        await wireLead(win.links.first);
-        expect(playfield().state.links, [win.links.first]);
-        await tap(find.byTooltip('Undo'));
-        expect(playfield().state.links, start.links);
-        expect(playfield().state.solved, isFalse);
-      }
-      if (level == wireTwoLamps) {
-        await wireLead(lead('feedC', 'lampA'));
-        expect(playfield().state.links, isEmpty);
-      }
-      for (final link in win.links) {
-        await wireLead(link, confirm: level == wirePatchLead);
-      }
-      expect(playfield().state.solved, isTrue);
-      expect(playfield().state.links, unorderedEquals(win.links));
-      await dismissPuzzleAnnouncement(tester);
-      final last = level == wireLongReach;
-      await tap(find.byTooltip(last ? 'Finish puzzle' : 'Next'));
-    }
-    final progress = (await store.load())!;
-    for (final level in wireGroup) {
-      expect(progress.isEndlessComplete(level), isTrue);
-      expect(progress.starsFor(level).every((star) => star.earned), isTrue);
-    }
-    await tap(find.byKey(const ValueKey('endless-2.5')));
-    expect(guide, findsNothing);
-    expect(playfield().state.solved, isFalse);
+    await playWirePath(tester, MemoryStore());
   });
 }

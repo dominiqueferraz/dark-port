@@ -1,0 +1,193 @@
+import 'package:dark_port/endless_levels.dart';
+import 'package:dark_port/groups/wire_group.dart';
+import 'package:dark_port/signal_board.dart';
+import 'package:dark_port/signal_playfield.dart';
+import 'package:dark_port/tutorial_progress.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'pump_silent_game.dart';
+import 'puzzle_announcement.dart';
+import 'signal_cable.dart';
+import 'wire_fixtures.dart';
+
+Future<void> playWirePath(WidgetTester tester, GameStore store) async {
+  final wire = find.byKey(const ValueKey('endless-group-wire'));
+  final guide = find.byKey(const ValueKey('lesson-guide'));
+  final field = find.byKey(const ValueKey('signal-playfield'));
+
+  Future<void> tap(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  SignalPlayfield playfield() => tester.widget(find.byType(SignalPlayfield));
+
+  SignalBoardGeometry geometry() =>
+      SignalBoardGeometry(playfield().state.board, tester.getSize(field));
+
+  Future<void> tapSocket(
+    String id, {
+    required bool output,
+    int index = 0,
+  }) async {
+    final state = playfield().state;
+    final offset = geometry().socketOffset((
+      id: id,
+      output: output,
+      index: index,
+    ), flipped: state.flipped.contains(id));
+    await tester.tapAt(
+      tester.getTopLeft(field) +
+          geometry().project(state.positions[id]!) +
+          offset,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> wireLead(SignalLink link, {bool confirm = false}) async {
+    await tapSocket(link.from, output: true, index: link.output);
+    await tapSocket(link.to, output: false);
+    if (confirm) {
+      expect(playfield().preview, link);
+      expect(playfield().state.links, isNot(contains(link)));
+      await tapSocket(link.to, output: false);
+    }
+  }
+
+  Future<void> move(String id, SignalPoint to) async {
+    final start = tester.getCenter(find.byKey(ValueKey('signal-device-$id')));
+    final end = tester.getTopLeft(field) + geometry().project(to);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveTo(Offset.lerp(start, end, .5)!);
+    await gesture.moveTo(end);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(playfield().state.positions[id], to);
+  }
+
+  Future<void> flip(String id) async {
+    final part = find.byKey(ValueKey('signal-device-$id'));
+    await tester.tap(part);
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tap(part);
+    await tester.pumpAndSettle();
+  }
+
+  await pumpSilentGame(tester, store);
+  await tester.pumpAndSettle();
+  await tap(find.text('Play'));
+  expect(find.byTooltip('Wire · Locked'), findsOneWidget);
+  await tap(wire);
+  expect(find.byKey(const ValueKey('endless-2.1')), findsNothing);
+
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.runAsync(() => store.write(readyForWire()));
+  await pumpSilentGame(tester, store);
+  await tester.pumpAndSettle();
+  await tap(find.text('Play'));
+  await tap(wire);
+  await tap(find.byKey(const ValueKey('endless-2.1')));
+  for (final level in wireGroup) {
+    if (level.sideLabel case final letter?) {
+      await tap(find.byKey(ValueKey('endless-2.$letter')));
+    }
+    if (level.role == EndlessRole.intro) {
+      expect(guide, findsOneWidget);
+      await tap(find.text('Start lesson'));
+    }
+    expect(guide, findsNothing);
+    final win = wireWinningSave(level).signal!;
+    final start = playfield().state;
+    expect(start.board, same(win.board));
+    if (level == wirePatchLead) {
+      final demo = start.links.single;
+      expect(playfield().beyondReach, contains(demo));
+      await move('feed', const SignalPoint(2.5, 1.5));
+      expect(playfield().beyondReach, isNot(contains(demo)));
+      expect(playfield().state.deliveries[demo]?.strength, 100);
+      await doubleTapSignalCable(tester, demo);
+      expect(playfield().state.links, isEmpty);
+      await tap(find.byTooltip('Hint'));
+      expect(find.text('Leads · Best — · Par 1'), findsOneWidget);
+      await tap(find.byTooltip('Close hint'));
+    }
+    if (level == wireShieldCap) {
+      await wireLead(lead('feedA', 'lampC'));
+      expect(
+        find.text('Needs 6.26 length units. Shielded lead reaches 4.'),
+        findsOneWidget,
+      );
+      expect(playfield().state.links, isEmpty);
+    }
+    for (final entry in win.positions.entries) {
+      if (entry.value != start.positions[entry.key]) {
+        await move(entry.key, entry.value);
+      }
+    }
+    if (level == wireRightSocket) {
+      await wireLead(win.links.single);
+      expect(playfield().state.links, isEmpty);
+      await flip('feedA');
+      expect(playfield().state.flipped, {'lampB'});
+      await wireLead(win.links.single);
+      expect(playfield().state.links, isEmpty);
+      await flip('lampB');
+      expect(playfield().state.flipped, isEmpty);
+    }
+    if (level == wireSwapTheFeed) {
+      await wireLead(win.links.last);
+      expect(playfield().state.links, start.links);
+      await wireLead(win.links.first);
+      expect(playfield().state.links, [win.links.first]);
+      await tap(find.byTooltip('Undo'));
+      expect(playfield().state.links, start.links);
+      expect(playfield().state.solved, isFalse);
+    }
+    if (level == wireTwoLamps) {
+      await wireLead(lead('feedC', 'lampA'));
+      expect(playfield().state.links, isEmpty);
+    }
+    for (final device in win.board.devices) {
+      if (win.flipped.contains(device.id) ==
+          playfield().state.flipped.contains(device.id)) {
+        continue;
+      }
+      if (device.canTurn) {
+        await tap(find.byKey(ValueKey('signal-device-${device.id}')));
+      } else {
+        await flip(device.id);
+      }
+    }
+    for (final link in win.links) {
+      if (playfield().state.links.contains(link)) continue;
+      await wireLead(link, confirm: win.board.confirmsCables);
+    }
+    expect(
+      playfield().state.solved,
+      isTrue,
+      reason: '${level.title}: ${playfield().state.deliveries}',
+    );
+    expect(playfield().state.links, unorderedEquals(win.links));
+    expect(playfield().state.leadTypes, win.leadTypes);
+    await dismissPuzzleAnnouncement(tester);
+    await tap(
+      find.byTooltip(switch (level.role) {
+        EndlessRole.capstone => 'Finish group',
+        EndlessRole.optional || EndlessRole.challenge => 'Finish puzzle',
+        _ => 'Next',
+      }),
+    );
+  }
+  final progress = (await tester.runAsync(store.load))!;
+  for (final level in wireGroup) {
+    expect(progress.isEndlessComplete(level), isTrue);
+    expect(progress.starsFor(level).every((star) => star.earned), isTrue);
+  }
+  await tap(find.byKey(const ValueKey('endless-2.5')));
+  expect(guide, findsNothing);
+  expect(playfield().state.solved, isFalse);
+}

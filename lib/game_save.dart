@@ -154,7 +154,22 @@ class GameSave {
   int parValue(ParMeasure measure) => switch (measure) {
     ParMeasure.parts => _activeLooseOptics,
     ParMeasure.leads => links.length,
+    ParMeasure.cable => (_cableLength * 100).round(),
   };
+
+  double get _cableLength {
+    final state = signal;
+    if (state == null) return 0;
+    return links.fold(0.0, (sum, link) {
+      return sum +
+          state.board.distance(
+            link,
+            positions,
+            flipped: flipped,
+            type: state.leadType(link),
+          );
+    });
+  }
 
   int get _activeLooseOptics {
     final touched = {

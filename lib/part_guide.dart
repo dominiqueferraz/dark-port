@@ -166,7 +166,7 @@ enum GuidePart {
   concrete(
     _PartCategory.radio,
     'Concrete wall',
-    'Blocks radio even inside coverage. A marked feedthrough can carry a matching cable.',
+    'Blocks radio and cable runs through the wall. A matching lead can cross at a marked feedthrough.',
   ),
   patch(
     _PartCategory.cables,
@@ -191,7 +191,7 @@ enum GuidePart {
   feedthrough(
     _PartCategory.cables,
     'Feedthrough',
-    'Lets the matching type of cable cross a wall. The wall still blocks radio.',
+    'The label shows which lead types can cross the wall at this opening. The wall still blocks radio.',
   );
 
   const GuidePart(this._category, this.label, this.description);
@@ -264,7 +264,7 @@ Set<GuidePart> signalGuideParts(SignalBoard board) => {
   if (board.patchLeadStock != 0) GuidePart.patch,
   if (board.shieldedLeadStock > 0) GuidePart.shielded,
   if (board.trunkLeadStock > 0) GuidePart.trunk,
-  if (board.interference != null) GuidePart.interference,
+  if (board.interferenceZones.isNotEmpty) GuidePart.interference,
   if (board.feedthroughs.isNotEmpty) GuidePart.feedthrough,
 };
 

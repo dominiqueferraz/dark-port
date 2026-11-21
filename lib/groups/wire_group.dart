@@ -1,6 +1,12 @@
+import 'dart:math' as math;
+
 import '../endless_levels.dart';
+import '../optical_bay.dart';
 import '../signal_board.dart';
 import '../tutorial.dart';
+
+part 'wire_routing_boards.dart';
+part 'wire_side_boards.dart';
 
 const _patchLampA = SignalDevice(
   'lampOne',
@@ -297,10 +303,25 @@ const wireLongReach = EndlessLevel(
   ),
 );
 
-const wireGroup = [
+final wireGroup = List<EndlessLevel>.unmodifiable([
   wirePatchLead,
   wireRightSocket,
   wireSwapTheFeed,
   wireTwoLamps,
   wireLongReach,
-];
+  wireDeadRelay,
+  wireRelayChain,
+  wireFeedthrough,
+  wireCloseButWalled,
+  wireTwoRooms,
+  wireShieldedLead,
+  wireShieldCap,
+  wireNoisyCorridor,
+  wireTrunkLine,
+  wireOutOfLine,
+  wireMixedLeads,
+  wireCableGolf,
+  wireLongCorridor,
+  wireBorrowedReach,
+  wireTwoExits,
+]);

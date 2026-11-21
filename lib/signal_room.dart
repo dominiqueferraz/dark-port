@@ -163,15 +163,23 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     // when a physical constraint prevents using a patch lead.
     if (patchIssue == LinkIssue.interference ||
         patchIssue == LinkIssue.feedthrough) {
+      ({LeadType type, LinkIssue issue})? specialistIssue;
       for (final type in [LeadType.shielded, LeadType.trunk]) {
         if (_board.leadStock(type) == 0) continue;
+        if (patchIssue == LinkIssue.interference && type == LeadType.trunk) {
+          continue;
+        }
         final issue = issueFor(type);
         if (issue == null ||
             issue == LinkIssue.stock ||
             issue == LinkIssue.occupied) {
           return (type: type, issue: issue);
         }
+        if (issue == LinkIssue.range || issue == LinkIssue.trunk) {
+          specialistIssue ??= (type: type, issue: issue);
+        }
       }
+      if (specialistIssue != null) return specialistIssue;
     }
     return (type: LeadType.patch, issue: patchIssue);
   }
@@ -193,10 +201,13 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     Map<String, SignalPoint>? positions,
   }) => switch (issue) {
     LinkIssue.range => context.t(
-      'Needs {distance} length units. Output reaches {reach}.',
+      type == LeadType.patch
+          ? 'Needs {distance} length units. Output reaches {reach}.'
+          : 'Needs {distance} length units. {lead} reaches {reach}.',
       {
-        'distance': _distance(link, positions: positions),
+        'distance': _distance(link, positions: positions, type: type),
         'reach': _board.leadReach(link.from, type),
+        'lead': context.t(type.label),
       },
     ),
     LinkIssue.stock => context.t(
@@ -296,7 +307,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             link.to == device.id
                 ? '{distance} units. Tap the input again to install.'
                 : '{distance} units. Tap the output again to install.',
-            {'distance': _distance(link)},
+            {'distance': _distance(link, type: type)},
           );
           return;
         }
@@ -351,18 +362,22 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     return marks;
   }
 
-  String _distance(SignalLink link, {Map<String, SignalPoint>? positions}) =>
-      formatDraftingNumber(
-        (_board.distance(
-                          link,
-                          positions ?? _state.positions,
-                          flipped: _state.flipped,
-                        ) *
-                        100 -
-                    1e-7)
-                .ceil() /
-            100,
-      );
+  String _distance(
+    SignalLink link, {
+    Map<String, SignalPoint>? positions,
+    LeadType type = LeadType.patch,
+  }) => formatDraftingNumber(
+    (_board.distance(
+                      link,
+                      positions ?? _state.positions,
+                      flipped: _state.flipped,
+                      type: type,
+                    ) *
+                    100 -
+                1e-7)
+            .ceil() /
+        100,
+  );
 
   void _edit(
     BoardCue cue, {
@@ -758,8 +773,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
 
   String _band(SignalDevice device) {
     if (device.mustBeQuiet) return '0';
-    if (device.tripStrength case final trip?)
+    if (device.tripStrength case final trip?) {
       return '<${formatDraftingNumber(trip)}';
+    }
     final minimum = formatDraftingNumber(device.minimumStrength!);
     if (device.maximumStrength == null) return '≥\u00a0$minimum';
     final maximum = formatDraftingNumber(device.maximumStrength!);
@@ -966,6 +982,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             : (id: drag.id, node: drag.node, valid: validDrop),
         selectedOutput: selectedOutput,
         preview: drag == null ? _preview?.link : null,
+        previewType: _preview?.type ?? LeadType.patch,
         socketMarks: _socketMarks(),
         onSocketTap: drag == null && !_state.alarmFailed ? _tapSocket : null,
         animatedRevision: drag == null && _animatePulse ? _pulseRevision : null,

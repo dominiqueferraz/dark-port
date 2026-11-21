@@ -143,7 +143,7 @@ The [Light fixture tests](test/light_group_test.dart) search beam-changing place
 
 ## Wire
 
-Wire opens after Light’s intros and twists. Section A covers leads. Section B begins with the relay lesson.
+Wire opens after Light’s intros and twists. Its five sections cover leads, relays, walls, shielded leads and trunk leads.
 
 | Sheet | Insight and reference replay | Failure check | Leads par |
 | --- | --- | --- | --- |
@@ -152,5 +152,27 @@ Wire opens after Light’s intros and twists. Section A covers leads. Section B 
 | 2.3 **Swap the Feed** · `wire.free-the-long-feed` r1 | Connect Feed D to Lamp A’s occupied input to free Feed C’s output, then connect C to Lamp B. Both transmitters supply 100 u. Every win reserves C for B. | D falls short of Lamp B. C’s output is already occupied. Undoing the swap restores C’s original lead. Detaching it first also frees C for B. | **2** · One lead per lamp. |
 | 2.4 **Two Lamps** · `wire.overlapping-reach` r1 | Put Feed C at `(4, 4)`. Patch its upper socket to Lamp A and its other socket to Lamp B. Both read 100 u. | Swapping the two outputs leaves the leads out of reach at the reference spot. The search found two winning positions and every win uses the upper output for A. | **2** · One lead per lamp, from different outputs. |
 | 2.5 **Long Reach** · `wire.long-reach` r1 | Move Relay B to `(5.5, 2.5)`. Patch Feed A to Relay B and Relay B to Lamp C. Both legs carry 30 u on channel 12 from Feed A. | The direct lead is out of reach. The start position admits the first leg but puts the second outside reach. An unpowered relay sends nothing. | **2** · Both legs are needed to reach Lamp C. |
+| 2.6 **Dead Relay** · `wire.dead-relay` r1 | Keep the two installed leads. Patch Feed C’s free output to Relay D’s input. | Lamp B’s existing lead is within reach. It only carries power after Relay D receives an input. | **3** · Two lamp leads and the relay’s feed. |
+| 2.7 **Relay Chain** · `wire.relay-chain` r1 | Place Relay B at `(4.5, 1.5)` and Relay C at `(7.5, 1.5)`. Connect Feed A through B and C to Lamp D. | Even facing inward, one relay can span at most 8.48 units in two legs. The endpoints are 10 units apart. | **3** · Both relays are needed. |
+| 2.8 **Feedthrough** · `wire.feedthrough` r1 | Preview and confirm the patch lead from Feed A to Lamp B. It bends through the opening above their row. | The lead measures 5.76 units through the opening. Its unobstructed socket distance would be 3.76 units. | **1** · One patch lead. |
+| 2.9 **Close but Walled** · `wire.close-but-walled` r1 | Patch Feed B through the lower opening to Lamp C. | The nearer Feed A needs at least 7.26 units through the opening. Both feeds reach four units. | **1** · One patch lead. |
+| 2.10 **Two Rooms** · `wire.two-rooms` r1 | Place Relay D at `(5.5, 3.5)`. Feed C’s upper output goes to Lamp A. Its other output goes through the opening to Relay D, then to Lamp B. | Feed C can reach the near lamp and the opening. The far lamp needs a relay on its side. | **3** · One local lead and two far legs. |
+| 2.11 **Shielded Lead** · `wire.shielded-lead` r1 | Place Feed C at `(4.5, 3.5)`. Patch its upper output to Lamp A and shield its other output to Lamp B. | The two fixed lamps straddle the strip. With one of each lead, one leg must stay clear while the other crosses. | **2** · One patch and one shielded lead. |
+| 2.12 **Shield Cap** · `wire.shield-cap` r1 | Place Relay B at `(4.5, 2.5)`. Patch Feed A to B. Connect B to Lamp C with a shielded lead. | The direct lead’s 6.26 units fit the transmitter’s reach and exceed the shielded lead’s four-unit cap. | **2** · One clear and one shielded leg. |
+| 2.13 **Noisy Corridor** · `wire.noisy-corridor` r1 | Place Relay B at `(5.5, 3.5)`. Connect Feed A through the wall to B, then B to Lamp C. Both legs are shielded. | One shielded lead cannot span both strips from a fixed endpoint. The relay has to divide the crossing. | **2** · Two shielded leads. |
+| 2.14 **Trunk Line** · `wire.trunk-line` r1 | Use Feed A’s lower socket for the trunk to Lamp B. | The upper output is offset vertically, so it would require a bend at the opening. | **1** · One trunk lead. |
+| 2.15 **Out of Line** · `wire.out-of-line` r1 | Put Relay B at `(7.5, 2.5)`. Connect A to B with a trunk, then B to Lamp C with a patch lead. | Relay B starts closer to Lamp C, with its input off the trunk’s row. | **2** · One trunk and one patch lead. |
+| 2.16 **Mixed Leads** · `wire.mixed-leads` r1 | Put Relay B at `(4.5, 2.5)` and Relay C at `(7.5, 3.5)`. Use a patch from Feed A to B, a shielded lead from B to C and a trunk from C to Lamp D. | The west wall admits patch only, the strip needs shielding, and the east wall admits trunk only. | **3** · One of each lead type. |
 
-The [Wire fixture tests](test/wire_group_test.dart) search gameplay snap points, socket flips and legal lead arrangements for winning layouts and minimum lead counts. The walkthrough checks the direct lead and one-flip near misses in Right Socket, and the occupied output and undo in Swap the Feed. The replacement boards for 2.2–2.4 have new fixture IDs. Earlier saves retain progress on compatible boards.
+### Side puzzles
+
+| Sheet | Reference replay and failure check | Par |
+| --- | --- | --- |
+| 2.A **Cable Golf** · `wire.cable-golf` r1 | Opens after Two Rooms. Move Feed F to `(6.5, 2.5)`. Mirror Feed E and Lamps A, B and C. E’s upper socket goes to A and its other socket to B. F’s upper socket goes to C and its other socket to D. Longer successful layouts earn completion credit. | **5.22 Cable** · 0.98 + 2.26 + 0.72 + 1.26, verified over gameplay snap points, socket flips and legal connections. |
+| 2.B **Long Corridor** · `wire.long-corridor` r1 | Use Feed C’s upper output to power Lamp A. Place Relay D at `(4.5, 1.5)` and Relay E at `(9.5, 1.5)`. Shield C→D through the west wall, trunk D→E through the east wall, then patch E→B. The local lamp needs its own output. | **4 Leads** |
+| 2.C **Borrowed Reach** · `wire.borrowed-reach` r1 | Patch Feed A to Emitter B. Put Mirror C at `(7.5, 4.5)` on its rising diagonal to turn the beam north. Patch Pickup D to Lamp E. The starting mirror position leaves the pickup quiet. | **2 Leads** |
+| 2.D **Two Exits** · `wire.two-exits` r1 | Patch Feed C to Emitter D. Put Splitter E at `(7.5, 3.5)` on its rising diagonal. Patch Pickup F to A and Pickup G to B. The straight and turned halves supply 50 u each. The straight beam alone cannot satisfy both bands. | **3 Leads** |
+
+Vale’s three Notebook challenges open after Mixed Leads. Borrowed Reach revisits Light’s directional apertures and reflection. Two Exits revisits its straight and turned halves.
+
+The [Wire fixture tests](test/wire_group_test.dart) exhaust the opening boards and Cable Golf’s wiring possibilities, check every registered solve and replay all 20 sheets through the game UI. The later replay checks cover reach, cable stock and types, undo, optical dependencies, and the side paths. The replacement boards for 2.2–2.4 have new fixture IDs. Earlier saves retain progress on compatible boards.

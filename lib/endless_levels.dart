@@ -15,7 +15,14 @@ enum SolutionStarKind {
 
 typedef SolutionStar = ({SolutionStarKind kind, String condition, bool earned});
 
-enum ParMeasure { parts, leads }
+enum ParMeasure {
+  parts,
+  leads,
+  // Store cable scores in hundredths of a grid unit.
+  cable;
+
+  num displayValue(int value) => this == cable ? value / 100 : value;
+}
 
 enum EndlessRole { intro, test, twist, review, capstone, optional, challenge }
 

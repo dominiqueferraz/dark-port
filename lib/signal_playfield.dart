@@ -131,6 +131,7 @@ class SignalPlayfield extends StatelessWidget {
     this.placement,
     this.selectedOutput,
     this.preview,
+    this.previewType = LeadType.patch,
     this.animatedRevision,
   });
 
@@ -150,6 +151,7 @@ class SignalPlayfield extends StatelessWidget {
   final SignalPlacement? placement;
   final SignalOutput? selectedOutput;
   final SignalLink? preview;
+  final LeadType previewType;
   final int? animatedRevision;
 
   SignalBoard get _board => state.board;
@@ -342,7 +344,12 @@ class SignalPlayfield extends StatelessWidget {
     final opacities = {
       for (final link in state.links)
         link: signalCableOpacity(
-          _board.distance(link, positions, flipped: state.flipped) /
+          _board.distance(
+                link,
+                positions,
+                flipped: state.flipped,
+                type: state.leadType(link),
+              ) /
               _board.leadReach(link.from, state.leadType(link)),
         ),
     };
@@ -440,7 +447,12 @@ class SignalPlayfield extends StatelessWidget {
       },
       routesByLink: {
         for (final link in links)
-          if (_board.cableRoute(link, positions, flipped: state.flipped)
+          if (_board.cableRoute(
+                link,
+                positions,
+                flipped: state.flipped,
+                type: link == preview ? previewType : state.leadType(link),
+              )
               case final route?)
             link: route.points.map(geometry.project).toList(),
       },
@@ -653,7 +665,7 @@ class _SignalAnnotations extends CustomPainter {
         for (final jack in jacks) Rect.fromCircle(center: jack, radius: 4),
         if (!awardBounds.isEmpty) awardBounds,
         for (final wall in board.radioWalls) geometry.wallBounds(wall),
-        if (board.interference case final zone?)
+        for (final zone in board.interferenceZones)
           geometry.interferenceBounds(zone),
         for (final jack in board.feedthroughs.keys)
           geometry.feedthroughBounds(jack),
@@ -663,7 +675,7 @@ class _SignalAnnotations extends CustomPainter {
         for (final reading in readouts) (center: reading, radius: step * .18),
       ],
     );
-    if (sheet.showsDraftingNotes) _paintObstacleLabels(canvas, annotations);
+    _paintObstacleLabels(canvas, annotations);
     annotations.paintPartCallouts(
       canvas,
       [
@@ -704,6 +716,7 @@ class _SignalAnnotations extends CustomPainter {
       route.link,
       positions,
       flipped: state.flipped,
+      type: state.leadType(route.link),
     );
     final label = strings.translate('{length} TILES', {
       'length': length.toStringAsFixed(2),
@@ -734,7 +747,10 @@ class _SignalAnnotations extends CustomPainter {
 
   void _paintObstacleLabels(Canvas canvas, DraftingAnnotations annotations) {
     final board = state.board;
-    if (board.interference case final zone?) {
+    final zones = sheet.showsDraftingNotes
+        ? board.interferenceZones
+        : const <math.Rectangle<double>>[];
+    for (final zone in zones) {
       final area = geometry.interferenceBounds(zone);
       final text = layoutDraftingLettering(
         strings.translate('INTERFERENCE'),
@@ -751,10 +767,15 @@ class _SignalAnnotations extends CustomPainter {
       if (label != null) text.paint(canvas, label.topLeft);
       text.dispose();
     }
-    for (final jack in board.feedthroughs.keys) {
+    for (final MapEntry(key: jack, value: types)
+        in board.feedthroughs.entries) {
       final box = geometry.feedthroughBounds(jack);
       final text = layoutDraftingLettering(
-        strings.translate('FEEDTHROUGH'),
+        [
+          for (final type in LeadType.values)
+            if (types.contains(type))
+              strings.translate(type.label).toUpperCase(),
+        ].join(' / '),
         size: 9,
         color: sheet.ink,
       );
@@ -840,7 +861,7 @@ class _SignalGrid extends CustomPainter {
         canvas.drawRect(bounds, mesh..style = PaintingStyle.stroke);
       }
     }
-    if (board.interference case final zone?) {
+    for (final zone in board.interferenceZones) {
       final area = geometry.interferenceBounds(zone).shift(grid.topLeft);
       paintInterferenceZone(canvas, area, sheet);
     }
