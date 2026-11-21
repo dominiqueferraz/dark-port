@@ -19,6 +19,8 @@ Future<void> playBitsPath(
 }) async {
   final deck = find.byKey(const ValueKey('optical-deck'));
   final guide = find.byKey(const ValueKey('lesson-guide'));
+  final send = find.byKey(const ValueKey('optical-send'));
+  final selector = find.byKey(const ValueKey('optical-selector'));
   OpticalDeck board() => tester.widget<OpticalDeck>(find.byType(OpticalDeck));
   Offset at(FloorPoint p) =>
       tester.getTopLeft(deck) + board().geometry.project(p);
@@ -75,7 +77,8 @@ Future<void> playBitsPath(
   await tap(find.text('Play'));
   await tap(find.byKey(const ValueKey('endless-group-bits')));
   await tap(find.byKey(const ValueKey('endless-2.1')));
-  for (final level in bitsGroup) {
+  final mainPath = bitsGroup.where((level) => level.parent == null);
+  for (final level in mainPath) {
     if (level.role == EndlessRole.intro || level.teachingBoard) {
       expect(guide, findsOneWidget);
       await tap(find.text('Start lesson'));
@@ -363,7 +366,10 @@ Future<void> playBitsPath(
         await move(board().layout.single, const FloorPoint(3.5, 2.5));
         expect(board().trace.gateOutputs[0], OpticalBit.zero);
       case 24 || 26 || 27:
-        expect(board().trace.gateOutputs, hasLength(level.number == 24 ? 1 : 0));
+        expect(
+          board().trace.gateOutputs,
+          hasLength(level.number == 24 ? 1 : 0),
+        );
         for (final index in [0, 1]) {
           final optic = board().layout[index];
           await move(optic, optic.position);
@@ -377,19 +383,83 @@ Future<void> playBitsPath(
         expect(board().trace.gateOutputs, isEmpty);
         await move(board().layout.single, const FloorPoint(3.5, 3.5));
         expect(board().trace.gateOutputs[0], OpticalBit.one);
+      case 28:
+        await tap(selector);
+        await tap(send);
+        expect(board().trace.acceptedSends, 0);
+        await tap(selector);
+        await tap(send);
+        expect(board().trace.acceptedSends, 1);
+        await tap(selector);
+        expect(board().trace.sentToB, isFalse);
+        await tap(send);
+        expect(board().trace.acceptedSends, 2);
+      case 29:
+        await tap(send);
+        expect(board().trace.acceptedSends, 0);
+        for (final index in [0, 1]) {
+          final optic = board().layout[index];
+          await move(optic, optic.position);
+        }
+        await tap(send);
+        expect(board().trace.acceptedSends, 1);
+        await move(board().layout.first, const FloorPoint(8.5, 4.5));
+        expect(board().trace.acceptedSends, 0);
+        await tap(find.byTooltip('Undo'));
+        expect(board().trace.acceptedSends, 1);
+        await tap(selector);
+        await tap(send);
+      case 30:
+        expect(board().data.memory, {0: OpticalBit.zero});
+        for (final index in [1, 2]) {
+          final optic = board().layout[index];
+          await move(optic, optic.position);
+        }
+        expect(board().data.memory, {0: OpticalBit.zero, 2: OpticalBit.zero});
+        for (final index in [0, 1, 2]) {
+          await stow(board().layout[index]);
+        }
+        await tap(send);
+        expect(board().trace.receivedBit(4), OpticalBit.zero);
+        expect(board().trace.receivedBit(5), OpticalBit.zero);
+      case 31:
+        final word = find.byKey(const ValueKey('optical-source-word'));
+        await rotate(board().layout.first);
+        expect(board().data.memory[0], const OpticalWord(4));
+        await stow(board().layout.first);
+        await tap(word);
+        expect(board().trace.receivedPayload(0), const OpticalWord(2));
+        expect(board().data.memory[0], const OpticalWord(4));
+        for (final index in [1, 2]) {
+          final optic = board().layout[index];
+          await move(optic, optic.position);
+        }
+        await tap(send);
+        expect(board().trace.acceptedSends, 1);
+        await tap(selector);
+        await tap(send);
+        expect(board().trace.acceptedSends, 2);
     }
 
     expect(board().opened, isTrue, reason: level.title);
-    expect(matcherStates(), everyElement(MatcherState.accepted));
+    if (board().geometry.level.sendSteps.isEmpty) {
+      expect(matcherStates(), everyElement(MatcherState.accepted));
+    }
     expect(board().travel, isNull);
     await dismissPuzzleAnnouncement(tester);
     await capture?.call('2.${level.number}-solved');
     await tap(
-      find.byTooltip(level == bitsGroup.last ? 'Finish puzzle' : 'Next'),
+      find.byTooltip(
+        level.role == EndlessRole.capstone
+            ? 'Finish group'
+            : level == mainPath.last
+            ? 'Finish puzzle'
+            : 'Next',
+      ),
     );
   }
 
   final progress = await tester.runAsync(store.load);
   expect(progress!.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
-  expect(bitsGroup.every(progress.isEndlessComplete), isTrue);
+  expect(mainPath.every(progress.isEndlessComplete), isTrue);
 }

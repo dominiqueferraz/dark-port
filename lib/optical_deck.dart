@@ -170,7 +170,8 @@ class OpticalDeckGeometry {
   }
 
   Offset receiverPort(int index) {
-    if (level.unpacker?.input == index ||
+    if (level.selector?.input == index ||
+        level.unpacker?.input == index ||
         level.gates.any((gate) => gate.owns(index))) {
       return project(level.receivers[index].position);
     }
@@ -180,8 +181,8 @@ class OpticalDeckGeometry {
         project(level.receivers[index].position).dy,
       );
     }
-    final register = level.register;
-    if (register == null || !register.owns(index)) return receiver(index);
+    final register = level.registerFor(index);
+    if (register == null) return receiver(index);
     final body = registerBounds(register);
     final aperture = project(level.receivers[index].position);
     return index == register.input
@@ -266,6 +267,7 @@ class OpticalDeck extends StatelessWidget {
     this.travelProgress = 1,
     this.onToggleBit,
     this.onSend,
+    this.onSwitchSelector,
   });
 
   final OpticalDeckGeometry geometry;
@@ -280,6 +282,7 @@ class OpticalDeck extends StatelessWidget {
   final double travelProgress;
   final VoidCallback? onToggleBit;
   final VoidCallback? onSend;
+  final VoidCallback? onSwitchSelector;
 
   double get _travelPosition => travel?.position(travelProgress) ?? 0;
 
@@ -320,7 +323,7 @@ class OpticalDeck extends StatelessWidget {
               center: geometry.receiver(index),
               radius: geometry.endpointSize * .26,
             ),
-        if (level.register case final register?)
+        for (final register in level.registers)
           geometry.registerBounds(register),
         if (level.wordMatcher case final matcher?)
           geometry.wordMatcherBounds(matcher),
@@ -386,7 +389,8 @@ class OpticalDeck extends StatelessWidget {
                 ),
               ),
             ),
-        if (level.register case final register?) _register(context, register),
+        for (final register in level.registers) _register(context, register),
+        if (level.selector case final selector?) _selector(context, selector),
         if (level.wordMatcher case final matcher?)
           _wordMatcher(context, matcher),
         if (level.unpacker case final unpacker?) _unpacker(context, unpacker),
@@ -421,7 +425,8 @@ class OpticalDeck extends StatelessWidget {
 
   Widget _source(BuildContext context, OpticalSource source, int index) {
     final level = geometry.level;
-    final editable = index == 0 && level.editableBit;
+    final editable =
+        index == 0 && (level.editableBit || level.alternateWord != null);
     final value = powerReading(source.power);
     final bit = level.hasData ? trace.sourcePayloads[index] : null;
     final symbol = OpticalPartSymbol.source(
@@ -441,7 +446,9 @@ class OpticalDeck extends StatelessWidget {
         button: editable,
         child: editable
             ? GestureDetector(
-                key: const ValueKey('optical-source-bit'),
+                key: source.payload is OpticalWord
+                    ? const ValueKey('optical-source-word')
+                    : const ValueKey('optical-source-bit'),
                 behavior: HitTestBehavior.opaque,
                 onTap: onToggleBit,
                 child: symbol,
@@ -460,15 +467,14 @@ class OpticalDeck extends StatelessWidget {
     );
   }
 
-  OpticalBit? _storedBit(OpticalRegister register) =>
-      travel?.approaching(register.input, _travelPosition) == true
-      ? travel!.previousStoredBit
-      : data.storedBit;
+  OpticalPayload? _storedPayload(OpticalRegister register) =>
+      (travel?.approaching(register.input, _travelPosition) == true
+      ? travel!.previousMemory
+      : data.memory)[register.input];
 
   List<_OpticalDataCallout> _dataCallouts(BuildContext context) {
     final level = geometry.level;
     if (!level.hasData) return const [];
-    final slot = level.register;
     final dataOptics = {
       for (final optic in layout)
         if (optic.kind == OpticKind.splitter ||
@@ -481,7 +487,7 @@ class OpticalDeck extends StatelessWidget {
         (
           text: context.t(
             trace.sourcePayloads[index]?.label ??
-                (slot == null ? 'No data' : 'Power'),
+                (level.registers.isEmpty ? 'No data' : 'Power'),
           ),
           anchor: geometry.source(source),
           reach: geometry.endpointSize * .28,
@@ -524,10 +530,11 @@ class OpticalDeck extends StatelessWidget {
                 : const Offset(1, 0),
           ),
     ];
-    if (slot != null) {
+    for (final slot in level.registers) {
       final body = geometry.registerBounds(slot);
       annotations.addAll([
-        if (_readingTrace(slot.input).receivedBit(slot.input) case final bit?)
+        if (_readingTrace(slot.input).receivedPayload(slot.input)
+            case final bit?)
           (
             text: context.t(bit.label),
             anchor: geometry.receiverPort(slot.input),
@@ -536,7 +543,7 @@ class OpticalDeck extends StatelessWidget {
           ),
         (
           text: context.t('Stored {bit}', {
-            'bit': context.t(_storedBit(slot)?.label ?? 'Empty'),
+            'bit': context.t(_storedPayload(slot)?.label ?? 'Empty'),
           }),
           anchor: body.center,
           reach: body.height / 2,
@@ -642,12 +649,35 @@ class OpticalDeck extends StatelessWidget {
     );
   }
 
+  Widget _selector(BuildContext context, OpticalSelector selector) {
+    final bounds = _projectBounds(geometry, selector.body);
+    return Positioned.fromRect(
+      rect: bounds,
+      child: Semantics(
+        button: true,
+        label: context.t('Switch selector'),
+        value: context.t(data.selectorB ? 'Route B' : 'Route A'),
+        child: GestureDetector(
+          key: const ValueKey('optical-selector'),
+          onTap: onSwitchSelector,
+          behavior: HitTestBehavior.opaque,
+          child: OpticalSelectorSymbol(
+            routeB: data.selectorB,
+            input: geometry.receiverPort(selector.input) - bounds.topLeft,
+            a: geometry.project(selector.a.position) - bounds.topLeft,
+            b: geometry.project(selector.b.position) - bounds.topLeft,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _register(BuildContext context, OpticalRegister register) {
     final body = geometry.registerBounds(register);
     // Give the compact symbol a larger target without enlarging the housing.
     final hit = Rect.fromCenter(center: body.center, width: 44, height: 44);
     final powered = register.isPowered(trace);
-    final captured = _storedBit(register);
+    final captured = _storedPayload(register);
     final stored = context.t(captured?.label ?? 'Empty');
     return Positioned.fromRect(
       rect: hit,
@@ -663,7 +693,9 @@ class OpticalDeck extends StatelessWidget {
         ].join(' · '),
         button: true,
         child: GestureDetector(
-          key: const ValueKey('optical-send'),
+          key: register.input == 0
+              ? const ValueKey('optical-send')
+              : ValueKey('optical-send-${register.input}'),
           onTap: onSend,
           behavior: HitTestBehavior.opaque,
           child: Center(
@@ -672,8 +704,7 @@ class OpticalDeck extends StatelessWidget {
               child: OpticalRegisterSymbol(
                 powered: powered,
                 ready: captured != null,
-                inputBit: _readingTrace(register.input)
-                    .receivedBit(register.input),
+                inputBit: register.indicator(_readingTrace(register.input)),
               ),
             ),
           ),
@@ -772,7 +803,7 @@ class _OpticalDrawing extends CustomPainter {
     _paintZones(canvas);
     _paintPlacement(canvas);
     _paintBlocks(canvas);
-    if (level.register case final register?) {
+    for (final register in level.registers) {
       _paintInputPorts(canvas, [register.input, register.powerInput]);
       final output = geometry.registerOutput(register);
       final outgoing = geometry.heading(register.output.direction);
@@ -796,6 +827,17 @@ class _OpticalDrawing extends CustomPainter {
         canvas.drawLine(
           port,
           port + outgoing * 4,
+          _ink(1.2, color: style.faint),
+        );
+      }
+    }
+    if (level.selector case final selector?) {
+      _paintInputPorts(canvas, [selector.input]);
+      for (final outlet in [selector.a, selector.b]) {
+        final port = geometry.project(outlet.position);
+        canvas.drawLine(
+          port,
+          port + geometry.heading(outlet.direction) * 4,
           _ink(1.2, color: style.faint),
         );
       }
@@ -839,7 +881,7 @@ class _OpticalDrawing extends CustomPainter {
           Rect.fromCircle(center: part.anchor, radius: part.reach),
         ...level.lightObstacles.map(_blockBounds),
         ?awardBounds,
-        if (level.register case final register?)
+        for (final register in level.registers)
           geometry.registerBounds(register),
         if (level.wordMatcher case final matcher?)
           geometry.wordMatcherBounds(matcher),
@@ -1009,9 +1051,11 @@ class _OpticalDrawing extends CustomPainter {
 
   Offset _beamStart(BeamSegment beam, List<OpticalSource> sources) {
     if (beam.fromOptic != null) return geometry.project(beam.from);
-    if (level.register case final register?
-        when beam.source == level.registerSource) {
-      return geometry.registerOutput(register);
+    if (beam.source >= level.registerSourceStart &&
+        beam.source < level.unpackerSourceStart) {
+      return geometry.registerOutput(
+        level.registers[beam.source - level.registerSourceStart],
+      );
     }
     if (beam.source >= level.unpackerSourceStart) {
       return geometry.project(beam.from);
@@ -1422,7 +1466,7 @@ class _OpticalDrawing extends CustomPainter {
           anchor: geometry.receiver(index),
           reach: geometry.endpointSize * .26,
         ),
-    if (level.register case final register?)
+    for (final register in level.registers)
       _OpticalPartCallout(
         label: level.receiverPartLabel(register.input),
         anchor: geometry.registerBounds(register).center,

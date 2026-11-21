@@ -258,6 +258,7 @@ void main() {
     );
     const drawnOnBoard = {
       GuidePart.opticalRegister,
+      GuidePart.opticalSelector,
       GuidePart.wordMatcher,
       GuidePart.wordUnpacker,
       GuidePart.bitInverter,

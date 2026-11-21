@@ -9,7 +9,7 @@ typedef OpticalBitLeg = ({OpticalPayload payload, double start, double end});
 class OpticalBitTravel {
   OpticalBitTravel._(
     this.before,
-    this.previousStoredBit,
+    this.previousMemory,
     this.legs,
     this._arrivals,
     this._distance,
@@ -18,12 +18,12 @@ class OpticalBitTravel {
   static OpticalBitTravel? between(
     OpticalTrace before,
     OpticalTrace after, {
-    required OpticalBit? previousStoredBit,
-    int? replaySource,
+    Map<int, OpticalPayload> previousMemory = const {},
+    Iterable<int> replaySources = const [],
   }) {
     final previous = before.segments.toSet();
     final moving = {
-      ?replaySource,
+      ...replaySources,
       for (final beam in after.segments)
         if (beam.payload?.isValue == true && !previous.contains(beam))
           beam.source,
@@ -79,7 +79,7 @@ class OpticalBitTravel {
     if (distance == 0) return null;
     return OpticalBitTravel._(
       before,
-      previousStoredBit,
+      previousMemory,
       Map.unmodifiable(legs),
       Map.unmodifiable(arrivals),
       distance,
@@ -87,7 +87,7 @@ class OpticalBitTravel {
   }
 
   final OpticalTrace before;
-  final OpticalBit? previousStoredBit;
+  final Map<int, OpticalPayload> previousMemory;
   final Map<int, OpticalBitLeg> legs;
   final Map<int, double> _arrivals;
   final double _distance;

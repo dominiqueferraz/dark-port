@@ -8,6 +8,7 @@ import '../tutorial.dart';
 part 'bits_invert.dart';
 part 'bits_repeat.dart';
 part 'bits_logic.dart';
+part 'bits_send.dart';
 
 const _floor = math.Rectangle<double>(0, 0, 10, 7);
 
@@ -708,4 +709,5 @@ final bitsGroup = List<EndlessLevel>.unmodifiable([
   ..._repeatBoards,
   ..._andBoards,
   ..._xorBoards,
+  ..._sendBoards,
 ]);

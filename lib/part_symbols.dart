@@ -710,6 +710,75 @@ class OpticalGateSymbol extends StatelessWidget {
   );
 }
 
+class OpticalSelectorSymbol extends StatelessWidget {
+  const OpticalSelectorSymbol({
+    super.key,
+    required this.routeB,
+    this.input,
+    this.a,
+    this.b,
+  });
+
+  final bool routeB;
+  final Offset? input;
+  final Offset? a;
+  final Offset? b;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _OpticalSelectorHousing(context.sheet, context.symbols, this),
+  );
+}
+
+class _OpticalSelectorHousing extends CustomPainter {
+  const _OpticalSelectorHousing(this.sheet, this.symbols, this.part);
+
+  final SheetStyle sheet;
+  final PartSymbols symbols;
+  final OpticalSelectorSymbol part;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shell = (Offset.zero & size).deflate(.8);
+    final (rounding, face, rim) = _dataHousing(sheet, symbols);
+    final ink = symbols == PartSymbols.pictogram ? sheet.paper : rim;
+    final housing = RRect.fromRectAndRadius(
+      shell,
+      Radius.circular(rounding * shell.shortestSide),
+    );
+    canvas.drawRRect(housing, _fill(face));
+    canvas.drawRRect(housing, _stroke(rim, 1.25));
+    final input = part.input ?? shell.centerLeft;
+    final a = part.a ?? Offset(shell.right, shell.top + shell.height * .25);
+    final b = part.b ?? Offset(shell.right, shell.bottom - shell.height * .25);
+    final pivot = Offset(shell.center.dx, input.dy);
+    canvas.drawLine(input, pivot, _stroke(ink, 1.4));
+    for (final (port, label, selected) in [
+      (a, 'A', !part.routeB),
+      (b, 'B', part.routeB),
+    ]) {
+      canvas.drawCircle(port, 2, _stroke(ink, 1));
+      if (selected) canvas.drawLine(pivot, port, _stroke(ink, 1.6));
+      if (part.input != null) {
+        paintLettering(
+          canvas,
+          label,
+          port - const Offset(8, 6),
+          size: 9,
+          color: ink,
+        );
+      }
+    }
+    canvas.drawCircle(pivot, 2, _fill(ink));
+  }
+
+  @override
+  bool shouldRepaint(_OpticalSelectorHousing oldDelegate) =>
+      part != oldDelegate.part ||
+      sheet != oldDelegate.sheet ||
+      symbols != oldDelegate.symbols;
+}
+
 class _OpticalGateHousing extends CustomPainter {
   const _OpticalGateHousing(this.sheet, this.symbols, this.part);
 

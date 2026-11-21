@@ -25,7 +25,7 @@ GameSave bitsWinningSave(EndlessLevel level) {
   return switch (level.number) {
     1 => GameSave(
       lesson,
-      opticalData: (sourceBit: OpticalBit.zero, storedBit: null, sent: false),
+      opticalData: const OpticalData(source: OpticalBit.zero),
     ),
     2 => GameSave(lesson, layout: [layout.single.at(const FloorPoint(7, 6))]),
     3 => GameSave(
@@ -33,7 +33,7 @@ GameSave bitsWinningSave(EndlessLevel level) {
       layout: [
         for (final optic in layout) optic.at(optic.position, inTray: true),
       ],
-      opticalData: (sourceBit: null, storedBit: OpticalBit.zero, sent: true),
+      opticalData: const OpticalData(memory: {0: OpticalBit.zero}, sent: true),
     ),
     4 => GameSave(
       lesson,
@@ -142,6 +142,36 @@ GameSave bitsWinningSave(EndlessLevel level) {
       lesson,
       layout: [layout.single.at(const FloorPoint(3.5, 2.5))],
     ),
+    28 => _orderedSave(level, layout, lesson.board.initialData),
+    29 => _orderedSave(level, [
+      for (final optic in layout) optic.at(optic.position),
+    ], lesson.board.initialData),
+    30 => GameSave(
+      lesson,
+      layout: [
+        for (final optic in layout) optic.at(optic.position, inTray: true),
+      ],
+      opticalData: const OpticalData(
+        memory: {0: OpticalBit.zero, 2: OpticalBit.zero},
+        sent: true,
+      ),
+    ),
+    31 => _orderedSave(level, [
+      layout.first.at(layout.first.position, inTray: true),
+      for (final optic in layout.skip(1)) optic.at(optic.position),
+    ], const OpticalData(source: OpticalWord(2), memory: {0: OpticalWord(4)})),
     _ => throw ArgumentError.value(level.number),
   };
+}
+
+GameSave _orderedSave(
+  EndlessLevel level,
+  List<Optic> layout,
+  OpticalData start,
+) {
+  final lesson = level.lesson as OpticalLesson;
+  final board = lesson.board;
+  final first = board.send(layout, start);
+  final done = board.send(layout, first.switchSelector());
+  return GameSave(lesson, layout: layout, opticalData: done);
 }

@@ -146,21 +146,32 @@ class OpticalRegister {
     required this.input,
     required this.powerInput,
     required this.output,
+    this.width = 1,
+    this.initialValue,
   });
 
   final int input;
   final int powerInput;
   final OpticalSource output;
+  final int width;
+  final OpticalPayload? initialValue;
 
   bool isPowered(OpticalTrace trace) => trace.lit.contains(powerInput);
 
   bool owns(int receiver) => receiver == input || receiver == powerInput;
 
+  OpticalBit? indicator(OpticalTrace trace) =>
+      switch (trace.receivedPayload(input)) {
+        final OpticalBit bit => width == 1 ? bit : OpticalBit.conflict,
+        OpticalWord() => width == 4 ? OpticalBit.one : OpticalBit.conflict,
+        _ => null,
+      };
+
   OpticalData capture(OpticalTrace trace, OpticalData data) {
     if (!isPowered(trace) || data.sent) return data;
-    final bit = trace.receivedBit(input);
-    if (bit == null || !bit.isValue) return data;
-    return (sourceBit: data.sourceBit, storedBit: bit, sent: false);
+    final value = trace.receivedPayload(input);
+    if (value == null || value.width != width) return data;
+    return data.store(input, value);
   }
 }
 
@@ -255,6 +266,22 @@ class OpticalGate {
   bool owns(int receiver) => receiver == a || receiver == b;
 }
 
+class OpticalSelector {
+  const OpticalSelector({
+    required this.input,
+    required this.a,
+    required this.b,
+    required this.body,
+  });
+
+  final int input;
+  final OpticalSource a;
+  final OpticalSource b;
+  final math.Rectangle<double> body;
+}
+
+typedef OpticalSendStep = ({bool routeB, Set<int> accept, Set<int> quiet});
+
 typedef ConverterLane = ({BeamDirection incoming, BeamDirection outgoing});
 
 class OpticalConverter {
@@ -344,7 +371,14 @@ class OpticalLevel {
     this.laserPower = 100,
     this.laserPayload,
     this.editableBit = false,
+    this.alternateWord,
     this.register,
+    this.additionalRegisters = const [],
+    this.selector,
+    this.sendSteps = const [],
+    this.requiresSend = false,
+    this.sendWithoutPower = false,
+    this.sourceOnSend,
     this.wordMatcher,
     this.unpacker,
     this.gates = const [],
@@ -373,7 +407,14 @@ class OpticalLevel {
   final double laserPower;
   final OpticalPayload? laserPayload;
   final bool editableBit;
+  final OpticalWord? alternateWord;
   final OpticalRegister? register;
+  final List<OpticalRegister> additionalRegisters;
+  final OpticalSelector? selector;
+  final List<OpticalSendStep> sendSteps;
+  final bool requiresSend;
+  final bool sendWithoutPower;
+  final OpticalPayload? sourceOnSend;
   final OpticalWordMatcher? wordMatcher;
   final OpticalUnpacker? unpacker;
   final List<OpticalGate> gates;
@@ -383,13 +424,34 @@ class OpticalLevel {
   final List<OpticalAntenna> antennas;
   final double tileSize;
 
-  OpticalData get initialData =>
-      register?.capture(traceOptics(this, initial), emptyOpticalData) ??
-      emptyOpticalData;
+  OpticalData get initialData {
+    if (registers.isEmpty) return emptyOpticalData;
+    final data = OpticalData(
+      memory: Map.unmodifiable({
+        for (final slot in registers)
+          if (slot.initialValue case final value?) slot.input: value,
+      }),
+    );
+    return capture(traceOptics(this, initial, data: data), data);
+  }
+
+  OpticalData capture(OpticalTrace trace, OpticalData data) =>
+      registers.fold(data, (captured, slot) => slot.capture(trace, captured));
+
+  OpticalData send(List<Optic> layout, OpticalData data) {
+    if (data.memory.isEmpty) return data;
+    final next = data.forSend();
+    if (data.acceptedSends >= sendSteps.length) return next;
+    final step = sendSteps[data.acceptedSends];
+    final trace = traceOptics(this, layout, data: next);
+    return trace.acceptsSend(this, step) ? data.forSend(accepted: true) : next;
+  }
 
   bool get hasData =>
       laserPayload != null ||
       register != null ||
+      additionalRegisters.isNotEmpty ||
+      selector != null ||
       wordMatcher != null ||
       unpacker != null ||
       gates.isNotEmpty ||
@@ -409,22 +471,32 @@ class OpticalLevel {
 
   Iterable<OpticalSource> get traceSources sync* {
     yield* sources;
-    if (register case final slot?) yield slot.output;
+    for (final slot in registers) yield slot.output;
     if (unpacker case final fixture?) yield* fixture.outputSources;
     for (final gate in gates) yield gate.output;
+    if (selector case final lever?) {
+      yield lever.a;
+      yield lever.b;
+    }
   }
 
-  int? get registerSource => register == null ? null : sources.length;
+  List<OpticalRegister> get registers => [?register, ...additionalRegisters];
 
-  int get unpackerSourceStart =>
-      1 + additionalSources.length + (register == null ? 0 : 1);
+  int get registerSourceStart => 1 + additionalSources.length;
+
+  int get unpackerSourceStart => registerSourceStart + registers.length;
+
+  OpticalRegister? registerFor(int receiver) =>
+      registers.where((slot) => slot.owns(receiver)).firstOrNull;
 
   int get gateSourceStart => unpackerSourceStart + (unpacker == null ? 0 : 4);
+  int get selectorSourceStart => gateSourceStart + gates.length;
 
   bool internalInput(int index) =>
-      register?.owns(index) == true ||
+      registerFor(index) != null ||
       wordMatcher?.owns(index) == true ||
       unpacker?.input == index ||
+      selector?.input == index ||
       gates.any((gate) => gate.owns(index));
 
   static final _partLabels = Expando<List<String>>();
@@ -456,6 +528,7 @@ class OpticalLevel {
     if (wordMatcher case final part?) yield part.body;
     if (unpacker case final part?) yield part.body;
     for (final gate in gates) yield gate.body;
+    if (selector case final lever?) yield lever.body;
     for (final barrier in barriers) {
       yield barrier.bounds;
     }
@@ -582,6 +655,9 @@ class OpticalTrace {
     this.derivedInputs = const {},
     this.derivedParts = const {},
     this.caseResults = const [],
+    this.sent = false,
+    this.sentToB = false,
+    this.acceptedSends = 0,
   }) : segments = List.unmodifiable(segments),
        lit = Set.unmodifiable(lit);
 
@@ -598,6 +674,9 @@ class OpticalTrace {
   final Map<int, List<int>> derivedInputs;
   final Map<int, String> derivedParts;
   final List<bool> caseResults;
+  final bool sent;
+  final bool sentToB;
+  final int acceptedSends;
 
   OpticalPayload? receivedPayload(int receiver) =>
       _receivedPayload(segments, receiver);
@@ -670,6 +749,10 @@ class OpticalTrace {
       fabricatedPartsInstalled &&
       !unpackerLoop &&
       caseResults.every((passed) => passed) &&
+      (!level.requiresSend || sent) &&
+      (level.sendSteps.isEmpty ||
+          acceptedSends == level.sendSteps.length &&
+              acceptsSend(level, level.sendSteps.last)) &&
       !interruptsAlarm(level) &&
       level.goal.every((index) => meetsGoal(level, index)) &&
       (level.wordMatcher == null ||
@@ -682,6 +765,18 @@ class OpticalTrace {
             ? reading.power <= _epsilon
             : reading.status == RadioReception.accepted;
       });
+
+  bool acceptsSend(OpticalLevel level, OpticalSendStep step) =>
+      sent &&
+      sentToB == step.routeB &&
+      !unpackerLoop &&
+      (!level.sendWithoutPower || !level.registers.any(isRegisterPowered)) &&
+      (level.sourceOnSend == null ||
+          sourcePayloads.first == level.sourceOnSend) &&
+      step.accept.every((receiver) => meetsGoal(level, receiver)) &&
+      step.quiet.every((receiver) => !lit.contains(receiver));
+
+  bool isRegisterPowered(OpticalRegister register) => register.isPowered(this);
 }
 
 OpticalPayload? _receivedPayload(List<BeamSegment> segments, int receiver) =>
@@ -915,6 +1010,19 @@ OpticalTrace _evaluateOptics(
           ),
         ],
       ),
+    if (level.selector case final selector?)
+      _OpticalProcessor(
+        sources: [level.selectorSourceStart, level.selectorSourceStart + 1],
+        inputs: [selector.input],
+        evaluate: (arrivals) {
+          final value = _combinePayloads(arrivals);
+          if (value?.isValue != true) return const [];
+          return (data.sent ? data.sentToB : data.selectorB)
+              ? [null, value]
+              : [value, null];
+        },
+        preserveStrength: true,
+      ),
     for (final (index, repeater) in repeaters.indexed)
       _OpticalProcessor(
         sources: [firstRepeater + 2 * index, firstRepeater + 2 * index + 1],
@@ -945,16 +1053,21 @@ OpticalTrace _evaluateOptics(
     for (final (index, source) in sources.take(primaryCount).indexed)
       if (sourceOverrides[index] case final bit?)
         bit
-      else if (index == 0 && level.editableBit)
-        data.sourceBit ?? source.payload
-      else if (index == level.registerSource)
-        data.sent ? data.storedBit : null
+      else if (index >= level.registerSourceStart)
+        data.sent
+            ? data.memory[level
+                  .registers[index - level.registerSourceStart]
+                  .input]
+            : null
+      else if (index == 0 && (level.editableBit || level.alternateWord != null))
+        data.source ?? source.payload
       else
         source.payload,
   ];
   final roots = [
     for (final (index, source) in sources.take(primaryCount).indexed)
-      if (index != level.registerSource || payloads[index] != null)
+      if (source.power > 0 &&
+          (index < level.registerSourceStart || payloads[index] != null))
         _launch(index, source, payloads[index]),
   ];
   final primary = _traceRays(
@@ -972,16 +1085,27 @@ OpticalTrace _evaluateOptics(
       for (final processor in processors)
         for (final source in processor.sources) source: processor,
     };
+    var outputStrengths = <int, double>{};
     for (var pass = 0; pass <= processors.length; pass++) {
       final arrivals = {
         for (final processor in processors)
           processor: segments.where(processor.accepts).toList(),
       };
       final next = <int, OpticalPayload>{};
+      final nextStrengths = <int, double>{};
       for (final processor in processors) {
         for (final (index, value)
             in processor.evaluate(arrivals[processor]!).indexed) {
-          if (value != null) next[processor.sources[index]] = value;
+          if (value != null) {
+            final source = processor.sources[index];
+            next[source] = value;
+            nextStrengths[source] = processor.preserveStrength
+                ? arrivals[processor]!.fold(
+                    0.0,
+                    (power, beam) => power + beam.strength,
+                  )
+                : sources[source].power / 100;
+          }
         }
       }
       // Visit feeders before their descendants, both to diagnose feedback
@@ -1000,14 +1124,16 @@ OpticalTrace _evaluateOptics(
         return true;
       }
 
-      if (!processors.every(resolve) ||
-          pass == processors.length && !_sameOutputs(next, outputs)) {
+      final settled =
+          _sameOutputs(next, outputs) &&
+          _sameOutputs(nextStrengths, outputStrengths);
+      if (!processors.every(resolve) || pass == processors.length && !settled) {
         feedback = true;
         segments = primary;
         outputs = {};
         break;
       }
-      if (_sameOutputs(next, outputs)) {
+      if (settled) {
         if (outputs.isNotEmpty) {
           final ranks = {
             for (final (index, processor) in order.indexed)
@@ -1025,6 +1151,7 @@ OpticalTrace _evaluateOptics(
         break;
       }
       outputs = next;
+      outputStrengths = nextStrengths;
       segments = _traceRays(
         level,
         placed,
@@ -1038,6 +1165,7 @@ OpticalTrace _evaluateOptics(
               sources[entry.key],
               entry.value,
               owner[entry.key]!.optic,
+              outputStrengths[entry.key],
             ),
         ],
       );
@@ -1080,6 +1208,9 @@ OpticalTrace _evaluateOptics(
           for (final source in processor.sources) source: optic,
     },
     caseResults: List.unmodifiable(caseResults),
+    sent: data.sent,
+    sentToB: data.sentToB,
+    acceptedSends: data.acceptedSends,
     fabricatedPartsInstalled: level.initial
         .where((optic) => optic.fabricationSocket != null)
         .every(
@@ -1100,12 +1231,14 @@ class _OpticalProcessor {
     required this.sources,
     this.inputs = const [],
     this.optic,
+    this.preserveStrength = false,
     required this.evaluate,
   });
 
   final List<int> sources;
   final List<int> inputs;
   final String? optic;
+  final bool preserveStrength;
   final List<OpticalPayload?> Function(List<BeamSegment>) evaluate;
 
   bool accepts(BeamSegment segment) =>
@@ -1114,7 +1247,7 @@ class _OpticalProcessor {
           optic != null && segment.toOptic == optic);
 }
 
-bool _sameOutputs(Map<int, OpticalPayload> a, Map<int, OpticalPayload> b) =>
+bool _sameOutputs<T>(Map<int, T> a, Map<int, T> b) =>
     a.length == b.length &&
     a.entries.every((entry) => b[entry.key] == entry.value);
 
@@ -1123,10 +1256,11 @@ _Ray _launch(
   OpticalSource source,
   OpticalPayload? value, [
   String? optic,
+  double? power,
 ]) => (
   from: source.position,
   direction: source.direction,
-  strength: source.power / 100,
+  strength: power ?? source.power / 100,
   previous: optic,
   source: index,
   payload: value,

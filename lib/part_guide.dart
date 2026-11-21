@@ -80,7 +80,12 @@ enum GuidePart {
   opticalRegister(
     _PartCategory.optical,
     'Register',
-    'The register’s left circle fills when a bit reaches the data jack. With power, the register stores it automatically. Tap the register to send a copy of the saved bit.',
+    'With power, the register automatically stores valid data of its marked width. Tap a register to send the saved values. Sending leaves each stored value in place.',
+  ),
+  opticalSelector(
+    _PartCategory.optical,
+    'Optical selector',
+    'Tap the lever to select A or B for the next send. The selected outlet carries the whole payload at the incoming strength. Other outlets stay quiet.',
   ),
   mirror(
     _PartCategory.optical,
@@ -269,7 +274,8 @@ Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
     GuidePart.wordSource,
   if (board.receivers.any((receiver) => receiver.requiredPayload != null))
     GuidePart.matcher,
-  if (board.register != null) GuidePart.opticalRegister,
+  if (board.registers.isNotEmpty) GuidePart.opticalRegister,
+  if (board.selector != null) GuidePart.opticalSelector,
   if (board.wordMatcher != null) GuidePart.wordMatcher,
   if (board.unpacker != null) GuidePart.wordUnpacker,
   if (board.gates.any((gate) => gate.logic == OpticalLogic.and))
@@ -294,7 +300,7 @@ Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
   ))
     GuidePart.lightReceiver,
   if (board.alarms.isNotEmpty) GuidePart.opticalAlarm,
-  if (board.dark.any((index) => index != board.register?.input))
+  if (board.dark.any((index) => !board.internalInput(index)))
     GuidePart.opticalGuard,
   if (board.blocks.isNotEmpty) GuidePart.baffle,
   if (board.antennas.isNotEmpty) GuidePart.antenna,
@@ -625,6 +631,7 @@ Widget _symbol(GuidePart part) => switch (part) {
   GuidePart.andGate => const OpticalGateSymbol(OpticalLogic.and),
   GuidePart.xorGate => const OpticalGateSymbol(OpticalLogic.xor),
   GuidePart.opticalRegister => const OpticalRegisterSymbol(),
+  GuidePart.opticalSelector => const OpticalSelectorSymbol(routeB: false),
   GuidePart.wiredCase => _wiredSymbol(SignalDeviceKind.assemblyCase),
 
   GuidePart.lightEmitter => _wiredSymbol(

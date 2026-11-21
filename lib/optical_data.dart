@@ -90,15 +90,68 @@ enum MatcherState {
   };
 }
 
-/// The live input comes from the trace. The register holds its own snapshot.
-typedef OpticalData = ({
-  OpticalBit? sourceBit,
-  OpticalBit? storedBit,
-  bool sent,
-});
+/// The trace reads live inputs. This state holds register snapshots and sends.
+class OpticalData {
+  const OpticalData({
+    this.source,
+    this.memory = const {},
+    this.selectorB = false,
+    this.sent = false,
+    this.sentToB = false,
+    this.acceptedSends = 0,
+  });
 
-const OpticalData emptyOpticalData = (
-  sourceBit: null,
-  storedBit: null,
-  sent: false,
-);
+  final OpticalPayload? source;
+  final Map<int, OpticalPayload> memory;
+  final bool selectorB;
+  final bool sent;
+  final bool sentToB;
+  final int acceptedSends;
+
+  OpticalBit? get storedBit => switch (memory[0]) {
+    final OpticalBit bit => bit,
+    _ => null,
+  };
+
+  OpticalData edited() =>
+      OpticalData(source: source, memory: memory, selectorB: selectorB);
+
+  OpticalData changeSource(OpticalPayload value) =>
+      OpticalData(source: value, memory: memory, selectorB: selectorB);
+
+  OpticalData store(int register, OpticalPayload value) =>
+      memory[register] == value
+      ? this
+      : OpticalData(
+          source: source,
+          memory: Map.unmodifiable({...memory, register: value}),
+          selectorB: selectorB,
+        );
+
+  OpticalData switchSelector() => OpticalData(
+    source: source,
+    memory: memory,
+    selectorB: !selectorB,
+    sent: sent,
+    sentToB: sentToB,
+    acceptedSends: acceptedSends,
+  );
+
+  OpticalData forSend({bool? route, bool accepted = false}) => OpticalData(
+    source: source,
+    memory: memory,
+    selectorB: selectorB,
+    sent: true,
+    sentToB: route ?? selectorB,
+    acceptedSends: acceptedSends + (accepted ? 1 : 0),
+  );
+
+  bool get isEmpty =>
+      source == null &&
+      memory.isEmpty &&
+      !selectorB &&
+      !sent &&
+      acceptedSends == 0;
+}
+
+const emptyOpticalData = OpticalData();

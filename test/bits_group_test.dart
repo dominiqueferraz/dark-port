@@ -110,11 +110,7 @@ void main() {
     final start = GameSave(bitsCopyLight.lesson);
     final solved = bitsWinningSave(bitsCopyLight);
     final trace = solved.opticalTrace!;
-    final travel = OpticalBitTravel.between(
-      start.opticalTrace!,
-      trace,
-      previousStoredBit: null,
-    )!;
+    final travel = OpticalBitTravel.between(start.opticalTrace!, trace)!;
     final fork = trace.segments.indexWhere((beam) => beam.toOptic == 'S1');
     final outgoing = [
       for (final (index, beam) in trace.segments.indexed)
@@ -129,10 +125,7 @@ void main() {
     expect(travel.approaching(1, travel.position(0)), isTrue);
     expect(travel.approaching(0, travel.position(1)), isFalse);
     expect(travel.approaching(1, travel.position(1)), isFalse);
-    expect(
-      OpticalBitTravel.between(trace, trace, previousStoredBit: null),
-      isNull,
-    );
+    expect(OpticalBitTravel.between(trace, trace), isNull);
   });
 
   test('ordered words preserve all four lanes, including leading zeros', () {
@@ -250,11 +243,7 @@ void main() {
     final after = win.opticalTrace!;
     final board = win.opticalBoard!;
     final before = traceOptics(board, board.initial);
-    final travel = OpticalBitTravel.between(
-      before,
-      after,
-      previousStoredBit: null,
-    )!;
+    final travel = OpticalBitTravel.between(before, after)!;
     final arrivals = after.segments.indexWhere((beam) => beam.receiver == 0);
     final b2 = after.segments.indexWhere(
       (beam) => beam.source == board.unpackerSourceStart + 1,
@@ -322,11 +311,7 @@ void main() {
     expect(output.strength, input.strength);
     expect(output.source, input.source);
 
-    final travel = OpticalBitTravel.between(
-      before,
-      after,
-      previousStoredBit: null,
-    )!;
+    final travel = OpticalBitTravel.between(before, after)!;
     final incoming = travel.legs[after.segments.indexOf(input)]!;
     final outgoing = travel.legs[after.segments.indexOf(output)]!;
     expect(outgoing.start, incoming.end);
@@ -430,6 +415,102 @@ void main() {
         }
       }
     }
+  });
+
+  test(
+    'ordered sends retain only accepted destinations and survive reload',
+    () {
+      final winner = bitsWinningSave(bitsSendToOne);
+      final level = winner.opticalBoard!;
+      final start = level.initialData;
+      expect(
+        level.send(winner.layout, start.switchSelector()).acceptedSends,
+        0,
+      );
+      expect(level.send(level.initial, start).acceptedSends, 0);
+      final first = level.send(winner.layout, start);
+      expect(first.acceptedSends, 1);
+      expect(level.send(winner.layout, first).acceptedSends, 1);
+      expect(first.switchSelector().sentToB, isFalse);
+      expect(first.edited().acceptedSends, 0);
+      final midway = GameSave(
+        winner.lesson,
+        layout: winner.layout,
+        opticalData: first.switchSelector(),
+      );
+      final decoded = GameSave.fromJson(
+        jsonDecode(jsonEncode(midway.toJson())),
+      );
+      expect(decoded.opticalData.acceptedSends, 1);
+      expect(decoded.opticalData.selectorB, isTrue);
+      expect(decoded.opticalTrace!.lit, contains(3));
+      expect(decoded.opticalTrace!.lit, isNot(contains(4)));
+      final last = level.send(decoded.layout, decoded.opticalData);
+      expect(
+        traceOptics(level, winner.layout, data: last).solves(level),
+        isTrue,
+      );
+      expect(
+        GameSave(
+          winner.lesson,
+          layout: winner.layout,
+          opticalData: last,
+        ).parValue(ParMeasure.parts),
+        2,
+      );
+    },
+  );
+
+  test('two registers can capture and replace their values independently', () {
+    final win = bitsWinningSave(bitsTwoSaved);
+    final board = win.opticalBoard!;
+    final layout = [
+      for (final optic in board.initial) optic.at(optic.position),
+    ];
+    final both = board.capture(traceOptics(board, layout), board.initialData);
+    expect(both.memory, {0: OpticalBit.zero, 2: OpticalBit.zero});
+    final changed = both.changeSource(OpticalBit.one);
+    final lowerOnly = [layout[0], layout[1]];
+    final replaced = board.capture(
+      traceOptics(board, lowerOnly, data: changed),
+      changed,
+    );
+    expect(replaced.memory, {0: OpticalBit.one, 2: OpticalBit.zero});
+    expect(
+      traceOptics(
+        board,
+        win.layout,
+        data: board.send(win.layout, board.initialData),
+      ).solves(board),
+      isFalse,
+    );
+  });
+
+  test('Three Desks requires an older stored word, power off and two remote copies', () {
+    final win = bitsWinningSave(bitsThreeDesks);
+    final board = win.opticalBoard!;
+    final good = win.opticalData.edited().switchSelector();
+    expect(board.send(win.layout, good).acceptedSends, 1);
+    expect(
+      board
+          .send(win.layout, good.changeSource(const OpticalWord(4)))
+          .acceptedSends,
+      0,
+    );
+    expect(
+      board.send(win.layout, good.store(0, const OpticalWord(2))).acceptedSends,
+      0,
+    );
+    final powerOn = [board.initial.first.rotate(), ...win.layout.skip(1)];
+    expect(board.send(powerOn, good).acceptedSends, 0);
+    final first = board.send(win.layout, good);
+    final withoutRepeater = [win.layout.first, win.layout.last];
+    final remote = board.send(withoutRepeater, first.switchSelector());
+    expect(remote.acceptedSends, 1);
+    expect(
+      traceOptics(board, withoutRepeater, data: remote).solves(board),
+      isFalse,
+    );
   });
 
   test(
