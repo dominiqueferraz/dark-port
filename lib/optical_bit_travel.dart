@@ -20,7 +20,6 @@ class OpticalBitTravel {
     OpticalTrace after, {
     required OpticalBit? previousStoredBit,
     int? replaySource,
-    OpticalLevel? level,
   }) {
     final previous = before.segments.toSet();
     final moving = {
@@ -30,28 +29,41 @@ class OpticalBitTravel {
           beam.source,
     };
     final turns = <(int, String, FloorPoint), double>{};
+    final partArrivals = <String, double>{};
     final legs = <int, OpticalBitLeg>{};
     final arrivals = <int, double>{};
     var distance = 0.0;
     // Follow trace order so each branch starts when its incoming bit arrives.
     for (final (index, beam) in after.segments.indexed) {
       final payload = beam.payload;
-      final input = level?.unpacker;
-      final inputArrival =
-          input != null && beam.source >= level!.unpackerSourceStart
-          ? arrivals[input.input]
-          : null;
+      final inputs = after.derivedInputs[beam.source] ?? const [];
+      final part = after.derivedParts[beam.source];
+      final inputArrival = part != null
+          ? partArrivals[part]
+          : inputs
+                .map((input) => arrivals[input])
+                .nonNulls
+                .fold<double?>(
+                  null,
+                  (previous, time) =>
+                      previous == null ? time : math.max(previous, time),
+                );
       if ((!moving.contains(beam.source) && inputArrival == null) ||
           payload?.isValue != true) {
         continue;
       }
-      final start = beam.fromOptic == null
+      final start = beam.fromOptic == null || beam.fromOptic == part
           ? inputArrival ?? 0.0
           : turns[(beam.source, beam.fromOptic!, beam.from)];
       if (start == null) continue;
       final end = start + beam.from.distanceTo(beam.to);
       if (beam.toOptic case final part? when !beam.blocked) {
         turns.putIfAbsent((beam.source, part, beam.to), () => end);
+        partArrivals.update(
+          part,
+          (time) => math.max(time, end),
+          ifAbsent: () => end,
+        );
       }
       if (beam.receiver case final receiver?) {
         arrivals.update(

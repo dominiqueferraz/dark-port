@@ -254,7 +254,6 @@ void main() {
       before,
       after,
       previousStoredBit: null,
-      level: board,
     )!;
     final arrivals = after.segments.indexWhere((beam) => beam.receiver == 0);
     final b2 = after.segments.indexWhere(
@@ -367,6 +366,49 @@ void main() {
       );
     }
   });
+
+  test(
+    'powered copies preserve the payload and make up only lost strength',
+    () {
+      final split = GameSave(bitsPoweredCopy.lesson).opticalTrace!;
+      final repeat = bitsWinningSave(bitsPoweredCopy).opticalTrace!;
+      expect([split.receivedPower(0), split.receivedPower(1)], [.2, .2]);
+      expect([repeat.receivedPower(0), repeat.receivedPower(1)], [.4, .4]);
+      expect(repeat.repeaterOutputs['R1'], OpticalBit.zero);
+
+      final copy = bitsWinningSave(bitsTwoCopies);
+      expect(copy.opticalTrace!.receivedPayload(0), const OpticalWord(4));
+      expect(copy.opticalTrace!.receivedPower(0), .8);
+      expect(copy.opticalTrace!.crossings, isNotEmpty);
+      for (final optic in copy.layout) {
+        final layout = copy.layout
+            .where((candidate) => candidate != optic)
+            .toList();
+        expect(
+          traceOptics(copy.opticalBoard!, layout).solves(copy.opticalBoard!),
+          isFalse,
+        );
+      }
+
+      for (final level in [
+        bitsPoweredCopy,
+        bitsBoostOne,
+        bitsAroundBothSides,
+      ]) {
+        final wins = freeGridWins(level.lesson);
+        expect(wins, isNotEmpty, reason: level.title);
+        expect(
+          wins.map((win) => win.parValue(ParMeasure.parts)).reduce(math.min),
+          level.par!.target,
+          reason: level.title,
+        );
+        expect(
+          wins.every((win) => win.opticalTrace!.repeaterOutputs.isNotEmpty),
+          isTrue,
+        );
+      }
+    },
+  );
 
   test('an inverter flips valid bits at their original strength', () {
     const inverter = Optic('I1', OpticKind.inverter, FloorPoint(4, 2));

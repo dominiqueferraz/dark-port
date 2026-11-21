@@ -170,7 +170,8 @@ class OpticalDeckGeometry {
   }
 
   Offset receiverPort(int index) {
-    if (level.unpacker?.input == index) {
+    if (level.unpacker?.input == index ||
+        level.gates.any((gate) => gate.owns(index))) {
       return project(level.receivers[index].position);
     }
     if (level.wordMatcher case final matcher? when matcher.owns(index)) {
@@ -389,6 +390,7 @@ class OpticalDeck extends StatelessWidget {
         if (level.wordMatcher case final matcher?)
           _wordMatcher(context, matcher),
         if (level.unpacker case final unpacker?) _unpacker(context, unpacker),
+        for (final gate in level.gates) _gate(context, gate),
         for (final original in layout)
           if ((original.id == held?.id ? held! : original) case final optic
               when !optic.inTray && optic.converter != null)
@@ -470,6 +472,7 @@ class OpticalDeck extends StatelessWidget {
     final dataOptics = {
       for (final optic in layout)
         if (optic.kind == OpticKind.splitter ||
+            optic.kind == OpticKind.repeater ||
             optic.kind == OpticKind.inverter)
           optic.id,
     };
@@ -602,6 +605,37 @@ class OpticalDeck extends StatelessWidget {
                 port: geometry.project(output.position) - bounds.topLeft,
                 outward: geometry.heading(output.direction),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _gate(BuildContext context, OpticalGate gate) {
+    final bounds = _projectBounds(geometry, gate.body);
+    final a = _readingTrace(gate.a);
+    final b = _readingTrace(gate.b);
+    final result = (identical(a, b) ? a : travel!.before).gateOutputs[gate.a];
+    String digit(OpticalPayload? bit) => switch (bit) {
+      OpticalBit.one => '1',
+      OpticalBit.zero => '0',
+      OpticalBit.conflict => '×',
+      _ => '–',
+    };
+    return Positioned.fromRect(
+      rect: bounds,
+      child: Semantics(
+        label: context.t(gate.label),
+        value:
+            'A ${_inputLabel(context, gate.a)} · B ${_inputLabel(context, gate.b)} → ${result?.label ?? context.t('Quiet')}',
+        child: OpticalGateSymbol(
+          gate.logic,
+          readings:
+              '${digit(a.receivedBit(gate.a))}${digit(b.receivedBit(gate.b))} → ${digit(result)}',
+          ports: [
+            geometry.receiverPort(gate.a) - bounds.topLeft,
+            geometry.receiverPort(gate.b) - bounds.topLeft,
+            geometry.project(gate.output.position) - bounds.topLeft,
           ],
         ),
       ),
@@ -750,6 +784,9 @@ class _OpticalDrawing extends CustomPainter {
     }
     if (level.wordMatcher case final matcher?) {
       _paintInputPorts(canvas, matcher.inputs);
+    }
+    for (final gate in level.gates) {
+      _paintInputPorts(canvas, [gate.a, gate.b]);
     }
     if (level.unpacker case final unpacker?) {
       _paintInputPorts(canvas, [unpacker.input]);
@@ -1264,6 +1301,7 @@ class _OpticalDrawing extends CustomPainter {
     for (final optic in _placed) {
       if (optic.kind == OpticKind.workbenchSplitter ||
           optic.kind == OpticKind.inverter ||
+          optic.kind == OpticKind.repeater ||
           optic.converter != null) {
         continue;
       }
@@ -1401,6 +1439,13 @@ class _OpticalDrawing extends CustomPainter {
       _OpticalPartCallout(
         label: level.receiverPartLabel(unpacker.input),
         anchor: _blockBounds(unpacker.body).topCenter,
+        reach: 0,
+        preferredHeading: -math.pi / 2,
+      ),
+    for (final gate in level.gates)
+      _OpticalPartCallout(
+        label: level.receiverPartLabel(gate.a),
+        anchor: _blockBounds(gate.body).topCenter,
         reach: 0,
         preferredHeading: -math.pi / 2,
       ),

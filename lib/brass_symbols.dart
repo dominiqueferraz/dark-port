@@ -342,6 +342,7 @@ class BrassSymbols extends DraftingSymbols {
     final image = optic.artwork;
     if (image == null ||
         optic.kind == OpticKind.converter ||
+        optic.kind == OpticKind.repeater ||
         optic.kind == OpticKind.inverter) {
       super.paintOptic(canvas, optic, style);
       return;

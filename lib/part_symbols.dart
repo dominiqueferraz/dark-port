@@ -94,6 +94,32 @@ abstract class PartSymbols {
       _paintInverter(canvas, optic, style, this);
       return;
     }
+    if (optic.kind == OpticKind.repeater) {
+      final center = optic.center;
+      final radius = optic.radius;
+      final (rounding, face, rim) = _dataHousing(style, this);
+      final casing = RRect.fromRectAndRadius(
+        Rect.fromCircle(center: center, radius: radius),
+        Radius.circular(radius * rounding),
+      );
+      final ink = _faded(
+        this == PartSymbols.pictogram ? style.paper : rim,
+        optic.opacity,
+      );
+      canvas.drawRRect(casing, _fill(_faded(face, optic.opacity)));
+      canvas.drawRRect(casing, _stroke(_faded(rim, optic.opacity), 1.2));
+      final input = optic.turned ? const Offset(0, 1) : const Offset(-1, 0);
+      final branch = optic.turned ? const Offset(-1, 0) : const Offset(0, -1);
+      for (final heading in [input, -input, branch]) {
+        canvas.drawLine(
+          center + heading * radius * .72,
+          center + heading * radius * 1.25,
+          _stroke(ink, 1.15),
+        );
+      }
+      paintLettering(canvas, 'R', center, color: ink, size: radius * 1.1);
+      return;
+    }
     if (optic.kind != OpticKind.workbenchSplitter) {
       _paintStockOptic(canvas, optic, style);
       return;
@@ -664,6 +690,82 @@ class OpticalUnpackerSymbol extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(
     painter: _UnpackerHousing(context.sheet, context.symbols, this),
   );
+}
+
+class OpticalGateSymbol extends StatelessWidget {
+  const OpticalGateSymbol(
+    this.logic, {
+    super.key,
+    this.readings,
+    this.ports = const [],
+  });
+
+  final OpticalLogic logic;
+  final String? readings;
+  final List<Offset> ports;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _OpticalGateHousing(context.sheet, context.symbols, this),
+  );
+}
+
+class _OpticalGateHousing extends CustomPainter {
+  const _OpticalGateHousing(this.sheet, this.symbols, this.part);
+
+  final SheetStyle sheet;
+  final PartSymbols symbols;
+  final OpticalGateSymbol part;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shell = (Offset.zero & size).deflate(.8);
+    final (rounding, face, rim) = _dataHousing(sheet, symbols);
+    final ink = symbols == PartSymbols.pictogram ? sheet.paper : rim;
+    final housing = RRect.fromRectAndRadius(
+      shell,
+      Radius.circular(rounding * shell.shortestSide),
+    );
+    canvas.drawRRect(housing, _fill(face));
+    canvas.drawRRect(housing, _stroke(rim, 1.25));
+    final detail = part.readings;
+    paintLettering(
+      canvas,
+      part.logic.label,
+      shell.center + Offset(0, detail == null ? 0 : -5),
+      color: ink,
+      size: (shell.shortestSide * .34).clamp(5, 12),
+    );
+    if (detail != null) {
+      paintLettering(
+        canvas,
+        detail,
+        shell.center + const Offset(0, 6),
+        color: ink,
+        size: (shell.width * .19).clamp(6, 10),
+      );
+    }
+    for (final (index, port) in part.ports.indexed) {
+      canvas.drawCircle(port, 2.5, _fill(face));
+      canvas.drawCircle(port, 2.5, _stroke(rim, 1));
+      if (index < 2) {
+        final inward = (shell.center - port) / (shell.center - port).distance;
+        paintLettering(
+          canvas,
+          index == 0 ? 'A' : 'B',
+          port + inward * 9,
+          color: ink,
+          size: 7,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_OpticalGateHousing oldDelegate) =>
+      part != oldDelegate.part ||
+      sheet != oldDelegate.sheet ||
+      symbols != oldDelegate.symbols;
 }
 
 class _UnpackerHousing extends CustomPainter {

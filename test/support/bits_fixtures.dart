@@ -112,6 +112,28 @@ GameSave bitsWinningSave(EndlessLevel level) {
         layout.last,
       ],
     ),
+    18 => GameSave(
+      lesson,
+      layout: [
+        layout.first.at(layout.first.position, inTray: true),
+        layout.last.at(layout.last.position),
+      ],
+    ),
+    19 => GameSave(
+      lesson,
+      layout: [for (final optic in layout) optic.at(optic.position)],
+    ),
+    20 => GameSave(
+      lesson,
+      layout: [layout.first, layout.last.at(const FloorPoint(4, 4)).rotate()],
+    ),
+    21 => GameSave(
+      lesson,
+      layout: [
+        layout.first.at(const FloorPoint(3, 2)),
+        layout.last.at(const FloorPoint(3, 5)),
+      ],
+    ),
     _ => throw ArgumentError.value(level.number),
   };
 }

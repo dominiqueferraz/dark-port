@@ -184,7 +184,6 @@ class _OpticalRoomState extends State<OpticalRoom>
             _trace,
             previousStoredBit: previousStoredBit,
             replaySource: data.sent ? _level.registerSource : null,
-            level: _level,
           );
     if (travel != null) {
       _travel = travel;
@@ -618,6 +617,9 @@ class _OpticalRoomState extends State<OpticalRoom>
         else if (_level.unpacker case final unpacker?
             when unpacker.input == index)
           _unpackerReading(unpacker)
+        else if (_level.gates.where((gate) => gate.a == index).firstOrNull
+            case final gate?)
+          _gateReading(gate)
         else if (!_level.internalInput(index))
           _receiverReading(index),
     ];
@@ -628,6 +630,18 @@ class _OpticalRoomState extends State<OpticalRoom>
     return DraftingPartsList(
       rows: [
         if (showTargetsFirst) ...receivers,
+        if (_trace.caseResults.isNotEmpty)
+          DraftingPartRow(
+            compact: true,
+            reference: '',
+            name: context.t('Input cases'),
+            state: context.t('{passed} of {total} pass', {
+              'passed':
+                  '${_trace.caseResults.where((passed) => passed).length}',
+              'total': '${_trace.caseResults.length}',
+            }),
+            symbol: const OpticalGateSymbol(OpticalLogic.and),
+          ),
         for (final (index, antenna) in _level.antennas.indexed)
           _antennaReading(index, antenna),
         for (final optic in deployed)
@@ -670,7 +684,9 @@ class _OpticalRoomState extends State<OpticalRoom>
       compact: true,
       reference: _level.opticPartLabel(shown.id),
       name: emptySocket ? context.t('WORKBENCH SOCKET') : kind,
-      state: portAngles ?? '',
+      state: shown.kind == OpticKind.repeater
+          ? _repeaterReading(shown)
+          : portAngles ?? '',
       symbol: OpticalPartSymbol.optic(
         shown.kind,
         turned: shown.turned,
@@ -679,6 +695,13 @@ class _OpticalRoomState extends State<OpticalRoom>
         mark: design?.mark.icon,
       ),
     );
+  }
+
+  String _repeaterReading(Optic optic) {
+    final output = _trace.repeaterOutputs[optic.id];
+    return output == null
+        ? context.t(_trace.unpackerLoop ? 'Optical loop' : 'Quiet')
+        : '${output.label} · 2 × 40 u';
   }
 
   Widget _converterReading(Optic optic, OpticalConverter converter) {
@@ -851,6 +874,22 @@ class _OpticalRoomState extends State<OpticalRoom>
     );
   }
 
+  Widget _gateReading(OpticalGate gate) {
+    final a = _awaitingBit(gate.a) ? _travel!.before : _trace;
+    final b = _awaitingBit(gate.b) ? _travel!.before : _trace;
+    final output = (identical(a, b) ? a : _travel!.before).gateOutputs[gate.a];
+    return DraftingPartRow(
+      compact: true,
+      reference: _level.receiverPartLabel(gate.a),
+      name: context.t(gate.label),
+      state:
+          'A ${_inputLabel(a, gate.a)} · B ${_inputLabel(b, gate.b)} → ${output?.label ?? context.t('Quiet')}',
+      status: _trace.unpackerLoop ? context.t('Optical loop') : null,
+      symbol: OpticalGateSymbol(gate.logic),
+      tone: output == null ? PartTone.plain : PartTone.lit,
+    );
+  }
+
   Widget _receiverReading(int index) {
     final receiver = _level.receivers[index];
     if (receiver.requiredPayload case final bit?) {
@@ -911,6 +950,12 @@ class _OpticalRoomState extends State<OpticalRoom>
     OpticalPayload target,
   ) {
     final expected = receiver.requiredPower;
+    final minimum = receiver.minimumPower;
+    final targetPower = expected != null
+        ? formatDraftingNumber(expected)
+        : minimum == null
+        ? null
+        : '≥${formatDraftingNumber(minimum)}';
     final reading = _awaitingBit(index) ? _travel!.before : _trace;
     final current = reading.receivedPower(index) * 100;
     final received = reading.receivedPayload(index);
@@ -941,7 +986,7 @@ class _OpticalRoomState extends State<OpticalRoom>
       reference: _level.receiverPartLabel(index),
       name: '${context.t(receiver.label)}\n$status',
       state:
-          '${_inputLabel(reading, index)} · ${powerReading(current, target: expected == null ? null : formatDraftingNumber(expected))}',
+          '${_inputLabel(reading, index)} · ${powerReading(current, target: targetPower)}',
       symbol: OpticalPartSymbol.receiver(power: current, matcher: matcher),
       tone: accepted ? PartTone.lit : PartTone.plain,
     );

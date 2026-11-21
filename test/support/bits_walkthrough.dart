@@ -330,6 +330,30 @@ Future<void> playBitsPath(
             isFalse,
           );
         }
+      case 18:
+        expect(board().trace.receivedPower(0), .2);
+        expect(board().trace.receivedPower(1), .2);
+        await stow(board().layout.first);
+        await move(board().layout.last, const FloorPoint(4, 2));
+        expect(board().trace.receivedPower(0), .4);
+        expect(board().trace.receivedPower(1), .4);
+      case 19:
+        expect(board().trace.receivedPower(0), .4);
+        await move(board().layout[2], const FloorPoint(7, 2));
+        await move(board().layout[3], const FloorPoint(7, 5.5));
+        expect(board().trace.receivedPower(0), .8);
+      case 20:
+        expect(board().trace.receivedPower(0), .2);
+        expect(board().trace.receivedPower(1), .2);
+        await move(board().layout.last, const FloorPoint(4, 4));
+        await rotate(board().layout.last);
+        expect(board().trace.receivedPower(0), .25);
+        expect(board().trace.receivedPower(1), .4);
+      case 21:
+        expect(board().trace.lit, contains(2));
+        await move(board().layout.first, const FloorPoint(3, 2));
+        await move(board().layout.last, const FloorPoint(3, 5));
+        expect(board().trace.lit, isNot(contains(2)));
     }
 
     expect(board().opened, isTrue, reason: level.title);

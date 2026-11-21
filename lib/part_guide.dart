@@ -62,6 +62,21 @@ enum GuidePart {
     'Bit inverter',
     'Flips a lit [0] to [1] or [1] to [0]. The beam stays on its path at the same strength. Tap to turn the open sides toward a beam.',
   ),
+  poweredRepeater(
+    _PartCategory.optical,
+    'Powered repeater',
+    'Accepts a delivered bit or word. Both outlets send a complete copy at 40 u. With no valid input, both outlets stay quiet.',
+  ),
+  andGate(
+    _PartCategory.optical,
+    'AND gate',
+    'With a valid bit at both inputs, AND delivers [1] only when A and B both carry [1]. Any other valid pair delivers a lit [0].',
+  ),
+  xorGate(
+    _PartCategory.optical,
+    'XOR gate',
+    'With a valid bit at both inputs, XOR delivers [1] when A and B differ and a lit [0] when they match.',
+  ),
   opticalRegister(
     _PartCategory.optical,
     'Register',
@@ -257,6 +272,10 @@ Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
   if (board.register != null) GuidePart.opticalRegister,
   if (board.wordMatcher != null) GuidePart.wordMatcher,
   if (board.unpacker != null) GuidePart.wordUnpacker,
+  if (board.gates.any((gate) => gate.logic == OpticalLogic.and))
+    GuidePart.andGate,
+  if (board.gates.any((gate) => gate.logic == OpticalLogic.xor))
+    GuidePart.xorGate,
   for (final optic in board.initial)
     switch (optic.kind) {
       OpticKind.mirror => GuidePart.mirror,
@@ -264,6 +283,7 @@ Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
       OpticKind.workbenchSplitter => GuidePart.workbenchSplitter,
       OpticKind.converter => GuidePart.opticalConverter,
       OpticKind.inverter => GuidePart.bitInverter,
+      OpticKind.repeater => GuidePart.poweredRepeater,
     },
   if (board.receivers.indexed.any(
     (entry) =>
@@ -599,6 +619,11 @@ Widget _symbol(GuidePart part) => switch (part) {
   GuidePart.wordMatcher => const OpticalWordMatcherSymbol(),
   GuidePart.wordUnpacker => const OpticalUnpackerSymbol(),
   GuidePart.bitInverter => const OpticalPartSymbol.optic(OpticKind.inverter),
+  GuidePart.poweredRepeater => const OpticalPartSymbol.optic(
+    OpticKind.repeater,
+  ),
+  GuidePart.andGate => const OpticalGateSymbol(OpticalLogic.and),
+  GuidePart.xorGate => const OpticalGateSymbol(OpticalLogic.xor),
   GuidePart.opticalRegister => const OpticalRegisterSymbol(),
   GuidePart.wiredCase => _wiredSymbol(SignalDeviceKind.assemblyCase),
 
