@@ -92,10 +92,6 @@ class PartsTray extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Text(
-                              context.t(expanded ? 'Hide' : 'Show'),
-                              style: draftingLettering(12, spacing: .5),
-                            ),
                           ],
                         ),
                       ),
