@@ -132,8 +132,6 @@ class SignalPlayfield extends StatelessWidget {
     this.preview,
     this.previewType = LeadType.patch,
     this.animatedRevision,
-    this.trayHeight = 0,
-    this.buildTray,
   });
 
   final SignalBoardState state;
@@ -153,17 +151,13 @@ class SignalPlayfield extends StatelessWidget {
   final SignalLink? preview;
   final LeadType previewType;
   final int? animatedRevision;
-  final double trayHeight;
-  final Widget Function(SignalBoardGeometry geometry)? buildTray;
 
   SignalBoard get _board => state.board;
 
   @override
   Widget build(BuildContext context) => DraftingPlayfield(
     builder: (context, size) {
-      final available = draftingGridMargins.deflateSize(
-        Size(size.width, size.height - trayHeight),
-      );
+      final available = draftingGridMargins.deflateSize(size);
       if (available.isEmpty) return const SizedBox.shrink();
       final hasRadio = _board.devices.any((device) => device.radioRange > 0);
       // Square cells keep the coverage rings circular and to scale.
@@ -318,25 +312,11 @@ class SignalPlayfield extends StatelessWidget {
           sheet == SheetStyle.brass && _board.feedthroughs.isNotEmpty
           ? BrassArtwork(atlas: BrassAtlas.fittings, builder: draw)
           : draw(null);
-      final fieldSize = draftingGridMargins.inflateSize(boardSize);
       return Align(
         alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: fieldSize.width,
-          height: fieldSize.height + trayHeight,
-          child: Stack(
-            children: [
-              SizedBox.fromSize(size: fieldSize, child: playfield),
-              if (buildTray case final tray?)
-                Positioned(
-                  top: fieldSize.height,
-                  left: draftingGridMargins.left,
-                  width: boardSize.width,
-                  height: trayHeight - 2,
-                  child: tray(geometry),
-                ),
-            ],
-          ),
+        child: SizedBox.fromSize(
+          size: draftingGridMargins.inflateSize(boardSize),
+          child: playfield,
         ),
       );
     },

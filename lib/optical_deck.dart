@@ -12,7 +12,6 @@ import 'optical_bay.dart';
 import 'optical_bit_travel.dart';
 import 'optical_data.dart';
 import 'part_symbols.dart';
-import 'parts_tray.dart';
 import 'placement_marks.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
@@ -30,12 +29,7 @@ typedef _ReceiverInlet = ({Offset center, Offset axis, Offset halfBar});
 double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
 
 class OpticalDeckGeometry {
-  const OpticalDeckGeometry(
-    this.level,
-    this.size, {
-    this.fill = false,
-    this.trayExpanded = true,
-  });
+  const OpticalDeckGeometry(this.level, this.size, {this.fill = false});
 
   final OpticalLevel level;
   final Size size;
@@ -43,21 +37,8 @@ class OpticalDeckGeometry {
   /// Whether the puzzle grid should fill the drawing area in both axes.
   final bool fill;
 
-  final bool trayExpanded;
+  Rect get _area => draftingGridMargins.deflateRect(Offset.zero & size);
 
-  double get trayHeight => PartsTray.height(expanded: trayExpanded);
-
-  Rect get _area => draftingGridMargins.deflateRect(
-    Offset.zero &
-        Size(size.width, size.height - (level.hasTray ? trayHeight : 0)),
-  );
-
-  Rect get trayRect => Rect.fromLTRB(
-    floorRect.left,
-    size.height - trayHeight,
-    floorRect.right,
-    size.height - 2,
-  );
   Size get _scale {
     final area = _area;
     if (area.isEmpty) return Size.zero;
@@ -1341,7 +1322,6 @@ class _OpticalDrawing extends CustomPainter {
       geometry.size != oldDelegate.geometry.size ||
       geometry.level != oldDelegate.geometry.level ||
       geometry.fill != oldDelegate.geometry.fill ||
-      geometry.trayExpanded != oldDelegate.geometry.trayExpanded ||
       layout != oldDelegate.layout ||
       trace != oldDelegate.trace ||
       dataCallouts != oldDelegate.dataCallouts ||

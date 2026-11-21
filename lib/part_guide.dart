@@ -120,7 +120,7 @@ enum GuidePart {
   lightReceiver(
     _PartCategory.optical,
     'Light receiver',
-    'Adds the power of all beams entering its opening. A shared inlet joins beams arriving on separate lanes. The housing stops beams from other directions. Check the target in Parts.',
+    'Adds the power of all beams entering its opening. A shared inlet joins beams arriving on separate lanes. The housing stops beams from other directions. Check the target in State.',
   ),
   opticalAlarm(
     _PartCategory.optical,
@@ -441,7 +441,7 @@ Widget _controlsPage(
         known.contains(GuidePart.patch))
       const _ControlHelp(
         'Tray',
-        'Drag loose parts between the tray and the grid. Tap Tray to collapse or reopen it. Parts lists deployed equipment and uses the same reference letters.',
+        'Drag loose parts between the grid and the tray below the information panel. Tap Tray to collapse or reopen it. State shows deployed equipment.',
       ),
     if (known.contains(GuidePart.mirror) ||
         known.contains(GuidePart.beamSplitter))
@@ -453,7 +453,7 @@ Widget _controlsPage(
         known.contains(GuidePart.workbenchSplitter))
       const _ControlHelp(
         'Beam width',
-        'Thinner beams carry less light. After a split, each branch stays thinner even when a mirror turns it. Check the exact readings in Parts.',
+        'Thinner beams carry less light. After a split, each branch stays thinner even when a mirror turns it. Check the exact readings in State.',
       ),
     if (known.contains(GuidePart.patch)) ...[
       const _ControlHelp(
@@ -470,12 +470,12 @@ Widget _controlsPage(
       ),
       const _ControlHelp(
         'Board readings',
-        'Read strength and loss in units (u). A quiet signal reads 0 u. A splitter’s fraction shows its share per output. Parts shows the live strength per output.',
+        'Read strength and loss in units (u). A quiet signal reads 0 u. A splitter’s fraction shows its share per output. State shows the live strength per output.',
       ),
       if (brassSheet)
         const _ControlHelp(
           'Wired signal strength',
-          'On Brass, stronger feeds have wider, brighter traces and larger arrows. Check Parts for exact readings.',
+          'On Brass, stronger feeds have wider, brighter traces and larger arrows. Check State for exact readings.',
         ),
       const _ControlHelp(
         'Flip',
@@ -493,11 +493,11 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Readings',
-      'Puzzle opens first with the objective and what you need to pass. Parts shows every reading with available cables below. Open Hint and tap Show hint for guidance.',
+      'Puzzle opens first with the objective and what you need to pass. State shows live readings and available leads. Open Hint and tap Show hint for guidance.',
     ),
     const _ControlHelp(
       'Part references',
-      'Match the letter next to a part on the puzzle board with its reference in Parts.',
+      'Match the letter next to a part on the puzzle board with its reference in State.',
     ),
     const _ControlHelp(
       'Puzzle results',
@@ -510,7 +510,7 @@ Widget _controlsPage(
     if (brassSheet)
       const _ControlHelp(
         'Brass panel',
-        'The panel marks positions with small mounting dots. Follow live signals on the board and open Parts for exact readings.',
+        'The panel marks positions with small mounting dots. Follow live signals on the board and open State for exact readings.',
       ),
     if (brassParts &&
         (known.contains(GuidePart.mirror) ||
@@ -533,12 +533,12 @@ Widget _controlsPage(
     if (brassParts && known.contains(GuidePart.receiver))
       const _ControlHelp(
         'Receiver gauges',
-        'A Brass receiver’s needle rises as it receives more power. Match the exact target shown in Parts.',
+        'A Brass receiver’s needle rises as it receives more power. Match the exact target shown in State.',
       ),
     if (glass)
       const _ControlHelp(
         'Energy glow',
-        'Glass parts glow as they receive energy. Stronger signals make them shine warmer. Check the exact readings and targets in Parts.',
+        'Glass parts glow as they receive energy. Stronger signals make them shine warmer. Check the exact readings and targets in State.',
       ),
     if (nightSurvey)
       const _ControlHelp(

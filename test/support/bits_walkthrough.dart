@@ -60,10 +60,9 @@ Future<void> playBitsPath(
 
   Future<void> move(Optic optic, FloorPoint to) => dragPart(optic, at(to));
 
-  Future<void> stow(Optic optic) => dragPart(
-    optic,
-    tester.getTopLeft(deck) + board().geometry.trayRect.center,
-  );
+  final tray = find.byKey(const ValueKey('parts-tray'));
+
+  Future<void> stow(Optic optic) => dragPart(optic, tester.getCenter(tray));
 
   Future<void> rotate(Optic optic) async {
     await tester.tapAt(at(optic.position));
@@ -151,7 +150,7 @@ Future<void> playBitsPath(
         expect(board().trace.receivedPower(1), 1);
         await tap(find.byTooltip('Redo'));
         expect(board().layout.every((optic) => optic.inTray), isTrue);
-        await tap(find.text('Parts'));
+        await tap(find.text('State'));
         expect(find.byKey(const ValueKey('optic-reading-M1')), findsNothing);
         expect(find.byKey(const ValueKey('optic-reading-M2')), findsNothing);
         expect(find.text('Register'), findsOneWidget);
@@ -206,16 +205,25 @@ Future<void> playBitsPath(
         final splitterReading = find.byKey(const ValueKey('optic-reading-S3'));
         expect(board().trace.receivedWord(matcher), isNull);
         expect(traySplitter, findsOneWidget);
-        final openGridHeight = board().geometry.floorRect.height;
+        final grid = tester.getRect(deck);
+        final trayBounds = tester.getRect(tray);
+        final details = find.byKey(const ValueKey('landscape-lesson-details'));
+        expect(trayBounds.left, greaterThan(grid.right));
+        expect(
+          trayBounds.top,
+          greaterThanOrEqualTo(tester.getRect(details).bottom),
+        );
         await tap(find.byTooltip('Collapse tray'));
-        expect(board().geometry.floorRect.height, greaterThan(openGridHeight));
+        expect(tester.getRect(deck), grid);
+        expect(tester.getSize(tray).height, lessThan(trayBounds.height));
         expect(traySplitter, findsNothing);
         expect(board().layout[2].inTray, isTrue);
         await capture?.call('2.8-collapsed');
         await tap(find.byTooltip('Expand tray'));
-        expect(board().geometry.floorRect.height, openGridHeight);
+        expect(tester.getRect(deck), grid);
         expect(traySplitter, findsOneWidget);
-        await tap(find.text('Parts'));
+        await tap(find.text('State'));
+        expect(tester.getRect(tray), trayBounds);
         expect(splitterReading, findsNothing);
         await move(board().layout[2], const FloorPoint(3, 5));
         expect(splitterReading, findsOneWidget);

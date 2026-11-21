@@ -86,7 +86,7 @@ void main() {
           );
           expect(
             trayButton.style?.foregroundColor?.resolve({}),
-            tester.element(deckFinder).sheet.ink,
+            tester.element(find.byKey(const ValueKey('parts-tray'))).sheet.ink,
             reason: sheet.id,
           );
           final origin = tester.getTopLeft(deckFinder);

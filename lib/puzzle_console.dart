@@ -79,7 +79,7 @@ class PuzzleNavigation {
   final ({PuzzlePanelTab selected, ValueChanged<PuzzlePanelTab> select})? panel;
 }
 
-enum PuzzlePanelTab { puzzle, parts }
+enum PuzzlePanelTab { puzzle, state }
 
 typedef PuzzleAdvance = ({String label, IconData icon, VoidCallback proceed});
 
@@ -105,6 +105,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.readings,
     this.failureMessage,
     this.inventory,
+    this.tray,
     this.fabrication,
     this.canLeave = true,
     this.onHelp,
@@ -117,6 +118,7 @@ class PuzzleConsole extends StatelessWidget {
   final Widget playfield;
   final Widget readings;
   final Widget? inventory;
+  final Widget? tray;
   final Widget? fabrication;
   final String? failureMessage;
   final bool canLeave;
@@ -325,6 +327,7 @@ class PuzzleConsole extends StatelessWidget {
         canSwitch: canLeave,
         actions: _toolbar(context),
         leadStock: inventory,
+        tray: tray,
         readings: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 6,
@@ -1042,6 +1045,7 @@ class _PuzzlePanel extends StatefulWidget {
     required this.canSwitch,
     required this.actions,
     required this.leadStock,
+    required this.tray,
     required this.readings,
     required this.details,
   });
@@ -1051,6 +1055,7 @@ class _PuzzlePanel extends StatefulWidget {
   final bool canSwitch;
   final Widget actions;
   final Widget? leadStock;
+  final Widget? tray;
   final Widget readings;
   final Widget details;
 
@@ -1133,7 +1138,7 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
       spacing: 3,
       children: [
         tab(PuzzlePanelTab.puzzle, 'Puzzle'),
-        tab(PuzzlePanelTab.parts, 'Parts'),
+        tab(PuzzlePanelTab.state, 'State'),
       ],
     );
   }
@@ -1187,12 +1192,13 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
     final sheet = context.sheet;
     final selection = widget.selection;
     final tab = selection?.selected ?? _localTab;
-    final showingParts = tab == PuzzlePanelTab.parts;
+    final showingState = tab == PuzzlePanelTab.state;
     final brass = sheet == SheetStyle.brass;
     final showBollard =
         sheet == SheetStyle.harborWorkshop &&
-        (!showingParts || widget.leadStock == null);
+        (!showingState || widget.leadStock == null);
     final scroll = Flexible(
+      fit: widget.tray == null ? FlexFit.loose : FlexFit.tight,
       child: PageStorage(
         bucket: _positions,
         child: Scrollbar(
@@ -1201,13 +1207,13 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
           thickness: 3,
           child: KeyedSubtree(
             key: ValueKey(
-              showingParts
+              showingState
                   ? 'landscape-lesson-readings'
                   : 'landscape-lesson-details',
             ),
             child: _panelScroll(
               tab,
-              showingParts ? widget.readings : widget.details,
+              showingState ? widget.readings : widget.details,
               showBollard: showBollard,
             ),
           ),
@@ -1224,7 +1230,8 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
           children: [
             widget.actions,
             scroll,
-            if (showingParts) ?widget.leadStock,
+            if (showingState) ?widget.leadStock,
+            ?widget.tray,
           ],
         ),
       );
@@ -1242,8 +1249,8 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
               label: Text(context.t('Puzzle')),
             ),
             ButtonSegment(
-              value: PuzzlePanelTab.parts,
-              label: Text(context.t('Parts')),
+              value: PuzzlePanelTab.state,
+              label: Text(context.t('State')),
             ),
           ],
           selected: {tab},
@@ -1267,7 +1274,8 @@ class _PuzzlePanelState extends State<_PuzzlePanel> {
           ),
         ),
         scroll,
-        if (showingParts) ?widget.leadStock,
+        if (showingState) ?widget.leadStock,
+        ?widget.tray,
       ],
     );
     if (!showBollard) return panel;

@@ -157,6 +157,7 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
 
 Future<void> playLightPath(WidgetTester tester, GameStore store) async {
   Future<void> tap(Finder finder) async {
+    await tester.ensureVisible(finder);
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
@@ -227,7 +228,7 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
 
     if (slot == lightHalfPower) {
       expect(displayedBoard().opened, isFalse);
-      await tap(find.text('Parts'));
+      await tap(find.text('State'));
       expect(find.text('100 / 50 u'), findsOneWidget);
       await tap(find.text('Puzzle'));
     }
@@ -251,7 +252,7 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
 
     if (slot == lightKeepItDark) {
       expect(displayedBoard().opened, isFalse);
-      await tap(find.text('Parts'));
+      await tap(find.text('State'));
       expect(find.text('50 / 0 u'), findsOneWidget);
       expect(find.byTooltip('Guard lit'), findsOneWidget);
       expect(find.text('A lit guard blocks completion.'), findsOneWidget);
@@ -261,7 +262,7 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
     await playSolution(save);
     await dismissPuzzleAnnouncement(tester);
     if (slot == lightOneMirrorOneSplitter) {
-      await tap(find.text('Parts'));
+      await tap(find.text('State'));
       expect(find.text('LATCH E'), findsOneWidget);
       expect(find.text('LATCH F'), findsOneWidget);
       expect(find.text('100 / 100 u'), findsOneWidget);

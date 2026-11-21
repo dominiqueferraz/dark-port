@@ -47,7 +47,7 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 
 **1.7 Half Power** · `light.half-power` r1 · Section B twist · Parts par 1.
 
-- **Insight and fixture.** One 100 u laser, one exact 50 u latch, one mirror and one splitter. The starting mirror delivers 100 u. Parts shows `100 / 50 u` and the puzzle stays unsolved.
+- **Insight and fixture.** One 100 u laser, one exact 50 u latch, one mirror and one splitter. The starting mirror delivers 100 u. State shows `100 / 50 u` and the puzzle stays unsolved.
 - **Reference replay.** Park the mirror at `(6.5, 2.5)`. Replace it with a rising splitter at `(3, 4)`. The latch receives 50 u. A splitter at `(6, 4)` after the starting mirror also delivers 50 u and uses two parts.
 - **Search.** One winning geometry at par and 22 beam-changing arrangements above par. All wins halve the feed.
 
@@ -145,7 +145,7 @@ The [Light fixture tests](test/light_group_test.dart) search beam-changing place
 
 ## Bits
 
-The preview opens after Light’s intros and twists. Every routing optic can move between the grid and tray. Parts par counts the loose optics touching beams in the solved layout. The open tray can be collapsed from its label. Only deployed equipment appears in Parts, with the same reference letters used on the grid and tray.
+The preview opens after Light’s intros and twists. Every routing optic can move between the grid and tray. Parts par counts the loose optics touching beams in the solved layout. The tray opens below the information panel and can be collapsed from its label. Only deployed equipment appears in State, with the same reference letters used on the grid and tray.
 
 | Sheet | Reference replay | Failure check | Parts par |
 | --- | --- | --- | --- |

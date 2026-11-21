@@ -146,12 +146,12 @@ void main() {
     expect(tester.element(board).sheet, SheetStyle.nightSurvey.playfield);
     expect(notebook, findsOneWidget);
     expect(tester.getTopLeft(notebook).dy, mapBounds.top);
-    expect(tester.element(find.text('Parts')).sheet, SheetStyle.nightSurvey);
+    expect(tester.element(find.text('State')).sheet, SheetStyle.nightSurvey);
     expect(
       find.byKey(const ValueKey('landscape-lesson-details')),
       findsOneWidget,
     );
-    await _tap(tester, find.text('Parts'));
+    await _tap(tester, find.text('State'));
     expect(
       find.byKey(const ValueKey('landscape-lesson-readings')),
       findsOneWidget,
@@ -219,7 +219,7 @@ void main() {
 
     await tester.binding.setSurfaceSize(const Size(874, 460));
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('Parts'));
+    await _tap(tester, find.text('State'));
     final decoration = find.byKey(const ValueKey('harbor-mooring-bollard'));
     final anchor = find.byKey(const ValueKey('harbor-mooring-anchor'));
     final lastReading = find.text('LATCH B');

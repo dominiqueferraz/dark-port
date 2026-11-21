@@ -94,7 +94,7 @@ void main() {
   });
 
   testWidgets(
-    'a zoomed wired board scrolls and snaps parts under the pointer',
+    'a zoomed wired board scrolls and accepts drops only on the visible grid or tray',
     (tester) async {
       final board = cableTestBoard;
       const start = SignalPoint(2.5, 2.5);
@@ -142,6 +142,31 @@ void main() {
       await drag.moveTo(at(target));
       await drag.up();
       await tester.pumpAndSettle();
+      expect(state.positions['feed'], target);
+
+      Future<void> move(Offset from, Offset to) async {
+        final gesture = await tester.startGesture(from);
+        await gesture.moveTo(Offset.lerp(from, to, .5)!);
+        await gesture.moveTo(to);
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }
+
+      final tray = find.byKey(const ValueKey('parts-tray'));
+      final stock = find.byKey(const ValueKey('tray-part-feed'));
+      await move(at(target), tester.getCenter(tray));
+      expect(state.stowed, {'feed'});
+
+      // This point projects onto the zoomed grid but is clipped by its viewport.
+      final outside =
+          tester.getRect(viewport).centerRight + const Offset(24, 0);
+      expect(tester.getRect(field).contains(outside), isTrue);
+      expect(tester.getRect(tray).contains(outside), isFalse);
+      await move(tester.getCenter(stock), outside);
+      expect(state.stowed, {'feed'});
+
+      await move(tester.getCenter(stock), at(target));
+      expect(state.stowed, isEmpty);
       expect(state.positions['feed'], target);
     },
   );

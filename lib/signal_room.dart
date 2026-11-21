@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart';
 
 import 'assembly.dart';
 import 'board_history.dart';
+import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_parts.dart';
 import 'drafting_theme.dart';
@@ -491,7 +492,13 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     if (drag == null || drag.id != id) return;
     final inTray = _board.canStow(_device(id)) && _overTray(global);
     final point = geometry.unproject(_onBoard(global) - drag.grab);
-    final node = inTray ? null : _board.snapAt(point, maxDistance: .6);
+    final onBoard = BoardViewport.containsPointer(
+      _surface.currentContext!,
+      global,
+    );
+    final node = inTray || !onBoard
+        ? null
+        : _board.snapAt(point, maxDistance: .6);
     final position = inTray
         ? drag.position
         : node?.position ??
@@ -539,12 +546,14 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
 
   GestureRecognizerFactory<ImmediateMultiDragGestureRecognizer> _partPan(
     SignalDevice device,
-    SignalBoardGeometry geometry,
   ) =>
       GestureRecognizerFactoryWithHandlers<ImmediateMultiDragGestureRecognizer>(
         ImmediateMultiDragGestureRecognizer.new,
         (pan) => pan.onStart = (position) {
           if (device.fixed || _drag != null || _state.alarmFailed) return null;
+          final surface = _surface.currentContext?.findRenderObject();
+          if (surface is! RenderBox || !surface.hasSize) return null;
+          final geometry = SignalBoardGeometry(_board, surface.size);
           _startDrag(device.id, position, geometry);
           return _PartPan(
             position,
@@ -1060,10 +1069,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       playfield: SignalPlayfield(
         state: previewState,
         positions: positions,
-        trayHeight: _trayStock.isEmpty
-            ? 0
-            : PartsTray.height(expanded: _trayExpanded),
-        buildTray: _trayStock.isEmpty ? null : _tray,
         beyondReach: cableIssues.keys.toSet(),
         deliveries: visibleDeliveries,
         inspectedPart: _inspected,
@@ -1089,6 +1094,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         ),
       ),
       readings: _partsList(visibleDeliveries, positions),
+      tray: _trayStock.isEmpty ? null : _tray(),
       inventory: _inventory(),
       fabrication: widget.openAssembly == null
           ? null
@@ -1116,32 +1122,30 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     );
   }
 
-  Widget _tray(SignalBoardGeometry geometry) {
+  Widget _tray() {
     final drag = _drag;
     final previewSlot = drag?.inTray == true
         ? _trayStock.indexWhere((device) => device.id == drag!.id)
         : null;
-    return SizedBox.expand(
+    return PartsTray(
       key: _traySurface,
-      child: PartsTray(
-        expanded: _trayExpanded,
-        onToggle: drag == null
-            ? () => setState(() => _trayExpanded = !_trayExpanded)
-            : null,
-        storedCount: _state.stowed.length,
-        previewSlot: previewSlot,
-        parts: [
-          for (final (index, device) in _trayStock.indexed)
-            if (_state.stowed.contains(device.id) || index == previewSlot)
-              _trayPart(device, geometry)
-            else
-              null,
-        ],
-      ),
+      expanded: _trayExpanded,
+      onToggle: drag == null
+          ? () => setState(() => _trayExpanded = !_trayExpanded)
+          : null,
+      storedCount: _state.stowed.length,
+      previewSlot: previewSlot,
+      parts: [
+        for (final (index, device) in _trayStock.indexed)
+          if (_state.stowed.contains(device.id) || index == previewSlot)
+            _trayPart(device)
+          else
+            null,
+      ],
     );
   }
 
-  Widget _trayPart(SignalDevice device, SignalBoardGeometry geometry) {
+  Widget _trayPart(SignalDevice device) {
     final hidden = _drag?.id == device.id && !_drag!.inTray;
     void place() {
       final available = _board.gridNodes.where(
@@ -1159,9 +1163,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       child: RawGestureDetector(
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        gestures: {
-          ImmediateMultiDragGestureRecognizer: _partPan(device, geometry),
-        },
+        gestures: {ImmediateMultiDragGestureRecognizer: _partPan(device)},
         child: Opacity(
           opacity: hidden ? 0 : 1,
           child: TrayPart(
@@ -1447,7 +1449,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                         : null,
                   ),
               if (!device.fixed && !_state.alarmFailed)
-                ImmediateMultiDragGestureRecognizer: _partPan(device, geometry),
+                ImmediateMultiDragGestureRecognizer: _partPan(device),
             },
             child: Opacity(
               opacity: held && _drag!.inTray ? 0 : (validDrop ? 1 : .55),

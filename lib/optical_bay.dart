@@ -291,7 +291,6 @@ class OpticalLevel {
   final List<OpticalBarrier> barriers;
   final List<OpticalAntenna> antennas;
   final double tileSize;
-  bool get hasTray => initial.any(canStow);
 
   OpticalData get initialData =>
       register?.capture(traceOptics(this, initial), emptyOpticalData) ??

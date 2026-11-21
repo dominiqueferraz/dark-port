@@ -8,7 +8,7 @@ Future<void> showPuzzleInfo(WidgetTester tester) =>
     _selectTab(tester, PuzzlePanelTab.puzzle);
 
 Future<void> showPuzzleParts(WidgetTester tester) =>
-    _selectTab(tester, PuzzlePanelTab.parts);
+    _selectTab(tester, PuzzlePanelTab.state);
 
 Future<void> _selectTab(WidgetTester tester, PuzzlePanelTab tab) async {
   final active = tester.widget(puzzlePanelTabs);

@@ -12,6 +12,16 @@ class BoardViewport extends StatefulWidget {
   final Widget child;
   final bool enabled;
 
+  /// Tests a global point against the viewport before the zoom transform.
+  static bool containsPointer(BuildContext boardContext, Offset global) {
+    final clip = boardContext
+        .findAncestorStateOfType<_BoardViewportState>()
+        ?.context
+        .findRenderObject();
+    return clip is! RenderBox ||
+        (Offset.zero & clip.size).contains(clip.globalToLocal(global));
+  }
+
   @override
   State<BoardViewport> createState() => _BoardViewportState();
 }

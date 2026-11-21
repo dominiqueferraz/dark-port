@@ -23,98 +23,98 @@ class PartsTray extends StatelessWidget {
   final int storedCount;
   final int? previewSlot;
 
-  static double height({required bool expanded}) => expanded ? 42 : 27;
-
-  static double _labelWidth(double width) => (width * .22).clamp(43.0, 70.0);
-
-  static Rect slotBounds(Rect tray, {required int index, required int count}) {
-    final label = _labelWidth(tray.width);
-    final width = (tray.width - label) / count;
-    return Rect.fromLTWH(
-      tray.left + label + index * width,
-      tray.top,
-      width,
-      tray.height,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    if (parts.isEmpty) return const SizedBox.shrink();
     final sheet = context.sheet;
     final title = expanded || storedCount == 0
         ? context.t('Tray')
         : context.t('Tray ({count})', {'count': storedCount});
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = constraints.biggest;
-        final labelWidth = expanded ? _labelWidth(size.width) : size.width;
-        return CustomPaint(
-          key: const ValueKey('parts-tray'),
-          painter: _TrayDrawing(
-            sheet: sheet,
-            labelWidth: labelWidth,
-            slots: expanded ? parts.length : 0,
-            activeSlot: previewSlot,
-          ),
-          child: Stack(
-            children: [
-              SizedBox(
-                width: labelWidth,
-                height: size.height,
-                child: Semantics(
-                  expanded: expanded,
-                  child: Tooltip(
-                    message: context.t(
-                      expanded ? 'Collapse tray' : 'Expand tray',
-                    ),
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        alignment: expanded
-                            ? Alignment.center
-                            : Alignment.centerLeft,
-                        foregroundColor: sheet.ink,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: const RoundedRectangleBorder(),
+        final width = constraints.maxWidth;
+        final labelWidth = expanded ? (width * .22).clamp(43.0, 70.0) : width;
+        final columnsThatFit = ((width - labelWidth) / 36).floor().clamp(
+          1,
+          parts.length,
+        );
+        final rows = (parts.length / columnsThatFit).ceil();
+        final columns = (parts.length / rows).ceil();
+        final size = Size(width, expanded ? (rows == 1 ? 42 : rows * 32) : 27);
+        return SizedBox.fromSize(
+          size: size,
+          child: CustomPaint(
+            key: const ValueKey('parts-tray'),
+            painter: _TrayDrawing(
+              sheet: sheet,
+              labelWidth: labelWidth,
+              slots: expanded ? parts.length : 0,
+              columns: columns,
+              rows: rows,
+              activeSlot: previewSlot,
+            ),
+            child: Stack(
+              children: [
+                SizedBox(
+                  width: labelWidth,
+                  height: size.height,
+                  child: Semantics(
+                    expanded: expanded,
+                    child: Tooltip(
+                      message: context.t(
+                        expanded ? 'Collapse tray' : 'Expand tray',
                       ),
-                      onPressed: onToggle,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 2,
-                          children: [
-                            Text(
-                              title,
-                              style: draftingLettering(12, spacing: .7),
-                            ),
-                            Icon(
-                              expanded
-                                  ? Icons.keyboard_arrow_down
-                                  : Icons.keyboard_arrow_up,
-                              size: 14,
-                            ),
-                          ],
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          alignment: expanded
+                              ? Alignment.center
+                              : Alignment.centerLeft,
+                          foregroundColor: sheet.ink,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: const RoundedRectangleBorder(),
+                        ),
+                        onPressed: onToggle,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 2,
+                            children: [
+                              Text(
+                                title,
+                                style: draftingLettering(12, spacing: .7),
+                              ),
+                              Icon(
+                                expanded
+                                    ? Icons.keyboard_arrow_down
+                                    : Icons.keyboard_arrow_up,
+                                size: 14,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              if (expanded)
-                for (final (index, part) in parts.indexed)
-                  if (part != null)
-                    Positioned.fromRect(
-                      key: ValueKey(index),
-                      rect: slotBounds(
-                        Offset.zero & size,
-                        index: index,
-                        count: parts.length,
+                if (expanded)
+                  for (final (index, part) in parts.indexed)
+                    if (part != null)
+                      Positioned.fromRect(
+                        key: ValueKey(index),
+                        rect: _slotBounds(
+                          size,
+                          labelWidth,
+                          rows,
+                          columns,
+                          index,
+                        ),
+                        child: part,
                       ),
-                      child: part,
-                    ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -165,18 +165,39 @@ class TrayPart extends StatelessWidget {
   );
 }
 
+Rect _slotBounds(
+  Size size,
+  double labelWidth,
+  int rows,
+  int columns,
+  int index,
+) {
+  final width = (size.width - labelWidth) / columns;
+  final height = size.height / rows;
+  return Rect.fromLTWH(
+    labelWidth + index % columns * width,
+    index ~/ columns * height,
+    width,
+    height,
+  );
+}
+
 /// A ruled title cell and clear registration corners mark the tray's slots.
 class _TrayDrawing extends CustomPainter {
   const _TrayDrawing({
     required this.sheet,
     required this.labelWidth,
     required this.slots,
+    required this.columns,
+    required this.rows,
     required this.activeSlot,
   });
 
   final SheetStyle sheet;
   final double labelWidth;
   final int slots;
+  final int columns;
+  final int rows;
   final int? activeSlot;
 
   @override
@@ -201,14 +222,14 @@ class _TrayDrawing extends CustomPainter {
     if (slots == 0) return;
     canvas.drawLine(title.topRight, title.bottomRight, rule);
 
-    final slotWidth = (size.width - labelWidth) / slots;
     for (var index = 0; index < slots; index++) {
-      final slot = Rect.fromLTWH(
-        labelWidth + index * slotWidth,
-        0,
-        slotWidth,
-        size.height,
-      ).deflate(5);
+      final slot = _slotBounds(
+        size,
+        labelWidth,
+        rows,
+        columns,
+        index,
+      ).deflate(4);
       if (slot.isEmpty) continue;
       final active = activeSlot == index;
       if (active) {
@@ -239,6 +260,8 @@ class _TrayDrawing extends CustomPainter {
       sheet != old.sheet ||
       labelWidth != old.labelWidth ||
       slots != old.slots ||
+      columns != old.columns ||
+      rows != old.rows ||
       activeSlot != old.activeSlot;
 }
 

@@ -120,7 +120,7 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
       final tray = find.byKey(const ValueKey('parts-tray'));
       final deployed = find.byKey(const ValueKey('signal-device-feed'));
       final stored = find.byKey(const ValueKey('tray-part-feed'));
-      await tap(find.text('Parts'));
+      await tap(find.text('State'));
       await tap(find.byTooltip('Collapse tray'));
       await movePart(deployed, tester.getCenter(tray));
       expect(deployed, findsNothing);
