@@ -24,7 +24,7 @@ final bitsOneBit = _level(
         'Matcher',
         FloorPoint(8, 3.5),
         BeamDirection.east,
-        requiredBit: OpticalBit.zero,
+        requiredPayload: OpticalBit.zero,
       ),
     ],
     goal: {0},
@@ -61,7 +61,7 @@ final bitsLitBlank = _level(
         FloorPoint(1.5, 6),
         FloorPoint(1, 6),
         BeamDirection.east,
-        bit: OpticalBit.zero,
+        payload: OpticalBit.zero,
       ),
     ],
     receivers: [
@@ -69,7 +69,7 @@ final bitsLitBlank = _level(
         'Matcher',
         FloorPoint(7, 1.5),
         BeamDirection.south,
-        requiredBit: OpticalBit.zero,
+        requiredPayload: OpticalBit.zero,
       ),
     ],
     goal: {0},
@@ -123,7 +123,7 @@ final bitsSendAgain = _level(
         'Remote matcher',
         FloorPoint(8.5, 4.5),
         BeamDirection.east,
-        requiredBit: OpticalBit.zero,
+        requiredPayload: OpticalBit.zero,
       ),
     ],
     goal: {2},
@@ -172,14 +172,14 @@ final bitsCopyLight = _level(
         FloorPoint(8.5, 2),
         BeamDirection.east,
         requiredPower: 50,
-        requiredBit: OpticalBit.zero,
+        requiredPayload: OpticalBit.zero,
       ),
       OpticalReceiver(
         'Far matcher',
         FloorPoint(8.5, 5),
         BeamDirection.east,
         requiredPower: 50,
-        requiredBit: OpticalBit.zero,
+        requiredPayload: OpticalBit.zero,
       ),
     ],
     goal: {0, 1},
@@ -219,7 +219,7 @@ final bitsSameBitTwice = _level(
         FloorPoint(4, 1.5),
         FloorPoint(4, 1),
         BeamDirection.north,
-        bit: OpticalBit.one,
+        payload: OpticalBit.one,
         power: 50,
       ),
     ],
@@ -229,7 +229,7 @@ final bitsSameBitTwice = _level(
         FloorPoint(8.5, 4.75),
         BeamDirection.east,
         requiredPower: 100,
-        requiredBit: OpticalBit.one,
+        requiredPayload: OpticalBit.one,
       ),
     ],
     goal: {0},
@@ -255,6 +255,225 @@ final bitsSameBitTwice = _level(
     'The first beam already gives the matcher [1] at 50 u.',
     'When both arrivals carry [1], the matcher still reads [1].',
     'Tap the mirror to turn the second beam into the matcher.',
+  ],
+);
+
+final bitsConflictingLight = _level(
+  6,
+  'bits.conflicting-light',
+  'B',
+  EndlessRole.twist,
+  const OpticalLevel(
+    title: 'Conflicting Light',
+    laser: FloorPoint(1.5, 5),
+    laserFoot: FloorPoint(1, 5),
+    direction: BeamDirection.east,
+    laserPower: 50,
+    laserBit: OpticalBit.zero,
+    additionalSources: [
+      OpticalSource(
+        'One feed',
+        FloorPoint(3.5, 1.5),
+        FloorPoint(3.5, 1),
+        BeamDirection.north,
+        power: 50,
+        payload: OpticalBit.one,
+      ),
+      OpticalSource(
+        'Plain light',
+        FloorPoint(6.5, 1.5),
+        FloorPoint(6.5, 1),
+        BeamDirection.north,
+        power: 50,
+      ),
+    ],
+    receivers: [
+      OpticalReceiver(
+        'Matcher',
+        FloorPoint(8.5, 4.75),
+        BeamDirection.east,
+        requiredPower: 100,
+        requiredPayload: OpticalBit.zero,
+      ),
+    ],
+    goal: {0},
+    initial: [Optic('M1', OpticKind.mirror, FloorPoint(3.5, 4.5))],
+    floor: _floor,
+    tileSize: 1,
+  ),
+  parts: 1,
+  objective: 'Clear the bit conflict.',
+  goal: 'The matcher needs [0] at 100 u.',
+  hints: const [
+    'The matcher already has 100 u. Read the values on its two feeds.',
+    'Plain light can raise the strength while leaving the zero intact.',
+    'Slide the mirror across to the plain beam at the same height.',
+  ],
+);
+
+final bitsSharedSupply = _level(
+  7,
+  'bits.shared-supply',
+  'B',
+  EndlessRole.review,
+  const OpticalLevel(
+    title: 'Shared Supply',
+    laser: FloorPoint(1.5, 3),
+    laserFoot: FloorPoint(1, 3),
+    direction: BeamDirection.east,
+    additionalSources: [
+      OpticalSource(
+        'Zero feed',
+        FloorPoint(1.5, 3.5),
+        FloorPoint(1, 3.5),
+        BeamDirection.east,
+        power: 50,
+        payload: OpticalBit.zero,
+      ),
+      OpticalSource(
+        'One feed',
+        FloorPoint(5.5, 1.5),
+        FloorPoint(5.5, 1),
+        BeamDirection.north,
+        power: 50,
+        payload: OpticalBit.one,
+      ),
+    ],
+    receivers: [
+      OpticalReceiver(
+        'Zero matcher',
+        FloorPoint(8.5, 3.25),
+        BeamDirection.east,
+        requiredPower: 100,
+        requiredPayload: OpticalBit.zero,
+      ),
+      OpticalReceiver(
+        'One matcher',
+        FloorPoint(5.25, 6),
+        BeamDirection.north,
+        requiredPower: 100,
+        requiredPayload: OpticalBit.one,
+      ),
+    ],
+    goal: {0, 1},
+    initial: [Optic('S1', OpticKind.splitter, FloorPoint(3, 3), turned: true)],
+    floor: _floor,
+    tileSize: 1,
+  ),
+  parts: 1,
+  objective: 'Give both bits enough light.',
+  goal: 'Deliver [0] and [1] to their matchers at 100 u each.',
+  hints: const [
+    'The two bit feeds already reach their own matchers.',
+    'Each matcher needs one 50 u share of the plain beam.',
+    'Move the splitter below the upper matcher, then turn its branch upward.',
+  ],
+);
+
+const _wordHousing = math.Rectangle<double>(8.76, 1.74, .8, 4.52);
+
+OpticalLevel _wordBoard(
+  String title,
+  OpticalWord target,
+  List<Optic> parts, {
+  List<math.Rectangle<double>> blocks = const [],
+}) => OpticalLevel(
+  title: title,
+  laser: const FloorPoint(1.2, 2),
+  laserFoot: const FloorPoint(.7, 2),
+  direction: BeamDirection.east,
+  laserBit: OpticalBit.zero,
+  receivers: const [
+    OpticalReceiver('b3', FloorPoint(8.72, 6), BeamDirection.east),
+    OpticalReceiver('b2', FloorPoint(8.72, 5), BeamDirection.east),
+    OpticalReceiver('b1', FloorPoint(8.72, 4), BeamDirection.east),
+    OpticalReceiver('b0', FloorPoint(8.72, 2), BeamDirection.east),
+  ],
+  goal: const {},
+  initial: parts,
+  blocks: blocks,
+  wordMatcher: OpticalWordMatcher(
+    lanes: (0, 1, 2, 3),
+    target: target,
+    body: _wordHousing,
+  ),
+  floor: _floor,
+  tileSize: 1,
+);
+
+final bitsOnlyOne = _level(
+  8,
+  'bits.only-one',
+  'C',
+  EndlessRole.intro,
+  _wordBoard('Only One', const OpticalWord(2), const [
+    Optic('S1', OpticKind.splitter, FloorPoint(3, 2), fixed: true),
+    Optic('S2', OpticKind.splitter, FloorPoint(3, 4), fixed: true),
+    Optic('S3', OpticKind.splitter, FloorPoint(5, 5)),
+    Optic('M1', OpticKind.mirror, FloorPoint(3, 6), fixed: true),
+    Optic('I1', OpticKind.inverter, FloorPoint(2, 2)),
+  ]),
+  parts: 2,
+  objective: 'Make exactly one bit a one.',
+  goal: 'Build [0 0 1 0] at the word matcher.',
+  notes: const [
+    'The inverter flips every bit that passes through its open sides. The matcher reads its four inputs from top to bottom.',
+  ],
+  hints: const [
+    'Trace the arrivals back to the laser. What changes them all into ones?',
+    'Make a copy for the empty lane. Look for a separate path that feeds just the bit that needs to change.',
+    'Split the upward path at the height of b2. Move the inverter onto the horizontal b1 branch.',
+  ],
+);
+
+final bitsTwoForOne = _level(
+  9,
+  'bits.two-for-one',
+  'C',
+  EndlessRole.twist,
+  _wordBoard('Two for One', const OpticalWord(12), const [
+    Optic('S1', OpticKind.splitter, FloorPoint(4, 2), fixed: true),
+    Optic('S2', OpticKind.splitter, FloorPoint(7, 2), fixed: true),
+    Optic('S3', OpticKind.splitter, FloorPoint(4, 5), fixed: true),
+    Optic('M1', OpticKind.mirror, FloorPoint(4, 6), fixed: true),
+    Optic('M2', OpticKind.mirror, FloorPoint(7, 4), fixed: true),
+    Optic('I1', OpticKind.inverter, FloorPoint(6, 5)),
+  ]),
+  parts: 1,
+  objective: 'Make two ones with one inverter.',
+  goal: 'Build [1 1 0 0] at the word matcher.',
+  hints: const [
+    'The upper two lanes need the same change. Trace them back from the matcher.',
+    'Those two bits share one path before their last split.',
+    'Move the inverter onto the upward branch between the two left splitters. Tap it to open the vertical path.',
+  ],
+);
+
+final bitsAlternating = _level(
+  10,
+  'bits.alternating',
+  'C',
+  EndlessRole.review,
+  _wordBoard(
+    'Alternating Bits',
+    const OpticalWord(5),
+    const [
+      Optic('S1', OpticKind.splitter, FloorPoint(3, 2), fixed: true),
+      Optic('S2', OpticKind.splitter, FloorPoint(3, 4), fixed: true),
+      Optic('M1', OpticKind.mirror, FloorPoint(3, 6), fixed: true),
+      Optic('M2', OpticKind.mirror, FloorPoint(7, 5), fixed: true),
+      Optic('S3', OpticKind.splitter, FloorPoint(5, 2)),
+      Optic('I1', OpticKind.inverter, FloorPoint(2, 2)),
+    ],
+    blocks: const [math.Rectangle<double>(4.65, 4.55, 1.5, .32)],
+  ),
+  parts: 2,
+  objective: 'Make alternating bits from one zero.',
+  goal: 'Build [0 1 0 1] at the word matcher.',
+  hints: const [
+    'Follow the two zeros backwards. They can share the branch that turns first.',
+    'The straight branch can supply both ones if its copy goes up beyond the baffle.',
+    'Put the inverter between the first split and the loose splitter. Slide the loose splitter right until it lines up with the far mirror.',
   ],
 );
 
@@ -293,4 +512,9 @@ final bitsGroup = List<EndlessLevel>.unmodifiable([
   bitsSendAgain,
   bitsCopyLight,
   bitsSameBitTwice,
+  bitsConflictingLight,
+  bitsSharedSupply,
+  bitsOnlyOne,
+  bitsTwoForOne,
+  bitsAlternating,
 ]);

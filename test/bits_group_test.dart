@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
@@ -12,10 +13,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/bits_fixtures.dart';
 import 'support/bits_walkthrough.dart';
+import 'support/free_grid_search.dart';
 import 'support/memory_store.dart';
 
 void main() {
-  test('all five fixtures start open for edits and solve at par', () {
+  test('all ten fixtures start open for edits and solve at par', () {
     for (final level in bitsGroup) {
       final start = GameSave(level.lesson);
       final win = bitsWinningSave(level);
@@ -47,11 +49,11 @@ void main() {
       expect(register.isPowered(poweredTrace), isTrue);
       final captured = register.capture(poweredTrace, emptyOpticalData);
       expect(captured.storedBit, OpticalBit.zero);
-      final conflicting = OpticalTrace(
-        poweredTrace.segments,
-        poweredTrace.lit,
-        sourceBits: const [OpticalBit.conflict, null],
-      );
+      final conflictFeed = GameSave(bitsConflictingLight.lesson).opticalTrace!;
+      final conflicting = OpticalTrace(conflictFeed.segments, {
+        register.input,
+        register.powerInput,
+      });
       expect(register.capture(conflicting, emptyOpticalData).storedBit, isNull);
       expect(register.capture(conflicting, captured), captured);
       expect(register.capture(startTrace, captured), captured);
@@ -81,14 +83,11 @@ void main() {
     final win = bitsWinningSave(bitsSameBitTwice);
     final agreement = win.opticalTrace!;
     expect(agreement.receivedBit(0), OpticalBit.one);
-    final conflict = OpticalTrace(
-      agreement.segments,
-      agreement.lit,
-      sourceBits: const [OpticalBit.zero, OpticalBit.one],
-    );
+    final conflicting = GameSave(bitsConflictingLight.lesson);
+    final conflict = conflicting.opticalTrace!;
     expect(conflict.receivedPower(0), 1);
     expect(conflict.receivedBit(0), OpticalBit.conflict);
-    expect(conflict.solves(win.opticalBoard!), isFalse);
+    expect(conflicting.solved, isFalse);
   });
 
   test('bit motion forks at the splitter and lands at each matcher', () {
@@ -107,7 +106,7 @@ void main() {
     ];
     expect(outgoing, hasLength(2));
     for (final leg in outgoing) {
-      expect(leg.bit, OpticalBit.zero);
+      expect(leg.payload, OpticalBit.zero);
       expect(leg.start, travel.legs[fork]!.end);
     }
     expect(travel.approaching(0, travel.position(0)), isTrue);
@@ -120,23 +119,222 @@ void main() {
     );
   });
 
+  test('ordered words preserve all four lanes, including leading zeros', () {
+    for (var value = 0; value < 16; value++) {
+      final word = OpticalWord(value);
+      expect(
+        OpticalWord.pack([
+          for (var lane = 0; lane < 4; lane++) word.bitAt(lane),
+        ]),
+        word,
+      );
+    }
+    expect(const OpticalWord(2).label, '[0 0 1 0]');
+    for (final missing in [null, OpticalBit.conflict, const OpticalWord(0)]) {
+      expect(
+        OpticalWord.pack([
+          OpticalBit.zero,
+          missing,
+          OpticalBit.one,
+          OpticalBit.zero,
+        ]),
+        isNull,
+      );
+    }
+  });
+
+  test('the inverter changes only the copies downstream of its position', () {
+    final start = GameSave(bitsOnlyOne.lesson);
+    final solved = bitsWinningSave(bitsOnlyOne);
+    final board = solved.opticalBoard!;
+    final matcher = board.wordMatcher!;
+    final before = traceOptics(board, [
+      ...solved.layout.take(4),
+      start.layout.last,
+    ]);
+    final after = solved.opticalTrace!;
+    expect(start.opticalTrace!.receivedWord(matcher), isNull);
+    expect(before.receivedWord(matcher), const OpticalWord(15));
+    expect(after.receivedWord(matcher), const OpticalWord(2));
+    expect(after.sourcePayloads, [OpticalBit.zero]);
+    final input = after.segments.singleWhere((beam) => beam.toOptic == 'I1');
+    final output = after.segments.singleWhere((beam) => beam.fromOptic == 'I1');
+    expect(input.payload, OpticalBit.zero);
+    expect(output.payload, OpticalBit.one);
+    expect(output.strength, input.strength);
+    expect(output.source, input.source);
+
+    final travel = OpticalBitTravel.between(
+      before,
+      after,
+      previousStoredBit: null,
+    )!;
+    final incoming = travel.legs[after.segments.indexOf(input)]!;
+    final outgoing = travel.legs[after.segments.indexOf(output)]!;
+    expect(outgoing.start, incoming.end);
+    expect(incoming.payload, OpticalBit.zero);
+    expect(outgoing.payload, OpticalBit.one);
+  });
+
+  test('an inverter flips valid bits at their original strength', () {
+    const inverter = Optic('I1', OpticKind.inverter, FloorPoint(4, 2));
+    for (final (sent, expected) in [
+      (OpticalBit.zero, OpticalBit.one),
+      (OpticalBit.one, OpticalBit.zero),
+      (null, null),
+      (OpticalBit.conflict, null),
+      (const OpticalWord(0), null),
+    ]) {
+      final board = OpticalLevel(
+        title: 'Inverter test',
+        laser: const FloorPoint(1, .5),
+        laserFoot: const FloorPoint(.5, .5),
+        direction: BeamDirection.east,
+        additionalSources: [
+          OpticalSource(
+            'Input',
+            const FloorPoint(1, 2),
+            const FloorPoint(.5, 2),
+            BeamDirection.east,
+            power: 50,
+            payload: sent,
+          ),
+        ],
+        receivers: const [
+          OpticalReceiver('Output', FloorPoint(7, 2), BeamDirection.east),
+        ],
+        goal: const {0},
+        initial: const [inverter],
+        floor: const math.Rectangle<double>(0, 0, 8, 4),
+        tileSize: 1,
+      );
+      final trace = traceOptics(board, board.initial);
+      expect(trace.receivedPayload(0), expected, reason: sent?.label);
+      expect(trace.receivedPower(0), expected == null ? 0 : .5);
+      expect(traceOptics(board, [inverter.rotate()]).receivedPower(0), 0);
+    }
+  });
+
+  test('one inverter can flip two copies before their fork', () {
+    final start = GameSave(bitsTwoForOne.lesson);
+    final solved = bitsWinningSave(bitsTwoForOne);
+    final board = solved.opticalBoard!;
+    final matcher = board.wordMatcher!;
+    expect(start.opticalTrace!.receivedWord(matcher), const OpticalWord(4));
+    expect(solved.opticalTrace!.receivedWord(matcher), const OpticalWord(12));
+    expect(
+      traceOptics(board, [
+        ...solved.layout.take(5),
+        solved.layout.last.rotate(),
+      ]).receivedWord(matcher),
+      isNull,
+    );
+  });
+
+  test('the final matcher needs all four lanes from the same source', () {
+    final solved = bitsWinningSave(bitsAlternating);
+    final board = solved.opticalBoard!;
+    final matcher = board.wordMatcher!;
+    final trace = solved.opticalTrace!;
+    expect(trace.receivedWord(matcher), const OpticalWord(5));
+    final inputs = trace.segments.where(
+      (beam) => matcher.owns(beam.receiver ?? -1),
+    );
+    expect(inputs, hasLength(4));
+    expect(inputs.every((beam) => beam.source == 0), isTrue);
+    for (final removed in ['S3', 'I1']) {
+      expect(
+        traceOptics(
+          board,
+          solved.layout.where((optic) => optic.id != removed).toList(),
+        ).solves(board),
+        isFalse,
+      );
+    }
+  });
+
+  test('the next five fixture routes reach par on the legal snap grid', () {
+    for (final level in bitsGroup.skip(5)) {
+      final board = GameSave(level.lesson).opticalBoard!;
+      for (final optic in board.initial.where(board.canMove)) {
+        expect(
+          board.canPlace(optic, board.initial),
+          isTrue,
+          reason: level.title,
+        );
+      }
+      final stats = FreeGridSearch();
+      final wins = freeGridWins(level.lesson, stats: stats);
+      expect(wins, isNotEmpty, reason: '${level.title} after $stats');
+      expect(
+        wins.map((save) => save.parValue(ParMeasure.parts)),
+        everyElement(level.par!.target),
+        reason: level.title,
+      );
+    }
+  });
+
   test('old Wire access survives and fresh progress goes through Bits', () {
     final fresh = readyForBits();
     expect(fresh.isEndlessUnlocked(bitsOneBit), isTrue);
     expect(fresh.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);
     final legacy = TutorialProgress.fromJson(
-      fresh.toJson()..remove('legacyWireAccess'),
+      fresh.toJson()
+        ..remove('legacyWireAccess')
+        ..remove('wireAccessEarned'),
     );
     expect(legacy.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
     expect(TutorialProgress.fromJson(legacy.toJson()).legacyWireAccess, isTrue);
+    final oldBitsPreview = bitsGroup.take(5).fold(fresh, (progress, level) {
+      return progress.recordEndless(bitsWinningSave(level));
+    });
+    expect(oldBitsPreview.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);
+    expect(
+      TutorialProgress.fromJson(oldBitsPreview.toJson())
+          .isEndlessGroupUnlocked(EndlessGroup.wire),
+      isFalse,
+    );
+    expect(
+      TutorialProgress.fromJson(
+        oldBitsPreview.toJson()..remove('wireAccessEarned'),
+      ).isEndlessGroupUnlocked(EndlessGroup.wire),
+      isTrue,
+    );
     final finished = bitsGroup.fold(fresh, (progress, level) {
       return progress.recordEndless(bitsWinningSave(level));
     });
     expect(finished.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
   });
 
+  test('retired packer fixtures reopen only the redesigned section', () {
+    final completed = bitsGroup.fold(readyForBits(), (progress, level) {
+      return progress.recordEndless(bitsWinningSave(level));
+    });
+    const previousIds = {
+      'bits.only-one': 'bits.pack-four',
+      'bits.two-for-one': 'bits.missing-zero',
+      'bits.alternating': 'bits.three-zeros',
+    };
+    final json =
+        jsonDecode(jsonEncode(completed.toJson())) as Map<String, dynamic>;
+    final results = json['endlessResults'] as Map;
+    for (final row in json['endlessBoards'] as List) {
+      final save = row as Map;
+      final previous = previousIds[save['board']];
+      if (previous != null) {
+        results[previous] = results.remove(save['board']);
+        save['board'] = previous;
+      }
+    }
+    final restored = TutorialProgress.fromJson(json);
+    expect(restored.isEndlessComplete(bitsSharedSupply), isTrue);
+    expect(restored.isEndlessUnlocked(bitsOnlyOne), isTrue);
+    expect(restored.isEndlessComplete(bitsOnlyOne), isFalse);
+    expect(restored.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
+  });
+
   for (final size in [const Size(667, 375), const Size(568, 320)]) {
-    testWidgets('plays all five Bits boards at ${size.width.toInt()}', (
+    testWidgets('plays all ten Bits boards at ${size.width.toInt()}', (
       tester,
     ) async {
       tester.view.devicePixelRatio = 1;

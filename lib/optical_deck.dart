@@ -140,7 +140,31 @@ class OpticalDeckGeometry {
     height: (endpointSize * .63).clamp(20, 28),
   );
 
+  Rect wordMatcherBounds(OpticalWordMatcher matcher) {
+    final center = project(
+      FloorPoint(
+        matcher.body.left + matcher.body.width / 2,
+        matcher.body.top + matcher.body.height / 2,
+      ),
+    );
+    final top = project(level.receivers[matcher.inputs.first].position).dy;
+    final bottom = project(level.receivers[matcher.inputs.last].position).dy;
+    final halfWidth = (endpointSize * .50).clamp(17, 22);
+    return Rect.fromLTRB(
+      center.dx - halfWidth,
+      top - 9,
+      center.dx + halfWidth,
+      bottom + 9,
+    );
+  }
+
   Offset receiverPort(int index) {
+    if (level.wordMatcher case final matcher? when matcher.owns(index)) {
+      return Offset(
+        wordMatcherBounds(matcher).left,
+        project(level.receivers[index].position).dy,
+      );
+    }
     final register = level.register;
     if (register == null || !register.owns(index)) return receiver(index);
     final body = registerBounds(register);
@@ -283,7 +307,7 @@ class OpticalDeck extends StatelessWidget {
         for (final (index, source) in level.sources.indexed)
           _source(context, source, index),
         for (var i = 0; i < level.receivers.length; i++)
-          if (level.register?.owns(i) != true)
+          if (!level.internalInput(i))
             _endpoint(
               geometry.receiver(i),
               level.receivers[i].incoming,
@@ -291,12 +315,12 @@ class OpticalDeck extends StatelessWidget {
                 label: context.t(level.receivers[i].label),
                 value: [
                   powerReading(_readingTrace(i).receivedPower(i) * 100),
-                  if (level.receivers[i].requiredBit != null)
+                  if (level.receivers[i].requiredPayload != null)
                     _inputLabel(context, i),
                 ].join(' · '),
                 child: OpticalPartSymbol.receiver(
                   lit: _readingTrace(i).lit.contains(i),
-                  matcher: level.receivers[i].requiredBit == null
+                  matcher: level.receivers[i].requiredPayload == null
                       ? null
                       : _readingTrace(i).matcherState(level, i),
                   alarm: level.alarms.contains(i),
@@ -308,6 +332,8 @@ class OpticalDeck extends StatelessWidget {
               ),
             ),
         if (level.register case final register?) _register(context, register),
+        if (level.wordMatcher case final matcher?)
+          _wordMatcher(context, matcher),
         for (final original in layout)
           if (original.converter case final converter?) ...[
             _converter(original.id == held?.id ? held! : original, converter),
@@ -339,7 +365,7 @@ class OpticalDeck extends StatelessWidget {
     final level = geometry.level;
     final editable = index == 0 && level.editableBit;
     final value = powerReading(source.power);
-    final bit = level.hasData ? trace.sourceBits[index] : null;
+    final bit = level.hasData ? trace.sourcePayloads[index] : null;
     final symbol = OpticalPartSymbol.source(
       power: source.power,
       rotation: geometry.heading(source.direction).direction,
@@ -370,7 +396,7 @@ class OpticalDeck extends StatelessWidget {
     return context.t(
       !reading.lit.contains(index)
           ? 'Quiet'
-          : reading.receivedBit(index)?.label ?? 'No data',
+          : reading.receivedPayload(index)?.label ?? 'No data',
     );
   }
 
@@ -383,15 +409,17 @@ class OpticalDeck extends StatelessWidget {
     final level = geometry.level;
     if (!level.hasData) return const [];
     final slot = level.register;
-    final splitters = {
+    final dataOptics = {
       for (final optic in layout)
-        if (optic.kind == OpticKind.splitter) optic.id,
+        if (optic.kind == OpticKind.splitter ||
+            optic.kind == OpticKind.inverter)
+          optic.id,
     };
     final annotations = <_OpticalDataCallout>[
       for (final (index, source) in level.sources.indexed)
         (
           text: context.t(
-            trace.sourceBits[index]?.label ??
+            trace.sourcePayloads[index]?.label ??
                 (slot == null ? 'No data' : 'Power'),
           ),
           anchor: geometry.source(source),
@@ -399,7 +427,7 @@ class OpticalDeck extends StatelessWidget {
           preferred: const Offset(0, 1),
         ),
       for (final (index, receiver) in level.receivers.indexed)
-        if (receiver.requiredBit != null)
+        if (receiver.requiredPayload != null)
           (
             text: _inputLabel(context, index),
             anchor: geometry.receiver(index),
@@ -407,9 +435,9 @@ class OpticalDeck extends StatelessWidget {
             preferred: const Offset(0, -1),
           ),
       for (final (index, beam) in trace.segments.indexed)
-        if (trace.bitOn(beam) case final bit?
+        if (beam.payload case final bit?
             when (travel?.legs[index]?.end ?? 0) <= _travelPosition &&
-                splitters.contains(beam.fromOptic) &&
+                dataOptics.contains(beam.fromOptic) &&
                 (geometry.project(beam.from) - geometry.project(beam.to))
                         .distance >
                     38)
@@ -451,6 +479,34 @@ class OpticalDeck extends StatelessWidget {
       ]);
     }
     return annotations;
+  }
+
+  List<OpticalPayload?> _wordInputs(OpticalWordMatcher matcher) => [
+    for (final input in matcher.inputs)
+      _readingTrace(input).receivedPayload(input),
+  ];
+
+  Widget _wordMatcher(BuildContext context, OpticalWordMatcher matcher) {
+    final body = geometry.wordMatcherBounds(matcher);
+    final inputs = _wordInputs(matcher);
+    return Positioned.fromRect(
+      rect: body,
+      child: Semantics(
+        label: context.t('Word matcher'),
+        value: context.t('{status} · Needs {bit}', {
+          'status': OpticalWord.reading(inputs),
+          'bit': matcher.target.label,
+        }),
+        child: OpticalWordMatcherSymbol(
+          inputs: inputs,
+          target: matcher.target,
+          laneOffsets: [
+            for (final input in matcher.inputs)
+              geometry.receiverPort(input).dy - body.top,
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _register(BuildContext context, OpticalRegister register) {
@@ -581,7 +637,17 @@ class _OpticalDrawing extends CustomPainter {
     _paintPlacement(canvas);
     _paintBlocks(canvas);
     if (level.register case final register?) {
-      _paintRegisterPorts(canvas, register);
+      _paintInputPorts(canvas, [register.input, register.powerInput]);
+      final output = geometry.registerOutput(register);
+      final outgoing = geometry.heading(register.output.direction);
+      canvas.drawLine(
+        output - outgoing,
+        output + outgoing * 4,
+        _ink(1.2, color: style.faint),
+      );
+    }
+    if (level.wordMatcher case final matcher?) {
+      _paintInputPorts(canvas, matcher.inputs);
     }
     final sources = level.traceSources.toList(growable: false);
     final inlets = _receiverInlets(sources);
@@ -623,6 +689,8 @@ class _OpticalDrawing extends CustomPainter {
         ...level.lightObstacles.map(_blockBounds),
         if (level.register case final register?)
           geometry.registerBounds(register),
+        if (level.wordMatcher case final matcher?)
+          geometry.wordMatcherBounds(matcher),
         if (!awardBounds.isEmpty) awardBounds,
       ],
       traces: [
@@ -679,7 +747,7 @@ class _OpticalDrawing extends CustomPainter {
     final motion = travel;
     if (motion == null) return;
     for (final MapEntry(:key, :value) in motion.legs.entries) {
-      final (:bit, :start, :end) = value;
+      final (:payload, :start, :end) = value;
       if (travelPosition < start || travelPosition >= end) continue;
       final (from, to) = beams[key];
       final fraction = (travelPosition - start) / (end - start);
@@ -696,7 +764,7 @@ class _OpticalDrawing extends CustomPainter {
         point = metric.getTangentForOffset(fraction * metric.length)!.position;
       }
       final text = layoutDraftingLettering(
-        bit.label,
+        payload.label,
         size: 11,
         color: style.paper,
       );
@@ -739,16 +807,13 @@ class _OpticalDrawing extends CustomPainter {
     }
   }
 
-  void _paintRegisterPorts(Canvas canvas, OpticalRegister register) {
+  void _paintInputPorts(Canvas canvas, List<int> inputs) {
     final ink = _ink(1.2, color: style.faint);
-    for (final index in [register.input, register.powerInput]) {
+    for (final index in inputs) {
       final port = geometry.receiverPort(index);
       final incoming = geometry.heading(level.receivers[index].incoming);
       canvas.drawLine(port - incoming * 4, port + incoming, ink);
     }
-    final output = geometry.registerOutput(register);
-    final outgoing = geometry.heading(register.output.direction);
-    canvas.drawLine(output - outgoing, output + outgoing * 4, ink);
   }
 
   void _paintZones(Canvas canvas) => paintDraftingGrid(
@@ -796,7 +861,7 @@ class _OpticalDrawing extends CustomPainter {
   Offset _beamStart(BeamSegment beam, List<OpticalSource> sources) {
     if (beam.fromOptic != null) return geometry.project(beam.from);
     if (level.register case final register?
-        when beam.source == sources.length - 1) {
+        when beam.source == level.registerSource) {
       return geometry.registerOutput(register);
     }
     return geometry.source(sources[beam.source]);
@@ -1083,6 +1148,7 @@ class _OpticalDrawing extends CustomPainter {
     optics:
     for (final optic in _placed) {
       if (optic.kind == OpticKind.workbenchSplitter ||
+          optic.kind == OpticKind.inverter ||
           optic.converter != null) {
         continue;
       }
@@ -1199,7 +1265,7 @@ class _OpticalDrawing extends CustomPainter {
         mirrorId: optic.kind == OpticKind.mirror ? optic.id : null,
       ),
     for (var index = 0; index < level.receivers.length; index++)
-      if (level.register?.owns(index) != true)
+      if (!level.internalInput(index))
         _OpticalPartCallout(
           label: level.receiverPartLabel(index),
           anchor: geometry.receiver(index),
@@ -1210,6 +1276,13 @@ class _OpticalDrawing extends CustomPainter {
         label: level.receiverPartLabel(register.input),
         anchor: geometry.registerBounds(register).center,
         reach: geometry.registerBounds(register).width / 2,
+      ),
+    if (level.wordMatcher case final matcher?)
+      _OpticalPartCallout(
+        label: level.receiverPartLabel(matcher.inputs.first),
+        anchor: geometry.wordMatcherBounds(matcher).bottomCenter,
+        reach: 0,
+        preferredHeading: math.pi / 2,
       ),
     for (final (index, antenna) in level.antennas.indexed)
       _OpticalPartCallout(

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'optical_bay.dart';
 import 'optical_data.dart';
 
-typedef OpticalBitLeg = ({OpticalBit bit, double start, double end});
+typedef OpticalBitLeg = ({OpticalPayload payload, double start, double end});
 
 /// Presentation timing for the bit-carrying routes changed by one board edit.
 class OpticalBitTravel {
@@ -21,24 +21,21 @@ class OpticalBitTravel {
     required OpticalBit? previousStoredBit,
     int? replaySource,
   }) {
-    final previous = {
-      for (final beam in before.segments) (beam, before.bitOn(beam)),
-    };
+    final previous = before.segments.toSet();
     final moving = {
       ?replaySource,
       for (final beam in after.segments)
-        if (after.bitOn(beam)?.isValue == true &&
-            !previous.contains((beam, after.bitOn(beam))))
+        if (beam.payload?.isValue == true && !previous.contains(beam))
           beam.source,
     };
     final turns = <(int, String, FloorPoint), double>{};
     final legs = <int, OpticalBitLeg>{};
     final arrivals = <int, double>{};
     var distance = 0.0;
-    // The trace lists each incoming segment before the branches it produces.
+    // Follow trace order so each branch starts when its incoming bit arrives.
     for (final (index, beam) in after.segments.indexed) {
-      final bit = after.bitOn(beam);
-      if (!moving.contains(beam.source) || bit?.isValue != true) continue;
+      final payload = beam.payload;
+      if (!moving.contains(beam.source) || payload?.isValue != true) continue;
       final start = beam.fromOptic == null
           ? 0.0
           : turns[(beam.source, beam.fromOptic!, beam.from)];
@@ -54,9 +51,10 @@ class OpticalBitTravel {
           ifAbsent: () => end,
         );
       }
-      legs[index] = (bit: bit!, start: start, end: end);
+      legs[index] = (payload: payload!, start: start, end: end);
       distance = math.max(distance, end);
     }
+
     if (distance == 0) return null;
     return OpticalBitTravel._(
       before,

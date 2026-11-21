@@ -9,6 +9,7 @@ import 'drafting_theme.dart';
 import 'lead_stock.dart';
 import 'localization.dart';
 import 'optical_bay.dart';
+import 'optical_data.dart';
 import 'part_symbols.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
@@ -40,6 +41,16 @@ enum GuidePart {
     _PartCategory.optical,
     'Matcher',
     'The matcher’s ring fills when the bit and strength match. A slash marks a failed match. A cross marks conflicting bits. The inlet bar collects off-center beams. Agreeing bits keep their value and add strength.',
+  ),
+  wordMatcher(
+    _PartCategory.optical,
+    'Word matcher',
+    'Reads four separate arrivals in order from b3 to b0. The printed digits show the target. A lane fills when its bit matches, and a dash marks a missing bit in the received word.',
+  ),
+  bitInverter(
+    _PartCategory.optical,
+    'Bit inverter',
+    'Flips a lit [0] to [1] or [1] to [0]. The beam stays on its path at the same strength. Tap to turn the open sides toward a beam.',
   ),
   opticalRegister(
     _PartCategory.optical,
@@ -228,22 +239,24 @@ const workbenchGuideParts = {
 Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
   GuidePart.laser,
   if (board.hasData) GuidePart.bitSource,
-  if (board.receivers.any((receiver) => receiver.requiredBit != null))
+  if (board.receivers.any((receiver) => receiver.requiredPayload != null))
     GuidePart.matcher,
   if (board.register != null) GuidePart.opticalRegister,
+  if (board.wordMatcher != null) GuidePart.wordMatcher,
   for (final optic in board.initial)
     switch (optic.kind) {
       OpticKind.mirror => GuidePart.mirror,
       OpticKind.splitter => GuidePart.beamSplitter,
       OpticKind.workbenchSplitter => GuidePart.workbenchSplitter,
       OpticKind.converter => GuidePart.opticalConverter,
+      OpticKind.inverter => GuidePart.bitInverter,
     },
   if (board.receivers.indexed.any(
     (entry) =>
         !board.alarms.contains(entry.$1) &&
         !board.dark.contains(entry.$1) &&
-        entry.$2.requiredBit == null &&
-        board.register?.owns(entry.$1) != true,
+        entry.$2.requiredPayload == null &&
+        !board.internalInput(entry.$1),
   ))
     GuidePart.lightReceiver,
   if (board.alarms.isNotEmpty) GuidePart.opticalAlarm,
@@ -553,7 +566,11 @@ class _ControlHelp extends StatelessWidget {
 
 Widget _symbol(GuidePart part) => switch (part) {
   GuidePart.laser || GuidePart.bitSource => const OpticalPartSymbol.source(),
-  GuidePart.matcher => const OpticalPartSymbol.receiver(),
+  GuidePart.matcher => const OpticalPartSymbol.receiver(
+    matcher: MatcherState.waiting,
+  ),
+  GuidePart.wordMatcher => const OpticalWordMatcherSymbol(),
+  GuidePart.bitInverter => const OpticalPartSymbol.optic(OpticKind.inverter),
   GuidePart.opticalRegister => const OpticalRegisterSymbol(),
   GuidePart.wiredCase => _wiredSymbol(SignalDeviceKind.assemblyCase),
 

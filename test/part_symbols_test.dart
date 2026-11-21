@@ -183,6 +183,55 @@ void main() {
     expect(forms.length, greaterThanOrEqualTo(PartSymbols.all.length));
   });
 
+  testWidgets(
+    'the word matcher draws four lanes and its readout in every theme',
+    (tester) async {
+      const housing = Size(38, 92);
+      for (final sheet in SheetStyle.all) {
+        await tester.pumpWidget(
+          SheetLook(
+            choice: SheetLookChoice(style: sheet),
+            child: Center(
+              child: SizedBox.fromSize(
+                size: housing,
+                child: const OpticalWordMatcherSymbol(
+                  inputs: [
+                    OpticalBit.zero,
+                    OpticalBit.one,
+                    OpticalBit.zero,
+                    null,
+                  ],
+                  laneOffsets: [9, 34, 58, 83],
+                ),
+              ),
+            ),
+          ),
+        );
+        final painter = tester.widget<CustomPaint>(find.byType(CustomPaint));
+        final drawing = _record(
+          (canvas) => painter.painter!.paint(canvas, housing),
+        );
+        expect(
+          drawing.where((call) => call.memberName == #drawParagraph),
+          hasLength(5),
+        );
+        final marks = drawing
+            .where((call) => call.memberName == #drawCircle)
+            .where(
+              (call) =>
+                  (call.positionalArguments.last as Paint).style ==
+                  PaintingStyle.fill,
+            )
+            .toList();
+        expect(marks, hasLength(4), reason: sheet.name);
+        expect(
+          marks.map((call) => (call.positionalArguments.first as Offset).dy),
+          [9, 34, 58, 83],
+        );
+      }
+    },
+  );
+
   testWidgets('Workshop guide draws every component and loads each housing', (
     tester,
   ) async {
@@ -209,6 +258,8 @@ void main() {
     );
     const drawnOnBoard = {
       GuidePart.opticalRegister,
+      GuidePart.wordMatcher,
+      GuidePart.bitInverter,
       GuidePart.baffle,
       GuidePart.mesh,
       GuidePart.concrete,

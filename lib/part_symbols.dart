@@ -90,6 +90,10 @@ abstract class PartSymbols {
   String get description;
 
   void paintOptic(Canvas canvas, OpticGlyph optic, SheetStyle style) {
+    if (optic.kind == OpticKind.inverter) {
+      _paintInverter(canvas, optic, style, this);
+      return;
+    }
     if (optic.kind != OpticKind.workbenchSplitter) {
       _paintStockOptic(canvas, optic, style);
       return;
@@ -418,19 +422,7 @@ class _RegisterHousing extends CustomPainter {
     final shell = (Offset.zero & size).deflate(.8);
     final edge = shell.shortestSide;
     final center = shell.center;
-    final (rounding, face, rim) = switch (symbols) {
-      SchematicSymbols() => (0.0, sheet.paper, sheet.ink),
-      PictogramSymbols() => (.25, sheet.ink, sheet.ink),
-      GlassSymbols() => (.2, const Color(0xff152b37), const Color(0xff92bdcc)),
-      SurveySymbols() => (.08, const Color(0xff162e46), sheet.ink),
-      HarborWorkshopSymbols() => (
-        .14,
-        const Color(0xff3e535a),
-        const Color(0xffbdd1ca),
-      ),
-      BrassSymbols() => (.32, const Color(0xff3a2a1e), const Color(0xffd1a16b)),
-      _ => (.08, sheet.paper, sheet.ink),
-    };
+    final (rounding, face, rim) = _dataHousing(sheet, symbols);
     final casing = RRect.fromRectAndRadius(
       shell,
       Radius.circular(rounding * edge),
@@ -517,6 +509,143 @@ class _RegisterHousing extends CustomPainter {
       powered != oldDelegate.powered ||
       ready != oldDelegate.ready ||
       inputBit != oldDelegate.inputBit;
+}
+
+(double, Color, Color) _dataHousing(SheetStyle sheet, PartSymbols symbols) =>
+    switch (symbols) {
+      SchematicSymbols() => (0.0, sheet.paper, sheet.ink),
+      PictogramSymbols() => (.25, sheet.ink, sheet.ink),
+      GlassSymbols() => (.2, const Color(0xff152b37), const Color(0xff92bdcc)),
+      SurveySymbols() => (.08, const Color(0xff162e46), sheet.ink),
+      HarborWorkshopSymbols() => (
+        .14,
+        const Color(0xff3e535a),
+        const Color(0xffbdd1ca),
+      ),
+      BrassSymbols() => (.32, const Color(0xff3a2a1e), const Color(0xffd1a16b)),
+      _ => (.08, sheet.paper, sheet.ink),
+    };
+
+void _paintInverter(
+  Canvas canvas,
+  OpticGlyph optic,
+  SheetStyle sheet,
+  PartSymbols symbols,
+) {
+  final r = optic.radius;
+  final c = optic.center;
+  final (rounding, face, rim) = _dataHousing(sheet, symbols);
+  final ink = _faded(
+    symbols == PartSymbols.pictogram ? sheet.paper : rim,
+    optic.opacity,
+  );
+  final box = Rect.fromCenter(
+    center: c,
+    width: r * (optic.turned ? 1.30 : 1.53),
+    height: r * (optic.turned ? 1.53 : 1.30),
+  );
+  final housing = RRect.fromRectAndRadius(box, Radius.circular(r * rounding));
+  canvas.drawRRect(housing, _fill(_faded(face, optic.opacity)));
+  if (symbols == PartSymbols.glass) {
+    GlassSymbols.paintPower(canvas, box, optic.power, opacity: optic.opacity);
+  }
+  canvas.drawRRect(housing, _stroke(_faded(rim, optic.opacity), 1.2));
+  final axis = optic.turned ? const Offset(0, 1) : const Offset(1, 0);
+  for (final side in [-1, 1]) {
+    final port = axis * (side * r);
+    canvas.drawLine(c + port * .65, c + port, _stroke(ink, 1.6));
+  }
+  paintLettering(canvas, 'NOT', c, size: (r * .85).clamp(6, 11), color: ink);
+  if (optic.fixed) {
+    final offAxis = Offset(-axis.dy, axis.dx) * r * .51;
+    _paintBoltPair(canvas, c, offAxis, r * .09, ink, face);
+  }
+}
+
+class OpticalWordMatcherSymbol extends StatelessWidget {
+  const OpticalWordMatcherSymbol({
+    super.key,
+    this.inputs = const [null, null, null, null],
+    this.target = const OpticalWord(5),
+    this.laneOffsets,
+  });
+
+  final List<OpticalPayload?> inputs;
+  final OpticalWord target;
+  final List<double>? laneOffsets;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _WordMatcherHousing(this, context.sheet, context.symbols),
+  );
+}
+
+class _WordMatcherHousing extends CustomPainter {
+  const _WordMatcherHousing(this.part, this.sheet, this.symbols);
+
+  final OpticalWordMatcherSymbol part;
+  final SheetStyle sheet;
+  final PartSymbols symbols;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shell = (Offset.zero & size).deflate(.8);
+    final (rounding, face, rim) = _dataHousing(sheet, symbols);
+    final caseMark = symbols == PartSymbols.pictogram ? sheet.paper : rim;
+    final housing = RRect.fromRectAndRadius(
+      shell,
+      Radius.circular(shell.shortestSide * rounding * .6),
+    );
+    canvas.drawRRect(housing, _fill(face));
+    canvas.drawRRect(housing, _stroke(rim, 1.25));
+    final detailed = part.laneOffsets != null;
+    final radius = detailed ? 3.4 : 1.2;
+    final laneX = shell.left + (detailed ? 6.5 : shell.width * .25);
+    for (final (index, input) in part.inputs.indexed) {
+      final y = part.laneOffsets?[index] ?? size.height * (.2 + .2 * index);
+      final expected = part.target.bitAt(index);
+      _paintDataIndicator(
+        canvas,
+        Offset(laneX, y),
+        radius,
+        MatcherState.forValue(input, expected),
+        face: face,
+        rim: caseMark,
+        accepted: sheet.approval,
+        rejected: sheet.beam,
+      );
+      final digit = expected == OpticalBit.one ? '1' : '0';
+      paintLettering(
+        canvas,
+        detailed ? 'b${3 - index}  $digit' : digit,
+        Offset(shell.left + shell.width * .62, y),
+        color: caseMark,
+        size: detailed ? 9 : 4,
+      );
+    }
+    if (part.laneOffsets case final lanes?) {
+      final display = Rect.fromCenter(
+        center: Offset(shell.center.dx, (lanes[2] + lanes[3]) / 2),
+        width: shell.width - 5,
+        height: 15,
+      );
+      final inset = RRect.fromRectAndRadius(display, const Radius.circular(2));
+      canvas.drawRRect(inset, _stroke(caseMark.withValues(alpha: .6), .8));
+      paintLettering(
+        canvas,
+        OpticalWord.reading(part.inputs),
+        display.center,
+        color: caseMark,
+        size: ((display.width - 3) * .30).clamp(7, 11),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WordMatcherHousing oldDelegate) =>
+      part != oldDelegate.part ||
+      sheet != oldDelegate.sheet ||
+      symbols != oldDelegate.symbols;
 }
 
 void _paintDataIndicator(

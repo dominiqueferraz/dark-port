@@ -340,7 +340,9 @@ class BrassSymbols extends DraftingSymbols {
   @override
   void paintOptic(Canvas canvas, OpticGlyph optic, SheetStyle style) {
     final image = optic.artwork;
-    if (image == null || optic.kind == OpticKind.converter) {
+    if (image == null ||
+        optic.kind == OpticKind.converter ||
+        optic.kind == OpticKind.inverter) {
       super.paintOptic(canvas, optic, style);
       return;
     }

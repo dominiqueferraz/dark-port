@@ -174,7 +174,7 @@ class _OpticalRoomState extends State<OpticalRoom>
             previous,
             _trace,
             previousStoredBit: previousStoredBit,
-            replaySource: data.sent ? _level.sources.length : null,
+            replaySource: data.sent ? _level.registerSource : null,
           );
     if (travel != null) {
       _travel = travel;
@@ -500,7 +500,7 @@ class _OpticalRoomState extends State<OpticalRoom>
   String _inputLabel(OpticalTrace reading, int index) => context.t(
     !reading.lit.contains(index)
         ? 'Quiet'
-        : reading.receivedBit(index)?.label ?? 'No data',
+        : reading.receivedPayload(index)?.label ?? 'No data',
   );
 
   Widget _partsList() {
@@ -508,7 +508,10 @@ class _OpticalRoomState extends State<OpticalRoom>
       for (var index = 0; index < _level.receivers.length; index++)
         if (_level.register?.input == index)
           _registerReading(index)
-        else if (_level.register?.powerInput != index)
+        else if (_level.wordMatcher case final matcher?
+            when matcher.inputs.first == index)
+          _wordMatcherReading(matcher)
+        else if (!_level.internalInput(index))
           _receiverReading(index),
     ];
     final showTargetsFirst =
@@ -528,7 +531,7 @@ class _OpticalRoomState extends State<OpticalRoom>
             name: context.t('LASER SOURCE'),
             state: [
               powerReading(source.power),
-              if (_trace.sourceBits[index] case final bit?) bit.label,
+              if (_trace.sourcePayloads[index] case final bit?) bit.label,
             ].join(' · '),
             symbol: const OpticalPartSymbol.source(),
           ),
@@ -690,9 +693,29 @@ class _OpticalRoomState extends State<OpticalRoom>
     );
   }
 
+  Widget _wordMatcherReading(OpticalWordMatcher matcher) {
+    final inputs = [
+      for (final input in matcher.inputs)
+        (_awaitingBit(input) ? _travel!.before : _trace).receivedPayload(input),
+    ];
+    return DraftingPartRow(
+      compact: true,
+      reference: _level.receiverPartLabel(matcher.inputs.first),
+      name: context.t('Word matcher'),
+      state: context.t('{status} · Needs {bit}', {
+        'status': OpticalWord.reading(inputs),
+        'bit': matcher.target.label,
+      }),
+      symbol: OpticalWordMatcherSymbol(inputs: inputs, target: matcher.target),
+      tone: OpticalWord.pack(inputs) == matcher.target
+          ? PartTone.lit
+          : PartTone.plain,
+    );
+  }
+
   Widget _receiverReading(int index) {
     final receiver = _level.receivers[index];
-    if (receiver.requiredBit case final bit?) {
+    if (receiver.requiredPayload case final bit?) {
       return _matcherReading(index, receiver, bit);
     }
     final lit = _trace.lit.contains(index);
@@ -747,12 +770,12 @@ class _OpticalRoomState extends State<OpticalRoom>
   Widget _matcherReading(
     int index,
     OpticalReceiver receiver,
-    OpticalBit target,
+    OpticalPayload target,
   ) {
     final expected = receiver.requiredPower;
     final reading = _awaitingBit(index) ? _travel!.before : _trace;
     final current = reading.receivedPower(index) * 100;
-    final received = reading.receivedBit(index);
+    final received = reading.receivedPayload(index);
     final matcher = reading.matcherState(_level, index);
     final accepted = matcher == MatcherState.accepted;
     final detail = context.t(
@@ -764,8 +787,10 @@ class _OpticalRoomState extends State<OpticalRoom>
           ? 'No data'
           : received == OpticalBit.conflict
           ? OpticalBit.conflict.label
+          : received.width != target.width
+          ? 'Wrong width'
           : received != target
-          ? 'Wrong bit'
+          ? (target is OpticalWord ? 'Wrong word' : 'Wrong bit')
           : 'Wrong strength',
     );
     final status = context.t('{status} · Needs {bit}', {

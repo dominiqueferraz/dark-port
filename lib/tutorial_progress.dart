@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'assembly.dart';
 import 'endless_levels.dart';
 import 'game_save.dart';
+import 'groups/bits_group.dart';
 import 'groups/light_group.dart';
 import 'optical_bay.dart';
 import 'splitter_blueprint.dart';
@@ -288,6 +289,7 @@ class TutorialProgress {
   Map<String, Object> toJson() => {
     'version': saveVersion,
     'legacyWireAccess': legacyWireAccess,
+    'wireAccessEarned': isEndlessGroupUnlocked(EndlessGroup.wire),
     if (opened.isNotEmpty) 'opened': opened.toList(),
     if (hintLevels.isNotEmpty) 'hintLevels': hintLevels,
     if (blueprints.isNotEmpty)
@@ -333,20 +335,28 @@ class TutorialProgress {
     }
     // Before Bits, finishing Light’s teaching boards opened Wire.
     final wireAccess = json['legacyWireAccess'];
-    if (wireAccess != null && wireAccess is! bool) {
+    final wireAccessEarned = json['wireAccessEarned'];
+    if ((wireAccess != null && wireAccess is! bool) ||
+        (wireAccessEarned != null && wireAccessEarned is! bool)) {
       throw const FormatException('Invalid Wire access.');
     }
+    bool solved(EndlessLevel level) => endless[level.lesson.id]?.solved == true;
+    final lightComplete = lightGroup
+        .where(
+          (level) =>
+              level.role == EndlessRole.intro ||
+              level.role == EndlessRole.twist,
+        )
+        .every(solved);
+    // Earlier saves could reach Wire after Light or after the opening Bits preview.
+    final unlockedInOlderSave =
+        wireAccessEarned == null &&
+        lightComplete &&
+        (wireAccess == null ||
+            [bitsOneBit, bitsSendAgain, bitsSameBitTwice].every(solved));
     return TutorialProgress(
       legacyWireAccess:
-          wireAccess == true ||
-          (wireAccess == null &&
-              lightGroup
-                  .where(
-                    (level) =>
-                        level.role == EndlessRole.intro ||
-                        level.role == EndlessRole.twist,
-                  )
-                  .every((level) => endless[level.lesson.id]?.solved == true)),
+          wireAccess == true || wireAccessEarned == true || unlockedInOlderSave,
       opened: opened,
       endlessBoards: endless,
       hintLevels: _readHintLevels(json['hintLevels'] ?? const {}),

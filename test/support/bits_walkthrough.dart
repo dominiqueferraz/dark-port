@@ -91,7 +91,7 @@ Future<void> playBitsPath(
           expect(matcherStates(), [MatcherState.accepted]);
         } else {
           final travel = board().travel!;
-          expect(travel.legs.values.single.bit, OpticalBit.zero);
+          expect(travel.legs.values.single.payload, OpticalBit.zero);
           expect(matcherStates(), [MatcherState.rejected]);
           expect(find.text('APPROVED'), findsNothing);
           await tester.pump(const Duration(milliseconds: 220));
@@ -160,6 +160,40 @@ Future<void> playBitsPath(
         await rotate(board().layout.single);
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedPower(0), 1);
+      case 6:
+        expect(matcherStates(), [MatcherState.conflict]);
+        expect(board().trace.receivedPower(0), 1);
+        await move(board().layout.single, const FloorPoint(6.5, 4.5));
+        expect(board().trace.receivedBit(0), OpticalBit.zero);
+        expect(board().trace.receivedPower(0), 1);
+      case 7:
+        expect(board().trace.receivedPower(1), .5);
+        await move(board().layout.single, const FloorPoint(5, 3));
+        await rotate(board().layout.single);
+        expect(board().trace.receivedPower(0), 1);
+        expect(board().trace.receivedPower(1), 1);
+      case 8:
+        final matcher = board().geometry.level.wordMatcher!;
+        expect(board().trace.receivedWord(matcher), isNull);
+        await move(board().layout[2], const FloorPoint(3, 5));
+        expect(board().trace.receivedWord(matcher), const OpticalWord(15));
+        await capture?.call('2.8-all-ones');
+        await move(board().layout.last, const FloorPoint(6, 4));
+        expect(board().trace.receivedWord(matcher), const OpticalWord(2));
+      case 9:
+        final matcher = board().geometry.level.wordMatcher!;
+        expect(board().trace.receivedWord(matcher), const OpticalWord(4));
+        await move(board().layout.last, const FloorPoint(4, 3));
+        await rotate(board().layout.last);
+        expect(board().trace.receivedWord(matcher), const OpticalWord(12));
+      case 10:
+        final matcher = board().geometry.level.wordMatcher!;
+        expect(board().trace.receivedWord(matcher), isNull);
+        await move(board().layout[4], const FloorPoint(7, 2));
+        expect(board().trace.receivedWord(matcher), const OpticalWord(15));
+        await capture?.call('2.10-all-ones');
+        await move(board().layout[5], const FloorPoint(5, 2));
+        expect(board().trace.receivedWord(matcher), const OpticalWord(5));
     }
 
     expect(board().opened, isTrue, reason: level.title);
@@ -168,7 +202,7 @@ Future<void> playBitsPath(
     await dismissPuzzleAnnouncement(tester);
     await capture?.call('2.${level.number}-solved');
     await tap(
-      find.byTooltip(level == bitsSameBitTwice ? 'Finish puzzle' : 'Next'),
+      find.byTooltip(level == bitsGroup.last ? 'Finish puzzle' : 'Next'),
     );
   }
 

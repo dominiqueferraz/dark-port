@@ -114,5 +114,7 @@ GameSave wireWinningSave(EndlessLevel level) {
 }
 
 TutorialProgress readyForWire() => TutorialProgress.fromJson(
-  readyForBits().toJson()..remove('legacyWireAccess'),
+  readyForBits().toJson()
+    ..remove('legacyWireAccess')
+    ..remove('wireAccessEarned'),
 );

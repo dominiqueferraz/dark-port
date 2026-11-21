@@ -55,7 +55,7 @@ String _segmentsKey(OpticalTrace trace) => ([
   for (final beam in trace.segments)
     '${beam.from.x.toStringAsFixed(3)},${beam.from.y.toStringAsFixed(3)}>'
         '${beam.to.x.toStringAsFixed(3)},${beam.to.y.toStringAsFixed(3)}'
-        ':${beam.strength}:${beam.receiver}:${beam.toOptic}',
+        ':${beam.strength}:${beam.receiver}:${beam.toOptic}:${beam.payload?.label}',
   for (final hop in trace.radioHops)
     'radio ${hop.converter} ${hop.to.x.toStringAsFixed(3)},'
         '${hop.to.y.toStringAsFixed(3)} ${hop.emitted}',
@@ -153,6 +153,7 @@ Iterable<(List<Optic>, OpticalTrace)> freeOpticalLayouts(
               OpticalTrace(
                 trace.segments,
                 trace.lit,
+                sourcePayloads: trace.sourcePayloads,
                 converterInputs: trace.converterInputs,
                 radioHops: trace.radioHops,
                 radioReadings: trace.radioReadings,
