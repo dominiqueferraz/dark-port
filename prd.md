@@ -38,6 +38,8 @@ These principles apply to every authored board. A board that breaks one needs a 
 
 ## Learning framework
 
+Combine familiar rules as soon as players can use them. A new part can have a short introduction, then the main path puts it into a route where an earlier rule changes the winning move. In Bits this starts at 2.4 Copy Light and continues through packing, gates and ordered sends.
+
 Power develops across **Light → Bits → Wire**. Light establishes fractions, strength bands, added arrivals and live alarms. Bits revisits fractions and joined arrivals with a second reading for data, then contrasts splitting with powered copies. Wire transfers those rules to sockets, where output count sets each share, pads take off a fixed amount and a live handoff must stay in band at every edit.
 
 The player gets stronger by understanding more, not by collecting tools. A solved idea becomes something the player can use without thinking, later boards use it in new contexts, and later layers show what it implied all along. The framework has four parts. The first three apply to every Endless group. The fourth belongs to the campaign.
@@ -60,7 +62,7 @@ A callback is a board in a later section that needs an earlier insight in a new 
 
 | Group | Calls back to |
 | --- | --- |
-| 2 · Bits | Group 1: approach, splitting and quarter shares, joined arrivals and both mirror faces |
+| 2 · Bits | Group 1: directional approaches and baffles from 2.4, shared apertures in 2.5–2.7, both mirror faces at 2.13, live alarms at 2.17, and guard avoidance at 2.21 |
 | 3 · Wire | Group 1 baffle detours and live alarms, group 2 shared strength, and its own earlier reach and lead lessons |
 | 4 · Radio | Group 3: reach, splitting, pads and trunk leads |
 | 5 · Crossing Over | Groups 1, 3 and 4: approach, both faces, alarms, guards, cable reach and radio coverage |
@@ -279,7 +281,7 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 
 #### Group 2 · Bits
 
-**The rule.** A lit beam can carry a single bit, `[0]` or `[1]`, or an ordered word such as `[0 1 0 0]`. Darkness, light with no data and a delivered zero have distinct readings. Mirrors preserve the data, and splitters copy it in full while dividing the beam's strength. Powered repeaters send a fresh copy down each output, logic gates compute new bits, and a selector sends a bit or word to different destinations across successive sends. All 31 main boards use optical routes. The group needs only Light.
+**The rule.** A lit beam can carry a single bit, `[0]` or `[1]`, or an ordered word such as `[0 1 0 0]`. Darkness, light with no data and a delivered zero have distinct readings. Mirrors preserve the data, and splitters copy it in full while dividing the beam's strength. Powered repeaters send a fresh copy down each output, logic gates compute new bits, and a selector sends a bit or word to different destinations across successive sends. All 31 main boards use optical routes. The first three isolate what a matcher reads. From 2.4 Copy Light, each section makes familiar Light decisions part of the main solve. Later intros can keep one loose part and a short route so players can see the new rule immediately.
 
 **Section A · One bit.**
 
@@ -288,82 +290,82 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 | 2.1 | **One Bit** | Intro | An editable source sends `1` along a fixed route to a matcher expecting `0`. Tap the source tile. The beam stays lit at the same power and the matcher accepts the delivered zero. | Planned · optical adaptation of campaign 6.1 |
 | 2.2 | **Same Light, Different Bit** | Test | Turn one of two equally strong fixed feeds into the matcher. Trace its opening back to the beam carrying `1`. | Planned |
 | 2.3 | **A Lit Blank** | Twist | Breaks “a beam with no 1 stands for 0”. The shortest route carries plain light. Route the labelled `0` beam around the screen. | Planned |
-| 2.4 | **Copy Light** | Review | Deliver the same fixed `0` to two matchers. Both halves read `0` at 50 u from a 100 u laser. Match both the value and the strength at each receiver. Callback to 1.5. | Planned |
+| 2.4 | **Copy Light** | Review | Deliver the same fixed `0` to two 50 u matchers. Send the straight half into the near aperture and turn the other half around a baffle with a mirror. A mirror first takes all the power and leaves one matcher quiet. Callback to 1.5 and 1.9. | Planned |
 
 **Section B · Shared arrivals.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 2.5 | **Same Bit Twice** | Intro | Turn a second `1` into a matcher. Two agreeing arrivals light the matcher more brightly and still read one bit, `1`. | Planned |
-| 2.6 | **Conflicting Light** | Twist | Reframe, seed 1.12 and follow-up 2.5. Breaks “reaching the right total is enough”. A second beam carrying `1` reaches the `0` matcher at the right power and causes a conflict. Replace it with an equal plain beam. | Planned |
-| 2.7 | **Shared Supply** | Review | Two matchers need different bits above the strength of their own beams. Split plain light to raise both readings without changing either bit. Each matcher shows its total strength and its accepted bit separately. Callback to 1.5 and 2.6. | Planned |
+| 2.6 | **Conflicting Light** | Twist | Reframe, seed 1.12 and follow-up 2.5. Breaks “reaching the right total is enough”. A second beam carrying `1` makes the `0` matcher bright enough and causes a conflict. Use the mirror on the plain beam’s route to the same aperture. The direct plain beam hits the back of the matcher. Callback to 1.3. | Planned |
+| 2.7 | **Shared Supply** | Review | Two matchers need different bits and more power than their own beams supply. Position one splitter so the straight and turned plain shares enter their marked openings alongside the labelled beams. The wrong turn boosts only one matcher. Callback to 1.6, 1.12 and 2.6. | Planned |
 
 **Section C · Pack four.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 2.8 | **Pack Four** | Intro | Three lanes are bolted in. Turn the remaining `1` into `b1` to produce `0010`. Read the labelled positions in the output strip. | Planned · optical adaptation of campaign 6.2 |
-| 2.9 | **Missing Zero** | Twist | Breaks “an empty lane defaults to 0”. Fill the missing zero lane and reach `0100`. Reversing the inputs gives `0010`. | Planned |
-| 2.10 | **Three Zeros** | Review | One fixed `0` beam supplies three inputs of the packer through nested splits. A separate `1` occupies the target's marked lane. Callback to 1.8 and 2.4. | Planned |
+| 2.9 | **Missing Zero** | Twist | Breaks “an empty lane defaults to 0”. Fill the missing zero lane to make `0100`. The short route lights an already fed lane and leaves the required one quiet. Come around the packer to the missing lane’s marked opening. Callback to 1.3. | Planned |
+| 2.10 | **Three Zeros** | Review | One fixed `0` supplies three packer inputs. Keep its straight half on the near lane and split the turned half before it hits the baffle so both quarters can reach their lanes. A separate `1` supplies the remaining lane. Callback to 1.8, 1.9 and 2.4. | Planned |
 
 **Section D · Breakout.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 2.11 | **Breakout** | Intro | A bolted unpacker reads `0100`. Turn its `b2` output into the audit matcher so the received reading becomes `[1]`. | Planned · optical adaptation of campaign 6.3 |
-| 2.12 | **Wrong Width** | Twist | Breaks “the word contains a 1, so it can pass a bit check”. The direct path delivers `[0 1 0 0]` to a one-bit matcher. Send it through the unpacker and steer `b2` to the matcher. | Planned |
-| 2.13 | **Audit Pair** | Review | Turn the `1` and a delivered `0` from two unpacker lanes into opposing matchers. Use both faces of one mirror. Callback to 1.11 and 2.3. | Planned |
+| 2.12 | **Wrong Width** | Twist | Breaks “the word contains a 1, so it can pass a bit check”. The direct beam reaches the matcher at the right strength with the wrong width. Fold the full word into a side-facing unpacker, then return its `b2` beam through the gap to reach the matcher. Callback to 1.4. | Planned |
+| 2.13 | **Audit Pair** | Review | Turn the `1` and a delivered `0` from two opposing unpacker lanes into their matchers with both faces of one mirror. The other diagonal swaps the two readings at the same strengths. Callback to 1.11 and 2.3. | Planned |
 
 **Section E · Invert.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.14 | **Bit Inverter** | Intro | Insert the inverter into a fixed `0` path to feed a matcher that expects `1`. Inspect the input and output at equal power. | Planned |
-| 2.15 | **Before or After** | Test | Send `0` to one matcher and `1` to the other from a single fixed `0` source. Split first and invert the branch that needs `1`. Callback to 2.4. | Planned |
+| 2.14 | **Bit Inverter** | Intro | Turn a fixed `0` beam into the marked input of a bolted inverter with one mirror. Its aligned output feeds the matcher with `1`. Inspect the input and output at equal power. | Planned |
+| 2.15 | **Before or After** | Test | Send `0` to one matcher and `1` to the other from a single fixed `0` source. The straight half fits the local aperture. Turn the other half into the inverter to feed the remote matcher. Inverting before the split sends `1` to the matcher that needs `0`. Callback to 1.5 and 2.4. | Planned |
 | 2.16 | **A Quiet Input** | Twist | Breaks “an unlit input counts as 0 and inverts to 1”. The inverter aimed at the matcher starts quiet. Move it onto the incoming `0` path and use a mirror to return its output to the matcher. | Planned |
-| 2.17 | **Audit Register** | Review | Deliver `0100` to the recorder and the complement of its `b2` bit to the audit matcher. Pack the fixed inputs, split the full word to the recorder and unpacker, then invert only the audited lane. Route both outputs in one arrangement. Callback to 2.10 and 2.13. | Planned |
+| 2.17 | **Audit Register** | Review | A bolted packer sends `0100` down the live alarm lane. Keep the alarm lit through every edit while delivering the word to a recorder and its inverted `b2` bit to an audit matcher. Split off the recorder and audit routes while the straight share keeps the alarm live. Turning the full beam first trips the alarm. Callback to 1.13, 1.15 and 2.15. | Planned |
 
 **Section F · Repeat a signal.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 2.18 | **Powered Copy** | Intro | Send a 40 u beam carrying `0` through a powered repeater. Its two exits each emit a 40 u copy. The two matchers need at least 35 u, so the splitter in the starting position leaves both weak. | Planned |
-| 2.19 | **Two Copies, One Reading** | Test | Send two powered copies of a word through separate passages to the same matcher. Both arrivals are needed to reach its exact power target, and their data still reads as one word. Callback to 2.5. | Planned |
+| 2.19 | **Two Copies, One Reading** | Test | Send two powered copies of a word through separate passages to the same aperture. Only both arrivals reach its exact power target, and their data still reads as one word. Where the beams cross before the aperture, each keeps its own strength. Callback to 1.10, 1.12 and 2.5. | Planned |
 | 2.20 | **Boost One Branch** | Twist | Breaks “put the repeater before the fork”. One matcher needs exactly 25 u and the other needs at least 35 u. Split the 50 u source and repeat only the far branch at 40 u. Repeating before the split gives two 20 u branches, which fail both targets. | Planned |
-| 2.21 | **Around Both Sides** | Review | Deliver the same word to two receivers behind opposite ends of a screen. A split gives too little power to both. Place the repeater where each full-strength copy can turn around its own end without the parts blocking each other. Callback to 1.9 and 2.8. | Planned |
+| 2.21 | **Around Both Sides** | Review | Deliver the same word to two receivers behind opposite ends of a baffle while the guard stays dark. The near repeater position puts its turned output on a guard. Choose a position that keeps both full-strength copies clear of the guard and gives each its own route around the baffle. Callback to 1.9 and 1.16. | Planned |
 
 **Section G · AND.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 2.22 | **Both Ones** | Intro | One input of a bolted AND gate already carries a valid bit. Turn the second feed into its own input. Compare `11 → 1` with `10 → 0` on the printed input strip. | Planned |
-| 2.23 | **Dark Is Missing** | Twist | Breaks “one zero settles the result”. One input carries `0` and the other is dark. Route a valid bit into the dark input to deliver a lit `0` at the output. | Planned |
-| 2.24 | **Shared Permit** | Review | Split the same permit bit between two AND gates. Each combines it with a different local request. On one layout, either request can light its own `1` output when the permit is `1`, and both outputs must deliver `0` when the permit is `0`. Callback to 2.4. | Planned |
+| 2.23 | **Dark Is Missing** | Twist | Breaks “one zero settles the result”. A lit `0` reaches one gate input. The obvious turn hits the housing beside the second opening and the gate stays quiet. Bring a valid bit in from the marked side to produce a lit `0`. Callback to 1.3. | Planned |
+| 2.24 | **Shared Permit** | Review | Split one permit between two AND gates that take separate local requests. Use the two ends of a baffle to keep each branch aligned with its gate’s permit input. On one layout, a live permit lets either request deliver its own `1`. With permit `0`, both outputs must deliver `0`. Callback to 1.9 and 2.4. | Planned |
 
 **Section H · XOR.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 2.25 | **Exactly One** | Intro | Turn a second bit into a bolted XOR gate and read the labelled output. Different bits produce `1` and equal bits produce `0`. | Planned |
-| 2.26 | **Compare Copies** | Twist | Breaks “two lit ones make a one”. Split a single source and feed both copies to XOR for a lit `0`. The shorter route that combines them at one input still leaves the other input missing. | Planned |
-| 2.27 | **Change Detector** | Review | Deliver a copy of the live bit to a local monitor and compare a second copy with a reference through XOR. The far monitor must show the difference across all four input pairs. Signal strength and the order of turns stay the same when the reference changes. Callback to 2.4 and 2.22. | Planned |
+| 2.26 | **Compare Copies** | Twist | Breaks “two lit ones make a one”. Split a single source and feed both copies to XOR for a lit `0`. The short route adds both halves at one opening and leaves the other input quiet. Send the turned copy around to its own opening. Callback to 1.12 and 2.5. | Planned |
+| 2.27 | **Change Detector** | Review | Split the live bit between a local monitor and XOR. Its branch crosses the reference beam, which must reach its own input. Position the turn beyond the crossing so the mirror leaves the reference path clear. The far monitor must show the difference across all four input pairs. Callback to 1.10, 2.4 and 2.22. | Planned |
 
 **Section I · Send it again.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 2.28 | **Same Bit, Two Stops** | Intro | A bolted selector sends a fixed `0` down one of two complete routes. Send to A, switch the lever and send the same `0` to B. Read both rows in the record and the current live destination separately. | Planned |
-| 2.29 | **Send to One** | Twist | Breaks “a splitter can deliver the two stops at once”. Route both branches before the first send. A must accept while B is quiet, then B must accept while A is quiet. Two consecutive sends to A also fail. | Planned |
+| 2.29 | **Send to One** | Twist | Breaks “a splitter can deliver the two stops at once”. Set up both selector routes before sending. The nearer aperture faces away from its branch, so loop back into it. A must accept while B is quiet, then B must accept while A is quiet. Callback to 1.3. | Planned |
 | 2.30 | **Return to Sender** | Review | Route output A back around a screen to a monitor beside the source and output B to a far station. Delivery order is A, B, A again. The far station must go quiet on the return send. Callback to 1.3 and 2.4. | Planned |
-| 2.31 | **Three Desks** | Capstone | Send the same fixed word to the local desk first, then to both remote desks together. Place the selector before the remote fork and the powered repeater after it on the remote leg. A split alone makes the remote copies too weak. Every desk must be quiet on the send in which it is idle. | Planned |
+| 2.31 | **Three Desks** | Capstone | Send the same fixed word to the local desk first, then to both remote desks together. Put the repeater on the selected remote leg. Bend its turned copy around the baffle while its straight copy reaches the near remote aperture. A split leaves the remote copies too weak. Every desk must be quiet on the send in which it is idle. Callback to 1.9, 2.20 and 2.29. | Planned |
 | 2.A | **Compact Copy** | Optional | Opens after Three Zeros. Feed the packer from a shared zero source and route its word around a screen with the fewest live parts. Par: Parts. | Planned |
 | 2.B | **Mirror Register** | Challenge | Bits + Light. One mirror turns two opposing bit feeds into different packer lanes. Both faces have to work at once. | Planned · Vale’s Notebook |
 | 2.C | **Dark Audit** | Challenge | Bits + Light. Carry a word to the unpacker and an audit bit to its matcher while keeping the guard dark. The easiest unpacker placement lights the guard from an unused lane. | Planned · Vale’s Notebook |
 | 2.D | **Live Copy** | Challenge | Bits + Light. Keep the alarm lit through every edit while routing a split copy of its bit to a separate matcher. The direct diversion drops the alarm. | Planned · Vale’s Notebook |
-| 2.E | **Brownout** | Optional | Opens after Shared Supply. Feed two matchers that each need `0` at 75 u. Split a 100 u labelled beam and top up both branches with 25 u each from a separate plain beam. Make the two top-up routes compete for one turning cell so placement matters. Par: Parts. | Planned |
+| 2.E | **Brownout** | Optional | Opens after Shared Supply. Split a 100 u beam carrying `0` for two matchers. One takes exactly 50 u. The other needs 75 u, so send it one 25 u share of a plain beam and aim the spare share past the guard. Topping up both overfeeds the first matcher. Par is measured in Parts. | Planned |
 | 2.F | **Either Input** | Optional | Opens after Shared Permit. Build OR from the issued AND and three inverters. The target checks all four input pairs. Find where the two inverted inputs can meet and preserve a clear return path for the final inversion. | Planned |
 
-All three Notebook challenges open after Three Desks. Sections A–H evaluate on commit. Section I evaluates on Send. Keep opening fixtures short and most source values fixed. At the end of each section, show the next lesson and any open practice puzzles. The group and section unlock rules apply throughout. Give the player room to place parts on reviews and twists. The registered solution must depend on where the bit is copied, where the gate receives its inputs or where the selector sends it. Use a different layout for each decision.
+All three Notebook challenges open after Three Desks. Sections A–H evaluate on commit. Section I evaluates on Send. Keep opening fixtures short and most source values fixed. At the end of each section, show the next lesson and any open practice puzzles. The group and section unlock rules apply throughout. Give the player room to place parts on reviews and twists. From Copy Light onward, each twist or review names the Light move the solve depends on. Use marked approaches, obstructed lanes and shared turns so the placement that gives the right bits can still fail on light. Alternate tight routing, equal-strength comparisons and staged edits as the sections progress. Use a different layout for each decision.
 
 #### Group 3 · Wire
 
