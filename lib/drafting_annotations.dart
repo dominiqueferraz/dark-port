@@ -170,7 +170,7 @@ class DraftingAnnotations {
         reachAt: part.reachAt,
       );
       if (balloon == null) continue;
-      _paintPartBalloon(
+      paintPartReference(
         canvas,
         label: part.label,
         anchor: part.anchor,
@@ -212,7 +212,8 @@ double distanceToDraftingSegment(Offset point, Offset from, Offset to) {
   return (point - (from + span * t)).distance;
 }
 
-void _paintPartBalloon(
+/// Draws a circled reference with the sheet’s leader line.
+void paintPartReference(
   Canvas canvas, {
   required String label,
   required Offset anchor,

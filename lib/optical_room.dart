@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import 'board_history.dart';
+import 'drafting_annotations.dart';
 import 'drafting_controls.dart';
 import 'drafting_grid.dart';
 import 'drafting_parts.dart';
@@ -544,11 +545,15 @@ class _OpticalRoomState extends State<OpticalRoom>
         : context.t('Tray ({count})', {'count': stored});
     return Positioned.fromRect(
       rect: tray,
-      child: DecoratedBox(
+      child: CustomPaint(
         key: const ValueKey('optical-tray'),
-        decoration: BoxDecoration(
-          border: Border.all(color: preview ? sheet.ink : sheet.fineRule),
-          color: sheet.ink.withValues(alpha: preview ? .1 : .045),
+        painter: _TrayDrawing(
+          sheet: sheet,
+          labelWidth: labelWidth,
+          slots: _trayExpanded ? _trayStock.length : 0,
+          activeSlot: preview
+              ? _trayStock.indexWhere((optic) => optic.id == _held!.id)
+              : null,
         ),
         child: Stack(
           children: [
@@ -583,7 +588,7 @@ class _OpticalRoomState extends State<OpticalRoom>
                         children: [
                           Text(
                             title,
-                            style: draftingLettering(12, spacing: .4),
+                            style: draftingLettering(12, spacing: .7),
                           ),
                           Icon(
                             _trayExpanded
@@ -639,23 +644,24 @@ class _OpticalRoomState extends State<OpticalRoom>
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Row(
-                spacing: 2,
-                children: [
-                  SizedBox.square(
-                    dimension: 20,
-                    child: OpticalPartSymbol.optic(
-                      optic.kind,
-                      turned: optic.turned,
-                      fitted: optic.blueprint != null,
-                      mark: optic.blueprint?.mark.icon,
+              child: SizedBox(
+                width: 42,
+                height: 24,
+                child: CustomPaint(
+                  painter: _TrayReference(context.sheet, reference),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox.square(
+                      dimension: 23,
+                      child: OpticalPartSymbol.optic(
+                        optic.kind,
+                        turned: optic.turned,
+                        fitted: optic.blueprint != null,
+                        mark: optic.blueprint?.mark.icon,
+                      ),
                     ),
                   ),
-                  Text(
-                    reference,
-                    style: draftingLettering(10, color: context.sheet.ink),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -1082,4 +1088,106 @@ class _OpticalRoomState extends State<OpticalRoom>
       ),
     );
   }
+}
+
+/// A ruled title cell and clear registration corners mark the tray's slots.
+class _TrayDrawing extends CustomPainter {
+  const _TrayDrawing({
+    required this.sheet,
+    required this.labelWidth,
+    required this.slots,
+    required this.activeSlot,
+  });
+
+  final SheetStyle sheet;
+  final double labelWidth;
+  final int slots;
+  final int? activeSlot;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final frame = (Offset.zero & size).deflate(.6);
+    final fill = Paint()..color = sheet.ink.withValues(alpha: .045);
+    final rule = Paint()
+      ..color = sheet.fineRule
+      ..strokeWidth = .7
+      ..style = PaintingStyle.stroke;
+    canvas.drawRect(frame, fill);
+
+    final title = Rect.fromLTRB(
+      frame.left,
+      frame.top,
+      labelWidth,
+      frame.bottom,
+    );
+    canvas.drawRect(title, fill..color = sheet.ink.withValues(alpha: .055));
+    final preview = activeSlot != null;
+    canvas.drawRect(frame, rule..color = preview ? sheet.ink : sheet.fineRule);
+    if (slots == 0) return;
+    canvas.drawLine(title.topRight, title.bottomRight, rule);
+
+    final slotWidth = (size.width - labelWidth) / slots;
+    for (var index = 0; index < slots; index++) {
+      final slot = Rect.fromLTWH(
+        labelWidth + index * slotWidth,
+        0,
+        slotWidth,
+        size.height,
+      ).deflate(5);
+      if (slot.isEmpty) continue;
+      final active = activeSlot == index;
+      if (active) {
+        canvas.drawRect(slot, fill..color = sheet.ink.withValues(alpha: .11));
+      }
+      rule
+        ..color = active ? sheet.ink : sheet.fineRule.withValues(alpha: .65)
+        ..strokeWidth = active ? 1.15 : .7;
+      for (final (corner, dx, dy) in [
+        (slot.topLeft, 1.0, 1.0),
+        (slot.topRight, -1.0, 1.0),
+        (slot.bottomLeft, 1.0, -1.0),
+        (slot.bottomRight, -1.0, -1.0),
+      ]) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(corner.dx, corner.dy + 4 * dy)
+            ..lineTo(corner.dx, corner.dy)
+            ..lineTo(corner.dx + 4 * dx, corner.dy),
+          rule,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrayDrawing old) =>
+      sheet != old.sheet ||
+      labelWidth != old.labelWidth ||
+      slots != old.slots ||
+      activeSlot != old.activeSlot;
+}
+
+class _TrayReference extends CustomPainter {
+  const _TrayReference(this.sheet, this.reference);
+
+  final SheetStyle sheet;
+  final String reference;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    paintPartReference(
+      canvas,
+      label: reference,
+      anchor: Offset(11.5, y),
+      center: Offset(size.width - 7.5, y),
+      reach: 11.5,
+      radius: 6.5,
+      sheet: sheet,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TrayReference old) =>
+      sheet != old.sheet || reference != old.reference;
 }
