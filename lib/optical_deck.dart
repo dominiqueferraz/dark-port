@@ -29,7 +29,12 @@ typedef _ReceiverInlet = ({Offset center, Offset axis, Offset halfBar});
 double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
 
 class OpticalDeckGeometry {
-  const OpticalDeckGeometry(this.level, this.size, {this.fill = false});
+  const OpticalDeckGeometry(
+    this.level,
+    this.size, {
+    this.fill = false,
+    this.trayExpanded = true,
+  });
 
   final OpticalLevel level;
   final Size size;
@@ -37,16 +42,18 @@ class OpticalDeckGeometry {
   /// Whether the puzzle grid should fill the drawing area in both axes.
   final bool fill;
 
-  static const _trayHeight = 42.0;
+  final bool trayExpanded;
+
+  double get trayHeight => trayExpanded ? 42 : 27;
 
   Rect get _area => draftingGridMargins.deflateRect(
     Offset.zero &
-        Size(size.width, size.height - (level.hasTray ? _trayHeight : 0)),
+        Size(size.width, size.height - (level.hasTray ? trayHeight : 0)),
   );
 
   Rect get trayRect => Rect.fromLTRB(
     floorRect.left,
-    size.height - _trayHeight,
+    size.height - trayHeight,
     floorRect.right,
     size.height - 2,
   );
@@ -263,7 +270,6 @@ class OpticalDeck extends StatelessWidget {
     this.travelProgress = 1,
     this.onToggleBit,
     this.onSend,
-    this.awardBounds = Rect.zero,
   });
 
   final OpticalDeckGeometry geometry;
@@ -278,7 +284,6 @@ class OpticalDeck extends StatelessWidget {
   final double travelProgress;
   final VoidCallback? onToggleBit;
   final VoidCallback? onSend;
-  final Rect awardBounds;
 
   double get _travelPosition => travel?.position(travelProgress) ?? 0;
 
@@ -302,7 +307,6 @@ class OpticalDeck extends StatelessWidget {
         held: held,
         dropSpot: dropSpot,
         validDrop: validDrop,
-        awardBounds: awardBounds,
         dataCallouts: _dataCallouts(context),
         travel: travel,
         travelPosition: _travelPosition,
@@ -607,7 +611,6 @@ class _OpticalDrawing extends CustomPainter {
     required this.held,
     required this.dropSpot,
     required this.validDrop,
-    required this.awardBounds,
     required this.dataCallouts,
     required this.travel,
     required this.travelPosition,
@@ -622,7 +625,6 @@ class _OpticalDrawing extends CustomPainter {
   final Optic? held;
   final GridSpot? dropSpot;
   final bool validDrop;
-  final Rect awardBounds;
   final List<_OpticalDataCallout> dataCallouts;
   final OpticalBitTravel? travel;
   final double travelPosition;
@@ -706,7 +708,6 @@ class _OpticalDrawing extends CustomPainter {
           geometry.registerBounds(register),
         if (level.wordMatcher case final matcher?)
           geometry.wordMatcherBounds(matcher),
-        if (!awardBounds.isEmpty) awardBounds,
       ],
       traces: [
         ...beams,
@@ -1339,6 +1340,7 @@ class _OpticalDrawing extends CustomPainter {
       geometry.size != oldDelegate.geometry.size ||
       geometry.level != oldDelegate.geometry.level ||
       geometry.fill != oldDelegate.geometry.fill ||
+      geometry.trayExpanded != oldDelegate.geometry.trayExpanded ||
       layout != oldDelegate.layout ||
       trace != oldDelegate.trace ||
       dataCallouts != oldDelegate.dataCallouts ||
@@ -1346,8 +1348,7 @@ class _OpticalDrawing extends CustomPainter {
       travelPosition != oldDelegate.travelPosition ||
       held != oldDelegate.held ||
       dropSpot != oldDelegate.dropSpot ||
-      validDrop != oldDelegate.validDrop ||
-      awardBounds != oldDelegate.awardBounds;
+      validDrop != oldDelegate.validDrop;
 }
 
 class _OpticalPartCallout {

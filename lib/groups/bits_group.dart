@@ -421,7 +421,7 @@ final bitsOnlyOne = _level(
   objective: 'Make exactly one bit a one.',
   goal: 'Build [0 0 1 0] at the word matcher.',
   notes: const [
-    'Drag the splitter out of the tray to place it. Return a loose part to the tray to take it off the board.',
+    'Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Tap Tray to collapse or reopen it.',
     'The inverter flips every bit that passes through its open sides. The matcher reads its four inputs from top to bottom.',
   ],
   hints: const [

@@ -975,7 +975,6 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         positions: positions,
         beyondReach: cableIssues.keys.toSet(),
         deliveries: visibleDeliveries,
-        awardBounds: widget.brief.awardBounds,
         inspectedPart: _inspected,
         placement: drag == null
             ? null

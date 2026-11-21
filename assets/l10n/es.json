@@ -909,6 +909,9 @@
   "In tray": "En la bandeja",
   "Place on board": "Colocar en el tablero",
   "Return to tray": "Devolver a la bandeja",
-  "Where there is a tray, drag loose parts between it and the grid. Each part keeps its reference letter. Parts shows In tray while the part is off the board.": "Cuando haya una bandeja, arrastra las piezas móviles entre ella y la cuadrícula. Cada pieza conserva su letra de referencia. La lista de piezas muestra En la bandeja mientras la pieza está fuera del tablero.",
-  "Drag the splitter out of the tray to place it. Return a loose part to the tray to take it off the board.": "Saca el divisor de la bandeja arrastrándolo hasta la cuadrícula. Devuelve una pieza móvil a la bandeja para retirarla del tablero."
+  "Drag loose parts between the tray and the grid. Tap Tray to collapse or reopen it. Parts lists deployed equipment and uses the same reference letters.": "Arrastra las piezas móviles entre la bandeja y la cuadrícula. Toca Bandeja para plegarla o volver a abrirla. La lista de piezas muestra los componentes en el tablero con las mismas letras de referencia.",
+  "Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Tap Tray to collapse or reopen it.": "Arrastra el divisor hasta la cuadrícula. Devuelve las piezas móviles a la bandeja para retirarlas del tablero. Toca Bandeja para plegarla o volver a abrirla.",
+  "Expand tray": "Abrir bandeja",
+  "Collapse tray": "Plegar bandeja",
+  "Tray ({count})": "Bandeja ({count})"
 }

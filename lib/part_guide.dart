@@ -440,7 +440,7 @@ Widget _controlsPage(
         known.contains(GuidePart.beamSplitter))
       const _ControlHelp(
         'Tray',
-        'Where there is a tray, drag loose parts between it and the grid. Each part keeps its reference letter. Parts shows In tray while the part is off the board.',
+        'Drag loose parts between the tray and the grid. Tap Tray to collapse or reopen it. Parts lists deployed equipment and uses the same reference letters.',
       ),
     if (known.contains(GuidePart.mirror) ||
         known.contains(GuidePart.beamSplitter))

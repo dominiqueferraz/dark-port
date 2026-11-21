@@ -143,7 +143,7 @@ The [Light fixture tests](test/light_group_test.dart) search beam-changing place
 
 ## Bits
 
-The preview opens after Light’s intros and twists. Every routing optic can move between the grid and tray. Parts par counts the loose optics touching beams in the solved layout. The tray and Parts list share the same reference letters.
+The preview opens after Light’s intros and twists. Every routing optic can move between the grid and tray. Parts par counts the loose optics touching beams in the solved layout. The open tray can be collapsed from its label. Only deployed equipment appears in Parts, with the same reference letters used on the grid and tray.
 
 | Sheet | Reference replay | Failure check | Parts par |
 | --- | --- | --- | --- |

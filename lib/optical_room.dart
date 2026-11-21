@@ -95,6 +95,7 @@ class _OpticalRoomState extends State<OpticalRoom>
   GridSpot? _dropSpot;
   Offset? _grabOffset;
   var _validDrop = false;
+  var _trayExpanded = true;
   bool get _opened => _held == null && _trace.solves(_level);
   bool get _alarmFailed => _held == null && _trace.interruptsAlarm(_level);
   bool get _canEdit => _held == null && !_opened && !_alarmFailed;
@@ -138,6 +139,7 @@ class _OpticalRoomState extends State<OpticalRoom>
       _dropSpot = null;
       _grabOffset = null;
       _validDrop = false;
+      _trayExpanded = true;
       _message = null;
       _trace = traceOptics(_level, _layout, data: _data);
       _persist();
@@ -243,6 +245,7 @@ class _OpticalRoomState extends State<OpticalRoom>
     Optic? nearest;
     var distance = double.infinity;
     final overTray = _level.hasTray && geometry.trayRect.contains(pointer);
+    if (overTray && !_trayExpanded) return null;
     for (final optic in _layout) {
       if (optic.inTray != overTray) continue;
       if (optic.inTray) {
@@ -391,7 +394,6 @@ class _OpticalRoomState extends State<OpticalRoom>
         onReset: idle ? _reset : null,
       ),
       playfield: _playfield(),
-      gridBounds: (size) => _geometry(size).floorRect,
       readings: AnimatedBuilder(
         animation: _travelTime,
         builder: (context, _) => _partsList(),
@@ -437,6 +439,7 @@ class _OpticalRoomState extends State<OpticalRoom>
     _level,
     size,
     fill: widget.openWorkbench == null || context.sheet.playfield != null,
+    trayExpanded: _trayExpanded,
   );
 
   Widget _playfield() => DraftingPlayfield(
@@ -490,14 +493,11 @@ class _OpticalRoomState extends State<OpticalRoom>
                       ? _toggleBit
                       : null,
                   onSend: _canEdit ? _send : null,
-                  awardBounds: widget.brief.awardBounds.shift(
-                    geometry.floorRect.topLeft,
-                  ),
                 ),
               ),
               for (final optic in _layout)
                 if (!optic.inTray) _semanticOptic(geometry, optic),
-              if (_trayStock.isNotEmpty) _tray(geometry),
+              if (_trayStock.isNotEmpty) _tray(context, geometry),
               if (_actionFeedback() case final feedback?
                   when _level.register != null)
                 Positioned(
@@ -531,11 +531,17 @@ class _OpticalRoomState extends State<OpticalRoom>
     );
   }
 
-  Widget _tray(OpticalDeckGeometry geometry) {
+  Widget _tray(BuildContext context, OpticalDeckGeometry geometry) {
     final tray = geometry.trayRect;
     final sheet = context.sheet;
     final preview = _validDrop && _held?.inTray == true;
-    final label = _traySlot(geometry, _trayStock.first).left - tray.left;
+    final labelWidth = _trayExpanded
+        ? _traySlot(geometry, _trayStock.first).left - tray.left
+        : tray.width;
+    final stored = _layout.where((optic) => optic.inTray).length;
+    final title = _trayExpanded || stored == 0
+        ? context.t('Tray')
+        : context.t('Tray ({count})', {'count': stored});
     return Positioned.fromRect(
       rect: tray,
       child: DecoratedBox(
@@ -547,37 +553,68 @@ class _OpticalRoomState extends State<OpticalRoom>
         child: Stack(
           children: [
             SizedBox(
-              width: label,
+              width: labelWidth,
               height: tray.height,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      context.t('Tray'),
-                      style: draftingLettering(
-                        12,
-                        spacing: .4,
-                        color: sheet.ink,
+              child: Semantics(
+                expanded: _trayExpanded,
+                child: Tooltip(
+                  message: context.t(
+                    _trayExpanded ? 'Collapse tray' : 'Expand tray',
+                  ),
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      alignment: _trayExpanded
+                          ? Alignment.center
+                          : Alignment.centerLeft,
+                      foregroundColor: sheet.ink,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: const RoundedRectangleBorder(),
+                    ),
+                    onPressed: _held == null
+                        ? () => setState(() => _trayExpanded = !_trayExpanded)
+                        : null,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 2,
+                        children: [
+                          Text(
+                            title,
+                            style: draftingLettering(12, spacing: .4),
+                          ),
+                          Icon(
+                            _trayExpanded
+                                ? Icons.keyboard_arrow_down
+                                : Icons.keyboard_arrow_up,
+                            size: 14,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            for (final original in _layout)
-              if (original.id == _held?.id) ...[
-                if (preview) _trayPart(geometry, _held!),
-              ] else if (original.inTray)
-                _trayPart(geometry, original),
+            if (_trayExpanded)
+              for (final original in _layout)
+                if (original.id == _held?.id) ...[
+                  if (preview) _trayPart(context, geometry, _held!),
+                ] else if (original.inTray)
+                  _trayPart(context, geometry, original),
           ],
         ),
       ),
     );
   }
 
-  Widget _trayPart(OpticalDeckGeometry geometry, Optic optic) {
+  Widget _trayPart(
+    BuildContext context,
+    OpticalDeckGeometry geometry,
+    Optic optic,
+  ) {
     final reference = _level.opticPartLabel(optic.id);
     final slot = _traySlot(geometry, optic).shift(-geometry.trayRect.topLeft);
     void place() {
@@ -653,12 +690,13 @@ class _OpticalRoomState extends State<OpticalRoom>
     final showTargetsFirst =
         _level.hasData ||
         _level.receivers.any((sensor) => sensor.requiredPower != null);
+    final deployed = _layout.where((optic) => !optic.inTray);
     return DraftingPartsList(
       rows: [
         if (showTargetsFirst) ...receivers,
         for (final (index, antenna) in _level.antennas.indexed)
           _antennaReading(index, antenna),
-        for (final optic in _layout)
+        for (final optic in deployed)
           if (optic.converter != null) _opticRow(optic),
         for (final (index, source) in _level.sources.indexed)
           DraftingPartRow(
@@ -671,7 +709,7 @@ class _OpticalRoomState extends State<OpticalRoom>
             ].join(' · '),
             symbol: const OpticalPartSymbol.source(),
           ),
-        for (final optic in _layout)
+        for (final optic in deployed)
           if (optic.converter == null) _opticRow(optic),
         if (!showTargetsFirst) ...receivers,
       ],
@@ -680,7 +718,7 @@ class _OpticalRoomState extends State<OpticalRoom>
 
   Widget _opticRow(Optic optic) {
     final shown = optic.id == _held?.id ? _held! : optic;
-    if (shown.converter case final converter? when !shown.inTray) {
+    if (shown.converter case final converter?) {
       return _converterReading(shown, converter);
     }
     final design = shown.blueprint;
@@ -692,10 +730,11 @@ class _OpticalRoomState extends State<OpticalRoom>
         ? null
         : (shown.turned ? design.mirrored : design).label;
     return DraftingPartRow(
+      key: ValueKey('optic-reading-${shown.id}'),
       compact: true,
       reference: _level.opticPartLabel(shown.id),
       name: emptySocket ? context.t('WORKBENCH SOCKET') : kind,
-      state: shown.inTray ? context.t('In tray') : portAngles ?? '',
+      state: portAngles ?? '',
       symbol: OpticalPartSymbol.optic(
         shown.kind,
         turned: shown.turned,

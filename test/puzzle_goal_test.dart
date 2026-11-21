@@ -267,17 +267,13 @@ void main() {
           final deck = find.byType(OpticalDeck);
           final wiredField = find.byKey(const ValueKey('signal-playfield'));
           if (awards.evaluate().isNotEmpty) {
-            final corner = deck.evaluate().length == 1
-                ? tester.getTopLeft(deck) +
-                      tester
-                          .widget<OpticalDeck>(deck)
-                          .geometry
-                          .floorRect
-                          .topLeft
-                : tester.getTopLeft(wiredField);
+            final gridTop = deck.evaluate().length == 1
+                ? tester.getTopLeft(deck).dy +
+                      tester.widget<OpticalDeck>(deck).geometry.floorRect.top
+                : tester.getTopLeft(wiredField).dy;
             expect(
-              tester.getTopLeft(awards),
-              within(distance: .01, from: corner + const Offset(12, 12)),
+              tester.getRect(awards).bottom,
+              lessThan(gridTop),
               reason: lesson.title,
             );
           }

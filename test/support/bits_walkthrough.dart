@@ -140,7 +140,10 @@ Future<void> playBitsPath(
         expect(board().trace.receivedBit(0), OpticalBit.zero);
         await tap(find.byTooltip('Redo'));
         expect(board().trace.receivedBit(0), isNull);
+        await tap(find.byTooltip('Collapse tray'));
         await stow(board().layout[0]);
+        expect(find.text('Tray (1)'), findsOneWidget);
+        await tap(find.byTooltip('Expand tray'));
         await stow(board().layout[1]);
         expect(board().trace.receivedPower(1), 0);
         await tap(find.byTooltip('Undo'));
@@ -149,7 +152,9 @@ Future<void> playBitsPath(
         await tap(find.byTooltip('Redo'));
         expect(board().layout.every((optic) => optic.inTray), isTrue);
         await tap(find.text('Parts'));
-        expect(find.text('In tray'), findsNWidgets(2));
+        expect(find.byKey(const ValueKey('optic-reading-M1')), findsNothing);
+        expect(find.byKey(const ValueKey('optic-reading-M2')), findsNothing);
+        expect(find.text('Register'), findsOneWidget);
         await capture?.call('2.3-tray-parts');
         await tap(find.text('Puzzle'));
         final saved = await tester.runAsync(store.load);
@@ -197,8 +202,25 @@ Future<void> playBitsPath(
         expect(board().trace.receivedPower(1), 1);
       case 8:
         final matcher = board().geometry.level.wordMatcher!;
+        final traySplitter = find.byKey(const ValueKey('tray-part-S3'));
+        final splitterReading = find.byKey(const ValueKey('optic-reading-S3'));
         expect(board().trace.receivedWord(matcher), isNull);
+        expect(traySplitter, findsOneWidget);
+        final openGridHeight = board().geometry.floorRect.height;
+        await tap(find.byTooltip('Collapse tray'));
+        expect(board().geometry.floorRect.height, greaterThan(openGridHeight));
+        expect(traySplitter, findsNothing);
+        expect(board().layout[2].inTray, isTrue);
+        await capture?.call('2.8-collapsed');
+        await tap(find.byTooltip('Expand tray'));
+        expect(board().geometry.floorRect.height, openGridHeight);
+        expect(traySplitter, findsOneWidget);
+        await tap(find.text('Parts'));
+        expect(splitterReading, findsNothing);
         await move(board().layout[2], const FloorPoint(3, 5));
+        expect(splitterReading, findsOneWidget);
+        await capture?.call('2.8-deployed-parts');
+        await tap(find.text('Puzzle'));
         expect(board().trace.receivedWord(matcher), const OpticalWord(15));
         await capture?.call('2.8-all-ones');
         await move(board().layout.last, const FloorPoint(6, 4));

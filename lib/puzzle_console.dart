@@ -52,13 +52,6 @@ class PuzzleBrief {
       par != null;
 
   bool get hasMarks => stars.isNotEmpty || achievements.isNotEmpty;
-
-  Rect get awardBounds => Rect.fromLTWH(
-    PuzzleConsole._awardCornerInset,
-    PuzzleConsole._awardCornerInset,
-    (stars.length + achievements.length) * PuzzleConsole._awardCell,
-    PuzzleConsole._awardCell,
-  );
 }
 
 /// The mode owns the destinations for leaving and completing a puzzle.
@@ -109,7 +102,6 @@ class PuzzleConsole extends StatelessWidget {
     required this.navigation,
     required this.tools,
     required this.playfield,
-    this.gridBounds,
     required this.readings,
     this.failureMessage,
     this.inventory,
@@ -123,7 +115,6 @@ class PuzzleConsole extends StatelessWidget {
   final PuzzleNavigation navigation;
   final ConsoleTools tools;
   final Widget playfield;
-  final Rect Function(Size size)? gridBounds;
   final Widget readings;
   final Widget? inventory;
   final Widget? fabrication;
@@ -135,7 +126,6 @@ class PuzzleConsole extends StatelessWidget {
   static const _awardSize = 16.0;
   static const _awardInset = 4.0;
   static const _awardCell = _awardSize + 2 * _awardInset;
-  static const _awardCornerInset = 12.0;
   static const _blueprintFlex = 7;
   static const _infoFlex = 3;
   // Leave room for the settings toolbar and its ruled dividers.
@@ -451,41 +441,28 @@ class PuzzleConsole extends StatelessWidget {
       return playfield;
     }
     final sheet = context.sheet;
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        playfield,
-        Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final size = constraints.biggest;
-              final grid =
-                  gridBounds?.call(size) ??
-                  draftingGridMargins.deflateRect(Offset.zero & size);
-              final origin = grid.topLeft + brief.awardBounds.topLeft;
-              return Align(
-                alignment: Alignment.topLeft,
-                child: Padding(
-                  padding: EdgeInsets.only(left: origin.dx, top: origin.dy),
-                  child: Material(
-                    key: const ValueKey('blueprint-awards'),
-                    color: sheet.paper,
-                    shape: RoundedRectangleBorder(
-                      side: BorderSide(color: sheet.ink, width: .9),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (brief.stars.isNotEmpty) _starButton(context),
-                        for (final achievement in brief.achievements)
-                          _achievementButton(context, achievement),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
+        Padding(
+          padding: EdgeInsets.only(left: draftingGridMargins.left, top: 3),
+          child: Material(
+            key: const ValueKey('blueprint-awards'),
+            color: sheet.paper,
+            shape: RoundedRectangleBorder(
+              side: BorderSide(color: sheet.ink, width: .9),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (brief.stars.isNotEmpty) _starButton(context),
+                for (final achievement in brief.achievements)
+                  _achievementButton(context, achievement),
+              ],
+            ),
           ),
         ),
+        Expanded(child: playfield),
       ],
     );
   }

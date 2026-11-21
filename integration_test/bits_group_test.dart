@@ -6,7 +6,7 @@ import 'package:dark_port/optical_data.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/tutorial_progress.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
@@ -76,8 +76,20 @@ void main() {
             await tester.pumpAndSettle();
           }
 
-          final deck = tester.widget<OpticalDeck>(find.byType(OpticalDeck));
-          final origin = tester.getTopLeft(find.byType(OpticalDeck));
+          final deckFinder = find.byType(OpticalDeck);
+          final deck = tester.widget<OpticalDeck>(deckFinder);
+          final trayButton = tester.widget<TextButton>(
+            find.ancestor(
+              of: find.text('Tray'),
+              matching: find.byType(TextButton),
+            ),
+          );
+          expect(
+            trayButton.style?.foregroundColor?.resolve({}),
+            tester.element(deckFinder).sheet.ink,
+            reason: sheet.id,
+          );
+          final origin = tester.getTopLeft(deckFinder);
           for (final (optic, to) in [
             (deck.layout[2], const FloorPoint(3, 5)),
             (deck.layout.last, const FloorPoint(6, 4)),

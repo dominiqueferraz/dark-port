@@ -121,7 +121,6 @@ class SignalPlayfield extends StatelessWidget {
     required this.beyondReach,
     required this.deliveries,
     required this.buildPart,
-    this.awardBounds = Rect.zero,
     this.inspectedPart,
     this.surfaceKey,
     this.onBackgroundTap,
@@ -141,7 +140,6 @@ class SignalPlayfield extends StatelessWidget {
   final Map<SignalLink, SignalDelivery> deliveries;
   final Widget Function(SignalDevice device, SignalBoardGeometry geometry)
   buildPart;
-  final Rect awardBounds;
   final String? inspectedPart;
   final Key? surfaceKey;
   final VoidCallback? onBackgroundTap;
@@ -252,7 +250,6 @@ class SignalPlayfield extends StatelessWidget {
                         preview: previewRoute,
                         jacks: socketCenters.values.toList(),
                         lightSpans: lightSpans,
-                        awardBounds: awardBounds,
                         inspectedPart: inspectedPart,
                       ),
                     ),
@@ -612,7 +609,6 @@ class _SignalAnnotations extends CustomPainter {
     required this.preview,
     required this.lightSpans,
     required this.jacks,
-    required this.awardBounds,
     required this.inspectedPart,
   });
 
@@ -624,7 +620,6 @@ class _SignalAnnotations extends CustomPainter {
   final SignalCablePath? preview;
   final List<_SignalLightSpan> lightSpans;
   final List<Offset> jacks;
-  final Rect awardBounds;
   final String? inspectedPart;
 
   @override
@@ -663,7 +658,6 @@ class _SignalAnnotations extends CustomPainter {
             height: geometry.partSize.height * .77,
           ),
         for (final jack in jacks) Rect.fromCircle(center: jack, radius: 4),
-        if (!awardBounds.isEmpty) awardBounds,
         for (final wall in board.radioWalls) geometry.wallBounds(wall),
         for (final zone in board.interferenceZones)
           geometry.interferenceBounds(zone),
@@ -816,7 +810,6 @@ class _SignalAnnotations extends CustomPainter {
       routes != oldDelegate.routes ||
       !listEquals(lightSpans, oldDelegate.lightSpans) ||
       preview != oldDelegate.preview ||
-      awardBounds != oldDelegate.awardBounds ||
       inspectedPart != oldDelegate.inspectedPart;
 }
 

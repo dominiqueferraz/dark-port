@@ -135,10 +135,17 @@ void main() {
 
     final map = find.byKey(const ValueKey('night-survey-map'));
     expect(tester.getRect(board), bounds);
-    expect(tester.getRect(map), bounds);
+    final mapBounds = tester.getRect(map);
+    final marks = tester.getRect(
+      find.byKey(const ValueKey('blueprint-awards')),
+    );
+    expect(mapBounds.left, bounds.left);
+    expect(mapBounds.bottomRight, bounds.bottomRight);
+    expect(marks.top, greaterThanOrEqualTo(mapBounds.top));
+    expect(marks.bottom, lessThanOrEqualTo(bounds.top));
     expect(tester.element(board).sheet, SheetStyle.nightSurvey.playfield);
     expect(notebook, findsOneWidget);
-    expect(tester.getTopLeft(notebook).dy, bounds.top);
+    expect(tester.getTopLeft(notebook).dy, mapBounds.top);
     expect(tester.element(find.text('Parts')).sheet, SheetStyle.nightSurvey);
     expect(
       find.byKey(const ValueKey('landscape-lesson-details')),
