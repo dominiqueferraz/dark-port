@@ -76,6 +76,7 @@ class _OpticalRoomState extends State<OpticalRoom>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   OpticalLevel get _level => widget.level;
   late List<Optic> _layout = List.unmodifiable(widget.layout);
+  late final _trayStock = _level.initial.where(_level.canStow).toList();
   late OpticalData _data = widget.data;
   late OpticalTrace _trace = traceOptics(_level, _layout, data: _data);
   final _history = BoardHistory<(List<Optic>, OpticalData)>();
@@ -241,7 +242,13 @@ class _OpticalRoomState extends State<OpticalRoom>
   Optic? _hit(OpticalDeckGeometry geometry, Offset pointer) {
     Optic? nearest;
     var distance = double.infinity;
+    final overTray = _level.hasTray && geometry.trayRect.contains(pointer);
     for (final optic in _layout) {
+      if (optic.inTray != overTray) continue;
+      if (optic.inTray) {
+        if (_traySlot(geometry, optic).contains(pointer)) return optic;
+        continue;
+      }
       final center = geometry.project(optic.position);
       final delta = (center - pointer).distance;
       if (delta <= 24 && delta < distance) {
@@ -281,7 +288,7 @@ class _OpticalRoomState extends State<OpticalRoom>
 
   void _tap(OpticalDeckGeometry geometry, Offset pointer) {
     final optic = _hit(geometry, pointer);
-    if (optic != null) _activate(optic);
+    if (optic != null && !optic.inTray) _activate(optic);
   }
 
   void _pick(OpticalDeckGeometry geometry, Offset pointer) {
@@ -291,8 +298,13 @@ class _OpticalRoomState extends State<OpticalRoom>
     setState(() {
       _stopTravel();
       _held = optic;
-      _dropSpot = _level.snapAt(optic.position, maxDistance: 0);
-      _grabOffset = pointer - geometry.project(optic.position);
+      _dropSpot = optic.inTray
+          ? null
+          : _level.snapAt(optic.position, maxDistance: 0);
+      final center = optic.inTray
+          ? _traySlot(geometry, optic).center
+          : geometry.project(optic.position);
+      _grabOffset = pointer - center;
       _validDrop = true;
       _message = null;
     });
@@ -302,13 +314,19 @@ class _OpticalRoomState extends State<OpticalRoom>
     final held = _held;
     if (held == null) return;
     setState(() {
+      final overTray =
+          _level.canStow(held) && geometry.trayRect.contains(pointer);
       final position = geometry.unproject(pointer - _grabOffset!);
-      final spot = position == null
+      final spot = overTray || position == null
           ? null
           : _level.snapAt(position, maxDistance: _level.tileSize / 2);
       _dropSpot = spot;
-      final move = spot == null ? null : held.at(spot.position);
-      _validDrop = move != null && _level.canPlace(move, _layout);
+      final move = overTray
+          ? held.at(held.position, inTray: true)
+          : spot == null
+          ? null
+          : held.at(spot.position);
+      _validDrop = move != null && (overTray || _level.canPlace(move, _layout));
       if (move != null) {
         _held = move;
       } else if (position != null && _level.floor.containsPoint(position)) {
@@ -333,10 +351,13 @@ class _OpticalRoomState extends State<OpticalRoom>
     if (held == null) return;
     final original = _layout.firstWhere((optic) => optic.id == held.id);
     setState(() {
-      if (!cancel &&
-          _validDrop &&
-          held.position.distanceTo(original.position) > 1e-8) {
-        _commit(held);
+      final changed =
+          held.inTray != original.inTray ||
+          (!held.inTray && held.position.distanceTo(original.position) > 1e-8);
+      if (!cancel && _validDrop && changed) {
+        _commit(
+          held.inTray ? original.at(original.position, inTray: true) : held,
+        );
       } else {
         _trace = traceOptics(_level, _layout, data: _data);
         if (!cancel && !_validDrop) {
@@ -474,14 +495,20 @@ class _OpticalRoomState extends State<OpticalRoom>
                   ),
                 ),
               ),
-              for (final optic in _layout) _semanticOptic(geometry, optic),
+              for (final optic in _layout)
+                if (!optic.inTray) _semanticOptic(geometry, optic),
+              if (_trayStock.isNotEmpty) _tray(geometry),
               if (_actionFeedback() case final feedback?
                   when _level.register != null)
-                Align(
-                  alignment: Alignment.bottomCenter,
+                Positioned(
+                  bottom: _level.hasTray
+                      ? size.height - geometry.trayRect.top
+                      : 0,
+                  left: 0,
+                  right: 0,
                   child: Padding(
                     padding: const EdgeInsets.all(10),
-                    child: feedback,
+                    child: Center(child: feedback),
                   ),
                 ),
             ],
@@ -490,6 +517,115 @@ class _OpticalRoomState extends State<OpticalRoom>
       );
     },
   );
+
+  Rect _traySlot(OpticalDeckGeometry geometry, Optic optic) {
+    final tray = geometry.trayRect;
+    final labelWidth = (tray.width * .22).clamp(43.0, 70.0);
+    final index = _trayStock.indexWhere((part) => part.id == optic.id);
+    final width = (tray.width - labelWidth) / _trayStock.length;
+    return Rect.fromLTWH(
+      tray.left + labelWidth + index * width,
+      tray.top,
+      width,
+      tray.height,
+    );
+  }
+
+  Widget _tray(OpticalDeckGeometry geometry) {
+    final tray = geometry.trayRect;
+    final sheet = context.sheet;
+    final preview = _validDrop && _held?.inTray == true;
+    final label = _traySlot(geometry, _trayStock.first).left - tray.left;
+    return Positioned.fromRect(
+      rect: tray,
+      child: DecoratedBox(
+        key: const ValueKey('optical-tray'),
+        decoration: BoxDecoration(
+          border: Border.all(color: preview ? sheet.ink : sheet.fineRule),
+          color: sheet.ink.withValues(alpha: preview ? .1 : .045),
+        ),
+        child: Stack(
+          children: [
+            SizedBox(
+              width: label,
+              height: tray.height,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      context.t('Tray'),
+                      style: draftingLettering(
+                        12,
+                        spacing: .4,
+                        color: sheet.ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            for (final original in _layout)
+              if (original.id == _held?.id) ...[
+                if (preview) _trayPart(geometry, _held!),
+              ] else if (original.inTray)
+                _trayPart(geometry, original),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _trayPart(OpticalDeckGeometry geometry, Optic optic) {
+    final reference = _level.opticPartLabel(optic.id);
+    final slot = _traySlot(geometry, optic).shift(-geometry.trayRect.topLeft);
+    void place() {
+      final available = _level.freeSpots.where(
+        (spot) => _level.canPlace(optic.at(spot.position), _layout),
+      );
+      final spot = nearestPlacementNode(optic.position, available);
+      if (spot != null) setState(() => _commit(optic.at(spot.position)));
+    }
+
+    return Positioned.fromRect(
+      rect: slot,
+      child: Semantics(
+        key: ValueKey('tray-part-${optic.id}'),
+        label: '${context.t(optic.kind.label)} $reference',
+        value: context.t('In tray'),
+        customSemanticsActions: _canEdit
+            ? {CustomSemanticsAction(label: context.t('Place on board')): place}
+            : null,
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                spacing: 2,
+                children: [
+                  SizedBox.square(
+                    dimension: 20,
+                    child: OpticalPartSymbol.optic(
+                      optic.kind,
+                      turned: optic.turned,
+                      fitted: optic.blueprint != null,
+                      mark: optic.blueprint?.mark.icon,
+                    ),
+                  ),
+                  Text(
+                    reference,
+                    style: draftingLettering(10, color: context.sheet.ink),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   bool _awaitingBit(int index) {
     final travel = _travel;
@@ -544,7 +680,7 @@ class _OpticalRoomState extends State<OpticalRoom>
 
   Widget _opticRow(Optic optic) {
     final shown = optic.id == _held?.id ? _held! : optic;
-    if (shown.converter case final converter?) {
+    if (shown.converter case final converter? when !shown.inTray) {
       return _converterReading(shown, converter);
     }
     final design = shown.blueprint;
@@ -559,7 +695,7 @@ class _OpticalRoomState extends State<OpticalRoom>
       compact: true,
       reference: _level.opticPartLabel(shown.id),
       name: emptySocket ? context.t('WORKBENCH SOCKET') : kind,
-      state: portAngles ?? '',
+      state: shown.inTray ? context.t('In tray') : portAngles ?? '',
       symbol: OpticalPartSymbol.optic(
         shown.kind,
         turned: shown.turned,
@@ -847,6 +983,10 @@ class _OpticalRoomState extends State<OpticalRoom>
         optic.fabricationSocket != null && optic.blueprint == null;
     final moves = <CustomSemanticsAction, VoidCallback>{};
     if (_canEdit && _level.canMove(optic)) {
+      if (_level.canStow(optic)) {
+        moves[CustomSemanticsAction(label: context.t('Return to tray'))] = () =>
+            setState(() => _commit(optic.at(optic.position, inTray: true)));
+      }
       for (final (label, dx, dy) in [
         ('left', -1, 0),
         ('right', 1, 0),

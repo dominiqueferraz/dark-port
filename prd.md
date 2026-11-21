@@ -23,7 +23,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 These principles apply to every authored board. A board that breaks one needs a stated reason in its register entry.
 
 1. **One idea per puzzle.** Each puzzle rests on one insight the player can name after the solve, such as “the mirror’s back face turns the other beam” or “the guard stays dark if the spare half lands in the baffle”. The solver checks that every winning arrangement uses that insight. Many positions may win. Shortcuts that skip the insight are defects.
-2. **Construct, don’t select.** Keep as many routing parts movable as possible. Start a loose part in a useful position when it helps teach the board. Bolt a routing part only when a trigger or alarm requires it to stay in place, and record that requirement in the fixture register. Fixed sources and goal apertures define the routes the player builds. Use authored marks only in an intro puzzle or where a single position is the lesson. Use visible geometry such as a wall, lane or housing to block shortcuts. Board sizes, trays and obstacles should give the player real decisions. A board that can be solved by trying every mark in turn is too small.
+2. **Construct, don’t select.** Keep as many routing parts movable as possible. Use the tray for loose parts the player should place. Start a loose part on the grid only when its position helps teach the board. Bolt a routing part only when a trigger or alarm requires it to stay in place, and record that requirement in the fixture register. Fixed sources and goal apertures define the routes the player builds. Use authored marks only in an intro puzzle or where a single position is the lesson. Use visible geometry such as a wall, lane or housing to block shortcuts. Board sizes, trays and obstacles should give the player real decisions. A board that can be solved by trying every mark in turn is too small.
 3. **Make parts do two jobs.** The strongest boards make one part serve two goals or get in the way of another route. Examples are a mirror with two working faces, a beam that crosses the best broadcaster position, a part body that screens a guard and one feed shared between cable and radio.
 4. **Readable numbers.** A player should be able to predict a reading from the board without a calculator. Use sources of 100 u, 120 u or 60 u, shares of ½, ⅓ and ¼, and whole-ring radio loss. Use exact readings or wide bands. Use a narrow band only when arithmetic is the lesson.
 5. **One new thing per board.** A board adds at most one new part, rule or constraint type to what the player already knows. If a design needs two new things, it becomes two boards. Bits has 31 main boards so routing, logic and ordered sends each get their own sections.
@@ -293,13 +293,13 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 | 2.3 | **Send Again** | Twist | Breaks “once the source goes quiet, its bit is gone”. One loose mirror starts by feeding `0` into an unpowered register. Turn the second mirror to feed the power jack and capture the bit automatically. Cut the data route by moving or turning its mirror, then tap the register to send its saved `0`. The remote matcher must accept while the register’s data input is quiet. Callback to 1.1. | Playable |
 | 2.4 | **Copy Light** | Review | Split a 100 u beam carrying `0` so both 50 u branches show a complete `[0]`. Send the straight copy into the near aperture and turn the second copy around a baffle with a mirror. A mirror first takes all the power and leaves one matcher quiet. Callback to 1.5 and 1.9. | Playable |
 
-**Send Again fixture.** The register’s output already faces the remote matcher. Two loose mirrors start on the data and power lanes. The first-visit instruction explains automatic capture and shows where to tap to send. For Parts par, clear both beams after capture and send from the unpowered register.
+**Send Again fixture.** The register’s output already faces the remote matcher. Two loose mirrors start on the data and power lanes. The first-visit instruction explains automatic capture and shows where to tap to send. For Parts par, return both mirrors to the tray after capture and send from the unpowered register.
 
 | Player action | Data input | Power | Stored value | Remote matcher |
 | --- | --- | --- | --- | --- |
 | Open the board | `[0]` | Off | Empty | Quiet |
 | Turn the power mirror | `[0]` | On | `[0]` | Quiet |
-| Move both mirrors clear | Quiet | Off | `[0]` | Quiet |
+| Return both mirrors to the tray | Quiet | Off | `[0]` | Quiet |
 | Tap the register to send | Quiet | Off | `[0]` | Accepted `[0]` |
 
 **Section B · Shared arrivals.**
@@ -312,12 +312,12 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 
 **Section C · Build a word.**
 
-Start word-building boards with one or two seed bits. Make the player decide which copies share a path when a tool changes their value. Keep every routing part loose. Start with some branches aligned so players can read the effect of each change. Show mismatches at the destination so trying a route reveals what that route actually does.
+Start word-building boards with one or two seed bits. Make the player decide which copies share a path when a tool changes their value. Keep every routing part loose. In Only One, show a working copy branch and leave one splitter in the tray. In Two for One, issue the mirrors and inverter in the tray so the player completes both turns and chooses where to invert. In Alternating Bits, start with one split and leave the remaining routing tools in the tray. Show mismatches at the destination so trying a route reveals what that route actually does.
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 2.8 | **Only One** | Intro | Build `0010` from a single zero. A third split can fill the missing lane, but the inverter in the common path turns every copy into a one. Find a branch that reaches only the lane that needs to change. | Playable |
-| 2.9 | **Two for One** | Twist | Build `1100` from a single zero with one inverter. The initial inverter affects only one lane. Follow the two destinations back to the path they still share and invert there before the fork. | Playable |
+| 2.9 | **Two for One** | Twist | Build `1100` from a single zero with one inverter. Turn both branches into the matcher. Follow the two destinations that need ones back to the path they still share and invert there before the fork. | Playable |
 | 2.10 | **Alternating Bits** | Review | Build `0101` from a single zero. The upper and lower pairs in the source tree land in alternating positions. Route a copy around the screen to the far mirror and find the one shared path that should carry ones. Callback to 1.9 and 2.4. | Playable |
 
 **Section D · Breakout.**
@@ -746,6 +746,7 @@ These rules hold on every board. Groups introduce new parts while reusing these 
 ### Boards, placement and editing
 
 - A board has **anchored** and **loose** parts. An anchored version of a loose part keeps the same body shape and size, with two bolts drawn on the body. Travel rings and pivot marks indicate loose parts where the symbol set uses them. Anchored mirrors and optical splitters can turn in place, and anchored wired parts with flippable sockets can mirror them in place. Drag a loose part to any free grid position. Grid centers, intersections and authored positions are snap points. During a drag, a ring shows where the part will snap and whether that position is valid. Release at a valid position to place the part. As it moves, preview the primary cable output’s reach, broadcaster coverage or the updated optical path, according to the device. A cancelled drag restores the start state. An in-progress drag is never saved and cancels when the app loses focus.
+- **Tray.** On boards with a tray, drag loose parts between it and the grid. An off-board part preserves its orientation and reference letter. It occupies no grid space, carries no signal and contributes zero active Parts. Fixed parts stay on the board. Save tray membership with the layout and restore it on Undo, Redo and Reset.
 - Each committed move, rotation, flip, link, disconnect, setting change, send or reset is one command and one undo step. **Undo**, **Redo** and **Reset** are always available.
 - **Minimum fixture.** Give every level the fewest components that support its registered goals, distinct routes, optional records and teaching checks. Apply this to fixed equipment, trays, variants and practice boards. Size any issued lead stock to those same requirements. Assign each part a role and reuse existing parts for comparisons wherever possible. Remove any part whose absence leaves every registered route and check intact. Record counts and roles in the [level register](endless-level-register.md).
 - Every board ships with a winning reference replay. Test plausible bypasses for the taught rule. Use the full free-grid search domain before claiming that a search is exhaustive.
@@ -1151,7 +1152,7 @@ Use the same drafting sheets, part symbols and type across Tutorial and Endless.
 
 The group path, puzzle path and board are the current screens. Group 2 keeps play on the optical board. Bits parts appear in **This puzzle** and **Optical** as they are discovered. The Station Map belongs to the later campaign.
 
-- **Information side.** Keep the existing Puzzle and Parts layouts. Put puzzle-specific controls, status, and action feedback on the board. Use the existing Puzzle brief and Hint, and the standard Parts rows for reference readings.
+- **Information side.** Keep the existing Puzzle and Parts layouts. Put puzzle-specific controls, status, and action feedback on the board. Use the existing Puzzle brief and Hint, and the standard Parts rows for reference readings. The tray lives beneath the grid. A part keeps the same row and reference letter while it is in the tray. Its existing reading says **In tray**.
 - **New components.** Give every component a compact housing and a representation in each theme and selectable symbol set. Reuse the representations in Parts and the guide. Keep touch targets generous.
 - **Bit labels.** Attach each bit label to its laser, beam branch, receiver, or register with a short leader. Place labels in clear space away from hardware, live routes, other labels, and result marks.
 - **Bit travel.** When a committed edit changes a bit’s route or value, send a visible bit tile along the drawn beam. Fork the tile at a splitter. Flip the tile as it passes through an inverter. Replace the travelling tile at its destination with the received bit label and the new input mark. Let the arrival appear before opening the solve dialog. With reduced motion, show the resulting values and marks immediately.

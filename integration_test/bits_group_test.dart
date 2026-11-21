@@ -82,7 +82,11 @@ void main() {
             (deck.layout[2], const FloorPoint(3, 5)),
             (deck.layout.last, const FloorPoint(6, 4)),
           ]) {
-            final start = origin + deck.geometry.project(optic.position);
+            final start = optic.inTray
+                ? tester.getCenter(
+                    find.byKey(ValueKey('tray-part-${optic.id}')),
+                  )
+                : origin + deck.geometry.project(optic.position);
             final end = origin + deck.geometry.project(to);
             final drag = await tester.startGesture(start);
             await drag.moveTo(Offset.lerp(start, end, .5)!);

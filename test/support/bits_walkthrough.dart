@@ -47,15 +47,23 @@ Future<void> playBitsPath(
     ),
   );
 
-  Future<void> move(Optic optic, FloorPoint to) async {
-    final start = at(optic.position);
-    final end = at(to);
+  Future<void> dragPart(Optic optic, Offset end) async {
+    final start = optic.inTray
+        ? tester.getCenter(find.byKey(ValueKey('tray-part-${optic.id}')))
+        : at(optic.position);
     final drag = await tester.startGesture(start);
     await drag.moveTo(Offset.lerp(start, end, .5)!);
     await drag.moveTo(end);
     await drag.up();
     await tester.pumpAndSettle();
   }
+
+  Future<void> move(Optic optic, FloorPoint to) => dragPart(optic, at(to));
+
+  Future<void> stow(Optic optic) => dragPart(
+    optic,
+    tester.getTopLeft(deck) + board().geometry.trayRect.center,
+  );
 
   Future<void> rotate(Optic optic) async {
     await tester.tapAt(at(optic.position));
@@ -132,14 +140,22 @@ Future<void> playBitsPath(
         expect(board().trace.receivedBit(0), OpticalBit.zero);
         await tap(find.byTooltip('Redo'));
         expect(board().trace.receivedBit(0), isNull);
-        await move(board().layout[0], const FloorPoint(2.5, 3.5));
-        await move(board().layout[1], const FloorPoint(6.5, 5.5));
+        await stow(board().layout[0]);
+        await stow(board().layout[1]);
         expect(board().trace.receivedPower(1), 0);
+        await tap(find.byTooltip('Undo'));
+        expect(board().layout[1].inTray, isFalse);
+        expect(board().trace.receivedPower(1), 1);
+        await tap(find.byTooltip('Redo'));
+        expect(board().layout.every((optic) => optic.inTray), isTrue);
+        await tap(find.text('Parts'));
+        expect(find.text('In tray'), findsNWidgets(2));
+        await capture?.call('2.3-tray-parts');
+        await tap(find.text('Puzzle'));
         final saved = await tester.runAsync(store.load);
-        expect(
-          saved!.endlessBoards[level.lesson.id]!.opticalData.storedBit,
-          OpticalBit.zero,
-        );
+        final sendSave = saved!.endlessBoards[level.lesson.id]!;
+        expect(sendSave.opticalData.storedBit, OpticalBit.zero);
+        expect(sendSave.layout.every((optic) => optic.inTray), isTrue);
         expect(register().inputBit, isNull);
         expect(register().ready, isTrue);
         await capture?.call('2.3');
@@ -189,17 +205,22 @@ Future<void> playBitsPath(
         expect(board().trace.receivedWord(matcher), const OpticalWord(2));
       case 9:
         final matcher = board().geometry.level.wordMatcher!;
-        expect(board().trace.receivedWord(matcher), const OpticalWord(4));
+        expect(board().trace.receivedWord(matcher), isNull);
+        await move(board().layout[3], const FloorPoint(4, 6));
+        await move(board().layout[4], const FloorPoint(7, 4));
+        expect(board().trace.receivedWord(matcher), const OpticalWord(0));
         await move(board().layout.last, const FloorPoint(4, 3));
         await rotate(board().layout.last);
         expect(board().trace.receivedWord(matcher), const OpticalWord(12));
       case 10:
         final matcher = board().geometry.level.wordMatcher!;
         expect(board().trace.receivedWord(matcher), isNull);
+        await move(board().layout[1], const FloorPoint(3, 4));
+        await move(board().layout[2], const FloorPoint(3, 6));
         await move(board().layout[3], const FloorPoint(8, 5));
         await move(board().layout[4], const FloorPoint(8, 2));
-        expect(board().trace.receivedWord(matcher), const OpticalWord(15));
-        await capture?.call('2.10-all-ones');
+        expect(board().trace.receivedWord(matcher), const OpticalWord(0));
+        await capture?.call('2.10-all-zeros');
         await move(board().layout[5], const FloorPoint(5, 2));
         expect(board().trace.receivedWord(matcher), const OpticalWord(5));
     }

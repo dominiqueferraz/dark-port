@@ -37,7 +37,19 @@ class OpticalDeckGeometry {
   /// Whether the puzzle grid should fill the drawing area in both axes.
   final bool fill;
 
-  Rect get _area => draftingGridMargins.deflateRect(Offset.zero & size);
+  static const _trayHeight = 42.0;
+
+  Rect get _area => draftingGridMargins.deflateRect(
+    Offset.zero &
+        Size(size.width, size.height - (level.hasTray ? _trayHeight : 0)),
+  );
+
+  Rect get trayRect => Rect.fromLTRB(
+    floorRect.left,
+    size.height - _trayHeight,
+    floorRect.right,
+    size.height - 2,
+  );
   Size get _scale {
     final area = _area;
     if (area.isEmpty) return Size.zero;
@@ -335,9 +347,9 @@ class OpticalDeck extends StatelessWidget {
         if (level.wordMatcher case final matcher?)
           _wordMatcher(context, matcher),
         for (final original in layout)
-          if (original.converter case final converter?) ...[
-            _converter(original.id == held?.id ? held! : original, converter),
-          ],
+          if ((original.id == held?.id ? held! : original) case final optic
+              when !optic.inTray && optic.converter != null)
+            _converter(optic, optic.converter!),
         for (final (index, antenna) in level.antennas.indexed)
           _endpoint(
             geometry.project(antenna.position),
@@ -628,7 +640,10 @@ class _OpticalDrawing extends CustomPainter {
   /// shown where it would land.
   List<Optic> get _placed => [
     for (final optic in layout)
-      if (optic.id != held?.id) optic else if (validDrop) held!,
+      if (optic.id != held?.id) ...[
+        if (!optic.inTray) optic,
+      ] else if (validDrop && !held!.inTray)
+        held!,
   ];
 
   @override
@@ -672,11 +687,11 @@ class _OpticalDrawing extends CustomPainter {
     }
     final radio = _paintRadio(canvas);
     for (final optic in layout) {
-      if (optic.id != held?.id && optic.converter == null) {
+      if (!optic.inTray && optic.id != held?.id && optic.converter == null) {
         _paintOptic(canvas, optic);
       }
     }
-    if (held case final optic? when optic.converter == null) {
+    if (held case final optic? when !optic.inTray && optic.converter == null) {
       _paintOptic(canvas, optic, opacity: validDrop ? 1 : .5);
     }
     final radius = (geometry.glyphSize * .72).clamp(7.0, 10.0);
@@ -1253,12 +1268,10 @@ class _OpticalDrawing extends CustomPainter {
   List<_OpticalPartCallout> _partCallouts(List<OpticalSource> sources) => [
     for (final (index, source) in sources.indexed)
       _sourceCallout(index, source),
-    for (final optic in layout)
+    for (final optic in _placed)
       _OpticalPartCallout(
         label: level.opticPartLabel(optic.id),
-        anchor: geometry.project(
-          optic.id == held?.id ? held!.position : optic.position,
-        ),
+        anchor: geometry.project(optic.position),
         reach:
             geometry.glyphSize +
             (!optic.fixed && symbols == PartSymbols.drafting ? 3 : 0),

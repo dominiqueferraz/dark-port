@@ -26,7 +26,11 @@ void main() {
       for (final layout in [board.initial, win.layout]) {
         for (final optic in layout) {
           expect(board.canMove(optic), isTrue, reason: level.title);
-          expect(board.canPlace(optic, layout), isTrue, reason: level.title);
+          expect(
+            optic.inTray ? board.canStow(optic) : board.canPlace(optic, layout),
+            isTrue,
+            reason: level.title,
+          );
         }
       }
       expect(win.solved, isTrue, reason: level.title);
@@ -228,7 +232,7 @@ void main() {
     final solved = bitsWinningSave(bitsTwoForOne);
     final board = solved.opticalBoard!;
     final matcher = board.wordMatcher!;
-    expect(start.opticalTrace!.receivedWord(matcher), const OpticalWord(4));
+    expect(start.opticalTrace!.receivedWord(matcher), isNull);
     expect(solved.opticalTrace!.receivedWord(matcher), const OpticalWord(12));
     expect(
       traceOptics(board, [
@@ -317,6 +321,35 @@ void main() {
       expect(alternate.parValue(ParMeasure.parts), level.par!.target);
     }
   });
+
+  test(
+    'a stowed part keeps its ID and orientation without occupying space',
+    () {
+      final win = bitsWinningSave(bitsOnlyOne);
+      final board = win.opticalBoard!;
+      final inverter = win.layout.last;
+      final layout = [
+        ...win.layout.take(4),
+        inverter.rotate().at(const FloorPoint(3, 5), inTray: true),
+      ];
+      final save = GameSave(win.lesson, layout: layout);
+      expect(
+        save.opticalTrace!.receivedWord(board.wordMatcher!),
+        const OpticalWord(0),
+      );
+      expect(board.canPlace(layout[2], layout), isTrue);
+      final restored = GameSave.fromJson(jsonDecode(jsonEncode(save.toJson())));
+      expect(restored.layout.last.id, inverter.id);
+      expect(restored.layout.last.inTray, isTrue);
+      expect(restored.layout.last.turned, isTrue);
+      expect(restored.parValue(ParMeasure.parts), 4);
+
+      // A missing tray flag in a pre-tray save still describes a placed optic.
+      final previous = GameSave.fromJson(jsonDecode(jsonEncode(win.toJson())));
+      expect(previous.solved, isTrue);
+      expect(previous.layout.every((optic) => !optic.inTray), isTrue);
+    },
+  );
 
   test('old Wire access survives and fresh progress goes through Bits', () {
     final fresh = readyForBits();

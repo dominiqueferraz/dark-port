@@ -237,6 +237,7 @@ class GameSave {
             'x': optic.position.x,
             'y': optic.position.y,
             'turned': optic.turned,
+            if (optic.inTray) 'inTray': true,
             if (optic.blueprint case final blueprint?)
               'blueprint': blueprint.toJson(),
           },
@@ -302,10 +303,13 @@ class GameSave {
       if (row is! Map) throw const FormatException('Invalid optic.');
       final entry = row;
       final id = entry['id'];
+      final inTray = entry['inTray'];
       final template = level.initial.where((o) => o.id == id).firstOrNull;
       if (template == null ||
           byId.containsKey(template.id) ||
           entry['turned'] is! bool ||
+          (entry.containsKey('inTray') && inTray is! bool) ||
+          (inTray == true && !level.canStow(template)) ||
           entry['x'] is! num ||
           entry['y'] is! num) {
         throw const FormatException('Invalid optic.');
@@ -330,6 +334,7 @@ class GameSave {
         p,
         turned: entry['turned'] as bool,
         fixed: template.fixed,
+        inTray: inTray == true,
         blueprint: blueprint,
         converter: template.converter,
         axialMirror: template.axialMirror,
@@ -339,6 +344,7 @@ class GameSave {
     for (final optic in layout) {
       final template = level.initial.singleWhere((o) => o.id == optic.id);
       final validPosition =
+          optic.inTray ||
           optic.position == template.position ||
           (!optic.fixed &&
               level.canPlace(optic, layout) &&

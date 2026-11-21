@@ -79,6 +79,7 @@ final bitsLitBlank = _level(
     },
     floor: _floor,
     tileSize: 1,
+    hasTray: true,
   ),
   parts: 1,
   objective: 'Deliver a zero to the lit matcher.',
@@ -137,6 +138,7 @@ final bitsSendAgain = _level(
     ],
     floor: _floor,
     tileSize: 1,
+    hasTray: true,
   ),
   parts: 0,
   fixtureRevision: 2,
@@ -149,7 +151,7 @@ final bitsSendAgain = _level(
   hints: const [
     'Find the power jack at the top of the register.',
     'Once powered, the register saves the arriving bit. Cutting the data beam leaves the saved bit in place.',
-    'Turn the upper mirror to store the bit. Move both mirrors clear of the beams for zero active Parts, then tap the register.',
+    'Turn the upper mirror to store the bit. Return both mirrors to the tray for zero active Parts, then tap the register.',
   ],
 );
 
@@ -188,6 +190,7 @@ final bitsCopyLight = _level(
     blocks: [math.Rectangle<double>(5.25, 3, .5, 1.55)],
     floor: _floor,
     tileSize: 1,
+    hasTray: true,
   ),
   parts: 2,
   objective: 'Copy the bit to both matchers.',
@@ -239,6 +242,7 @@ final bitsSameBitTwice = _level(
     },
     floor: _floor,
     tileSize: 1,
+    hasTray: true,
   ),
   parts: 1,
   fixtureRevision: 2,
@@ -296,6 +300,7 @@ final bitsConflictingLight = _level(
     initial: [Optic('M1', OpticKind.mirror, FloorPoint(3.5, 4.5))],
     floor: _floor,
     tileSize: 1,
+    hasTray: true,
   ),
   parts: 1,
   objective: 'Clear the bit conflict.',
@@ -355,6 +360,7 @@ final bitsSharedSupply = _level(
     initial: [Optic('S1', OpticKind.splitter, FloorPoint(3, 3), turned: true)],
     floor: _floor,
     tileSize: 1,
+    hasTray: true,
   ),
   parts: 1,
   objective: 'Give both bits enough light.',
@@ -395,6 +401,7 @@ OpticalLevel _wordBoard(
   ),
   floor: _floor,
   tileSize: 1,
+  hasTray: true,
 );
 
 final bitsOnlyOne = _level(
@@ -405,7 +412,7 @@ final bitsOnlyOne = _level(
   _wordBoard('Only One', const OpticalWord(2), const [
     Optic('S1', OpticKind.splitter, FloorPoint(3, 2)),
     Optic('S2', OpticKind.splitter, FloorPoint(3, 4)),
-    Optic('S3', OpticKind.splitter, FloorPoint(5, 5)),
+    Optic('S3', OpticKind.splitter, FloorPoint(5, 5), inTray: true),
     Optic('M1', OpticKind.mirror, FloorPoint(3, 6)),
     Optic('I1', OpticKind.inverter, FloorPoint(2, 2)),
   ]),
@@ -414,6 +421,7 @@ final bitsOnlyOne = _level(
   objective: 'Make exactly one bit a one.',
   goal: 'Build [0 0 1 0] at the word matcher.',
   notes: const [
+    'Drag the splitter out of the tray to place it. Return a loose part to the tray to take it off the board.',
     'The inverter flips every bit that passes through its open sides. The matcher reads its four inputs from top to bottom.',
   ],
   hints: const [
@@ -432,16 +440,16 @@ final bitsTwoForOne = _level(
     Optic('S1', OpticKind.splitter, FloorPoint(4, 2)),
     Optic('S2', OpticKind.splitter, FloorPoint(7, 2)),
     Optic('S3', OpticKind.splitter, FloorPoint(4, 5)),
-    Optic('M1', OpticKind.mirror, FloorPoint(4, 6)),
-    Optic('M2', OpticKind.mirror, FloorPoint(7, 4)),
-    Optic('I1', OpticKind.inverter, FloorPoint(6, 5)),
+    Optic('M1', OpticKind.mirror, FloorPoint(4, 6), inTray: true),
+    Optic('M2', OpticKind.mirror, FloorPoint(7, 4), inTray: true),
+    Optic('I1', OpticKind.inverter, FloorPoint(6, 5), inTray: true),
   ]),
   parts: 6,
   fixtureRevision: 2,
   objective: 'Make two ones with one inverter.',
   goal: 'Build [1 1 0 0] at the word matcher.',
   hints: const [
-    'The upper two lanes need the same change. Trace them back from the matcher.',
+    'Use the mirrors to turn the remaining beams into the matcher. Which two lanes need the same change?',
     'Those two bits share one path before their last split.',
     'Move the inverter onto the upward branch between the two left splitters. Tap it to open the vertical path.',
   ],
@@ -457,11 +465,11 @@ final bitsAlternating = _level(
     const OpticalWord(5),
     const [
       Optic('S1', OpticKind.splitter, FloorPoint(3, 2)),
-      Optic('S2', OpticKind.splitter, FloorPoint(3, 4)),
-      Optic('M1', OpticKind.mirror, FloorPoint(3, 6)),
-      Optic('M2', OpticKind.mirror, FloorPoint(7, 5)),
-      Optic('S3', OpticKind.splitter, FloorPoint(5, 2)),
-      Optic('I1', OpticKind.inverter, FloorPoint(2, 2)),
+      Optic('S2', OpticKind.splitter, FloorPoint(3, 4), inTray: true),
+      Optic('M1', OpticKind.mirror, FloorPoint(3, 6), inTray: true),
+      Optic('M2', OpticKind.mirror, FloorPoint(7, 5), inTray: true),
+      Optic('S3', OpticKind.splitter, FloorPoint(5, 2), inTray: true),
+      Optic('I1', OpticKind.inverter, FloorPoint(2, 2), inTray: true),
     ],
     blocks: const [math.Rectangle<double>(4.65, 4.55, 1.5, .32)],
   ),
@@ -470,7 +478,7 @@ final bitsAlternating = _level(
   objective: 'Make alternating bits from one zero.',
   goal: 'Build [0 1 0 1] at the word matcher.',
   hints: const [
-    'Follow the two zeros backwards. They can share the branch that turns first.',
+    'Send the turned branch to the two lanes that need zeros.',
     'The straight branch can supply both ones if its copy goes up beyond the baffle.',
     'Line up the right-hand splitter and mirror beyond the baffle. Put the inverter between the two splitters on the laser’s beam.',
   ],

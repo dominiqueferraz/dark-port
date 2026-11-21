@@ -60,6 +60,7 @@ class Optic {
     this.position, {
     this.turned = false,
     this.fixed = false,
+    this.inTray = false,
     this.blueprint,
     this.converter,
     this.axialMirror = false,
@@ -70,6 +71,7 @@ class Optic {
   final FloorPoint position;
   final bool turned;
   final bool fixed;
+  final bool inTray;
   final SplitterBlueprint? blueprint;
   final OpticalConverter? converter;
   final bool axialMirror;
@@ -83,12 +85,13 @@ class Optic {
   FabricationSocket<SplitterBlueprint>? get fabricationSocket =>
       kind == OpticKind.workbenchSplitter ? splitterFabricationSocket : null;
 
-  Optic at(FloorPoint position) => Optic(
+  Optic at(FloorPoint position, {bool inTray = false}) => Optic(
     id,
     kind,
     position,
     turned: turned,
     fixed: fixed,
+    inTray: inTray,
     blueprint: blueprint,
     converter: converter,
     axialMirror: axialMirror,
@@ -99,6 +102,7 @@ class Optic {
     position,
     turned: !turned,
     fixed: fixed,
+    inTray: inTray,
     blueprint: blueprint,
     converter: converter,
     axialMirror: axialMirror,
@@ -109,6 +113,7 @@ class Optic {
     position,
     turned: turned,
     fixed: fixed,
+    inTray: inTray,
     blueprint: design,
     axialMirror: axialMirror,
   );
@@ -260,6 +265,7 @@ class OpticalLevel {
     this.barriers = const [],
     this.antennas = const [],
     this.tileSize = bayTileSize,
+    this.hasTray = false,
   });
 
   final String title;
@@ -286,6 +292,7 @@ class OpticalLevel {
   final List<OpticalBarrier> barriers;
   final List<OpticalAntenna> antennas;
   final double tileSize;
+  final bool hasTray;
 
   OpticalData get initialData =>
       register?.capture(traceOptics(this, initial), emptyOpticalData) ??
@@ -374,6 +381,8 @@ class OpticalLevel {
 
   bool canMove(Optic optic) => !optic.fixed;
 
+  bool canStow(Optic optic) => hasTray && canMove(optic);
+
   bool _onDeck(FloorPoint p) =>
       p.x >= floor.left + opticRadius &&
       p.x <= floor.right - opticRadius &&
@@ -390,7 +399,8 @@ class OpticalLevel {
     final authored =
         mounts[optic.id]?.any((spot) => p.distanceTo(spot.position) < 1e-8) ??
         false;
-    return !optic.fixed &&
+    return canMove(optic) &&
+        !optic.inTray &&
         _onDeck(p) &&
         (authored || snapAt(p, maxDistance: 1e-8) != null) &&
         lightObstacles.every(
@@ -411,6 +421,7 @@ class OpticalLevel {
         layout.every(
           (other) =>
               other.id == optic.id ||
+              other.inTray ||
               p.distanceTo(other.position) >= opticRadius * 2,
         );
   }
@@ -721,7 +732,10 @@ OpticalTrace traceOptics(
         source.payload,
   ]);
   final obstacles = level.lightObstacles.toList(growable: false);
-  final converters = layout.where((optic) => optic.converter != null).toList();
+  final placed = layout.any((optic) => optic.inTray)
+      ? layout.where((optic) => !optic.inTray).toList()
+      : layout;
+  final converters = placed.where((optic) => optic.converter != null).toList();
   final pending = <_Ray>[
     for (final (index, source) in sources.indexed)
       if (index != registerIndex || (data.sent && data.storedBit != null))
@@ -831,7 +845,7 @@ OpticalTrace traceOptics(
       );
     }
 
-    for (final optic in layout) {
+    for (final optic in placed) {
       if (optic.id == ray.previous) {
         continue;
       }

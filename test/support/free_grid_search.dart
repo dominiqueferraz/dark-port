@@ -234,6 +234,10 @@ Iterable<(List<Optic>, OpticalTrace)> freeOpticalLayouts(
         when optic.blueprint == null) {
       parkedOptic = optic.fit(distinctCaseDesigns().firstWhere(socket.accepts));
     }
+    if (board.canStow(parkedOptic)) {
+      layout.add(parkedOptic.at(parkedOptic.position, inTray: true));
+      continue;
+    }
     final candidates = [
       optic.position,
       ...board.freeSpots.map((spot) => spot.position),

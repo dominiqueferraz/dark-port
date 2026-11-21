@@ -31,8 +31,7 @@ GameSave bitsWinningSave(EndlessLevel level) {
     3 => GameSave(
       lesson,
       layout: [
-        layout[0].at(const FloorPoint(2.5, 3.5)),
-        layout[1].at(const FloorPoint(6.5, 5.5)),
+        for (final optic in layout) optic.at(optic.position, inTray: true),
       ],
       opticalData: (sourceBit: null, storedBit: OpticalBit.zero, sent: true),
     ),
@@ -64,14 +63,19 @@ GameSave bitsWinningSave(EndlessLevel level) {
     9 => GameSave(
       lesson,
       layout: [
-        ...layout.take(5),
+        ...layout.take(3),
+        layout[3].at(const FloorPoint(4, 6)),
+        layout[4].at(const FloorPoint(7, 4)),
         layout.last.at(const FloorPoint(4, 3)).rotate(),
       ],
     ),
     10 => GameSave(
       lesson,
       layout: [
-        ...layout.take(4),
+        layout[0],
+        layout[1].at(const FloorPoint(3, 4)),
+        layout[2].at(const FloorPoint(3, 6)),
+        layout[3].at(const FloorPoint(7, 5)),
         layout[4].at(const FloorPoint(7, 2)),
         layout[5].at(const FloorPoint(5, 2)),
       ],

@@ -439,6 +439,12 @@ Widget _controlsPage(
     if (known.contains(GuidePart.mirror) ||
         known.contains(GuidePart.beamSplitter))
       const _ControlHelp(
+        'Tray',
+        'Where there is a tray, drag loose parts between it and the grid. Each part keeps its reference letter. Parts shows In tray while the part is off the board.',
+      ),
+    if (known.contains(GuidePart.mirror) ||
+        known.contains(GuidePart.beamSplitter))
+      const _ControlHelp(
         'Rotation',
         'Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place.',
       ),
