@@ -117,6 +117,20 @@ Future<void> playBitsPath(
         await move(board().layout.single, const FloorPoint(7, 6));
       case 3:
         final send = find.byKey(const ValueKey('optical-send'));
+        final awards = find.byKey(const ValueKey('blueprint-awards'));
+        void expectClearPowerLane() {
+          final marks = tester.getRect(awards);
+          final powerBeams = board().trace.segments.where(
+            (beam) => beam.source == 1,
+          );
+          expect(powerBeams, isNotEmpty);
+          for (final beam in powerBeams) {
+            final span = Rect.fromPoints(at(beam.from), at(beam.to)).inflate(1);
+            expect(marks.overlaps(span), isFalse);
+          }
+        }
+
+        expectClearPowerLane();
         expect(register().inputBit, OpticalBit.zero);
         expect(register().ready, isFalse);
         await capture?.call('2.3-unpowered');
@@ -154,6 +168,7 @@ Future<void> playBitsPath(
         expect(find.byKey(const ValueKey('optic-reading-M1')), findsNothing);
         expect(find.byKey(const ValueKey('optic-reading-M2')), findsNothing);
         expect(find.text('Register'), findsOneWidget);
+        expectClearPowerLane();
         await capture?.call('2.3-tray-parts');
         await tap(find.text('Puzzle'));
         final saved = await tester.runAsync(store.load);

@@ -139,10 +139,9 @@ void main() {
     final marks = tester.getRect(
       find.byKey(const ValueKey('blueprint-awards')),
     );
-    expect(mapBounds.left, bounds.left);
-    expect(mapBounds.bottomRight, bounds.bottomRight);
-    expect(marks.top, greaterThanOrEqualTo(mapBounds.top));
-    expect(marks.bottom, lessThanOrEqualTo(bounds.top));
+    expect(mapBounds, bounds);
+    expect(mapBounds.contains(marks.topLeft), isTrue);
+    expect(mapBounds.contains(marks.bottomRight), isTrue);
     expect(tester.element(board).sheet, SheetStyle.nightSurvey.playfield);
     expect(notebook, findsOneWidget);
     expect(tester.getTopLeft(notebook).dy, mapBounds.top);

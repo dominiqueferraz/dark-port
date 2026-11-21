@@ -3,6 +3,8 @@ import 'dart:ui' as ui show Image;
 
 import 'package:flutter/material.dart';
 
+import 'board_marks.dart';
+import 'board_viewport.dart';
 import 'drafting_annotations.dart';
 import 'drafting_grid.dart';
 import 'drafting_parts.dart';
@@ -279,6 +281,48 @@ class OpticalDeck extends StatelessWidget {
     final level = geometry.level;
     final style = context.sheet;
     final symbols = context.symbols;
+    final marks = BoardMarks.maybeOf(context);
+    final awardBounds = marks?.locate(
+      geometry.floorRect,
+      obstacles: [
+        BoardViewport.zoomBounds(geometry.size),
+        for (final optic in layout)
+          if (!optic.inTray && optic.id != held?.id)
+            Rect.fromCircle(
+              center: geometry.project(optic.position),
+              radius: geometry.glyphSize,
+            ),
+        if (held case final optic? when !optic.inTray)
+          Rect.fromCircle(
+            center: geometry.project(optic.position),
+            radius: geometry.glyphSize,
+          ),
+        for (final source in level.sources)
+          Rect.fromCircle(
+            center: geometry.source(source),
+            radius: geometry.endpointSize * .28,
+          ),
+        for (final (index, _) in level.receivers.indexed)
+          if (!level.internalInput(index))
+            Rect.fromCircle(
+              center: geometry.receiver(index),
+              radius: geometry.endpointSize * .26,
+            ),
+        if (level.register case final register?)
+          geometry.registerBounds(register),
+        if (level.wordMatcher case final matcher?)
+          geometry.wordMatcherBounds(matcher),
+        for (final rectangle in level.lightObstacles)
+          Rect.fromPoints(
+            geometry.project(FloorPoint(rectangle.left, rectangle.top)),
+            geometry.project(FloorPoint(rectangle.right, rectangle.bottom)),
+          ),
+      ],
+      traces: [
+        for (final beam in trace.segments)
+          (geometry.project(beam.from), geometry.project(beam.to)),
+      ],
+    );
     Widget draw(ui.Image? artwork) => CustomPaint(
       painter: _OpticalDrawing(
         style: style,
@@ -290,6 +334,7 @@ class OpticalDeck extends StatelessWidget {
         dropSpot: dropSpot,
         validDrop: validDrop,
         dataCallouts: _dataCallouts(context),
+        awardBounds: awardBounds,
         travel: travel,
         travelPosition: _travelPosition,
         artwork: artwork,
@@ -355,6 +400,7 @@ class OpticalDeck extends StatelessWidget {
               ),
             ),
           ),
+        if (awardBounds != null) marks!.at(awardBounds),
       ],
     );
   }
@@ -594,6 +640,7 @@ class _OpticalDrawing extends CustomPainter {
     required this.dropSpot,
     required this.validDrop,
     required this.dataCallouts,
+    required this.awardBounds,
     required this.travel,
     required this.travelPosition,
     required this.artwork,
@@ -608,6 +655,7 @@ class _OpticalDrawing extends CustomPainter {
   final GridSpot? dropSpot;
   final bool validDrop;
   final List<_OpticalDataCallout> dataCallouts;
+  final Rect? awardBounds;
   final OpticalBitTravel? travel;
   final double travelPosition;
   final ui.Image? artwork;
@@ -686,6 +734,7 @@ class _OpticalDrawing extends CustomPainter {
         for (final part in parts)
           Rect.fromCircle(center: part.anchor, radius: part.reach),
         ...level.lightObstacles.map(_blockBounds),
+        ?awardBounds,
         if (level.register case final register?)
           geometry.registerBounds(register),
         if (level.wordMatcher case final matcher?)
@@ -1325,6 +1374,7 @@ class _OpticalDrawing extends CustomPainter {
       layout != oldDelegate.layout ||
       trace != oldDelegate.trace ||
       dataCallouts != oldDelegate.dataCallouts ||
+      awardBounds != oldDelegate.awardBounds ||
       travel != oldDelegate.travel ||
       travelPosition != oldDelegate.travelPosition ||
       held != oldDelegate.held ||

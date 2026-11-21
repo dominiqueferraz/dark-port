@@ -2,22 +2,25 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'drafting_controls.dart';
-import 'drafting_grid.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 
 /// Gives a board a camera while keeping its layout and hit testing in board coordinates.
 class BoardViewport extends StatefulWidget {
-  const BoardViewport({
-    super.key,
-    required this.child,
-    this.enabled = true,
-    this.leadingControls,
-  });
+  const BoardViewport({super.key, required this.child, this.enabled = true});
 
   final Widget child;
   final bool enabled;
-  final Widget? leadingControls;
+
+  static const _zoomInset = 2.0;
+
+  /// The zoom button's bounds in fitted board coordinates.
+  static Rect zoomBounds(Size viewport) =>
+      Offset(
+        viewport.width - consoleButtonSize.width - _zoomInset,
+        _zoomInset,
+      ) &
+      consoleButtonSize;
 
   /// Tests a global point against the viewport before the zoom transform.
   static bool containsPointer(BuildContext boardContext, Offset global) {
@@ -104,46 +107,17 @@ class _BoardViewportState extends State<BoardViewport> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final surface = _playableSurface();
-    final zoom = _zoomButton(context);
-    if (widget.leadingControls case final controls?) {
-      final sheet = context.sheet;
-      return DecoratedBox(
-        key: const ValueKey('puzzle-board-frame'),
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          border: Border.all(color: sheet.fineRule, width: .9),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: sheet.ink.withValues(alpha: .04),
-                border: Border(
-                  bottom: BorderSide(color: sheet.fineRule, width: .7),
-                ),
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(draftingGridMargins.left, 2, 5, 2),
-                child: Row(children: [controls, const Spacer(), zoom]),
-              ),
-            ),
-            Expanded(child: surface),
-          ],
-        ),
-      );
-    }
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        surface,
-        Positioned(top: 2, right: 2, child: zoom),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      _playableSurface(),
+      Positioned(
+        top: BoardViewport._zoomInset,
+        right: BoardViewport._zoomInset,
+        child: _zoomButton(context),
+      ),
+    ],
+  );
 
   Widget _playableSurface() => LayoutBuilder(
     builder: (context, constraints) {

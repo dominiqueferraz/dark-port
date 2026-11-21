@@ -195,9 +195,11 @@ void main() {
           final deck = find.byType(OpticalDeck);
           final wired = find.byType(SignalPlayfield);
           final tray = find.byKey(const ValueKey('parts-tray'));
-          final frameFinder = find.byKey(const ValueKey('puzzle-board-frame'));
+          final viewportFinder = find.byKey(
+            const ValueKey('landscape-viewport'),
+          );
           expect(details, findsOneWidget);
-          expect(frameFinder, findsOneWidget);
+          expect(viewportFinder, findsOneWidget);
           expect(
             find.descendant(of: puzzlePanelTabs, matching: find.text('State')),
             findsOneWidget,
@@ -212,12 +214,13 @@ void main() {
           };
           final trayMatcher = hasTray ? findsOneWidget : findsNothing;
           expect(tray, trayMatcher, reason: lesson.title);
-          final frame = tester.getRect(frameFinder);
+          final viewport = tester.getRect(viewportFinder);
           final grid = deck.evaluate().isNotEmpty ? deck : wired;
           final gridBounds = tester.getRect(grid);
+          expect(gridBounds, viewport, reason: lesson.title);
           final openTray = hasTray ? tester.getRect(tray) : null;
           if (openTray != null) {
-            expect(openTray.left, greaterThan(frame.right));
+            expect(openTray.left, greaterThan(viewport.right));
             expect(
               openTray.top,
               greaterThanOrEqualTo(tester.getRect(details).bottom),
@@ -249,7 +252,7 @@ void main() {
             await tester.pumpAndSettle();
 
             expect(tester.getSize(tray).height, lessThan(openTray.height));
-            expect(tester.getRect(frameFinder), frame);
+            expect(tester.getRect(viewportFinder), viewport);
             expect(tester.getRect(grid), gridBounds);
             expect(
               find.descendant(
@@ -339,35 +342,40 @@ void main() {
           final zoom = find.byTooltip('Zoom in');
           final zoomBounds = tester.getRect(zoom);
           expect(
-            frame.contains(zoomBounds.topLeft),
+            viewport.contains(zoomBounds.topLeft),
             isTrue,
             reason: lesson.title,
           );
           expect(
-            frame.contains(zoomBounds.bottomRight),
+            viewport.contains(zoomBounds.bottomRight),
             isTrue,
             reason: lesson.title,
           );
           final wiredField = find.byKey(const ValueKey('signal-playfield'));
           if (awards.evaluate().isNotEmpty) {
-            final gridTop = deck.evaluate().length == 1
-                ? tester.getTopLeft(deck).dy +
-                      tester.widget<OpticalDeck>(deck).geometry.floorRect.top
-                : tester.getTopLeft(wiredField).dy;
+            final playingArea = deck.evaluate().isNotEmpty
+                ? tester
+                      .widget<OpticalDeck>(deck)
+                      .geometry
+                      .floorRect
+                      .shift(tester.getTopLeft(deck))
+                : tester.getRect(wiredField);
             final markBounds = tester.getRect(awards);
             expect(
-              frame.contains(markBounds.topLeft),
+              playingArea.contains(markBounds.topLeft),
               isTrue,
               reason: lesson.title,
             );
             expect(
-              frame.contains(markBounds.bottomRight),
+              playingArea.contains(markBounds.bottomRight),
               isTrue,
               reason: lesson.title,
             );
-            expect(markBounds.center.dy, closeTo(zoomBounds.center.dy, 1));
-            expect(zoomBounds.bottom, lessThan(gridTop), reason: lesson.title);
-            expect(markBounds.bottom, lessThan(gridTop), reason: lesson.title);
+            expect(
+              markBounds.overlaps(zoomBounds),
+              isFalse,
+              reason: lesson.title,
+            );
           }
           expect(tester.takeException(), isNull, reason: lesson.title);
         }

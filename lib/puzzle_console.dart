@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'achievements.dart';
+import 'board_marks.dart';
 import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_grid.dart';
@@ -177,13 +178,20 @@ class PuzzleConsole extends StatelessWidget {
       builder: (context, constraints) {
         final board = KeyedSubtree(
           key: const ValueKey('landscape-viewport'),
-          child: SurveyPlayfield(
-            child: Builder(
-              builder: (context) => BoardViewport(
-                enabled: canLeave,
-                leadingControls: _boardMarks(context),
-                child: playfield,
-              ),
+          child: BoardViewport(
+            enabled: canLeave,
+            child: SurveyPlayfield(
+              child: brief.hasMarks
+                  ? BoardMarks(
+                      size: Size(
+                        (brief.stars.length + brief.achievements.length) *
+                            _awardCell,
+                        _awardCell,
+                      ),
+                      buildMarks: _boardMarks,
+                      child: playfield,
+                    )
+                  : playfield,
             ),
           ),
         );
@@ -445,7 +453,6 @@ class PuzzleConsole extends StatelessWidget {
   }
 
   Widget _boardMarks(BuildContext context) {
-    if (!brief.hasMarks) return const SizedBox.shrink();
     final sheet = context.sheet;
     return Material(
       key: const ValueKey('blueprint-awards'),

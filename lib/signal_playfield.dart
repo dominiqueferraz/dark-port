@@ -4,6 +4,8 @@ import 'dart:ui' as ui show Image;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'board_marks.dart';
+import 'board_viewport.dart';
 import 'drafting_annotations.dart';
 import 'drafting_grid.dart';
 import 'drafting_theme.dart';
@@ -181,6 +183,21 @@ class SignalPlayfield extends StatelessWidget {
               included: {...state.links, candidate},
             ).where((route) => route.link == candidate).firstOrNull;
       final lightSpans = _lightSpans(geometry);
+      final marks = BoardMarks.maybeOf(context);
+      final awardBounds = marks?.locate(
+        Offset.zero & boardSize,
+        obstacles: [
+          BoardViewport.zoomBounds(size).shift(-draftingGridMargins.topLeft),
+          for (final point in positions.values) geometry.partBounds(point),
+          for (final wall in _board.radioWalls) geometry.wallBounds(wall),
+        ],
+        traces: [
+          for (final span in lightSpans) (span.from, span.to),
+          for (final route in [...routes, ?previewRoute])
+            for (var index = 1; index < route.points.length; index++)
+              (route.points[index - 1], route.points[index]),
+        ],
+      );
       final inspected = drag?.id ?? inspectedPart;
       final mast = selectedOutput == null && positions.containsKey(inspected)
           ? _board.device(inspected!)
@@ -254,6 +271,7 @@ class SignalPlayfield extends StatelessWidget {
                         jacks: socketCenters.values.toList(),
                         lightSpans: lightSpans,
                         inspectedPart: inspectedPart,
+                        awardBounds: awardBounds,
                       ),
                     ),
                   ),
@@ -302,6 +320,7 @@ class SignalPlayfield extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (awardBounds != null) marks!.at(awardBounds),
                 ],
               ),
             ),
@@ -617,6 +636,7 @@ class _SignalAnnotations extends CustomPainter {
     required this.lightSpans,
     required this.jacks,
     required this.inspectedPart,
+    required this.awardBounds,
   });
 
   final SignalBoardGeometry geometry;
@@ -628,6 +648,7 @@ class _SignalAnnotations extends CustomPainter {
   final List<_SignalLightSpan> lightSpans;
   final List<Offset> jacks;
   final String? inspectedPart;
+  final Rect? awardBounds;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -665,6 +686,7 @@ class _SignalAnnotations extends CustomPainter {
             height: geometry.partSize.height * .77,
           ),
         for (final jack in jacks) Rect.fromCircle(center: jack, radius: 4),
+        ?awardBounds,
         for (final wall in board.radioWalls) geometry.wallBounds(wall),
         for (final zone in board.interferenceZones)
           geometry.interferenceBounds(zone),
@@ -818,7 +840,8 @@ class _SignalAnnotations extends CustomPainter {
       routes != oldDelegate.routes ||
       !listEquals(lightSpans, oldDelegate.lightSpans) ||
       preview != oldDelegate.preview ||
-      inspectedPart != oldDelegate.inspectedPart;
+      inspectedPart != oldDelegate.inspectedPart ||
+      awardBounds != oldDelegate.awardBounds;
 }
 
 class _SignalGrid extends CustomPainter {
