@@ -354,6 +354,29 @@ Future<void> playBitsPath(
         await move(board().layout.first, const FloorPoint(3, 2));
         await move(board().layout.last, const FloorPoint(3, 5));
         expect(board().trace.lit, isNot(contains(2)));
+      case 22:
+        expect(board().trace.gateOutputs, isEmpty);
+        await move(board().layout.single, const FloorPoint(3.5, 2.5));
+        expect(board().trace.gateOutputs[0], OpticalBit.one);
+      case 23:
+        expect(board().trace.gateOutputs, isEmpty);
+        await move(board().layout.single, const FloorPoint(3.5, 2.5));
+        expect(board().trace.gateOutputs[0], OpticalBit.zero);
+      case 24 || 26 || 27:
+        expect(board().trace.gateOutputs, hasLength(level.number == 24 ? 1 : 0));
+        for (final index in [0, 1]) {
+          final optic = board().layout[index];
+          await move(optic, optic.position);
+        }
+        expect(
+          board().trace.gateOutputs[0],
+          level.number == 24 ? OpticalBit.one : OpticalBit.zero,
+        );
+        expect(board().trace.caseResults, everyElement(isTrue));
+      case 25:
+        expect(board().trace.gateOutputs, isEmpty);
+        await move(board().layout.single, const FloorPoint(3.5, 3.5));
+        expect(board().trace.gateOutputs[0], OpticalBit.one);
     }
 
     expect(board().opened, isTrue, reason: level.title);

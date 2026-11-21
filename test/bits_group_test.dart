@@ -410,6 +410,69 @@ void main() {
     },
   );
 
+  test('gates compute all valid pairs and reject either invalid input', () {
+    const zero = OpticalBit.zero;
+    const one = OpticalBit.one;
+    for (final (a, b, and, xor) in [
+      (zero, zero, zero, zero),
+      (zero, one, zero, one),
+      (one, zero, zero, one),
+      (one, one, one, zero),
+    ]) {
+      expect(OpticalLogic.and.evaluate(a, b), and);
+      expect(OpticalLogic.xor.evaluate(a, b), xor);
+    }
+    for (final invalid in [null, OpticalBit.conflict, const OpticalWord(0)]) {
+      for (final gate in OpticalLogic.values) {
+        for (final bit in [zero, one]) {
+          expect(gate.evaluate(invalid, bit), isNull);
+          expect(gate.evaluate(bit, invalid), isNull);
+        }
+      }
+    }
+  });
+
+  test(
+    'gate boards require the intended routes and pass their input cases',
+    () {
+      for (final level in [
+        bitsBothOnes,
+        bitsDarkIsMissing,
+        bitsSharedPermit,
+        bitsExactlyOne,
+        bitsCompareCopies,
+        bitsChangeDetector,
+      ]) {
+        final wins = freeGridWins(level.lesson);
+        expect(wins, isNotEmpty, reason: level.title);
+        for (final win in wins) {
+          expect(
+            win.parValue(ParMeasure.parts),
+            level.par!.target,
+            reason: level.title,
+          );
+          expect(
+            win.opticalTrace!.caseResults,
+            everyElement(isTrue),
+            reason: level.title,
+          );
+          expect(
+            win.opticalTrace!.gateOutputs.length,
+            win.opticalBoard!.gates.length,
+          );
+        }
+      }
+      expect(
+        bitsWinningSave(bitsSharedPermit).opticalTrace!.caseResults,
+        hasLength(8),
+      );
+      expect(
+        bitsWinningSave(bitsChangeDetector).opticalTrace!.caseResults,
+        hasLength(4),
+      );
+    },
+  );
+
   test('an inverter flips valid bits at their original strength', () {
     const inverter = Optic('I1', OpticKind.inverter, FloorPoint(4, 2));
     for (final (sent, expected) in [

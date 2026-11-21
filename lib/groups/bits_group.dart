@@ -7,6 +7,7 @@ import '../tutorial.dart';
 
 part 'bits_invert.dart';
 part 'bits_repeat.dart';
+part 'bits_logic.dart';
 
 const _floor = math.Rectangle<double>(0, 0, 10, 7);
 
@@ -662,6 +663,8 @@ EndlessLevel _level(
   OpticalLevel board, {
   required int parts,
   int fixtureRevision = 1,
+  EndlessLevel? parent,
+  String? sideLabel,
   required String objective,
   required String goal,
   List<String> notes = const [],
@@ -674,6 +677,8 @@ EndlessLevel _level(
   role: role,
   teachingBoard: number == 3,
   fixtureRevision: fixtureRevision,
+  parent: parent,
+  sideLabel: sideLabel,
   par: (measure: ParMeasure.parts, target: parts),
   lesson: OpticalLesson(
     id,
@@ -701,4 +706,6 @@ final bitsGroup = List<EndlessLevel>.unmodifiable([
   bitsAuditPair,
   ..._invertBoards,
   ..._repeatBoards,
+  ..._andBoards,
+  ..._xorBoards,
 ]);

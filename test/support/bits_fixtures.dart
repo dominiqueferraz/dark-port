@@ -134,6 +134,14 @@ GameSave bitsWinningSave(EndlessLevel level) {
         layout.last.at(const FloorPoint(3, 5)),
       ],
     ),
+    22 || 24 || 25 || 26 || 27 => GameSave(
+      lesson,
+      layout: [for (final optic in layout) optic.at(optic.position)],
+    ),
+    23 => GameSave(
+      lesson,
+      layout: [layout.single.at(const FloorPoint(3.5, 2.5))],
+    ),
     _ => throw ArgumentError.value(level.number),
   };
 }

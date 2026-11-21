@@ -14,7 +14,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Current build.** Endless offers 23 **Light** puzzles, five **Bits** preview puzzles and 20 **Wire** puzzles. The level register records their main and side paths. **How to play** opens the Parts guide on Controls. Light and Bits use Parts par. Wire uses Leads par and Cable par on Cable Golf. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
-**Bits preview.** Its first lesson opens after Light’s required intros and twists. Wire is group 3 and its stable IDs carry forward. Existing saves with Wire already unlocked keep access. The preview unlocks Wire after the required Bits boards in 2.1–2.21. In the full group, the remaining intros and twists also gate Wire.
+**Bits preview.** Its first lesson opens after Light’s required intros and twists. Wire is group 3 and its stable IDs carry forward. Existing saves with Wire already unlocked keep access. The preview unlocks Wire after the required Bits boards in 2.1–2.27. In the full group, the remaining intros and twists also gate Wire.
 
 **Status.** *Playable* means the board or part is in the mobile build. *Carryover* means a planned slot reuses a revision 4 fixture largely as designed. *Playable in Wire* flags an existing Wire fixture carried forward to this revision. *Rework* means the slot reuses an earlier fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -350,17 +350,17 @@ Start word-building boards with one or two seed bits. Make the player decide whi
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.22 | **Both Ones** | Intro | One input of a prepositioned AND gate already carries a valid bit. Turn the second feed into its own input. Compare `11 → 1` with `10 → 0` on the printed input strip. | Planned |
-| 2.23 | **Dark Is Missing** | Twist | Breaks “one zero settles the result”. A lit `0` reaches one gate input. The obvious turn hits the housing beside the second opening and the gate stays quiet. Bring a valid bit in from the marked side to produce a lit `0`. Callback to 1.3. | Planned |
-| 2.24 | **Shared Permit** | Review | Split one permit between two AND gates that take separate local requests. Use the two ends of a baffle to keep each branch aligned with its gate’s permit input. On one layout, a live permit lets either request deliver its own `1`. With permit `0`, both outputs must deliver `0`. Callback to 1.9 and 2.4. | Planned |
+| 2.22 | **Both Ones** | Intro | One input of a prepositioned AND gate already carries a valid bit. Turn the second feed into its own input. Compare `11 → 1` with `10 → 0` on the printed input strip. | Playable |
+| 2.23 | **Dark Is Missing** | Twist | Breaks “one zero settles the result”. A lit `0` reaches one gate input. The obvious turn puts light on the first opening and the gate stays quiet. Bring a valid bit in from the marked side to produce a lit `0`. Callback to 1.3. | Playable |
+| 2.24 | **Shared Permit** | Review | Split one permit between two AND gates that take separate local requests. Use the two ends of a baffle to keep each branch aligned with its gate’s permit input. On one layout, a live permit lets either request deliver its own `1`. With permit `0`, both outputs must deliver `0`. Callback to 1.9 and 2.4. | Playable |
 
 **Section H · XOR.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.25 | **Exactly One** | Intro | Turn a second bit into a prepositioned XOR gate and read the labelled output. Different bits produce `1` and equal bits produce `0`. | Planned |
-| 2.26 | **Compare Copies** | Twist | Breaks “two lit ones make a one”. Split a single source and feed both copies to XOR for a lit `0`. The short route adds both halves at one opening and leaves the other input quiet. Send the turned copy around to its own opening. Callback to 1.12 and 2.5. | Planned |
-| 2.27 | **Change Detector** | Review | Split the live bit between a local monitor and XOR. Its branch crosses the reference beam, which must reach its own input. Position the turn beyond the crossing so the mirror leaves the reference path clear. The far monitor must show the difference across all four input pairs. Callback to 1.10, 2.4 and 2.22. | Planned |
+| 2.25 | **Exactly One** | Intro | Turn a second bit into a prepositioned XOR gate and read the labelled output. Different bits produce `1` and equal bits produce `0`. | Playable |
+| 2.26 | **Compare Copies** | Twist | Breaks “two lit ones make a one”. Split a single source and feed both copies to XOR for a lit `0`. The short route reaches one opening and leaves the other input quiet. Send the turned copy around to its own opening. Callback to 1.12 and 2.5. | Playable |
+| 2.27 | **Change Detector** | Review | Split the live bit between a local monitor and XOR. Its branch crosses the reference beam, which must reach its own input. Position the turn beyond the crossing so the mirror leaves the reference path clear. The far monitor must show the difference across all four input pairs. Callback to 1.10, 2.4 and 2.22. | Playable |
 
 **Section I · Send it again.**
 
@@ -1003,7 +1003,7 @@ Optical and wired housings use the same payload rules. Bits introduces the optic
 | **Bit inverter (NOT)** | Optical playable. | Complements one valid bit. An invalid or quiet input leaves the output quiet. | 2.8–2.10 and 2.14–2.17. | NOT casing with two open sides and a changed bit on the outgoing beam. |
 | **Optical register** | One bit playable. Word planned. | Automatically captures one bit or word while its separate power input is live. Every Send delivers a copy of the stored value. | 2.3 Send Again, 2.28 Same Bit, Two Stops and the final sends. | Compact housing with a power lamp, a linked stored-value label and a tappable send mark. |
 | **Powered repeater** | Optical playable. Wired planned. | Sends a full payload copy at each output’s configured strength. | 2.18 Powered Copy. Wired version in 8.7–8.8. | The same bit or word at both output apertures, with a separate strength reading at each. |
-| **AND and XOR gates** | Planned | Read one valid bit on each input and emit the result as a delivered bit. | 2.22 Both Ones and 2.25 Exactly One. | A and B input tiles, an AND or XOR label and a separate result tile, including a lit zero. |
+| **AND and XOR gates** | Optical playable. | Read one valid bit on each input and emit the result as a delivered bit. | 2.22 Both Ones and 2.25 Exactly One. | A and B input tiles, an AND or XOR label and a separate result tile, including a lit zero. |
 | **Optical selector** | Planned | Forwards the complete delivery through the lever’s selected output. | 2.28 Same Bit, Two Stops. Wired version in 7.1. | A/B lever and labelled active exit, with accepted sends listed separately. |
 | **Optical and wired splitters** | Optical bit copying playable. Words and wired data planned. | Copy all data to every branch and divide strength by the existing splitter rule. | 2.4 Copy Light. Group 8 contrasts a wired splitter with a powered repeater. | Identical data at each output alongside its own strength. |
 | **Private transmitter** | Planned | A word source with a channel control and an Enable input. Sends only while Enable holds. | Campaign 7.3–7.5. | Four-bit strip, separate channel badge and Enable lamp by Send. |

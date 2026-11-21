@@ -170,6 +170,14 @@ The preview opens after Light’s intros and twists. Every routing optic can mov
 | 2.19 **Two Copies, One Reading** · `bits.two-copies-one-reading` r1 | Keep the repeater at `(3, 2)` and its first turn at `(3, 5)`. Place the other turns at `(7, 2)` and `(7, 5.5)`. Callback to 1.10, 1.12 and 2.5. | One copy reads correctly at only 40 u. The reference route needs all three turns and the repeater, and has a beam crossing. | **4** · Join equal words at the aperture |
 | 2.20 **Boost One Branch** · `bits.boost-one-branch` r1 | Keep the split at `(4, 2)`. Move the repeater to `(4, 4)` and rotate its inlet to face down. | Repeating before splitting gives 20 u to each matcher. | **2** · Regenerate the far branch only |
 | 2.21 **Around Both Sides** · `bits.around-both-sides` r1 | Move the repeater to `(3, 2)` and the mirror to `(3, 5)`. Callback to 1.9 and 1.16. | The starting column lights the guard, intercepting the upward word. | **2** · Put the extra outlet on a clear column |
+| 2.22 **Both Ones** · `bits.both-ones` r1 | Place the mirror at `(3.5, 2.5)` to feed B. | A alone reads `1` with a quiet output. | **1** · Complete the AND pair |
+| 2.23 **Dark Is Missing** · `bits.dark-is-missing` r1 | Move the mirror to `(3.5, 2.5)` so A receives `0` and B receives `1`. Callback to 1.3. | The starting turn leaves B quiet. | **1** · Address the empty inlet |
+| 2.24 **Shared Permit** · `bits.shared-permit` r1 | Split at `(3.5, 2.5)` and turn the far share at `(3.5, 5.5)`. Callback to 1.9 and 2.4. | A missing permit branch fails the corresponding request cases on the same layout. | **2** · Share the permit across separate request gates |
+| 2.25 **Exactly One** · `bits.exactly-one` r1 | Turn the descending reference feed at `(3.5, 3.5)`. | A quiet B leaves XOR quiet. | **1** · Compare unlike bits |
+| 2.26 **Compare Copies** · `bits.compare-copies` r1 | Split at `(3.5, 2.5)` and turn the upper share at `(3.5, 3.5)`. Callback to 1.12 and 2.5. | One equal copy by itself cannot generate the zero. | **2** · Compare separate copies of one bit |
+| 2.27 **Change Detector** · `bits.change-detector` r1 | Split at `(2.5, 2.5)` and turn at `(2.5, 4.5)`, beyond the reference crossing. Callback to 1.10, 2.4 and 2.22. | Turning the copy at the crossing interrupts the reference. | **2** · Copy locally and compare remotely |
+
+The gate search covers both turns and trace-changing snap placements for all six main logic sheets. Shared Permit checks eight permit and request combinations. Change Detector checks the monitor and XOR output for all four pairs.
 
 The repeater checks search both turns and trace-changing snap placements of every issued part for 2.18, 2.20 and 2.21. In 2.19 the bounded check replays the reference crossings and removes each part in turn.
 
