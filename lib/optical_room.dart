@@ -645,6 +645,7 @@ class _OpticalRoomState extends State<OpticalRoom>
         _level.hasData ||
         _level.receivers.any((sensor) => sensor.requiredPower != null);
     final deployed = _layout.where((optic) => !optic.inTray);
+    final caseGate = _level.gates.firstOrNull;
     return DraftingPartsList(
       rows: [
         if (showTargetsFirst) ...receivers,
@@ -659,7 +660,9 @@ class _OpticalRoomState extends State<OpticalRoom>
                   '${_trace.caseResults.where((passed) => passed).length}',
               'total': '${_trace.caseResults.length}',
             }),
-            symbol: const OpticalGateSymbol(OpticalLogic.and),
+            symbol: caseGate == null
+                ? const OpticalPartSymbol.receiver()
+                : OpticalGateSymbol(caseGate.logic),
           ),
         for (final (index, antenna) in _level.antennas.indexed)
           _antennaReading(index, antenna),
@@ -719,7 +722,7 @@ class _OpticalRoomState extends State<OpticalRoom>
   String _repeaterReading(Optic optic) {
     final output = _trace.repeaterOutputs[optic.id];
     return output == null
-        ? context.t(_trace.unpackerLoop ? 'Optical loop' : 'Quiet')
+        ? context.t(_trace.opticalLoop ? 'Optical loop' : 'Quiet')
         : '${output.label} · 2 × 40 u';
   }
 
@@ -895,7 +898,7 @@ class _OpticalRoomState extends State<OpticalRoom>
     final reading = _awaitingBit(unpacker.input) ? _travel!.before : _trace;
     final input = reading.receivedPayload(unpacker.input);
     final outputs = reading.unpackedLanes(_level);
-    final detail = reading.unpackerLoop
+    final detail = reading.opticalLoop
         ? 'Optical loop'
         : input is OpticalBit && input.isValue
         ? 'Wrong width'
@@ -928,7 +931,7 @@ class _OpticalRoomState extends State<OpticalRoom>
       name: context.t(gate.label),
       state:
           'A ${_inputLabel(a, gate.a)} · B ${_inputLabel(b, gate.b)} → ${output?.label ?? context.t('Quiet')}',
-      status: _trace.unpackerLoop ? context.t('Optical loop') : null,
+      status: _trace.opticalLoop ? context.t('Optical loop') : null,
       symbol: OpticalGateSymbol(gate.logic),
       tone: output == null ? PartTone.plain : PartTone.lit,
     );

@@ -459,7 +459,27 @@ Future<void> playBitsPath(
     );
   }
 
+  for (final level in bitsGroup.where((level) => level.parent != null)) {
+    final sheet = level.group.sheetNumber(level);
+    await tap(find.byKey(ValueKey('endless-$sheet')));
+    expect(board().opened, isFalse, reason: level.title);
+    await capture?.call(sheet);
+    for (final (index, target) in bitsWinningSave(level).layout.indexed) {
+      final current = board().layout[index];
+      if (current.inTray || current.position != target.position) {
+        await move(current, target.position);
+      }
+      if (current.turned != target.turned) {
+        await rotate(board().layout[index]);
+      }
+    }
+    expect(board().opened, isTrue, reason: level.title);
+    await dismissPuzzleAnnouncement(tester);
+    await capture?.call('$sheet-solved');
+    await tap(find.byTooltip('Finish puzzle'));
+  }
+
   final progress = await tester.runAsync(store.load);
   expect(progress!.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
-  expect(mainPath.every(progress.isEndlessComplete), isTrue);
+  expect(bitsGroup.every(progress.isEndlessComplete), isTrue);
 }

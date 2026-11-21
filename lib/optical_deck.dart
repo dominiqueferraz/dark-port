@@ -601,7 +601,7 @@ class OpticalDeck extends StatelessWidget {
             'value': _inputLabel(context, unpacker.input),
           }),
           context.t('Outputs {value}', {'value': OpticalWord.reading(outputs)}),
-          if (reading.unpackerLoop) context.t('Optical loop'),
+          if (reading.opticalLoop) context.t('Optical loop'),
         ].join(' · '),
         child: OpticalUnpackerSymbol(
           outputs: outputs,

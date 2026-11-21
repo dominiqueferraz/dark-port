@@ -183,6 +183,17 @@ The preview opens after Light’s intros and twists. Every routing optic can mov
 
 The send checks replay the reference routes, reject wrong order, missing routes and mismatched stored data, and test independent capture, Undo, and reloading the first accepted send. Parts par covers the optics touched across the accepted sequence.
 
+| Sheet | Reference replay | Failure check | Parts par |
+| --- | --- | --- | --- |
+| 2.A **Compact Copy** · `bits.compact-copy` r1 | Invert at `(5, 2)`, split beyond the baffle at `(7, 2)`, and turn at `(7, 4)`. | Inverting before the first split changes the upper zeros too. | **6** · Share one inversion |
+| 2.B **Mirror Register** · `bits.mirror-register` r1 | Turn the middle mirror at `(5, 4)` to send one arriving bit to each return turn. Bits + Light. | The starting diagonal swaps the two middle lanes. | **3** · Reflect on both faces |
+| 2.C **Dark Audit** · `bits.dark-audit` r1 | Turn the feed mirror at `(1.5, 3.5)`. Reflect b2 up at `(7, 4)` and b0 down at `(6, 2)`. Bits + Light. | The valid word powers every lane, including the one pointed at the guard. | **3** · Feed, read and divert |
+| 2.D **Live Copy** · `bits.live-copy` r1 | Split at `(4, 2)` without interrupting the alarm. Move the mirror to `(4, 5)` to turn the copy. Bits + Light. | A mirror at the first turn cuts the alarm line. | **2** · Split before diverting |
+| 2.E **Brownout** · `bits.brownout` r1 | Slide the plain-light splitter from `(5.5, 5.5)` to `(6, 5.5)`. | The starting spare share lights the guard. Stowing the plain splitter raises the far reading from 75 u to 100 u. | **3** · Split plain light and divert the spare |
+| 2.F **Either Input** · `bits.either-input` r1 | Invert the inputs at `(3.5, 3.5)` and `(3.5, 2.5)`. Invert the AND output at `(8, 3)`. | With any inverter removed, at least one of the four OR cases fails. | **3** · Compose OR from AND and NOT |
+
+The side walkthrough opens all six puzzles from the picker through their parent unlocks. The fixture checks replay the listed layouts, remove each part in turn, and check the guard, live edit, strength and logic cases. The trace-changing snap-grid search found 36 wins in 103,189 layouts for Mirror Register, 48 in 16,009 for Dark Audit, 7 in 329 for Live Copy, and 96 in 4,951 for Either Input. Every Mirror Register win sends opposing feeds through both faces of the same mirror. The bounded Compact Copy search allowed the west column at x = 2–4, the east column at x = 6–8, the inverter on the source row at x = 4–6, both turns and the tray. It found 16 wins in 14,229 layouts at a minimum of six Parts. The bounded Brownout search allowed the split and turn at x = 2–4, the spare splitter at half-unit intervals from x = 4.5 to 7, both turns and the tray. It found 33 wins in 486 layouts at a minimum of three Parts.
+
 The gate search covers both turns and trace-changing snap placements for all six main logic sheets. Shared Permit checks eight permit and request combinations. Change Detector checks the monitor and XOR output for all four pairs.
 
 The repeater checks search both turns and trace-changing snap placements of every issued part for 2.18, 2.20 and 2.21. In 2.19 the bounded check replays the reference crossings and removes each part in turn.

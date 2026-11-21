@@ -232,7 +232,7 @@ void main() {
       Optic('M3', OpticKind.mirror, FloorPoint(2, 6)),
       Optic('M4', OpticKind.mirror, FloorPoint(2, 3.82), turned: true),
     ]);
-    expect(trace.unpackerLoop, isTrue);
+    expect(trace.opticalLoop, isTrue);
     expect(trace.receivedPayload(0), const OpticalWord(4));
     expect(trace.unpackedLanes(level), everyElement(isNull));
     expect(trace.segments.map((beam) => beam.source), everyElement(0));
@@ -486,6 +486,16 @@ void main() {
     );
   });
 
+  test('the previous version 14 register format still reloads', () {
+    final win = bitsWinningSave(bitsSendAgain);
+    final old = win.toJson()
+      ..['opticalData'] = {'stored': 'zero', 'sent': true};
+    final restored = GameSave.fromJson(jsonDecode(jsonEncode(old)));
+    expect(restored.solved, isTrue);
+    expect(restored.opticalData.memory, {0: OpticalBit.zero});
+    expect(restored.opticalData.sent, isTrue);
+  });
+
   test('Three Desks requires an older stored word, power off and two remote copies', () {
     final win = bitsWinningSave(bitsThreeDesks);
     final board = win.opticalBoard!;
@@ -503,6 +513,11 @@ void main() {
     );
     final powerOn = [board.initial.first.rotate(), ...win.layout.skip(1)];
     expect(board.send(powerOn, good).acceptedSends, 0);
+    final blockedInput = [
+      board.initial.first.at(const FloorPoint(2.5, 3.5)),
+      ...win.layout.skip(1),
+    ];
+    expect(board.send(blockedInput, good).acceptedSends, 0);
     final first = board.send(win.layout, good);
     final withoutRepeater = [win.layout.first, win.layout.last];
     final remote = board.send(withoutRepeater, first.switchSelector());
@@ -759,6 +774,81 @@ void main() {
     });
     expect(finished.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
   });
+
+  test('each Bits side puzzle opens when its own parent is solved', () {
+    final sides = bitsGroup.where((level) => level.parent != null).toList();
+    expect(sides.map((level) => level.sideLabel), [
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+    ]);
+    var progress = readyForBits();
+    for (final main in bitsGroup.where((level) => level.parent == null)) {
+      for (final side in sides) {
+        expect(
+          progress.isEndlessUnlocked(side),
+          progress.isEndlessComplete(side.parent!),
+        );
+      }
+      progress = progress.recordEndless(bitsWinningSave(main));
+    }
+    expect(sides.every(progress.isEndlessUnlocked), isTrue);
+  });
+
+  test(
+    'Bits side replays need their active parts and exercise the special rules',
+    () {
+      final sides = bitsGroup.where((level) => level.parent != null);
+      for (final level in sides) {
+        final win = bitsWinningSave(level);
+        final board = win.opticalBoard!;
+        for (final part in win.layout) {
+          final reduced = win.layout
+              .where((candidate) => candidate != part)
+              .toList();
+          expect(
+            traceOptics(board, reduced).solves(board),
+            isFalse,
+            reason: '${level.title} without ${part.id}',
+          );
+        }
+      }
+      final audit = bitsWinningSave(bitsDarkAudit);
+      final withGuardLit = traceOptics(
+        audit.opticalBoard!,
+        audit.layout.take(2).toList(),
+      );
+      expect(withGuardLit.receivedBit(1), OpticalBit.one);
+      expect(withGuardLit.lit, contains(2));
+
+      final live = bitsWinningSave(bitsLiveCopy);
+      final board = live.opticalBoard!;
+      expect(
+        traceOptics(board, [live.layout.first]).interruptsAlarm(board),
+        isFalse,
+      );
+      expect(
+        traceOptics(board, [
+          live.layout.last.at(const FloorPoint(4, 2)),
+        ]).interruptsAlarm(board),
+        isTrue,
+      );
+      final brownout = bitsWinningSave(bitsBrownout);
+      final overfed = traceOptics(
+        brownout.opticalBoard!,
+        brownout.layout.take(2).toList(),
+      );
+      expect(overfed.receivedPower(1), 1);
+      expect(brownout.opticalTrace!.receivedPower(1), .75);
+      expect(
+        bitsWinningSave(bitsEitherInput).opticalTrace!.caseResults,
+        List.filled(4, true),
+      );
+    },
+  );
 
   test('saved fixed-route Bits wins survive with updated Parts scores', () {
     final sendAgain = bitsWinningSave(bitsSendAgain);

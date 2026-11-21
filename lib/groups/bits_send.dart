@@ -302,7 +302,7 @@ OpticalLevel _threeDesks() {
     ],
     goal: const {},
     sendWithoutPower: true,
-    sourceOnSend: const OpticalWord(2),
+    liveInputOnSend: const OpticalWord(2),
     sendSteps: const [
       (routeB: false, accept: {3}, quiet: {4, 5}),
       (routeB: true, accept: {4, 5}, quiet: {3}),
