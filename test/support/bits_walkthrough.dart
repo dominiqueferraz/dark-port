@@ -132,6 +132,9 @@ Future<void> playBitsPath(
         expect(board().trace.receivedBit(0), OpticalBit.zero);
         await tap(find.byTooltip('Redo'));
         expect(board().trace.receivedBit(0), isNull);
+        await move(board().layout[0], const FloorPoint(2.5, 3.5));
+        await move(board().layout[1], const FloorPoint(6.5, 5.5));
+        expect(board().trace.receivedPower(1), 0);
         final saved = await tester.runAsync(store.load);
         expect(
           saved!.endlessBoards[level.lesson.id]!.opticalData.storedBit,
@@ -157,6 +160,10 @@ Future<void> playBitsPath(
       case 5:
         expect(board().trace.receivedPower(0), .5);
         expect(matcherStates(), [MatcherState.rejected]);
+        await move(board().layout.single, const FloorPoint(4.5, 3.5));
+        expect(board().layout.single.position, const FloorPoint(4.5, 3.5));
+        await move(board().layout.single, const FloorPoint(4, 4.5));
+        expect(board().layout.single.position, const FloorPoint(4, 4.5));
         await rotate(board().layout.single);
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedPower(0), 1);
@@ -189,7 +196,8 @@ Future<void> playBitsPath(
       case 10:
         final matcher = board().geometry.level.wordMatcher!;
         expect(board().trace.receivedWord(matcher), isNull);
-        await move(board().layout[4], const FloorPoint(7, 2));
+        await move(board().layout[3], const FloorPoint(8, 5));
+        await move(board().layout[4], const FloorPoint(8, 2));
         expect(board().trace.receivedWord(matcher), const OpticalWord(15));
         await capture?.call('2.10-all-ones');
         await move(board().layout[5], const FloorPoint(5, 2));

@@ -143,22 +143,22 @@ The [Light fixture tests](test/light_group_test.dart) search beam-changing place
 
 ## Bits
 
-The preview opens after Light’s intros and twists. Fixed parts and bit settings cost zero Parts par.
+The preview opens after Light’s intros and twists. Every routing optic can move. Parts par counts the loose optics touching beams in the solved layout.
 
 | Sheet | Reference replay | Failure check | Parts par |
 | --- | --- | --- | --- |
 | 2.1 **One Bit** · `bits.one-bit` r1 | Tap the laser to change its bit from `[1]` to `[0]` at the same 100 u. | The lit `[1]` shows a slash. The disk fills when the moving `[0]` arrives. | **0** · Fixed route |
 | 2.2 **A Lit Blank** · `bits.lit-blank` r1 | Move the mirror to `(7, 6)` to reflect the upper feed down. | The lower beam delivers 100 u with no data and leaves the ring open. | **1** · One turn |
-| 2.3 **Send Again** · `bits.send-again-powered` r1 | Turn the power mirror to capture `[0]`, turn the data mirror away, then tap the register to send. | Live data alone leaves the unpowered slot empty. The matcher must accept while the data input is quiet. Undo restores the previous layout and saved bit. | **0** · Two bolted mirrors |
+| 2.3 **Send Again** · `bits.send-again-powered` r2 | Turn the power mirror to capture `[0]`. Move both mirrors clear of the beams, then tap the register to send. | Live data alone leaves the unpowered slot empty. The matcher must accept while the data input is quiet. Undo restores the previous layout and saved bit. | **0** · Resend after clearing both inputs |
 | 2.4 **Copy Light** · `bits.copy-light` r1 | Move the splitter to `(3, 2)` and mirror to `(3, 5)`. The straight and turned routes each deliver `[0]` at 50 u. | A lone mirror cannot produce two beams. A splitter needs a second turn to reach the far aperture. | **2** · One split and a second turn |
-| 2.5 **Same Bit Twice** · `bits.same-bit-twice` r1 | Turn the bolted mirror to feed the matcher from both 50 u lasers. | The first lane shows a slashed disk at 50 u. The second arrival raises it to 100 u and removes the slash. | **0** · Bolted mirror |
+| 2.5 **Same Bit Twice** · `bits.same-bit-twice` r2 | Turn the loose mirror to feed the matcher from both 50 u lasers. | The first lane shows a slashed disk at 50 u. The second arrival raises it to 100 u and removes the slash. | **1** · Fold in the second arrival |
 | 2.6 **Conflicting Light** · `bits.conflicting-light` r1 | Slide the mirror to `(6.5, 4.5)` to replace the lit `[1]` feed with plain light. | Both layouts deliver 100 u. Only the plain share preserves `[0]`. | **1** · One turn |
 | 2.7 **Shared Supply** · `bits.shared-supply` r1 | Move the splitter to `(5, 3)` and rotate to send 50 u of plain light up and 50 u straight. | The wrong turn leaves the upper matcher at its original 50 u. | **1** · One split |
-| 2.8 **Only One** · `bits.only-one` r1 | Put the loose splitter at `(3, 5)` and move the inverter to the b1 branch at `(6, 4)`. | The common-path inverter leaves every arrival as one. Adding the splitter alone gives `[1 1 1 1]`. | **2** · Splitter and inverter |
-| 2.9 **Two for One** · `bits.two-for-one` r1 | Move the inverter to `(4, 3)` and turn it vertical. The two upper lanes split after the inversion. | The starting branch flips only b2. A horizontal inlet across the shared branch also fails. | **1** · Invert before the fork |
-| 2.10 **Alternating Bits** · `bits.alternating` r1 | Move the loose splitter to `(7, 2)` and the inverter to `(5, 2)`. The turned branch carries zeros into b3 and b1. The straight branch is inverted and supplies b2 and b0. | Moving the splitter alone supplies four ones. Moving only the inverter leaves b2 missing. | **2** · Route a cross and invert one branch |
+| 2.8 **Only One** · `bits.only-one` r2 | Put the third splitter at `(3, 5)` and move the inverter to the b1 branch at `(6, 4)`. | The common-path inverter leaves every arrival as one. Adding the splitter alone gives `[1 1 1 1]`. | **5** · Three splits, one mirror and one inverter |
+| 2.9 **Two for One** · `bits.two-for-one` r2 | Move the inverter to `(4, 3)` and turn it vertical. The two upper lanes split after the inversion. | The starting branch flips only b2. A horizontal inlet across the shared branch also fails. | **6** · Three splits, two mirrors and one inverter |
+| 2.10 **Alternating Bits** · `bits.alternating` r2 | Move the third splitter to `(7, 2)` and the inverter to `(5, 2)`. The turned branch carries zeros into b3 and b1. The straight branch is inverted and supplies b2 and b0. | Moving the splitter alone supplies four ones. Moving only the inverter leaves b2 missing. | **6** · Three splits, two mirrors and one inverter |
 
-The [fixture tests](test/bits_group_test.dart) check every relevant legal snap-grid layout for 2.6–2.10, verify reference routes and par, and cover all 16 words, incompatible readings, save reload and preview unlocks. The [walkthrough](test/support/bits_walkthrough.dart) checks the actual controls and register sequence.
+The [fixture tests](test/bits_group_test.dart) search the legal snap grid for 2.5–2.7 and verify alternate legal routes for 2.8–2.10. They also cover reference routes and par, all 16 word values, incompatible readings, save reload and preview unlocks. The [walkthrough](test/support/bits_walkthrough.dart) checks the actual controls and register sequence.
 
 ## Wire
 

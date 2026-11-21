@@ -23,7 +23,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 These principles apply to every authored board. A board that breaks one needs a stated reason in its register entry.
 
 1. **One idea per puzzle.** Each puzzle rests on one insight the player can name after the solve, such as “the mirror’s back face turns the other beam” or “the guard stays dark if the spare half lands in the baffle”. The solver checks that every winning arrangement uses that insight. Many positions may win. Shortcuts that skip the insight are defects.
-2. **Construct, don’t select.** Loose parts move on the open grid. Use authored marks only in an intro puzzle or where a single position is the lesson. When the solver finds a shortcut, fix it with geometry the player can see, such as a wall, a lane or a housing, rather than by anchoring a part. Board sizes, trays and obstacles should give the player real decisions. A board that can be solved by trying every mark in turn is too small.
+2. **Construct, don’t select.** Keep as many routing parts movable as possible. Start a loose part in a useful position when it helps teach the board. Bolt a routing part only when a trigger or alarm requires it to stay in place, and record that requirement in the fixture register. Fixed sources and goal apertures define the routes the player builds. Use authored marks only in an intro puzzle or where a single position is the lesson. Use visible geometry such as a wall, lane or housing to block shortcuts. Board sizes, trays and obstacles should give the player real decisions. A board that can be solved by trying every mark in turn is too small.
 3. **Make parts do two jobs.** The strongest boards make one part serve two goals or get in the way of another route. Examples are a mirror with two working faces, a beam that crosses the best broadcaster position, a part body that screens a guard and one feed shared between cable and radio.
 4. **Readable numbers.** A player should be able to predict a reading from the board without a calculator. Use sources of 100 u, 120 u or 60 u, shares of ½, ⅓ and ¼, and whole-ring radio loss. Use exact readings or wide bands. Use a narrow band only when arithmetic is the lesson.
 5. **One new thing per board.** A board adds at most one new part, rule or constraint type to what the player already knows. If a design needs two new things, it becomes two boards. Bits has 31 main boards so routing, logic and ordered sends each get their own sections.
@@ -205,7 +205,7 @@ Each intro puzzle keeps its lesson’s teaching fixture and completion check, re
   - **Next group.** It opens when every intro and twist of the current group is solved. Tests and reviews can be left for later, so a stuck practice board never blocks progress. A stuck teaching board is helped by progressive Hint, never skipped.
   - **Early sections.** A section that needs only earlier groups can open before its own group does. Group 5’s light-bridge section, 5.1–5.4, needs only light and cable. It opens once Wire’s required intros and twists are solved, alongside Radio.
   - **Side puzzles.** An optional puzzle opens when the main puzzle it branches from is solved. A Workbench side path opens after the main board its first row names, and each of its boards opens the next. Vale’s Notebook challenges open when the group capstone is solved, with Mixed Leads as the trigger in Wire. Side puzzles never gate a section or a group.
-- **Group shape.** Groups 1–6 use sections of three to five main boards. Most have 15–20 main boards in all. Bits has 31, and Wire has 22 to cover routing and strength. Groups 7–11 get sections before they are authored. Each section explores one sub-idea through the loop in [Puzzle design](#puzzle-design): intro, tests, twist and review. The group capstone ends the last section and combines the group’s sections with at most one idea from an earlier group. Difficulty rises gently through each section, dips at each new intro and drops at the next group’s intro. Each section introduces at most one new part or rule. The Bits opening teaches bit readings and then shows a bolted register on 2.3 with one familiar mirror turn. Keepalive uses the alarm blocker to apply the same strength addition and live handoff rules already taught in Light and Bits. Side puzzles branch off the path where their ideas belong:
+- **Group shape.** Groups 1–6 use sections of three to five main boards. Most have 15–20 main boards in all. Bits has 31, and Wire has 22 to cover routing and strength. Groups 7–11 get sections before they are authored. Each section explores one sub-idea through the loop in [Puzzle design](#puzzle-design): intro, tests, twist and review. The group capstone ends the last section and combines the group’s sections with at most one idea from an earlier group. Difficulty rises gently through each section, dips at each new intro and drops at the next group’s intro. Each section introduces at most one new part or rule. The Bits opening teaches bit readings, then introduces automatic capture and sending with loose mirrors in 2.3. Keepalive uses the alarm blocker to apply the same strength addition and live handoff rules already taught in Light and Bits. Side puzzles branch off the path where their ideas belong:
   - up to three **optional** puzzles, such as par puzzles or alternate solutions;
   - a **Workbench** side path in groups 5 and 6, where cases first fit;
   - three **notebook challenges** after the capstone. Wire’s existing routing challenges open at Mixed Leads. From group 2 on, each combines the group just finished with an earlier one and names both. They have no intro, are held to the capstone budget and are authored with each group’s playtest.
@@ -290,33 +290,33 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 | --- | --- | --- | --- | --- |
 | 2.1 | **One Bit** | Intro | An editable source sends `1` along a fixed route to a matcher expecting `0`. Tap the laser. The new bit travels along the beam at the same signal strength and the matcher fills its circle when it accepts the zero. | Playable · optical adaptation of campaign 6.1 |
 | 2.2 | **A Lit Blank** | Test | Steer one of two equally strong beams into a matcher that expects `0`. The plain beam reads **No data** and leaves the matcher’s ring open. Turn the beam labelled `0` into the same opening to pass. | Playable |
-| 2.3 | **Send Again** | Twist | Breaks “once the source goes quiet, its bit is gone”. One bolted mirror starts by feeding `0` into an unpowered register. Turn the second mirror to feed the power jack and capture the bit automatically. Turn the data mirror away, then tap the register to send its saved `0`. The remote matcher must accept while the register’s data input is quiet. Callback to 1.1. | Playable |
+| 2.3 | **Send Again** | Twist | Breaks “once the source goes quiet, its bit is gone”. One loose mirror starts by feeding `0` into an unpowered register. Turn the second mirror to feed the power jack and capture the bit automatically. Cut the data route by moving or turning its mirror, then tap the register to send its saved `0`. The remote matcher must accept while the register’s data input is quiet. Callback to 1.1. | Playable |
 | 2.4 | **Copy Light** | Review | Split a 100 u beam carrying `0` so both 50 u branches show a complete `[0]`. Send the straight copy into the near aperture and turn the second copy around a baffle with a mirror. A mirror first takes all the power and leaves one matcher quiet. Callback to 1.5 and 1.9. | Playable |
 
-**Send Again fixture.** The register’s output already faces the remote matcher. Two bolted mirrors independently steer light into the data and power apertures. The first-visit instruction explains automatic capture and shows where to tap to send.
+**Send Again fixture.** The register’s output already faces the remote matcher. Two loose mirrors start on the data and power lanes. The first-visit instruction explains automatic capture and shows where to tap to send. For Parts par, clear both beams after capture and send from the unpowered register.
 
 | Player action | Data input | Power | Stored value | Remote matcher |
 | --- | --- | --- | --- | --- |
 | Open the board | `[0]` | Off | Empty | Quiet |
 | Turn the power mirror | `[0]` | On | `[0]` | Quiet |
-| Turn the data mirror away | Quiet | On | `[0]` | Quiet |
-| Tap the register to send | Quiet | On | `[0]` | Accepted `[0]` |
+| Move both mirrors clear | Quiet | Off | `[0]` | Quiet |
+| Tap the register to send | Quiet | Off | `[0]` | Accepted `[0]` |
 
 **Section B · Shared arrivals.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.5 | **Same Bit Twice** | Intro | Turn a second `1` into a matcher. Two agreeing arrivals add their strength and still read one bit, `1`. The slashed disk becomes solid at 100 u. | Playable |
+| 2.5 | **Same Bit Twice** | Intro | Use the loose mirror to turn a second `1` into a matcher. Two agreeing arrivals add their strength and still read one bit, `1`. The slashed disk becomes solid at 100 u. | Playable |
 | 2.6 | **Conflicting Light** | Twist | Reframe, seed 1.12 and follow-up 2.5. Breaks “reaching the right total is enough”. A second beam carrying `1` makes the `0` matcher bright enough and causes a conflict. Move the shared mirror from the `1` feed to the plain beam. The plain share restores the same total strength while preserving the zero. Callback to 1.3. | Playable |
 | 2.7 | **Shared Supply** | Review | Two matchers need different bits and more power than their own beams supply. Position one splitter so the straight and turned plain shares enter their marked openings alongside the labelled beams. The wrong turn boosts only one matcher. Callback to 1.6, 1.12 and 2.6. | Playable |
 
 **Section C · Build a word.**
 
-Start word-building boards with one or two seed bits. Make the player decide which copies share a path when a tool changes their value. Show mismatches at the destination so trying a route reveals what that route actually does.
+Start word-building boards with one or two seed bits. Make the player decide which copies share a path when a tool changes their value. Keep every routing part loose. Start with some branches aligned so players can read the effect of each change. Show mismatches at the destination so trying a route reveals what that route actually does.
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.8 | **Only One** | Intro | Build `0010` from a single zero. A loose splitter can fill the missing lane, but the inverter in the common path turns every copy into a one. Find a branch that reaches only the lane that needs to change. | Playable |
+| 2.8 | **Only One** | Intro | Build `0010` from a single zero. A third split can fill the missing lane, but the inverter in the common path turns every copy into a one. Find a branch that reaches only the lane that needs to change. | Playable |
 | 2.9 | **Two for One** | Twist | Build `1100` from a single zero with one inverter. The initial inverter affects only one lane. Follow the two destinations back to the path they still share and invert there before the fork. | Playable |
 | 2.10 | **Alternating Bits** | Review | Build `0101` from a single zero. The upper and lower pairs in the source tree land in alternating positions. Route a copy around the screen to the far mirror and find the one shared path that should carry ones. Callback to 1.9 and 2.4. | Playable |
 
@@ -324,7 +324,7 @@ Start word-building boards with one or two seed bits. Make the player decide whi
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.11 | **Breakout** | Intro | A bolted unpacker reads `0100`. Turn its `b2` output into the audit matcher so the received reading becomes `[1]`. | Planned · optical adaptation of campaign 6.3 |
+| 2.11 | **Breakout** | Intro | A prepositioned unpacker reads `0100`. Turn its `b2` output into the audit matcher so the received reading becomes `[1]`. | Planned · optical adaptation of campaign 6.3 |
 | 2.12 | **Wrong Width** | Twist | Breaks “the word contains a 1, so it can pass a bit check”. The direct beam reaches the matcher at the right strength with the wrong width. Fold the full word into a side-facing unpacker, then return its `b2` beam through the gap to reach the matcher. Callback to 1.4. | Planned |
 | 2.13 | **Audit Pair** | Review | Turn the `1` and a delivered `0` from two opposing unpacker lanes into their matchers with both faces of one mirror. The other diagonal swaps the two readings at the same strengths. Callback to 1.11 and 2.2’s comparison of equal-strength readings. | Planned |
 
@@ -332,7 +332,7 @@ Start word-building boards with one or two seed bits. Make the player decide whi
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.14 | **Bit Inverter** | Intro | Turn a fixed `0` beam into the marked input of a bolted inverter with one mirror. Its aligned output feeds the matcher with `1`. Inspect the input and output at equal power. | Planned |
+| 2.14 | **Bit Inverter** | Intro | Turn a fixed `0` beam into the marked input of a prepositioned inverter with one mirror. Its aligned output feeds the matcher with `1`. Inspect the input and output at equal power. | Planned |
 | 2.15 | **Before or After** | Test | Send `0` to one matcher and `1` to the other from a single fixed `0` source. The straight half fits the local aperture. Turn the other half into the inverter to feed the remote matcher. Inverting before the split sends `1` to the matcher that needs `0`. Callback to 1.5 and 2.4. | Planned |
 | 2.16 | **A Quiet Input** | Twist | Breaks “an unlit input counts as 0 and inverts to 1”. The inverter aimed at the matcher starts quiet. Move it onto the incoming `0` path and use a mirror to return its output to the matcher. | Planned |
 | 2.17 | **Audit Register** | Review | A fixed word source sends `0100` down the live alarm lane. Keep the alarm lit through every edit while delivering the word to a recorder and its inverted `b2` bit to an audit matcher. Split off the recorder and audit routes while the straight share keeps the alarm live. Turning the full beam first trips the alarm. Callback to 1.13, 1.15 and 2.15. | Planned |
@@ -350,7 +350,7 @@ Start word-building boards with one or two seed bits. Make the player decide whi
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.22 | **Both Ones** | Intro | One input of a bolted AND gate already carries a valid bit. Turn the second feed into its own input. Compare `11 → 1` with `10 → 0` on the printed input strip. | Planned |
+| 2.22 | **Both Ones** | Intro | One input of a prepositioned AND gate already carries a valid bit. Turn the second feed into its own input. Compare `11 → 1` with `10 → 0` on the printed input strip. | Planned |
 | 2.23 | **Dark Is Missing** | Twist | Breaks “one zero settles the result”. A lit `0` reaches one gate input. The obvious turn hits the housing beside the second opening and the gate stays quiet. Bring a valid bit in from the marked side to produce a lit `0`. Callback to 1.3. | Planned |
 | 2.24 | **Shared Permit** | Review | Split one permit between two AND gates that take separate local requests. Use the two ends of a baffle to keep each branch aligned with its gate’s permit input. On one layout, a live permit lets either request deliver its own `1`. With permit `0`, both outputs must deliver `0`. Callback to 1.9 and 2.4. | Planned |
 
@@ -358,7 +358,7 @@ Start word-building boards with one or two seed bits. Make the player decide whi
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.25 | **Exactly One** | Intro | Turn a second bit into a bolted XOR gate and read the labelled output. Different bits produce `1` and equal bits produce `0`. | Planned |
+| 2.25 | **Exactly One** | Intro | Turn a second bit into a prepositioned XOR gate and read the labelled output. Different bits produce `1` and equal bits produce `0`. | Planned |
 | 2.26 | **Compare Copies** | Twist | Breaks “two lit ones make a one”. Split a single source and feed both copies to XOR for a lit `0`. The short route adds both halves at one opening and leaves the other input quiet. Send the turned copy around to its own opening. Callback to 1.12 and 2.5. | Planned |
 | 2.27 | **Change Detector** | Review | Split the live bit between a local monitor and XOR. Its branch crosses the reference beam, which must reach its own input. Position the turn beyond the crossing so the mirror leaves the reference path clear. The far monitor must show the difference across all four input pairs. Callback to 1.10, 2.4 and 2.22. | Planned |
 
@@ -366,9 +366,9 @@ Start word-building boards with one or two seed bits. Make the player decide whi
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.28 | **Same Bit, Two Stops** | Intro | A register starts with `[0]` saved and its input dark. Send to A, switch the bolted selector and send again to B. Both desks receive the saved bit on their turn. The register still shows `[0]` afterward. | Planned |
+| 2.28 | **Same Bit, Two Stops** | Intro | A register starts with `[0]` saved and its input dark. Send to A, switch the selector and send again to B. Both desks receive the saved bit on their turn. The register still shows `[0]` afterward. | Planned |
 | 2.29 | **Send to One** | Twist | Breaks “a splitter can deliver the two stops at once”. Set up both selector routes before sending. The nearer aperture faces away from its branch, so loop back into it. A must accept while B is quiet, then B must accept while A is quiet. Callback to 1.3. | Planned |
-| 2.30 | **Two Saved Copies** | Review | Split one `0` feed to two powered registers on opposite sides of a baffle so each captures a copy. Turn the bolted feed mirror away from the splitter so both inputs go dark. Send from both registers to their own desks on the same action. Both desks need a delivered `0`. Storing in only one register leaves the other desk quiet. Callback to 1.9, 2.3 and 2.4. | Planned |
+| 2.30 | **Two Saved Copies** | Review | Split one `0` feed to two powered registers on opposite sides of a baffle so each captures a copy. Move the feed mirror clear so both inputs go dark. Send from both registers to their own desks on the same action. Both desks need a delivered `0`. Storing in only one register leaves the other desk quiet. Callback to 1.9, 2.3 and 2.4. | Planned |
 | 2.31 | **Three Desks** | Capstone | Feed `0100` to the powered register, then cut its capture power and change the live input to `0010`. Send the saved word to the local desk first, then duplicate it at full strength for two remote desks on the second send. Put the repeater on the remote leg and bend one copy around a baffle. A split leaves the remote copies too weak. Each inactive desk must be quiet on its off-send. Callback to 1.9, 2.3, 2.20 and 2.29. | Planned |
 | 2.A | **Compact Copy** | Optional | Opens after Alternating Bits. Build the target word from one seed bit around a screen with the fewest live parts. Par: Parts. | Planned |
 | 2.B | **Mirror Register** | Challenge | Bits + Light. One mirror turns two opposing bit feeds into different word matcher lanes. Both faces have to work at once. | Planned · Vale’s Notebook |

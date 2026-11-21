@@ -22,6 +22,13 @@ void main() {
       final start = GameSave(level.lesson);
       final win = bitsWinningSave(level);
       expect(start.solved, isFalse, reason: level.title);
+      final board = start.opticalBoard!;
+      for (final layout in [board.initial, win.layout]) {
+        for (final optic in layout) {
+          expect(board.canMove(optic), isTrue, reason: level.title);
+          expect(board.canPlace(optic, layout), isTrue, reason: level.title);
+        }
+      }
       expect(win.solved, isTrue, reason: level.title);
       expect(win.parValue(ParMeasure.parts), level.par!.target);
       expect(
@@ -60,6 +67,7 @@ void main() {
 
       final quietTrace = traceOptics(board, win.layout);
       expect(quietTrace.receivedBit(register.input), isNull);
+      expect(register.isPowered(quietTrace), isFalse);
       expect(register.capture(quietTrace, captured), captured);
       expect(quietTrace.receivedBit(2), isNull);
       expect(win.opticalTrace!.receivedBit(2), OpticalBit.zero);
@@ -253,16 +261,12 @@ void main() {
     }
   });
 
-  test('the next five fixture routes reach par on the legal snap grid', () {
-    for (final level in bitsGroup.skip(5)) {
-      final board = GameSave(level.lesson).opticalBoard!;
-      for (final optic in board.initial.where(board.canMove)) {
-        expect(
-          board.canPlace(optic, board.initial),
-          isTrue,
-          reason: level.title,
-        );
-      }
+  test('the shared-light fixtures resolve on the legal snap grid', () {
+    for (final level in [
+      bitsSameBitTwice,
+      bitsConflictingLight,
+      bitsSharedSupply,
+    ]) {
       final stats = FreeGridSearch();
       final wins = freeGridWins(level.lesson, stats: stats);
       expect(wins, isNotEmpty, reason: '${level.title} after $stats');
@@ -271,6 +275,46 @@ void main() {
         everyElement(level.par!.target),
         reason: level.title,
       );
+    }
+  });
+
+  test('all three word puzzles accept alternate routing placements', () {
+    final alternatePositions = {
+      bitsOnlyOne: {
+        'S1': const FloorPoint(4, 2),
+        'S2': const FloorPoint(4, 4),
+        'S3': const FloorPoint(4, 5),
+        'M1': const FloorPoint(4, 6),
+        'I1': const FloorPoint(7, 4),
+      },
+      bitsTwoForOne: {
+        'S1': const FloorPoint(3, 2),
+        'S3': const FloorPoint(3, 5),
+        'M1': const FloorPoint(3, 6),
+        'I1': const FloorPoint(3, 3),
+      },
+      bitsAlternating: {
+        'S3': const FloorPoint(8, 2),
+        'M2': const FloorPoint(8, 5),
+      },
+    };
+    for (final MapEntry(key: level, value: positions)
+        in alternatePositions.entries) {
+      final solved = bitsWinningSave(level);
+      final board = solved.opticalBoard!;
+      final layout = [
+        for (final optic in solved.layout)
+          if (positions[optic.id] case final position?)
+            optic.at(position)
+          else
+            optic,
+      ];
+      for (final optic in layout) {
+        expect(board.canPlace(optic, layout), isTrue, reason: level.title);
+      }
+      final alternate = GameSave(level.lesson, layout: layout);
+      expect(alternate.solved, isTrue, reason: level.title);
+      expect(alternate.parValue(ParMeasure.parts), level.par!.target);
     }
   });
 
@@ -304,6 +348,52 @@ void main() {
       return progress.recordEndless(bitsWinningSave(level));
     });
     expect(finished.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
+  });
+
+  test('saved fixed-route Bits wins survive with updated Parts scores', () {
+    final sendAgain = bitsWinningSave(bitsSendAgain);
+    final previousSend = GameSave(
+      bitsSendAgain.lesson,
+      layout: [
+        for (final optic in sendAgain.opticalBoard!.initial) optic.rotate(),
+      ],
+      opticalData: sendAgain.opticalData,
+    );
+    final completed = bitsGroup.fold(readyForBits(), (progress, level) {
+      return progress.recordEndless(
+        level == bitsSendAgain ? previousSend : bitsWinningSave(level),
+      );
+    });
+    final json =
+        jsonDecode(jsonEncode(completed.toJson())) as Map<String, dynamic>;
+    final results = json['endlessResults'] as Map;
+    final previousScores = {
+      bitsSendAgain: 0,
+      bitsSameBitTwice: 0,
+      bitsOnlyOne: 2,
+      bitsTwoForOne: 1,
+      bitsAlternating: 2,
+    };
+    for (final MapEntry(key: level, value: parts) in previousScores.entries) {
+      results[level.lesson.id] = {
+        'revision': 1,
+        'stars': <String>[],
+        'bestPar': {'parts': parts},
+      };
+    }
+    final restored = TutorialProgress.fromJson(json);
+    expect(bitsGroup.every(restored.isEndlessComplete), isTrue);
+    expect(restored.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
+    for (final level in previousScores.keys) {
+      final result = restored.resultFor(level)!;
+      expect(result.revision, level.fixtureRevision);
+      expect(
+        result.bestPar[ParMeasure.parts],
+        level == bitsSendAgain ? 2 : level.par!.target,
+      );
+    }
+    final replayed = restored.recordEndless(sendAgain);
+    expect(replayed.resultFor(bitsSendAgain)!.bestPar[ParMeasure.parts], 0);
   });
 
   test('retired packer fixtures reopen only the redesigned section', () {

@@ -434,7 +434,7 @@ Widget _controlsPage(
   children: [
     const _ControlHelp(
       'Placement',
-      'Drag a loose part around the grid. The ring shows where it will snap. Release when the ring shows a valid position. Look for bolts on a part’s body to tell if it is fixed.',
+      'Drag a loose part around the grid, even when it starts on a beam or cable route. Release when the ring shows a valid position. Bolts mark parts that stay in place.',
     ),
     if (known.contains(GuidePart.mirror) ||
         known.contains(GuidePart.beamSplitter))

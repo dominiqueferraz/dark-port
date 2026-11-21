@@ -428,17 +428,29 @@ class TutorialProgress {
         throw const FormatException('Unknown completed Endless board.');
       }
       final result = entry.value;
-      if (result case {'revision': final int revision, 'stars': final List ids}
-          when revision == level!.fixtureRevision) {
+      if (result case {
+        'revision': final int revision,
+        'stars': final List ids,
+      }) {
+        final fixture = level!;
+        // The previous Bits layouts still solve, but their par excluded the
+        // routing parts that are now loose.
+        final rescore =
+            fixture.group == EndlessGroup.bits &&
+            fixture.fixtureRevision == 2 &&
+            revision == 1;
+        if (revision != fixture.fixtureRevision && !rescore) {
+          throw const FormatException('Invalid Endless fixture revision.');
+        }
         final stars = <String>{};
         for (final star in ids) {
           if (star is! String ||
-              !level.solutionIds.contains(star) ||
+              !fixture.solutionIds.contains(star) ||
               !stars.add(star)) {
             throw const FormatException('Invalid Solution Star.');
           }
         }
-        final par = level.par;
+        final par = fixture.par;
         final rawPar = result['bestPar'];
         final bestPar = <ParMeasure, int>{};
         if (rawPar != null) {
@@ -449,13 +461,15 @@ class TutorialProgress {
               (rawPar[par.measure.name] as int) < 0) {
             throw const FormatException('Invalid par score.');
           }
-          bestPar[par.measure] = rawPar[par.measure.name] as int;
+          bestPar[par.measure] = rescore
+              ? boards[id]!.parValue(par.measure)
+              : rawPar[par.measure.name] as int;
         }
         if (stars.isEmpty && bestPar.isEmpty) {
           throw const FormatException('Invalid Endless result.');
         }
         results[id] = (
-          revision: level.fixtureRevision,
+          revision: fixture.fixtureRevision,
           stars: Set.unmodifiable(stars),
           bestPar: Map.unmodifiable(bestPar),
         );

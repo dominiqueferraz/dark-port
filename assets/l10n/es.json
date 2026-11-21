@@ -148,7 +148,7 @@
   "Divides its input equally between two outputs.": "Reparte la entrada por igual entre dos salidas.",
   "Double-tap the body of a flippable part to mirror its sockets, including when it is bolted down. Mirroring changes which sockets are within reach.": "Toca dos veces el cuerpo de una pieza que se pueda invertir para cambiar de lado sus conectores, incluso si está atornillada. Esto cambia qué conectores quedan al alcance.",
   "Drafting": "Dibujo técnico",
-  "Drag a loose part around the grid. The ring shows where it will snap. Release when the ring shows a valid position. Look for bolts on a part’s body to tell if it is fixed.": "Arrastra una pieza móvil por la cuadrícula. El anillo muestra dónde encajará. Suelta la pieza cuando el anillo indique una posición válida. Los tornillos en la carcasa indican que la pieza es fija.",
+  "Drag a loose part around the grid, even when it starts on a beam or cable route. Release when the ring shows a valid position. Bolts mark parts that stay in place.": "Arrastra una pieza móvil por la cuadrícula, aunque ya esté en el recorrido de un haz o cable. Suéltala cuando el anillo indique una posición válida. Los tornillos señalan las piezas fijas.",
   "Drag a part to move it. Tap a mirror or splitter to turn it.": "Arrastra una pieza para moverla. Toca un espejo o un divisor para girarlo.",
   "Drag the mirror to move it. Tap it to turn.": "Arrastra el espejo para moverlo. Tócalo para girarlo.",
   "Drag the mirror until a placement ring appears. Tap it to turn.": "Arrastra el espejo hasta que aparezca un anillo de posición. Tócalo para girarlo.",
@@ -848,7 +848,7 @@
   "A powered register stores incoming bits automatically. Tap the register to send its saved bit.": "Con alimentación, el registro guarda automáticamente el bit recibido. Toca el registro para enviar el bit guardado.",
   "Find the power jack at the top of the register.": "Busca la entrada de alimentación en la parte superior del registro.",
   "Once powered, the register saves the arriving bit. Cutting the data beam leaves the saved bit in place.": "Con alimentación, el registro guarda el bit recibido. Al cortar el haz de datos, el bit guardado se conserva.",
-  "Turn the upper mirror to power the register. Then turn the other mirror away and tap the register.": "Gira el espejo superior para alimentar el registro. Luego desvía el otro espejo y toca el registro.",
+  "Turn the upper mirror to store the bit. Move both mirrors clear of the beams for zero active Parts, then tap the register.": "Gira el espejo superior para guardar el bit. Aparta ambos espejos de los haces para dejar cero piezas activas y toca el registro.",
   "Copy the bit to both matchers.": "Copia el bit a los dos comparadores.",
   "Each matcher needs [0] at 50 u.": "Cada comparador necesita [0] a 50 u.",
   "The near matcher is already on the straight path.": "El comparador cercano ya está en el trayecto recto.",
@@ -902,7 +902,7 @@
   "Build [0 1 0 1] at the word matcher.": "Forma [0 1 0 1] en el comparador de palabras.",
   "Follow the two zeros backwards. They can share the branch that turns first.": "Sigue los recorridos de los dos ceros hacia atrás. Pueden compartir la rama que gira primero.",
   "The straight branch can supply both ones if its copy goes up beyond the baffle.": "La rama recta puede llevar los dos unos si su copia sube después de la barrera.",
-  "Put the inverter between the first split and the loose splitter. Slide the loose splitter right until it lines up with the far mirror.": "Pon el inversor entre la primera división y el divisor móvil. Desliza el divisor a la derecha hasta alinearlo con el espejo más lejano.",
+  "Line up the right-hand splitter and mirror beyond the baffle. Put the inverter between the two splitters on the laser’s beam.": "Alinea el divisor y el espejo de la derecha más allá de la barrera. Pon el inversor entre los dos divisores en el haz del láser.",
   "Reads four separate arrivals in order from b3 to b0. The printed digits show the target. A lane fills when its bit matches, and a dash marks a missing bit in the received word.": "Lee cuatro bits separados en orden de b3 a b0. Los dígitos impresos indican el valor esperado. El círculo se rellena si el bit coincide. Un guion indica que falta un bit en la palabra recibida.",
   "Flips a lit [0] to [1] or [1] to [0]. The beam stays on its path at the same strength. Tap to turn the open sides toward a beam.": "Cambia [0] por [1] o [1] por [0] en un haz encendido, que sigue el mismo trayecto con la misma potencia. Toca para alinear las aberturas con el haz."
 }
