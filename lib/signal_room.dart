@@ -15,6 +15,7 @@ import 'lead_stock.dart';
 import 'localization.dart';
 import 'part_guide.dart';
 import 'part_symbols.dart';
+import 'parts_tray.dart';
 import 'placement_nodes.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
@@ -28,6 +29,7 @@ typedef _PartDrag = ({
   Offset grab,
   SignalPoint position,
   PlacementNode? node,
+  bool inTray,
 });
 typedef _WiringStart = ({String id, SignalSocket? socket});
 
@@ -98,6 +100,9 @@ class SignalRoom extends StatefulWidget {
 
 class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   final _surface = GlobalKey();
+  final _traySurface = GlobalKey();
+  bool _trayExpanded = true;
+  late final _trayStock = _board.devices.where(_board.canStow).toList();
   final _history = BoardHistory<SignalBoardState>();
   _PartDrag? _drag;
   _WiringStart? _wiringStart;
@@ -384,6 +389,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     List<SignalLink>? links,
     Map<String, SignalPoint>? positions,
     Set<String>? flipped,
+    Set<String>? stowed,
     Map<String, int>? losses,
     Map<SignalLink, LeadType>? leadTypes,
     AssemblyBlueprint? assembly,
@@ -395,6 +401,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       links: links,
       positions: positions,
       flipped: flipped,
+      stowed: stowed,
       losses: losses,
       leadTypes: leadTypes,
       assembly: assembly,
@@ -420,15 +427,32 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
 
   bool _canMove(String id, SignalPoint point) =>
       !_state.alarmFailed &&
-      _state.positions[id]!.distanceTo(point) > 1e-9 &&
-      _board.canMove(id, point, _state.positions);
+      (_state.stowed.contains(id) ||
+          _state.positions[id]!.distanceTo(point) > 1e-9) &&
+      _board.canMove(id, point, _state.deployedPositions);
 
   void _move(String id, PlacementNode node) {
     final point = node.position;
     if (!_canMove(id, point)) return;
     setState(() {
       _clearSelection();
-      _edit(BoardCue.place, positions: {..._state.positions, id: point});
+      _edit(
+        BoardCue.place,
+        positions: {..._state.positions, id: point},
+        stowed: _state.stowed.difference({id}),
+      );
+    });
+  }
+
+  void _stow(String id) {
+    if (_state.stowed.contains(id) ||
+        _state.alarmFailed ||
+        !_board.canStow(_device(id))) {
+      return;
+    }
+    setState(() {
+      _clearSelection();
+      _edit(BoardCue.place, stowed: {..._state.stowed, id});
     });
   }
 
@@ -437,31 +461,55 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     return box.globalToLocal(global);
   }
 
+  bool _overTray(Offset global) {
+    final box = _traySurface.currentContext?.findRenderObject();
+    return box is RenderBox &&
+        (Offset.zero & box.size).contains(box.globalToLocal(global));
+  }
+
   void _startDrag(String id, Offset global, SignalBoardGeometry geometry) {
-    if (_drag != null) return;
     final point = _state.positions[id]!;
-    final grab = _onBoard(global) - geometry.project(point);
+    final fromTray = _state.stowed.contains(id);
+    final grab = fromTray
+        ? Offset.zero
+        : _onBoard(global) - geometry.project(point);
     setState(() {
       _animatePulse = false;
       _clearSelection();
-      _drag = (id: id, grab: grab, position: point, node: null);
+      _drag = (
+        id: id,
+        grab: grab,
+        position: point,
+        node: null,
+        inTray: fromTray,
+      );
     });
   }
 
   void _updateDrag(String id, Offset global, SignalBoardGeometry geometry) {
     final drag = _drag;
     if (drag == null || drag.id != id) return;
+    final inTray = _board.canStow(_device(id)) && _overTray(global);
     final point = geometry.unproject(_onBoard(global) - drag.grab);
-    final node = _board.snapAt(point, maxDistance: .6);
-    final position =
-        node?.position ??
-        SignalPoint(
-          point.x.clamp(0.0, _board.size),
-          point.y.clamp(0.0, _board.height),
-        );
-    if (node != drag.node || position != drag.position) {
+    final node = inTray ? null : _board.snapAt(point, maxDistance: .6);
+    final position = inTray
+        ? drag.position
+        : node?.position ??
+              SignalPoint(
+                point.x.clamp(0.0, _board.size),
+                point.y.clamp(0.0, _board.height),
+              );
+    if (inTray != drag.inTray ||
+        node != drag.node ||
+        position != drag.position) {
       setState(
-        () => _drag = (id: id, grab: drag.grab, position: position, node: node),
+        () => _drag = (
+          id: id,
+          grab: drag.grab,
+          position: position,
+          node: node,
+          inTray: inTray,
+        ),
       );
     }
   }
@@ -471,18 +519,40 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     if (drag == null || (id != null && id != drag.id)) return;
     setState(() => _drag = null);
     if (cancel) return;
-    if (drag.node case final node? when _validDrop(drag)) {
+    if (drag.inTray) {
+      _stow(drag.id);
+    } else if (drag.node case final node? when _validDrop(drag)) {
       _move(drag.id, node);
     } else {
       GameAudio.play(context, BoardCue.reject);
     }
   }
 
-  bool _validDrop(_PartDrag drag) {
-    final node = drag.node;
-    return node != null &&
-        _board.canMove(drag.id, node.position, _state.positions);
-  }
+  bool _validDrop(_PartDrag drag) =>
+      drag.inTray ||
+      (drag.node != null &&
+          _board.canMove(
+            drag.id,
+            drag.node!.position,
+            _state.deployedPositions,
+          ));
+
+  GestureRecognizerFactory<ImmediateMultiDragGestureRecognizer> _partPan(
+    SignalDevice device,
+    SignalBoardGeometry geometry,
+  ) =>
+      GestureRecognizerFactoryWithHandlers<ImmediateMultiDragGestureRecognizer>(
+        ImmediateMultiDragGestureRecognizer.new,
+        (pan) => pan.onStart = (position) {
+          if (device.fixed || _drag != null || _state.alarmFailed) return null;
+          _startDrag(device.id, position, geometry);
+          return _PartPan(
+            position,
+            (position) => _updateDrag(device.id, position, geometry),
+            (cancel) => _finishDrag(id: device.id, cancel: cancel),
+          );
+        },
+      );
 
   void _clearSelection() {
     _wiringStart = null;
@@ -560,7 +630,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final geometry = SignalBoardGeometry(_board, surface.size);
     final boardOrigin = surface.localToGlobal(Offset.zero, ancestor: overlay);
     final parts = {
-      for (final entry in _state.positions.entries)
+      for (final entry in _state.deployedPositions.entries)
         entry.key: geometry.partBounds(entry.value).shift(boardOrigin),
     };
     final selected = _board.lossFor(device, _state.losses);
@@ -744,6 +814,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     _clearSelection();
     _animatePulse = false;
     _history.record(_state);
+    _trayExpanded = true;
     widget.onChange(SignalBoardState(_board));
     GameAudio.play(context, BoardCue.adjust);
   });
@@ -910,7 +981,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         if (goal.requiredSource != null)
           _goalIndicator(goal, deliveries, positions),
       for (final device in _board.devices)
-        if (!_board.goals.contains(device) && device != _board.alarm?.blocker)
+        if (!_state.stowed.contains(device.id) &&
+            !_board.goals.contains(device) &&
+            device != _board.alarm?.blocker)
           _partRow(device, deliveries),
     ],
   );
@@ -925,6 +998,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         device.kind == SignalDeviceKind.antenna &&
         device.read(incoming) == SignalReading.wrongChannel;
     return DraftingPartRow(
+      key: ValueKey('signal-reading-${device.id}'),
       compact: true,
       reference: _board.partLabel(device.id),
       name: context.t(device.name).toUpperCase(),
@@ -940,25 +1014,38 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final drag = _drag;
-    final positions = drag == null
-        ? _state.positions
-        : {..._state.positions, drag.id: drag.position};
-    final cableIssues = {
-      for (final link in _state.links) link: ?_installedIssue(link, positions),
-    };
     final validDrop = drag != null && _validDrop(drag);
-    final previewState = validDrop
-        ? _state.copyWith(positions: positions)
-        : _state;
+    final previewState = switch (drag) {
+      (:final id, inTray: true, grab: _, position: _, node: _) =>
+        _state.copyWith(stowed: {..._state.stowed, id}),
+      (:final id, :final position, grab: _, node: _, inTray: _)
+          when validDrop =>
+        _state.copyWith(
+          positions: {..._state.positions, id: position},
+          stowed: _state.stowed.difference({id}),
+        ),
+      _ => _state,
+    };
+    final positions = drag == null || drag.inTray || validDrop
+        ? previewState.deployedPositions
+        : {..._state.deployedPositions, drag.id: drag.position};
+    final cableIssues = {
+      for (final link in previewState.links)
+        link: ?_installedIssue(link, positions),
+    };
     final deliveries = previewState.deliveries;
     final alarmAtRisk = validDrop && _board.interruptsAlarm(deliveries);
     final alarmWarning = alarmAtRisk
         ? context.t('This placement would interrupt the alarm blocker.')
         : null;
-    final activePart = _board.device(drag?.id ?? _inspected ?? '');
-    final selectedOutput = drag != null && activePart!.outputs > 0
+    final activePart = drag?.inTray == true
+        ? null
+        : _board.device(drag?.id ?? _inspected ?? '');
+    final selectedOutput = drag == null
+        ? _selectedOutput
+        : activePart != null && activePart.outputs > 0
         ? (id: drag.id, port: 0)
-        : _selectedOutput;
+        : null;
     final visibleDeliveries = drag != null && !validDrop
         ? const <SignalLink, SignalDelivery>{}
         : deliveries;
@@ -973,6 +1060,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       playfield: SignalPlayfield(
         state: previewState,
         positions: positions,
+        trayHeight: _trayStock.isEmpty
+            ? 0
+            : PartsTray.height(expanded: _trayExpanded),
+        buildTray: _trayStock.isEmpty ? null : _tray,
         beyondReach: cableIssues.keys.toSet(),
         deliveries: visibleDeliveries,
         inspectedPart: _inspected,
@@ -1022,6 +1113,69 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       feedback: _state.alarmFailed
           ? null
           : _actionFeedback(alarmWarning, activePart, selectedOutput),
+    );
+  }
+
+  Widget _tray(SignalBoardGeometry geometry) {
+    final drag = _drag;
+    final previewSlot = drag?.inTray == true
+        ? _trayStock.indexWhere((device) => device.id == drag!.id)
+        : null;
+    return SizedBox.expand(
+      key: _traySurface,
+      child: PartsTray(
+        expanded: _trayExpanded,
+        onToggle: drag == null
+            ? () => setState(() => _trayExpanded = !_trayExpanded)
+            : null,
+        storedCount: _state.stowed.length,
+        previewSlot: previewSlot,
+        parts: [
+          for (final (index, device) in _trayStock.indexed)
+            if (_state.stowed.contains(device.id) || index == previewSlot)
+              _trayPart(device, geometry)
+            else
+              null,
+        ],
+      ),
+    );
+  }
+
+  Widget _trayPart(SignalDevice device, SignalBoardGeometry geometry) {
+    final hidden = _drag?.id == device.id && !_drag!.inTray;
+    void place() {
+      final available = _board.gridNodes.where(
+        (node) => _canMove(device.id, node.position),
+      );
+      final node = nearestPlacementNode(
+        _state.positions[device.id]!,
+        available,
+      );
+      if (node != null) _move(device.id, node);
+    }
+
+    return Listener(
+      onPointerCancel: (_) => _finishDrag(id: device.id, cancel: true),
+      child: RawGestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        gestures: {
+          ImmediateMultiDragGestureRecognizer: _partPan(device, geometry),
+        },
+        child: Opacity(
+          opacity: hidden ? 0 : 1,
+          child: TrayPart(
+            key: ValueKey('tray-part-${device.id}'),
+            name: device.name,
+            reference: _board.partLabel(device.id),
+            onPlace: _drag == null && !_state.alarmFailed ? place : null,
+            symbol: SignalComponent(
+              device: device,
+              flipped: _state.flipped.contains(device.id),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -1178,6 +1332,12 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     final canFlip = device.canFlip && !_state.alarmFailed;
     final actions = <CustomSemanticsAction, VoidCallback>{};
     if (_drag == null) {
+      if (!_state.alarmFailed && _board.canStow(device)) {
+        actions[CustomSemanticsAction(
+          label: context.t('Return to tray'),
+        )] = () =>
+            _stow(device.id);
+      }
       if (canFlip) {
         actions[CustomSemanticsAction(
           label: context.t('Mirror sockets'),
@@ -1287,30 +1447,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                         : null,
                   ),
               if (!device.fixed && !_state.alarmFailed)
-                ImmediateMultiDragGestureRecognizer:
-                    GestureRecognizerFactoryWithHandlers<
-                      ImmediateMultiDragGestureRecognizer
-                    >(
-                      ImmediateMultiDragGestureRecognizer.new,
-                      (pan) => pan.onStart = (position) {
-                        if (device.fixed ||
-                            _drag != null ||
-                            _state.alarmFailed) {
-                          return null;
-                        }
-                        _startDrag(device.id, position, geometry);
-                        return _PartPan(
-                          position,
-                          (position) =>
-                              _updateDrag(device.id, position, geometry),
-                          (cancel) =>
-                              _finishDrag(id: device.id, cancel: cancel),
-                        );
-                      },
-                    ),
+                ImmediateMultiDragGestureRecognizer: _partPan(device, geometry),
             },
             child: Opacity(
-              opacity: validDrop ? 1 : .55,
+              opacity: held && _drag!.inTray ? 0 : (validDrop ? 1 : .55),
               child: _partFace(
                 device,
                 geometry,

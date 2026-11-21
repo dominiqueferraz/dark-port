@@ -265,7 +265,6 @@ class OpticalLevel {
     this.barriers = const [],
     this.antennas = const [],
     this.tileSize = bayTileSize,
-    this.hasTray = false,
   });
 
   final String title;
@@ -292,7 +291,7 @@ class OpticalLevel {
   final List<OpticalBarrier> barriers;
   final List<OpticalAntenna> antennas;
   final double tileSize;
-  final bool hasTray;
+  bool get hasTray => initial.any(canStow);
 
   OpticalData get initialData =>
       register?.capture(traceOptics(this, initial), emptyOpticalData) ??
@@ -381,7 +380,7 @@ class OpticalLevel {
 
   bool canMove(Optic optic) => !optic.fixed;
 
-  bool canStow(Optic optic) => hasTray && canMove(optic);
+  bool canStow(Optic optic) => canMove(optic);
 
   bool _onDeck(FloorPoint p) =>
       p.x >= floor.left + opticRadius &&
@@ -996,7 +995,7 @@ OpticalTrace traceOptics(
     fabricatedPartsInstalled: level.initial
         .where((optic) => optic.fabricationSocket != null)
         .every(
-          (mount) => layout.any(
+          (mount) => placed.any(
             (optic) => optic.id == mount.id && optic.blueprint != null,
           ),
         ),

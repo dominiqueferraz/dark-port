@@ -12,6 +12,7 @@ import 'optical_bay.dart';
 import 'optical_bit_travel.dart';
 import 'optical_data.dart';
 import 'part_symbols.dart';
+import 'parts_tray.dart';
 import 'placement_marks.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
@@ -44,7 +45,7 @@ class OpticalDeckGeometry {
 
   final bool trayExpanded;
 
-  double get trayHeight => trayExpanded ? 42 : 27;
+  double get trayHeight => PartsTray.height(expanded: trayExpanded);
 
   Rect get _area => draftingGridMargins.deflateRect(
     Offset.zero &

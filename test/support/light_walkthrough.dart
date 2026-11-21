@@ -65,6 +65,27 @@ Future<void> playFirstReflection(WidgetTester tester, GameStore store) async {
       tester.getTopLeft(deck) + board().geometry.project(point);
 
   final start = at(board().layout.single.position);
+  final tray = find.byKey(const ValueKey('parts-tray'));
+  expect(tray, findsOneWidget);
+  final spare = await tester.startGesture(start);
+  await spare.moveTo(tester.getCenter(tray));
+  await spare.up();
+  await tester.pumpAndSettle();
+  expect(board().layout.single.inTray, isTrue);
+
+  await tester.pumpWidget(const SizedBox.shrink());
+  await pumpSilentGame(tester, store);
+  await tester.pumpAndSettle();
+  await _openFirstReflection(tester);
+  expect(board().layout.single.inTray, isTrue);
+  final stored = find.byKey(ValueKey('tray-part-${board().layout.single.id}'));
+  expect(stored, findsOneWidget);
+  final redeploy = await tester.startGesture(tester.getCenter(stored));
+  await redeploy.moveTo(start);
+  await redeploy.up();
+  await tester.pumpAndSettle();
+  expect(board().layout.single.inTray, isFalse);
+
   const turn = FloorPoint(1.05, -2.37);
   final drag = await tester.startGesture(start);
   await drag.moveTo(Offset.lerp(start, at(turn), .5)!);

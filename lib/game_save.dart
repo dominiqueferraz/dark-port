@@ -207,6 +207,7 @@ class GameSave {
     },
     if (wiredBoard != null) ...{
       'flipped': flipped.toList(),
+      if (signal!.stowed.isNotEmpty) 'stowed': signal!.stowed.toList(),
       'losses': losses,
       'positions': {
         for (final entry in positions.entries)
@@ -398,7 +399,8 @@ class GameSave {
     SignalBoard board,
     Map<String, dynamic> json,
   ) {
-    final positions = _readPositions(board, json['positions']);
+    final stowed = _readStowed(board, json['stowed']);
+    final positions = _readPositions(board, json['positions'], stowed);
     final (flipped, losses) = _readSettings(board, json);
     final rows = json['links'];
     if (rows is! List) throw const FormatException('Missing cables.');
@@ -411,7 +413,10 @@ class GameSave {
         'input': final int input,
         'output': final int output,
       }) {
-        if (!positions.containsKey(from) || !positions.containsKey(to)) {
+        if (!positions.containsKey(from) ||
+            !positions.containsKey(to) ||
+            stowed.contains(from) ||
+            stowed.contains(to)) {
           throw const FormatException('Invalid cable endpoint.');
         }
         final link = (from: from, to: to, input: input, output: output);
@@ -449,6 +454,7 @@ class GameSave {
       flipped: flipped,
       losses: losses,
       leadTypes: leadTypes,
+      stowed: stowed,
       assembly: fitted,
     );
   }
@@ -518,9 +524,23 @@ class GameSave {
     return (flipped, losses);
   }
 
+  static Set<String> _readStowed(SignalBoard board, Object? data) {
+    if (data == null) return const {};
+    if (data is! List) throw const FormatException('Invalid tray.');
+    final stowed = <String>{};
+    for (final id in data) {
+      final device = id is String ? board.device(id) : null;
+      if (device == null || !board.canStow(device) || !stowed.add(device.id)) {
+        throw const FormatException('Invalid tray part.');
+      }
+    }
+    return stowed;
+  }
+
   static Map<String, SignalPoint> _readPositions(
     SignalBoard board,
     Object? data,
+    Set<String> stowed,
   ) {
     final devices = board.devices;
     if (data is! Map || data.length != devices.length) {
@@ -530,6 +550,7 @@ class GameSave {
       for (final device in devices)
         if (device.fixed) device.id: device.initialPosition,
     };
+    final trayPositions = <String, SignalPoint>{};
     for (final device in devices) {
       final point = switch (data[device.id]) {
         {'x': final num x, 'y': final num y} => SignalPoint(
@@ -539,13 +560,22 @@ class GameSave {
         _ => null,
       };
       if (point == null ||
+          !point.x.isFinite ||
+          !point.y.isFinite ||
           (device.fixed
               ? point != device.initialPosition
-              : !board.canMove(device.id, point, positions))) {
+              : !board.canMove(
+                  device.id,
+                  point,
+                  stowed.contains(device.id) ? const {} : positions,
+                ))) {
         throw const FormatException('Invalid device position.');
       }
-      positions[device.id] = point;
+      final destination = stowed.contains(device.id)
+          ? trayPositions
+          : positions;
+      destination[device.id] = point;
     }
-    return positions;
+    return {...positions, ...trayPositions};
   }
 }

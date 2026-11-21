@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import 'board_history.dart';
-import 'drafting_annotations.dart';
 import 'drafting_controls.dart';
 import 'drafting_grid.dart';
 import 'drafting_parts.dart';
@@ -19,6 +18,7 @@ import 'optical_deck.dart';
 import 'part_guide.dart';
 import 'placement_nodes.dart';
 import 'part_symbols.dart';
+import 'parts_tray.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
 import 'splitter_blueprint.dart';
@@ -381,7 +381,9 @@ class _OpticalRoomState extends State<OpticalRoom>
   @override
   Widget build(BuildContext context) {
     final idle = _held == null;
-    final sockets = _layout.where((optic) => optic.fabricationSocket != null);
+    final sockets = _layout.where(
+      (optic) => !optic.inTray && optic.fabricationSocket != null,
+    );
     return PuzzleConsole(
       brief: widget.brief,
       navigation: widget.navigation,
@@ -498,7 +500,7 @@ class _OpticalRoomState extends State<OpticalRoom>
               ),
               for (final optic in _layout)
                 if (!optic.inTray) _semanticOptic(geometry, optic),
-              if (_trayStock.isNotEmpty) _tray(context, geometry),
+              if (_trayStock.isNotEmpty) _tray(geometry),
               if (_actionFeedback() case final feedback?
                   when _level.register != null)
                 Positioned(
@@ -519,109 +521,41 @@ class _OpticalRoomState extends State<OpticalRoom>
     },
   );
 
-  Rect _traySlot(OpticalDeckGeometry geometry, Optic optic) {
-    final tray = geometry.trayRect;
-    final labelWidth = (tray.width * .22).clamp(43.0, 70.0);
-    final index = _trayStock.indexWhere((part) => part.id == optic.id);
-    final width = (tray.width - labelWidth) / _trayStock.length;
-    return Rect.fromLTWH(
-      tray.left + labelWidth + index * width,
-      tray.top,
-      width,
-      tray.height,
-    );
-  }
+  Rect _traySlot(OpticalDeckGeometry geometry, Optic optic) =>
+      PartsTray.slotBounds(
+        geometry.trayRect,
+        index: _trayStock.indexWhere((part) => part.id == optic.id),
+        count: _trayStock.length,
+      );
 
-  Widget _tray(BuildContext context, OpticalDeckGeometry geometry) {
-    final tray = geometry.trayRect;
-    final sheet = context.sheet;
+  Widget _tray(OpticalDeckGeometry geometry) {
     final preview = _validDrop && _held?.inTray == true;
-    final labelWidth = _trayExpanded
-        ? _traySlot(geometry, _trayStock.first).left - tray.left
-        : tray.width;
-    final stored = _layout.where((optic) => optic.inTray).length;
-    final title = _trayExpanded || stored == 0
-        ? context.t('Tray')
-        : context.t('Tray ({count})', {'count': stored});
     return Positioned.fromRect(
-      rect: tray,
-      child: CustomPaint(
-        key: const ValueKey('optical-tray'),
-        painter: _TrayDrawing(
-          sheet: sheet,
-          labelWidth: labelWidth,
-          slots: _trayExpanded ? _trayStock.length : 0,
-          activeSlot: preview
-              ? _trayStock.indexWhere((optic) => optic.id == _held!.id)
-              : null,
-        ),
-        child: Stack(
-          children: [
-            SizedBox(
-              width: labelWidth,
-              height: tray.height,
-              child: Semantics(
-                expanded: _trayExpanded,
-                child: Tooltip(
-                  message: context.t(
-                    _trayExpanded ? 'Collapse tray' : 'Expand tray',
-                  ),
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      alignment: _trayExpanded
-                          ? Alignment.center
-                          : Alignment.centerLeft,
-                      foregroundColor: sheet.ink,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: const RoundedRectangleBorder(),
-                    ),
-                    onPressed: _held == null
-                        ? () => setState(() => _trayExpanded = !_trayExpanded)
-                        : null,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 2,
-                        children: [
-                          Text(
-                            title,
-                            style: draftingLettering(12, spacing: .7),
-                          ),
-                          Icon(
-                            _trayExpanded
-                                ? Icons.keyboard_arrow_down
-                                : Icons.keyboard_arrow_up,
-                            size: 14,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (_trayExpanded)
-              for (final original in _layout)
-                if (original.id == _held?.id) ...[
-                  if (preview) _trayPart(context, geometry, _held!),
-                ] else if (original.inTray)
-                  _trayPart(context, geometry, original),
-          ],
-        ),
+      rect: geometry.trayRect,
+      child: PartsTray(
+        expanded: _trayExpanded,
+        onToggle: _held == null
+            ? () => setState(() => _trayExpanded = !_trayExpanded)
+            : null,
+        storedCount: _layout.where((optic) => optic.inTray).length,
+        previewSlot: preview
+            ? _trayStock.indexWhere((part) => part.id == _held!.id)
+            : null,
+        parts: [
+          for (final part in _trayStock)
+            if (part.id == _held?.id)
+              preview ? _trayPart(_held!) : null
+            else if (_layout.firstWhere((optic) => optic.id == part.id)
+                case final optic when optic.inTray)
+              _trayPart(optic)
+            else
+              null,
+        ],
       ),
     );
   }
 
-  Widget _trayPart(
-    BuildContext context,
-    OpticalDeckGeometry geometry,
-    Optic optic,
-  ) {
-    final reference = _level.opticPartLabel(optic.id);
-    final slot = _traySlot(geometry, optic).shift(-geometry.trayRect.topLeft);
+  Widget _trayPart(Optic optic) {
     void place() {
       final available = _level.freeSpots.where(
         (spot) => _level.canPlace(optic.at(spot.position), _layout),
@@ -630,42 +564,16 @@ class _OpticalRoomState extends State<OpticalRoom>
       if (spot != null) setState(() => _commit(optic.at(spot.position)));
     }
 
-    return Positioned.fromRect(
-      rect: slot,
-      child: Semantics(
-        key: ValueKey('tray-part-${optic.id}'),
-        label: '${context.t(optic.kind.label)} $reference',
-        value: context.t('In tray'),
-        customSemanticsActions: _canEdit
-            ? {CustomSemanticsAction(label: context.t('Place on board')): place}
-            : null,
-        child: ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SizedBox(
-                width: 42,
-                height: 24,
-                child: CustomPaint(
-                  painter: _TrayReference(context.sheet, reference),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox.square(
-                      dimension: 23,
-                      child: OpticalPartSymbol.optic(
-                        optic.kind,
-                        turned: optic.turned,
-                        fitted: optic.blueprint != null,
-                        mark: optic.blueprint?.mark.icon,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+    return TrayPart(
+      key: ValueKey('tray-part-${optic.id}'),
+      name: optic.kind.label,
+      reference: _level.opticPartLabel(optic.id),
+      onPlace: _canEdit ? place : null,
+      symbol: OpticalPartSymbol.optic(
+        optic.kind,
+        turned: optic.turned,
+        fitted: optic.blueprint != null,
+        mark: optic.blueprint?.mark.icon,
       ),
     );
   }
@@ -1088,106 +996,4 @@ class _OpticalRoomState extends State<OpticalRoom>
       ),
     );
   }
-}
-
-/// A ruled title cell and clear registration corners mark the tray's slots.
-class _TrayDrawing extends CustomPainter {
-  const _TrayDrawing({
-    required this.sheet,
-    required this.labelWidth,
-    required this.slots,
-    required this.activeSlot,
-  });
-
-  final SheetStyle sheet;
-  final double labelWidth;
-  final int slots;
-  final int? activeSlot;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final frame = (Offset.zero & size).deflate(.6);
-    final fill = Paint()..color = sheet.ink.withValues(alpha: .045);
-    final rule = Paint()
-      ..color = sheet.fineRule
-      ..strokeWidth = .7
-      ..style = PaintingStyle.stroke;
-    canvas.drawRect(frame, fill);
-
-    final title = Rect.fromLTRB(
-      frame.left,
-      frame.top,
-      labelWidth,
-      frame.bottom,
-    );
-    canvas.drawRect(title, fill..color = sheet.ink.withValues(alpha: .055));
-    final preview = activeSlot != null;
-    canvas.drawRect(frame, rule..color = preview ? sheet.ink : sheet.fineRule);
-    if (slots == 0) return;
-    canvas.drawLine(title.topRight, title.bottomRight, rule);
-
-    final slotWidth = (size.width - labelWidth) / slots;
-    for (var index = 0; index < slots; index++) {
-      final slot = Rect.fromLTWH(
-        labelWidth + index * slotWidth,
-        0,
-        slotWidth,
-        size.height,
-      ).deflate(5);
-      if (slot.isEmpty) continue;
-      final active = activeSlot == index;
-      if (active) {
-        canvas.drawRect(slot, fill..color = sheet.ink.withValues(alpha: .11));
-      }
-      rule
-        ..color = active ? sheet.ink : sheet.fineRule.withValues(alpha: .65)
-        ..strokeWidth = active ? 1.15 : .7;
-      for (final (corner, dx, dy) in [
-        (slot.topLeft, 1.0, 1.0),
-        (slot.topRight, -1.0, 1.0),
-        (slot.bottomLeft, 1.0, -1.0),
-        (slot.bottomRight, -1.0, -1.0),
-      ]) {
-        canvas.drawPath(
-          Path()
-            ..moveTo(corner.dx, corner.dy + 4 * dy)
-            ..lineTo(corner.dx, corner.dy)
-            ..lineTo(corner.dx + 4 * dx, corner.dy),
-          rule,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TrayDrawing old) =>
-      sheet != old.sheet ||
-      labelWidth != old.labelWidth ||
-      slots != old.slots ||
-      activeSlot != old.activeSlot;
-}
-
-class _TrayReference extends CustomPainter {
-  const _TrayReference(this.sheet, this.reference);
-
-  final SheetStyle sheet;
-  final String reference;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final y = size.height / 2;
-    paintPartReference(
-      canvas,
-      label: reference,
-      anchor: Offset(11.5, y),
-      center: Offset(size.width - 7.5, y),
-      reach: 11.5,
-      radius: 6.5,
-      sheet: sheet,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_TrayReference old) =>
-      sheet != old.sheet || reference != old.reference;
 }

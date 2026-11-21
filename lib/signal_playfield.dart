@@ -132,6 +132,8 @@ class SignalPlayfield extends StatelessWidget {
     this.preview,
     this.previewType = LeadType.patch,
     this.animatedRevision,
+    this.trayHeight = 0,
+    this.buildTray,
   });
 
   final SignalBoardState state;
@@ -151,13 +153,17 @@ class SignalPlayfield extends StatelessWidget {
   final SignalLink? preview;
   final LeadType previewType;
   final int? animatedRevision;
+  final double trayHeight;
+  final Widget Function(SignalBoardGeometry geometry)? buildTray;
 
   SignalBoard get _board => state.board;
 
   @override
   Widget build(BuildContext context) => DraftingPlayfield(
     builder: (context, size) {
-      final available = draftingGridMargins.deflateSize(size);
+      final available = draftingGridMargins.deflateSize(
+        Size(size.width, size.height - trayHeight),
+      );
       if (available.isEmpty) return const SizedBox.shrink();
       final hasRadio = _board.devices.any((device) => device.radioRange > 0);
       // Square cells keep the coverage rings circular and to scale.
@@ -181,13 +187,16 @@ class SignalPlayfield extends StatelessWidget {
               included: {...state.links, candidate},
             ).where((route) => route.link == candidate).firstOrNull;
       final lightSpans = _lightSpans(geometry);
-      final mast = selectedOutput == null
-          ? _board.device(drag?.id ?? inspectedPart ?? '')
+      final inspected = drag?.id ?? inspectedPart;
+      final mast = selectedOutput == null && positions.containsKey(inspected)
+          ? _board.device(inspected!)
           : null;
 
       Widget part(SignalDevice device) => Positioned.fromRect(
         key: ValueKey(device.id),
-        rect: geometry.partBounds(positions[device.id]!),
+        rect: geometry.partBounds(
+          positions[device.id] ?? state.positions[device.id]!,
+        ),
         child: buildPart(device, geometry),
       );
 
@@ -268,7 +277,9 @@ class SignalPlayfield extends StatelessWidget {
                         ),
                       ),
                   for (final device in _board.devices)
-                    if (device.id != drag?.id) part(device),
+                    if (device.id != drag?.id &&
+                        positions.containsKey(device.id))
+                      part(device),
                   if (drag != null) part(_board.device(drag.id)!),
                   if (socketMarks.isNotEmpty)
                     IgnorePointer(
@@ -277,7 +288,8 @@ class SignalPlayfield extends StatelessWidget {
                           {
                             for (final MapEntry(key: socket, value: mark)
                                 in socketMarks.entries)
-                              socketCenters[socket]!: mark,
+                              if (socketCenters[socket] case final center?)
+                                center: mark,
                           },
                           geometry.tile.shortestSide,
                           sheet,
@@ -306,11 +318,25 @@ class SignalPlayfield extends StatelessWidget {
           sheet == SheetStyle.brass && _board.feedthroughs.isNotEmpty
           ? BrassArtwork(atlas: BrassAtlas.fittings, builder: draw)
           : draw(null);
+      final fieldSize = draftingGridMargins.inflateSize(boardSize);
       return Align(
         alignment: Alignment.topLeft,
-        child: SizedBox.fromSize(
-          size: draftingGridMargins.inflateSize(boardSize),
-          child: playfield,
+        child: SizedBox(
+          width: fieldSize.width,
+          height: fieldSize.height + trayHeight,
+          child: Stack(
+            children: [
+              SizedBox.fromSize(size: fieldSize, child: playfield),
+              if (buildTray case final tray?)
+                Positioned(
+                  top: fieldSize.height,
+                  left: draftingGridMargins.left,
+                  width: boardSize.width,
+                  height: trayHeight - 2,
+                  child: tray(geometry),
+                ),
+            ],
+          ),
         ),
       );
     },
@@ -467,11 +493,12 @@ class SignalPlayfield extends StatelessWidget {
 
   Map<SignalSocket, Offset> _socketCenters(SignalBoardGeometry geometry) => {
     for (final device in _board.devices)
-      ...geometry.socketCenters(
-        device,
-        center: geometry.project(positions[device.id]!),
-        flipped: state.flipped.contains(device.id),
-      ),
+      if (positions.containsKey(device.id))
+        ...geometry.socketCenters(
+          device,
+          center: geometry.project(positions[device.id]!),
+          flipped: state.flipped.contains(device.id),
+        ),
   };
 
   List<_SignalLightSpan> _lightSpans(SignalBoardGeometry geometry) {
@@ -636,7 +663,7 @@ class _SignalAnnotations extends CustomPainter {
     ];
     final readouts = [
       for (final device in board.devices)
-        if (device.opticKind == null)
+        if (device.opticKind == null && positions.containsKey(device.id))
           geometry.partBounds(positions[device.id]!).topLeft +
               geometry
                   .readoutBounds(
@@ -674,13 +701,14 @@ class _SignalAnnotations extends CustomPainter {
       canvas,
       [
         for (final device in board.devices)
-          (
-            label: board.partLabel(device.id),
-            anchor: geometry.project(positions[device.id]!),
-            reach: reach,
-            preferredOffset: null,
-            reachAt: null,
-          ),
+          if (positions.containsKey(device.id))
+            (
+              label: board.partLabel(device.id),
+              anchor: geometry.project(positions[device.id]!),
+              reach: reach,
+              preferredOffset: null,
+              reachAt: null,
+            ),
       ],
       radius: radius,
       gaps: [

@@ -4,6 +4,8 @@ This register records the playable fixtures. [PRD revision 5](prd.md#slot-catalo
 
 ## Light
 
+Loose optics can move between the grid and the shared tray. Stowed optics occupy no grid space and contribute zero active Parts.
+
 **1.1 First Reflection** · `light.first-reflection` r1 · Section A intro · Parts par 1.
 
 - **Insight and fixture.** One 100 u laser, one directional latch and one loose mirror. Each diagonal turns the beam 90°. The latch accepts the northbound turn.
@@ -162,7 +164,7 @@ The [fixture tests](test/bits_group_test.dart) search the legal snap grid for 2.
 
 ## Wire
 
-Wire is group 3 and opens after the required Bits preview puzzles. Earlier saves retain any Wire access already earned. Its five sections cover leads, relays, walls, shielded leads and trunk leads.
+Wire is group 3 and opens after the required Bits preview puzzles. Earlier saves retain any Wire access already earned. Its five sections cover leads, relays, walls, shielded leads and trunk leads. Boards with stowable parts use the shared tray. Returning a part to the tray frees its attached leads, and Undo restores them with the part.
 
 | Sheet | Insight and reference replay | Failure check | Leads par |
 | --- | --- | --- | --- |

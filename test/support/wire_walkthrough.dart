@@ -58,14 +58,22 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
     }
   }
 
-  Future<void> move(String id, SignalPoint to) async {
-    final start = tester.getCenter(find.byKey(ValueKey('signal-device-$id')));
-    final end = tester.getTopLeft(field) + geometry().project(to);
+  Future<void> movePart(Finder part, Offset end) async {
+    final start = tester.getCenter(part);
     final gesture = await tester.startGesture(start);
     await gesture.moveTo(Offset.lerp(start, end, .5)!);
     await gesture.moveTo(end);
     await gesture.up();
     await tester.pumpAndSettle();
+  }
+
+  Future<void> move(String id, SignalPoint to) async {
+    final deployed = !playfield().state.stowed.contains(id);
+    await movePart(
+      find.byKey(ValueKey(deployed ? 'signal-device-$id' : 'tray-part-$id')),
+      tester.getTopLeft(field) + geometry().project(to),
+    );
+    expect(playfield().state.stowed, isNot(contains(id)));
     expect(playfield().state.positions[id], to);
   }
 
@@ -109,6 +117,30 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
       await move('feed', const SignalPoint(2.5, 1.5));
       expect(playfield().beyondReach, isNot(contains(demo)));
       expect(playfield().state.deliveries[demo]?.strength, 100);
+      final tray = find.byKey(const ValueKey('parts-tray'));
+      final deployed = find.byKey(const ValueKey('signal-device-feed'));
+      final stored = find.byKey(const ValueKey('tray-part-feed'));
+      await tap(find.text('Parts'));
+      await tap(find.byTooltip('Collapse tray'));
+      await movePart(deployed, tester.getCenter(tray));
+      expect(deployed, findsNothing);
+      expect(find.byKey(const ValueKey('signal-reading-feed')), findsNothing);
+      expect(find.text('Tray (1)'), findsOneWidget);
+      expect(playfield().state.links, isEmpty);
+      expect(playfield().state.deliveries, isEmpty);
+      await tap(find.byTooltip('Undo'));
+      expect(playfield().state.links, [demo]);
+      expect(playfield().state.deliveries[demo]?.strength, 100);
+      await tap(find.byTooltip('Redo'));
+      expect(playfield().state.stowed, {'feed'});
+      await tap(find.byTooltip('Expand tray'));
+      expect(stored, findsOneWidget);
+      await move('feed', const SignalPoint(2.5, 1.5));
+      expect(stored, findsNothing);
+      expect(find.byKey(const ValueKey('signal-reading-feed')), findsOneWidget);
+      expect(playfield().state.links, isEmpty);
+      await tap(find.text('Puzzle'));
+      await wireLead(demo, confirm: true);
       await doubleTapSignalCable(tester, demo);
       expect(playfield().state.links, isEmpty);
       await tap(find.byTooltip('Hint'));

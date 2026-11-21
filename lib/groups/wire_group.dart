@@ -61,6 +61,7 @@ const wirePatchLead = EndlessLevel(
     notes: [
       'Drag the feed toward Lamp A. A dashed lead is out of reach and carries no signal.',
       'Double-tap a lead to detach it. Tap an output and an input to preview a lead, then tap the second socket again to install it.',
+      'Returning a part to the tray releases its attached leads.',
     ],
     hints: [
       'Check the feed’s shaded reach diamond and the position of Lamp B’s input.',

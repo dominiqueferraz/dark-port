@@ -437,7 +437,8 @@ Widget _controlsPage(
       'Drag a loose part around the grid, even when it starts on a beam or cable route. Release when the ring shows a valid position. Bolts mark parts that stay in place.',
     ),
     if (known.contains(GuidePart.mirror) ||
-        known.contains(GuidePart.beamSplitter))
+        known.contains(GuidePart.beamSplitter) ||
+        known.contains(GuidePart.patch))
       const _ControlHelp(
         'Tray',
         'Drag loose parts between the tray and the grid. Tap Tray to collapse or reopen it. Parts lists deployed equipment and uses the same reference letters.',
@@ -455,6 +456,10 @@ Widget _controlsPage(
         'Thinner beams carry less light. After a split, each branch stays thinner even when a mirror turns it. Check the exact readings in Parts.',
       ),
     if (known.contains(GuidePart.patch)) ...[
+      const _ControlHelp(
+        'Stowing wired parts',
+        'Returning a part to the tray releases its attached leads. Undo restores the part and its connections.',
+      ),
       const _ControlHelp(
         'Wiring',
         'Tap an output and an input in either order. Tap a different socket on the same part to switch ends. The shaded diamond shows the selected output’s reach. If a route preview appears, tap the second socket again. Double-tap a cable to detach it.',

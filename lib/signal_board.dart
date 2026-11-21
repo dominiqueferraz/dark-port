@@ -323,28 +323,28 @@ class SignalBoard {
   final AssemblyFixture? fabrication;
   final List<String> testFeeds;
 
-  List<SignalDevice> get _emitters => devices
-      .where((device) => device.kind == SignalDeviceKind.lightEmitter)
-      .toList(growable: false);
-  List<SignalDevice> get _pickups => devices
-      .where((device) => device.kind == SignalDeviceKind.lightPickup)
-      .toList(growable: false);
-
   /// Trace possible optical connections. Wired power is applied afterward.
   SignalLightTrace? lightTrace(
     Map<String, SignalPoint> positions,
     Set<String> flipped,
   ) {
-    final emitters = _emitters;
+    final deployed = devices.where(
+      (device) => positions.containsKey(device.id),
+    );
+    final emitters = deployed
+        .where((device) => device.kind == SignalDeviceKind.lightEmitter)
+        .toList(growable: false);
     if (emitters.isEmpty) return null;
-    final pickups = _pickups;
+    final pickups = deployed
+        .where((device) => device.kind == SignalDeviceKind.lightPickup)
+        .toList(growable: false);
     FloorPoint opticalPoint(SignalPoint point) => FloorPoint(point.x, -point.y);
     FloorPoint center(SignalDevice device) =>
         opticalPoint(positions[device.id]!);
     FloorPoint aperture(SignalDevice device) =>
         opticalPoint(positions[device.id]! + device.lightApertureOffset);
     final optics = [
-      for (final device in devices)
+      for (final device in deployed)
         if (device.opticKind case final kind?)
           Optic(
             device.id,
@@ -384,7 +384,7 @@ class SignalBoard {
             .13,
             wall.bottom - wall.top,
           ),
-        for (final device in devices)
+        for (final device in deployed)
           if (device.opticKind == null &&
               device.kind != SignalDeviceKind.lightEmitter &&
               device.kind != SignalDeviceKind.lightPickup)
@@ -498,6 +498,11 @@ class SignalBoard {
   /// Fixture marks are replay and authoring landmarks. They do not limit play.
   List<PlacementNode> mountsFor(String? id) =>
       device(id ?? '')?.mounts ?? placementNodes;
+
+  bool canStow(SignalDevice device) =>
+      !device.fixed &&
+      !goals.any((goal) => goal.id == device.id) &&
+      device.id != alarm?.blocker.id;
 
   bool canMove(
     String id,
@@ -855,16 +860,21 @@ class SignalBoard {
         return const {};
       }
     }
-    final active = {for (final device in devices) device.id: device};
+    final active = {
+      for (final device in devices)
+        if (positions.containsKey(device.id)) device.id: device,
+    };
     final outputs = <String, List<SignalLink>>{};
     for (final link in links) {
-      if (cableIssue(
-            link,
-            positions,
-            flipped: flipped,
-            type: leadTypes[link] ?? LeadType.patch,
-          ) ==
-          null) {
+      if (active.containsKey(link.from) &&
+          active.containsKey(link.to) &&
+          cableIssue(
+                link,
+                positions,
+                flipped: flipped,
+                type: leadTypes[link] ?? LeadType.patch,
+              ) ==
+              null) {
         (outputs[link.from] ??= []).add(link);
       }
     }
@@ -914,7 +924,7 @@ class SignalBoard {
       }
     }
 
-    for (final source in devices) {
+    for (final source in active.values) {
       if (source.id == mutedSource) continue;
       if (source.kind == SignalDeviceKind.transmitter ||
           sourceStrengths.containsKey(source.id) ||
@@ -929,10 +939,12 @@ class SignalBoard {
         ));
       }
     }
-    if (assembly != null && fabrication?.accepts(assembly) == true) {
-      final housing = devices.singleWhere(
-        (part) => part.kind == SignalDeviceKind.assemblyCase,
-      );
+    final housing = active.values
+        .where((part) => part.kind == SignalDeviceKind.assemblyCase)
+        .firstOrNull;
+    if (housing != null &&
+        assembly != null &&
+        fabrication?.accepts(assembly) == true) {
       final inputs = [
         for (var port = 0; port < housing.inputs; port++)
           deliveries.entries
@@ -957,7 +969,7 @@ class SignalBoard {
         ), socket: socket);
       }
     }
-    for (final broadcaster in devices.where(
+    for (final broadcaster in active.values.where(
       (device) => device.kind == SignalDeviceKind.broadcaster,
     )) {
       final feed = deliveries.entries
@@ -965,7 +977,7 @@ class SignalBoard {
           .firstOrNull
           ?.value;
       if (feed == null) continue;
-      for (final antenna in devices.where(
+      for (final antenna in active.values.where(
         (device) => device.kind == SignalDeviceKind.antenna,
       )) {
         final path = radioPath(broadcaster, antenna, positions);

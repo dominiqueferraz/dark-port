@@ -8,11 +8,17 @@ class SignalBoardState {
     List<SignalLink>? links,
     Map<String, SignalPoint>? positions,
     Set<String>? flipped,
+    Set<String> stowed = const {},
     Map<String, int> losses = const {},
     Map<SignalLink, LeadType> leadTypes = const {},
     this.sourceStrengths = const {},
     this.assembly,
-  }) : links = List.unmodifiable(links ?? board.initialLinks),
+  }) : links = List.unmodifiable(
+         (links ?? board.initialLinks).where(
+           (link) => !stowed.contains(link.from) && !stowed.contains(link.to),
+         ),
+       ),
+       stowed = Set.unmodifiable(stowed),
        positions = Map.unmodifiable(positions ?? board.initialPositions),
        flipped = Set.unmodifiable(flipped ?? board.initialFlipped),
        losses = Map.unmodifiable({
@@ -23,14 +29,22 @@ class SignalBoardState {
        }),
        leadTypes = Map.unmodifiable({
          for (final link in links ?? board.initialLinks)
-           if (leadTypes[link] case final type? when type != LeadType.patch)
-             link: type,
+           if (!stowed.contains(link.from) && !stowed.contains(link.to))
+             if (leadTypes[link] case final type? when type != LeadType.patch)
+               link: type,
        });
 
   final SignalBoard board;
   final List<SignalLink> links;
   final Map<String, SignalPoint> positions;
   final Set<String> flipped;
+  final Set<String> stowed;
+  late final Map<String, SignalPoint> deployedPositions = stowed.isEmpty
+      ? positions
+      : Map.unmodifiable({
+          for (final entry in positions.entries)
+            if (!stowed.contains(entry.key)) entry.key: entry.value,
+        });
   final Map<String, int> losses;
   final Map<SignalLink, LeadType> leadTypes;
   final Map<String, double> sourceStrengths;
@@ -38,14 +52,17 @@ class SignalBoardState {
 
   LeadType leadType(SignalLink link) => leadTypes[link] ?? LeadType.patch;
 
-  late final SignalLightTrace? light = board.lightTrace(positions, flipped);
+  late final SignalLightTrace? light = board.lightTrace(
+    deployedPositions,
+    flipped,
+  );
 
   late final Map<SignalLink, SignalDelivery> deliveries = _evaluate();
 
   Map<SignalLink, SignalDelivery> _evaluate({String? mutedSource}) =>
       board.evaluate(
         links,
-        positions: positions,
+        positions: deployedPositions,
         flipped: flipped,
         losses: losses,
         leadTypes: leadTypes,
@@ -58,6 +75,11 @@ class SignalBoardState {
   late final bool assemblyPasses =
       assembly != null &&
       board.fabrication?.solves(assembly!) == true &&
+      board.devices.any(
+        (device) =>
+            device.kind == SignalDeviceKind.assemblyCase &&
+            deployedPositions.containsKey(device.id),
+      ) &&
       board.testFeeds.every((feed) {
         final disabled = _evaluate(mutedSource: feed);
         return !disabled.keys.any(
@@ -73,6 +95,7 @@ class SignalBoardState {
     List<SignalLink>? links,
     Map<String, SignalPoint>? positions,
     Set<String>? flipped,
+    Set<String>? stowed,
     Map<String, int>? losses,
     Map<SignalLink, LeadType>? leadTypes,
     Map<String, double>? sourceStrengths,
@@ -82,6 +105,7 @@ class SignalBoardState {
     links: links ?? this.links,
     positions: positions ?? this.positions,
     flipped: flipped ?? this.flipped,
+    stowed: stowed ?? this.stowed,
     losses: losses ?? this.losses,
     leadTypes: leadTypes ?? this.leadTypes,
     sourceStrengths: sourceStrengths ?? this.sourceStrengths,

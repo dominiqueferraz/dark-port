@@ -157,6 +157,48 @@ void main() {
     }
   });
 
+  test('stowing a wired part returns its leads and survives save reload', () {
+    final linkBoard = wireWinningSave(wireLongReach).signal!;
+    final stowed = linkBoard.copyWith(stowed: {'relayB'});
+    expect(stowed.links, isEmpty);
+    expect(stowed.deliveries, isEmpty);
+    expect(stowed.deployedPositions, isNot(contains('relayB')));
+    expect(stowed.solved, isFalse);
+
+    final json = GameSave.fromSignal(wireLongReach.lesson, stowed).toJson();
+    final restored = GameSave.fromJson(json).signal!;
+    expect(restored.stowed, {'relayB'});
+    expect(restored.positions, stowed.positions);
+    expect(restored.links, isEmpty);
+    expect(
+      () => GameSave.fromJson({
+        ...json,
+        'stowed': ['lampC'],
+      }),
+      throwsFormatException,
+    );
+    expect(
+      () => GameSave.fromJson({
+        ...json,
+        'links': [
+          {'from': 'feedA', 'to': 'relayB', 'input': 0, 'output': 0},
+        ],
+      }),
+      throwsFormatException,
+    );
+
+    final mixed = wireWinningSave(wireBorrowedReach).signal!;
+    final withoutMirror = mixed.copyWith(stowed: {'mirrorC'});
+    expect(withoutMirror.links, mixed.links);
+    expect(withoutMirror.solved, isFalse);
+    expect(
+      withoutMirror.light!.paths.segments.every(
+        (beam) => beam.toOptic != 'mirrorC',
+      ),
+      isTrue,
+    );
+  });
+
   test('existing Wire access survives and saves Leads par', () {
     final fresh = TutorialProgress.empty;
     expect(fresh.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);

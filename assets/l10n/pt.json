@@ -913,5 +913,8 @@
   "Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Tap Tray to collapse or reopen it.": "Arraste o divisor para a grade. Devolva as peças móveis à bandeja para retirá-las do tabuleiro. Toque em Bandeja para recolhê-la ou reabri-la.",
   "Expand tray": "Abrir bandeja",
   "Collapse tray": "Recolher bandeja",
-  "Tray ({count})": "Bandeja ({count})"
+  "Tray ({count})": "Bandeja ({count})",
+  "Stowing wired parts": "Guardar peças com cabos",
+  "Returning a part to the tray releases its attached leads. Undo restores the part and its connections.": "Devolver uma peça à bandeja libera os cabos conectados. Desfazer restaura a peça e suas conexões.",
+  "Returning a part to the tray releases its attached leads.": "Devolver uma peça à bandeja libera os cabos conectados."
 }
