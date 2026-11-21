@@ -6,15 +6,15 @@ Revision 5 · 21 November 2026 · Based on Dominique Ferraz’s original PRD.
 
 Dark Port is an offline landscape-only puzzle game for iOS and Android. Players route light, wired signals and radio through station equipment. A solve can bring an antenna online, open a latch or play an ordered set of notes. Players learn each rule by changing a fixture and reading the result.
 
-What makes Dark Port distinct is that each medium has its own geometry. Light travels in straight lines and stops at the first thing in its way. A cable bends around anything but only spans its sender’s reach. Radio fills whole rings, weakens with distance and ignores light-only parts. Each medium crosses an obstacle that stops another. The best puzzles ask where a signal should change medium and how one limited supply of power should be shared. Parts compose: a few primitives with complete rules combine into larger behaviors, as described in the [component model](#component-model). Signals also carry content. Group 2 introduces bits on light beams. Players route, copy, pack, read and invert them. Later groups carry the same data across cable and radio.
+What makes Dark Port distinct is that each medium has its own geometry. Light travels in straight lines and stops at the first thing in its way. A cable bends around anything but only spans its sender’s reach. Radio fills whole rings, weakens with distance and ignores light-only parts. Each medium crosses an obstacle that stops another. The best puzzles ask where a signal should change medium and how one limited supply of power should be shared. Parts compose: a few primitives with complete rules combine into larger behaviors, as described in the [component model](#component-model). Signals also carry content. Group 2 introduces bits on light beams. Players route and duplicate bits, compute new values with logic gates and send the same data to different destinations in order. Later groups carry the same data across cable and radio.
 
 **Endless is the default game.** Choose **Play** on the title screen to open the puzzle register and resume saved progress. Ship authored puzzles in numbered groups. Each group teaches one medium, one signal behavior or one way of combining media. It explores that idea across many puzzles before the next group adds another. Completed sheets use red ink. The campaign comes later and reuses the tested boards and components for the missing crew story and the Station Map.
 
-**Revision 5.** This revision organizes the first release into eight groups and 170 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with bit payloads, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
+**Revision 5.** This revision organizes the first release into seven groups and 175 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with bit payloads, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
 
 **Current build.** Endless offers **Light**, with 18 main puzzles through Sealed Bay, two optional branches and three Notebook challenges, and **Wire**, with 16 main puzzles through Mixed Leads, one optional puzzle and three Notebook challenges. **How to play** opens the Parts guide on Controls. Light uses Parts par. Wire uses Leads par and Cable par on Cable Golf. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
-**Next group.** Bits follows Light. Its first lesson opens after Light’s required intros and twists. The current build numbers Wire as group 2. Its 20 puzzles move to group 3 in the build that introduces Bits. Their stable IDs carry forward with the new sheet numbers.
+**Next group.** Bits follows Light. Its first lesson opens after Light’s required intros and twists. The current build numbers Wire as group 2. Its 20 puzzles move to group 3 in the build that introduces Bits. Their stable IDs carry forward with the new sheet numbers. After Bits, expand the first three groups’ power lessons as described below.
 
 **Status.** *Playable* means the board or part is in the mobile build. *Carryover* means a planned slot reuses a revision 4 fixture largely as designed. *Playable in Wire* flags a fixture whose planned sheet number differs from the current build. *Rework* means the slot reuses an earlier fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -26,17 +26,19 @@ These principles apply to every authored board. A board that breaks one needs a 
 2. **Construct, don’t select.** Loose parts move on the open grid. Use authored marks only in an intro puzzle or where a single position is the lesson. When the solver finds a shortcut, fix it with geometry the player can see, such as a wall, a lane or a housing, rather than by anchoring a part. Board sizes, trays and obstacles should give the player real decisions. A board that can be solved by trying every mark in turn is too small.
 3. **Make parts do two jobs.** The strongest boards make one part serve two goals or get in the way of another route. Examples are a mirror with two working faces, a beam that crosses the best broadcaster position, a part body that screens a guard and one feed shared between cable and radio.
 4. **Readable numbers.** A player should be able to predict a reading from the board without a calculator. Use sources of 100 u, 120 u or 60 u, shares of ½, ⅓ and ¼, and whole-ring radio loss. Use exact readings or wide bands. Use a narrow band only when arithmetic is the lesson.
-5. **One new thing per board.** A board adds at most one new part, rule or constraint type to what the player already knows. If a design needs two new things, it becomes two boards. Groups 1–7 take 118 main boards to teach the opening mechanics, and that pace is intended.
+5. **One new thing per board.** A board adds at most one new part, rule or constraint type to what the player already knows. If a design needs two new things, it becomes two boards. Bits has 31 main boards so routing, logic and ordered sends each get their own sections.
 6. **Every board asks for a new decision.** A board must ask the player to decide something the previous board didn’t. A mirrored, shifted or reskinned layout of the same decision is not a board: fold it into its neighbor. Teaching one thing at a time does not mean one board per variation.
 7. **Complexity budget.** Count a board’s active ideas: each part type the solution needs and each constraint type in play, such as approach, exact power, alarm, guard, reach, wall, channel or feed state. An intro uses at most two, a test or twist three, a review four and a group capstone five. Chunked ideas count as half, as described in the [learning framework](#learning-framework). An intro has one or two goals, and a capstone at most four. A board over budget is split.
 8. **New idea, test, twist, grow.** Every section runs this loop, and the [learning framework](#learning-framework) sets how ideas recur and reframe across sections. An **Intro** shows one new rule with one safe change. Up to three **Test** boards each show a different consequence of it, adding no parts. A short section may go straight from its intro to the twist when the intro already exercised the rule. At least one **Twist** breaks an assumption the section has just built. Its row names that assumption as “Breaks …”, and the board’s plausible first move is the one that fails. A **Review** grows the idea by combining it with the section’s earlier boards. The group **Capstone** grows it further, combining the group’s sections with at most one idea from an earlier group. A group’s final section may skip its intro when it adds nothing new.
 9. **Goals, not solutions.** The objective states what must be true at the end. The Hint dialog starts with the goal and any star requirements. Tap **Show hint** to reveal guidance, then **Next hint** to see more. Hint level 1 points at the relevant part or reading. Level 2 names the rule. Only level 3 describes the move. Never name the trap in the brief.
-10. **Robustness boards.** Some boards check one arrangement against several feed states or sends. Introduce this in a simple form in group 4 and build on it in groups 7 and 8.
+10. **Robustness boards.** Some boards check one arrangement against several feed states or sends. Bits checks several input pairs or ordered sends on one optical layout. Wire and Control apply the same idea to which feeds are present. Send and Keys applies it to keyed sends.
 11. **Act on the diagnostic.** Every board makes at least one component’s rule matter through placement, orientation, wiring or configuration. Give the player a short objective and a diagnostic they can act on, whether the obstacle is a concrete shield, a cable detour, a wrong mirror diagonal or a signal that arrives too weak. Use shared parts, limited stock, exact strength bands and protected endpoints only where they change the winning solution.
 12. **Compose, don’t special-case.** A new behavior enters as a primitive or a named composition of primitives, never as a part with a one-off rule. Every board can be solved with the parts on the board. The Workbench is an optional, reusable way to package a combination.
 13. **Minimum fixture.** Issue the fewest components that support the registered goals, distinct solutions, par and teaching checks. Every part needs a job, though a part can be a decoy whose job is a plausible wrong route.
 
 ## Learning framework
+
+Power develops across **Light → Bits → Wire**. Light establishes fractions, strength bands, added arrivals and live alarms. Bits revisits fractions and joined arrivals with a second reading for data. Wire transfers those rules to sockets, where output count sets each share, pads take off a fixed amount and a live handoff must stay in band at every edit.
 
 The player gets stronger by understanding more, not by collecting tools. A solved idea becomes something the player can use without thinking, later boards use it in new contexts, and later layers show what it implied all along. The framework has four parts. The first three apply to every Endless group. The fourth belongs to the campaign.
 
@@ -59,11 +61,10 @@ A callback is a board in a later section that needs an earlier insight in a new 
 | Group | Calls back to |
 | --- | --- |
 | 2 · Bits | Group 1: approach, splitting and quarter shares, joined arrivals and both mirror faces |
-| 3 · Wire | Group 1 baffle detours, plus its own earlier sections: reach inside relays, walls inside lead types |
-| 4 · Power | Groups 1 and 3: splitting, reach, relays, walls and lead types |
-| 5 · Radio | Groups 3–4: reach, splitting, pads and trunk leads |
-| 6 · Crossing Over | Groups 1, 3 and 5: approach, both faces, alarms, guards, cable reach and radio coverage |
-| 7 · Control | Group 2 exact bit matching, group 4 live lines and feed states, group 5 guards and group 6 pickups |
+| 3 · Wire | Group 1 baffle detours and live alarms, group 2 shared strength, and its own earlier reach and lead lessons |
+| 4 · Radio | Group 3: reach, splitting, pads and trunk leads |
+| 5 · Crossing Over | Groups 1, 3 and 4: approach, both faces, alarms, guards, cable reach and radio coverage |
+| 6 · Control | Group 2 bit matching, gates and input cases, group 3 live handoffs and pads, group 4 guards and group 5 pickups |
 
 ### 3 · Fair reframes
 
@@ -82,11 +83,10 @@ A *consequence twist* inside a section breaks an assumption that section’s own
 | --- | --- | --- |
 | 2.6 Conflicting Light | 1.12 One Mirror, One Splitter | Two arrivals at one latch add their power |
 | 3.9 Close but Walled | 1.2 Around the Baffle | A blocker forces a longer route |
-| 4.10 Joined Source | 3.1 Patch Lead | Every reading names its source |
-| 5.7 Deaf Antenna | 3.1 Patch Lead | Every reading names its channel |
-| 6.3 Dark Pickup | 3.6 Dead Relay | A legal lead carries nothing until its sender has a feed |
-| 7.13 Joined Keys | 4.10 Joined Source | A joined feed fails a source check |
-| 7.16 Padded Enable | 4.6 Two Pads | A pad can bring a feed to zero |
+| 4.7 Deaf Antenna | 3.1 Patch Lead | Every reading names its channel |
+| 5.3 Dark Pickup | 3.6 Dead Relay | A legal lead carries nothing until its sender has a feed |
+| 6.13 Joined Keys | 3.21 Keepalive | Mixed sources read as joined during the handoff. The final source check accepts Beacon alone. |
+| 6.16 Padded Enable | 3.20 Bench Pad | The lesson preview shows the pad take a test feed down to zero. |
 
 ### 4 · Mastery remixes · campaign
 
@@ -101,7 +101,7 @@ Dark Port grows by composition. A small set of primitives with complete rules co
 - **Signal.** Every delivery has the same fields: strength, channel, source and payload. Group 2 introduces a width-aware bit payload. Light can also carry strength alone. Coherent benches add phase. A part reads signals at its inputs and writes signals at its outputs.
 - **Media move signals between ports.** Light, cable and radio are three ways to carry a signal from an output to an input, each with its own geometry. A part’s ports are optical apertures, wired sockets or radio antennas. Media adapters join them: the light emitter (cable to light), the light pickup (light to cable), the broadcaster (cable to radio), the converter (light to radio) and the radio pickup (radio to cable).
 - **Receivers can forward.** Any goal receiver can be authored with an output that forwards what it accepted. A latch can open a door and also pass its reading on. The radio pickup is the radio version of the light pickup. A rejected reading is never forwarded.
-- **Arrivals at one input join.** Where an antenna, aperture or input takes multiple arrivals on its accepted channel, strengths add. The source is *joined* unless all arrivals share a source. A guard measures the joined strength and a pickup forwards the joined delivery when it accepts. Other channels are ignored at that input. See [Bit payloads](#bit-payloads) for data agreement and conflict. 1.12 teaches optical addition, 2.5–2.7 teach data agreement and 5.6 applies addition to radio.
+- **Arrivals at one input join.** Where an antenna, aperture or input takes multiple arrivals on its accepted channel, strengths add. The source is *joined* unless all arrivals share a source. A guard measures the joined strength and a pickup forwards the joined delivery when it accepts. Other channels are ignored at that input. See [Bit payloads](#bit-payloads) for data agreement and conflict. 1.12 teaches optical addition, 2.5–2.7 teach data agreement and 4.6 applies addition to radio.
 - **Only powered parts create strength.** Lasers, transmitters and powered parts with their own supply, such as the packet repeater and the trial amplifier, are the only sources of new units. Every other part preserves, divides or removes strength.
 
 ### Primitives
@@ -109,20 +109,22 @@ Dark Port grows by composition. A small set of primitives with complete rules co
 | Primitive | Rule | Current parts that already are it | First taught |
 | --- | --- | --- | --- |
 | **Route** | Carries a signal unchanged. Light turns at a mirror, cable spans the sender’s reach and a relay restarts reach. | Mirror, patch, shielded and trunk leads, relay | 1.1, 3.1, 3.5 |
-| **Split** | Divides strength equally across its outputs, used or not, in every medium. Copies channel, source and payload to each output. | Optical splitter (two outputs), wired two-, three- and four-way splitters, fan-out. The half-power filter is a two-way split with one output sealed. | 1.5, 4.1 |
-| **Pad** | Subtracts its loss, stopping at zero. | Attenuator, 25 u pad | 4.5 |
-| **Join** | Adds strengths. Different input channels clash and the output stays quiet. Matching channels use the shared arrival rule for source and payload agreement. | Alarm blocker inputs. Two incoherent beams entering one aperture or same-channel broadcasts at one antenna also join. | 1.12, payload 2.5–2.7, wired Join 4.9 |
-| **Pass** | Forwards input A unchanged while input B carries any strength. B is absorbed. | Workbench interlock | 7.1 |
-| **Block** | Forwards input A unchanged while input B is quiet. | New | 7.6 |
-| **Filter** | Forwards a delivery only when the authored channel, source or exact payload matches. Otherwise it stays quiet with a mismatch diagnostic. | Keyed socket, source-keyed converter, data matcher | Payload 2.1, channel and source 7.10–7.11 |
+| **Split** | Divides strength equally across its outputs, used or not, in every medium. Copies channel, source and payload to each output. | Optical splitter (two outputs), wired two-, three- and four-way splitters, fan-out. The half-power filter is a two-way split with one output sealed. | 1.5, 3.17 |
+| **Pad** | Subtracts its loss, stopping at zero. | Attenuator, 25 u pad | 3.20 |
+| **Join** | Adds strengths. Different input channels clash and the output stays quiet. Matching channels use the shared arrival rule for source and payload agreement. | Alarm blocker inputs. Two incoherent beams entering one aperture or same-channel broadcasts at one antenna also join. | 1.12, payload 2.5–2.7, wired alarm blocker 3.21 |
+| **Pass** | Forwards input A unchanged while input B carries any strength. B is absorbed. | Workbench interlock | 6.1 |
+| **Block** | Forwards input A unchanged while input B is quiet. | New | 6.6 |
+| **Filter** | Forwards a delivery only when the authored channel, source or exact payload matches. Otherwise it stays quiet with a mismatch diagnostic. | Keyed socket, source-keyed converter, data matcher | Payload 2.1, channel and source 6.10–6.11 |
 | **Pack** | Assembles four same-evaluation bits into a four-bit word in lane order. | Four-bit packer | 2.8 |
 | **Unpack** | Presents a four-bit word as four separate bit deliveries. | Four-bit unpacker | 2.11 |
-| **Invert** | Complements one delivered bit. | Bit inverter | 2.14 |
-| **Switch** | Sends its whole input to output A or output B according to its lever. The other output is quiet. | Planned selector switch | 8.1 |
-| **Relabel** | Forwards a signal with a new channel. | Planned channel converter | 8.7 |
-| **Delay** | Outputs on tick *t + 1* what reached its input on tick *t*. | New, for ticked boards | 9.9 |
+| **Invert** | Complements one delivered bit. | NOT gate, shown as a bit inverter | 2.14 |
+| **AND** | Takes two valid bits on separate inputs and emits `1` only when both are `1`. The other valid input pairs emit `0`. | Powered AND gate | 2.22 |
+| **XOR** | Takes two valid bits on separate inputs and emits `1` when their values differ. Equal values emit `0`. | Powered XOR gate | 2.25 |
+| **Switch** | Sends its whole input to output A or output B according to its lever. The other output is quiet. | Optical selector, then wired selector switch | 2.28, wired 7.1 |
+| **Relabel** | Forwards a signal with a new channel. | Planned channel converter | 7.7 |
+| **Delay** | Outputs on tick *t + 1* what reached its input on tick *t*. | New, for ticked boards | 8.9 |
 
-Coherent optics keep their own merge rule in group 10. Where coherent beams meet at a splitter, amplitudes combine instead of strengths adding.
+Coherent optics keep their own merge rule in group 9. Where coherent beams meet at a splitter, amplitudes combine instead of strengths adding.
 
 **Complete rules.** Every pairing of an output and an input either delivers by these rules or is refused with a stated reason. No combination is undefined. Boards without a Delay evaluate once per commit or Send and reject cycles with a *loop* diagnostic. Boards with a Delay are ticked. **Step** advances one tick, and a loop is legal only when it passes through a Delay.
 
@@ -141,12 +143,14 @@ Some issued parts are compositions with a name, a compact symbol and a campaign 
 | Arrival counter | Chain of Delay loops · Trial |
 | Pulse source | Delay loop with a Block that cuts each slot · Trial |
 | Half-power filter | Two-way split with one output sealed |
+| Powered repeater | Split the valid payload into two copies and regenerate each at its port’s configured strength from the repeater’s own supply |
+| OR gate | Two input inverters feeding AND, then one output inverter. First built from loose parts in Either Input |
 
 New behaviors enter the game as primitives or named compositions. A rule that can’t be expressed this way needs a stated reason in the PRD before it is built.
 
 ### Workbench
 
-The Workbench is an optional tool, not a requirement. A player can package any combination of primitives into a case, save it as a blueprint and fit it on any board whose ports match. A fitted case behaves exactly like its contents. Main-path boards never require the Workbench. Fabrication puzzles form Workbench side paths in groups 6 and 7, and some main boards accept a saved design as a shortcut. Cases inside cases are planned. In the campaign, saved blueprints join the kit alongside the issued parts as a bonus.
+The Workbench is an optional tool, not a requirement. A player can package any combination of primitives into a case, save it as a blueprint and fit it on any board whose ports match. A fitted case behaves exactly like its contents. Main-path boards never require the Workbench. Fabrication puzzles form Workbench side paths in groups 5 and 6, and some main boards accept a saved design as a shortcut. Cases inside cases are planned. In the campaign, saved blueprints join the kit alongside the issued parts as a bonus.
 
 ## Achievements
 
@@ -167,7 +171,7 @@ Grant credit from committed play and read it from local progress. Undo, replay a
 
 **How to play** opens the Parts guide’s **Controls** tab. Start playing from **Play → Light** at **1.1 First Reflection**. Each Light and Wire intro opens a teaching bubble over the board on the first visit. Tap **Start lesson** to begin. Hint and the Parts guide are available during play and replay. Workbench keeps its hands-on tutorial inside the Workbench.
 
-The revision 4 Tutorial lessons are carried forward as teaching puzzles in groups 1 and 3–5. Each Bits intro uses the same first-visit bubble pattern as Light, with its goal and one action to try.
+The revision 4 Tutorial lessons are carried forward as teaching puzzles in groups 1, 3 and 4. Keepalive introduces the wired alarm panel in a first-visit bubble before the handoff. Each Bits intro uses the same first-visit bubble pattern as Light, with its goal and one action to try.
 
 | Revision 4 lesson | Revised slot |
 | --- | --- |
@@ -175,12 +179,12 @@ The revision 4 Tutorial lessons are carried forward as teaching puzzles in group
 | 02 A divided beam | 1.5 A Divided Beam |
 | 03 The interlock | 1.13 The Interlock |
 | 04 Patch Lead | 3.1 Patch Lead |
-| 05 Split Ratings | 4.1 Split Ratings |
-| 05A Four-way fan-out | 4.A Four-way Fan-out |
-| 06 Bench Pad | 4.5 Bench Pad |
-| 07 Keepalive | 4.12 Keepalive |
-| 08 Test Line | 4.15 Test Line |
-| 09 Antenna Test | 5.1 Antenna Test |
+| 05 Split Ratings | 3.17 Split Ratings |
+| 05A Four-way fan-out | 3.E Four-way Fan-out |
+| 06 Bench Pad | 3.20 Bench Pad |
+| 07 Keepalive | 3.21 Keepalive |
+| 08 Test Line | 3.22 Test Line |
+| 09 Antenna Test | 4.1 Antenna Test |
 
 Each intro puzzle keeps its lesson’s teaching fixture and completion check, recorded in [Appendix F](#appendix-f--revision-4-tutorial-and-signal-routing-catalogue), unless its revised row says otherwise.
 
@@ -196,12 +200,12 @@ Each intro puzzle keeps its lesson’s teaching fixture and completion check, re
   - **Next section.** It opens when the current section’s intro and twist are solved, plus all but one of its other boards.
   - **Group capstone.** It opens when every intro and twist in the group is solved, plus all but two of its other main boards.
   - **Next group.** It opens when every intro and twist of the current group is solved. Tests and reviews can be left for later, so a stuck practice board never blocks progress. A stuck teaching board is helped by progressive Hint, never skipped.
-  - **Early sections.** A section that needs only earlier groups can open before its own group does. Group 6’s light-bridge section, 6.1–6.4, needs only light and cable. It opens once Wire’s required intros and twists are solved, alongside group 4.
+  - **Early sections.** A section that needs only earlier groups can open before its own group does. Group 5’s light-bridge section, 5.1–5.4, needs only light and cable. It opens once Wire’s required intros and twists are solved, alongside Radio.
   - **Side puzzles.** An optional puzzle opens when the main puzzle it branches from is solved. A Workbench side path opens after the main board its first row names, and each of its boards opens the next. Vale’s notebook challenges open when the group capstone is solved. Side puzzles never gate a section or a group.
-- **Group shape.** Groups 1–7 have 15–20 main puzzles in sections of three to five. Groups 8–12 get the same shape before they are authored. Each section explores one sub-idea through the loop in [Puzzle design](#puzzle-design): intro, tests, twist and review. The group capstone ends the last section and combines the group’s sections with at most one idea from an earlier group. Difficulty rises gently through each section, dips at each new intro and drops at the next group’s intro. Each section introduces at most one new part or rule. Side puzzles branch off the path where their ideas belong:
+- **Group shape.** Groups 1–6 use sections of three to five main boards. Most have 15–20 main boards in all. Bits has 31, and Wire has 22 to cover routing and strength. Groups 7–11 get sections before they are authored. Each section explores one sub-idea through the loop in [Puzzle design](#puzzle-design): intro, tests, twist and review. The group capstone ends the last section and combines the group’s sections with at most one idea from an earlier group. Difficulty rises gently through each section, dips at each new intro and drops at the next group’s intro. Each section introduces at most one new part or rule. Keepalive uses the alarm blocker to apply the same strength addition and live handoff rules already taught in Light and Bits. Side puzzles branch off the path where their ideas belong:
   - up to three **optional** puzzles, such as par puzzles or alternate solutions;
-  - a **Workbench** side path in groups 6 and 7, where cases first fit;
-  - three **notebook challenges** after the capstone. From group 2 on, each combines the group just finished with an earlier one and names both. They have no intro, are held to the capstone budget and are authored with each group’s playtest.
+  - a **Workbench** side path in groups 5 and 6, where cases first fit;
+  - three **notebook challenges** after the capstone. Wire’s existing routing challenges open at Mixed Leads. From group 2 on, each combines the group just finished with an earlier one and names both. They have no intro, are held to the capstone budget and are authored with each group’s playtest.
 - **Teaching order.** Each puzzle opens directly to its board. A main puzzle may assume only rules taught earlier in its group, in an earlier group or in its own brief. Optional puzzles may assume anything taught on the main path before them. Keep the Workbench lesson available from the first fabrication board.
 - **Standalone fixtures.** Issue required parts, leads and loaner blueprints on the board. Give Dispatch Code its header and Dark Port its channel, header and optical targets. Keep campaign discoveries separate from Endless completion.
 - **Saves and replay.** Save by stable board ID and fixture revision. A completed board reopens from its initial layout for replay. Revision 5 uses `journey-v14.json`. Loading that file keeps registered Light and Wire boards, best scores, hints, discoveries and Workbench designs. Earlier save versions have separate files.
@@ -220,7 +224,7 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 
 #### Group 1 · Light
 
-**The rule.** Light travels straight until something turns or stops it. Beams pass through each other. Both faces of a mirror turn light 90°. A splitter sends half straight and turns half. A latch adds the light entering its marked opening. Every part body, housing and baffle is in the way, including the player’s own parts.
+**The rule.** Light travels straight until something turns or stops it. Beams pass through each other. Both faces of a mirror turn light 90°. A splitter sends half straight and turns half. A latch adds the light entering its marked opening. Every part body, housing and baffle is in the way, including the player’s own parts. A split always spends both shares, and an alarm must stay live through every edit.
 
 **Section A · Mirrors.**
 
@@ -269,12 +273,13 @@ The tables below specify revision 5. Main roles are **Intro**, **Test**, **Twist
 | 1.C | **Return Signal** | Challenge | Turn both opposing beams with one mirror and extend the stronger route with a second turn. | Playable · Vale’s Notebook |
 | 1.D | **Spare Quarter** | Challenge | Move the second split to a clear row because both sides of the starting row light a guard. | Playable · Vale’s Notebook |
 | 1.E | **Dark Handoff** | Challenge | Transfer the live alarm and then divert the original feed to clear the guard. | Playable · Vale’s Notebook |
+| 1.F | **Spare Power** | Optional | Opens after One Mirror, One Splitter. Feed a 50–75 u latch and an exact 25 u latch from 100 u. Recover the spare quarter at the first latch for par. Par: Spare power. | New |
 
 All three Vale’s Notebook challenges open after Sealed Bay.
 
 #### Group 2 · Bits
 
-**The rule.** A lit beam can carry a single bit, `[0]` or `[1]`, or an ordered word such as `[0 1 0 0]`. Darkness, light with no data and a delivered zero have distinct readings. Mirrors preserve the data, and splitters copy it in full while dividing the beam's strength. The group uses Light's rules and evaluates on commit. It introduces no cables, radios, channels, ordered sends or Workbench requirements.
+**The rule.** A lit beam can carry a single bit, `[0]` or `[1]`, or an ordered word such as `[0 1 0 0]`. Darkness, light with no data and a delivered zero have distinct readings. Mirrors preserve the data, and splitters copy it in full while dividing the beam's strength. Powered repeaters send a fresh copy down each output, logic gates compute new bits, and a selector sends a bit or word to different destinations across successive sends. All 31 main boards use optical routes. The group needs only Light.
 
 **Section A · One bit.**
 
@@ -283,7 +288,7 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 | 2.1 | **One Bit** | Intro | An editable source sends `1` along a fixed route to a matcher expecting `0`. Tap the source tile. The beam stays lit at the same power and the matcher accepts the delivered zero. | Planned · optical adaptation of campaign 6.1 |
 | 2.2 | **Same Light, Different Bit** | Test | Turn one of two equally strong fixed feeds into the matcher. Trace its opening back to the beam carrying `1`. | Planned |
 | 2.3 | **A Lit Blank** | Twist | Breaks “a beam with no 1 stands for 0”. The shortest route carries plain light. Route the labelled `0` beam around the screen. | Planned |
-| 2.4 | **Copy Light** | Review | Deliver the same fixed `0` to two matchers. Both halves of the split still read `0`, with less power in each. Callback to 1.5. | Planned |
+| 2.4 | **Copy Light** | Review | Deliver the same fixed `0` to two matchers. Both halves read `0` at 50 u from a 100 u laser. Match both the value and the strength at each receiver. Callback to 1.5. | Planned |
 
 **Section B · Shared arrivals.**
 
@@ -291,7 +296,7 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 | --- | --- | --- | --- | --- |
 | 2.5 | **Same Bit Twice** | Intro | Turn a second `1` into a matcher. Two agreeing arrivals light the matcher more brightly and still read one bit, `1`. | Planned |
 | 2.6 | **Conflicting Light** | Twist | Reframe, seed 1.12 and follow-up 2.5. Breaks “reaching the right total is enough”. A second beam carrying `1` reaches the `0` matcher at the right power and causes a conflict. Replace it with an equal plain beam. | Planned |
-| 2.7 | **Shared Supply** | Review | Two matchers need different bits above the strength of their own beams. Split plain light to raise both readings without changing either bit. Callback to 1.5 and 2.6. | Planned |
+| 2.7 | **Shared Supply** | Review | Two matchers need different bits above the strength of their own beams. Split plain light to raise both readings without changing either bit. Each matcher shows its total strength and its accepted bit separately. Callback to 1.5 and 2.6. | Planned |
 
 **Section C · Pack four.**
 
@@ -316,17 +321,53 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 | 2.14 | **Bit Inverter** | Intro | Insert the inverter into a fixed `0` path to feed a matcher that expects `1`. Inspect the input and output at equal power. | Planned |
 | 2.15 | **Before or After** | Test | Send `0` to one matcher and `1` to the other from a single fixed `0` source. Split first and invert the branch that needs `1`. Callback to 2.4. | Planned |
 | 2.16 | **A Quiet Input** | Twist | Breaks “an unlit input counts as 0 and inverts to 1”. The inverter aimed at the matcher starts quiet. Move it onto the incoming `0` path and use a mirror to return its output to the matcher. | Planned |
-| 2.17 | **Audit Register** | Capstone | Deliver `0100` to the recorder and the complement of its `b2` bit to the audit matcher. Pack the fixed inputs, split the full word to the recorder and unpacker, then invert only the audited lane. Route both outputs in one arrangement. | Planned |
+| 2.17 | **Audit Register** | Review | Deliver `0100` to the recorder and the complement of its `b2` bit to the audit matcher. Pack the fixed inputs, split the full word to the recorder and unpacker, then invert only the audited lane. Route both outputs in one arrangement. Callback to 2.10 and 2.13. | Planned |
+
+**Section F · Repeat a signal.**
+
+| Slot | Puzzle | Role | Goal and idea | Source |
+| --- | --- | --- | --- | --- |
+| 2.18 | **Powered Copy** | Intro | Send a 40 u beam carrying `0` through a powered repeater. Its two exits each emit a 40 u copy. The two matchers need at least 35 u, so the splitter in the starting position leaves both weak. | Planned |
+| 2.19 | **Two Copies, One Reading** | Test | Send two powered copies of a word through separate passages to the same matcher. Both arrivals are needed to reach its exact power target, and their data still reads as one word. Callback to 2.5. | Planned |
+| 2.20 | **Boost One Branch** | Twist | Breaks “put the repeater before the fork”. One matcher needs exactly 25 u and the other needs at least 35 u. Split the 50 u source and repeat only the far branch at 40 u. Repeating before the split oversupplies the near matcher. | Planned |
+| 2.21 | **Around Both Sides** | Review | Deliver the same word to two receivers behind opposite ends of a screen. A split gives too little power to both. Place the repeater where each full-strength copy can turn around its own end without the parts blocking each other. Callback to 1.9 and 2.8. | Planned |
+
+**Section G · AND.**
+
+| Slot | Puzzle | Role | Goal and idea | Source |
+| --- | --- | --- | --- | --- |
+| 2.22 | **Both Ones** | Intro | One input of a bolted AND gate already carries a valid bit. Turn the second feed into its own input. Compare `11 → 1` with `10 → 0` on the printed input strip. | Planned |
+| 2.23 | **Dark Is Missing** | Twist | Breaks “one zero settles the result”. One input carries `0` and the other is dark. Route a valid bit into the dark input to deliver a lit `0` at the output. | Planned |
+| 2.24 | **Shared Permit** | Review | Split the same permit bit between two AND gates. Each combines it with a different local request. On one layout, either request can light its own `1` output when the permit is `1`, and both outputs must deliver `0` when the permit is `0`. Callback to 2.4. | Planned |
+
+**Section H · XOR.**
+
+| Slot | Puzzle | Role | Goal and idea | Source |
+| --- | --- | --- | --- | --- |
+| 2.25 | **Exactly One** | Intro | Turn a second bit into a bolted XOR gate and read the labelled output. Different bits produce `1` and equal bits produce `0`. | Planned |
+| 2.26 | **Compare Copies** | Twist | Breaks “two lit ones make a one”. Split a single source and feed both copies to XOR for a lit `0`. The shorter route that combines them at one input still leaves the other input missing. | Planned |
+| 2.27 | **Change Detector** | Review | Deliver a copy of the live bit to a local monitor and compare a second copy with a reference through XOR. The far monitor must show the difference across all four input pairs. Signal strength and the order of turns stay the same when the reference changes. Callback to 2.4 and 2.22. | Planned |
+
+**Section I · Send it again.**
+
+| Slot | Puzzle | Role | Goal and idea | Source |
+| --- | --- | --- | --- | --- |
+| 2.28 | **Same Bit, Two Stops** | Intro | A bolted selector sends a fixed `0` down one of two complete routes. Send to A, switch the lever and send the same `0` to B. Read both rows in the record and the current live destination separately. | Planned |
+| 2.29 | **Send to One** | Twist | Breaks “a splitter can deliver the two stops at once”. Route both branches before the first send. A must accept while B is quiet, then B must accept while A is quiet. Two consecutive sends to A also fail. | Planned |
+| 2.30 | **Return to Sender** | Review | Route output A back around a screen to a monitor beside the source and output B to a far station. Delivery order is A, B, A again. The far station must go quiet on the return send. Callback to 1.3 and 2.4. | Planned |
+| 2.31 | **Three Desks** | Capstone | Send the same fixed word to the local desk first, then to both remote desks together. Place the selector before the remote fork and the powered repeater after it on the remote leg. A split alone makes the remote copies too weak. Every desk must be quiet on the send in which it is idle. | Planned |
 | 2.A | **Compact Copy** | Optional | Opens after Three Zeros. Feed the packer from a shared zero source and route its word around a screen with the fewest live parts. Par: Parts. | Planned |
 | 2.B | **Mirror Register** | Challenge | Bits + Light. One mirror turns two opposing bit feeds into different packer lanes. Both faces have to work at once. | Planned · Vale’s Notebook |
 | 2.C | **Dark Audit** | Challenge | Bits + Light. Carry a word to the unpacker and an audit bit to its matcher while keeping the guard dark. The easiest unpacker placement lights the guard from an unused lane. | Planned · Vale’s Notebook |
 | 2.D | **Live Copy** | Challenge | Bits + Light. Keep the alarm lit through every edit while routing a split copy of its bit to a separate matcher. The direct diversion drops the alarm. | Planned · Vale’s Notebook |
+| 2.E | **Brownout** | Optional | Opens after Shared Supply. Feed two matchers that each need `0` at 75 u. Split a 100 u labelled beam and top up both branches with 25 u each from a separate plain beam. Make the two top-up routes compete for one turning cell so placement matters. Par: Parts. | Planned |
+| 2.F | **Either Input** | Optional | Opens after Shared Permit. Build OR from the issued AND and three inverters. The target checks all four input pairs. Find where the two inverted inputs can meet and preserve a clear return path for the final inversion. | Planned |
 
-All three Notebook challenges open after Audit Register. Issue fixed bits after 2.1 when their value is part of the routing constraint. Use familiar placements for new-part intros. On later boards, use direction and visible screens to make where data is combined, read or changed part of the solve. A single correct switch setting is reserved for the first lesson.
+All three Notebook challenges open after Three Desks. Sections A–H evaluate on commit. Section I evaluates on Send. Keep opening fixtures short and most source values fixed. Give the player room to place parts on reviews and twists. The registered solution must depend on where the bit is copied, where the gate receives its inputs or where the selector sends it. Use a different layout for each decision.
 
 #### Group 3 · Wire
 
-**The rule.** A cable joins one output to one input within the sender’s reach, measured port to port. An input takes one lead. A relay restarts reach. Walls stop patch leads except at matching feedthroughs. A shielded lead crosses interference up to four units. A trunk lead runs six units between aligned sockets.
+**The rule.** A cable joins one output to one input within the sender’s reach, measured port to port. An input takes one lead. A relay restarts reach. Walls stop patch leads except at matching feedthroughs. A shielded lead crosses interference up to four units. A trunk lead runs six units between aligned sockets. Splitters share strength equally over their physical outputs, and pads subtract a fixed loss. An alarm blocker adds its two feeds, and their total must stay in band through every edit.
 
 **Section A · Leads.**
 
@@ -367,56 +408,31 @@ All three Notebook challenges open after Audit Register. Issue fixed bits after 
 | --- | --- | --- | --- | --- |
 | 3.14 | **Trunk Line** | Intro | Choose the output that lines up with the trunk feedthrough and the lamp. The other jack is higher and cannot make a straight run. | Playable in Wire · new fixture |
 | 3.15 | **Out of Line** | Twist | Breaks “a trunk bends like a patch lead”. Align the relay with the trunk opening and use a patch lead for the offset to the lamp. | Playable in Wire · new fixture |
-| 3.16 | **Mixed Leads** | Capstone | Build one route through a patch feedthrough, across interference and through a trunk feedthrough. Two relays separate the three leg types. Callback to 3.12. | Playable in Wire · new fixture |
+| 3.16 | **Mixed Leads** | Review | Build one route through a patch feedthrough, across interference and through a trunk feedthrough. Two relays separate the three leg types. Callback to 3.12. | Playable in Wire · new fixture |
+
+**Section F · Wired splitters.** Opens after Mixed Leads.
+
+| Slot | Puzzle | Role | Goal and idea | Source |
+| --- | --- | --- | --- | --- |
+| 3.17 | **Split Ratings** | Intro | Deliver 90–110 u and 45–60 u from Beacon. A second split turns a 100 u share into two 50 u shares. | Carryover · Tutorial 05 |
+| 3.18 | **Unused Share** | Twist | Breaks “an empty socket saves power”. Two loads need exactly 100 u from 300 u. The two-way sends too much. Wire two of the three-way’s outputs and verify the first reading holds as the second load connects. | New |
+| 3.19 | **Night Lights** | Review | Feed three 75–150 u loads from 300 u by balancing or cascading splits within reach. Callback to 1.8 and 3.1. Par: 4 leads. Award a bonus for each distinct split. | Carryover · revision 4 legacy board E04 |
+
+**Section G · Pads and live handoffs.**
+
+| Slot | Puzzle | Role | Goal and idea | Source |
+| --- | --- | --- | --- | --- |
+| 3.20 | **Bench Pad** | Intro | Bring the Meter to exactly 30 u from 40 u. Compare the fixed loss with a splitter’s fraction. In the lesson preview, show the same pad bringing a 10 u test signal to zero. | Rework · Tutorial 06 with a lesson preview |
+| 3.21 | **Keepalive** | Twist | Breaks “pad changes can come in any order”. Transfer the alarm blocker to Beacon while the combined inputs stay at 25–35 u. Then give Service 30 u from Pilot. Use the live handoff from 1.14 and added arrivals from 1.12 and 2.5. The combined reading shows joined sources during the transfer and Beacon alone at the end. | Carryover · Tutorial 07 |
+| 3.22 | **Test Line** | Capstone | Keep the alarm at 25–35 u and finish its handoff to Beacon. Deliver 45–60 u to Terminal, 90–110 u to Recorder and 30 u from Pilot to Service. Combine splitter placement, cable reach and the staged pad changes from Keepalive. Callback to 3.17 and 3.21. | Carryover · Tutorial 08 |
 | 3.A | **Cable Golf** | Optional | Feed four loads with as little cable as possible. Opens after Two Rooms. Cable par is 6.22 units. | Playable in Wire · new fixture |
 | 3.B | **Long Corridor** | Challenge | Wire revisits Light’s detour reasoning from 1.2. Run a cable route through three rooms with two relays and every lead type while powering a local lamp. Opens after Mixed Leads. | Playable in Wire · new fixture |
 | 3.C | **Borrowed Reach** | Challenge | Wire + Light. The fixture explains the pickup. Bridge a wired reach gap by turning an optical beam into a pickup. Opens after Mixed Leads. | Playable in Wire · wire + light |
 | 3.D | **Two Exits** | Challenge | Wire + Light. The fixture explains the pickups. Split a beam before its pickups and wire both halves onward. Opens after Mixed Leads. | Playable in Wire · wire + light |
+| 3.E | **Four-way Fan-out** | Optional | Opens after Split Ratings. Cable four loads to 75 u each and watch the first reading hold as the other loads connect. | Carryover · Tutorial 05A |
+| 3.F | **Either Feed** | Optional | Opens after Test Line. One arrangement keeps a load in band with A alone, B alone and both. | Trial · requires feed states on signal boards |
 
-#### Group 4 · Power
-
-**The rule.** A splitter divides strength equally across its outputs, used or not. A pad subtracts its loss. A Join adds feeds, and a joined feed’s source is *joined*. The alarm blocker is a Join feeding a band check, and it must stay in band after every edit.
-
-**Section A · Splitting.**
-
-| Slot | Puzzle | Role | Goal and idea | Source |
-| --- | --- | --- | --- | --- |
-| 4.1 | **Split Ratings** | Intro | Deliver 90–110 u to Load A and 45–60 u to Load B. A share can be split again. | Carryover · Tutorial 05 |
-| 4.2 | **Night Lights** | Test | Feed three 75–150 u loads from 300 u. Two bonus stars, balanced and cascade. Par: 4 leads. | Carryover · 1.4 |
-| 4.3 | **Unused Share** | Twist | Breaks “an empty output saves power”. A three-way gives a third with an output empty. | New |
-| 4.4 | **Three Bands** | Review | Three loads with different bands from one feed. | New |
-
-**Section B · Pads.**
-
-| Slot | Puzzle | Role | Goal and idea | Source |
-| --- | --- | --- | --- | --- |
-| 4.5 | **Bench Pad** | Intro | Bring the Meter to exactly 30 u from 40 u. The pad starts facing the wrong way. | Carryover · Tutorial 06 |
-| 4.6 | **Two Pads** | Test | Losses in series add. Reach a value no single setting gives. | New |
-| 4.7 | **Pad or Split** | Twist | Breaks “any way down to the value works”. Only one choice leaves the second load in band. | New |
-| 4.8 | **Exact Change** | Review | Deliver exactly 50, 30 and 20 u from one 100 u feed. | New |
-
-**Section C · Joins.**
-
-| Slot | Puzzle | Role | Goal and idea | Source |
-| --- | --- | --- | --- | --- |
-| 4.9 | **Join** | Intro | Neither feed alone reaches the band. A Join adds them, and a pad before it lands the sum inside the band. | New |
-| 4.10 | **Joined Source** | Twist | Reframe, seed 3.1. Breaks “a joined feed is still Pilot’s”. Service rejects the joined source. | New |
-| 4.11 | **Two into One** | Review | Two loads, one needing a joined feed and one needing Pilot alone. | New |
-
-**Section D · Live lines.**
-
-| Slot | Puzzle | Role | Goal and idea | Source |
-| --- | --- | --- | --- | --- |
-| 4.12 | **Keepalive** | Intro | Transfer the alarm blocker to Beacon alone while holding 25–35 u. Then give Service 30 u from Pilot. | Carryover · Tutorial 07 |
-| 4.13 | **Either Feed** | Test | One arrangement keeps the load in band with A alone, B alone and both. | Trial · needs feed states on signal boards |
-| 4.14 | **Handoff Order** | Twist | Breaks “pad changes can come in any order”. One order drops the alarm. | New |
-| 4.15 | **Test Line** | Capstone | Terminal at 45–60 u, Recorder at 90–110 u, Service at 30 u from Pilot and the alarm at 25–35 u from Beacon alone. | Carryover · Tutorial 08 |
-| 4.A | **Four-way Fan-out** | Optional | Feed four loads 75 u each. | Carryover · Tutorial 05A |
-| 4.B | **Spare Power** | Optional | Meet every band and waste as little as possible. Par: Spare power. | New |
-| 4.C | **Brownout** | Challenge | Five exact bands from one 300 u feed. | New |
-| 4.D–4.E | **Vale’s Notebook** | Challenge | Two more challenges, each combining power with wire or light. | New |
-
-#### Group 5 · Radio
+#### Group 4 · Radio
 
 **The rule.** A broadcaster covers whole rings around it. A receiver in ring *k* is between *k − 1* and *k* steps away, boundary included, and receives the emitted strength less 10 u per ring. Concrete stops radio. Mesh lets it through. A receiver hears only its own channel.
 
@@ -424,42 +440,42 @@ All three Notebook challenges open after Audit Register. Issue fixed bits after 
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 5.1 | **Antenna Test** | Intro | Move the broadcaster until the antenna sits inside its rings and the reading meets the minimum. | Rework · Tutorial 09 |
-| 5.2 | **Fading Signal** | Test | One mast for two antennas on opposite sides with different minimums. | Rework · 1.5 |
-| 5.3 | **Too Close** | Twist | Breaks “closer is always better”. The antenna has a top to its band. | New |
-| 5.4 | **Cable and Coverage** | Review | The feed’s reach limits where the mast can stand. | Rework · revision 4 legacy board E02 without channels |
+| 4.1 | **Antenna Test** | Intro | Move the broadcaster until the antenna sits inside its rings and the reading meets the minimum. | Rework · Tutorial 09 |
+| 4.2 | **Fading Signal** | Test | One mast for two antennas on opposite sides with different minimums. | Rework · 1.5 |
+| 4.3 | **Too Close** | Twist | Breaks “closer is always better”. The antenna has a top to its band. | New |
+| 4.4 | **Cable and Coverage** | Review | The feed’s reach limits where the mast can stand. | Rework · revision 4 legacy board E02 without channels |
 
 **Section B · Channels.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 5.5 | **Edge of Coverage** | Intro | Of three feeds, only the farthest is on the antenna’s channel. | Rework · revision 4 legacy board E02 |
-| 5.6 | **Two Masts, One Feed** | Test | Split one feed between two masts whose rings overlap at the far antenna. Each copy keeps the channel, and the overlap adds their strengths. Group 9 reuses this same-channel join rule for data. | New |
-| 5.7 | **Deaf Antenna** | Twist | Reframe, seed 3.1. Breaks “an antenna hears every mast”. Overlapping rings on another channel do no harm. | New |
-| 5.8 | **Channel Map** | Review | Two feeds on 12 and 9 and three antennas. | New |
+| 4.5 | **Edge of Coverage** | Intro | Of three feeds, only the farthest is on the antenna’s channel. | Rework · revision 4 legacy board E02 |
+| 4.6 | **Two Masts, One Feed** | Test | Split one feed between two masts whose rings overlap at the far antenna. Each copy keeps the channel, and the overlap adds their strengths. Group 8 reuses this same-channel join rule for data. | New |
+| 4.7 | **Deaf Antenna** | Twist | Reframe, seed 3.1. Breaks “an antenna hears every mast”. Overlapping rings on another channel do no harm. | New |
+| 4.8 | **Channel Map** | Review | Two feeds on 12 and 9 and three antennas. | New |
 
 **Section C · Walls.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 5.9 | **Blind Corner** | Intro | Concrete hides the antenna from the near spots. Go round the edge. | Rework · revision 4 legacy board E03 |
-| 5.10 | **Two Masts** | Test | One mast per side of a wall, the far one fed by a trunk lead. | Rework · 1.7 |
-| 5.11 | **Through the Mesh** | Twist | Breaks “every wall stops radio”. The spot behind the mesh beats the long way round. | New |
-| 5.12 | **Relay Mast** | Review | The only covering spot is beyond the feed’s reach. Bring the cable with a relay. | Rework · revision 4 legacy board E06 |
+| 4.9 | **Blind Corner** | Intro | Concrete hides the antenna from the near spots. Go round the edge. | Rework · revision 4 legacy board E03 |
+| 4.10 | **Two Masts** | Test | One mast per side of a wall, the far one fed by a trunk lead. | Rework · 1.7 |
+| 4.11 | **Through the Mesh** | Twist | Breaks “every wall stops radio”. The spot behind the mesh beats the long way round. | New |
+| 4.12 | **Relay Mast** | Review | The only covering spot is beyond the feed’s reach. Bring the cable with a relay. | Rework · revision 4 legacy board E06 |
 
 **Section D · Guards.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 5.13 | **Quiet Antenna** | Intro | Cover the antenna while a same-channel guard stays outside every ring. | New |
-| 5.14 | **Quiet Sector** | Test | The nearest spot exposes the guard. Let the concrete screen it. | Rework · 1.8 |
-| 5.15 | **Padded Mast** | Twist | Breaks “more power is safer”. Pad the feed so the outer ring falls short of the guard. | New |
-| 5.16 | **Cell Plan** | Capstone | Two feeds, three antennas, one guard and a concrete wall, with a splitter and a relay. | New |
-| 5.A | **Coverage Golf** | Optional | Cover five antennas with as few broadcasters as possible. Par: Parts. | New |
-| 5.B | **Crowded Air** | Challenge | Three channels, six antennas, two guards. | New |
-| 5.C–5.D | **Vale’s Notebook** | Challenge | Two more challenges, each combining radio with power or wire. | New |
+| 4.13 | **Quiet Antenna** | Intro | Cover the antenna while a same-channel guard stays outside every ring. | New |
+| 4.14 | **Quiet Sector** | Test | The nearest spot exposes the guard. Let the concrete screen it. | Rework · 1.8 |
+| 4.15 | **Padded Mast** | Twist | Breaks “more power is safer”. Pad the feed so the outer ring falls short of the guard. | New |
+| 4.16 | **Cell Plan** | Capstone | Two feeds, three antennas, one guard and a concrete wall, with a splitter and a relay. | New |
+| 4.A | **Coverage Golf** | Optional | Cover five antennas with as few broadcasters as possible. Par: Parts. | New |
+| 4.B | **Crowded Air** | Challenge | Three channels, six antennas, two guards. | New |
+| 4.C–4.D | **Vale’s Notebook** | Challenge | Two more challenges, each combining radio with power or wire. | New |
 
-#### Group 6 · Crossing Over
+#### Group 5 · Crossing Over
 
 **The rule.** An emitter turns a cable delivery into light. A pickup turns light from its marked side back into a cable delivery. A converter launches accepted light as a straight radio hop. A radio pickup turns an accepted arrival back into a cable delivery. Source, channel and payload survive every change. Light jumps gaps, cable bends round walls and radio passes mesh.
 
@@ -467,207 +483,202 @@ All three Notebook challenges open after Audit Register. Issue fixed bits after 
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 6.1 | **Corner Mirror** | Intro | Feed a remote load through a cable, light and cable bridge. The pickup’s short lead decides where to catch the beam. | Carryover · 1.1 |
-| 6.2 | **Split Bridge** | Test | Split one beam across two pickups, each feeding a half-power load. | Carryover · 1.9 |
-| 6.3 | **Dark Pickup** | Twist | Reframe, seed 4.6. Breaks “a legal lead always delivers”. A pickup with no accepted beam supplies nothing. | New |
-| 6.4 | **Relay Shelf** | Review | Light crosses the gap that cable can’t, then a relay restarts reach to cross the wall light can’t. | Carryover · 1.6 |
+| 5.1 | **Corner Mirror** | Intro | Feed a remote load through a cable, light and cable bridge. The pickup’s short lead decides where to catch the beam. | Carryover · 1.1 |
+| 5.2 | **Split Bridge** | Test | Split one beam across two pickups, each feeding a half-power load. | Carryover · 1.9 |
+| 5.3 | **Dark Pickup** | Twist | Reframe, seed 3.6. Breaks “a legal lead always delivers”. A pickup with no accepted beam supplies nothing. | New |
+| 5.4 | **Relay Shelf** | Review | Light crosses the gap that cable can’t, then a relay restarts reach to cross the wall light can’t. | Carryover · 1.6 |
 
 **Section B · Light into radio.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 6.5 | **Over the Fence** | Intro | A mesh fence stops the beam. Catch it with a pickup and broadcast across. | Rework · 1.2 |
-| 6.6 | **Wrong Side** | Twist | Breaks “a pickup takes light from anywhere”. The fence leaves only the back of the pickup in view. | New |
-| 6.7 | **Fence and Corner** | Review | A fence and a concrete corner on one route from laser to antenna. | Rework · 1.3 |
+| 5.5 | **Over the Fence** | Intro | A mesh fence stops the beam. Catch it with a pickup and broadcast across. | Rework · 1.2 |
+| 5.6 | **Wrong Side** | Twist | Breaks “a pickup takes light from anywhere”. The fence leaves only the back of the pickup in view. | New |
+| 5.7 | **Fence and Corner** | Review | A fence and a concrete corner on one route from laser to antenna. | Rework · 1.3 |
 
 **Section C · Radio pickups.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 6.8 | **Second Hop** | Intro | A shield hides the far antenna. A radio pickup catches the first hop and a second mast broadcasts again. | New |
-| 6.9 | **Echo Guard** | Twist | Breaks “a repeat is free”. The second mast’s rings reach the guard. | New |
-| 6.10 | **Relay by Air** | Review | Three hops around two shields. | New |
+| 5.8 | **Second Hop** | Intro | A shield hides the far antenna. A radio pickup catches the first hop and a second mast broadcasts again. | New |
+| 5.9 | **Echo Guard** | Twist | Breaks “a repeat is free”. The second mast’s rings reach the guard. | New |
+| 5.10 | **Relay by Air** | Review | Three hops around two shields. | New |
 
 **Section D · Converters.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 6.11 | **First Conversion** | Intro | Keep a local sensor at 50 u and convert the other half to radio. | Rework · 1.13 |
-| 6.12 | **Mesh Window** | Test | The obvious launch hits concrete. Launch through the mesh. | Rework · 1.14 |
-| 6.13 | **Around the Shield** | Test | The closest clear launch loses an optical branch. | Rework · 1.15 |
-| 6.14 | **Crossed Channels** | Twist | Breaks “the straight pairing is right”. Only the crossed pairing matches both antennas. | Rework · 1.17 |
-| 6.15 | **Converter Bench** | Review | Two converters and two local 25 u sensors from one beam. | Rework · 1.16 |
+| 5.11 | **First Conversion** | Intro | Keep a local sensor at 50 u and convert the other half to radio. | Rework · 1.13 |
+| 5.12 | **Mesh Window** | Test | The obvious launch hits concrete. Launch through the mesh. | Rework · 1.14 |
+| 5.13 | **Around the Shield** | Test | The closest clear launch loses an optical branch. | Rework · 1.15 |
+| 5.14 | **Crossed Channels** | Twist | Breaks “the straight pairing is right”. Only the crossed pairing matches both antennas. | Rework · 1.17 |
+| 5.15 | **Converter Bench** | Review | Two converters and two local 25 u sensors from one beam. | Rework · 1.16 |
 
 **Section E · Keyed light.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 6.16 | **Keyed Converter** | Intro | A converter accepts only its own laser’s light. | New |
-| 6.17 | **One Mirror, Two Windows** | Twist | Breaks “right power and angle is enough”. The swapped pairing reaches both apertures and is rejected. | Rework · 1.19 |
-| 6.18 | **Where to Switch** | Review | One feed, one remote load and three obstacles. Several orders of media win. Par: Parts. | New |
-| 6.19 | **Dual Handoff** | Capstone | Two local sensors, two keyed antenna arrivals and a protected receiver, sharing one mirror. | Rework · 1.20 |
-| 6.A | **Service and Inspection** | Optional | Three bonus stars, one for each mast lead type. | Rework · 1.18 |
-| 6.B | **Diagonal Latch** | Workbench | Opens after 6.15 Converter Bench. Fit the lesson blueprint or a loaner so the straight and 45° ports reach both latches with 50 u. | Carryover · 1.21 |
-| 6.C | **Twin Latches** | Workbench | Breaks “one case fits all”. The design from 6.B serves only one latch. | Carryover · 1.22 |
-| 6.D | **Offset Latch** | Workbench | Build a 45°/90° case and turn the side branch into a pickup. | Carryover · 1.23 |
-| 6.E | **Split the Split** | Workbench | Reserve 50 u for the diagonal latch and get two 25 u branches. | Carryover · 1.25 |
-| 6.F | **Split and Dim** | Workbench | Hold the straight latch at 50 u and a reflected pickup at 25 u with an inline filter. | Carryover · 1.26 |
-| 6.G | **Return Fold** | Workbench | Keep the diagonal latch lit and fold the side branch into a converter. | Carryover · 1.24 |
-| 6.H | **Long Haul** | Challenge | Light, cable and radio twice each on one route. | New |
-| 6.I–6.J | **Vale’s Notebook** | Challenge | Two more challenges, each combining crossing with radio or power. | New |
+| 5.16 | **Keyed Converter** | Intro | A converter accepts only its own laser’s light. | New |
+| 5.17 | **One Mirror, Two Windows** | Twist | Breaks “right power and angle is enough”. The swapped pairing reaches both apertures and is rejected. | Rework · 1.19 |
+| 5.18 | **Where to Switch** | Review | One feed, one remote load and three obstacles. Several orders of media win. Par: Parts. | New |
+| 5.19 | **Dual Handoff** | Capstone | Two local sensors, two keyed antenna arrivals and a protected receiver, sharing one mirror. | Rework · 1.20 |
+| 5.A | **Service and Inspection** | Optional | Three bonus stars, one for each mast lead type. | Rework · 1.18 |
+| 5.B | **Diagonal Latch** | Workbench | Opens after 5.15 Converter Bench. Fit the lesson blueprint or a loaner so the straight and 45° ports reach both latches with 50 u. | Carryover · 1.21 |
+| 5.C | **Twin Latches** | Workbench | Breaks “one case fits all”. The design from 5.B serves only one latch. | Carryover · 1.22 |
+| 5.D | **Offset Latch** | Workbench | Build a 45°/90° case and turn the side branch into a pickup. | Carryover · 1.23 |
+| 5.E | **Split the Split** | Workbench | Reserve 50 u for the diagonal latch and get two 25 u branches. | Carryover · 1.25 |
+| 5.F | **Split and Dim** | Workbench | Hold the straight latch at 50 u and a reflected pickup at 25 u with an inline filter. | Carryover · 1.26 |
+| 5.G | **Return Fold** | Workbench | Keep the diagonal latch lit and fold the side branch into a converter. | Carryover · 1.24 |
+| 5.H | **Long Haul** | Challenge | Light, cable and radio twice each on one route. | New |
+| 5.I–5.J | **Vale’s Notebook** | Challenge | Two more challenges, each combining crossing with radio or power. | New |
 
-#### Group 7 · Control
+#### Group 6 · Control
 
-**The rule.** A Pass forwards a signal while its control input is live. A Block forwards it while its control input is quiet. A Filter forwards only a matching channel, source or exact bit payload. A board tests one arrangement under every authored feed state. Every part goes directly on the board and the Workbench is never required.
+**The rule.** A Pass forwards a signal while its control input is live. A Block forwards it while its control input is quiet. A Filter forwards only a matching channel, source or exact bit payload. A board tests one arrangement under every authored feed state. The first such fixture explains the state selector and shows the result for each state. Every part goes directly on the board and the Workbench is never required.
 
 **Section A · Pass.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 7.1 | **Pass Gate** | Intro | The lamp may draw power only while Enable is live. | New |
-| 7.2 | **Enable from Afar** | Test | Enable arrives as light. A pickup brings it to the gate. | New |
-| 7.3 | **Both Keys** | Test | Power the lamp only when A and B are both live. Two Pass gates in series. | New |
-| 7.4 | **One Key, Two Lamps** | Twist | Breaks “gate the feed”. Split the control, not the feed. | New |
-| 7.5 | **Twin Release** | Review | Both outputs read 50 u only when both feeds are live. | Rework · 1.27, built on the board |
+| 6.1 | **Pass Gate** | Intro | The lamp may draw power only while Enable is live. | New |
+| 6.2 | **Enable from Afar** | Test | Enable arrives as light. A pickup brings it to the gate. | New |
+| 6.3 | **Both Keys** | Test | Power the lamp only when A and B are both live. Two Pass gates in series. | New |
+| 6.4 | **One Key, Two Lamps** | Twist | Breaks “gate the feed”. Split the control, not the feed. | New |
+| 6.5 | **Twin Release** | Review | Both outputs read 50 u only when both feeds are live. | Rework · 1.27, built on the board |
 
 **Section B · Block.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 7.6 | **Block Gate** | Intro | The test lamp goes dark whenever Service draws power. | New |
-| 7.7 | **Guarded Mast** | Test | The mast falls silent while the guard’s feed is live. | New |
-| 7.8 | **Stuck Open** | Twist | Breaks “a quiet control is safe”. A cut control line opens a Block. | New |
-| 7.9 | **Never Both** | Review | Lamp X with A alone, lamp Y with B alone, and never both in any feed state. | New |
+| 6.6 | **Block Gate** | Intro | The test lamp goes dark whenever Service draws power. | New |
+| 6.7 | **Guarded Mast** | Test | The mast falls silent while the guard’s feed is live. | New |
+| 6.8 | **Stuck Open** | Twist | Breaks “a quiet control is safe”. A cut control line opens a Block. | New |
+| 6.9 | **Never Both** | Review | Lamp X with A alone, lamp Y with B alone, and never both in any feed state. | New |
 
 **Section C · Filters.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 7.10 | **Channel Filter** | Intro | One cable carries 12 or 9 by feed state. Filters give each lamp its channel. | New |
-| 7.11 | **Source Filter** | Test | Only Pilot’s feed may reach Service. | New |
-| 7.12 | **Bit Gate** | Test | The gate opens only for a delivered `[0]`. A quiet or unlabelled control leaves it shut. | New |
-| 7.13 | **Joined Keys** | Twist | Reframe, seed 4.10. Breaks “a filter checks one feed”. A joined control fails the source filter. | New |
-| 7.14 | **Sorting Line** | Review | Two channels and two bit values on one cable, sorted to four lamps across the supplied feed states. | New |
+| 6.10 | **Channel Filter** | Intro | One cable carries 12 or 9 by feed state. Filters give each lamp its channel. | New |
+| 6.11 | **Source Filter** | Test | Only Pilot’s feed may reach Service. | New |
+| 6.12 | **Bit Gate** | Test | The gate opens only for a delivered `[0]`. A quiet or unlabelled control leaves it shut. | New |
+| 6.13 | **Joined Keys** | Twist | Reframe, seed 3.21. Breaks “a filter checks one feed”. A joined control fails the source filter. | New |
+| 6.14 | **Sorting Line** | Review | Two channels and two bit values on one cable, sorted to four lamps across the supplied feed states. | New |
 
 **Section D · Release.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 7.15 | **Keyed Release** | Test | The gate opens only for the right channel and bit pattern on the control line. | New |
-| 7.16 | **Padded Enable** | Twist | Reframe, seed 4.6. Breaks “a pad only changes the lamp”. Padding the enable line to zero shuts the gate. | New |
-| 7.17 | **Dimmed Release** | Capstone | Gate and pad the 100 u leg to 75 u and feed a mast that clears the guard. Every feed state must pass. | Rework · 1.28, built on the board |
-| 7.A | **Shortcut** | Optional | Solve a larger Both Keys board twice over, with saved gates or from the tray. | New |
-| 7.B | **Build a Splitter** | Workbench | Opens after 7.5 Twin Release. Build and save a three-way case that gives three 100 u shares from 300 u. | Planned · campaign 4.2 |
-| 7.C | **Twin Release Case** | Workbench | Solve 7.5’s goals with one fitted case. | Carryover · 1.27 |
-| 7.D | **Dimmed Release Case** | Workbench | Opens after 7.17. Solve its gate and pad inside one case. | Rework · 1.28, retuned for ring loss |
-| 7.E | **Made to Fit** | Workbench | Fit one saved design to two sockets on the same board. | Planned · needs two fabrication sockets |
-| 7.F | **Full Interlock** | Challenge | Four feed states, three gates, one guard. | New |
-| 7.G–7.H | **Vale’s Notebook** | Challenge | Two more challenges, each combining control with bits or radio. | New |
+| 6.15 | **Keyed Release** | Test | The gate opens only for the right channel and bit pattern on the control line. | New |
+| 6.16 | **Padded Enable** | Twist | Reframe, seed 3.20. Breaks “a pad only changes the lamp”. Padding the enable line to zero shuts the gate. | New |
+| 6.17 | **Dimmed Release** | Capstone | Gate and pad the 100 u leg to 75 u and feed a mast that clears the guard. Every feed state must pass. | Rework · 1.28, built on the board |
+| 6.A | **Shortcut** | Optional | Solve a larger Both Keys board twice over, with saved gates or from the tray. | New |
+| 6.B | **Build a Splitter** | Workbench | Opens after 6.5 Twin Release. Build and save a three-way case that gives three 100 u shares from 300 u. | Planned · campaign 4.2 |
+| 6.C | **Twin Release Case** | Workbench | Solve 6.5’s goals with one fitted case. | Carryover · 1.27 |
+| 6.D | **Dimmed Release Case** | Workbench | Opens after 6.17. Solve its gate and pad inside one case. | Rework · 1.28, retuned for ring loss |
+| 6.E | **Made to Fit** | Workbench | Fit one saved design to two sockets on the same board. | Planned · needs two fabrication sockets |
+| 6.F | **Full Interlock** | Challenge | Four feed states, three gates, one guard. | New |
+| 6.G–6.H | **Vale’s Notebook** | Challenge | Two more challenges, each combining control with bits or radio. | New |
 
 #### Content scale
 
 | Group | Main | Side | Total |
 | --- | ---: | ---: | ---: |
+| 1 · Light | 18 | 6 | 24 |
+| 2 · Bits | 31 | 6 | 37 |
+| 3 · Wire | 22 | 6 | 28 |
+| 4 · Radio | 16 | 4 | 20 |
+| 5 · Crossing Over | 19 | 10 | 29 |
+| 6 · Control | 17 | 8 | 25 |
+| 7 · Send and Keys | 8 | 4 | 12 |
+| **First release** | **131** | **44** | **175** |
+| 8–11 · later groups | 36 | | 36 |
+| **Specified in all** | **167** | **44** | **211** |
 
-| 1 · Light | 18 | 5 | 23 |
-| 2 · Bits | 17 | 4 | 21 |
-| 3 · Wire | 16 | 4 | 20 |
-| 4 · Power | 15 | 5 | 20 |
-| 5 · Radio | 16 | 4 | 20 |
-| 6 · Crossing Over | 19 | 10 | 29 |
+The first release ships groups 1–7. Side puzzles include optional puzzles, Workbench paths in groups 5 and 6, and three Notebook challenges per group. Group 7 reuses Switch and adds Relabel. Groups 8–11 have 36 boards between them and will get sections, twists and challenges before they are authored. Endless grows through new groups and new decisions. Harder remixes of familiar boards are reserved for the campaign, as part 4 of the [learning framework](#learning-framework) describes.
 
-| 7 · Control | 17 | 8 | 25 |
-| 8 · Send and Keys | 8 | 4 | 12 |
-| **First release** | **126** | **44** | **170** |
-| 9–12 · later groups | 36 | | 36 |
-| **Specified in all** | **162** | **44** | **206** |
+#### Group 7 · Send and Keys
 
-The first release ships groups 1–8. Side puzzles are the optional puzzles, the Workbench side paths in groups 6 and 7, and three notebook challenges per group. Group 8 needs the Switch and Relabel primitives. Groups 9–12 are specified at 36 boards and will be given sections, twists and challenges before they are authored. Endless grows through new groups and new decisions, never through variations of existing boards. Harder remixes of familiar boards are reserved for the campaign, as part 4 of the [learning framework](#learning-framework) describes.
-
-#### Group 8 · Send and Keys
-
-Move from one path to a network that must pass ordered sends. Channels are already familiar from group 5, so keyed sockets apply the same check to a wired input through a Filter. The selector is the Switch primitive, taught at 8.1. The campaign references are the original story fixtures.
+Apply the ordered sends taught in 2.28 to wired networks and authorisation checks. Channels are already familiar from group 4, so keyed sockets apply the same check to a wired input through a Filter. The campaign references are the original story fixtures.
 
 | Slot | Puzzle | Solve and difficulty |
 | --- | --- | --- |
-| 8.1 | Switchboard | Campaign 3.2. Cable both outputs and send A then B on one arrangement. The selected port gets full strength and the other stays quiet on each send. |
-| 8.2 | Marked Sockets | Campaign 3.3. Carry two channels through crossed routes and a shared corridor. The short straight pairing fails on channel. The crossed pairing must also meet both reach limits. |
-| 8.3 | Service Corridors | Campaign 3.4. Deliver the map handshake before access through a relay and keyed sockets. The inactive leg stays quiet on each send. Lock in both routes before the handshake. |
-| 8.4 | Tone Check | Campaign 4.1. Route an in-band feed to the labelled note receiver. Sending lights the note’s lamp and can play its pitch. |
-| 8.5 | Vale’s Melody | Campaign 4.3. Feed three labelled note positions together from a stock three-way splitter. The far note needs a relay in a narrow cable run. All three readings must fit their bands on one send to reveal the ordered phrase. |
-| 8.6 | Key Check | Campaign 5.1. Send KEY to the latch while keeping a monitor quiet. A shorter valid cable path carries an authorisation channel that the latch rejects. |
-| 8.7 | Build a Gate | Campaign 5.2. Compose the keyed gate on the board: Filter A into a Pass controlled by Filter B, then a Relabel to `KEY`. Check both matching feeds together, each alone and the swapped pairing. Issue KEY only when both inputs accept. The named Keyed AND gate joins the kit after this solve. A player can also package the design in the Workbench. |
-| 8.8 | Relay Archive | Campaign 5.3. Capstone. Route both authorisations via one relay and one short leg. Send KEY to the latch while keeping the protected socket quiet. Removing either authorisation must close the latch on the same fixture. |
-| 8.A | Cold Start | Optional variant of 8.8. Issue a loaner gate and two relays. Both input legs need extensions through different corridor types. Keep the guard and the three feed-state checks. |
-| 8.B–8.D | Vale’s Notebook | Challenges after 8.8 Relay Archive, each combining send with control or bits. |
+| 7.1 | Switchboard | Campaign 3.2. Cable both outputs and send A then B on one arrangement. The selected port gets full strength and the other stays quiet on each send. |
+| 7.2 | Marked Sockets | Campaign 3.3. Carry two channels through crossed routes and a shared corridor. The short straight pairing fails on channel. The crossed pairing must also meet both reach limits. |
+| 7.3 | Service Corridors | Campaign 3.4. Deliver the map handshake before access through a relay and keyed sockets. The inactive leg stays quiet on each send. Lock in both routes before the handshake. |
+| 7.4 | Tone Check | Campaign 4.1. Route an in-band feed to the labelled note receiver. Sending lights the note’s lamp and can play its pitch. |
+| 7.5 | Vale’s Melody | Campaign 4.3. Feed three labelled note positions together from a stock three-way splitter. The far note needs a relay in a narrow cable run. All three readings must fit their bands on one send to reveal the ordered phrase. |
+| 7.6 | Key Check | Campaign 5.1. Send KEY to the latch while keeping a monitor quiet. A shorter valid cable path carries an authorisation channel that the latch rejects. |
+| 7.7 | Build a Gate | Campaign 5.2. Compose the keyed gate on the board: Filter A into a Pass controlled by Filter B, then a Relabel to `KEY`. Check both matching feeds together, each alone and the swapped pairing. Issue KEY only when both inputs accept. The named Keyed AND gate joins the kit after this solve. A player can also package the design in the Workbench. |
+| 7.8 | Relay Archive | Campaign 5.3. Capstone. Route both authorisations via one relay and one short leg. Send KEY to the latch while keeping the protected socket quiet. Removing either authorisation must close the latch on the same fixture. |
+| 7.A | Cold Start | Optional variant of 7.8. Issue a loaner gate and two relays. Both input legs need extensions through different corridor types. Keep the guard and the three feed-state checks. |
+| 7.B–7.D | Vale’s Notebook | Challenges after 7.8 Relay Archive, each combining send with control or bits. |
 
-#### Group 9 · Packets and Timing
+#### Group 8 · Packets and Timing
 
-Carry the words taught in group 2 over wired, optical and radio routes and through ordered sends. The later puzzles check value, channel and timing independently. From 9.9 the group adds the Delay primitive and ticked boards. Storage, counting and pulse timing are built from Delay loops with Pass and Block. The buffer, counter and pulse source become named compositions in the kit once the player has built each one. If playtests show fatigue across 14 slots, split 9.11–9.14 into their own group.
+Carry the words taught in group 2 over wired, optical and radio routes and through ordered sends. The later puzzles check value, channel and timing independently. From 8.9 the group adds the Delay primitive and ticked boards. Storage, counting and pulse timing are built from Delay loops with Pass and Block. The buffer, counter and pulse source become named compositions in the kit once the player has built each one. If playtests show fatigue across 14 slots, split 8.11–8.14 into their own group.
 
 | Slot | Puzzle | Solve and difficulty |
 | --- | --- | --- |
+| 8.1 | Word Handoff | Carry the fixed word `0100` through a wired relay to the far matcher. An equally strong nearby feed carries `0010`. The path must meet cable reach with the right word intact. |
+| 8.2 | Word Bridge | Use an emitter, a mirror and a pickup to take `0010` across a gap too wide for cable. Compare the bit strip at both interfaces and at the matcher. |
+| 8.3 | Audit Lane | Pass the received word to an unpacker. Route its `b2` bit and a specified zero lane to separate keyed monitors. An unlabelled feed with the right power and channel still fails. |
+| 8.4 | Dispatch Code | Send `0100` then its audit bit on the keyed outputs of one selector arrangement. Wire the unpacker and relay before the handshake. Editing the route clears sequence progress. |
+| 8.5 | Channel Converter | Translate channel 12 to 7 with **0100** intact. The direct route fits and has the same word and power. Only the in-range translated route passes the keyed target. |
+| 8.6 | Two Channels | Send a word from one fixed source to channel 12 directly, then to channel 7 through a converter. Both targets have strength bands. The inactive receiver stays quiet on each send. |
+| 8.7 | Packet Repeater | Apply the Bits repeater rule to a wired word. Send **0100** to a local audit receiver and to a remote receiver behind a feedthrough. The remote leg needs its own relay and both copies retain the leading zero. |
+| 8.8 | Full Strength Copies | Two keyed receivers both need at least 35 u and **0100**. Feed a 40 u repeater and translate its channel on only the far branch. Splitting after the converter loses power, and converting both copies silences the local receiver. |
+| 8.9 | Store and Forward | Build a one-word store from a Delay loop held by a Pass gate. Store a word, change the source and attempt another Store while full. Release the retained word to its keyed receiver. A second release with no new Store leaves the receiver quiet. |
+| 8.10 | Out of Order | Accept the later word over a direct leg before releasing the first stored word through a converter. Require the correct channel and ordinal at both arrivals without rewiring. |
+| 8.11 | Count the Arrivals | Accept two valid deliveries in three sends through a selector. A rejected channel or word uses one slot without increasing the count. |
+| 8.12 | Split the Count | Send two valid arrivals to A and one to B in a common three-send window. A long leg takes a relay and each target has its own channel requirement. |
+| 8.13 | Pulse Timing | Enable bursts and step through three numbered slots. Put the correct channel on slots 1 and 2 and a spare channel on slot 3. For the solve, send two valid arrivals and leave the third slot silent. Inspect a wrong-channel burst as a separate comparison. |
+| 8.14 | The Quiet Slot | Deliver the keyed word to A in slots 1 and 3. Keep A quiet in slot 2 and deliver B’s separate keyed burst only then. Build the switched and converted legs before stepping the sequence. |
 
-| 9.1 | Word Handoff | Carry the fixed word `0100` through a wired relay to the far matcher. An equally strong nearby feed carries `0010`. The path must meet cable reach with the right word intact. |
-| 9.2 | Word Bridge | Use an emitter, a mirror and a pickup to take `0010` across a gap too wide for cable. Compare the bit strip at both interfaces and at the matcher. |
-| 9.3 | Audit Lane | Pass the received word to an unpacker. Route its `b2` bit and a specified zero lane to separate keyed monitors. An unlabelled feed with the right power and channel still fails. |
-| 9.4 | Dispatch Code | Send `0100` then its audit bit on the keyed outputs of one selector arrangement. Wire the unpacker and relay before the handshake. Editing the route clears sequence progress. |
-
-| 9.5 | Channel Converter | Translate channel 12 to 7 with **0100** intact. The direct route fits and has the same word and power. Only the in-range translated route passes the keyed target. |
-| 9.6 | Two Channels | Send a word from one fixed source to channel 12 directly, then to channel 7 through a converter. Both targets have strength bands. The inactive receiver stays quiet on each send. |
-| 9.7 | Packet Repeater | Deliver two intact copies of **0100** from independent repeater ports. Use a relay for the longer leg. Verify the leading zero and power at both endpoints. |
-| 9.8 | Full Strength Copies | Deliver at least 35 u and **0100** to both keyed receivers from a 40 u source. Splitting yields two weak 20 u branches. Fit both short routes from the powered repeater on one send. |
-| 9.9 | Store and Forward | Build a one-word store from a Delay loop held by a Pass gate. Store a word, change the source and attempt another Store while full. Release the retained word to its keyed receiver. A second release with no new Store leaves the receiver quiet. |
-| 9.10 | Out of Order | Accept the later word over a direct leg before releasing the first stored word through a converter. Require the correct channel and ordinal at both arrivals without rewiring. |
-| 9.11 | Count the Arrivals | Accept two valid deliveries in three sends through a selector. A rejected channel or word uses one slot without increasing the count. |
-| 9.12 | Split the Count | Send two valid arrivals to A and one to B in a common three-send window. A long leg takes a relay and each target has its own channel requirement. |
-| 9.13 | Pulse Timing | Enable bursts and step through three numbered slots. Put the correct channel on slots 1 and 2 and a spare channel on slot 3. For the solve, send two valid arrivals and leave the third slot silent. Inspect a wrong-channel burst as a separate comparison. |
-| 9.14 | The Quiet Slot | Deliver the keyed word to A in slots 1 and 3. Keep A quiet in slot 2 and deliver B’s separate keyed burst only then. Build the switched and converted legs before stepping the sequence. |
-
-#### Group 10 · Coherent Optics and Power
+#### Group 9 · Coherent Optics and Power
 
 Return to mirror placement with phase and exact output conditions. Use the established two-path route to control wired sends, then add overload constraints.
 
 | Slot | Puzzle | Solve and difficulty |
 | --- | --- | --- |
-| 10.1 | In Step | Campaign 7.1. Tune a prewired loop for 100 u at the carrier and a dark relay port. Compare the two 50 u readings one quarter-step away. |
-| 10.2 | Two Paths | Campaign 7.2. Rebuild both legs with loose mirrors and a bolted plate. Keep the dark output by recombination. A missing leg gives 25 u at each exit. |
-| 10.3 | Interlock Check | Campaign 7.3. Route both partial beams to the merge and cable Enable. A bright carrier with a live relay port and a dark port with a weak carrier each fail the interlock. |
-| 10.4 | Frequency Check | Campaign 7.4. Hold the optical enable conditions and set the channel independently of the fixed header. Reach the private keyed receiver while the public branch stays quiet. |
-| 10.5 | Dark Port | Campaign 7.5. Rebuild the screened loop with no full-beam bypass. Keep the relay port dark and send the supplied channel and header over the enabled line. Require phase, cable reach and the keyed word on one fixture. |
-| 10.6 | Two Antennas | Work with a bolted delay. Recombine around the screen to keep one output dark, then divide the useful output across two launch paths. Both antennas must meet their channel and strength requirements. |
-| 10.7 | Power Bench | **Trial.** Compare unamplified, overloaded and legal split-power readings at a rated mirror. Reach the target band by amplifying before splitting. |
-| 10.8 | Door Cutting | **Trial.** Split 400 u before either rated mirror and recombine at the door. Keep both mirrors at or below 250 u while the door receives at least 350 u. Use the side output as a phase diagnostic. |
+| 9.1 | In Step | Campaign 7.1. Tune a prewired loop for 100 u at the carrier and a dark relay port. Compare the two 50 u readings one quarter-step away. |
+| 9.2 | Two Paths | Campaign 7.2. Rebuild both legs with loose mirrors and a bolted plate. Keep the dark output by recombination. A missing leg gives 25 u at each exit. |
+| 9.3 | Interlock Check | Campaign 7.3. Route both partial beams to the merge and cable Enable. A bright carrier with a live relay port and a dark port with a weak carrier each fail the interlock. |
+| 9.4 | Frequency Check | Campaign 7.4. Hold the optical enable conditions and set the channel independently of the fixed header. Reach the private keyed receiver while the public branch stays quiet. |
+| 9.5 | Dark Port | Campaign 7.5. Rebuild the screened loop with no full-beam bypass. Keep the relay port dark and send the supplied channel and header over the enabled line. Require phase, cable reach and the keyed word on one fixture. |
+| 9.6 | Two Antennas | Work with a bolted delay. Recombine around the screen to keep one output dark, then divide the useful output across two launch paths. Both antennas must meet their channel and strength requirements. |
+| 9.7 | Power Bench | **Trial.** Compare unamplified, overloaded and legal split-power readings at a rated mirror. Reach the target band by amplifying before splitting. |
+| 9.8 | Door Cutting | **Trial.** Split 400 u before either rated mirror and recombine at the door. Keep both mirrors at or below 250 u while the door receives at least 350 u. Use the side output as a phase diagnostic. |
 
-#### Group 11 · Radio Links
+#### Group 10 · Radio Links
 
 Advance from bidirectional links to compound routes with independent failure points. Preserve the whole delivery whenever a link transports data.
 
 | Slot | Puzzle | Solve and difficulty |
 | --- | --- | --- |
-| 11.1 | Send and Receive | Wire short local legs across a radio-only gap. Set complementary transceiver modes and headings. Verify the original delivery at the remote cable. |
-| 11.2 | Request and Reply | Wire both directions before the first send. Complete a keyed request and a different reply on the same pair by reversing modes and headings. Keep the idle outputs quiet. |
-| 11.3 | Radio Repeater | Put a directional repeater where both hops fit. Preserve the source, channel and word. Moving closer to either endpoint breaks the other hop. |
-| 11.4 | Around the Screen | Place and aim a repeater for two clear hops around a shield. Feed a local audit receiver over a short cable while keeping a protected antenna quiet. A mount that clears both hops can expose the guard. |
-| 11.5 | Long-range Link | Choose the matched bridge endpoints and fit two short local cable legs across a gap. The closer apparent link is a wrong pair. Verify source, channel, strength and word at the receiver. |
-| 11.6 | Local and Remote | Send a local audit word, then send that word over the bridge through a remote broadcaster. Meet the far antenna minimum after loss and keep the protected antenna quiet without rewiring. |
-| 11.7 | Base Stations | Use both local cell boundaries and the fixed backhaul to deliver a keyed word. An intact backhaul still fails when either endpoint is outside its own cell. |
-| 11.8 | The Far Cell | Combine uplink, backhaul and far-cell distribution. Cover two intended receivers and keep a third matching receiver quiet. Tuning the far route can undermine the near uplink or expose the guard. |
+| 10.1 | Send and Receive | Wire short local legs across a radio-only gap. Set complementary transceiver modes and headings. Verify the original delivery at the remote cable. |
+| 10.2 | Request and Reply | Wire both directions before the first send. Complete a keyed request and a different reply on the same pair by reversing modes and headings. Keep the idle outputs quiet. |
+| 10.3 | Radio Repeater | Put a directional repeater where both hops fit. Preserve the source, channel and word. Moving closer to either endpoint breaks the other hop. |
+| 10.4 | Around the Screen | Place and aim a repeater for two clear hops around a shield. Feed a local audit receiver over a short cable while keeping a protected antenna quiet. A mount that clears both hops can expose the guard. |
+| 10.5 | Long-range Link | Choose the matched bridge endpoints and fit two short local cable legs across a gap. The closer apparent link is a wrong pair. Verify source, channel, strength and word at the receiver. |
+| 10.6 | Local and Remote | Send a local audit word, then send that word over the bridge through a remote broadcaster. Meet the far antenna minimum after loss and keep the protected antenna quiet without rewiring. |
+| 10.7 | Base Stations | Use both local cell boundaries and the fixed backhaul to deliver a keyed word. An intact backhaul still fails when either endpoint is outside its own cell. |
+| 10.8 | The Far Cell | Combine uplink, backhaul and far-cell distribution. Cover two intended receivers and keep a third matching receiver quiet. Tuning the far route can undermine the near uplink or expose the guard. |
 
-#### Group 12 · Quantum Benches
+#### Group 11 · Quantum Benches
 
 Each slot is a trial. Verify predicted outcomes and report routing separately. Later benches also require the beam or cable skills already taught in other groups.
 
 | Slot | Puzzle | Solve and difficulty |
 | --- | --- | --- |
-| 12.1 | Paired Signal | Deliver both measured reports and choose matching analyser bases. Score the paired reports and predicted correlation. Samples give feedback. |
-| 12.2 | Route the Reports | Route both reports over constrained leads and a relay to keyed inputs. Preserve trial IDs and align the bases. Two reports from different trials cannot form a pair. |
-| 12.3 | Which Path | Build a balanced path with a mirror turn and tune the delay to favour one detector. Add the path marker and compare the predicted equal split at the same delay settings. |
-| 12.4 | Delayed Comparison | Match archived hits with partner reports over a constrained report path. Recover the two complementary distributions and recombine them to verify the original unsorted totals. |
-| 12.5 | Teleportation | Route both classical correction bits on short keyed leads to the proper inputs. Check recovery for all four supplied outcomes on the same arrangement, including **00** as two delivered zeros. |
-| 12.6 | Quantum Switch | Make coherent paths apply A then B and B then A, align a mirror-fed merge and route detector reports to the terminal. Distinguish both supplied operation pairs by their predicted output ports on one fixture. |
+| 11.1 | Paired Signal | Deliver both measured reports and choose matching analyser bases. Score the paired reports and predicted correlation. Samples give feedback. |
+| 11.2 | Route the Reports | Route both reports over constrained leads and a relay to keyed inputs. Preserve trial IDs and align the bases. Two reports from different trials cannot form a pair. |
+| 11.3 | Which Path | Build a balanced path with a mirror turn and tune the delay to favour one detector. Add the path marker and compare the predicted equal split at the same delay settings. |
+| 11.4 | Delayed Comparison | Match archived hits with partner reports over a constrained report path. Recover the two complementary distributions and recombine them to verify the original unsorted totals. |
+| 11.5 | Teleportation | Route both classical correction bits on short keyed leads to the proper inputs. Check recovery for all four supplied outcomes on the same arrangement, including **00** as two delivered zeros. |
+| 11.6 | Quantum Switch | Make coherent paths apply A then B and B then A, align a mirror-fed merge and route detector reports to the terminal. Distinguish both supplied operation pairs by their predicted output ports on one fixture. |
 
-Groups 8–12 will get roles, sections, par measures and *Source* columns when they are authored. Apply the puzzle design principles above to each, especially the section loop and one new thing per board. The original **Bounce**, **Through the Wall**, **Share**, **In Step**, **Dark Port** and **Two Antennas** prototypes correspond to 1.1–1.4, 6.11–6.13, 1.5–1.6, 10.1, 10.5 and 10.6 respectively. [Appendix A](#appendix-a--routing-fixtures-and-teaching) provides authoring and test fixtures.
+Groups 7–11 will get roles, sections, par measures and *Source* columns when they are authored. Apply the puzzle design principles above to each, especially the section loop and one new thing per board. The original **Bounce**, **Through the Wall**, **Share**, **In Step**, **Dark Port** and **Two Antennas** prototypes correspond to 1.1–1.4, 5.11–5.13, 1.5–1.6, 9.1, 9.5 and 9.6 respectively. [Appendix A](#appendix-a--routing-fixtures-and-teaching) provides authoring and test fixtures.
 
 ## Build order
 
@@ -680,13 +691,13 @@ The [reimplementation plan](reimplementation-plan.md) gives the phases, files, t
 3. Build a short crossing slice from existing boards and playtest it on devices: one lesson each for light, cable and radio, then boards that combine all three. This tests whether changing medium is fun before content scales up.
 4. Author and verify group 1 · Light, then playtest it from a fresh save before converting the other groups.
 
-5. Build **group 2 · Bits** next. Prototype One Bit, Conflicting Light and Pack Four on the optical board, then playtest whether players can predict the bit reading before they edit. Author the remaining sections and the three Notebook challenges after the first slice passes its gate.
-6. Move the registered Wire fixtures to **group 3** in the same build, keeping their stable IDs. Then build Power, Radio and Crossing Over in groups 4–6. Adopt ring-based loss in group 5 and preserve bits through the adapters in group 6. Build Control and Send and Keys in groups 7 and 8.
+5. Build **group 2 · Bits** next. Prototype One Bit, Conflicting Light and Pack Four on the optical board. Then test powered copies, AND and XOR, and sending the same data to different destinations. Author the full group in sections after those decisions play well on a phone.
+6. Move the registered Wire fixtures to **group 3** in the Bits build, keeping their stable IDs. Once Bits is complete, add the planned strength exercises in Light and Bits and the splitting, pads and handoffs in Wire. Build Radio and Crossing Over next with ring-based loss and bit-preserving adapters. Finish with Control and Send and Keys.
 7. Keep the Parts guide, Hint text, README and level register aligned with each group as it ships. The separate Tutorial and revision 4 Signal Routing group have been retired.
 
-### Next · Groups 9–12
+### Next · Groups 8–11
 
-Build group 9’s packet and timing boards on the bit payloads from group 2. Build group 10’s coherent fixture before adding its interlock and power trials. Group 11 reuses the radio and data foundations for two-way and multi-hop links. Start quantum benches only after the paired-report mechanics and relevant optical and data prerequisites can be tested.
+Build group 8’s packet and timing boards on the bit payloads from group 2. Build group 9’s coherent fixture before adding its interlock and power trials. Group 10 reuses the radio and data foundations for two-way and multi-hop links. Start quantum benches only after the paired-report mechanics and relevant optical and data prerequisites can be tested.
 
 Ship each group with a beginning, a result and a replay. Verify that the new group joins the group path in order and existing saves reopen the same puzzle and earned credit after an offline update. Run a closed beta and prepare a store build around the groups that pass their playtest gates.
 
@@ -729,15 +740,15 @@ These rules hold on every board. Groups introduce new parts while reusing these 
 
 | Mode | Used by | Behavior |
 | --- | --- | --- |
-| **On commit** | Groups 1–7 and the optics in group 10 · Coherent Optics and Power | Every committed edit re-evaluates the route. Previews predict the result during a drag. A solved arrangement completes the board. Feed-state fixtures check every authored input state against that same arrangement. |
-| **On Tick** | Boards with a Delay, from 9.9 | **Step** advances one tick. Each part reads its inputs from the previous tick, and a Delay releases what it held. Loops through a Delay are legal. Reset returns to tick 0. Previews show the next tick. |
-| **On Send** | Fixtures that explicitly use Send. 8.1 Switchboard teaches ordered selector sends. | Edits change only the arrangement. **Send** evaluates once from the committed arrangement and applies its effects once. Each destination shows what arrived on the last send until the next edit or send. Inline readouts may preview the route before sending. |
+| **On commit** | Groups  by default and the optics in group  · Coherent Optics and Power | Every committed edit re-evaluates the route. Previews predict the result during a drag. A solved arrangement completes the board. Feed-state fixtures check every authored input state against that same arrangement. |
+| **On Tick** | Boards with a Delay, from 8.9 | **Step** advances one tick. Each part reads its inputs from the previous tick, and a Delay releases what it held. Loops through a Delay are legal. Reset returns to tick 0. Previews show the next tick. |
+| **On Send** | Fixtures that explicitly use Send. 2.28 Same Bit, Two Stops teaches ordered selector sends. | Edits change only the arrangement. **Send** evaluates once from the committed arrangement and applies its effects once. Each destination shows what arrived on the last send until the next edit or send. Inline readouts may preview the route before sending. |
 
 Devices resolve their same-send inputs together and then deliver downstream. Boards without a Delay reject cycles. See the [component model](#component-model) for the primitives and their complete rules.
 
 **Live lines.** A board with an alarm line starts with it powered. Every committed arrangement must keep it powered. Interrupting it fails the attempt even if the new arrangement meets every goal. Show a warning in the drag preview. Transmitter output and pad loss changes apply independently and can trip the alarm. Unsafe disconnects, flips and pad bypasses are rejected with a message. A pad bypass swaps both leads in one edit. A committed interruption can be undone or reset.
 
-**Sequences.** Some Send boards need two sends. Both must come from the same committed arrangement. Changing only the selector lever between them preserves progress. A route edit, a source value edit, Reset or an unexpected send clears it.
+**Sequences.** A board can require two or more authored sends on one committed arrangement. Each step names its expected destinations, payloads and any ports that must stay quiet. Show the current send’s live readings separately from the accepted steps. A port accepted on an earlier send can be quiet on the current send. Turning a selector lever updates the next route preview and preserves the accepted steps. A route edit, a source value change, Reset or an unexpected send clears the sequence. Undo and redo restore the arrangement and sequence state together. A repeater emits during the current send. A later send evaluates the input afresh.
 
 ### Light
 
@@ -749,11 +760,11 @@ Devices resolve their same-send inputs together and then deliver downstream. Boa
 - A **light receiver**, **light pickup** or **optical-to-radio converter** accepts a direct hit on its input aperture from the marked direction. A hit on the housing stops the ray. A laser casing, an antenna and the housing outside a mirror or splitter aperture also block light. Sealed Bay latches and the Alarm accept any reading above zero. Later sensors use a threshold or a dark condition.
 - Independent rays cross without interacting. Draw a gap at the crossing.
 
-**Coherent benches** (group 10) add phase, shown as a clock hand.
+**Coherent benches** (group 9) add phase, shown as a clock hand.
 
 - The laser starts with its hand at 12. A splitter’s turned branch advances the hand one quarter-step. A **delay plate** adds zero to three quarter-steps. Mirrors add none. Path length does not affect phase.
 - When two coherent rays meet at a splitter, amplitudes add at each exit. For equal contributions: aligned hands give the full sum, opposite hands give dark, perpendicular hands give half.
-- In the balanced 100 u loop introduced at 10.1 In Step, the plate setting alone decides the two exits:
+- In the balanced 100 u loop introduced at 9.1 In Step, the plate setting alone decides the two exits:
 
 | Plate | Carrier sensor | Relay port |
 | --- | ---: | ---: |
@@ -768,10 +779,21 @@ Devices resolve their same-send inputs together and then deliver downstream. Boa
 A positive-strength delivery can carry no data, one bit, four ordered bits or a payload conflict. A quiet input has no delivery. A received `[0]`, a four-bit `[0 0 0 0]` and a quiet input are distinct. Keep width with the value and preserve leading zeros. A payload never determines strength, channel or source.
 
 - **Transport.** Mirrors, relays, Switch, Pass, Block, pads and medium adapters preserve the payload on every delivery they forward. A splitter copies the complete payload to every branch and divides only strength. Relabel changes only channel. When strength reaches zero, the delivery ends.
-- **Shared inputs.** Apply the port's channel and geometry rules first. At a joining input, strengths add as before. Unlabelled light or power adds strength without contributing data. Identical payloads of the same width agree. Different values or widths create a conflict. A conflict propagates through ordinary routes and copies, even in the presence of a later agreeing signal. It cannot pass a data matcher or feed Pack, Unpack or Invert. Power-only goals continue to measure strength. Separate beams that cross away from an input stay independent.
+- **Shared inputs.** Apply the port's channel and geometry rules first. At a joining input, strengths add as before. Unlabelled light or power adds strength without contributing data. Identical payloads of the same width agree. Different values or widths create a conflict. A conflict propagates through ordinary routes and copies, even in the presence of a later agreeing signal. It cannot pass a data matcher or supply a valid input to a data processor. Power-only goals continue to measure strength. Separate beams that cross away from an input stay independent.
 - **Pack and Unpack.** The packer has four directional inputs in optical form and four named sockets in wired form. It requires one valid bit at each lane on the same evaluation. It assembles them in the fixed order `b3 b2 b1 b0`. A missing, unlabelled, wrong-width or conflicting lane leaves the output quiet and names the affected lane. An unpacker requires a valid four-bit input and emits one bit on each named output, including zeros. Both devices are powered fixtures with authored strength and channel on their outputs. They originate those output deliveries and hold no values between evaluations.
+- **Powered copies.** A powered repeater accepts a valid bit or word and emits it separately at each configured output on the same evaluation. Each output draws its own strength from the repeater’s supply. Channel, source and payload stay the same. A quiet or invalid input produces no output. The repeater holds no values between evaluations.
+- **Binary gates.** AND and XOR require one valid one-bit delivery on each of two distinct inputs on the same evaluation. Quiet, unlabelled, conflicting and wrong-width inputs leave the output quiet and name the offending input. Each row below emits a lit bit at the gate’s authored strength and channel. The gate originates that delivery. OR is assembled from AND and inverters in Either Input.
 - **Invert.** A one-bit inverter takes `0` to `1` and `1` to `0`, preserving strength, channel and source. Its output is quiet if the input is quiet, unlabelled, the wrong width or conflicting. It never acts on a four-bit word.
 - **Match.** A data matcher checks the authored strength and channel requirements as well as width and exact value. Show expected and received tiles together. Give each failed check a text reading such as **Quiet**, **No data**, **Wrong width**, **Bit conflict** or **Wrong value**. Report power and channel failures separately. Name the disagreeing arrivals at the first join. Show lane names on the part and in Parts. Keep the board's beam width and brightness tied to strength, and show values at ports and on the selected path. No reading depends on colour, animation or sound.
+
+| A | B | AND | XOR | OR |
+| --- | --- | --- | --- | --- |
+| 0 | 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 | 1 |
+| 1 | 0 | 0 | 1 | 1 |
+| 1 | 1 | 1 | 0 | 1 |
+
+On gate boards that declare input cases, preview any labelled case in Parts and score all cases on the same placement. Case inputs are delivered bits, including zeros. Introduce the table on a ready-made route. Later boards require the player to place or feed the gates. Pass and Block in Control still respond to the presence of power. A lit `0` counts as live at a Pass control input.
 
 ### Wired signals
 
@@ -781,7 +803,7 @@ A **delivery** has four fields. Each is checked and displayed separately.
 | --- | --- | --- |
 | **Strength** | Units. Receivers accept an inclusive band, which may be an exact value. | 3.1 Patch Lead |
 | **Source** | The originating transmitter’s name. Some receivers require one source. | 4.10 Joined Source |
-| **Channel** | A label: `12` service bus, `9` spare corridor channel, `A` and `B` archive authorisations, `KEY` gate output, `7` private link. Keyed sockets accept one channel. | 5.5 Edge of Coverage teaches channel matching for every medium. 8.2 Marked Sockets adds keyed wired sockets. |
+| **Channel** | A label: `12` service bus, `9` spare corridor channel, `A` and `B` archive authorisations, `KEY` gate output, `7` private link. Keyed sockets accept one channel. | 4.5 Edge of Coverage teaches channel matching for every medium. 7.2 Marked Sockets adds keyed wired sockets. |
 | **Payload** | Optional one-bit or four-bit data. Width and value travel together. | 2.1 One Bit, 2.8 Pack Four |
 
 - **Cables.** Tap an output and an input in either order. Sockets accept taps near the jack. A dot marks the selected socket. A square marks the socket to tap to confirm a preview. Tap another socket on the same part to switch the selected end. A tap on the part body can choose a valid socket for the connection. Both parts deselect when the cable is installed. Double-tap the cable on the board to detach it. Connecting to an occupied standard input replaces the old cable in one undoable edit. The alarm blocker accepts a new feed on an empty input. Bypassing the last attenuator on an active feed can reuse its occupied input when the resulting total stays in band. Report occupied output, invalid direction, out of range and cycle errors separately.
@@ -797,11 +819,11 @@ Packer inputs              One cable                  Unpacker outputs
 [0][1][0][0] ──────────────── [0 1 0 0] ──────────────── [0][1][0][0]
 ```
 
-Optical beams and wired deliveries have their own path checks. A mixed fixture passes deliveries between them at declared interfaces. In group 10 the optical interlock drives the private transmitter’s **Enable** input. The optical-to-radio converter in group 6 uses accepted light as the strength of a directional radio transmission.
+Optical beams and wired deliveries have their own path checks. A mixed fixture passes deliveries between them at declared interfaces. In group 9 the optical interlock drives the private transmitter’s **Enable** input. The optical-to-radio converter in group 5 uses accepted light as the strength of a directional radio transmission.
 
 ### Light bridge
 
-**Taught in 6.1 Corner Mirror.** A cabled light emitter launches a beam in its fixed direction with the strength of its wired input. A mirror turns the beam and preserves its strength. A light pickup accepts the beam from its marked approach and supplies its strength at a wired output. Flipping a light emitter or pickup mirrors its cable socket. The optical aperture keeps its authored aim. The original source, channel and payload survive the bridge. The opening fixtures have no payload or phase requirement and use one accepted beam per pickup.
+**Taught in 5.1 Corner Mirror.** A cabled light emitter launches a beam in its fixed direction with the strength of its wired input. A mirror turns the beam and preserves its strength. A light pickup accepts the beam from its marked approach and supplies its strength at a wired output. Flipping a light emitter or pickup mirrors its cable socket. The optical aperture keeps its authored aim. The original source, channel and payload survive the bridge. The opening fixtures have no payload or phase requirement and use one accepted beam per pickup.
 
 The near lead checks the feed’s reach. The far lead checks the pickup’s own reach. The beam spans the gap while both leads keep their original reach. An emitter with no valid input emits no light. A pickup with no accepted beam supplies no delivery even with a legal outgoing lead. Evaluate the complete wired, optical and radio chain from source to targets on each commit. Reject feedback loops. Show the reading at each transition and the first failed cable, aperture, coverage or channel check.
 
@@ -811,7 +833,7 @@ The near lead checks the feed’s reach. The far lead checks the pickup’s own 
 - **Patch leads.** Ordinary sheets install a lead after both sockets are selected. Patch Lead, Night Lights and sheets with specialty leads show the route, its two selected sockets, type and distance before installation. Tap the same second socket again to confirm or tap the board background to cancel. The preview uses no stock. Use sender reach. Measure the orthogonal distance between the two selected ports. Where a sheet has cable obstacles, derive the route from the ports, walls and feedthroughs. Measure the shortest available route through matching wall openings, including detours outside the two endpoints’ rows.
 - **Socket clearance.** Lead each cable straight out of its output and into its input for a short distance, then round the turns. Route around neighboring pins, including unused ones. Keep any overpass gap away from the sockets. On open boards, use the same port-to-port distance for reach even when the rendered lead curves.
 - **Shielded leads.** Use sender reach capped at four units. These can cross interference zones and use matching feedthroughs. **Trunk leads** use sender reach capped at six units and require aligned sockets, with any wall crossing at a matching feedthrough.
-- **Placement and feedback.** Count installed leads against stock. On boards with limited stock, show one inventory symbol per lead. Use solid symbols for available leads and dashed symbols for installed leads. Each wall opening lists the lead types it accepts. The route determines the lead type. Use patch leads for ordinary routes and specialty leads where required. Show the matching symbol in the preview and explain every type in the Parts guide. Recheck length and each segment after a move. Show the first failed condition on a still screen. Teach lead types at 3.11–3.15, then combine all three in 3.16 Mixed Leads, 3.B Long Corridor and later in 6.A Service and Inspection.
+- **Placement and feedback.** Count installed leads against stock. On boards with limited stock, show one inventory symbol per lead. Use solid symbols for available leads and dashed symbols for installed leads. Each wall opening lists the lead types it accepts. The route determines the lead type. Use patch leads for ordinary routes and specialty leads where required. Show the matching symbol in the preview and explain every type in the Parts guide. Recheck length and each segment after a move. Show the first failed condition on a still screen. Teach lead types at 3.11–3.15, then combine all three in 3.16 Mixed Leads, 3.B Long Corridor and later in 5.A Service and Inspection.
 
 ### Interference wording and feedback
 
@@ -835,7 +857,7 @@ The **Interlock** forwards input 1 while input 2 is powered. The **Fan-out** and
 
 **Blueprints** previews saved assemblies and **Load blueprint** opens one for editing in the same Workbench. **Save blueprint** lets the player enter a part name and pick an icon. **Customize** creates a copy with a different name or icon. The blueprint preserves the case sockets, aims, heading, components, and connections. Existing custom splitter designs open with their original interface as mounted and connected parts.
 
-Fabrication levels begin with an empty case and the **Fabrication required** prompt. In optical puzzles, park the empty case away from the beam and let the player position the fitted part. Open **Workbench** to build a case or **Insert part** to browse compatible blueprints. **Fit to puzzle** installs the case with its saved name and icon. Optical fixtures accept one input and two connected outputs with distinct aims. Tap a socket’s label to adjust its aim by 45°. The input accepts straight or 45° to either side, and outputs can also turn 90°. Select **Case heading** to rotate the external interface by 90°. In an optical puzzle, a beam must reach the case from the matching input direction. The case evaluates its internal circuit at the actual incoming power and emits the resulting power in the two output directions. Tap the fitted case to mirror the interface, or drag it anywhere on the free grid. The Workbench side paths in groups 6 and 7 hold the fabrication puzzles.
+Fabrication levels begin with an empty case and the **Fabrication required** prompt. In optical puzzles, park the empty case away from the beam and let the player position the fitted part. Open **Workbench** to build a case or **Insert part** to browse compatible blueprints. **Fit to puzzle** installs the case with its saved name and icon. Optical fixtures accept one input and two connected outputs with distinct aims. Tap a socket’s label to adjust its aim by 45°. The input accepts straight or 45° to either side, and outputs can also turn 90°. Select **Case heading** to rotate the external interface by 90°. In an optical puzzle, a beam must reach the case from the matching input direction. The case evaluates its internal circuit at the actual incoming power and emits the resulting power in the two output directions. Tap the fitted case to mirror the interface, or drag it anywhere on the free grid. The Workbench side paths in groups 5 and 7 hold the fabrication puzzles.
 
 ### Workbench tutorial
 
@@ -844,7 +866,7 @@ Choose **Tutorial** in the title-screen Workbench to practice fabrication. The f
 
 ### Planned campaign and wired designs
 
-**7.B Build a Splitter** adds a wired fan-out core. Pick a core, snap on a port, press Test to see the bench reading change, then press Save. **8.7 Build a Gate** uses the same controls. The future campaign can also add saved blueprints to the Station Map kit.
+**6.B Build a Splitter** adds a wired fan-out core. Pick a core, snap on a port, press Test to see the bench reading change, then press Save. **7.7 Build a Gate** uses the same controls. The future campaign can also add saved blueprints to the Station Map kit.
 
 Players collect compatible cores and ports on the group’s workshop and challenge boards. In the workshop they choose a core, add the ports that give it its behavior and test the assembled tool with sample inputs. The inspector shows valid combinations, how many inputs and outputs the build has, and what it sends. A saved design appears in the player’s tool library. On a puzzle board, the player places a design from the library on a clear placement node and wires it into the route.
 
@@ -855,7 +877,7 @@ Players collect compatible cores and ports on the group’s workshop and challen
 
 The library stores designs as reusable blueprints. Equipping one does not consume it or its components, and the player can reuse it on compatible boards. Per-board component limits control how many instances a puzzle accepts. Components in the first prototype unlock assembly options once acquired. Give players the pieces for a required design before the first puzzle that needs it, with compatible loaner parts issued on the board. Workshop testing can be entered directly from an open puzzle and returns the player to the same arrangement.
 
-Use the three-way splitter on **8.5 Vale’s Melody**. **3.2 Night Lights** supplies its anchored three-way and two two-ways for its two routes from the first attempt. Use the AND gate on **8.8 Relay Archive** and its two-relay variant **8.A Cold Start**. Check blueprint reuse on both fixtures after reopening the app.
+Use the three-way splitter on **7.5 Vale’s Melody**. **3.19 Night Lights** supplies its anchored three-way and two two-ways for its two routes from the first attempt. Use the AND gate on **7.8 Relay Archive** and its two-relay variant **7.A Cold Start**. Check blueprint reuse on both fixtures after reopening the app.
 
 A saved fan-out design uses the stock splitter’s reach for its output count: six units with two outputs and four with three. The gate’s Key output has a reach of three.
 
@@ -904,7 +926,7 @@ Data         word source ○──[0 1 0 0]──○ matcher
 | **Cabled light emitter and light pickup** | Playable | The emitter launches light from a wired delivery. The pickup supplies a local wired output from an accepted beam. | Endless from 6.1. | Mark the input, aperture and output separately. Show current strength and the pickup’s cable reach. |
 | **Mirror** | Playable | Reflects a ray across its diagonal. Tap to change the diagonal. Preserves phase. | The player’s steering tool. Taught 1.1. Returns 1.2, 1.3, 7.2, 7.5. | Diagonal face in a round mount or hatched slab, depending on the symbol set. Two bolts on the body mark the anchored version. |
 | **Optical splitter** | Playable | Half the light goes straight, half turns. Tap it to rotate in place, including on a bolted mount. | Makes two goals from one beam. Taught 1.2. Returns 1.3 and as the coherent splitter. | Divided face with straight and turned exits. Dimmer rays and readings show both shares. |
-| **Fabricated optical case** | Playable | Delivers the power routed through its internal assembly. Tap to mirror its socket directions. | Endless 6.B–6.G. | Diamond socket with a filled centre when a blueprint is fitted. The parts list shows the active port angles. |
+| **Fabricated optical case** | Playable | Delivers the power routed through its internal assembly. Tap to mirror its socket directions. | Endless 5.B–5.G. | Diamond socket with a filled centre when a blueprint is fitted. The parts list shows the active port angles. |
 | **Optical splitter module** | Playable | Sends half the input to each output through fiber. | Workbench assemblies. | Module with an OPT label, one input, and two output sockets. |
 | **Optical fiber** | Playable | Connects an optical socket to another Workbench socket without sightline or loss. | Workbench assemblies. | Outlined curved path between sockets. |
 | **Half-power filter** | Playable | Passes half its input to its single output. | Workbench assemblies, including Split and Dim. | Module with an input, an output, and a ½ label. |
@@ -921,9 +943,9 @@ Data         word source ○──[0 1 0 0]──○ matcher
 | **Cable and ports** | Playable | One output to one input within the sender’s reach. Preserves the delivery. Double-tap a flippable part’s body to mirror its ports. Crossings keep routes independent. | Endless 3.1 teaches connecting leads. In 3.2, mirroring brings sockets within reach. In 3.3, a new lead replaces the occupied input’s lead. | Directional connectors and rounded leads. Live traces thicken and glow with delivered units. Fade near the reach limit, dash beyond it, gap at an overpass. |
 | **Transmitter** | Playable | Supplies its authored strength, channel and source at each output. A transmitter with two outputs supplies the full marked strength at both. Pilot’s output is adjustable independently of pad loss. | Endless 3.1 has a basic feed and 3.4 uses two outputs. Beacon is bulk power. Pilot is the one sender Service trusts. Auxiliary is the wrong-source foil. | Round sender with one dot per output. Parts shows strength per output when there are two. On keyed boards pair the channel with a shape. |
 | **Receiver** | Playable | Checks channel, source and an inclusive strength band. Terminal, Recorder and Service are named fixtures. | Every wired goal. Readings at the loads also show failed attempts. Taught in Endless 3.1 and campaign 2.1. | Slotted face with current and target readings. Quiet, weak, strong, mismatched or accepted in text. |
-| **Signal splitter** | Playable | Two, three or four outputs. Each gets an equal share of the total by physical output count. Unwired outputs dissipate theirs. | Endless 4.1 and campaign 2.2 teach strength control and fan-out. The campaign reuses it in 2.5 and the workshop design in 4.3. | Multiport body with a fork. Draw each actual port. The blueprint below the symbol shows ½, ⅓ or ¼ per output. The Parts tab shows the live strength per output in u, including 0 u when quiet. |
-| **Attenuator** | Playable | One in, one out. Hold to set each pad’s wired loss independently to 0, 10 or 20 u. Pads wired in series add their losses. Delivery stops at zero or below. | Endless 4.5 and campaign 2.3 teach strength matching. Campaign 2.4 and 2.5 use it for staged handoffs. | Tapered body, stepped-down trace and current loss on the part. |
-| **Alarm blocker** | Playable · named composition | A Join into a band check. Adds strength on inputs A and B. Accepts 25–35 on channel 12. The capstone requires the final feed to come solely from Beacon. | Endless 4.12 and campaign 2.4 teach the wired live line. The campaign reuses it in 2.5. | Two input dots with feed readings, a combined meter and the accepted band. The blocker reading’s diagnostic names the active sources during handoff. |
+| **Signal splitter** | Playable | Two, three or four outputs. Each gets an equal share of the total by physical output count. Unwired outputs dissipate theirs. | Endless 3.17 and campaign 2.2 teach strength control and fan-out. The campaign reuses it in 2.5 and the workshop design in 4.3. | Multiport body with a fork. Draw each actual port. The blueprint below the symbol shows ½, ⅓ or ¼ per output. The Parts tab shows the live strength per output in u, including 0 u when quiet. |
+| **Attenuator** | Playable | One in, one out. Hold to set each pad’s wired loss independently to 0, 10 or 20 u. Pads wired in series add their losses. Delivery stops at zero or below. | Endless 3.20 and campaign 2.3 teach strength matching. Campaign 2.4 and 2.5 use it for staged handoffs. | Tapered body, stepped-down trace and current loss on the part. |
+| **Alarm blocker** | Playable · named composition | A Join into a band check. Adds strength on inputs A and B. Accepts 25–35 on channel 12. The capstone requires the final feed to come solely from Beacon. | Endless 3.21 and campaign 2.4 teach the wired live line. The campaign reuses it in 2.5. | Two input dots with feed readings, a combined meter and the accepted band. The blocker reading’s diagnostic names the active sources during handoff. |
 | **Relay** | Playable | One in, one out. Extends reach while preserving source, channel and strength. The data design also preserves payload. | Taught in Endless 3.5 Long Reach. The campaign reuses it from campaign 3.1. | Two aligned sockets and a forward chevron. Readings on both legs match. |
 | **Selector switch** | Planned · Switch primitive | One input, two attached outputs. Forwards the intact delivery through the selected output on Send. | One line, two destinations, in sequence. Taught 3.2. Returns 3.4, 6.4 and as the junction selector on the Station Map. | A/B lever with both cables visible. Selected leg marked in text and with a solid trace. |
 | **Keyed socket** | Planned · Filter on a receiver input | Accepts only its labelled channel and reports a mismatch at the socket. | Makes channel a requirement. Taught 3.3. Returns 3.4, 5.1–5.3, 7.4, 7.5. | Number or letter with a matching shape on the socket and on the arriving pulse. |
@@ -949,8 +971,11 @@ Optical and wired housings use the same payload rules. Bits introduces the optic
 | **Data display and exact-match receiver** | Planned | The display reports the received payload. A matcher also checks its expected width and value alongside its strength and channel requirements. | 2.1 One Bit. Campaign 6.4 dispatch and 7.5 private terminal. | Expected and received strips, differing lanes and a labelled failure. |
 | **Four-bit packer** | Planned | Takes one bit per named input on one evaluation and emits the ordered word. | 2.8 Pack Four. Campaign 6.2 and 6.4. | Four labelled inputs and one four-cell strip. Show every lane, including a missing lane. |
 | **Four-bit unpacker** | Planned | Takes one word and emits its four bits at their corresponding outputs. | 2.11 Breakout. Campaign 6.3 and 6.4. | Four-cell input strip and four labelled output readings. |
-| **Bit inverter** | Planned | Complements one valid bit. An invalid or quiet input leaves the output quiet. | 2.14 Bit Inverter, then 2.15–2.17. | Separate input and output tiles with a labelled direction. |
-| **Optical and wired splitters** | Payload support planned | Copy all data to every branch and divide strength by the existing splitter rule. | 2.4 Copy Light. Group 9 contrasts a wired splitter with a powered repeater. | Identical data at each output alongside its own strength. |
+| **Bit inverter (NOT)** | Planned | Complements one valid bit. An invalid or quiet input leaves the output quiet. | 2.14 Bit Inverter, then 2.15–2.17. | Separate input and output tiles with a labelled direction. |
+| **Powered repeater** | Planned | Sends a full payload copy at each output’s configured strength. | 2.18 Powered Copy. Wired version in 8.7–8.8. | The same bit or word at both output apertures, with a separate strength reading at each. |
+| **AND and XOR gates** | Planned | Read one valid bit on each input and emit the result as a delivered bit. | 2.22 Both Ones and 2.25 Exactly One. | A and B input tiles, an AND or XOR label and a separate result tile, including a lit zero. |
+| **Optical selector** | Planned | Forwards the complete delivery through the lever’s selected output. | 2.28 Same Bit, Two Stops. Wired version in 7.1. | A/B lever and labelled active exit, with accepted sends listed separately. |
+| **Optical and wired splitters** | Payload support planned | Copy all data to every branch and divide strength by the existing splitter rule. | 2.4 Copy Light. Group 8 contrasts a wired splitter with a powered repeater. | Identical data at each output alongside its own strength. |
 | **Private transmitter** | Planned | A word source with a channel control and an Enable input. Sends only while Enable holds. | Campaign 7.3–7.5. | Four-bit strip, separate channel badge and Enable lamp by Send. |
 
 ### Radio, power and other Endless parts
@@ -960,15 +985,15 @@ The slot catalogue assigns these parts to Endless fixtures. Test each planned ru
 | Part | Stage | Mechanics | Visualisation |
 | --- | --- | --- | --- |
 | Baffle, concrete and mesh | Playable | The baffle blocks light and occupies space. In mixed fixtures, concrete blocks both light and radio and mesh blocks light while passing radio. | Solid hatched barriers and an open grid for mesh. Mark the stop at the face where a path is blocked. |
-| Optical-to-radio converter and antenna target | Planned for group 6 | Converts an accepted beam to a straight radio path in the authored direction. The antenna reports arrival. Keyed converters in 6.16–6.19 check the originating laser. Radio ignores light-only parts and passes the mesh in its fixture. | Optical aperture joined to a radio glyph. Use a dashed radio path and a labelled antenna socket. |
+| Optical-to-radio converter and antenna target | Planned for group 5 | Converts an accepted beam to a straight radio path in the authored direction. The antenna reports arrival. Keyed converters in 5.16–5.19 check the originating laser. Radio ignores light-only parts and passes the mesh in its fixture. | Optical aperture joined to a radio glyph. Use a dashed radio path and a labelled antenna socket. |
 | Observer or path marker | Trial | Makes marked and unmarked paths distinguishable. Classical targets sum their intensities across marks. The quantum fixture shows the corresponding loss of interference in its balanced setup. | Marker ring, labelled path pattern and violet accent. The pattern and text identify the mark with colour off. |
 | Amplifier | Trial | Multiplies incident intensity by four and preserves phase in **Door Cutting**. | `×4` gain plate with incoming and outgoing light readings. |
 | Rated mirror | Trial | Reflects as usual at up to 250 incident units. A reading above 250 fails the attempt in **Door Cutting**. | Mirror with a `250 u max` plate and an overload mark. |
 | Power-rated door and side output | Trial | The door absorbs light and opens at 350 incident units or more. The side output reports residual light. | Door threshold meter and a separate side-output reading. |
-| Broadcaster and wireless receiver | Playable. Introduced in 5.1 Antenna Test. | Broadcaster takes one wired input and transmits across a circular coverage area, inclusive of the boundary. Each coverage ring costs 10 u. The protected receiver in 5.13 requires zero delivery on the monitored channel. The guard in 6.A allows signal below 40 u. | Concentric coverage rings and live receiver readings. |
+| Broadcaster and wireless receiver | Playable. Introduced in 4.1 Antenna Test. | Broadcaster takes one wired input and transmits across a circular coverage area, inclusive of the boundary. Each coverage ring costs 10 u. The protected receiver in 4.13 requires zero delivery on the monitored channel. The guard in 5.A allows signal below 40 u. | Concentric coverage rings and live receiver readings. |
 | Radio transceiver | Trial · named composition | **Transmit** takes a cable input and emits a directional radio hop. **Receive** accepts a directional radio hop and supplies a cable output. Each mode carries the same source, channel, strength and payload through the conversion. | Label Cable and Radio ports and show the selected mode and direction. |
 | Radio repeater | Trial · named composition | Accepts a valid radio delivery and retransmits it in its set direction on the same send. The second hop starts at the repeater and uses its own reach. Source, channel and payload are preserved, with an authored output strength. Both hops must clear their path checks. | Two labelled radio legs with independent reach readings. Mark the leg that is blocked, out of reach or waiting for input. |
-| Packet repeater | Trial | Accepts one valid wired payload and emits two copies through independent wired ports on the same send. Preserves source, channel and word. Each output has an authored strength and reach. | Show a single incoming word and two identical output words with distinct port readings. |
+| Wired packet repeater | Planned · wired form of 2.18 | Accepts one valid wired payload and emits two copies through independent wired ports on the same send. Preserves source, channel and word. Each output has an authored strength and reach. | Show a single incoming word and two identical output words with distinct port readings. |
 | Long-range bridge | Trial | A matched antenna pair transports an intact delivery across a fixed gap. Each side uses local wiring. | Matching antenna badges and a dashed hop between them. Each side shows its local connection state. |
 | Base station | Trial | Receives local radio within a marked cell and hands it to a paired station over an authored backhaul. The receiver must be eligible in the far station’s own cell. Preserve the delivery across the link. The first fixture establishes one direction per send. | Show the two cell outlines, the distinct backhaul and each terminal’s coverage and channel status. |
 | Channel converter | Trial | Accepts one specified channel and forwards the same payload, strength and source on another authored channel. | One labelled socket per side with a change indicator between them. Show both channel labels at once. |
@@ -988,7 +1013,7 @@ The slot catalogue assigns these parts to Endless fixtures. Test each planned ru
 
 ### Signal paths and blockers
 
-The route determines what can carry a delivery and what can stop it. Laser light and radio are both electromagnetic, with separate path rules in the game. A pulse is a brief burst that can travel along a path. Test Line’s travelling pulse shows where a live delivery flows. the 9.13 Pulse Timing trial gives individual bursts numbered send slots.
+The route determines what can carry a delivery and what can stop it. Laser light and radio are both electromagnetic, with separate path rules in the game. A pulse is a brief burst that can travel along a path. Test Line’s travelling pulse shows where a live delivery flows. the 8.13 Pulse Timing trial gives individual bursts numbered send slots.
 
 | Path | Stage | What determines arrival |
 | --- | --- | --- |
@@ -1006,17 +1031,17 @@ The lesson and application in each row have separate numbered slots. These are i
 
 | Endless slots | New mechanic and first lesson | Application and progression |
 | --- | --- | --- |
-| **9.5–9.6 · Channel Converter** | Swap one authored channel for another at a converter while carrying the same word. Compare its input and output labels and payloads. | Send a word to exact-match receivers on two channels, one direct via the selector and one through the converter. Builds on 8.2 Marked Sockets and 2.8 Pack Four. The source stays fixed and an inline device changes the label. |
-| **9.7–9.8 · Packet Repeater** | A powered repeater accepts one word and emits one copy on each of its two wired outputs at their configured strength. Compare both copies with the input word. | Feed two receivers that each need at least 35 units from a 40-unit data source. A two-way splitter gives each 20 units. The bench repeater gives each 40 and preserves the word. Builds on the data splitter and Test Line’s receiver bands. |
-| **9.9–9.10 · Store and Forward** | Use a one-packet buffer to store a received word and release it later. Change the source word and try Store again while full. Read the original word in the slot. | Route the first word into the buffer, change the source word and switch outputs to deliver the second word directly, then release the first to complete an authored two-word sequence. Builds on Dispatch Code’s separate sends and adds storage across actions. |
-| **9.11–9.12 · Count the Arrivals** | Send to an arrival counter over a small fixed window. Compare a quiet or wrong-channel send with a valid arrival. | Deliver a specific count to each of two destinations through a selector over a shared send window. Builds on Switchboard and same-send validation, with a result that depends on several sends. Recirculating networks are a research question for later. |
-| **9.13–9.14 · Pulse Timing** | A pulse source has three numbered send slots. Toggle a slot to emit one burst and step through the slots to see when it arrives. | Send keyed bursts in slots 1 and 3 to the first receiver and use slot 2 for the second receiver. Check arrival and quiet in both rows, in order. Builds on Count the Arrivals by making the position of each arrival matter. |
-| **10.7–10.8 · Power Bench** | A rated mirror fails above its incident-light limit. Start with one mirror and a fixed amplifier fixture. Compare the incident readings at the same mirror with and without the amplifier in the path. | **Door Cutting** uses a coherent split-and-rejoin fixture to keep each mirror within its limit while the door gets enough power. Builds on In Step’s redistribution between outputs. |
-| **11.1–11.2 · Send and Receive** | Set a transceiver to **Transmit** to turn a cable delivery into a radio hop. Set its partner to **Receive** to recover the same delivery on cable. Inspect the channel and payload on both sides. | Wire a terminal on each side of a radio-only gap. Send a request across, then swap the two modes and send a reply. Builds on 5.5 Edge of Coverage, 6.11 First Conversion and 8.1 Switchboard’s separate sends. |
-| **11.3–11.4 · Radio Repeater** | Place a repeater where the first radio hop reaches it. It retransmits the same delivery from its own location. | Place the repeater beside an opening in a shield so the two hops can go around the shield’s edge. The direct path is blocked even though it is within reach. Builds on Long Reach’s two-leg route and the barriers in 6.12 Mesh Window and 6.13 Around the Shield. |
-| **11.5–11.6 · Long-range Link** | Route a delivery through a matched antenna pair with two short local cables. Observe the same channel, strength and payload across an otherwise unreachable gap. | Combine the bridge with a local broadcaster on the far side. Use a selector to test the local branch and bridge branch on separate sends. Builds on the one-output relay and the coverage set. |
-| **11.7–11.8 · Base Stations** | A base station accepts an uplink from a terminal in its local radio cell and hands it to a paired station over a fixed link. The paired station delivers it in its own cell. | Place or select stations so the sending terminal and intended receiver each have local coverage. Keep a protected receiver outside the far cell. Builds on Radio Coverage and Long-range Link. The long-distance leg is fixed, so the puzzle depends on both local cells. |
-| **12.1–12.2 · Paired Signal** | **Paired Signal** teaches paired reports and same-basis correlation on a fixed fixture. The player brings both measured bits to a comparison terminal. | Steer each report over an ordinary cable route and use the analyser settings to meet the correlation target. Builds on 2.1 One Bit’s `0` and `1` deliveries. Each follow-up introduces its own rule after a focused playtest. |
+| **8.5–8.6 · Channel Converter** | Swap one authored channel for another at a converter while carrying the same word. Compare its input and output labels and payloads. | Send a word to exact-match receivers on two channels, one direct via the selector and one through the converter. Builds on 7.2 Marked Sockets and 2.8 Pack Four. The source stays fixed and an inline device changes the label. |
+| **8.7–8.8 · Packet Repeater** | A powered repeater accepts one word and emits one copy on each of its two wired outputs at their configured strength. Compare both copies with the input word. | Feed two keyed receivers at least 35 u from a 40 u repeater. Relabel only the far branch. Builds on 2.18 Powered Copy and Test Line’s receiver bands. |
+| **8.9–8.10 · Store and Forward** | Use a one-packet buffer to store a received word and release it later. Change the source word and try Store again while full. Read the original word in the slot. | Route the first word into the buffer, change the source word and switch outputs to deliver the second word directly, then release the first to complete an authored two-word sequence. Builds on Dispatch Code’s separate sends and adds storage across actions. |
+| **8.11–8.12 · Count the Arrivals** | Send to an arrival counter over a small fixed window. Compare a quiet or wrong-channel send with a valid arrival. | Deliver a specific count to each of two destinations through a selector over a shared send window. Builds on Switchboard and same-send validation, with a result that depends on several sends. Recirculating networks are a research question for later. |
+| **8.13–8.14 · Pulse Timing** | A pulse source has three numbered send slots. Toggle a slot to emit one burst and step through the slots to see when it arrives. | Send keyed bursts in slots 1 and 3 to the first receiver and use slot 2 for the second receiver. Check arrival and quiet in both rows, in order. Builds on Count the Arrivals by making the position of each arrival matter. |
+| **9.7–9.8 · Power Bench** | A rated mirror fails above its incident-light limit. Start with one mirror and a fixed amplifier fixture. Compare the incident readings at the same mirror with and without the amplifier in the path. | **Door Cutting** uses a coherent split-and-rejoin fixture to keep each mirror within its limit while the door gets enough power. Builds on In Step’s redistribution between outputs. |
+| **10.1–10.2 · Send and Receive** | Set a transceiver to **Transmit** to turn a cable delivery into a radio hop. Set its partner to **Receive** to recover the same delivery on cable. Inspect the channel and payload on both sides. | Wire a terminal on each side of a radio-only gap. Send a request across, then swap the two modes and send a reply. Builds on 4.5 Edge of Coverage, 5.11 First Conversion and 7.1 Switchboard’s separate sends. |
+| **10.3–10.4 · Radio Repeater** | Place a repeater where the first radio hop reaches it. It retransmits the same delivery from its own location. | Place the repeater beside an opening in a shield so the two hops can go around the shield’s edge. The direct path is blocked even though it is within reach. Builds on Long Reach’s two-leg route and the barriers in 5.12 Mesh Window and 5.13 Around the Shield. |
+| **10.5–10.6 · Long-range Link** | Route a delivery through a matched antenna pair with two short local cables. Observe the same channel, strength and payload across an otherwise unreachable gap. | Combine the bridge with a local broadcaster on the far side. Use a selector to test the local branch and bridge branch on separate sends. Builds on the one-output relay and the coverage set. |
+| **10.7–10.8 · Base Stations** | A base station accepts an uplink from a terminal in its local radio cell and hands it to a paired station over a fixed link. The paired station delivers it in its own cell. | Place or select stations so the sending terminal and intended receiver each have local coverage. Keep a protected receiver outside the far cell. Builds on Radio Coverage and Long-range Link. The long-distance leg is fixed, so the puzzle depends on both local cells. |
+| **11.1–11.2 · Paired Signal** | **Paired Signal** teaches paired reports and same-basis correlation on a fixed fixture. The player brings both measured bits to a comparison terminal. | Steer each report over an ordinary cable route and use the analyser settings to meet the correlation target. Builds on 2.1 One Bit’s `0` and `1` deliveries. Each follow-up introduces its own rule after a focused playtest. |
 
 ### Release and validation
 
@@ -1025,11 +1050,11 @@ The lesson and application in each row have separate numbered slots. These are i
 3. For data, test missing, wrong-channel and valid arrivals. Verify both strengths and both copies of the packet on a repeater. Check that two pulses in the wrong slots fail the timing goal.
 4. Bundle accepted fixtures and their replays in app updates. Give each fixture stable IDs and versions. Preserve completed boards and earned credit across compatible updates. Use a new save file for an incompatible progression revision.
 
-### Group 12 · Quantum bench prototypes
+### Group 11 · Quantum bench prototypes
 
 Vale’s optical bench teaches phase with classical beams. The quantum lab builds on that lesson with individual detection events, paired outcomes and records the player can route over ordinary station cables. Give the player an action to try, a result to compare and a short notebook explanation.
 
-#### 12.1 Paired Signal and 12.2 Route the Reports
+#### 11.1 Paired Signal and 11.2 Route the Reports
 
 1. A **pair source** prepares one entangled pair per trial and feeds two analysers. Each analyser has two labelled orientations, **Straight** and **Diagonal**, representing the Z and X measurement bases. Each detector produces one local result, 0 or 1.
 2. The player sets the orientations and wires both detector reports to a **comparison terminal**. The terminal pairs reports by trial number. It identifies a missing report and shows separate totals for each detector and for matched pairs.
@@ -1044,14 +1069,14 @@ Changing one analyser alters what the two reports can reveal together. Each dete
 
 | Effect | Puzzle to try | Builds on |
 | --- | --- | --- |
-| **12.3 Which Path** | Turn the familiar delay plate to steer detections to a target. Each simulated photon registers at one detector in the ideal bench. Add a path marker that makes the two routes fully distinguishable. In the balanced fixture, the two detectors then have equal probabilities for every delay setting. | In Step’s two output meters and Paired Signal’s distinction between an individual detection and the predicted distribution. |
-| **12.4 Delayed Comparison** | Record the first detector’s hits, then choose how to measure the partner and route its report to the archive. One setting reveals path labels. The other lets the player sort the same first-detector records into two groups with complementary interference patterns. Recombine the groups to recover the unsorted totals. Keep the timeline visible so the player sees when the comparison becomes available. | The path marks from the preceding bench and Paired Signal’s requirement to match two reports by trial ID. |
-| **12.5 Teleportation** | Supply an entangled pair, perform a joint measurement at the sender and route its two classical result bits to the receiver. The player’s route enables the receiver to apply the appropriate correction and restore the input state there. Teach this with four known correction outcomes before combining it with a wiring constraint. | Paired Signal’s separation of quantum paths and report cables, plus Data Deck’s ordered bit fields. |
-| **12.6 Quantum Switch** | In an advanced bench, send two coherent paths through the same operations in different orders, A then B and B then A. Recombine the paths and inspect which detector fires to identify the relative phase. Use a known commuting pair and a known anticommuting pair as fixtures. | The split-and-rejoin geometry from In Step and the individual detections from the single-photon bench. |
+| **11.3 Which Path** | Turn the familiar delay plate to steer detections to a target. Each simulated photon registers at one detector in the ideal bench. Add a path marker that makes the two routes fully distinguishable. In the balanced fixture, the two detectors then have equal probabilities for every delay setting. | In Step’s two output meters and Paired Signal’s distinction between an individual detection and the predicted distribution. |
+| **11.4 Delayed Comparison** | Record the first detector’s hits, then choose how to measure the partner and route its report to the archive. One setting reveals path labels. The other lets the player sort the same first-detector records into two groups with complementary interference patterns. Recombine the groups to recover the unsorted totals. Keep the timeline visible so the player sees when the comparison becomes available. | The path marks from the preceding bench and Paired Signal’s requirement to match two reports by trial ID. |
+| **11.5 Teleportation** | Supply an entangled pair, perform a joint measurement at the sender and route its two classical result bits to the receiver. The player’s route enables the receiver to apply the appropriate correction and restore the input state there. Teach this with four known correction outcomes before combining it with a wiring constraint. | Paired Signal’s separation of quantum paths and report cables, plus Data Deck’s ordered bit fields. |
+| **11.6 Quantum Switch** | In an advanced bench, send two coherent paths through the same operations in different orders, A then B and B then A. Recombine the paths and inspect which detector fires to identify the relative phase. Use a known commuting pair and a known anticommuting pair as fixtures. | The split-and-rejoin geometry from In Step and the individual detections from the single-photon bench. |
 
-Use separate port labels for quantum paths and detector reports. A workshop splitter can copy a measured report. Quantum paths carry the prepared system through the authored operations, and a fresh trial supplies a new preparation. [Which-path and erasure experiment](https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.75.3034) · [Delayed-choice experiment](https://journals.aps.org/prx/abstract/10.1103/PhysRevX.10.021055) · [Quantum teleportation protocol](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/entanglement-in-action/quantum-teleportation) · [Quantum switch experiment](https://www.nature.com/articles/ncomms8913) · [No-cloning theorem](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/quantum-circuits/limitations-on-quantum-information)
+Use separate port labels for quantum paths and detector reports. A workshop splitter can copy a measured report. Quantum paths carry the prepared system through the authored operations, and a fresh trial supplies a new preparation. [Which-path and erasure experiment](https://journals.aps.org/prl/abstract/9.1103/PhysRevLett.75.3034) · [Delayed-choice experiment](https://journals.aps.org/prx/abstract/9.1103/PhysRevX.9.021055) · [Quantum teleportation protocol](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/entanglement-in-action/quantum-teleportation) · [Quantum switch experiment](https://www.nature.com/articles/ncomms8913) · [No-cloning theorem](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/quantum-circuits/limitations-on-quantum-information)
 
-### 10.8 Door Cutting · Power trial
+### 9.8 Door Cutting · Power trial
 
 Treat power and heat as game units. Show current value and threshold together. The source emits 100 light units. A ×4 amplifier preserves phase and multiplies intensity by four, which means doubling complex amplitude. The first splitter sends 200 units into each branch. In the pictured route, the two-quarter-step plate on the turned branch sends the full 400 units to the door at the second splitter and leaves the side output dark.
 
@@ -1097,7 +1122,7 @@ Use the same drafting sheets, part symbols and type across Tutorial and Endless.
 
 The group path, puzzle path and board are the current screens. Group 2 keeps play on the optical board. Bits parts appear in **This puzzle** and **Optical** as they are discovered. The Station Map belongs to the later campaign.
 
-- **Parts guide.** Use the same open-book icon in puzzle and Workbench toolbars. Open on **This puzzle**, with a symbol and short rule for each part type in the current fixture. Show **Optical**, **Wired**, **Radio** and **Cables** tabs as the player encounters parts in those categories. Opening a board reveals its parts even before the first edit. In Bits, explain lit zero, no data, conflict, lane order and inversion in the relevant part entries. In 6.1 describe the emitter and pickup ports, readings and local reach. In 5.1 Antenna Test explain the broadcaster’s rings, the antenna’s channel and the 10 u loss per ring. Save discoveries across groups and retain them through Reset and replay. Add a **Controls** tab for board zoom, placement, rotation, wiring, readings, undo and reset as applicable.
+- **Parts guide.** Use the same open-book icon in puzzle and Workbench toolbars. Open on **This puzzle**, with a symbol and short rule for each part type in the current fixture. Show **Optical**, **Wired**, **Radio** and **Cables** tabs as the player encounters parts in those categories. Opening a board reveals its parts even before the first edit. In Light, show both shares and the joined strength at a latch. In Bits, show power and payload separately. Explain lit zero, no data, conflict, lane order, repeater output strength, gate inputs and the send record in the relevant entries. In Wire, label physical splitter outputs, show pad loss and output, and show each alarm input alongside the combined band and source. In 5.1 describe the emitter and pickup ports, readings and local reach. In 4.1 Antenna Test explain the broadcaster’s rings, the antenna’s channel and the 10 u loss per ring. Save discoveries across groups and retain them through Reset and replay. Add a **Controls** tab for board zoom, placement, rotation, wiring, readings, undo and reset as applicable.
 - Give each optic a generous hit area independent of the painted block. Tap a rotatable optic to turn it and drag a loose optic to move it. Commit on a valid drop. A cancelled drag restores the start state and each completed move or rotation adds one undo step. On benches with adjustable delays, give the delay plate an explicit adjustment control.
 - On signal boards, use tap-to-connect as the primary interaction. Use the board to show cable connections and the readings panel for measurements. Detach cables with a double-tap on the board or the screen reader’s disconnect action on the source part. Keep **Undo** available for changes to wiring and tools. Give moving pulses a static equivalent with drawn cable paths and receiver readings. Pair melody playback with ordered visual cues and keep sound settings available from the board.
 - In the later campaign the Station Map uses the wired board’s gestures: tap a door, then a feed socket, and drag kit parts to placement dots. Each room shows its name, band, current feed and state in text: dark, strong, weak, woken, restored or latched. Keep the front’s position and the restores left before its next climb visible. Expose the same rooms, readings and kit in a semantic list on a phone.
@@ -1123,8 +1148,8 @@ The first device pass should include a small iPhone and a representative lower-e
 
 - **Per-board measurements.** In every playtest, record time to solve, resets, undo count, hint level reached and abandonment for each board. Give each slot a target range by role: intro boards solve in under two minutes without Hint, facet boards in two to six minutes, and capstones in up to fifteen minutes with at most hint level 1. A board outside its range moves, splits or is reworked before the group ships. Plot each group’s medians in slot order and check that difficulty rises through the group and drops at the next intro.
 - **Insight checks.** After each solve, ask the player to state what made it work. A board passes when most players name its registered insight. Answers like “I tried every spot” mark a board that is still selection rather than construction.
-- Playtest Light from a fresh save. Check whether players can predict a beam’s path, explain why the spare half matters and recover from an alarm trip. In Bits, ask players to predict the reading before editing, trace why a bright matcher fails and explain which lane they need. Try One Bit, Conflicting Light and Pack Four with colour cues, animation and sound off, then watch players solve a fresh routing fixture without a switch-setting shortcut. Playtest 5.1–5.2 for ring loss and 6.1–6.3 for diagnosing a quiet bridge stage. Sample the capstones 1.18, 2.17, 3.16, 4.15, 5.16, 6.19 and 7.17.
-- For Bits, test quiet, unlabelled light, `0`, `1`, conflicting arrivals, a missing zero lane, wrong width, wrong value and insufficient power. Round-trip all 16 four-bit words through Pack and Unpack. Verify that both split branches preserve width and leading zeros, that identical arrivals agree and that an inverter cannot create a bit from a quiet input. Replay every Light board and its alarm recovery after changing the optical evaluator. For later groups, verify payload preservation across each adapter and compare a wrong channel with a wrong value. In Dispatch Code, check that changing source values or wiring clears the sequence and that switching A to B preserves it. On the final board vary channel, header and optical conditions independently.
+- Playtest Light from a fresh save. Check whether players can predict a beam’s path, explain why the spare half matters and recover from an alarm trip. In Bits, ask players to predict the reading before editing, trace why a bright matcher fails and explain which lane they need. Try One Bit, Conflicting Light and Pack Four with colour cues, animation and sound off, then watch players solve a fresh routing fixture without a switch-setting shortcut. Playtest 4.1–4.2 for ring loss and 5.1–5.3 for diagnosing a quiet bridge stage. Use 2.20 to check whether players can predict where to regenerate a copy, 2.26 to check whether they can predict what XOR does with two copies of one source and 2.31 to check whether they can distinguish current arrivals from the send record. Sample the capstones 1.18, 2.31, 3.22, 4.16, 5.19 and 6.17. In Wire, check that players can predict the unused share and the next alarm reading before changing a pad.
+- For Bits, test quiet, unlabelled light, `0`, `1`, conflicting arrivals, a missing zero lane, wrong width, wrong value and insufficient power. Round-trip all 16 four-bit words through Pack and Unpack. Verify that both split branches preserve width and leading zeros, that identical arrivals agree and that an inverter cannot create a bit from a quiet input. Check all four valid input pairs and every invalid input on AND and XOR. Test a quiet repeater input, leading zeros on both outputs and a split before and after regeneration. Check wrong destinations, wrong order, repeated sends to the same destination, every silent requirement and the effect of edits or undo on accepted steps. Replay every Light board and its alarm recovery after changing the optical evaluator. For later groups, verify payload preservation across each adapter and compare a wrong channel with a wrong value. In Dispatch Code, check that changing source values or wiring clears the sequence and that switching A to B preserves it. On the final board vary channel, header and optical conditions independently.
 - In the later campaign, regenerate a fixed seed and profile and compare the plan. For every reachable mastery state, sample seeds and check that each plan’s guaranteed line is accepted by the evaluator and that every story room becomes reachable. On the Station Map test both edges of a room’s band, a feed that reads strong until padded, a door just out of reach, a rewire that darkens a room with a board in progress, the front passing an unrestored room, an alarm trip that triggers a climb, and relaunch in the middle of a cycle. Verify that ending a cycle keeps the notebook, mastery, blueprints and latches and discards everything else.
 - For every shipped bench, replay the registered winning configurations and check the minimum component budget by removing candidate spares one at a time. For lessons, test whether the taught behavior is necessary within the legal move space and inspect representative alternate wins for shortcuts. For a strength band, test both exact bounds, values just outside them, and a missing signal. Verify that each challenge’s optional goal is attainable. Record the assumptions and limits of any search.
 - For an Endless group update, enter from a fresh save, finish a lesson and its application with loaner parts, then resume an older set after installing a new one. Compare progress and blueprint behavior before and after the update, including on an offline launch.
@@ -1348,7 +1373,7 @@ A room’s board is picked at the tier one above the player’s mastery, capped 
 
 #### Campaign teaching packs and story rooms
 
-The [board references](#board-references) describe the 27 campaign fixtures. Groups 1, 3 and 4 supply the opening. Later rooms reuse Bits, Wire, Control and the Send, Packet and Coherent Optics groups. Each lesson board becomes its pack’s lesson. Each capstone becomes a story room.
+The [board references](#board-references) describe the 27 campaign fixtures. Groups 1 and 3 supply the opening. Later rooms reuse Bits, Wire, Control and the Send, Packet and Coherent Optics groups. Each lesson board becomes its pack’s lesson. Each capstone becomes a story room.
 
 | Pack | Assumes | Lesson boards | Where it is taught |
 | --- | --- | --- | --- |
@@ -1369,7 +1394,6 @@ The [board references](#board-references) describe the 27 campaign fixtures. Gro
 | Phase | Mirrors, Beam splitters | 7.1, 7.2 | Bench |
 | Enable | Phase, Keys and gates | 7.3 | Bench |
 | Channel dial | Keyed sockets, Words | 7.4 | Bench |
-
 | Story room | Board | Appears when | Deck | Wake band | Pays out |
 | --- | --- | --- | ---: | --- | --- |
 | **Test Line** | 2.5 | Opening | Hub | | Latch: Pilot free. The last roll call. |
@@ -1453,7 +1477,7 @@ template  relays.two-legs · application
 
 ### Board references
 
-These 27 references preserve the original campaign fixtures and story beats. The eight opening designs have counterparts in groups 1, 3 and 4. The later fixtures have assigned Endless slots in groups 2, 3 and 7–10. The campaign will reuse those boards as Benches and story rooms according to [Station cycles](#station-cycles). Numbers in this section are campaign chapter references.
+These 27 references preserve the original campaign fixtures and story beats. The eight opening designs have counterparts in groups 1 and 3. Later fixtures have assigned Endless slots in groups 2, 3 and 6–9. The campaign will reuse those boards as Benches and story rooms according to [Station cycles](#station-cycles). Numbers in this section are campaign chapter references.
 
 The planned campaign begins with Vale’s last check-in and ends when the player makes contact with the six missing crew members. The eight Sealed Bay and Test Line boards form the shared opening. The Tutorial also has a separate Antenna Test. The campaign reveals below describe the original story fixtures. When the campaign reuses a revised Endless design, carry its tested interaction and difficulty constraints forward while preserving the story targets and reveals.
 
@@ -1480,29 +1504,29 @@ This is the dependency order of the story rooms. The Junction puts the refuge on
 | 1.2 | A divided beam | 1.5 | Playable | Commit | A splitter halves a ray | 1.1 | Live interlock panel |
 | 1.3 | The interlock | 1.13 | Playable | Commit | A live line must stay powered | 1.1, 1.2 | The bay opens |
 | 2.1 | Patch Lead | 3.1 | Playable in Wire | Commit | A cable delivers only within reach | | Bench has power |
-| 2.2 | Split Ratings | 4.1 | Planned carryover | Commit | A wired splitter divides by its output count | 1.2, 2.1 | Both bench loads run |
-| 2.3 | Bench Pad | 4.5 | Planned carryover | Commit | An attenuator subtracts its selected loss | 2.1 | Meter reads true |
-| 2.4 | Keepalive | 4.12 | Planned carryover | Commit | Two feeds add, so a live line can change hands | 1.3, 2.3 | Pilot is free |
-| 2.5 | **Test Line** | 4.15 | Planned carryover | Commit | Capstone | 2.1–2.4 | The last roll call, two taps |
+| 2.2 | Split Ratings | 3.17 | Planned carryover | Commit | A wired splitter divides by its output count | 1.2, 2.1 | Both bench loads run |
+| 2.3 | Bench Pad | 3.20 | Planned carryover | Commit | An attenuator subtracts its selected loss | 2.1 | Meter reads true |
+| 2.4 | Keepalive | 3.21 | Planned carryover | Commit | Two feeds add, so a live line can change hands | 1.3, 2.3 | Pilot is free |
+| 2.5 | **Test Line** | 3.22 | Planned carryover | Commit | Capstone | 2.1–2.4 | The last roll call, two taps |
 | 3.1 | Long Reach | 3.5 | Playable in Wire | Commit | A relay restarts reach | 2.1 | Taps located past the junction |
-| 3.2 | Switchboard | 8.1 | Planned | Send | A selector sends everything one way, on Send | 2.2 | Either corridor can be queried |
-| 3.3 | Marked Sockets | 8.2 | Planned | Send | A keyed socket accepts one channel | 2.4 | The matching route is found |
-| 3.4 | **Service Corridors** | 8.3 | Planned | Send | Capstone | 3.1–3.3 | Junction online, refuge on the map |
-| 4.1 | Tone Check | 8.4 | Planned | Send | A note receiver answers in sound and in sight | 2.1 | Three note positions |
-| 4.2 | Build a Splitter | 7.B | Planned | Workshop | A tool is a core plus ports | 2.2 | Saved three-way design |
-| 4.3 | **Vale’s Melody** | 8.5 | Planned | Send | Capstone | 4.1, 4.2 | Channel 7 and the three notes |
-| 5.1 | Key Check | 8.6 | Planned | Send | A latch opens only for the KEY channel | 3.3 | Archive self-test passes |
-| 5.2 | Build a Gate | 8.7 | Planned | Workshop | An AND gate needs both inputs on one send | 5.1, 3.3 | Saved gate design |
-| 5.3 | **Relay Archive** | 8.8 | Planned | Send | Capstone | 5.2, 3.1 | Header `0100` and the dark condition |
+| 3.2 | Switchboard | 7.1 | Planned | Send | A selector sends everything one way, on Send | 2.2 | Either corridor can be queried |
+| 3.3 | Marked Sockets | 7.2 | Planned | Send | A keyed socket accepts one channel | 2.4 | The matching route is found |
+| 3.4 | **Service Corridors** | 7.3 | Planned | Send | Capstone | 3.1–3.3 | Junction online, refuge on the map |
+| 4.1 | Tone Check | 7.4 | Planned | Send | A note receiver answers in sound and in sight | 2.1 | Three note positions |
+| 4.2 | Build a Splitter | 6.B | Planned | Workshop | A tool is a core plus ports | 2.2 | Saved three-way design |
+| 4.3 | **Vale’s Melody** | 7.5 | Planned | Send | Capstone | 4.1, 4.2 | Channel 7 and the three notes |
+| 5.1 | Key Check | 7.6 | Planned | Send | A latch opens only for the KEY channel | 3.3 | Archive self-test passes |
+| 5.2 | Build a Gate | 7.7 | Planned | Workshop | An AND gate needs both inputs on one send | 5.1, 3.3 | Saved gate design |
+| 5.3 | **Relay Archive** | 7.8 | Planned | Send | Capstone | 5.2, 3.1 | Header `0100` and the dark condition |
 | 6.1 | One Bit | 2.1 | Planned | Send | A delivered `0` is distinct from `1`, unlabelled power and quiet | 2.1 | Refused all-clears in the log |
 | 6.2 | Pack Four | 2.8 | Planned | Send | Four bits become one word in lane order | 6.1, 5.2 | Word format |
 | 6.3 | Breakout | 2.11 | Planned | Send | A word can be split back into lanes | 6.2 | `b2` is the audit lane |
-| 6.4 | **Dispatch Code** | 9.4 | Planned | Send | Capstone | 6.1–6.3, 3.2 | Private line armed |
-| 7.1 | In Step | 10.1 | Planned | Commit | A delay plate moves light between two exits | 1.2 | A port goes dark unblocked |
-| 7.2 | Two Paths | 10.2 | Planned | Commit | Cancelling needs both paths at the merge | 7.1, 1.1 | The bench Vale took apart |
-| 7.3 | Interlock Check | 10.3 | Planned | Commit + Send | Two optical readings enable a transmitter | 7.2, 5.2 | Transmitter can run isolated |
-| 7.4 | Frequency Check | 10.4 | Planned | Send | A transmitter’s channel is a setting | 3.3, 6.4 | Three notes come back on 7 |
-| 7.5 | **Dark Port** | 10.5 | Planned | Commit + Send | Capstone | Everything | Contact |
+| 6.4 | **Dispatch Code** | 8.4 | Planned | Send | Capstone | 6.1–6.3, 3.2 | Private line armed |
+| 7.1 | In Step | 9.1 | Planned | Commit | A delay plate moves light between two exits | 1.2 | A port goes dark unblocked |
+| 7.2 | Two Paths | 9.2 | Planned | Commit | Cancelling needs both paths at the merge | 7.1, 1.1 | The bench Vale took apart |
+| 7.3 | Interlock Check | 9.3 | Planned | Commit + Send | Two optical readings enable a transmitter | 7.2, 5.2 | Transmitter can run isolated |
+| 7.4 | Frequency Check | 9.4 | Planned | Send | A transmitter’s channel is a setting | 3.3, 6.4 | Three notes come back on 7 |
+| 7.5 | **Dark Port** | 9.5 | Planned | Commit + Send | Capstone | Everything | Contact |
 
 Stable board IDs follow `chapter.board`, for example `bay.reflection`, `line.patch`, `line.capstone`, `corridors.reach`, `melody.capstone`, `archive.gate`, `deck.dispatch`, `port.capstone`. Tutorial saves use the stable IDs. The current progression loads its own save file and starts from the first required lesson when that file is absent.
 
@@ -1600,7 +1624,7 @@ Stable board IDs follow `chapter.board`, for example `bay.reflection`, `line.pat
 - **Solve reveals.** A corridor relay wakes and places the two taps beyond the next junction.
 - **Notebook.** *Relays.* Same signal, new starting point.
 
-**3.2 Switchboard** · planned · first Send board
+**3.2 Switchboard** · planned · first Send board in the campaign
 - **New rule.** A selector forwards the whole delivery through one of two cabled outputs, chosen by its lever, when the player presses **Send**. Each destination keeps what arrived on the last send.
 - **Fixture.** Service feed into an anchored selector. Lamp A and Lamp B each accept exactly 30. A two-way splitter sits in the tray for comparison.
 - **Player does.** Cables A and B once. Predicts which lamp will light, sends, moves the lever and sends again. Swapping in the splitter feeds both lamps 15 and both read weak.
@@ -1680,7 +1704,7 @@ Both successful sends must come from the same arrangement. An unexpected send, a
 - **Must not pass.** Any arrangement without both the gate and the relay, including at the closest legal positions.
 - **Solve reveals.** Vale’s maintenance record. It gives the dispatch header **`0100`** and the instruction to keep the relay port dark while the carrier sensor is lit. It leaves the channel to the calibration recording.
 
-**Endless 8.A Cold Start** branches from Relay Archive and requires a relay on each input.
+**Endless 7.A Cold Start** branches from Relay Archive and requires a relay on each input.
 
 #### 6 · Data Deck
 
@@ -1770,13 +1794,13 @@ The examples below specify reference fixtures for authoring and testing. Coordin
 
 ### Revision 4 opening fixtures
 
-These reference fixtures were playable in revision 4 and use its 5 u per grid step radio loss. Retune their antenna minimums for ring loss when they move to 5.1 and 6.5.
+These reference fixtures were playable in revision 4 and use its 5 u per grid step radio loss. Retune their antenna minimums for ring loss when they move to 4.1 and 5.5.
 
 Coordinates use board units and identify sockets, apertures or device centres as labelled. Optical headings describe the direction of travel. These are reference routes. Loose parts can also occupy any free grid position.
 
-**Tutorial 09 · Antenna Test, revised 5.1.** The near lead reaches both reference broadcaster positions. Its two-unit reach leaves no position inside coverage nearer than four steps. Patching at the starting position powers the broadcaster at 60 u while the antenna is out of coverage. Moving the broadcaster to a position four steps from the antenna without repatching delivers 40 u on channel 12. Removing the lead quiets both devices.
+**Tutorial 09 · Antenna Test, revised 4.1.** The near lead reaches both reference broadcaster positions. Its two-unit reach leaves no position inside coverage nearer than four steps. Patching at the starting position powers the broadcaster at 60 u while the antenna is out of coverage. Moving the broadcaster to a position four steps from the antenna without repatching delivers 40 u on channel 12. Removing the lead quiets both devices.
 
-**Endless 1.1 · Corner Mirror, revised 6.1.** The fixed feed supplies 60 u on channel 12. Issue two one-unit leads. The mirror steers light from the emitter into the pickup, where the second cable carries it to the exact 60 u target.
+**Endless 1.1 · Corner Mirror, revised 5.1.** The fixed feed supplies 60 u on channel 12. Issue two one-unit leads. The mirror steers light from the emitter into the pickup, where the second cable carries it to the exact 60 u target.
 
 | Element | Position or setting |
 | --- | --- |
@@ -1788,7 +1812,7 @@ Coordinates use board units and identify sockets, apertures or device centres as
 
 The direct lead needs 7.86 units. Check wrong orientation, a missed aperture and each disconnected lead independently.
 
-**Endless 1.2 · Edge of Coverage, revised 6.5 Over the Fence.** Keep the feed and emitter and issue the same two leads. A full-height mesh fence at x = 9 stops light and passes radio. The pickup stays on the emitter side, so its one-unit lead keeps the broadcaster at least four steps from the antenna. The pickup and broadcaster have open placement. These two reference layouts isolate cable reach and radio coverage.
+**Endless 1.2 · Edge of Coverage, revised 5.5 Over the Fence.** Keep the feed and emitter and issue the same two leads. A full-height mesh fence at x = 9 stops light and passes radio. The pickup stays on the emitter side, so its one-unit lead keeps the broadcaster at least four steps from the antenna. The pickup and broadcaster have open placement. These two reference layouts isolate cable reach and radio coverage.
 
 | Element | Upper example | Lower example |
 | --- | --- | --- |
@@ -1858,7 +1882,7 @@ For Base Stations, give the near cell a centre at `(2,2)` and the far cell a cen
 
 ### Numbered bursts and optional records
 
-For the single-receiver Pulse Timing prototype, use a fixed in-reach path on the correct channel and three source slots. The full 9.14 fixture adds a second keyed receiver whose only arrival must be in slot 2. Start with the receiver’s observed row blank. The player enables or disables each slot and presses **Step** once for each numbered slot, in order. Enabled slots emit a burst through the current route. The receiver records **Arrival** if a valid burst reaches it, or **Quiet** otherwise. Show the next slot, the target row and the observed row. An observed Quiet cell is labelled, while an untested cell is empty. After step 3, compare the entire ordered pattern with the target **Arrival · Quiet · Arrival**. Three arrivals fail, and **Arrival · Arrival · Quiet** fails with the same total as the winning pattern. Reset clears the observed row and starts a fresh run at slot 1. The player advances at their own pace, with the same result whether pulse animation is playing or paused.
+For the single-receiver Pulse Timing prototype, use a fixed in-reach path on the correct channel and three source slots. The full 8.14 fixture adds a second keyed receiver whose only arrival must be in slot 2. Start with the receiver’s observed row blank. The player enables or disables each slot and presses **Step** once for each numbered slot, in order. Enabled slots emit a burst through the current route. The receiver records **Arrival** if a valid burst reaches it, or **Quiet** otherwise. Show the next slot, the target row and the observed row. An observed Quiet cell is labelled, while an untested cell is empty. After step 3, compare the entire ordered pattern with the target **Arrival · Quiet · Arrival**. Three arrivals fail, and **Arrival · Arrival · Quiet** fails with the same total as the winning pattern. Reset clears the observed row and starts a fresh run at slot 1. The player advances at their own pace, with the same result whether pulse animation is playing or paused.
 
 In Night Lights, show the required load bands and Solution Star conditions in Hint. Show the optional cable-count goal on the blueprint’s trophy icon. With a 300 u source and three loads accepting 75–150 u, space the ports so both candidate networks fit. One source cable to a two-way, one of its outputs to a load, the other to a second two-way, and two leads to the remaining loads use five cables and give 150, 75 and 75 u. One source cable to a three-way and one from each output to a load use four cables and give 100 u each. Both arrangements complete the board. The trophy fills when all three loads accept with exactly four installed leads. Replaying lets the player earn the record after finding the balanced route.
 
