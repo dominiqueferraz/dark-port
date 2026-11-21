@@ -138,12 +138,12 @@ The [Light fixture tests](test/light_group_test.dart) search beam-changing place
 | Trace a directional latch back from its opening | 1.3 | 1.6 fixes the split row, 1.9 uses different approaches and 1.12 aligns two arrivals with one opening | ½ after 1.9 |
 | Use the straight and turned halves | 1.5 | 1.12 adds the turned half to a second beam. 1.13 keeps the alarm on the straight half. 1.15 uses both to stage a handoff | ½ after 1.13 |
 | Match an exact power target | 1.7–1.8 | 1.11 distinguishes the two mirror exits, and 1.12 checks the sum and the spare half | ½ after 1.12 |
-| Add two arrivals at one latch | 1.12 | 6.16 revisits joined arrivals with tone content | 1 |
+| Add two arrivals at one latch | 1.12 | Planned 2.5–2.7 revisit joined arrivals carrying bits | 1 |
 | Keep a live line powered through edits | 1.13 | 1.18 stages and transfers the live line while routing spare power past the guard | 1 |
 
 ## Wire
 
-Wire opens after Light’s intros and twists. Its five sections cover leads, relays, walls, shielded leads and trunk leads.
+Wire is group 2 in the current build and opens after Light’s intros and twists. It moves to group 3 when [Bits](prd.md#group-2--bits) ships. The sheet numbers below match the current build. Its five sections cover leads, relays, walls, shielded leads and trunk leads.
 
 | Sheet | Insight and reference replay | Failure check | Leads par |
 | --- | --- | --- | --- |

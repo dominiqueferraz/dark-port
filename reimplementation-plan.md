@@ -1,13 +1,13 @@
 # Revision 5 reimplementation plan
 
-This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has eight groups of single-idea boards in short sections. Side puzzles branch off them: optional puzzles, Workbench side paths and notebook challenges. That makes 170 boards in all. It also brings the [component model](prd.md#component-model) with tone chords, unlock windows, par scores and ring-based radio loss. Groups 6–10 follow the same pattern later.
+This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has eight groups of single-idea boards in short sections. Side puzzles branch off them: optional puzzles, Workbench side paths and notebook challenges. That makes 170 boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, unlock windows, par scores and ring-based radio loss. The current build has Light and Wire. Bits is the next implementation phase.
 
 ## Goals and constraints
 
-- **Player-facing goal.** Every board rests on one nameable insight, built on the open grid, inside a group that explores one medium in depth. See [Puzzle design](prd.md#puzzle-design).
+- **Player-facing goal.** Every board rests on one nameable insight, built on the open grid, inside a group that explores one medium or signal behavior in depth. See [Puzzle design](prd.md#puzzle-design).
 - **Composition over special cases.** New behaviors are primitives or named compositions with complete rules. Named parts such as the alarm blocker share one evaluator with their composition. Main-path boards never require the Workbench.
 - **Keep main playable.** Each phase lands as reviewed commits on a `codex/revision-5-*` branch and is promoted only with explicit authorization.
-- **No save migrations.** The game is unreleased. Revision 5 writes a new save file and starts empty, with no compatibility code for revision 4 saves.
+- **Save compatibility.** Revision 5 starts fresh from revision 4. Keep compatible revision 5 progress on updates, including the insertion of Bits before Wire.
 - **Documentation travels with code.** Each change that alters a component, rule or board updates the PRD, level register, README, Parts guide and in-game Hint in the same commit. That includes Spanish and Brazilian Portuguese strings in `assets/l10n/`.
 - **Verification.** Every phase ends with `flutter analyze`, `bin/test` and the relevant integration walkthrough on an iOS simulator. Each authored board needs a reference replay, its failure checks and a solver report before it is registered.
 
@@ -20,7 +20,7 @@ This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus
 | Progress and saves | `lib/tutorial_progress.dart` (`TutorialProgress`, `GameStore`, `journey-v14.json`), `lib/game_save.dart` | Windowed unlocks, par results, `journey-v14.json` |
 | Group and puzzle paths | `lib/endless_picker.dart`, `lib/drawing_path.dart`, `lib/game_shell.dart` | Several groups, optional branches and stars. The title opens **How to play** |
 | Score marks | `lib/solution_stars.dart`, `lib/achievements.dart`, `lib/achievements_screen.dart` | Board marks box with completion, par and optional stars |
-| Optics | `lib/optical_bay.dart` (`OpticalLevel`, `traceOptics`, `OpticalTrace.solves`), `lib/optical_room.dart` | No rule change. Group 1 is new data |
+| Optics | `lib/optical_bay.dart` (`OpticalLevel`, `traceOptics`, `OpticalTrace.solves`), `lib/optical_room.dart` | Group 1 establishes optical routing. Group 2 carries a bit payload through the same trace |
 | Wired and radio | `lib/signal_board.dart`, `lib/signal_playfield.dart`, `lib/radio_propagation.dart` | Feed states on signal boards, ring-based radio loss, joined arrivals at antennas, Join, Pass, Block and Filter devices, and receiver outputs |
 | Workbench | `lib/assembly.dart`, `lib/assembly_workbench.dart`, `lib/workbench_screen.dart` | The interlock shares its rule with the board Pass. Cases stay optional |
 | Boards | `lib/groups/light_group.dart`, `lib/groups/light_side_boards.dart`, `lib/workbench_boards.dart` | Reused, reworked or retired according to each group’s *Source* column |
@@ -34,7 +34,7 @@ Branch `codex/revision-5-foundations`. Expect one commit per numbered step below
 ### 0.1 Data-driven group registry
 
 1. Add `EndlessSlot` with: stable `id` (the lesson ID), `group`, `section`, `label` (`'1.3'` or `'1.A'`), `role` (`intro`, `test`, `twist`, `review`, `capstone`, `optional`), the assumption a twist breaks, a reframe’s seed slot, a callback’s retrieved idea and its teaching slot, the section’s prerequisite groups, optional `parent` for optional slots, `lesson`, `par` (a list of `ParMeasure` with values) and `stars` (an optional map from solution ID to condition with a classifier).
-2. Give `EndlessGroup` the values `light`, `wire`, `power`, `radio`, `crossing`, `tones`, `control`, `send` and `signalRouting`. Every puzzle belongs to a numbered group. `signalRouting` is the revision 4 group, kept until phase 9 and shown last. Each group lists its slots in `lib/groups/<group>_group.dart`.
+2. Give `EndlessGroup` the values `light`, `bits`, `wire`, `power`, `radio`, `crossing`, `control` and `send` for the first release. The transition also used `signalRouting` until its removal. Every puzzle belongs to a numbered group. Each group lists its slots in `lib/groups/<group>_group.dart`.
 3. Replace the `EndlessLevel` switches (`lesson`, `solutionConditions`, `solutionFor`, `isNightLights`) with slot fields. Keep revision 4 slots as `EndlessSlot` records in `lib/groups/signal_routing_group.dart` so their tests keep passing.
 4. Update `endless_picker.dart` and `drawing_path.dart` so the group path shows several groups and optional slots branch below their parent.
 
@@ -54,7 +54,7 @@ Implement the PRD rule in `TutorialProgress`:
 - The next section needs the current section’s intro and twist, plus all but one of its other boards.
 - The group capstone needs every intro and twist in the group, plus all but two of its other main slots.
 - The next group needs every intro and twist of the current group.
-- A section that declares only earlier groups as prerequisites opens early. 5.1–5.4 open when group 3 opens.
+- A section that declares only earlier groups as prerequisites opens early. 6.1–6.4 open when group 4 opens.
 - An optional slot opens when its parent is solved. A Workbench side path opens after its named main board, one board at a time. Notebook challenges open with the capstone’s solve. No side slot gates anything.
 - `signalRouting` opens with group 1 during the transition.
 
@@ -62,7 +62,7 @@ Implement the PRD rule in `TutorialProgress`:
 - walking a group in order and out of order;
 - skipping a test, and confirming that a skipped intro or twist blocks the next group;
 - a reframe locked behind its seed;
-- the early opening of 5.1–5.4;
+- the early opening of 6.1–6.4;
 - the section gates, the capstone gate, the optional parents, the Workbench side paths and the notebook challenges;
 - reloading the save.
 
@@ -102,9 +102,9 @@ Bump `TutorialProgress.saveVersion` to 14 so `GameStore` writes `journey-v14.jso
 
 1. **One split rule.** Every splitter divides equally across its outputs, used or not. Re-express the half-power filter as a two-way split with one sealed output, and confirm that every revision 4 replay still passes.
 2. **Join.** Make the alarm blocker a Join device feeding a band check, and add the channel clash and joined-source diagnostics. Keepalive and Test Line replays must pass unchanged.
-3. **Receiver outputs.** Let an authored receiver forward what it accepts. Add the radio pickup device for 5.12.
+3. **Receiver outputs.** Let an authored receiver forward what it accepts. Add the radio pickup device for 6.8.
 4. **Complete rules.** Give every refused output-to-input pairing a stated reason, including the *loop* diagnostic.
-5. **Payload shape.** Shape the delivery payload so it can later hold a tone set or a word of bits. Phase 6 fills in tones.
+5. **Payload shape.** Phase 2 defines the shared one-bit and four-bit payloads, including conflict. Later phases use the same rules at wired and radio ports.
 6. **Latent rules.** Build every rule into the one evaluator from the start. Boards may hide parts, but no board switches a rule on or off. The only exception is the transitional radio-loss field. Add a test that replays every registered board on the current evaluator, so a reframe can never break an earlier solution.
 
 **Tests.** Include a table test of every primitive against quiet, weak, accepted, wrong-channel and joined inputs. Equivalence tests check each named composition against its primitives.
@@ -123,12 +123,12 @@ Run this after phase 0 and before any group is authored at scale. It tests the g
 
 1. **Slice.** A short path in the revision 5 registry:
    - **Light:** 1.1 and 1.5, from Tutorial 01 and 02.
-   - **Cable:** 2.1, from Tutorial 04.
-   - **Radio:** 4.1, from Tutorial 09.
-   - **Crossing:** 5.1 Corner Mirror, 5.5 Over the Fence and 5.11 First Conversion, from revision 4 1.1, 1.2 and 1.13.
-   - **Combined:** one draft of 5.18 Where to Switch, where light, cable and radio each carry the signal across one obstacle.
+   - **Cable:** 3.1, from Tutorial 04.
+   - **Radio:** 5.1, from Tutorial 09.
+   - **Crossing:** 6.1 Corner Mirror, 6.5 Over the Fence and 6.11 First Conversion, from revision 4 1.1, 1.2 and 1.13.
+   - **Combined:** one draft of 6.18 Where to Switch, where light, cable and radio each carry the signal across one obstacle.
 
-   Use the revision 4 radio rule if phase 4 hasn’t landed.
+   Use the revision 4 radio rule if phase 5 hasn’t landed.
 2. **Playtest.** Six to eight players on an iPhone and an Android phone, narrated and recorded. Measure time and hints. Ask whether choosing where to change medium felt like the interesting decision, and which board they would replay.
 3. **Gate.** Scale up group authoring only if most players solve the combined board without level-3 hints and name the medium change as what made it work. Otherwise revisit the media rules or the crossing boards before phase 1.
 
@@ -159,30 +159,34 @@ Branch `codex/revision-5-light`. Group 1 uses only `OpticalLevel` features that 
 2. Use the existing 12-tile floor for intro boards and up to 14 × 8 tiles elsewhere. Check each board at 667 × 375 and 568 × 320.
 3. `integration_test/light_group_test.dart` checks How to play and solves all 23 Light boards from a fresh save through Play, including the five first-visit bubbles and alarm recovery.
 
-## Phase 2 · Group 2 · Wire
+## Phase 2 · Group 2 · Bits
 
-Branch `codex/revision-5-wire`.
+Implement next on `codex/revision-5-bits`. The [Bits catalogue](prd.md#group-2--bits) defines 17 main boards and four side puzzles. Reuse Light’s optical playfield, on-commit evaluation, first-visit lesson bubbles and Parts par.
 
-1. Restore Patch Lead as 2.1. Build 2.5 Long Reach from the relay lesson fixture in PRD Appendix A.
-2. Teach shielding and trunk alignment in standalone 2.11 Shielded Lead and 2.14 Trunk Line.
-3. Author Sections A–E, the capstone, Cable Golf and the three Notebook challenges.
+1. **Optical slice.** Define the width-aware payload, source editing, matcher diagnostics and shared-arrival rule in the optical trace. Prototype 2.1 One Bit, 2.6 Conflicting Light and 2.8 Pack Four with the existing mirror and splitter controls. Resolve multi-input parts from arrivals on the same evaluation and diagnose optical cycles that use powered parts. Quiet, lit without data, a valid zero and an unresolved conflict need distinct readings in Parts and in the trace inspector.
+2. **Playtest gate.** After One Bit, players can explain why both quiet and unlabelled light fail a zero matcher. In Conflicting Light they can use the diagnostic to choose the replacement beam. In Pack Four they can trace the missing lane and predict the output strip. Use a fresh routing fixture to check whether those ideas transfer. Rework the slice before scaling up if progress relies on guessing settings.
+3. **Complete the group.** Add Unpack and Invert on the shared payload rules. Author five sections, Audit Register and the optional branch, then the three Notebook challenges. Give each board a reference replay, failure checks, par and a solver report with its domain. Add the Parts guide entries, teaching bubbles, hints and English, Brazilian Portuguese and Spanish strings.
+4. **Progress and saves.** Unlock Bits after Light’s required intros and twists. In the same build, change Wire’s display number to 3, then require Bits’ intros and twists for new saves to unlock Wire. Preserve existing access for saves with Wire already unlocked, and preserve every compatible Wire and Light snapshot, hint and result by stable ID. Test an upgrade from the current Light and Wire build and verify the sheet number in the picker, console and result.
+5. **Verification.** Round-trip all 16 words, test both inversion values, and cover quiet, unlabelled light, wrong width, mixed arrivals, a missing zero lane and conflicted copies. Replay all Light and Wire fixtures. Run a fresh-save Bits walkthrough on iOS and check 667 × 375 and 568 × 320 at default and large text. Make every cue readable with colour, sound and animation off.
 
-The Wire register contains 16 main puzzles and four side puzzles. Wire opens after Light’s intros and twists. Reference replays and par values are recorded in the [level register](endless-level-register.md#wire). The gameplay walkthrough covers the full path and side branches. The fresh-save player playtest remains open.
+## Phase 3 · Group 3 · Wire
 
-## Phase 3 · Group 3 · Power
+All 20 puzzles are playable on `main` as group 2. The [Wire register](endless-level-register.md#wire) records their replays, par values and current numbering. Apply the Phase 2 renumbering and upgrade behavior when Bits ships. Record the new numbers in the register, README, lesson strings and tests while keeping the existing fixture IDs and revisions. The fresh-save Wire playtest remains open.
+
+## Phase 4 · Group 4 · Power
 
 Branch `codex/revision-5-power`.
 
-1. Move `splitRatings` to 3.1, `benchPad` to 3.5, `keepalive` to 3.12, `testLine` to 3.15 and `fanOut` to 3.A. Change their IDs only if the board changes.
-2. For 3.2, use the pure-wired Night Lights board (`nightLightsBoard`, E04). Its lead par is 4.
-3. Author 3.9–3.11 with the Join device from phase 0.6.
-4. **Feed states** for 3.13 Either Feed:
+1. Move `splitRatings` to 4.1, `benchPad` to 4.5, `keepalive` to 4.12, `testLine` to 4.15 and `fanOut` to 4.A. Change their IDs only if the board changes.
+2. For 4.2, use the pure-wired Night Lights board (`nightLightsBoard`, E04). Its lead par is 4.
+3. Author 4.9–4.11 with the Join device from phase 0.6.
+4. **Feed states** for 4.13 Either Feed:
    - Add `feedStates: List<Set<String>>` to `SignalBoard`. The board solves only when every state passes on the same arrangement.
    - The Puzzle tab shows a state selector for previews and a pass or fail mark per state.
    - Reuse the assembly feed-state pattern from `lib/assembly.dart`.
-5. Replay the adjustable-pad handoff widget tests for 3.12 and 3.15 at the README’s small screen sizes.
+5. Replay the adjustable-pad handoff widget tests for 4.12 and 4.15 at the README’s small screen sizes.
 
-## Phase 4 · Group 4 · Radio and ring loss
+## Phase 5 · Group 5 · Radio and ring loss
 
 Branch `codex/revision-5-radio`.
 
@@ -190,45 +194,29 @@ Branch `codex/revision-5-radio`.
    - Add `RadioLoss.perStep5` and `RadioLoss.perRing10` to `lib/radio_propagation.dart`, with `radioStrength(emitted, distance, loss)`. Ring *k* = ⌈distance − ε⌉ and strength = max(0, emitted − 10k).
    - Give `SignalBoard` and `OpticalLevel` a `radioLoss` field that defaults to `perStep5`, so revision 4 boards are unchanged.
 2. **Ring labels.** On `perRing10` boards, label each coverage ring with the strength it delivers.
-3. **Joined arrivals.** Today both evaluators keep one arrival per antenna. `SignalBoard.evaluate` stores one delivery per broadcaster–antenna link, and `_receive` in `lib/optical_bay.dart` keeps the best hop. Join every same-channel arrival at an antenna instead. Strengths add, the source becomes *joined* unless it is shared, and other channels are ignored. Guards check the joined total, and a radio pickup forwards it. 4.6 Two Masts, One Feed relies on this rule. Replay every revision 4 board afterwards and record any reading that changes.
+3. **Joined arrivals.** Today both evaluators keep one arrival per antenna. `SignalBoard.evaluate` stores one delivery per broadcaster–antenna link, and `_receive` in `lib/optical_bay.dart` keeps the best hop. Join every same-channel arrival at an antenna instead. Strengths add, the source becomes *joined* unless it is shared, and other channels are ignored. Guards check the joined total, and a radio pickup forwards it. Use the shared bit agreement and conflict rules. 5.6 Two Masts, One Feed relies on this rule. Replay every revision 4 board afterwards and record any reading that changes.
 4. **Rework revision 4 boards.**
-   - Tutorial 09 becomes 4.1.
-   - E05 becomes 4.2.
-   - E02 becomes 4.4 without its channels and 4.5 with them.
-   - E03 becomes 4.9, E07 becomes 4.10, E06 becomes 4.12 and E08 becomes 4.14.
+   - Tutorial 09 becomes 5.1.
+   - E05 becomes 5.2.
+   - E02 becomes 5.4 without its channels and 5.5 with them.
+   - E03 becomes 5.9, E07 becomes 5.10, E06 becomes 5.12 and E08 becomes 5.14.
 
    Author the rest of sections A–D. Retune every antenna minimum.
-5. Test both ring boundaries, ring *k* at exactly *k* steps and just beyond it, and the antenna band’s upper limit for 4.3. Test two weak same-channel arrivals passing together, a guard tripped only by the joined total, and an other-channel arrival that changes nothing.
+5. Test both ring boundaries, ring *k* at exactly *k* steps and just beyond it, and the antenna band’s upper limit for 5.3. Test two weak same-channel arrivals passing together, a guard tripped only by the joined total, and an other-channel arrival that changes nothing.
 
-## Phase 5 · Group 5 · Crossing Over
+## Phase 6 · Group 6 · Crossing Over
 
 Branch `codex/revision-5-crossing`.
 
 1. Re-home the light-bridge and converter boards from `lib/light_bridge_boards.dart`, `lib/routing_challenge_boards.dart` and `lib/advanced_routing_boards.dart` on `perRing10`:
-   - 1.1, 1.9 and 1.6 become 5.1, 5.2 and 5.4.
-   - 1.2 becomes 5.5, and 1.3 folds into 5.7.
-   - 1.13, 1.14, 1.15 and 1.17 become 5.11–5.14. 1.16 folds into 5.15.
-   - 1.19 and 1.20 become 5.17 and 5.19.
-   - 1.18 becomes the optional 5.A.
-2. Section C uses the radio pickup from phase 0.6.
-3. 5.18 Where to Switch must show at least two signatures in one registered insight family, `medium-choice`.
-4. **Workbench side path 5.B–5.G.** Re-home the optical case boards 1.21–1.26 and open the path after 5.15. Update the Workbench tutorial copy, the README Workbench section and the Parts guide.
-
-## Phase 6 · Group 6 · Tones
-
-Branch `codex/revision-5-tones`.
-
-1. **Payload.** Extend the delivery payload in `lib/signal_board.dart` and the optical trace in `lib/optical_bay.dart` to carry a tone set. Sources declare one tone, Joins take the union, and every other part copies it.
-2. **Parts.**
-   - Add the tone filter. It passes only its set tones, with an equal share of the strength per tone.
-   - Add the dichroic mirror as an `OpticKind`.
-   - Joined arrivals from phase 4 now also compile their tones.
-3. **Diagnostics.** Receivers report *noisy* or *incomplete* chords and name the extra or missing tone.
-4. **Presentation.**
-   - Give each tone a colour, numeral and shape in every symbol set, and an optional pitch.
-   - Draw a chord on every live trace.
-   - Verify every board with sound and colour cues off.
-5. **Tests.** Table-test unions, filters, splits, pads, medium adapters and overlapping broadcasts, including strength per tone.
+   - 1.1, 1.9 and 1.6 become 6.1, 6.2 and 6.4.
+   - 1.2 becomes 6.5, and 1.3 folds into 6.7.
+   - 1.13, 1.14, 1.15 and 1.17 become 6.11–6.14. 1.16 folds into 6.15.
+   - 1.19 and 1.20 become 6.17 and 6.19.
+   - 1.18 becomes the optional 6.A.
+2. Section C uses the radio pickup from phase 0.6. Carry the Bits payload through each media adapter and exercise equal and conflicting arrivals at a pickup.
+3. 6.18 Where to Switch must show at least two signatures in one registered insight family, `medium-choice`.
+4. **Workbench side path 6.B–6.G.** Re-home the optical case boards 1.21–1.26 and open the path after 6.15. Update the Workbench tutorial copy, the README Workbench section and the Parts guide.
 
 ## Phase 7 · Group 7 · Control
 
@@ -247,12 +235,12 @@ Branch `codex/revision-5-control`.
 
 Branch `codex/revision-5-send`.
 
-1. Build **On Send** for revision 5 boards, the Switch and Relabel primitives, keyed sockets as receiver Filters, note receivers as tone receivers, and the keyed AND gate and Key latch as named compositions.
+1. Build **On Send** for revision 5 boards, the Switch and Relabel primitives, keyed sockets as receiver Filters, note receivers as keyed receivers with labelled, optional audio feedback, and the keyed AND gate and Key latch as named compositions.
 2. Give group 8 sections and twists in the PRD before authoring, then author 8.1–8.8 and 8.A from the campaign fixtures.
 
 ## Phase 9 · Retire the Tutorial and revision 4 group
 
-Implemented on `codex/revision-5-light` alongside the completed Light fixtures. Wire and Power follow in their own phases.
+Implemented on `codex/revision-5-light` alongside the completed Light fixtures. Wire is playable and its planned numbering change is tracked in Phase 2. Power follows in Phase 4.
 
 1. Remove the separate Tutorial and revision 4 Signal Routing boards, picker, scoring and saved state.
 2. Open the Parts guide on Controls from **How to play**. Show the teaching bubbles over the Light intro boards on the first visit through Play.
@@ -263,13 +251,13 @@ Implemented on `codex/revision-5-light` alongside the completed Light fixtures. 
 
 ## Phase 10 · Tune and beta
 
-Run the closed beta in two waves. The first wave starts once groups 1–5 pass their playtest gates, since those groups carry the media and the crossings. The second wave adds groups 6–8. Notebook challenges join as they are authored and never gate either wave. In each wave, playtest from a fresh save. Plot median time per slot in order. Confirm difficulty rises through each section, dips at each intro and drops at each group’s intro. Fix outliers, then prepare the closed beta build.
+Run the closed beta in two waves. The first wave starts once groups 1–6 pass their playtest gates, since those groups carry the media, bits and the crossings. The second wave adds groups 7–8. Notebook challenges join as they are authored and never gate either wave. In each wave, playtest from a fresh save. Plot median time per slot in order. Confirm difficulty rises through each section, dips at each intro and drops at each group’s intro. Fix outliers, then prepare the closed beta build.
 
 ## Later phases
 
-Groups 9–12 follow the same loop after their planned parts are built: data parts, coherent optics, radio links and quantum benches.
+Groups 9–12 follow the same loop after their planned parts are built: packets and timing, coherent optics, radio links and quantum benches.
 
-- Group 9 needs the Delay primitive and the **On Tick** evaluator. Prototype ticks and Delay loops on a single bench first, and keep the buffer, counter and pulse source as trials until a player can build each one from primitives.
+- Group 9 extends Bits to packet fan-out, media handoffs and ordered sends. It also needs the Delay primitive and the **On Tick** evaluator. Prototype ticks and Delay loops on a single bench first, and keep the buffer, counter and pulse source as trials until a player can build each one from primitives.
 - Before authoring, give each group sections, twists, par measures and *Source* columns in the PRD.
 - The hand-authored Station Map campaign starts after group 10’s Dark Port board is playable.
 
@@ -284,15 +272,14 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 | Ticked boards and loops make diagnostics hard to read | Limit ticks to group 9 and later, show each tick on a still screen, and step at the player’s pace |
 | Ring loss changes feel arbitrary next to revision 4 boards during the transition | Boards carry their loss rule. Revision 4 boards stay on 5 u per step until phase 9 removes them |
 | Content volume of 109 new boards in groups 1–7, including side puzzles | Most new boards are small single-idea fixtures. Author group 1 first, use its playtest results to calibrate section length, and land one section per commit |
-| Tones read poorly without colour or sound | Pair every tone with a numeral and a shape, show chords in text, and test with colour and sound cues off |
+| Players confuse a zero with a quiet input or miss the relevant lane | Label quiet, no data and delivered values. Keep the expected and received strips together and test on a small screen with colour and animation cues off |
 | Reframes feel like rule changes | Every reframe meets the five fair-reframe conditions in the PRD, including a named seed and a replay of every earlier board |
 | Twists feel like tricks | Each twist breaks an assumption the section’s own tests built, and the playtest checks that players try the failing move first |
 
 ## Decisions to confirm
 
 1. Radio loss of 10 u per ring. The alternative is 5 u per ring, which keeps current numbers closer but makes thresholds finer.
-2. Whether to split group 9 into Data and Timing before it is authored.
-3. Whether tone chords should later replace channel numbers, or channels stay as addresses and tones as content, as this revision specifies.
+2. Whether to split group 9 into Packets and Timing before it is authored.
 
 ## Progress
 
@@ -307,13 +294,12 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
 - [ ] Playtest Light with five players starting from fresh saves
-- [x] Author Wire 2.1–2.5, covering Leads and the Relay intro
 - [x] Author and verify all 20 Wire puzzles
-- [ ] Playtest Wire with five players starting from fresh saves
-- [ ] Phase 3 · Group 3 · Power
-- [ ] Phase 4 · Group 4 · Radio
-- [ ] Phase 5 · Group 5 · Crossing Over
-- [ ] Phase 6 · Group 6 · Tones
+- [ ] Phase 2 · Group 2 · Bits
+- [ ] Phase 3 · Move Wire to Group 3 and playtest with five players starting from fresh saves
+- [ ] Phase 4 · Group 4 · Power
+- [ ] Phase 5 · Group 5 · Radio
+- [ ] Phase 6 · Group 6 · Crossing Over
 - [ ] Phase 7 · Group 7 · Control
 - [ ] Phase 8 · Group 8 · Send and Keys
 - [x] Retire the Tutorial and revision 4 group and add How to play
