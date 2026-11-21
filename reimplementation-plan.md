@@ -1,6 +1,6 @@
 # Revision 5 reimplementation plan
 
-This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Side puzzles branch off them: optional puzzles, Workbench side paths and notebook challenges. That makes 160 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, unlock windows, par scores and ring-based radio loss. The current build has Light and Wire. Bits is the next implementation phase. The power redistribution starts once Bits is complete.
+This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Side puzzles branch off them: optional puzzles, Workbench side paths and notebook challenges. That makes 175 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, unlock windows, par scores and ring-based radio loss. The current build has Light and Wire. Bits is the next implementation phase. The power redistribution starts once Bits is complete.
 
 ## Goals and constraints
 
@@ -39,7 +39,7 @@ Branch `codex/revision-5-foundations`. Expect one commit per numbered step below
 4. Update `endless_picker.dart` and `drawing_path.dart` so the group path shows several groups and optional slots branch below their parent.
 
 **Tests.** A registry test checks that IDs are unique and that every optional slot has a parent in its group. The other checks depend on the kind of group:
-- **Sectioned main groups (1–6, then 7–11 once sectioned).** One capstone. Sections of three to five main slots, each running intro, up to three tests, at least one twist and a review. Only a final section may skip its intro. 15–20 main slots, with 22 in Wire. From group 2’s second section on, every section names at least one callback board. Every reframe names a seed slot earlier on the main path, and each group from 3 on has at least one reframe.
+- **Sectioned main groups (1–6, then 7–11 once sectioned).** One capstone. Sections of three to five main slots, each running intro, up to three tests, at least one twist and a review. Only a final section may skip its intro. 15–20 main slots, with 31 in Bits and 22 in Wire. From group 2’s second section on, every section names at least one callback board. Every reframe names a seed slot earlier on the main path, and each group from 3 on has at least one reframe.
 - **Planned main groups not yet sectioned (7–11 today).** Unique, ordered slots only. Authoring a group’s boards fails the test until it has sections.
 - **Side puzzles.** Every side slot names its parent board. A Workbench side path runs in order and names the main board that opens it. Each sectioned group has exactly three notebook challenges with no intros. They meet the capstone budget and open after the capstone, or after Mixed Leads in Wire. From group 2 on, each challenge names two source groups.
 - **Revision 4.** Warnings only.
@@ -161,13 +161,15 @@ Branch `codex/revision-5-light`. Group 1 uses only `OpticalLevel` features that 
 
 ## Phase 2 · Group 2 · Bits
 
-Implement next on `codex/revision-5-bits`. The initial [Bits rollout](prd.md#group-2--bits) has 17 main boards and four side puzzles. Brownout follows in the power redistribution. Reuse Light’s optical playfield, on-commit evaluation, first-visit lesson bubbles and Parts par.
+Implement next on `codex/revision-5-bits`. The [Bits rollout](prd.md#group-2--bits) has 31 main boards and five side puzzles before Brownout joins in Phase 3. Reuse Light’s optical playfield, first-visit lesson bubbles and Parts par. Sections A–H evaluate on commit. Section I evaluates on Send.
 
 1. **Optical slice.** Define the width-aware payload, source editing, matcher diagnostics and shared-arrival rule in the optical trace. Prototype 2.1 One Bit, 2.6 Conflicting Light and 2.8 Pack Four with the existing mirror and splitter controls. Resolve multi-input parts from arrivals on the same evaluation and diagnose optical cycles that use powered parts. Quiet, lit without data, a valid zero and an unresolved conflict need distinct readings in Parts and in the trace inspector.
-2. **Playtest gate.** After One Bit, players can explain why both quiet and unlabelled light fail a zero matcher. In Conflicting Light they can use the diagnostic to choose the replacement beam. In Pack Four they can trace the missing lane and predict the output strip. Use a fresh routing fixture to check whether those ideas transfer. Rework the slice before scaling up if progress relies on guessing settings.
-3. **Complete the group.** Add Unpack and Invert on the shared payload rules. Author five sections, Audit Register and the optional branch, then the three Notebook challenges. Give each board a reference replay, failure checks, par and a solver report with its domain. Add the Parts guide entries, teaching bubbles, hints and English, Brazilian Portuguese and Spanish strings.
-4. **Progress and saves.** Unlock Bits after Light’s required intros and twists. In the same build, change Wire’s display number to 3, then require Bits’ intros and twists for new saves to unlock Wire. Preserve existing access for saves with Wire already unlocked, and preserve every compatible Wire and Light snapshot, hint and result by stable ID. Test an upgrade from the current Light and Wire build and verify the sheet number in the picker, console and result.
-5. **Verification.** Round-trip all 16 words, test both inversion values, and cover quiet, unlabelled light, wrong width, mixed arrivals, a missing zero lane and conflicted copies. Replay all Light and Wire fixtures. Run a fresh-save Bits walkthrough on iOS and check 667 × 375 and 568 × 320 at default and large text. Make every cue readable with colour, sound and animation off.
+2. **Copy and repeat.** Use one payload rule for splitting, optical repeats and later wired repeats. Prototype 2.20 Boost One Branch and check that no route can replace the repeater with a splitter or power both targets by repeating before the fork. Use 2.19 Two Copies, One Reading to test arrivals at one matcher and 2.21 Around Both Sides to test arrivals at different receivers.
+3. **Logic.** Add NOT, AND and XOR on the same evaluator as the packer and unpacker. Signs for A, B and the result must be readable on the board and in Parts. Author 2.24 Shared Permit and 2.27 Change Detector to check multiple named input cases on one layout. Compare all four valid pairs and a quiet input before scaling. For 2.F Either Input, verify the OR composition with all four pairs and demonstrate how to read its intermediate results from the part guide or Hint.
+4. **Ordered sends.** Build a shared On Send action and optical selector for 2.28–2.31. Show the accepted steps separately from the latest delivery and preview the selected route. Check repeated sends, out-of-order sends, idle receivers, clearing on layout edits and restoring steps with undo. Reuse the sequence evaluator for wired selectors in Phase 7.
+5. **Playtest and author.** Start from a fresh save. Can players predict whether the next component will copy, change or forward the payload, and where the next delivery will appear? Playtest one board from the opening, the repeater, the gates and the ordered-send sections before scaling up. Test the longer path across multiple sessions and track where players stop, need hints or forget a prerequisite. Give each board a reference replay, par, failure checks and solver search bounds. Update the Parts guide, lesson bubbles, hints and Spanish and Brazilian Portuguese strings with each section.
+6. **Progress and saves.** Unlock Bits after Light’s required intros and twists. In the same build, change Wire’s display number to 3. Use the new Bits teaching requirements for new saves. Preserve existing access for saves with Wire already unlocked, and preserve every compatible Wire and Light snapshot, hint and result by stable ID. Test an upgrade from the current Light and Wire build and verify the sheet number in the picker, console and result.
+7. **Verification.** Round-trip all 16 words. Test both values for NOT, all AND and XOR truth-table rows, invalid inputs, both repeater outputs and every ordered-send step. Verify that no final arrangement passes without the required deliveries. Replay all Light and Wire fixtures. Run a fresh-save Bits walkthrough on iOS and check 667 × 375 and 568 × 320 at default and large text. Every cue must be readable with colour, sound and animation off.
 
 ## Phase 3 · Power across Light, Bits and Wire
 
@@ -228,7 +230,7 @@ Branch `codex/revision-5-control`.
 
 Branch `codex/revision-5-send`.
 
-1. Build **On Send** for revision 5 boards, the Switch and Relabel primitives, keyed sockets as receiver Filters, note receivers as keyed receivers with labelled, optional audio feedback, and the keyed AND gate and Key latch as named compositions.
+1. Reuse On Send and Switch from Bits for wired selectors. Add Relabel, keyed sockets as receiver Filters and note receivers with labelled, optional audio feedback. Build the keyed AND gate and Key latch from the specified wired primitives.
 2. Give group 7 sections and twists in the PRD before authoring, then author 7.1–7.8 and 7.A from the campaign fixtures.
 
 ## Phase 8 · Retire the Tutorial and revision 4 group
@@ -250,7 +252,7 @@ Run the closed beta in two waves. The first wave starts once groups 1–5 pass t
 
 Groups 8–11 follow the same loop after their planned parts are built: packets and timing, coherent optics, radio links and quantum benches.
 
-- Group 8 extends Bits to packet fan-out, media handoffs and ordered sends. It also needs the Delay primitive and the **On Tick** evaluator. Prototype ticks and Delay loops on a single bench first, and keep the buffer, counter and pulse source as trials until a player can build each one from primitives.
+- Group 8 applies the Bits repeater and selector to wired packet fan-out, media handoffs and channel checks. It also needs the Delay primitive and the **On Tick** evaluator. Prototype ticks and Delay loops on a single bench first, and keep the buffer, counter and pulse source as trials until a player can build each one from primitives.
 - Before authoring, give each group sections, twists, par measures and *Source* columns in the PRD.
 - The hand-authored Station Map campaign starts after group 9’s Dark Port board is playable.
 
@@ -264,7 +266,7 @@ Groups 8–11 follow the same loop after their planned parts are built: packets 
 | Par feels like pressure | Show par only after the first solve, and never gate progress on it |
 | Ticked boards and loops make diagnostics hard to read | Limit ticks to group 8 and later, show each tick on a still screen, and step at the player’s pace |
 | Ring loss changes feel arbitrary next to revision 4 boards during the transition | Boards carry their loss rule. Revision 4 boards stay on 5 u per step until Phase 8 removes them |
-| 105 planned boards in groups 1–6, including side puzzles | Most new boards are small single-idea fixtures. Author group 1 first, use its playtest results to calibrate section length, and land one section per commit |
+| 120 planned boards in groups 1–6, including side puzzles | Most new boards are small single-idea fixtures. Author group 1 first, use its playtest results to calibrate section length, and land one section per commit |
 | Players confuse a zero with a quiet input or miss the relevant lane | Label quiet, no data and delivered values. Keep the expected and received strips together and test on a small screen with colour and animation cues off |
 | Reframes feel like rule changes | Every reframe meets the five fair-reframe conditions in the PRD, including a named seed and a replay of every earlier board |
 | Twists feel like tricks | Each twist breaks an assumption the section’s own tests built, and the playtest checks that players try the failing move first |

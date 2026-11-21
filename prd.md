@@ -38,7 +38,7 @@ These principles apply to every authored board. A board that breaks one needs a 
 
 ## Learning framework
 
-Power develops across **Light → Bits → Wire**. Light establishes fractions, strength bands, added arrivals and live alarms. Bits revisits fractions and joined arrivals with a second reading for data. Wire transfers those rules to sockets, where output count sets each share, pads take off a fixed amount and a live handoff must stay in band at every edit.
+Power develops across **Light → Bits → Wire**. Light establishes fractions, strength bands, added arrivals and live alarms. Bits revisits fractions and joined arrivals with a second reading for data, then contrasts splitting with powered copies. Wire transfers those rules to sockets, where output count sets each share, pads take off a fixed amount and a live handoff must stay in band at every edit.
 
 The player gets stronger by understanding more, not by collecting tools. A solved idea becomes something the player can use without thinking, later boards use it in new contexts, and later layers show what it implied all along. The framework has four parts. The first three apply to every Endless group. The fourth belongs to the campaign.
 
@@ -143,7 +143,7 @@ Some issued parts are compositions with a name, a compact symbol and a campaign 
 | Arrival counter | Chain of Delay loops · Trial |
 | Pulse source | Delay loop with a Block that cuts each slot · Trial |
 | Half-power filter | Two-way split with one output sealed |
-| Powered repeater | Split the valid payload into two copies and regenerate each at its port’s configured strength from the repeater’s own supply |
+| Powered repeater | Check for valid data, split to two outputs and regenerate each copy at its port’s configured strength |
 | OR gate | Two input inverters feeding AND, then one output inverter. First built from loose parts in Either Input |
 
 New behaviors enter the game as primitives or named compositions. A rule that can’t be expressed this way needs a stated reason in the PRD before it is built.
@@ -201,7 +201,7 @@ Each intro puzzle keeps its lesson’s teaching fixture and completion check, re
   - **Group capstone.** It opens when every intro and twist in the group is solved, plus all but two of its other main boards.
   - **Next group.** It opens when every intro and twist of the current group is solved. Tests and reviews can be left for later, so a stuck practice board never blocks progress. A stuck teaching board is helped by progressive Hint, never skipped.
   - **Early sections.** A section that needs only earlier groups can open before its own group does. Group 5’s light-bridge section, 5.1–5.4, needs only light and cable. It opens once Wire’s required intros and twists are solved, alongside Radio.
-  - **Side puzzles.** An optional puzzle opens when the main puzzle it branches from is solved. A Workbench side path opens after the main board its first row names, and each of its boards opens the next. Vale’s notebook challenges open when the group capstone is solved. Side puzzles never gate a section or a group.
+  - **Side puzzles.** An optional puzzle opens when the main puzzle it branches from is solved. A Workbench side path opens after the main board its first row names, and each of its boards opens the next. Vale’s Notebook challenges open when the group capstone is solved, with Mixed Leads as the trigger in Wire. Side puzzles never gate a section or a group.
 - **Group shape.** Groups 1–6 use sections of three to five main boards. Most have 15–20 main boards in all. Bits has 31, and Wire has 22 to cover routing and strength. Groups 7–11 get sections before they are authored. Each section explores one sub-idea through the loop in [Puzzle design](#puzzle-design): intro, tests, twist and review. The group capstone ends the last section and combines the group’s sections with at most one idea from an earlier group. Difficulty rises gently through each section, dips at each new intro and drops at the next group’s intro. Each section introduces at most one new part or rule. Keepalive uses the alarm blocker to apply the same strength addition and live handoff rules already taught in Light and Bits. Side puzzles branch off the path where their ideas belong:
   - up to three **optional** puzzles, such as par puzzles or alternate solutions;
   - a **Workbench** side path in groups 5 and 6, where cases first fit;
@@ -329,7 +329,7 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 | --- | --- | --- | --- | --- |
 | 2.18 | **Powered Copy** | Intro | Send a 40 u beam carrying `0` through a powered repeater. Its two exits each emit a 40 u copy. The two matchers need at least 35 u, so the splitter in the starting position leaves both weak. | Planned |
 | 2.19 | **Two Copies, One Reading** | Test | Send two powered copies of a word through separate passages to the same matcher. Both arrivals are needed to reach its exact power target, and their data still reads as one word. Callback to 2.5. | Planned |
-| 2.20 | **Boost One Branch** | Twist | Breaks “put the repeater before the fork”. One matcher needs exactly 25 u and the other needs at least 35 u. Split the 50 u source and repeat only the far branch at 40 u. Repeating before the split oversupplies the near matcher. | Planned |
+| 2.20 | **Boost One Branch** | Twist | Breaks “put the repeater before the fork”. One matcher needs exactly 25 u and the other needs at least 35 u. Split the 50 u source and repeat only the far branch at 40 u. Repeating before the split gives two 20 u branches, which fail both targets. | Planned |
 | 2.21 | **Around Both Sides** | Review | Deliver the same word to two receivers behind opposite ends of a screen. A split gives too little power to both. Place the repeater where each full-strength copy can turn around its own end without the parts blocking each other. Callback to 1.9 and 2.8. | Planned |
 
 **Section G · AND.**
@@ -363,7 +363,7 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 | 2.E | **Brownout** | Optional | Opens after Shared Supply. Feed two matchers that each need `0` at 75 u. Split a 100 u labelled beam and top up both branches with 25 u each from a separate plain beam. Make the two top-up routes compete for one turning cell so placement matters. Par: Parts. | Planned |
 | 2.F | **Either Input** | Optional | Opens after Shared Permit. Build OR from the issued AND and three inverters. The target checks all four input pairs. Find where the two inverted inputs can meet and preserve a clear return path for the final inversion. | Planned |
 
-All three Notebook challenges open after Three Desks. Sections A–H evaluate on commit. Section I evaluates on Send. Keep opening fixtures short and most source values fixed. Give the player room to place parts on reviews and twists. The registered solution must depend on where the bit is copied, where the gate receives its inputs or where the selector sends it. Use a different layout for each decision.
+All three Notebook challenges open after Three Desks. Sections A–H evaluate on commit. Section I evaluates on Send. Keep opening fixtures short and most source values fixed. At the end of each section, show the next lesson and any open practice puzzles. The group and section unlock rules apply throughout. Give the player room to place parts on reviews and twists. The registered solution must depend on where the bit is copied, where the gate receives its inputs or where the selector sends it. Use a different layout for each decision.
 
 #### Group 3 · Wire
 
@@ -740,7 +740,7 @@ These rules hold on every board. Groups introduce new parts while reusing these 
 
 | Mode | Used by | Behavior |
 | --- | --- | --- |
-| **On commit** | Groups  by default and the optics in group  · Coherent Optics and Power | Every committed edit re-evaluates the route. Previews predict the result during a drag. A solved arrangement completes the board. Feed-state fixtures check every authored input state against that same arrangement. |
+| **On commit** | Default for groups 1–6. Also used for the optics in group 9 | Every committed edit re-evaluates the route. Previews predict the result during a drag. A solved arrangement completes the board. Feed-state fixtures check every authored input state against that same arrangement. |
 | **On Tick** | Boards with a Delay, from 8.9 | **Step** advances one tick. Each part reads its inputs from the previous tick, and a Delay releases what it held. Loops through a Delay are legal. Reset returns to tick 0. Previews show the next tick. |
 | **On Send** | Fixtures that explicitly use Send. 2.28 Same Bit, Two Stops teaches ordered selector sends. | Edits change only the arrangement. **Send** evaluates once from the committed arrangement and applies its effects once. Each destination shows what arrived on the last send until the next edit or send. Inline readouts may preview the route before sending. |
 
@@ -748,7 +748,7 @@ Devices resolve their same-send inputs together and then deliver downstream. Boa
 
 **Live lines.** A board with an alarm line starts with it powered. Every committed arrangement must keep it powered. Interrupting it fails the attempt even if the new arrangement meets every goal. Show a warning in the drag preview. Transmitter output and pad loss changes apply independently and can trip the alarm. Unsafe disconnects, flips and pad bypasses are rejected with a message. A pad bypass swaps both leads in one edit. A committed interruption can be undone or reset.
 
-**Sequences.** A board can require two or more authored sends on one committed arrangement. Each step names its expected destinations, payloads and any ports that must stay quiet. Show the current send’s live readings separately from the accepted steps. A port accepted on an earlier send can be quiet on the current send. Turning a selector lever updates the next route preview and preserves the accepted steps. A route edit, a source value change, Reset or an unexpected send clears the sequence. Undo and redo restore the arrangement and sequence state together. A repeater emits during the current send. A later send evaluates the input afresh.
+**Sequences.** A board can require two or more authored sends on one committed arrangement. Each step names its expected destinations, payloads and any ports that must stay quiet. Show the current send’s live readings separately from the accepted steps. A port accepted on an earlier send can be quiet on the current send. Turning a selector lever updates the next route preview and preserves the accepted steps. A route edit, a source value change, Reset or an unexpected send clears the sequence. Undo and redo restore the arrangement and sequence state together. A repeater emits during the current send. Each send evaluates the current input afresh. A fixture that explicitly stores a word follows its own documented storage rules.
 
 ### Light
 
