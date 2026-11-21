@@ -909,13 +909,15 @@
   "In tray": "En la bandeja",
   "Place on board": "Colocar en el tablero",
   "Return to tray": "Devolver a la bandeja",
-  "Drag loose parts between the grid and the tray below the information panel. Tap Tray to collapse or reopen it. State shows deployed equipment.": "Arrastra las piezas móviles entre la cuadrícula y la bandeja debajo del panel de información. Toca Bandeja para plegarla o volver a abrirla. La pestaña Estado muestra los componentes en el tablero.",
-  "Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Tap Tray to collapse or reopen it.": "Arrastra el divisor hasta la cuadrícula. Devuelve las piezas móviles a la bandeja para retirarlas del tablero. Toca Bandeja para plegarla o volver a abrirla.",
+  "Drag loose parts between the grid and the tray below the information panel. Use Show or Hide on the tray header. State shows deployed equipment.": "Arrastra las piezas móviles entre la cuadrícula y la bandeja debajo del panel de información. Usa Mostrar u Ocultar en el encabezado de la bandeja. La pestaña Estado muestra los componentes en el tablero.",
+  "Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Use Show or Hide on the tray header.": "Arrastra el divisor hasta la cuadrícula. Devuelve las piezas móviles a la bandeja para retirarlas del tablero. Usa Mostrar u Ocultar en el encabezado de la bandeja.",
   "Expand tray": "Abrir bandeja",
   "Collapse tray": "Plegar bandeja",
   "Tray ({count})": "Bandeja ({count})",
   "Stowing wired parts": "Guardar piezas con cables",
   "Returning a part to the tray releases its attached leads. Undo restores the part and its connections.": "Al devolver una pieza a la bandeja se liberan los cables conectados. Deshacer restaura la pieza y sus conexiones.",
   "Returning a part to the tray releases its attached leads.": "Al devolver una pieza a la bandeja se liberan los cables conectados.",
-  "State": "Estado"
+  "State": "Estado",
+  "Show": "Mostrar",
+  "Hide": "Ocultar"
 }

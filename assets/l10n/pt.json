@@ -909,13 +909,15 @@
   "In tray": "Na bandeja",
   "Place on board": "Colocar no tabuleiro",
   "Return to tray": "Devolver à bandeja",
-  "Drag loose parts between the grid and the tray below the information panel. Tap Tray to collapse or reopen it. State shows deployed equipment.": "Arraste as peças móveis entre a grade e a bandeja abaixo do painel de informações. Toque em Bandeja para recolhê-la ou reabri-la. A aba Estado mostra os componentes no tabuleiro.",
-  "Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Tap Tray to collapse or reopen it.": "Arraste o divisor para a grade. Devolva as peças móveis à bandeja para retirá-las do tabuleiro. Toque em Bandeja para recolhê-la ou reabri-la.",
+  "Drag loose parts between the grid and the tray below the information panel. Use Show or Hide on the tray header. State shows deployed equipment.": "Arraste as peças móveis entre a grade e a bandeja abaixo do painel de informações. Use Mostrar ou Ocultar no cabeçalho da bandeja. A aba Estado mostra os componentes no tabuleiro.",
+  "Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Use Show or Hide on the tray header.": "Arraste o divisor para a grade. Devolva as peças móveis à bandeja para retirá-las do tabuleiro. Use Mostrar ou Ocultar no cabeçalho da bandeja.",
   "Expand tray": "Abrir bandeja",
   "Collapse tray": "Recolher bandeja",
   "Tray ({count})": "Bandeja ({count})",
   "Stowing wired parts": "Guardar peças com cabos",
   "Returning a part to the tray releases its attached leads. Undo restores the part and its connections.": "Devolver uma peça à bandeja libera os cabos conectados. Desfazer restaura a peça e suas conexões.",
   "Returning a part to the tray releases its attached leads.": "Devolver uma peça à bandeja libera os cabos conectados.",
-  "State": "Estado"
+  "State": "Estado",
+  "Show": "Mostrar",
+  "Hide": "Ocultar"
 }

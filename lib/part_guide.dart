@@ -441,7 +441,7 @@ Widget _controlsPage(
         known.contains(GuidePart.patch))
       const _ControlHelp(
         'Tray',
-        'Drag loose parts between the grid and the tray below the information panel. Tap Tray to collapse or reopen it. State shows deployed equipment.',
+        'Drag loose parts between the grid and the tray below the information panel. Use Show or Hide on the tray header. State shows deployed equipment.',
       ),
     if (known.contains(GuidePart.mirror) ||
         known.contains(GuidePart.beamSplitter))

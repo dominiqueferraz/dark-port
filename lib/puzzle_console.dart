@@ -177,9 +177,14 @@ class PuzzleConsole extends StatelessWidget {
       builder: (context, constraints) {
         final board = KeyedSubtree(
           key: const ValueKey('landscape-viewport'),
-          child: BoardViewport(
-            enabled: canLeave,
-            child: SurveyPlayfield(child: Builder(builder: _blueprint)),
+          child: SurveyPlayfield(
+            child: Builder(
+              builder: (context) => BoardViewport(
+                enabled: canLeave,
+                leadingControls: _boardMarks(context),
+                child: playfield,
+              ),
+            ),
           ),
         );
         final controls = _controls(context);
@@ -439,34 +444,23 @@ class PuzzleConsole extends StatelessWidget {
     );
   }
 
-  Widget _blueprint(BuildContext context) {
-    if (!brief.hasMarks) {
-      return playfield;
-    }
+  Widget _boardMarks(BuildContext context) {
+    if (!brief.hasMarks) return const SizedBox.shrink();
     final sheet = context.sheet;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(left: draftingGridMargins.left, top: 3),
-          child: Material(
-            key: const ValueKey('blueprint-awards'),
-            color: sheet.paper,
-            shape: RoundedRectangleBorder(
-              side: BorderSide(color: sheet.ink, width: .9),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (brief.stars.isNotEmpty) _starButton(context),
-                for (final achievement in brief.achievements)
-                  _achievementButton(context, achievement),
-              ],
-            ),
-          ),
-        ),
-        Expanded(child: playfield),
-      ],
+    return Material(
+      key: const ValueKey('blueprint-awards'),
+      color: sheet.paper,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: sheet.ink, width: .9),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (brief.stars.isNotEmpty) _starButton(context),
+          for (final achievement in brief.achievements)
+            _achievementButton(context, achievement),
+        ],
+      ),
     );
   }
 

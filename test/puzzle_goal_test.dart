@@ -264,6 +264,21 @@ void main() {
             lessThan(tester.getRect(info).top),
           );
           final awards = find.byKey(const ValueKey('blueprint-awards'));
+          final zoom = find.byTooltip('Zoom in');
+          final frame = tester.getRect(
+            find.byKey(const ValueKey('puzzle-board-frame')),
+          );
+          final zoomBounds = tester.getRect(zoom);
+          expect(
+            frame.contains(zoomBounds.topLeft),
+            isTrue,
+            reason: lesson.title,
+          );
+          expect(
+            frame.contains(zoomBounds.bottomRight),
+            isTrue,
+            reason: lesson.title,
+          );
           final deck = find.byType(OpticalDeck);
           final wiredField = find.byKey(const ValueKey('signal-playfield'));
           if (awards.evaluate().isNotEmpty) {
@@ -271,11 +286,20 @@ void main() {
                 ? tester.getTopLeft(deck).dy +
                       tester.widget<OpticalDeck>(deck).geometry.floorRect.top
                 : tester.getTopLeft(wiredField).dy;
+            final markBounds = tester.getRect(awards);
             expect(
-              tester.getRect(awards).bottom,
-              lessThan(gridTop),
+              frame.contains(markBounds.topLeft),
+              isTrue,
               reason: lesson.title,
             );
+            expect(
+              frame.contains(markBounds.bottomRight),
+              isTrue,
+              reason: lesson.title,
+            );
+            expect(markBounds.center.dy, closeTo(zoomBounds.center.dy, 1));
+            expect(zoomBounds.bottom, lessThan(gridTop), reason: lesson.title);
+            expect(markBounds.bottom, lessThan(gridTop), reason: lesson.title);
           }
           expect(tester.takeException(), isNull, reason: lesson.title);
         }

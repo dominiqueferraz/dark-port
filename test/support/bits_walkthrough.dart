@@ -205,6 +205,10 @@ Future<void> playBitsPath(
         final splitterReading = find.byKey(const ValueKey('optic-reading-S3'));
         expect(board().trace.receivedWord(matcher), isNull);
         expect(traySplitter, findsOneWidget);
+        Finder trayLabel(String label) =>
+            find.descendant(of: tray, matching: find.text(label));
+        expect(trayLabel('Hide'), findsOneWidget);
+        expect(trayLabel('Show'), findsNothing);
         final grid = tester.getRect(deck);
         final trayBounds = tester.getRect(tray);
         final details = find.byKey(const ValueKey('landscape-lesson-details'));
@@ -216,12 +220,15 @@ Future<void> playBitsPath(
         await tap(find.byTooltip('Collapse tray'));
         expect(tester.getRect(deck), grid);
         expect(tester.getSize(tray).height, lessThan(trayBounds.height));
+        expect(trayLabel('Show'), findsOneWidget);
+        expect(trayLabel('Hide'), findsNothing);
         expect(traySplitter, findsNothing);
         expect(board().layout[2].inTray, isTrue);
         await capture?.call('2.8-collapsed');
         await tap(find.byTooltip('Expand tray'));
         expect(tester.getRect(deck), grid);
         expect(traySplitter, findsOneWidget);
+        expect(trayLabel('Hide'), findsOneWidget);
         await tap(find.text('State'));
         expect(tester.getRect(tray), trayBounds);
         expect(splitterReading, findsNothing);
