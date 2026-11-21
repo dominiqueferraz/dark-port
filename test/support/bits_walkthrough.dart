@@ -276,36 +276,28 @@ Future<void> playBitsPath(
         await move(board().layout[5], const FloorPoint(5, 2));
         expect(board().trace.receivedWord(matcher), const OpticalWord(5));
       case 11:
-        expect(board().trace.receivedPayload(0), const OpticalWord(4));
         expect(board().trace.receivedBit(1), isNull);
-        await tap(find.text('State'));
-        expect(find.text('Four-bit unpacker'), findsOneWidget);
-        expect(
-          find.text('Input [0 1 0 0] · Outputs [0 1 0 0] · 100 u'),
-          findsOneWidget,
-        );
-        await tap(find.text('Puzzle'));
-        await move(board().layout.single, const FloorPoint(7, 3));
-        expect(board().trace.receivedBit(1), OpticalBit.zero);
-        await move(board().layout.single, const FloorPoint(7, 4));
-        expect(board().trace.receivedBit(1), OpticalBit.one);
-      case 12:
-        expect(board().trace.receivedPayload(1), const OpticalWord(4));
-        expect(board().trace.receivedPower(1), 1);
-        await tap(find.text('State'));
-        expect(find.textContaining('Wrong width'), findsOneWidget);
-        await tap(find.text('Puzzle'));
-        await move(board().layout[0], const FloorPoint(4, 3));
-        expect(board().trace.receivedPayload(0), const OpticalWord(4));
-        expect(board().trace.receivedPayload(1), isNull);
-        await move(board().layout[1], const FloorPoint(6, 3));
-        expect(board().trace.receivedBit(1), OpticalBit.one);
-      case 13:
-        expect(board().trace.receivedBit(1), OpticalBit.zero);
+        expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedBit(2), OpticalBit.one);
         await rotate(board().layout.last);
         expect(board().trace.receivedBit(1), OpticalBit.one);
-        expect(board().trace.receivedBit(2), OpticalBit.zero);
+      case 12:
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedPower(0), .5);
+        await tap(find.text('State'));
+        expect(find.textContaining('Wrong bit'), findsOneWidget);
+        await tap(find.text('Puzzle'));
+        await move(board().layout[0], const FloorPoint(4, 5));
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedPower(1), .5);
+        await move(board().layout[1], const FloorPoint(4, 3));
+        expect(board().trace.receivedBit(0), OpticalBit.zero);
+      case 13:
+        expect(board().trace.receivedBit(0), OpticalBit.zero);
+        expect(board().trace.receivedBit(1), OpticalBit.one);
+        await rotate(board().layout.last);
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedBit(1), OpticalBit.zero);
       case 14:
         expect(board().trace.receivedBit(0), isNull);
         await move(board().layout.last, const FloorPoint(4, 2));
@@ -423,13 +415,13 @@ Future<void> playBitsPath(
         expect(board().trace.receivedBit(4), OpticalBit.zero);
         expect(board().trace.receivedBit(5), OpticalBit.zero);
       case 31:
-        final word = find.byKey(const ValueKey('optical-source-word'));
+        final source = find.byKey(const ValueKey('optical-source-bit'));
         await rotate(board().layout.first);
-        expect(board().data.memory[0], const OpticalWord(4));
+        expect(board().data.memory[0], OpticalBit.one);
         await stow(board().layout.first);
-        await tap(word);
-        expect(board().trace.receivedPayload(0), const OpticalWord(2));
-        expect(board().data.memory[0], const OpticalWord(4));
+        await tap(source);
+        expect(board().trace.receivedBit(0), OpticalBit.zero);
+        expect(board().data.memory[0], OpticalBit.one);
         for (final index in [1, 2]) {
           final optic = board().layout[index];
           await move(optic, optic.position);

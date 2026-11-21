@@ -260,7 +260,6 @@ void main() {
       GuidePart.opticalRegister,
       GuidePart.opticalSelector,
       GuidePart.wordMatcher,
-      GuidePart.wordUnpacker,
       GuidePart.bitInverter,
       GuidePart.poweredRepeater,
       GuidePart.andGate,

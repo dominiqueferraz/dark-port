@@ -171,7 +171,6 @@ class OpticalDeckGeometry {
 
   Offset receiverPort(int index) {
     if (level.selector?.input == index ||
-        level.unpacker?.input == index ||
         level.gates.any((gate) => gate.owns(index))) {
       return project(level.receivers[index].position);
     }
@@ -393,7 +392,6 @@ class OpticalDeck extends StatelessWidget {
         if (level.selector case final selector?) _selector(context, selector),
         if (level.wordMatcher case final matcher?)
           _wordMatcher(context, matcher),
-        if (level.unpacker case final unpacker?) _unpacker(context, unpacker),
         for (final gate in level.gates) _gate(context, gate),
         for (final original in layout)
           if ((original.id == held?.id ? held! : original) case final optic
@@ -425,8 +423,7 @@ class OpticalDeck extends StatelessWidget {
 
   Widget _source(BuildContext context, OpticalSource source, int index) {
     final level = geometry.level;
-    final editable =
-        index == 0 && (level.editableBit || level.alternateWord != null);
+    final editable = index == 0 && level.editableBit;
     final value = powerReading(source.power);
     final bit = level.hasData ? trace.sourcePayloads[index] : null;
     final symbol = OpticalPartSymbol.source(
@@ -437,18 +434,14 @@ class OpticalDeck extends StatelessWidget {
       geometry.source(source),
       source.direction,
       Semantics(
-        label: source.payload is OpticalWord
-            ? context.t('Word source')
-            : level.additionalSources.isEmpty
+        label: level.additionalSources.isEmpty
             ? context.t('Laser')
             : context.t('Laser {label}', {'label': source.label}),
         value: bit == null ? value : '$value · ${bit.label}',
         button: editable,
         child: editable
             ? GestureDetector(
-                key: source.payload is OpticalWord
-                    ? const ValueKey('optical-source-word')
-                    : const ValueKey('optical-source-bit'),
+                key: const ValueKey('optical-source-bit'),
                 behavior: HitTestBehavior.opaque,
                 onTap: onToggleBit,
                 child: symbol,
@@ -463,11 +456,11 @@ class OpticalDeck extends StatelessWidget {
     return context.t(
       !reading.lit.contains(index)
           ? 'Quiet'
-          : reading.receivedPayload(index)?.label ?? 'No data',
+          : reading.receivedBit(index)?.label ?? 'No data',
     );
   }
 
-  OpticalPayload? _storedPayload(OpticalRegister register) =>
+  OpticalBit? _storedPayload(OpticalRegister register) =>
       (travel?.approaching(register.input, _travelPosition) == true
       ? travel!.previousMemory
       : data.memory)[register.input];
@@ -501,17 +494,6 @@ class OpticalDeck extends StatelessWidget {
             reach: geometry.endpointSize * .25,
             preferred: const Offset(0, -1),
           ),
-      if (level.unpacker case final unpacker?)
-        if (_readingTrace(unpacker.input).receivedPayload(unpacker.input)
-            case final OpticalWord word)
-          (
-            text: word.label,
-            anchor: geometry.receiverPort(unpacker.input),
-            reach: 6,
-            preferred: -geometry.heading(
-              level.receivers[unpacker.input].incoming,
-            ),
-          ),
       for (final (index, beam) in trace.segments.indexed)
         if (beam.payload case final bit?
             when (travel?.legs[index]?.end ?? 0) <= _travelPosition &&
@@ -533,8 +515,7 @@ class OpticalDeck extends StatelessWidget {
     for (final slot in level.registers) {
       final body = geometry.registerBounds(slot);
       annotations.addAll([
-        if (_readingTrace(slot.input).receivedPayload(slot.input)
-            case final bit?)
+        if (_readingTrace(slot.input).receivedBit(slot.input) case final bit?)
           (
             text: context.t(bit.label),
             anchor: geometry.receiverPort(slot.input),
@@ -560,9 +541,8 @@ class OpticalDeck extends StatelessWidget {
     return annotations;
   }
 
-  List<OpticalPayload?> _wordInputs(OpticalWordMatcher matcher) => [
-    for (final input in matcher.inputs)
-      _readingTrace(input).receivedPayload(input),
+  List<OpticalBit?> _wordInputs(OpticalWordMatcher matcher) => [
+    for (final input in matcher.inputs) _readingTrace(input).receivedBit(input),
   ];
 
   Widget _wordMatcher(BuildContext context, OpticalWordMatcher matcher) {
@@ -588,42 +568,12 @@ class OpticalDeck extends StatelessWidget {
     );
   }
 
-  Widget _unpacker(BuildContext context, OpticalUnpacker unpacker) {
-    final bounds = _projectBounds(geometry, unpacker.body);
-    final reading = _readingTrace(unpacker.input);
-    final outputs = reading.unpackedLanes(geometry.level);
-    return Positioned.fromRect(
-      rect: bounds,
-      child: Semantics(
-        label: context.t('Four-bit unpacker'),
-        value: [
-          context.t('Input {value}', {
-            'value': _inputLabel(context, unpacker.input),
-          }),
-          context.t('Outputs {value}', {'value': OpticalWord.reading(outputs)}),
-          if (reading.opticalLoop) context.t('Optical loop'),
-        ].join(' · '),
-        child: OpticalUnpackerSymbol(
-          outputs: outputs,
-          inlet: geometry.receiverPort(unpacker.input) - bounds.topLeft,
-          outlets: [
-            for (final output in unpacker.outputs)
-              (
-                port: geometry.project(output.position) - bounds.topLeft,
-                outward: geometry.heading(output.direction),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _gate(BuildContext context, OpticalGate gate) {
     final bounds = _projectBounds(geometry, gate.body);
     final a = _readingTrace(gate.a);
     final b = _readingTrace(gate.b);
     final result = (identical(a, b) ? a : travel!.before).gateOutputs[gate.a];
-    String digit(OpticalPayload? bit) => switch (bit) {
+    String digit(OpticalBit? bit) => switch (bit) {
       OpticalBit.one => '1',
       OpticalBit.zero => '0',
       OpticalBit.conflict => '×',
@@ -704,7 +654,8 @@ class OpticalDeck extends StatelessWidget {
               child: OpticalRegisterSymbol(
                 powered: powered,
                 ready: captured != null,
-                inputBit: register.indicator(_readingTrace(register.input)),
+                inputBit: _readingTrace(register.input)
+                    .receivedBit(register.input),
               ),
             ),
           ),
@@ -818,18 +769,6 @@ class _OpticalDrawing extends CustomPainter {
     }
     for (final gate in level.gates) {
       _paintInputPorts(canvas, [gate.a, gate.b]);
-    }
-    if (level.unpacker case final unpacker?) {
-      _paintInputPorts(canvas, [unpacker.input]);
-      for (final output in unpacker.outputs) {
-        final port = geometry.project(output.position);
-        final outgoing = geometry.heading(output.direction);
-        canvas.drawLine(
-          port,
-          port + outgoing * 4,
-          _ink(1.2, color: style.faint),
-        );
-      }
     }
     if (level.selector case final selector?) {
       _paintInputPorts(canvas, [selector.input]);
@@ -1052,12 +991,12 @@ class _OpticalDrawing extends CustomPainter {
   Offset _beamStart(BeamSegment beam, List<OpticalSource> sources) {
     if (beam.fromOptic != null) return geometry.project(beam.from);
     if (beam.source >= level.registerSourceStart &&
-        beam.source < level.unpackerSourceStart) {
+        beam.source < level.gateSourceStart) {
       return geometry.registerOutput(
         level.registers[beam.source - level.registerSourceStart],
       );
     }
-    if (beam.source >= level.unpackerSourceStart) {
+    if (beam.source >= level.gateSourceStart) {
       return geometry.project(beam.from);
     }
     return geometry.source(sources[beam.source]);
@@ -1478,13 +1417,6 @@ class _OpticalDrawing extends CustomPainter {
         anchor: geometry.wordMatcherBounds(matcher).bottomCenter,
         reach: 0,
         preferredHeading: math.pi / 2,
-      ),
-    if (level.unpacker case final unpacker?)
-      _OpticalPartCallout(
-        label: level.receiverPartLabel(unpacker.input),
-        anchor: _blockBounds(unpacker.body).topCenter,
-        reach: 0,
-        preferredHeading: -math.pi / 2,
       ),
     for (final gate in level.gates)
       _OpticalPartCallout(

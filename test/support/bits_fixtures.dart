@@ -80,7 +80,7 @@ GameSave bitsWinningSave(EndlessLevel level) {
         layout[5].at(const FloorPoint(5, 2)),
       ],
     ),
-    11 => GameSave(lesson, layout: [layout.single.at(const FloorPoint(7, 4))]),
+    11 => GameSave(lesson, layout: [layout.first, layout.last.rotate()]),
     12 => GameSave(
       lesson,
       layout: [for (final mirror in layout) mirror.at(mirror.position)],
@@ -159,7 +159,7 @@ GameSave bitsWinningSave(EndlessLevel level) {
     31 => _orderedSave(level, [
       layout.first.at(layout.first.position, inTray: true),
       for (final optic in layout.skip(1)) optic.at(optic.position),
-    ], const OpticalData(source: OpticalWord(2), memory: {0: OpticalWord(4)})),
+    ], const OpticalData(source: OpticalBit.zero, memory: {0: OpticalBit.one})),
     32 || 35 || 37 => GameSave(
       lesson,
       layout: [for (final optic in layout) optic.at(optic.position)],
@@ -167,10 +167,7 @@ GameSave bitsWinningSave(EndlessLevel level) {
     33 => GameSave(lesson, layout: [layout.first.rotate(), ...layout.skip(1)]),
     34 => GameSave(
       lesson,
-      layout: [
-        layout.first.rotate(),
-        for (final optic in layout.skip(1)) optic.at(optic.position),
-      ],
+      layout: [for (final optic in layout) optic.at(optic.position)],
     ),
     36 => GameSave(
       lesson,

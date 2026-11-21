@@ -4,8 +4,7 @@ OpticalRegister _registerAt(
   double x,
   double y, {
   int input = 0,
-  int width = 1,
-  OpticalPayload? stored,
+  OpticalBit? stored,
 }) => OpticalRegister(
   input: input,
   powerInput: input + 1,
@@ -15,7 +14,6 @@ OpticalRegister _registerAt(
     FloorPoint(x, y),
     BeamDirection.east,
   ),
-  width: width,
   initialValue: stored,
 );
 
@@ -239,33 +237,33 @@ OpticalLevel _twoRegisters() {
 
 final bitsThreeDesks = _level(
   31,
-  'bits.three-desks',
+  'bits.three-desks-bit',
   'I',
   EndlessRole.capstone,
   _threeDesks(),
   parts: 2,
-  objective: 'Send one saved word to three desks.',
-  goal: 'Store [0 1 0 0], then cut capture power and change the live word to [0 0 1 0]. Send to the local desk on A, then both remote desks on B.',
+  objective: 'Send one saved bit to three desks.',
+  goal: 'Store [1], then cut capture power and change the live bit to [0]. Send to the local desk on A, then both remote desks on B.',
   notes: const [
-    'Set up the remote route before sending. Tap the word source to switch the live word. The stored word changes only while capture power is on.',
+    'Set up the remote route before sending. Tap the source to switch the live bit. The stored bit changes only while capture power is on.',
   ],
   hints: const [
-    'Power the register long enough to store the first word. Read the stored value in State.',
+    'Power the register long enough to store the one. Read the stored value in State.',
     'Turn power off before changing the source. Use a repeater on B to send two 40 u copies.',
-    'Stow the power mirror after capture. Place the repeater on the B beam and turn its upper copy over the baffle. Change the live word, then send A followed by B.',
+    'Stow the power mirror after capture. Place the repeater on the B beam and turn its upper copy over the baffle. Change the live bit, then send A followed by B.',
   ],
 );
 
 OpticalLevel _threeDesks() {
-  final register = _registerAt(4, 3.5, width: 4);
+  final register = _registerAt(4, 3.5);
   final selector = _selectorAt(2, 5.5, 2.5, 4.5);
   return OpticalLevel(
     title: 'Three Desks',
     laser: const FloorPoint(1.2, 3.5),
     laserFoot: const FloorPoint(.7, 3.5),
     direction: BeamDirection.east,
-    laserPayload: _auditWord,
-    alternateWord: const OpticalWord(2),
+    laserPayload: _one,
+    editableBit: true,
     additionalSources: const [
       OpticalSource(
         'Power',
@@ -283,26 +281,26 @@ OpticalLevel _threeDesks() {
         'Local desk',
         FloorPoint(9.1, 2.5),
         BeamDirection.east,
-        requiredPayload: _auditWord,
+        requiredPayload: _one,
       ),
       const OpticalReceiver(
         'Remote desk',
         FloorPoint(9.1, 4.5),
         BeamDirection.east,
-        requiredPayload: _auditWord,
+        requiredPayload: _one,
         minimumPower: 35,
       ),
       const OpticalReceiver(
         'Upper desk',
         FloorPoint(9.1, 5.5),
         BeamDirection.east,
-        requiredPayload: _auditWord,
+        requiredPayload: _one,
         minimumPower: 35,
       ),
     ],
     goal: const {},
     sendWithoutPower: true,
-    liveInputOnSend: const OpticalWord(2),
+    liveInputOnSend: _zero,
     sendSteps: const [
       (routeB: false, accept: {3}, quiet: {4, 5}),
       (routeB: true, accept: {4, 5}, quiet: {3}),

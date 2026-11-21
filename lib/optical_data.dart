@@ -1,24 +1,13 @@
-sealed class OpticalPayload {
-  String get label;
-  int? get width;
-  bool get isValue;
-}
-
 /// Missing data is null. A conflict is a reading, never a storable bit.
-enum OpticalBit implements OpticalPayload {
+enum OpticalBit {
   zero('[0]'),
   one('[1]'),
   conflict('Bit conflict');
 
   const OpticalBit(this.label);
 
-  @override
   final String label;
 
-  @override
-  int? get width => isValue ? 1 : null;
-
-  @override
   bool get isValue => this != conflict;
 
   OpticalBit inverted() => switch (this) {
@@ -28,22 +17,22 @@ enum OpticalBit implements OpticalPayload {
   };
 }
 
-class OpticalWord implements OpticalPayload {
+class OpticalWord {
   const OpticalWord(this.value) : assert(value >= 0 && value < 16);
 
   final int value;
 
-  static OpticalWord? pack(List<OpticalPayload?> lanes) {
+  static OpticalWord? pack(List<OpticalBit?> lanes) {
     if (lanes.length != 4) return null;
     var word = 0;
     for (final lane in lanes) {
-      if (lane is! OpticalBit || !lane.isValue) return null;
+      if (lane == null || !lane.isValue) return null;
       word = (word << 1) | (lane == OpticalBit.one ? 1 : 0);
     }
     return OpticalWord(word);
   }
 
-  static String reading(List<OpticalPayload?> lanes) =>
+  static String reading(List<OpticalBit?> lanes) =>
       '[${lanes.map((lane) => switch (lane) {
         OpticalBit.zero => '0',
         OpticalBit.one => '1',
@@ -56,15 +45,8 @@ class OpticalWord implements OpticalPayload {
     return value & (1 << (3 - lane)) == 0 ? OpticalBit.zero : OpticalBit.one;
   }
 
-  @override
   String get label =>
       '[${value.toRadixString(2).padLeft(4, '0').split('').join(' ')}]';
-
-  @override
-  int get width => 4;
-
-  @override
-  bool get isValue => true;
 
   @override
   bool operator ==(Object other) =>
@@ -80,14 +62,12 @@ enum MatcherState {
   conflict,
   accepted;
 
-  static MatcherState forValue(
-    OpticalPayload? received,
-    OpticalPayload expected,
-  ) => switch (received) {
-    null => waiting,
-    OpticalBit.conflict => conflict,
-    _ => received == expected ? accepted : rejected,
-  };
+  static MatcherState forValue(OpticalBit? received, OpticalBit expected) =>
+      switch (received) {
+        null => waiting,
+        OpticalBit.conflict => conflict,
+        _ => received == expected ? accepted : rejected,
+      };
 }
 
 /// The trace reads live inputs. This state holds register snapshots and sends.
@@ -101,26 +81,22 @@ class OpticalData {
     this.acceptedSends = 0,
   });
 
-  final OpticalPayload? source;
-  final Map<int, OpticalPayload> memory;
+  final OpticalBit? source;
+  final Map<int, OpticalBit> memory;
   final bool selectorB;
   final bool sent;
   final bool sentToB;
   final int acceptedSends;
 
-  OpticalBit? get storedBit => switch (memory[0]) {
-    final OpticalBit bit => bit,
-    _ => null,
-  };
+  OpticalBit? get storedBit => memory[0];
 
   OpticalData edited() =>
       OpticalData(source: source, memory: memory, selectorB: selectorB);
 
-  OpticalData changeSource(OpticalPayload value) =>
+  OpticalData changeSource(OpticalBit value) =>
       OpticalData(source: value, memory: memory, selectorB: selectorB);
 
-  OpticalData store(int register, OpticalPayload value) =>
-      memory[register] == value
+  OpticalData store(int register, OpticalBit value) => memory[register] == value
       ? this
       : OpticalData(
           source: source,

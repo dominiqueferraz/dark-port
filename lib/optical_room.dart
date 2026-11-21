@@ -228,13 +228,7 @@ class _OpticalRoomState extends State<OpticalRoom>
 
   void _toggleSource() => setState(() {
     final current = _data.source ?? _level.laserPayload!;
-    final next = switch (current) {
-      final OpticalBit bit => bit.inverted(),
-      final OpticalWord word =>
-        word == _level.alternateWord
-            ? _level.laserPayload!
-            : _level.alternateWord!,
-    };
+    final next = current.inverted();
     _apply(_layout, _data.changeSource(next), BoardCue.adjust);
   });
 
@@ -247,8 +241,6 @@ class _OpticalRoomState extends State<OpticalRoom>
       _message = context.t(
         _level.registers.any((register) => register.isPowered(_trace))
             ? 'The register is empty.'
-            : _level.registers.any((register) => register.width == 4)
-            ? 'Power the register to store a word.'
             : 'Power the register to store a bit.',
       );
       GameAudio.play(context, BoardCue.reject);
@@ -519,9 +511,7 @@ class _OpticalRoomState extends State<OpticalRoom>
                   data: _data,
                   travel: _travel,
                   travelProgress: _travelTime.value,
-                  onToggleBit:
-                      (_level.editableBit || _level.alternateWord != null) &&
-                          _canEdit
+                  onToggleBit: _level.editableBit && _canEdit
                       ? _toggleSource
                       : null,
                   onSwitchSelector: _level.selector != null && _canEdit
@@ -618,7 +608,7 @@ class _OpticalRoomState extends State<OpticalRoom>
   String _inputLabel(OpticalTrace reading, int index) => context.t(
     !reading.lit.contains(index)
         ? 'Quiet'
-        : reading.receivedPayload(index)?.label ?? 'No data',
+        : reading.receivedBit(index)?.label ?? 'No data',
   );
 
   Widget _partsList() {
@@ -632,9 +622,6 @@ class _OpticalRoomState extends State<OpticalRoom>
         else if (_level.wordMatcher case final matcher?
             when matcher.inputs.first == index)
           _wordMatcherReading(matcher)
-        else if (_level.unpacker case final unpacker?
-            when unpacker.input == index)
-          _unpackerReading(unpacker)
         else if (_level.gates.where((gate) => gate.a == index).firstOrNull
             case final gate?)
           _gateReading(gate)
@@ -672,9 +659,7 @@ class _OpticalRoomState extends State<OpticalRoom>
           DraftingPartRow(
             compact: true,
             reference: _level.sourcePartLabel(index),
-            name: source.payload is OpticalWord
-                ? context.t('Word source')
-                : context.t('LASER SOURCE'),
+            name: context.t('LASER SOURCE'),
             state: [
               powerReading(source.power),
               if (_trace.sourcePayloads[index] case final bit?) bit.label,
@@ -847,7 +832,7 @@ class _OpticalRoomState extends State<OpticalRoom>
       symbol: OpticalRegisterSymbol(
         powered: powered,
         ready: stored != null,
-        inputBit: register.indicator(reading),
+        inputBit: reading.receivedBit(index),
       ),
     );
   }
@@ -877,7 +862,7 @@ class _OpticalRoomState extends State<OpticalRoom>
   Widget _wordMatcherReading(OpticalWordMatcher matcher) {
     final inputs = [
       for (final input in matcher.inputs)
-        (_awaitingBit(input) ? _travel!.before : _trace).receivedPayload(input),
+        (_awaitingBit(input) ? _travel!.before : _trace).receivedBit(input),
     ];
     return DraftingPartRow(
       compact: true,
@@ -891,33 +876,6 @@ class _OpticalRoomState extends State<OpticalRoom>
       tone: OpticalWord.pack(inputs) == matcher.target
           ? PartTone.lit
           : PartTone.plain,
-    );
-  }
-
-  Widget _unpackerReading(OpticalUnpacker unpacker) {
-    final reading = _awaitingBit(unpacker.input) ? _travel!.before : _trace;
-    final input = reading.receivedPayload(unpacker.input);
-    final outputs = reading.unpackedLanes(_level);
-    final detail = reading.opticalLoop
-        ? 'Optical loop'
-        : input is OpticalBit && input.isValue
-        ? 'Wrong width'
-        : null;
-    return DraftingPartRow(
-      key: const ValueKey('optical-unpacker-reading'),
-      compact: true,
-      reference: _level.receiverPartLabel(unpacker.input),
-      name: context.t('Four-bit unpacker'),
-      state: [
-        context.t('Input {value}', {
-          'value': _inputLabel(reading, unpacker.input),
-        }),
-        context.t('Outputs {value}', {'value': OpticalWord.reading(outputs)}),
-        if (outputs.any((lane) => lane != null)) powerReading(unpacker.power),
-      ].join(' · '),
-      status: detail == null ? null : context.t(detail),
-      symbol: OpticalUnpackerSymbol(outputs: outputs),
-      tone: outputs.any((lane) => lane != null) ? PartTone.lit : PartTone.plain,
     );
   }
 
@@ -994,7 +952,7 @@ class _OpticalRoomState extends State<OpticalRoom>
   Widget _matcherReading(
     int index,
     OpticalReceiver receiver,
-    OpticalPayload target,
+    OpticalBit target,
   ) {
     final expected = receiver.requiredPower;
     final minimum = receiver.minimumPower;
@@ -1005,7 +963,7 @@ class _OpticalRoomState extends State<OpticalRoom>
         : '≥${formatDraftingNumber(minimum)}';
     final reading = _awaitingBit(index) ? _travel!.before : _trace;
     final current = reading.receivedPower(index) * 100;
-    final received = reading.receivedPayload(index);
+    final received = reading.receivedBit(index);
     final matcher = reading.matcherState(_level, index);
     final accepted = matcher == MatcherState.accepted;
     final detail = context.t(
@@ -1017,10 +975,8 @@ class _OpticalRoomState extends State<OpticalRoom>
           ? 'No data'
           : received == OpticalBit.conflict
           ? OpticalBit.conflict.label
-          : received.width != target.width
-          ? 'Wrong width'
           : received != target
-          ? (target is OpticalWord ? 'Wrong word' : 'Wrong bit')
+          ? 'Wrong bit'
           : 'Wrong strength',
     );
     final status = context.t('{status} · Needs {bit}', {

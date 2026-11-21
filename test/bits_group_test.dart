@@ -139,7 +139,7 @@ void main() {
       );
     }
     expect(const OpticalWord(2).label, '[0 0 1 0]');
-    for (final missing in [null, OpticalBit.conflict, const OpticalWord(0)]) {
+    for (final missing in [null, OpticalBit.conflict]) {
       expect(
         OpticalWord.pack([
           OpticalBit.zero,
@@ -152,139 +152,95 @@ void main() {
     }
   });
 
-  test('the unpacker presents every word as four separate lit bits', () {
-    final fixture = GameSave(bitsBreakout.lesson).opticalBoard!;
-    for (var value = 0; value < 16; value++) {
-      final word = OpticalWord(value);
-      final level = _unpackerTestBoard(fixture, word);
-      final trace = traceOptics(level, const []);
+  test('each splitter creates two separate one-bit paths', () {
+    final win = bitsWinningSave(bitsBranchOut);
+    final trace = win.opticalTrace!;
+    expect(trace.sourcePayloads, [OpticalBit.one]);
+    for (final optic in win.layout) {
       final outputs = trace.segments.where(
-        (beam) => beam.source >= level.unpackerSourceStart,
+        (beam) => beam.fromOptic == optic.id,
       );
-
-      expect(trace.receivedPayload(0), word);
-      expect(trace.unpackedLanes(level), [
-        for (var n = 0; n < 4; n++) word.bitAt(n),
-      ]);
-      expect(outputs, hasLength(4));
-      expect(outputs.map((beam) => beam.strength), everyElement(.7));
-      expect(
-        outputs.map((beam) => beam.from),
-        orderedEquals(level.unpacker!.outputs.map((outlet) => outlet.position)),
-      );
+      expect(outputs, hasLength(2));
+      expect(outputs.map((beam) => beam.payload), everyElement(OpticalBit.one));
     }
-  });
-
-  test('the unpacker waits for all arrivals and refuses invalid input', () {
-    final fixture = GameSave(bitsBreakout.lesson).opticalBoard!;
-    const word = OpticalWord(4);
-    for (final (payload, second, incoming, expected) in [
-      (null, null, BeamDirection.west, null),
-      (null, null, BeamDirection.east, null),
-      (OpticalBit.zero, null, BeamDirection.east, OpticalBit.zero),
-      (word, const OpticalWord(2), BeamDirection.east, OpticalBit.conflict),
-      (word, OpticalBit.one, BeamDirection.east, OpticalBit.conflict),
-      (word, word, BeamDirection.east, word),
-    ]) {
-      final level = _unpackerTestBoard(
-        fixture,
-        payload,
-        direction: incoming,
-        additionalSources: second == null
-            ? const []
-            : [
-                OpticalSource(
-                  'Second word',
-                  const FloorPoint(1.5, 3.8),
-                  const FloorPoint(1, 3.8),
-                  BeamDirection.east,
-                  payload: second,
-                ),
-              ],
-      );
-      final trace = traceOptics(level, const []);
-      expect(trace.receivedPayload(0), expected);
-      expect(trace.lit.contains(0), incoming == BeamDirection.east);
-      expect(
-        trace.unpackedLanes(level),
-        expected is OpticalWord
-            ? [
-                OpticalBit.zero,
-                OpticalBit.one,
-                OpticalBit.zero,
-                OpticalBit.zero,
-              ]
-            : [null, null, null, null],
-      );
-    }
-  });
-
-  test('returning an unpacked bit to the same input stops the outlets', () {
-    final fixture = GameSave(bitsBreakout.lesson).opticalBoard!;
-    final level = _unpackerTestBoard(
-      fixture,
-      const OpticalWord(4),
-      sourceY: 3.18,
+    expect(
+      [for (var index = 0; index < 3; index++) trace.receivedPower(index)],
+      [.5, .25, .25],
     );
-    final trace = traceOptics(level, const [
-      Optic('M1', OpticKind.mirror, FloorPoint(5, 5)),
-      Optic('M2', OpticKind.mirror, FloorPoint(5, 6), turned: true),
-      Optic('M3', OpticKind.mirror, FloorPoint(2, 6)),
-      Optic('M4', OpticKind.mirror, FloorPoint(2, 3.82), turned: true),
+  });
+
+  test('returning a repeater copy to its input cuts the feedback loop', () {
+    const board = OpticalLevel(
+      title: 'Feedback',
+      laser: FloorPoint(1.2, 3.18),
+      laserFoot: FloorPoint(.7, 3.18),
+      direction: BeamDirection.east,
+      laserPayload: OpticalBit.one,
+      receivers: [],
+      initial: [],
+      goal: {},
+      floor: math.Rectangle<double>(0, 0, 10, 7),
+    );
+    final trace = traceOptics(board, const [
+      Optic('R1', OpticKind.repeater, FloorPoint(4, 3.5)),
+      Optic('M1', OpticKind.mirror, FloorPoint(4, 6), turned: true),
+      Optic('M2', OpticKind.mirror, FloorPoint(2, 6)),
+      Optic('M3', OpticKind.mirror, FloorPoint(2, 3.82), turned: true),
     ]);
     expect(trace.opticalLoop, isTrue);
-    expect(trace.receivedPayload(0), const OpticalWord(4));
-    expect(trace.unpackedLanes(level), everyElement(isNull));
+    expect(trace.repeaterOutputs, isEmpty);
     expect(trace.segments.map((beam) => beam.source), everyElement(0));
   });
 
-  test('unpacked bit motion starts after the word reaches the input', () {
-    final win = bitsWinningSave(bitsWrongWidth);
-    final after = win.opticalTrace!;
-    final board = win.opticalBoard!;
-    final before = traceOptics(board, board.initial);
-    final travel = OpticalBitTravel.between(before, after)!;
-    final arrivals = after.segments.indexWhere((beam) => beam.receiver == 0);
-    final b2 = after.segments.indexWhere(
-      (beam) => beam.source == board.unpackerSourceStart + 1,
-    );
-    expect(travel.legs[arrivals]!.payload, const OpticalWord(4));
-    expect(travel.legs[b2]!.start, travel.legs[arrivals]!.end);
-    expect(travel.legs[b2]!.payload, OpticalBit.one);
-  });
+  test(
+    'the powered copies animate after the incoming bit reaches the repeater',
+    () {
+      final win = bitsWinningSave(bitsPoweredCopy);
+      final after = win.opticalTrace!;
+      final board = win.opticalBoard!;
+      final before = traceOptics(board, board.initial);
+      final travel = OpticalBitTravel.between(before, after)!;
+      final input = after.segments.indexWhere((beam) => beam.toOptic == 'R1');
+      final copies = after.segments.indexed
+          .where((entry) => entry.$2.fromOptic == 'R1')
+          .map((entry) => entry.$1);
+      expect(copies, hasLength(2));
+      for (final index in copies) {
+        expect(travel.legs[index]!.start, travel.legs[input]!.end);
+        expect(travel.legs[index]!.payload, OpticalBit.zero);
+      }
+    },
+  );
 
-  test('Breakout layouts need the intended lanes and turns at par', () {
-    for (final level in [bitsBreakout, bitsWrongWidth, bitsAuditPair]) {
+  test('the branching puzzles require the intended copies and shared turn', () {
+    for (final level in [bitsBranchOut, bitsWrongLane, bitsAuditPair]) {
       final stats = FreeGridSearch();
       final wins = freeGridWins(level.lesson, stats: stats);
       expect(wins, isNotEmpty, reason: '${level.title} after $stats');
       for (final win in wins) {
-        final board = win.opticalBoard!;
-        final trace = win.opticalTrace!;
-        final route = win.layout.map(
-          (optic) =>
-              '${optic.id} at ${optic.position}, turned=${optic.turned}, tray=${optic.inTray}',
-        );
         expect(
           win.parValue(ParMeasure.parts),
           level.par!.target,
-          reason: '${level.title}: ${route.join('; ')}',
+          reason: level.title,
         );
-        final arrivals = trace.segments.where(
-          (beam) => board.goal.contains(beam.receiver),
-        );
-        final audit = arrivals.singleWhere((beam) => beam.receiver == 1);
-        expect(audit.source, board.unpackerSourceStart + 1);
+        final trace = win.opticalTrace!;
         if (level == bitsAuditPair) {
-          expect(arrivals, hasLength(2));
-          final zero = arrivals.singleWhere((beam) => beam.receiver == 2);
-          expect(zero.source - board.unpackerSourceStart, anyOf(0, 2));
-          expect(audit.fromOptic, isNotNull);
-          expect(
-            zero.fromOptic,
-            audit.fromOptic,
-            reason: '${level.title}: ${route.join('; ')}',
+          final upper = trace.segments.singleWhere(
+            (beam) => beam.receiver == 0,
           );
+          final lower = trace.segments.singleWhere(
+            (beam) => beam.receiver == 1,
+          );
+          expect(upper.source, 0);
+          expect(lower.source, 1);
+          expect(upper.fromOptic, isNotNull);
+          expect(lower.fromOptic, upper.fromOptic);
+        }
+        if (level == bitsWrongLane) {
+          final arrivals = trace.segments.where(
+            (beam) => beam.receiver != null,
+          );
+          expect(arrivals.map((beam) => beam.source), everyElement(1));
         }
       }
     }
@@ -362,7 +318,7 @@ void main() {
       expect(repeat.repeaterOutputs['R1'], OpticalBit.zero);
 
       final copy = bitsWinningSave(bitsTwoCopies);
-      expect(copy.opticalTrace!.receivedPayload(0), const OpticalWord(4));
+      expect(copy.opticalTrace!.receivedBit(0), OpticalBit.one);
       expect(copy.opticalTrace!.receivedPower(0), .8);
       expect(copy.opticalTrace!.crossings, isNotEmpty);
       for (final optic in copy.layout) {
@@ -407,7 +363,7 @@ void main() {
       expect(OpticalLogic.and.evaluate(a, b), and);
       expect(OpticalLogic.xor.evaluate(a, b), xor);
     }
-    for (final invalid in [null, OpticalBit.conflict, const OpticalWord(0)]) {
+    for (final invalid in [null, OpticalBit.conflict]) {
       for (final gate in OpticalLogic.values) {
         for (final bit in [zero, one]) {
           expect(gate.evaluate(invalid, bit), isNull);
@@ -496,37 +452,81 @@ void main() {
     expect(restored.opticalData.sent, isTrue);
   });
 
-  test('Three Desks requires an older stored word, power off and two remote copies', () {
-    final win = bitsWinningSave(bitsThreeDesks);
-    final board = win.opticalBoard!;
-    final good = win.opticalData.edited().switchSelector();
-    expect(board.send(win.layout, good).acceptedSends, 1);
-    expect(
-      board
-          .send(win.layout, good.changeSource(const OpticalWord(4)))
-          .acceptedSends,
-      0,
-    );
-    expect(
-      board.send(win.layout, good.store(0, const OpticalWord(2))).acceptedSends,
-      0,
-    );
-    final powerOn = [board.initial.first.rotate(), ...win.layout.skip(1)];
-    expect(board.send(powerOn, good).acceptedSends, 0);
-    final blockedInput = [
-      board.initial.first.at(const FloorPoint(2.5, 3.5)),
-      ...win.layout.skip(1),
-    ];
-    expect(board.send(blockedInput, good).acceptedSends, 0);
-    final first = board.send(win.layout, good);
-    final withoutRepeater = [win.layout.first, win.layout.last];
-    final remote = board.send(withoutRepeater, first.switchSelector());
-    expect(remote.acceptedSends, 1);
-    expect(
-      traceOptics(board, withoutRepeater, data: remote).solves(board),
-      isFalse,
-    );
-  });
+  test(
+    'retired word-on-one-line boards reopen without losing other progress',
+    () {
+      const previous = {
+        'bits.branch-out': 'bits.breakout',
+        'bits.wrong-lane': 'bits.wrong-width',
+        'bits.audit-pair-lanes': 'bits.audit-pair',
+        'bits.audit-register-bit': 'bits.audit-register',
+        'bits.three-desks-bit': 'bits.three-desks',
+        'bits.dark-audit-bit': 'bits.dark-audit',
+      };
+      final progress = bitsGroup.fold(readyForBits(), (progress, level) {
+        return progress.recordEndless(bitsWinningSave(level));
+      });
+      final json =
+          jsonDecode(jsonEncode(progress.toJson())) as Map<String, dynamic>;
+      final results = json['endlessResults'] as Map;
+      for (final board in json['endlessBoards'] as List) {
+        final old = previous[board['board']];
+        if (old == null) continue;
+        results[old] = results.remove(board['board']);
+        board['board'] = old;
+        if (old == 'bits.three-desks') {
+          board['opticalData'] = {
+            'source': 2,
+            'memory': {'0': 4},
+            'sent': true,
+          };
+        }
+      }
+      final restored = TutorialProgress.fromJson(json);
+      for (final level in bitsGroup) {
+        expect(
+          restored.isEndlessComplete(level),
+          !previous.containsKey(level.lesson.id),
+          reason: level.title,
+        );
+      }
+      expect(restored.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
+      expect(restored.isEndlessUnlocked(bitsBranchOut), isTrue);
+    },
+  );
+
+  test(
+    'Three Desks requires an older stored bit, power off and two remote copies',
+    () {
+      final win = bitsWinningSave(bitsThreeDesks);
+      final board = win.opticalBoard!;
+      final good = win.opticalData.edited().switchSelector();
+      expect(board.send(win.layout, good).acceptedSends, 1);
+      expect(
+        board.send(win.layout, good.changeSource(OpticalBit.one)).acceptedSends,
+        0,
+      );
+      expect(
+        board.send(win.layout, good.store(0, OpticalBit.zero)).acceptedSends,
+        0,
+      );
+      final powerOn = [board.initial.first.rotate(), ...win.layout.skip(1)];
+      expect(board.send(powerOn, good).acceptedSends, 0);
+      final blockedInput = [
+        board.initial.first.at(const FloorPoint(2.5, 3.5)),
+        ...win.layout.skip(1),
+      ];
+      expect(board.send(blockedInput, good).acceptedSends, 0);
+      final first = board.send(win.layout, good);
+      final withoutRepeater = [win.layout.first, win.layout.last];
+      final remote = board.send(withoutRepeater, first.switchSelector());
+      expect(remote.acceptedSends, 1);
+      expect(
+        traceOptics(board, withoutRepeater, data: remote).solves(board),
+        isFalse,
+      );
+    },
+  );
 
   test(
     'gate boards require the intended routes and pass their input cases',
@@ -576,7 +576,6 @@ void main() {
       (OpticalBit.one, OpticalBit.zero),
       (null, null),
       (OpticalBit.conflict, null),
-      (const OpticalWord(0), null),
     ]) {
       final board = OpticalLevel(
         title: 'Inverter test',
@@ -602,7 +601,7 @@ void main() {
         tileSize: 1,
       );
       final trace = traceOptics(board, board.initial);
-      expect(trace.receivedPayload(0), expected, reason: sent?.label);
+      expect(trace.receivedBit(0), expected, reason: sent?.label);
       expect(trace.receivedPower(0), expected == null ? 0 : .5);
       expect(traceOptics(board, [inverter.rotate()]).receivedPower(0), 0);
     }
@@ -761,7 +760,7 @@ void main() {
     final wordPreview = bitsGroup.take(10).fold(fresh, (progress, level) {
       return progress.recordEndless(bitsWinningSave(level));
     });
-    expect(wordPreview.isEndlessUnlocked(bitsBreakout), isTrue);
+    expect(wordPreview.isEndlessUnlocked(bitsBranchOut), isTrue);
     expect(wordPreview.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);
     expect(
       TutorialProgress.fromJson(
@@ -947,33 +946,4 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await playBitsPath(tester, MemoryStore());
   });
-}
-
-OpticalLevel _unpackerTestBoard(
-  OpticalLevel fixture,
-  OpticalPayload? payload, {
-  BeamDirection direction = BeamDirection.east,
-  double sourceY = 3.5,
-  List<OpticalSource> additionalSources = const [],
-}) {
-  final unpacker = fixture.unpacker!;
-  return OpticalLevel(
-    title: fixture.title,
-    laser: FloorPoint(1.2, sourceY),
-    laserFoot: FloorPoint(.7, sourceY),
-    direction: direction,
-    laserPower: 50,
-    laserPayload: payload,
-    receivers: [fixture.receivers[unpacker.input]],
-    goal: const {},
-    initial: const [],
-    floor: fixture.floor,
-    unpacker: OpticalUnpacker(
-      input: 0,
-      body: unpacker.body,
-      lanes: unpacker.lanes,
-      power: 70,
-    ),
-    additionalSources: additionalSources,
-  );
 }

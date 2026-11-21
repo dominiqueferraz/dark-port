@@ -237,11 +237,11 @@ class GameSave {
     },
     if (!opticalData.isEmpty)
       'opticalData': {
-        if (opticalData.source case final value?) 'source': _payloadJson(value),
+        if (opticalData.source case final value?) 'source': value.name,
         if (opticalData.memory.isNotEmpty)
           'memory': {
             for (final entry in opticalData.memory.entries)
-              '${entry.key}': _payloadJson(entry.value),
+              '${entry.key}': entry.value.name,
           },
         if (opticalData.sent) 'sent': true,
         if (opticalData.selectorB) 'selectorB': true,
@@ -394,33 +394,27 @@ class GameSave {
         : GameSave.fromSignal(lesson, signal, layout: layout);
   }
 
-  static Object _payloadJson(OpticalPayload payload) => switch (payload) {
-    final OpticalWord word => word.value,
-    final OpticalBit bit => bit.name,
-  };
-
-  static OpticalPayload _readPayload(Object? value) => switch (value) {
+  static OpticalBit _readBit(Object? value) => switch (value) {
     'zero' => OpticalBit.zero,
     'one' => OpticalBit.one,
-    final int word when word >= 0 && word < 16 => OpticalWord(word),
-    _ => throw const FormatException('Invalid saved optical payload.'),
+    _ => throw const FormatException('Invalid saved bit.'),
   };
 
   static OpticalData _readOpticalData(OpticalLevel level, Object? values) {
     if (values == null) return level.initialData;
     if (values is! Map) throw const FormatException('Invalid optical data.');
     final source = values.containsKey('source')
-        ? _readPayload(values['source'])
+        ? _readBit(values['source'])
         : null;
-    final memory = <int, OpticalPayload>{};
-    final slots = {for (final slot in level.registers) slot.input: slot.width};
+    final memory = <int, OpticalBit>{};
+    final inputs = {for (final slot in level.registers) slot.input};
     if (values.containsKey('stored')) {
       // Version 14 saves from before the multi-register fixtures.
       final register = level.register;
       if (register == null || values.containsKey('memory')) {
         throw const FormatException('Invalid saved register.');
       }
-      memory[register.input] = _readPayload(values['stored']);
+      memory[register.input] = _readBit(values['stored']);
     }
     if (values.containsKey('memory')) {
       final raw = values['memory'];
@@ -431,26 +425,21 @@ class GameSave {
         if (input == null || memory.containsKey(input)) {
           throw const FormatException('Invalid saved register.');
         }
-        memory[input] = _readPayload(entry.value);
+        memory[input] = _readBit(entry.value);
       }
     }
     final sent = values['sent'] ?? false;
     final selectorB = values['selectorB'] ?? false;
     final sentToB = values['sentToB'] ?? false;
     final accepted = values['acceptedSends'] ?? 0;
-    final sourceAllowed =
-        source == null ||
-        (level.editableBit && source is OpticalBit) ||
-        (level.alternateWord != null &&
-            (source == level.laserPayload || source == level.alternateWord));
     if (sent is! bool ||
         selectorB is! bool ||
         sentToB is! bool ||
         accepted is! int ||
         accepted < 0 ||
         accepted > level.sendSteps.length ||
-        !sourceAllowed ||
-        memory.entries.any((entry) => slots[entry.key] != entry.value.width) ||
+        (source != null && !level.editableBit) ||
+        memory.keys.any((input) => !inputs.contains(input)) ||
         (sent && memory.isEmpty) ||
         (!sent && (sentToB || accepted != 0)) ||
         (level.selector == null && (selectorB || sentToB))) {

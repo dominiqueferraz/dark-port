@@ -483,111 +483,111 @@ final bitsAlternating = _level(
   ],
 );
 
-const _auditWord = OpticalWord(4);
-
-const _eastUnpacker = OpticalUnpacker(
-  input: 0,
-  body: math.Rectangle<double>(3, 1.55, 1.4, 3.9),
-  lanes: (
-    (position: FloorPoint(4.42, 5), direction: BeamDirection.east),
-    (position: FloorPoint(4.42, 4), direction: BeamDirection.east),
-    (position: FloorPoint(4.42, 3), direction: BeamDirection.east),
-    (position: FloorPoint(4.42, 2), direction: BeamDirection.east),
-  ),
-);
-
-const _eastWordInput = OpticalReceiver(
-  'Four-bit unpacker',
-  FloorPoint(2.97, 3.5),
-  BeamDirection.east,
-);
-
-final bitsBreakout = _level(
+final bitsBranchOut = _level(
   11,
-  'bits.breakout',
+  'bits.branch-out',
   'D',
   EndlessRole.intro,
   const OpticalLevel(
-    title: 'Breakout',
-    laser: FloorPoint(1.2, 3.5),
-    laserFoot: FloorPoint(.7, 3.5),
+    title: 'Branch Out',
+    laser: FloorPoint(1.2, 2),
+    laserFoot: FloorPoint(.7, 2),
     direction: BeamDirection.east,
-    laserPayload: _auditWord,
-    unpacker: _eastUnpacker,
+    laserPayload: OpticalBit.one,
     receivers: [
-      _eastWordInput,
       OpticalReceiver(
-        'Audit matcher',
-        FloorPoint(7, 5.9),
+        'Near matcher',
+        FloorPoint(8.8, 2),
+        BeamDirection.east,
+        requiredPayload: OpticalBit.one,
+        requiredPower: 50,
+      ),
+      OpticalReceiver(
+        'Far matcher',
+        FloorPoint(8.8, 4),
+        BeamDirection.east,
+        requiredPayload: OpticalBit.one,
+        requiredPower: 25,
+      ),
+      OpticalReceiver(
+        'Upper matcher',
+        FloorPoint(4, 6),
         BeamDirection.north,
         requiredPayload: OpticalBit.one,
+        requiredPower: 25,
       ),
     ],
-    goal: {1},
-    initial: [Optic('M1', OpticKind.mirror, FloorPoint(7, 4), inTray: true)],
+    goal: {0, 1, 2},
+    initial: [
+      Optic('S1', OpticKind.splitter, FloorPoint(4, 2)),
+      Optic('S2', OpticKind.splitter, FloorPoint(4, 4), turned: true),
+    ],
     floor: _floor,
     tileSize: 1,
   ),
-  parts: 1,
-  objective: 'Route one bit out of the word.',
-  goal: 'The audit matcher needs [1] from b2.',
+  parts: 2,
+  objective: 'Make three copies from one bit.',
+  goal: 'Deliver [1] to all three matchers at their marked strengths.',
   notes: const [
-    'The unpacker takes a four-bit word and gives each bit its own beam. Drag the mirror out of the tray to turn the beam from b2 into the matcher.',
+    'Each line carries one bit. One splitter makes two copies, one per outlet. A second splitter can copy just one of those branches.',
   ],
   hints: const [
-    'Find the outlet marked b2.',
-    'Only b2 carries [1]. The other three outlets carry lit zeros.',
-    'Place the mirror where the b2 beam crosses the column below the matcher.',
+    'Two matchers already receive a one.',
+    'The upper splitter copies the first branch again.',
+    'Turn the upper splitter so its extra copy goes right.',
   ],
 );
 
-final bitsWrongWidth = _level(
+final bitsWrongLane = _level(
   12,
-  'bits.wrong-width',
+  'bits.wrong-lane',
   'D',
   EndlessRole.twist,
   const OpticalLevel(
-    title: 'Wrong Width',
+    title: 'Wrong Lane',
     laser: FloorPoint(1.2, 3),
     laserFoot: FloorPoint(.7, 3),
     direction: BeamDirection.east,
-    laserPayload: _auditWord,
-    unpacker: OpticalUnpacker(
-      input: 0,
-      body: math.Rectangle<double>(3.5, 4.6, 5, 1.05),
-      lanes: (
-        (position: FloorPoint(5, 4.58), direction: BeamDirection.south),
-        (position: FloorPoint(6, 4.58), direction: BeamDirection.south),
-        (position: FloorPoint(7, 4.58), direction: BeamDirection.south),
-        (position: FloorPoint(8, 4.58), direction: BeamDirection.south),
+    laserPayload: OpticalBit.one,
+    laserPower: 50,
+    additionalSources: [
+      OpticalSource(
+        'Zero feed',
+        FloorPoint(1.2, 5),
+        FloorPoint(.7, 5),
+        BeamDirection.east,
+        payload: OpticalBit.zero,
       ),
-    ),
+    ],
     receivers: [
       OpticalReceiver(
-        'Four-bit unpacker',
-        FloorPoint(4, 4.57),
-        BeamDirection.north,
+        'Near matcher',
+        FloorPoint(8.8, 3),
+        BeamDirection.east,
+        requiredPayload: OpticalBit.zero,
+        requiredPower: 50,
       ),
       OpticalReceiver(
-        'Audit matcher',
-        FloorPoint(8.6, 3),
+        'Far matcher',
+        FloorPoint(8.8, 5),
         BeamDirection.east,
-        requiredPayload: OpticalBit.one,
-        requiredPower: 100,
+        requiredPayload: OpticalBit.zero,
+        requiredPower: 50,
       ),
     ],
-    goal: {1},
-    blocks: [
-      math.Rectangle<double>(2.4, 3.72, 1.1, .22),
-      math.Rectangle<double>(4.5, 3.72, 1, .22),
-      math.Rectangle<double>(6.5, 3.72, 2.9, .22),
-    ],
+    goal: {0, 1},
     initial: [
-      Optic('M1', OpticKind.mirror, FloorPoint(4, 3), inTray: true),
       Optic(
-        'M2',
+        'S1',
+        OpticKind.splitter,
+        FloorPoint(4, 5),
+        turned: true,
+        inTray: true,
+      ),
+      Optic(
+        'M1',
         OpticKind.mirror,
-        FloorPoint(6, 3),
+        FloorPoint(4, 3),
         turned: true,
         inTray: true,
       ),
@@ -596,29 +596,36 @@ final bitsWrongWidth = _level(
     tileSize: 1,
   ),
   parts: 2,
-  objective: 'Deliver a bit through the gap.',
-  goal: 'The audit matcher needs [1] at 100 u.',
+  objective: 'Replace the bit on the lower lane.',
+  goal: 'Deliver [0] at 50 u to both matchers.',
   hints: const [
-    'In State, compare the width of the arriving word with the width the matcher needs.',
-    'Fold the word up into the unpacker. Its b2 beam returns through the other gap.',
-    'Place mirrors on the source row beneath the unpacker input and b2. Send b2 right into the matcher.',
+    'The lower lane carries the wrong bit at the right strength.',
+    'Keep one copy of the upper zero and turn the other toward the lower lane.',
+    'Split the upper beam and put the mirror at the crossing with the lower beam.',
   ],
 );
 
 final bitsAuditPair = _level(
   13,
-  'bits.audit-pair',
+  'bits.audit-pair-lanes',
   'D',
   EndlessRole.review,
   const OpticalLevel(
     title: 'Audit Pair',
-    laser: FloorPoint(1.2, 3.5),
-    laserFoot: FloorPoint(.7, 3.5),
+    laser: FloorPoint(4.42, 4),
+    laserFoot: FloorPoint(3.92, 4),
     direction: BeamDirection.east,
-    laserPayload: _auditWord,
-    unpacker: _eastUnpacker,
+    laserPayload: OpticalBit.one,
+    additionalSources: [
+      OpticalSource(
+        'Zero feed',
+        FloorPoint(4.42, 3),
+        FloorPoint(3.92, 3),
+        BeamDirection.east,
+        payload: OpticalBit.zero,
+      ),
+    ],
     receivers: [
-      _eastWordInput,
       OpticalReceiver(
         'Upper audit matcher',
         FloorPoint(6, 6.15),
@@ -634,9 +641,9 @@ final bitsAuditPair = _level(
         requiredPower: 100,
       ),
     ],
-    goal: {1, 2},
+    goal: {0, 1},
     blocks: [
-      math.Rectangle<double>(4.91, 1.78, .23, .44),
+      math.Rectangle<double>(3.1, 2.55, .65, 1.93),
       math.Rectangle<double>(5.52, 2.61, .25, .24),
     ],
     initial: [
@@ -653,7 +660,7 @@ final bitsAuditPair = _level(
   hints: const [
     'Trace the two horizontal beams reaching the middle mirror.',
     'The two beams arrive from opposite directions. Both faces of the mirror turn light.',
-    'Turn the middle mirror to send b2 up and the returning b1 down.',
+    'Turn the middle mirror to send the one up and the returning zero down.',
   ],
 );
 
@@ -703,8 +710,8 @@ final bitsGroup = List<EndlessLevel>.unmodifiable([
   bitsOnlyOne,
   bitsTwoForOne,
   bitsAlternating,
-  bitsBreakout,
-  bitsWrongWidth,
+  bitsBranchOut,
+  bitsWrongLane,
   bitsAuditPair,
   ..._invertBoards,
   ..._repeatBoards,

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'optical_bay.dart';
 import 'optical_data.dart';
 
-typedef OpticalBitLeg = ({OpticalPayload payload, double start, double end});
+typedef OpticalBitLeg = ({OpticalBit payload, double start, double end});
 
 /// Presentation timing for the bit-carrying routes changed by one board edit.
 class OpticalBitTravel {
@@ -18,7 +18,7 @@ class OpticalBitTravel {
   static OpticalBitTravel? between(
     OpticalTrace before,
     OpticalTrace after, {
-    Map<int, OpticalPayload> previousMemory = const {},
+    Map<int, OpticalBit> previousMemory = const {},
     Iterable<int> replaySources = const [],
   }) {
     final previous = before.segments.toSet();
@@ -87,7 +87,7 @@ class OpticalBitTravel {
   }
 
   final OpticalTrace before;
-  final Map<int, OpticalPayload> previousMemory;
+  final Map<int, OpticalBit> previousMemory;
   final Map<int, OpticalBitLeg> legs;
   final Map<int, double> _arrivals;
   final double _distance;

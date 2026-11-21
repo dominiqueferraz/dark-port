@@ -2,7 +2,7 @@ part of 'bits_group.dart';
 
 OpticalLevel _repeatBoard(
   String title,
-  OpticalPayload payload,
+  OpticalBit payload,
   List<OpticalReceiver> receivers,
   List<Optic> parts, {
   Set<int> goals = const {0, 1},
@@ -75,13 +75,13 @@ final bitsTwoCopies = _level(
   EndlessRole.test,
   _repeatBoard(
     'Two Copies, One Reading',
-    _auditWord,
+    OpticalBit.one,
     const [
       OpticalReceiver(
         'Recorder',
         FloorPoint(8.75, 5.25),
         BeamDirection.east,
-        requiredPayload: _auditWord,
+        requiredPayload: OpticalBit.one,
         requiredPower: 80,
       ),
     ],
@@ -97,7 +97,7 @@ final bitsTwoCopies = _level(
   ),
   parts: 4,
   objective: 'Bring two copies into one aperture.',
-  goal: 'The recorder needs [0 1 0 0] at 80 u.',
+  goal: 'The recorder needs [1] at 80 u.',
   hints: const [
     'The recorder already sees one copy at 40 u.',
     'Bring the lower copy up on the far side of the baffle. Crossing the other beam leaves both copies intact.',
@@ -152,20 +152,20 @@ final bitsAroundBothSides = _level(
   EndlessRole.review,
   _repeatBoard(
     'Around Both Sides',
-    _auditWord,
+    OpticalBit.one,
     const [
       OpticalReceiver(
         'Near matcher',
         FloorPoint(8.7, 2),
         BeamDirection.east,
-        requiredPayload: _auditWord,
+        requiredPayload: OpticalBit.one,
         minimumPower: 35,
       ),
       OpticalReceiver(
         'Far matcher',
         FloorPoint(8.7, 5),
         BeamDirection.east,
-        requiredPayload: _auditWord,
+        requiredPayload: OpticalBit.one,
         minimumPower: 35,
       ),
       OpticalReceiver('Guard', FloorPoint(5, 3.9), BeamDirection.north),
@@ -178,8 +178,8 @@ final bitsAroundBothSides = _level(
     blocks: const [math.Rectangle<double>(6.1, 2.43, .65, 2.14)],
   ),
   parts: 2,
-  objective: 'Copy a word past both ends of the baffle.',
-  goal: 'Deliver [0 1 0 0] to both matchers at 35 u or more. Keep the guard dark.',
+  objective: 'Copy a bit past both ends of the baffle.',
+  goal: 'Deliver [1] to both matchers at 35 u or more. Keep the guard dark.',
   hints: const [
     'The guard intercepts the upward copy.',
     'Move the repeater so that outlet faces a clear column.',

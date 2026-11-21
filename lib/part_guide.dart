@@ -35,12 +35,7 @@ enum GuidePart {
   bitSource(
     _PartCategory.optical,
     'Bit source',
-    'Sends a lit beam carrying [0] or [1]. Tap an editable bit source to change the value while the beam stays lit.',
-  ),
-  wordSource(
-    _PartCategory.optical,
-    'Word source',
-    'Sends four ordered bits together in one beam. Leading zeros are part of the word.',
+    'Each beam carries one bit, [0] or [1]. Tap an editable source to change the bit while the beam stays lit.',
   ),
   matcher(
     _PartCategory.optical,
@@ -50,22 +45,17 @@ enum GuidePart {
   wordMatcher(
     _PartCategory.optical,
     'Word matcher',
-    'Reads four separate arrivals in order from b3 to b0. The printed digits show the target. A lane fills when its bit matches, and a dash marks a missing bit in the received word.',
-  ),
-  wordUnpacker(
-    _PartCategory.optical,
-    'Four-bit unpacker',
-    'Reads one four-bit word and emits each bit through its own outlet, from b3 to b0. A zero comes out as a lit beam. The outlets need a complete, valid word.',
+    'Reads one bit per lane, from b3 to b0. The printed digits show the target. A lane fills when its bit matches, and a dash marks a missing bit in the received word.',
   ),
   bitInverter(
     _PartCategory.optical,
     'Bit inverter',
-    'Flips a lit [0] to [1] or [1] to [0]. The beam stays on its path at the same strength. Tap to turn the open sides toward a beam.',
+    'Flips [0] to [1] or [1] to [0] at the same strength. The triangle points from the input toward the small output circle.',
   ),
   poweredRepeater(
     _PartCategory.optical,
     'Powered repeater',
-    'Accepts a delivered bit or word. Both outlets send a complete copy at 40 u. With no valid input, both outlets stay quiet.',
+    'Accepts one bit. Each outlet sends its own copy at 40 u. With no valid input, both outlets stay quiet.',
   ),
   andGate(
     _PartCategory.optical,
@@ -80,7 +70,7 @@ enum GuidePart {
   opticalRegister(
     _PartCategory.optical,
     'Register',
-    'With power, the register automatically stores valid data of its marked width. Tap a register to send the saved values. Sending leaves each stored value in place.',
+    'With power, the register automatically stores one valid bit. Tap a register to send the saved values. Sending leaves each stored value in place.',
   ),
   opticalSelector(
     _PartCategory.optical,
@@ -268,16 +258,13 @@ const workbenchGuideParts = {
 
 Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
   GuidePart.laser,
-  if (board.sources.any((source) => source.payload is OpticalBit))
+  if (board.sources.any((source) => source.payload != null))
     GuidePart.bitSource,
-  if (board.sources.any((source) => source.payload is OpticalWord))
-    GuidePart.wordSource,
   if (board.receivers.any((receiver) => receiver.requiredPayload != null))
     GuidePart.matcher,
   if (board.registers.isNotEmpty) GuidePart.opticalRegister,
   if (board.selector != null) GuidePart.opticalSelector,
   if (board.wordMatcher != null) GuidePart.wordMatcher,
-  if (board.unpacker != null) GuidePart.wordUnpacker,
   if (board.gates.any((gate) => gate.logic == OpticalLogic.and))
     GuidePart.andGate,
   if (board.gates.any((gate) => gate.logic == OpticalLogic.xor))
@@ -616,14 +603,11 @@ class _ControlHelp extends StatelessWidget {
 }
 
 Widget _symbol(GuidePart part) => switch (part) {
-  GuidePart.laser ||
-  GuidePart.bitSource ||
-  GuidePart.wordSource => const OpticalPartSymbol.source(),
+  GuidePart.laser || GuidePart.bitSource => const OpticalPartSymbol.source(),
   GuidePart.matcher => const OpticalPartSymbol.receiver(
     matcher: MatcherState.waiting,
   ),
   GuidePart.wordMatcher => const OpticalWordMatcherSymbol(),
-  GuidePart.wordUnpacker => const OpticalUnpackerSymbol(),
   GuidePart.bitInverter => const OpticalPartSymbol.optic(OpticKind.inverter),
   GuidePart.poweredRepeater => const OpticalPartSymbol.optic(
     OpticKind.repeater,

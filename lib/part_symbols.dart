@@ -560,31 +560,33 @@ void _paintInverter(
 ) {
   final r = optic.radius;
   final c = optic.center;
-  final (rounding, face, rim) = _dataHousing(sheet, symbols);
-  final ink = _faded(
-    symbols == PartSymbols.pictogram ? sheet.paper : rim,
-    optic.opacity,
+  final (_, face, rim) = _dataHousing(sheet, symbols);
+  final ink = _faded(rim, optic.opacity);
+  final forward = optic.turned ? const Offset(0, -1) : const Offset(1, 0);
+  final side = Offset(-forward.dy, forward.dx);
+  final base = c - forward * (r * .68);
+  final point = c + forward * (r * .30);
+  final bubbleRadius = r * .18;
+  final bubble = point + forward * bubbleRadius;
+  final triangle = Path()
+    ..addPolygon([
+      base + side * (r * .61),
+      point,
+      base - side * (r * .61),
+    ], true);
+
+  canvas.drawPath(triangle, _fill(_faded(face, optic.opacity)));
+  canvas.drawPath(triangle, _stroke(ink, 1.25));
+  canvas.drawCircle(bubble, bubbleRadius, _fill(_faded(face, optic.opacity)));
+  canvas.drawCircle(bubble, bubbleRadius, _stroke(ink, 1.25));
+  canvas.drawLine(c - forward * r, base, _stroke(ink, 1.25));
+  canvas.drawLine(
+    bubble + forward * bubbleRadius,
+    c + forward * r,
+    _stroke(ink, 1.25),
   );
-  final box = Rect.fromCenter(
-    center: c,
-    width: r * (optic.turned ? 1.30 : 1.53),
-    height: r * (optic.turned ? 1.53 : 1.30),
-  );
-  final housing = RRect.fromRectAndRadius(box, Radius.circular(r * rounding));
-  canvas.drawRRect(housing, _fill(_faded(face, optic.opacity)));
-  if (symbols == PartSymbols.glass) {
-    GlassSymbols.paintPower(canvas, box, optic.power, opacity: optic.opacity);
-  }
-  canvas.drawRRect(housing, _stroke(_faded(rim, optic.opacity), 1.2));
-  final axis = optic.turned ? const Offset(0, 1) : const Offset(1, 0);
-  for (final side in [-1, 1]) {
-    final port = axis * (side * r);
-    canvas.drawLine(c + port * .65, c + port, _stroke(ink, 1.6));
-  }
-  paintLettering(canvas, 'NOT', c, size: (r * .85).clamp(6, 11), color: ink);
   if (optic.fixed) {
-    final offAxis = Offset(-axis.dy, axis.dx) * r * .51;
-    _paintBoltPair(canvas, c, offAxis, r * .09, ink, face);
+    _paintBoltPair(canvas, c, side * (r * .73), r * .09, ink, face);
   }
 }
 
@@ -596,7 +598,7 @@ class OpticalWordMatcherSymbol extends StatelessWidget {
     this.laneOffsets,
   });
 
-  final List<OpticalPayload?> inputs;
+  final List<OpticalBit?> inputs;
   final OpticalWord target;
   final List<double>? laneOffsets;
 
@@ -672,24 +674,6 @@ class _WordMatcherHousing extends CustomPainter {
       part != oldDelegate.part ||
       sheet != oldDelegate.sheet ||
       symbols != oldDelegate.symbols;
-}
-
-class OpticalUnpackerSymbol extends StatelessWidget {
-  const OpticalUnpackerSymbol({
-    super.key,
-    this.outputs = const [null, null, null, null],
-    this.inlet,
-    this.outlets = const [],
-  });
-
-  final List<OpticalPayload?> outputs;
-  final Offset? inlet;
-  final List<({Offset port, Offset outward})> outlets;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _UnpackerHousing(context.sheet, context.symbols, this),
-  );
 }
 
 class OpticalGateSymbol extends StatelessWidget {
@@ -788,45 +772,108 @@ class _OpticalGateHousing extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final shell = (Offset.zero & size).deflate(.8);
-    final (rounding, face, rim) = _dataHousing(sheet, symbols);
-    final ink = symbols == PartSymbols.pictogram ? sheet.paper : rim;
-    final housing = RRect.fromRectAndRadius(
-      shell,
-      Radius.circular(rounding * shell.shortestSide),
-    );
-    canvas.drawRRect(housing, _fill(face));
-    canvas.drawRRect(housing, _stroke(rim, 1.25));
+    final (_, face, rim) = _dataHousing(sheet, symbols);
     final detail = part.readings;
-    paintLettering(
-      canvas,
-      part.logic.label,
-      shell.center + Offset(0, detail == null ? 0 : -5),
-      color: ink,
-      size: (shell.shortestSide * .34).clamp(5, 12),
-    );
+    final shape = detail == null
+        ? Rect.fromLTWH(
+            size.width * .19,
+            size.height * .18,
+            size.width * .62,
+            size.height * .64,
+          )
+        : Rect.fromLTWH(
+            size.width * .28,
+            size.height * .19,
+            size.width * .62,
+            size.height * .50,
+          );
+    final left = shape.left;
+    final right = shape.right;
+    final top = shape.top;
+    final bottom = shape.bottom;
+    final center = shape.center;
+    final bend = shape.width * .36;
+    final stroke = _stroke(rim, 1.25);
+
+    final body = Path();
+    switch (part.logic) {
+      case OpticalLogic.and:
+        body.moveTo(left, top);
+        body.lineTo(center.dx, top);
+        body.arcToPoint(
+          Offset(center.dx, bottom),
+          radius: Radius.elliptical(right - center.dx, shape.height / 2),
+        );
+        body.lineTo(left, bottom);
+      case OpticalLogic.xor:
+        body.moveTo(left, top);
+        body.cubicTo(center.dx, top, right - bend * .38, top, right, center.dy);
+        body.cubicTo(
+          right - bend * .38,
+          bottom,
+          center.dx,
+          bottom,
+          left,
+          bottom,
+        );
+        body.quadraticBezierTo(left + bend, center.dy, left, top);
+    }
+    body.close();
+
+    final xor = part.logic == OpticalLogic.xor;
+    final gap = (shape.width * .13).clamp(2.0, 5.0);
+    final inputX = xor ? left + bend * .40 - gap : left;
+    if (part.ports case [final a, final b, final output]) {
+      canvas.drawLine(
+        a,
+        Offset(inputX, center.dy - shape.height * .24),
+        stroke,
+      );
+      canvas.drawLine(
+        b,
+        Offset(inputX, center.dy + shape.height * .24),
+        stroke,
+      );
+      canvas.drawLine(Offset(right, center.dy), output, stroke);
+      for (final (label, pin) in [('A', a), ('B', b)]) {
+        paintLettering(
+          canvas,
+          label,
+          pin + const Offset(5, -5),
+          color: rim,
+          size: 7,
+        );
+      }
+    } else {
+      for (final side in [-1, 1]) {
+        final y = center.dy + side * shape.height * .24;
+        canvas.drawLine(Offset(1, y), Offset(inputX, y), stroke);
+      }
+      canvas.drawLine(
+        Offset(right, center.dy),
+        Offset(size.width - 1, center.dy),
+        stroke,
+      );
+    }
+
+    canvas.drawPath(body, _fill(face));
+    canvas.drawPath(body, stroke);
+    if (xor) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(left - gap, top)
+          ..quadraticBezierTo(left - gap + bend, center.dy, left - gap, bottom),
+        stroke,
+      );
+    }
     if (detail != null) {
       paintLettering(
         canvas,
         detail,
-        shell.center + const Offset(0, 6),
-        color: ink,
-        size: (shell.width * .19).clamp(6, 10),
+        Offset(size.width / 2, size.height * .85),
+        color: rim,
+        size: (size.width * .18).clamp(6, 10),
       );
-    }
-    for (final (index, port) in part.ports.indexed) {
-      canvas.drawCircle(port, 2.5, _fill(face));
-      canvas.drawCircle(port, 2.5, _stroke(rim, 1));
-      if (index < 2) {
-        final inward = (shell.center - port) / (shell.center - port).distance;
-        paintLettering(
-          canvas,
-          index == 0 ? 'A' : 'B',
-          port + inward * 9,
-          color: ink,
-          size: 7,
-        );
-      }
     }
   }
 
@@ -835,65 +882,6 @@ class _OpticalGateHousing extends CustomPainter {
       part != oldDelegate.part ||
       sheet != oldDelegate.sheet ||
       symbols != oldDelegate.symbols;
-}
-
-class _UnpackerHousing extends CustomPainter {
-  const _UnpackerHousing(this.sheet, this.symbols, this.part);
-
-  final SheetStyle sheet;
-  final PartSymbols symbols;
-  final OpticalUnpackerSymbol part;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final shell = (Offset.zero & size).deflate(.8);
-    final (rounding, face, rim) = _dataHousing(sheet, symbols);
-    final ink = symbols == PartSymbols.pictogram ? sheet.paper : rim;
-    final casing = RRect.fromRectAndRadius(
-      shell,
-      Radius.circular(shell.shortestSide * rounding * .6),
-    );
-    canvas.drawRRect(casing, _fill(face));
-    canvas.drawRRect(casing, _stroke(rim, 1.25));
-    if (part.inlet case final inlet?) {
-      canvas.drawCircle(inlet, 2.6, _fill(face));
-      canvas.drawCircle(inlet, 2.6, _stroke(rim, 1));
-      for (final (lane, outlet) in part.outlets.indexed) {
-        final mark = switch (part.outputs[lane]) {
-          OpticalBit.one => '1',
-          OpticalBit.zero => '0',
-          _ => '–',
-        };
-        final inward = outlet.port - outlet.outward * 10;
-        final offset = outlet.outward.dx == 0
-            ? const Offset(0, -1)
-            : Offset(-outlet.outward.dx * 2, 0);
-        canvas.drawCircle(outlet.port, 2, _fill(face));
-        canvas.drawCircle(outlet.port, 2, _stroke(rim, 1));
-        paintLettering(
-          canvas,
-          '${OpticalUnpacker.laneLabel(lane)} $mark',
-          inward + offset,
-          color: ink,
-          size: 8.5,
-        );
-      }
-    } else {
-      final inlet = Offset(shell.left, shell.center.dy);
-      final junction = Offset(shell.center.dx, shell.center.dy);
-      canvas.drawLine(inlet, junction, _stroke(ink, 1));
-      for (var lane = 0; lane < 4; lane++) {
-        final y = shell.top + shell.height * (.2 + .2 * lane);
-        canvas.drawLine(junction, Offset(shell.right, y), _stroke(ink, 1));
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_UnpackerHousing oldDelegate) =>
-      sheet != oldDelegate.sheet ||
-      symbols != oldDelegate.symbols ||
-      part != oldDelegate.part;
 }
 
 void _paintDataIndicator(
