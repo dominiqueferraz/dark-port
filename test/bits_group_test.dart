@@ -25,6 +25,10 @@ void main() {
       final board = start.opticalBoard!;
       for (final layout in [board.initial, win.layout]) {
         for (final optic in layout) {
+          if (optic.fixed) {
+            expect(board.canMove(optic), isFalse, reason: level.title);
+            continue;
+          }
           expect(board.canMove(optic), isTrue, reason: level.title);
           expect(
             optic.inTray ? board.canStow(optic) : board.canPlace(optic, layout),
@@ -329,6 +333,39 @@ void main() {
     expect(outgoing.start, incoming.end);
     expect(incoming.payload, OpticalBit.zero);
     expect(outgoing.payload, OpticalBit.one);
+  });
+
+  test('Invert routes reach par and Audit Register needs each live edit', () {
+    for (final level in [bitsInverter, bitsBeforeOrAfter, bitsQuietInput]) {
+      final stats = FreeGridSearch();
+      final wins = freeGridWins(level.lesson, stats: stats);
+      expect(wins, isNotEmpty, reason: '${level.title} after $stats');
+      expect(
+        wins.map((win) => win.parValue(ParMeasure.parts)),
+        everyElement(level.par!.target),
+        reason: level.title,
+      );
+    }
+    final win = bitsWinningSave(bitsAuditRegister);
+    final board = win.opticalBoard!;
+    for (var deployed = 0; deployed <= 3; deployed++) {
+      final trace = traceOptics(board, [
+        ...win.layout.take(deployed),
+        ...board.initial.skip(deployed),
+      ]);
+      expect(trace.interruptsAlarm(board), isFalse, reason: 'Edit $deployed');
+      expect(trace.solves(board), deployed == 3);
+    }
+    for (final optic in win.layout.take(3)) {
+      expect(
+        traceOptics(
+          board,
+          win.layout.where((part) => part != optic).toList(),
+        ).solves(board),
+        isFalse,
+        reason: optic.id,
+      );
+    }
   });
 
   test('an inverter flips valid bits at their original strength', () {

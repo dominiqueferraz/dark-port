@@ -14,7 +14,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Current build.** Endless offers 23 **Light** puzzles, five **Bits** preview puzzles and 20 **Wire** puzzles. The level register records their main and side paths. **How to play** opens the Parts guide on Controls. Light and Bits use Parts par. Wire uses Leads par and Cable par on Cable Golf. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
-**Bits preview.** Its first lesson opens after Light’s required intros and twists. Wire is group 3 and its stable IDs carry forward. Existing saves with Wire already unlocked keep access. The preview unlocks Wire after the required Bits boards in 2.1–2.13. In the full group, the remaining intros and twists also gate Wire.
+**Bits preview.** Its first lesson opens after Light’s required intros and twists. Wire is group 3 and its stable IDs carry forward. Existing saves with Wire already unlocked keep access. The preview unlocks Wire after the required Bits boards in 2.1–2.17. In the full group, the remaining intros and twists also gate Wire.
 
 **Status.** *Playable* means the board or part is in the mobile build. *Carryover* means a planned slot reuses a revision 4 fixture largely as designed. *Playable in Wire* flags an existing Wire fixture carried forward to this revision. *Rework* means the slot reuses an earlier fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -332,10 +332,10 @@ Start word-building boards with one or two seed bits. Make the player decide whi
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.14 | **Bit Inverter** | Intro | Turn a fixed `0` beam into the marked input of a prepositioned inverter with one mirror. Its aligned output feeds the matcher with `1`. Inspect the input and output at equal power. | Planned |
-| 2.15 | **Before or After** | Test | Send `0` to one matcher and `1` to the other from a single fixed `0` source. The straight half fits the local aperture. Turn the other half into the inverter to feed the remote matcher. Inverting before the split sends `1` to the matcher that needs `0`. Callback to 1.5 and 2.4. | Planned |
-| 2.16 | **A Quiet Input** | Twist | Breaks “an unlit input counts as 0 and inverts to 1”. The inverter aimed at the matcher starts quiet. Move it onto the incoming `0` path and use a mirror to return its output to the matcher. | Planned |
-| 2.17 | **Audit Register** | Review | A fixed word source sends `0100` down the live alarm lane. Keep the alarm lit through every edit while delivering the word to a recorder and its inverted `b2` bit to an audit matcher. Split off the recorder and audit routes while the straight share keeps the alarm live. Turning the full beam first trips the alarm. Callback to 1.13, 1.15 and 2.15. | Planned |
+| 2.14 | **Bit Inverter** | Intro | Turn a fixed `0` beam into the marked input of a bolted inverter with one mirror. Its aligned output feeds the matcher with `1` at the same strength. | Playable |
+| 2.15 | **Before or After** | Test | Send `0` to one matcher and `1` to the other from a single fixed `0` source. The straight half fits the local aperture. Turn the other half into the inverter to feed the remote matcher. Inverting before the split sends `1` to the matcher that needs `0`. Callback to 1.5 and 2.4. | Playable |
+| 2.16 | **A Quiet Input** | Twist | Breaks “an unlit input counts as 0 and inverts to 1”. The inverter aimed at the matcher starts quiet. Move and turn it to accept the incoming `0`, then use a mirror at the corner to turn its output toward the matcher. | Playable |
+| 2.17 | **Audit Register** | Review | A fixed word source sends `0100` down the live alarm lane. Keep the alarm lit through every edit while delivering the word to a recorder and its inverted `b2` bit to an audit matcher. Split off the recorder and audit routes while the straight share keeps the alarm live. Turning the full beam first trips the alarm. Callback to 1.13, 1.15 and 2.15. | Playable |
 
 **Section F · Repeat a signal.**
 

@@ -86,6 +86,32 @@ GameSave bitsWinningSave(EndlessLevel level) {
       layout: [for (final mirror in layout) mirror.at(mirror.position)],
     ),
     13 => GameSave(lesson, layout: [...layout.take(2), layout.last.rotate()]),
+    14 => GameSave(
+      lesson,
+      layout: [layout.first, layout.last.at(layout.last.position)],
+    ),
+    15 => GameSave(
+      lesson,
+      layout: [
+        layout[0],
+        layout[1].at(layout[1].position),
+        layout[2].at(const FloorPoint(6, 5)),
+      ],
+    ),
+    16 => GameSave(
+      lesson,
+      layout: [
+        layout.first.at(const FloorPoint(6, 3)).rotate(),
+        layout.last.at(layout.last.position),
+      ],
+    ),
+    17 => GameSave(
+      lesson,
+      layout: [
+        for (final optic in layout.take(3)) optic.at(optic.position),
+        layout.last,
+      ],
+    ),
     _ => throw ArgumentError.value(level.number),
   };
 }

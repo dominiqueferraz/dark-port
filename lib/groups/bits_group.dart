@@ -5,6 +5,8 @@ import '../optical_bay.dart';
 import '../optical_data.dart';
 import '../tutorial.dart';
 
+part 'bits_invert.dart';
+
 const _floor = math.Rectangle<double>(0, 0, 10, 7);
 
 final bitsOneBit = _level(
@@ -696,4 +698,5 @@ final bitsGroup = List<EndlessLevel>.unmodifiable([
   bitsBreakout,
   bitsWrongWidth,
   bitsAuditPair,
+  ..._invertBoards,
 ]);

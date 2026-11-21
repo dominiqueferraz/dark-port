@@ -303,6 +303,33 @@ Future<void> playBitsPath(
         await rotate(board().layout.last);
         expect(board().trace.receivedBit(1), OpticalBit.one);
         expect(board().trace.receivedBit(2), OpticalBit.zero);
+      case 14:
+        expect(board().trace.receivedBit(0), isNull);
+        await move(board().layout.last, const FloorPoint(4, 2));
+      case 15:
+        await move(board().layout[1], const FloorPoint(4, 5));
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedBit(1), OpticalBit.one);
+        await move(board().layout.last, const FloorPoint(6, 5));
+      case 16:
+        expect(board().trace.receivedBit(0), isNull);
+        await move(board().layout.first, const FloorPoint(6, 3));
+        await rotate(board().layout.first);
+        await move(board().layout.last, const FloorPoint(6, 5));
+      case 17:
+        await move(board().layout.last, const FloorPoint(3, 2));
+        expect(board().trace.interruptsAlarm(board().geometry.level), isTrue);
+        await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
+        await tap(find.byTooltip('Undo'));
+        expect(board().trace.interruptsAlarm(board().geometry.level), isFalse);
+        for (final index in [0, 1, 2]) {
+          final optic = board().layout[index];
+          await move(optic, optic.position);
+          expect(
+            board().trace.interruptsAlarm(board().geometry.level),
+            isFalse,
+          );
+        }
     }
 
     expect(board().opened, isTrue, reason: level.title);
