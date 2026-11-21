@@ -9,6 +9,7 @@ import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/puzzle_console.dart';
 import 'package:dark_port/puzzle_result.dart';
 import 'package:dark_port/sheet_style.dart';
+import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/material.dart';
@@ -109,7 +110,7 @@ void main() {
     ('a small landscape phone', const Size(568, 320), GameTextSize.extraLarge),
   ]) {
     testWidgets(
-      'every playable puzzle keeps Hint and panel order on $windowDescription at ${textSize.label}',
+      'every playable puzzle uses the shared layout on $windowDescription at ${textSize.label}',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -185,12 +186,83 @@ void main() {
 
         Future<void> expectGoalRow(TutorialLesson lesson) async {
           expect(find.byType(PuzzleResultStamp), findsNothing);
+          final details = find.byKey(
+            const ValueKey('landscape-lesson-details'),
+          );
+          final readings = find.byKey(
+            const ValueKey('landscape-lesson-readings'),
+          );
+          final deck = find.byType(OpticalDeck);
+          final wired = find.byType(SignalPlayfield);
+          final tray = find.byKey(const ValueKey('parts-tray'));
+          final frameFinder = find.byKey(const ValueKey('puzzle-board-frame'));
+          expect(details, findsOneWidget);
+          expect(frameFinder, findsOneWidget);
           expect(
-            find.byKey(const ValueKey('landscape-lesson-details')),
+            find.descendant(of: puzzlePanelTabs, matching: find.text('State')),
             findsOneWidget,
           );
+
+          final hasTray = switch (lesson) {
+            OpticalLesson(:final board) when deck.evaluate().isNotEmpty =>
+              board.initial.any(board.canStow),
+            OpticalLesson(wiredBoard: final board?) ||
+            WiredLesson(:final board) => board.devices.any(board.canStow),
+            _ => false,
+          };
+          final trayMatcher = hasTray ? findsOneWidget : findsNothing;
+          expect(tray, trayMatcher, reason: lesson.title);
+          final frame = tester.getRect(frameFinder);
+          final grid = deck.evaluate().isNotEmpty ? deck : wired;
+          final gridBounds = tester.getRect(grid);
+          final openTray = hasTray ? tester.getRect(tray) : null;
+          if (openTray != null) {
+            expect(openTray.left, greaterThan(frame.right));
+            expect(
+              openTray.top,
+              greaterThanOrEqualTo(tester.getRect(details).bottom),
+            );
+            expect(
+              find.byTooltip('Collapse tray').hitTestable(),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(
+                of: tray,
+                matching: find.byIcon(Icons.keyboard_arrow_down),
+              ),
+              findsOneWidget,
+            );
+          }
+
           await showPuzzleParts(tester);
           expectPartsLayout();
+          expect(tray, trayMatcher, reason: lesson.title);
+          if (openTray != null) {
+            expect(tester.getRect(tray), openTray);
+            expect(
+              openTray.top,
+              greaterThanOrEqualTo(tester.getRect(readings).bottom),
+            );
+            final openHeader = tester.getRect(find.byTooltip('Collapse tray'));
+            await tester.tapAt(openHeader.centerRight - const Offset(5, 0));
+            await tester.pumpAndSettle();
+
+            expect(tester.getSize(tray).height, lessThan(openTray.height));
+            expect(tester.getRect(frameFinder), frame);
+            expect(tester.getRect(grid), gridBounds);
+            expect(
+              find.descendant(
+                of: tray,
+                matching: find.byIcon(Icons.chevron_right),
+              ),
+              findsOneWidget,
+            );
+            final foldedHeader = tester.getRect(find.byTooltip('Expand tray'));
+            await tester.tapAt(foldedHeader.centerRight - const Offset(5, 0));
+            await tester.pumpAndSettle();
+            expect(tester.getRect(tray), openTray);
+          }
           await showPuzzleInfo(tester);
           final toolbar = find.byKey(const ValueKey('lesson-toolbar'));
           final next = find.byKey(const ValueKey('lesson-advance'));
@@ -265,9 +337,6 @@ void main() {
           );
           final awards = find.byKey(const ValueKey('blueprint-awards'));
           final zoom = find.byTooltip('Zoom in');
-          final frame = tester.getRect(
-            find.byKey(const ValueKey('puzzle-board-frame')),
-          );
           final zoomBounds = tester.getRect(zoom);
           expect(
             frame.contains(zoomBounds.topLeft),
@@ -279,7 +348,6 @@ void main() {
             isTrue,
             reason: lesson.title,
           );
-          final deck = find.byType(OpticalDeck);
           final wiredField = find.byKey(const ValueKey('signal-playfield'));
           if (awards.evaluate().isNotEmpty) {
             final gridTop = deck.evaluate().length == 1
