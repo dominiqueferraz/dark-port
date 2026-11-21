@@ -29,7 +29,7 @@ void main() {
           layout: layout,
           brief: const PuzzleBrief(title: 'First reflection'),
           navigation: navigation,
-          onChange: (next) => layout = next,
+          onChange: (next, _, {afterTravel}) => layout = next,
         ),
       ),
     );

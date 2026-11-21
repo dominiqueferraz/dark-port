@@ -133,7 +133,7 @@ void main() {
             layout: firstReflectionBoard.initial.toList(),
             brief: const PuzzleBrief(title: 'Optical practice'),
             navigation: navigation,
-            onChange: (layout) => opticalLayout = layout,
+            onChange: (layout, _, {afterTravel}) => opticalLayout = layout,
           ),
         ),
         (

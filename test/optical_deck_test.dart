@@ -1,15 +1,18 @@
 import 'dart:math' as math;
 
 import 'package:dark_port/drafting_annotations.dart';
+import 'package:dark_port/groups/bits_group.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_deck.dart';
+import 'package:dark_port/optical_data.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/workbench_boards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bits_fixtures.dart';
 import 'support/light_fixtures.dart';
 
 void main() {
@@ -189,7 +192,6 @@ void main() {
   testWidgets('two-beam optics keep their faces and inlets aligned', (
     tester,
   ) async {
-    const size = Size(470, 290);
     await tester.runAsync(() async {
       final font = FontLoader('DINish Condensed')
         ..addFont(
@@ -198,47 +200,8 @@ void main() {
       await font.load();
     });
 
-    Future<(OpticalDeckGeometry, OpticalTrace, List<Invocation>)> draw(
-      OpticalLevel level,
-      List<Optic> layout,
-    ) async {
-      final geometry = OpticalDeckGeometry(level, size, fill: true);
-      final trace = traceOptics(level, layout);
-      await tester.pumpWidget(
-        SheetLook(
-          choice: const SheetLookChoice(style: SheetStyle.paperSheet),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Center(
-              child: SizedBox.fromSize(
-                size: size,
-                child: OpticalDeck(
-                  geometry: geometry,
-                  layout: layout,
-                  trace: trace,
-                  held: null,
-                  dropSpot: null,
-                  validDrop: false,
-                  opened: true,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      final canvas = TestRecordingCanvas();
-      tester
-          .widget<CustomPaint>(find.byType(CustomPaint).first)
-          .painter!
-          .paint(canvas, size);
-      return (
-        geometry,
-        trace,
-        canvas.invocations.map((record) => record.invocation).toList(),
-      );
-    }
-
-    final (mirrorGrid, mirrorTrace, mirrorDrawing) = await draw(
+    final (mirrorGrid, mirrorTrace, mirrorDrawing) = await _drawOptics(
+      tester,
       lightBothFacesBoard,
       lightWinningSave(lightBothFaces).layout,
     );
@@ -270,7 +233,8 @@ void main() {
     );
     expect(contacts, contains((note.positionalArguments.first as Rect).center));
 
-    final (latchGrid, latchTrace, latchDrawing) = await draw(
+    final (latchGrid, latchTrace, latchDrawing) = await _drawOptics(
+      tester,
       oneMirrorOneSplitterBoard,
       lightWinningSave(lightOneMirrorOneSplitter).layout,
     );
@@ -300,6 +264,90 @@ void main() {
       expect(end.dy, inExclusiveRange(top.dy, bottom.dy));
     }
     expect(latchTrace.receivedPower(0), 1);
+  });
+
+  testWidgets('a single offset bit beam joins its matcher on the inlet rail', (
+    tester,
+  ) async {
+    final solved = bitsWinningSave(bitsSameBitTwice);
+    final level = solved.opticalBoard!;
+    final (geometry, trace, drawing) = await _drawOptics(
+      tester,
+      level,
+      level.initial,
+    );
+    final (index, beam) = trace.segments.indexed.singleWhere(
+      (entry) => entry.$2.receiver == 0,
+    );
+    final port = geometry.receiver(0);
+    final (_, end) = _beamPath(drawing, index);
+    final rail = drawing.singleWhere(
+      (call) =>
+          call.memberName == #drawLine &&
+          (call.positionalArguments.last as Paint).strokeWidth == 1.5 &&
+          (call.positionalArguments.last as Paint).color.toARGB32() ==
+              SheetStyle.paperSheet.ink.toARGB32(),
+    );
+    final top = rail.positionalArguments.first as Offset;
+    final bottom = rail.positionalArguments[1] as Offset;
+    expect(end.dx, closeTo(top.dx, .001));
+    expect(end.dy, closeTo(geometry.project(beam.to).dy, .001));
+    expect(end.dy, inExclusiveRange(top.dy, bottom.dy));
+    expect((top.dy + bottom.dy) / 2, closeTo(port.dy, .001));
+    expect(
+      drawing.any(
+        (call) =>
+            call.memberName == #drawLine &&
+            call.positionalArguments.first == (top + bottom) / 2 &&
+            call.positionalArguments[1] == port,
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('register beams run straight to the three visible ports', (
+    tester,
+  ) async {
+    final solved = bitsWinningSave(bitsSendAgain);
+    final level = solved.opticalBoard!;
+    final register = level.register!;
+    for (final size in [const Size(310, 220), const Size(470, 290)]) {
+      final powered = [level.initial.first, solved.layout[1]];
+      for (final (layout, data) in [
+        (level.initial, emptyOpticalData),
+        (powered, emptyOpticalData),
+        (solved.layout, solved.opticalData),
+      ]) {
+        final (geometry, trace, drawing) = await _drawOptics(
+          tester,
+          level,
+          layout,
+          size: size,
+          data: data,
+        );
+        final body = geometry.registerBounds(register);
+        final expectedPorts = {
+          register.input: body.centerLeft,
+          register.powerInput: body.topCenter,
+        };
+        for (final (index, beam) in trace.segments.indexed) {
+          final (from, to) = _beamPath(drawing, index);
+          if (expectedPorts[beam.receiver] case final port?) {
+            expect((to - port).distance, lessThan(.001));
+          }
+          if (beam.source == level.sources.length && beam.fromOptic == null) {
+            expect((from - body.centerRight).distance, lessThan(.001));
+          }
+          final projected =
+              geometry.project(beam.to) - geometry.project(beam.from);
+          final drawn = to - from;
+          expect(
+            projected.dx * drawn.dy - projected.dy * drawn.dx,
+            closeTo(0, .02),
+          );
+        }
+      }
+    }
   });
 
   testWidgets(
@@ -362,6 +410,72 @@ void main() {
       expect(quarter.strokeWidth, greaterThan(1));
       expect(quarter.color.a, greaterThan(.4));
     },
+  );
+}
+
+Future<(OpticalDeckGeometry, OpticalTrace, List<Invocation>)> _drawOptics(
+  WidgetTester tester,
+  OpticalLevel level,
+  List<Optic> layout, {
+  Size size = const Size(470, 290),
+  OpticalData data = emptyOpticalData,
+}) async {
+  final geometry = OpticalDeckGeometry(level, size, fill: true);
+  final trace = traceOptics(level, layout, data: data);
+  await tester.pumpWidget(
+    SheetLook(
+      choice: const SheetLookChoice(style: SheetStyle.paperSheet),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox.fromSize(
+            size: size,
+            child: OpticalDeck(
+              geometry: geometry,
+              layout: layout,
+              trace: trace,
+              held: null,
+              dropSpot: null,
+              validDrop: false,
+              opened: true,
+              data: data,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  final canvas = TestRecordingCanvas();
+  tester
+      .widget<CustomPaint>(find.byType(CustomPaint).first)
+      .painter!
+      .paint(canvas, size);
+  return (
+    geometry,
+    trace,
+    canvas.invocations.map((record) => record.invocation).toList(),
+  );
+}
+
+(Offset, Offset) _beamPath(List<Invocation> drawing, int index) {
+  final path =
+      drawing
+              .where(
+                (call) =>
+                    call.memberName == #drawPath &&
+                    (call.positionalArguments.last as Paint).style ==
+                        PaintingStyle.stroke &&
+                    (call.positionalArguments.last as Paint).strokeCap ==
+                        StrokeCap.round,
+              )
+              .elementAt(index)
+              .positionalArguments
+              .first
+          as Path;
+  final metric = path.computeMetrics().single;
+  return (
+    metric.getTangentForOffset(0)!.position,
+    metric.getTangentForOffset(metric.length)!.position,
   );
 }
 

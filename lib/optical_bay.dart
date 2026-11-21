@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'fabrication_socket.dart';
+import 'optical_data.dart';
 import 'part_references.dart';
 import 'placement_nodes.dart';
 import 'radio_propagation.dart';
@@ -119,6 +120,7 @@ class OpticalSource {
     this.foot,
     this.direction, {
     this.power = 100,
+    this.bit,
   });
 
   final String label;
@@ -126,6 +128,30 @@ class OpticalSource {
   final FloorPoint foot;
   final BeamDirection direction;
   final double power;
+  final OpticalBit? bit;
+}
+
+class OpticalRegister {
+  const OpticalRegister({
+    required this.input,
+    required this.powerInput,
+    required this.output,
+  });
+
+  final int input;
+  final int powerInput;
+  final OpticalSource output;
+
+  bool isPowered(OpticalTrace trace) => trace.lit.contains(powerInput);
+
+  bool owns(int receiver) => receiver == input || receiver == powerInput;
+
+  OpticalData capture(OpticalTrace trace, OpticalData data) {
+    if (!isPowered(trace) || data.sent) return data;
+    final bit = trace.receivedBit(input);
+    if (bit == null || !bit.isValue) return data;
+    return (sourceBit: data.sourceBit, storedBit: bit, sent: false);
+  }
 }
 
 typedef ConverterLane = ({BeamDirection incoming, BeamDirection outgoing});
@@ -178,12 +204,14 @@ class OpticalReceiver {
     this.position,
     this.incoming, {
     this.requiredPower,
+    this.requiredBit,
   });
 
   final String label;
   final FloorPoint position;
   final BeamDirection incoming;
   final double? requiredPower;
+  final OpticalBit? requiredBit;
 }
 
 typedef GridSpot = PlacementNode;
@@ -206,6 +234,9 @@ class OpticalLevel {
     this.mounts = const {},
     this.sourceLabel = 'Laser',
     this.laserPower = 100,
+    this.laserBit,
+    this.editableBit = false,
+    this.register,
     this.additionalSources = const [],
     this.barriers = const [],
     this.antennas = const [],
@@ -228,10 +259,22 @@ class OpticalLevel {
   final Map<String, List<GridSpot>> mounts;
   final String sourceLabel;
   final double laserPower;
+  final OpticalBit? laserBit;
+  final bool editableBit;
+  final OpticalRegister? register;
   final List<OpticalSource> additionalSources;
   final List<OpticalBarrier> barriers;
   final List<OpticalAntenna> antennas;
   final double tileSize;
+
+  OpticalData get initialData =>
+      register?.capture(traceOptics(this, initial), emptyOpticalData) ??
+      emptyOpticalData;
+
+  bool get hasData =>
+      laserBit != null ||
+      register != null ||
+      additionalSources.any((source) => source.bit != null);
 
   Iterable<OpticalSource> get sources sync* {
     yield OpticalSource(
@@ -240,8 +283,14 @@ class OpticalLevel {
       laserFoot,
       direction,
       power: laserPower,
+      bit: laserBit,
     );
     yield* additionalSources;
+  }
+
+  Iterable<OpticalSource> get traceSources sync* {
+    yield* sources;
+    if (register case final slot?) yield slot.output;
   }
 
   static final _partLabels = Expando<List<String>>();
@@ -384,6 +433,7 @@ class OpticalTrace {
     this.radioHops = const [],
     this.radioReadings = const [],
     this.fabricatedPartsInstalled = true,
+    this.sourceBits = const [],
   }) : segments = List.unmodifiable(segments),
        lit = Set.unmodifiable(lit);
 
@@ -393,6 +443,22 @@ class OpticalTrace {
   final List<OpticalRadioHop> radioHops;
   final List<OpticalRadioReading> radioReadings;
   final bool fabricatedPartsInstalled;
+  final List<OpticalBit?> sourceBits;
+
+  OpticalBit? bitOn(BeamSegment segment) =>
+      segment.source < sourceBits.length ? sourceBits[segment.source] : null;
+
+  OpticalBit? receivedBit(int receiver) {
+    OpticalBit? result;
+    for (final beam in segments) {
+      if (beam.receiver != receiver) continue;
+      final bit = bitOn(beam);
+      if (bit == null) continue;
+      if (result != null && result != bit) return OpticalBit.conflict;
+      result = bit;
+    }
+    return result;
+  }
 
   double receivedPower(int receiver) => segments
       .where((beam) => beam.receiver == receiver)
@@ -416,11 +482,25 @@ class OpticalTrace {
     }
   }
 
+  MatcherState matcherState(OpticalLevel level, int receiver) =>
+      switch (receivedBit(receiver)) {
+        null => MatcherState.waiting,
+        OpticalBit.conflict => MatcherState.conflict,
+        _ =>
+          meetsGoal(level, receiver)
+              ? MatcherState.accepted
+              : MatcherState.rejected,
+      };
+
   bool interruptsAlarm(OpticalLevel level) => !lit.containsAll(level.alarms);
 
   bool meetsGoal(OpticalLevel level, int receiver) {
     if (level.dark.contains(receiver)) return !lit.contains(receiver);
-    final power = level.receivers[receiver].requiredPower;
+    final sensor = level.receivers[receiver];
+    if (sensor.requiredBit case final bit? when receivedBit(receiver) != bit) {
+      return false;
+    }
+    final power = sensor.requiredPower;
     return power == null
         ? lit.contains(receiver)
         : (receivedPower(receiver) * 100 - power).abs() < _epsilon;
@@ -586,19 +666,26 @@ double? _entry((double, double) bounds) {
 
 // Each leg stops at its first contact. Correctly approached apertures accept
 // the ray. The opaque face takes precedence when contacts tie.
-OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
-  final sources = level.sources.toList(growable: false);
+OpticalTrace traceOptics(
+  OpticalLevel level,
+  List<Optic> layout, {
+  OpticalData data = emptyOpticalData,
+}) {
+  final register = level.register;
+  final sources = level.traceSources.toList(growable: false);
+  final registerIndex = register == null ? null : sources.length - 1;
   final obstacles = level.lightObstacles.toList(growable: false);
   final converters = layout.where((optic) => optic.converter != null).toList();
   final pending = <_Ray>[
     for (final (index, source) in sources.indexed)
-      (
-        from: source.position,
-        direction: source.direction,
-        strength: source.power / 100,
-        previous: null,
-        source: index,
-      ),
+      if (index != registerIndex || (data.sent && data.storedBit != null))
+        (
+          from: source.position,
+          direction: source.direction,
+          strength: source.power / 100,
+          previous: null,
+          source: index,
+        ),
   ];
   final segments = <BeamSegment>[];
   final lit = <int>{};
@@ -818,6 +905,15 @@ OpticalTrace traceOptics(OpticalLevel level, List<Optic> layout) {
   return OpticalTrace(
     segments,
     lit,
+    sourceBits: List.unmodifiable([
+      for (final (index, source) in sources.indexed)
+        if (index == 0 && level.editableBit)
+          data.sourceBit ?? source.bit
+        else if (index == registerIndex)
+          data.sent ? data.storedBit : null
+        else
+          source.bit,
+    ]),
     fabricatedPartsInstalled: level.initial
         .where((optic) => optic.fabricationSocket != null)
         .every(

@@ -1,6 +1,7 @@
 import 'assembly.dart';
 import 'endless_levels.dart';
 import 'optical_bay.dart';
+import 'optical_data.dart';
 import 'signal_board.dart';
 import 'signal_board_state.dart';
 import 'splitter_blueprint.dart';
@@ -10,6 +11,7 @@ class GameSave {
   factory GameSave(
     TutorialLesson lesson, {
     List<Optic>? layout,
+    OpticalData? opticalData,
     List<SignalLink>? links,
     Map<String, SignalPoint>? positions,
     Set<String>? flipped,
@@ -49,6 +51,11 @@ class GameSave {
     return GameSave._(
       lesson,
       layout: optics,
+      opticalData:
+          opticalData ??
+          (lesson is OpticalLesson
+              ? lesson.board.initialData
+              : emptyOpticalData),
       links: List.unmodifiable(links ?? const []),
       positions: Map.unmodifiable(positions ?? const {}),
       flipped: Set.unmodifiable(flipped ?? const {}),
@@ -116,6 +123,7 @@ class GameSave {
   GameSave._(
     this.lesson, {
     required this.layout,
+    this.opticalData = emptyOpticalData,
     required this.links,
     required this.positions,
     required this.flipped,
@@ -135,6 +143,7 @@ class GameSave {
   final AssemblyBlueprint? assembly;
   final bool assemblyInstalled;
   final List<Optic> layout;
+  final OpticalData opticalData;
   final List<SignalLink> links;
   final Map<String, SignalPoint> positions;
   final Set<String> flipped;
@@ -144,7 +153,7 @@ class GameSave {
       signal?.deliveries ?? const {};
   bool get alarmFailed => signal?.alarmFailed ?? false;
   late final OpticalTrace? opticalTrace = switch (opticalBoard) {
-    final level? => traceOptics(level, layout),
+    final level? => traceOptics(level, layout, data: opticalData),
     null => null,
   };
   bool get opticsAlarmFailed =>
@@ -214,6 +223,12 @@ class GameSave {
           },
       ],
     },
+    if (opticalData != emptyOpticalData)
+      'opticalData': {
+        if (opticalData.sourceBit case final bit?) 'source': bit.name,
+        if (opticalData.storedBit case final bit?) 'stored': bit.name,
+        if (opticalData.sent) 'sent': true,
+      },
     if (opticalBoard != null)
       'layout': [
         for (final optic in layout)
@@ -234,6 +249,7 @@ class GameSave {
         final OpticalLesson lesson => _readOpticalSave(
           lesson,
           json['layout'],
+          data: _readOpticalData(lesson.board, json['opticalData']),
           signal: lesson.wiredBoard == null
               ? null
               : _readSignalState(lesson.wiredBoard!, json),
@@ -273,6 +289,7 @@ class GameSave {
   static GameSave _readOpticalSave(
     OpticalLesson lesson,
     Object? rows, {
+    required OpticalData data,
     SignalBoardState? signal,
   }) {
     final level = lesson.board;
@@ -337,8 +354,33 @@ class GameSave {
       }
     }
     return signal == null
-        ? GameSave(lesson, layout: layout)
+        ? GameSave(lesson, layout: layout, opticalData: data)
         : GameSave.fromSignal(lesson, signal, layout: layout);
+  }
+
+  static OpticalData _readOpticalData(OpticalLevel level, Object? values) {
+    if (values == null) return emptyOpticalData;
+    if (values is! Map) throw const FormatException('Invalid optical data.');
+
+    OpticalBit? readBit(String key) {
+      if (!values.containsKey(key)) return null;
+      final bit = OpticalBit.values
+          .where((bit) => bit.isValue && bit.name == values[key])
+          .firstOrNull;
+      if (bit == null) throw const FormatException('Invalid saved bit.');
+      return bit;
+    }
+
+    final source = readBit('source');
+    final stored = readBit('stored');
+    final sent = values['sent'] ?? false;
+    if (sent is! bool ||
+        (source != null && !level.editableBit) ||
+        (stored != null && level.register == null) ||
+        (sent && stored == null)) {
+      throw const FormatException('Invalid optical data state.');
+    }
+    return (sourceBit: source, storedBit: stored, sent: sent);
   }
 
   static GameSave _readWiredSave(

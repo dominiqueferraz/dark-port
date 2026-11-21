@@ -2,6 +2,7 @@ import 'dart:ui'
     show Image, ImageByteFormat, PictureRecorder, instantiateImageCodec;
 
 import 'package:dark_port/optical_bay.dart';
+import 'package:dark_port/optical_data.dart';
 import 'package:dark_port/part_guide.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -92,6 +93,96 @@ void main() {
     }
   });
 
+  testWidgets('matcher states differ in shape and fill on every sheet', (
+    tester,
+  ) async {
+    const size = Size.square(36);
+    for (final sheet in SheetStyle.all) {
+      for (final symbols
+          in sheet.fixedSymbols == null
+              ? PartSymbols.standard
+              : [sheet.fixedSymbols!]) {
+        final shapes = <(int, int)>[];
+        for (final state in MatcherState.values) {
+          await tester.pumpWidget(
+            SheetLook(
+              choice: SheetLookChoice(style: sheet, standardSymbols: symbols),
+              child: Center(
+                child: SizedBox.fromSize(
+                  size: size,
+                  child: OpticalPartSymbol.receiver(matcher: state),
+                ),
+              ),
+            ),
+          );
+          final painter = tester.widget<CustomPaint>(find.byType(CustomPaint));
+          final drawing = _record(
+            (canvas) => painter.painter!.paint(canvas, size),
+          );
+          final indicator = drawing.lastIndexWhere(
+            (call) => call.memberName == #drawCircle,
+          );
+          final fill = drawing[indicator - 1].positionalArguments.last as Paint;
+          shapes.add((fill.color.toARGB32(), drawing.length - indicator - 1));
+        }
+        expect(shapes[MatcherState.waiting.index], (sheet.paper.toARGB32(), 0));
+        expect(shapes[MatcherState.accepted.index], (
+          sheet.approval.toARGB32(),
+          0,
+        ));
+        expect(shapes[MatcherState.rejected.index], (sheet.beam.toARGB32(), 1));
+        expect(shapes[MatcherState.conflict.index], (
+          sheet.paper.toARGB32(),
+          2,
+        ));
+      }
+    }
+  });
+
+  testWidgets('register has a compact symbol for every sheet and symbol set', (
+    tester,
+  ) async {
+    const housing = Size(28, 22);
+    final forms = <(RRect, Color)>{};
+    for (final sheet in SheetStyle.all) {
+      for (final symbols
+          in sheet.fixedSymbols == null
+              ? PartSymbols.standard
+              : [sheet.fixedSymbols!]) {
+        await tester.pumpWidget(
+          SheetLook(
+            choice: SheetLookChoice(style: sheet, standardSymbols: symbols),
+            child: Center(
+              child: SizedBox.fromSize(
+                size: housing,
+                child: const OpticalRegisterSymbol(powered: true, ready: true),
+              ),
+            ),
+          ),
+        );
+        final painter = tester.widget<CustomPaint>(find.byType(CustomPaint));
+        final drawing = _record(
+          (canvas) => painter.painter!.paint(canvas, housing),
+        );
+        final shell = drawing.firstWhere(
+          (draw) => draw.memberName == #drawRRect,
+        );
+        final shape = shell.positionalArguments[0] as RRect;
+        expect(
+          (Offset.zero & housing).contains(shape.outerRect.topLeft),
+          isTrue,
+        );
+        expect(
+          (Offset.zero & housing).contains(shape.outerRect.bottomRight),
+          isTrue,
+        );
+        expect(drawing.any((draw) => draw.memberName == #drawPath), isTrue);
+        forms.add((shape, (shell.positionalArguments[1] as Paint).color));
+      }
+    }
+    expect(forms.length, greaterThanOrEqualTo(PartSymbols.all.length));
+  });
+
   testWidgets('Workshop guide draws every component and loads each housing', (
     tester,
   ) async {
@@ -117,6 +208,7 @@ void main() {
       matching: find.byType(Scrollable),
     );
     const drawnOnBoard = {
+      GuidePart.opticalRegister,
       GuidePart.baffle,
       GuidePart.mesh,
       GuidePart.concrete,

@@ -48,6 +48,7 @@ class GameShell extends StatefulWidget {
 class _GameShellState extends State<GameShell> {
   TutorialProgress? _progress;
   GameSave? _board;
+  GameSave? _awaitingBitArrival;
   bool _showLessonGuide = false;
   bool _showOpticalSection = false;
   var _panelTab = PuzzlePanelTab.puzzle;
@@ -103,11 +104,12 @@ class _GameShellState extends State<GameShell> {
     }
   }
 
-  void _changed(GameSave board) {
+  void _changed(GameSave board, {Future<bool>? afterTravel}) {
     final previousBoard = _board!;
     final previous = _progress;
     setState(() {
       _board = board;
+      _awaitingBitArrival = board.solved && afterTravel != null ? board : null;
       _progress = (previous ?? TutorialProgress.empty).recordEndless(board);
     });
     final progress = _progress;
@@ -150,6 +152,7 @@ class _GameShellState extends State<GameShell> {
           stars: stars,
           starConditions: starConditions,
           achievements: achievements,
+          afterTravel: afterTravel,
         ),
       );
     }
@@ -162,7 +165,12 @@ class _GameShellState extends State<GameShell> {
     List<SolutionStar> stars = const [],
     List<String> starConditions = const [],
     List<Achievement> achievements = const [],
+    Future<bool>? afterTravel,
   }) async {
+    if (afterTravel != null) {
+      if (!await afterTravel || !mounted || !identical(_board, board)) return;
+      setState(() => _awaitingBitArrival = null);
+    }
     await showPuzzleAnnouncement(
       context,
       scenario: board.lesson.title,
@@ -226,7 +234,7 @@ class _GameShellState extends State<GameShell> {
       _endlessGroup = level.group;
       _endlessFocus = level;
       _showLessonGuide =
-          level.role == EndlessRole.intro &&
+          (level.role == EndlessRole.intro || level.teachingBoard) &&
           !previous.opened.contains(lesson.id);
       _showOpticalSection =
           lesson is OpticalLesson && lesson.wiredFeeds.isNotEmpty;
@@ -360,7 +368,7 @@ class _GameShellState extends State<GameShell> {
       onBack: _showPicker,
       onOpenSettings: _openSettings,
       advance: _puzzleAdvance(board, level),
-      result: board.solved
+      result: board.solved && !identical(_awaitingBitArrival, board)
           ? PuzzleResult.passed
           : failure != null
           ? PuzzleResult.failed
@@ -408,6 +416,7 @@ class _GameShellState extends State<GameShell> {
         final optical = OpticalRoom(
           level: lesson.board,
           layout: board.layout,
+          data: board.opticalData,
           brief: brief,
           navigation: navigation,
           revealedParts: revealedParts,
@@ -422,10 +431,11 @@ class _GameShellState extends State<GameShell> {
           otherSectionParts: signal == null
               ? const {}
               : signalGuideParts(signal.board),
-          onChange: (layout) => _changed(
+          onChange: (layout, data, {afterTravel}) => _changed(
             signal == null
-                ? GameSave(lesson, layout: layout)
+                ? GameSave(lesson, layout: layout, opticalData: data)
                 : GameSave.fromSignal(lesson, _board!.signal!, layout: layout),
+            afterTravel: afterTravel,
           ),
         );
         if (signal == null) {

@@ -82,7 +82,7 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
   await tap(find.text('Play'));
   expect(find.byTooltip('Wire · Locked'), findsOneWidget);
   await tap(wire);
-  expect(find.byKey(const ValueKey('endless-2.1')), findsNothing);
+  expect(find.byKey(const ValueKey('endless-3.1')), findsNothing);
 
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.runAsync(() => store.write(readyForWire()));
@@ -90,10 +90,10 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
   await tester.pumpAndSettle();
   await tap(find.text('Play'));
   await tap(wire);
-  await tap(find.byKey(const ValueKey('endless-2.1')));
+  await tap(find.byKey(const ValueKey('endless-3.1')));
   for (final level in wireGroup) {
     if (level.sideLabel case final letter?) {
-      await tap(find.byKey(ValueKey('endless-2.$letter')));
+      await tap(find.byKey(ValueKey('endless-3.$letter')));
     }
     if (level.role == EndlessRole.intro) {
       expect(guide, findsOneWidget);
@@ -187,7 +187,7 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
     expect(progress.isEndlessComplete(level), isTrue);
     expect(progress.starsFor(level).every((star) => star.earned), isTrue);
   }
-  await tap(find.byKey(const ValueKey('endless-2.5')));
+  await tap(find.byKey(const ValueKey('endless-3.5')));
   expect(guide, findsNothing);
   expect(playfield().state.solved, isFalse);
 }

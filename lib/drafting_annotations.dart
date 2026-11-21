@@ -88,6 +88,35 @@ class DraftingAnnotations {
     return null;
   }
 
+  /// Places a label in clear space and reserves its short leader as ink.
+  ({Rect label, Offset start, Offset end})? placeConnectedLabel(
+    Size size, {
+    required Offset anchor,
+    required double reach,
+    required Offset preferred,
+  }) {
+    for (final gap in [5.0, 9.0, 15.0, 22.0, 31.0]) {
+      for (final direction in [preferred, ..._directions]) {
+        final edge = math.min(
+          size.width / (2 * direction.dx.abs()),
+          size.height / (2 * direction.dy.abs()),
+        );
+        final start = anchor + direction * reach;
+        final end = start + direction * gap;
+        if (_obstacles.any(
+          (area) => !area.contains(anchor) && _crossesRect(start, end, area),
+        )) {
+          continue;
+        }
+        final label = placeLabel(size, [end + direction * edge]);
+        if (label == null) continue;
+        _leaders.add((start, end));
+        return (label: label, start: start, end: end);
+      }
+    }
+    return null;
+  }
+
   ({Offset center, double reach})? placeBalloon({
     required Offset anchor,
     required double radius,

@@ -69,6 +69,36 @@ void main() {
     expect(label?.center, const Offset(90, 80));
   });
 
+  test('bit labels share clear space and stay linked to their anchor', () {
+    const shell = Rect.fromLTWH(70, 52, 20, 16);
+    const ray = (Offset(24, 76), Offset(136, 76));
+    final annotations = DraftingAnnotations(
+      bounds: bounds,
+      obstacles: const [shell],
+      traces: const [ray],
+    );
+
+    final first = annotations.placeConnectedLabel(
+      const Size(24, 10),
+      anchor: shell.center,
+      reach: 8,
+      preferred: const Offset(0, 1),
+    )!;
+    final second = annotations.placeConnectedLabel(
+      const Size(24, 10),
+      anchor: const Offset(75, 76),
+      reach: 0,
+      preferred: const Offset(0, -1),
+    )!;
+    expect(first.label.overlaps(shell), isFalse);
+    expect(second.label.overlaps(shell), isFalse);
+    expect(first.label.overlaps(second.label), isFalse);
+    expect(first.label.top <= 76 && first.label.bottom >= 76, isFalse);
+    expect(second.label.top <= 76 && second.label.bottom >= 76, isFalse);
+    expect((first.start - shell.center).distance, closeTo(8, 1e-9));
+    expect(second.start, const Offset(75, 76));
+  });
+
   test('notes clear an obstacle, a live trace and the drawing edge', () {
     final annotations = DraftingAnnotations(
       bounds: bounds,

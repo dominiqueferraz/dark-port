@@ -1,6 +1,7 @@
 import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/endless_levels.dart';
+import 'package:dark_port/groups/bits_group.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/groups/wire_group.dart';
 import 'package:dark_port/main.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bits_fixtures.dart';
 import 'support/light_fixtures.dart';
 import 'support/memory_store.dart';
 import 'support/puzzle_panel.dart';
@@ -123,15 +125,17 @@ void main() {
 
         final store = MemoryStore();
         await store.write(
-          [...lightGroup, ...wireGroup].fold(TutorialProgress.empty, (
-            progress,
-            level,
-          ) {
-            final win = level.group == EndlessGroup.light
-                ? lightWinningSave(level)
-                : wireWinningSave(level);
-            return progress.recordEndless(win);
-          }),
+          [...lightGroup, ...bitsGroup, ...wireGroup].fold(
+            TutorialProgress.empty,
+            (progress, level) {
+              final win = switch (level.group) {
+                EndlessGroup.light => lightWinningSave(level),
+                EndlessGroup.bits => bitsWinningSave(level),
+                EndlessGroup.wire => wireWinningSave(level),
+              };
+              return progress.recordEndless(win);
+            },
+          ),
         );
 
         Future<void> tap(Finder finder) async {

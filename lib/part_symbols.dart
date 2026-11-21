@@ -7,6 +7,7 @@ import 'assembly.dart';
 import 'drafting_theme.dart' show draftingLettering, paintLettering;
 import 'localization.dart';
 import 'optical_bay.dart';
+import 'optical_data.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
 import 'workbench_part_mark.dart';
@@ -373,10 +374,184 @@ class _ConverterDrawing extends CustomPainter {
       power != oldDelegate.power;
 }
 
+class OpticalRegisterSymbol extends StatelessWidget {
+  const OpticalRegisterSymbol({
+    super.key,
+    this.powered = false,
+    this.ready = false,
+    this.inputBit,
+  });
+
+  final bool powered;
+  final bool ready;
+  final OpticalBit? inputBit;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _RegisterHousing(
+      context.sheet,
+      context.symbols,
+      powered,
+      ready,
+      inputBit,
+    ),
+  );
+}
+
+class _RegisterHousing extends CustomPainter {
+  const _RegisterHousing(
+    this.sheet,
+    this.symbols,
+    this.powered,
+    this.ready,
+    this.inputBit,
+  );
+
+  final SheetStyle sheet;
+  final PartSymbols symbols;
+  final bool powered;
+  final bool ready;
+  final OpticalBit? inputBit;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shell = (Offset.zero & size).deflate(.8);
+    final edge = shell.shortestSide;
+    final center = shell.center;
+    final (rounding, face, rim) = switch (symbols) {
+      SchematicSymbols() => (0.0, sheet.paper, sheet.ink),
+      PictogramSymbols() => (.25, sheet.ink, sheet.ink),
+      GlassSymbols() => (.2, const Color(0xff152b37), const Color(0xff92bdcc)),
+      SurveySymbols() => (.08, const Color(0xff162e46), sheet.ink),
+      HarborWorkshopSymbols() => (
+        .14,
+        const Color(0xff3e535a),
+        const Color(0xffbdd1ca),
+      ),
+      BrassSymbols() => (.32, const Color(0xff3a2a1e), const Color(0xffd1a16b)),
+      _ => (.08, sheet.paper, sheet.ink),
+    };
+    final casing = RRect.fromRectAndRadius(
+      shell,
+      Radius.circular(rounding * edge),
+    );
+    canvas.drawRRect(casing, Paint()..color = face);
+    if (symbols == PartSymbols.glass && powered) {
+      canvas.save();
+      canvas.clipRRect(casing);
+      GlassSymbols.paintPower(canvas, shell, 70);
+      canvas.restore();
+    }
+    canvas.drawRRect(casing, _stroke(rim, 1.25));
+
+    final mark = symbols == PartSymbols.pictogram ? sheet.paper : rim;
+    final send = Path()
+      ..addPolygon([
+        center + Offset(-edge * .13, -edge * .19),
+        center + Offset(edge * .2, 0),
+        center + Offset(-edge * .13, edge * .19),
+      ], true);
+    canvas.drawPath(send, ready ? (Paint()..color = mark) : _stroke(mark, 1));
+
+    final lamp = Offset(center.dx, shell.top + edge * .17);
+    final lampColor = symbols == PartSymbols.pictogram
+        ? sheet.paper
+        : sheet.beam;
+    canvas.drawCircle(
+      lamp,
+      edge * .075,
+      powered ? (Paint()..color = lampColor) : _stroke(mark, 1),
+    );
+
+    _paintDataIndicator(
+      canvas,
+      Offset(shell.left + edge * .19, center.dy),
+      edge * .09,
+      switch (inputBit) {
+        null => MatcherState.waiting,
+        OpticalBit.conflict => MatcherState.conflict,
+        _ => MatcherState.accepted,
+      },
+      face: face,
+      rim: mark,
+      accepted: mark,
+      rejected: mark,
+    );
+
+    final inset = edge * .16;
+    if (symbols == PartSymbols.brass || symbols is HarborWorkshopSymbols) {
+      _paintBoltPair(
+        canvas,
+        center + Offset(0, edge * .30),
+        Offset(shell.width / 2 - inset, 0),
+        edge * .068,
+        rim,
+        face,
+      );
+      canvas.drawLine(
+        shell.bottomLeft + Offset(inset, -inset),
+        shell.bottomRight - Offset(inset, inset),
+        _stroke(rim.withValues(alpha: .5), 1),
+      );
+    } else if (symbols == PartSymbols.schematic ||
+        symbols == PartSymbols.drafting) {
+      for (final y in [center.dy - inset, center.dy + inset]) {
+        canvas.drawLine(
+          Offset(shell.left, y),
+          Offset(shell.left + inset, y),
+          _stroke(rim, 1),
+        );
+        canvas.drawLine(
+          Offset(shell.right - inset, y),
+          Offset(shell.right, y),
+          _stroke(rim, 1),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RegisterHousing oldDelegate) =>
+      sheet != oldDelegate.sheet ||
+      symbols != oldDelegate.symbols ||
+      powered != oldDelegate.powered ||
+      ready != oldDelegate.ready ||
+      inputBit != oldDelegate.inputBit;
+}
+
+void _paintDataIndicator(
+  Canvas canvas,
+  Offset center,
+  double radius,
+  MatcherState state, {
+  required Color face,
+  required Color rim,
+  required Color accepted,
+  required Color rejected,
+}) {
+  final color = switch (state) {
+    MatcherState.accepted => accepted,
+    MatcherState.rejected => rejected,
+    _ => face,
+  };
+  canvas.drawCircle(center, radius, _fill(color));
+  canvas.drawCircle(center, radius, _stroke(rim, 1));
+  if (state == MatcherState.rejected || state == MatcherState.conflict) {
+    final cut = Offset(radius * .56, radius * .56);
+    final paint = _stroke(state == MatcherState.rejected ? face : rim, 1.2);
+    canvas.drawLine(center - cut, center + cut, paint);
+    if (state == MatcherState.conflict) {
+      final other = Offset(cut.dx, -cut.dy);
+      canvas.drawLine(center - other, center + other, paint);
+    }
+  }
+}
+
 class OpticalPartSymbol extends StatelessWidget {
   const OpticalPartSymbol.source({super.key, this.power = 0, this.rotation = 0})
     : kind = null,
       receiver = false,
+      matcher = null,
       turned = false,
       fixed = false,
       lit = false,
@@ -388,6 +563,7 @@ class OpticalPartSymbol extends StatelessWidget {
     super.key,
     this.lit = false,
     this.alarm = false,
+    this.matcher,
     this.power = 0,
     this.rotation = 0,
   }) : kind = null,
@@ -406,12 +582,14 @@ class OpticalPartSymbol extends StatelessWidget {
     this.mark,
     this.power = 0,
   }) : receiver = false,
+       matcher = null,
        lit = false,
        alarm = false,
        rotation = 0;
 
   final OpticKind? kind;
   final bool receiver;
+  final MatcherState? matcher;
   final bool turned;
   final bool fixed;
   final bool lit;
@@ -454,6 +632,7 @@ class _OpticalPartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final lit = part.matcher == null && part.lit;
     if (part.kind case final kind?) {
       symbols.paintOptic(
         canvas,
@@ -478,7 +657,7 @@ class _OpticalPartPainter extends CustomPainter {
           canvas,
           size,
           style,
-          lit: part.lit,
+          lit: lit,
           alarm: part.alarm,
           lightingAngle: part.rotation,
         );
@@ -492,16 +671,10 @@ class _OpticalPartPainter extends CustomPainter {
         image,
         receiver: part.receiver,
         alarm: part.alarm,
-        lit: part.lit,
+        lit: lit,
       );
     } else if (part.receiver) {
-      symbols.paintReceiver(
-        canvas,
-        size,
-        style,
-        lit: part.lit,
-        alarm: part.alarm,
-      );
+      symbols.paintReceiver(canvas, size, style, lit: lit, alarm: part.alarm);
     } else {
       symbols.paintSource(canvas, size, style);
     }
@@ -515,6 +688,25 @@ class _OpticalPartPainter extends CustomPainter {
           height: s * .43,
         ),
         power,
+      );
+    }
+    if (part.matcher case final state?) {
+      final s = size.shortestSide;
+      final x = switch (symbols) {
+        HarborWorkshopSymbols() => 0.0,
+        BrassSymbols() => .04,
+        PictogramSymbols() => .05,
+        _ => .07,
+      };
+      _paintDataIndicator(
+        canvas,
+        size.center(Offset(s * x, 0)),
+        s * .115,
+        state,
+        face: style.paper,
+        rim: style.ink,
+        accepted: style.approval,
+        rejected: style.beam,
       );
     }
   }

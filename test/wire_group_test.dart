@@ -157,7 +157,7 @@ void main() {
     }
   });
 
-  test('Wire follows Light teaching gates and saves Leads par', () {
+  test('existing Wire access survives and saves Leads par', () {
     final fresh = TutorialProgress.empty;
     expect(fresh.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);
     expect(fresh.nextEndlessLevel(EndlessGroup.wire), isNull);

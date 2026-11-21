@@ -12,6 +12,8 @@ import 'fabrication_socket.dart';
 import 'game_audio.dart';
 import 'localization.dart';
 import 'optical_bay.dart';
+import 'optical_bit_travel.dart';
+import 'optical_data.dart';
 import 'optical_deck.dart';
 import 'part_guide.dart';
 import 'placement_nodes.dart';
@@ -40,6 +42,7 @@ class OpticalRoom extends StatefulWidget {
     super.key,
     required this.level,
     required this.layout,
+    this.data = emptyOpticalData,
     required this.brief,
     required this.navigation,
     required this.onChange,
@@ -51,9 +54,11 @@ class OpticalRoom extends StatefulWidget {
 
   final OpticalLevel level;
   final List<Optic> layout;
+  final OpticalData data;
   final PuzzleBrief brief;
   final PuzzleNavigation navigation;
-  final ValueChanged<List<Optic>> onChange;
+  final void Function(List<Optic>, OpticalData, {Future<bool>? afterTravel})
+  onChange;
   final Set<GuidePart> revealedParts;
   final Future<SplitterBlueprint?> Function(
     FabricationSocket<SplitterBlueprint>, {
@@ -67,11 +72,24 @@ class OpticalRoom extends StatefulWidget {
   State<OpticalRoom> createState() => _OpticalRoomState();
 }
 
-class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
+class _OpticalRoomState extends State<OpticalRoom>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   OpticalLevel get _level => widget.level;
   late List<Optic> _layout = List.unmodifiable(widget.layout);
-  late OpticalTrace _trace = traceOptics(_level, _layout);
-  final _history = BoardHistory<List<Optic>>();
+  late OpticalData _data = widget.data;
+  late OpticalTrace _trace = traceOptics(_level, _layout, data: _data);
+  final _history = BoardHistory<(List<Optic>, OpticalData)>();
+  late final _travelTime = AnimationController(vsync: this, value: 1)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        setState(() => _travel = null);
+        if (widget.otherSectionSolved && _opened) {
+          GameAudio.play(context, BoardCue.solved);
+        }
+      }
+    });
+  OpticalBitTravel? _travel;
+  (List<Optic>, OpticalData) get _snapshot => (_layout, _data);
   Optic? _held;
   GridSpot? _dropSpot;
   Offset? _grabOffset;
@@ -90,6 +108,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _travelTime.dispose();
     super.dispose();
   }
 
@@ -100,18 +119,26 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     }
   }
 
-  void _persist() => widget.onChange(_layout);
+  void _persist({Future<bool>? afterTravel}) =>
+      widget.onChange(_layout, _data, afterTravel: afterTravel);
+
+  void _stopTravel() {
+    _travel = null;
+    _travelTime.stop();
+  }
 
   void _reset() {
     setState(() {
-      _history.record(_layout);
+      _stopTravel();
+      _history.record(_snapshot);
       _layout = List.unmodifiable(_level.initial);
+      _data = _level.initialData;
       _held = null;
       _dropSpot = null;
       _grabOffset = null;
       _validDrop = false;
       _message = null;
-      _trace = traceOptics(_level, _layout);
+      _trace = traceOptics(_level, _layout, data: _data);
       _persist();
       GameAudio.play(context, BoardCue.adjust);
     });
@@ -122,25 +149,93 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
   );
 
   void _commit(Optic optic, [BoardCue cue = BoardCue.place]) {
-    _history.record(_layout);
-    _layout = _replace(optic);
-    _trace = traceOptics(_level, _layout);
+    _apply(_replace(optic), (
+      sourceBit: _data.sourceBit,
+      storedBit: _data.storedBit,
+      sent: false,
+    ), cue);
+  }
+
+  void _apply(List<Optic> layout, OpticalData data, BoardCue cue) {
+    _history.record(_snapshot);
+    final previous = _level.hasData && !MediaQuery.disableAnimationsOf(context)
+        ? (_held == null ? _trace : traceOptics(_level, _layout, data: _data))
+        : null;
+    final previousStoredBit = _data.storedBit;
+    _layout = layout;
+    _trace = traceOptics(_level, _layout, data: data);
+    _data = _level.register?.capture(_trace, data) ?? data;
     _message = null;
-    _persist();
+    _stopTravel();
+    Future<bool>? afterTravel;
+    final travel = previous == null
+        ? null
+        : OpticalBitTravel.between(
+            previous,
+            _trace,
+            previousStoredBit: previousStoredBit,
+            replaySource: data.sent ? _level.sources.length : null,
+          );
+    if (travel != null) {
+      _travel = travel;
+      _travelTime.duration = travel.duration;
+      afterTravel = _travelTime
+          .forward(from: 0)
+          .orCancel
+          .then(
+            (_) => true,
+            onError: (Object error) {
+              if (error is TickerCanceled) return false;
+              throw error;
+            },
+          );
+    }
+    _persist(afterTravel: afterTravel);
     GameAudio.play(context, cue);
     if (_trace.interruptsAlarm(_level)) {
       GameAudio.play(context, BoardCue.alarm);
-    } else if (widget.otherSectionSolved && _trace.solves(_level)) {
+    } else if (afterTravel == null &&
+        widget.otherSectionSolved &&
+        _trace.solves(_level)) {
       GameAudio.play(context, BoardCue.solved);
     }
   }
 
-  void _restore(List<Optic> layout) => setState(() {
-    _layout = layout;
-    _trace = traceOptics(_level, _layout);
+  void _restore((List<Optic>, OpticalData) snapshot) => setState(() {
+    _stopTravel();
+    _layout = snapshot.$1;
+    _data = snapshot.$2;
+    _trace = traceOptics(_level, _layout, data: _data);
     _message = null;
     _persist();
     GameAudio.play(context, BoardCue.adjust);
+  });
+
+  void _toggleBit() => setState(() {
+    final bit = (_data.sourceBit ?? _level.laserBit)!.inverted();
+    _apply(_layout, (
+      sourceBit: bit,
+      storedBit: _data.storedBit,
+      sent: false,
+    ), BoardCue.adjust);
+  });
+
+  void _send() => setState(() {
+    if (_data.storedBit == null) {
+      final register = _level.register!;
+      _message = context.t(
+        register.isPowered(_trace)
+            ? 'The register is empty.'
+            : 'Power the register to store a bit.',
+      );
+      GameAudio.play(context, BoardCue.reject);
+      return;
+    }
+    _apply(_layout, (
+      sourceBit: _data.sourceBit,
+      storedBit: _data.storedBit,
+      sent: true,
+    ), BoardCue.adjust);
   });
 
   Optic? _hit(OpticalDeckGeometry geometry, Offset pointer) {
@@ -194,6 +289,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     final optic = _hit(geometry, pointer);
     if (optic == null || !_level.canMove(optic)) return;
     setState(() {
+      _stopTravel();
       _held = optic;
       _dropSpot = _level.snapAt(optic.position, maxDistance: 0);
       _grabOffset = pointer - geometry.project(optic.position);
@@ -223,6 +319,11 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
         _validDrop
             ? _replace(move!)
             : _layout.where((optic) => optic.id != held.id).toList(),
+        data: (
+          sourceBit: _data.sourceBit,
+          storedBit: _data.storedBit,
+          sent: false,
+        ),
       );
     });
   }
@@ -237,7 +338,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
           held.position.distanceTo(original.position) > 1e-8) {
         _commit(held);
       } else {
-        _trace = traceOptics(_level, _layout);
+        _trace = traceOptics(_level, _layout, data: _data);
         if (!cancel && !_validDrop) {
           _message = context.t(
             'Drag until a placement ring appears, then release.',
@@ -261,16 +362,19 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
       navigation: widget.navigation,
       tools: ConsoleTools(
         onUndo: idle && _history.canUndo
-            ? () => _restore(_history.undo(_layout))
+            ? () => _restore(_history.undo(_snapshot))
             : null,
         onRedo: idle && _history.canRedo
-            ? () => _restore(_history.redo(_layout))
+            ? () => _restore(_history.redo(_snapshot))
             : null,
         onReset: idle ? _reset : null,
       ),
       playfield: _playfield(),
       gridBounds: (size) => _geometry(size).floorRect,
-      readings: _partsList(),
+      readings: AnimatedBuilder(
+        animation: _travelTime,
+        builder: (context, _) => _partsList(),
+      ),
       fabrication: sockets.isEmpty || widget.openWorkbench == null
           ? null
           : Column(
@@ -290,7 +394,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
                   ),
               ],
             ),
-      canLeave: idle,
+      canLeave: idle && (!_opened || _travel == null),
       onHelp: () => showPartGuide(
         context,
         puzzleParts: {
@@ -304,7 +408,7 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
           : _history.canUndo
           ? context.t('Alarm line interrupted. Undo or reset to try again.')
           : context.t('Alarm line interrupted. Reset the room to try again.'),
-      feedback: _actionFeedback(),
+      feedback: _level.register == null ? _actionFeedback() : null,
     );
   }
 
@@ -348,19 +452,38 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              OpticalDeck(
-                geometry: geometry,
-                layout: _layout,
-                trace: _trace,
-                held: _held,
-                dropSpot: _dropSpot,
-                validDrop: _validDrop,
-                opened: _opened,
-                awardBounds: widget.brief.awardBounds.shift(
-                  geometry.floorRect.topLeft,
+              AnimatedBuilder(
+                animation: _travelTime,
+                builder: (context, _) => OpticalDeck(
+                  geometry: geometry,
+                  layout: _layout,
+                  trace: _trace,
+                  held: _held,
+                  dropSpot: _dropSpot,
+                  validDrop: _validDrop,
+                  opened: _opened,
+                  data: _data,
+                  travel: _travel,
+                  travelProgress: _travelTime.value,
+                  onToggleBit: _level.editableBit && _canEdit
+                      ? _toggleBit
+                      : null,
+                  onSend: _canEdit ? _send : null,
+                  awardBounds: widget.brief.awardBounds.shift(
+                    geometry.floorRect.topLeft,
+                  ),
                 ),
               ),
               for (final optic in _layout) _semanticOptic(geometry, optic),
+              if (_actionFeedback() case final feedback?
+                  when _level.register != null)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: feedback,
+                  ),
+                ),
             ],
           ),
         ),
@@ -368,14 +491,29 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     },
   );
 
+  bool _awaitingBit(int index) {
+    final travel = _travel;
+    return travel != null &&
+        travel.approaching(index, travel.position(_travelTime.value));
+  }
+
+  String _inputLabel(OpticalTrace reading, int index) => context.t(
+    !reading.lit.contains(index)
+        ? 'Quiet'
+        : reading.receivedBit(index)?.label ?? 'No data',
+  );
+
   Widget _partsList() {
     final receivers = [
       for (var index = 0; index < _level.receivers.length; index++)
-        _receiverReading(index),
+        if (_level.register?.input == index)
+          _registerReading(index)
+        else if (_level.register?.powerInput != index)
+          _receiverReading(index),
     ];
-    final showTargetsFirst = _level.receivers.any(
-      (sensor) => sensor.requiredPower != null,
-    );
+    final showTargetsFirst =
+        _level.hasData ||
+        _level.receivers.any((sensor) => sensor.requiredPower != null);
     return DraftingPartsList(
       rows: [
         if (showTargetsFirst) ...receivers,
@@ -388,7 +526,10 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
             compact: true,
             reference: _level.sourcePartLabel(index),
             name: context.t('LASER SOURCE'),
-            state: powerReading(source.power),
+            state: [
+              powerReading(source.power),
+              if (_trace.sourceBits[index] case final bit?) bit.label,
+            ].join(' · '),
             symbol: const OpticalPartSymbol.source(),
           ),
         for (final optic in _layout)
@@ -527,8 +668,33 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     );
   }
 
+  Widget _registerReading(int index) {
+    final powered = _level.register!.isPowered(_trace);
+    final awaiting = _awaitingBit(index);
+    final reading = awaiting ? _travel!.before : _trace;
+    final stored = awaiting ? _travel!.previousStoredBit : _data.storedBit;
+    return DraftingPartRow(
+      key: const ValueKey('optical-register-reading'),
+      compact: true,
+      reference: _level.receiverPartLabel(index),
+      name: context.t('Register'),
+      state: [
+        context.t('Input {bit}', {'bit': _inputLabel(reading, index)}),
+        context.t('Stored {bit}', {'bit': context.t(stored?.label ?? 'Empty')}),
+      ].join(' · '),
+      symbol: OpticalRegisterSymbol(
+        powered: powered,
+        ready: stored != null,
+        inputBit: reading.receivedBit(index),
+      ),
+    );
+  }
+
   Widget _receiverReading(int index) {
     final receiver = _level.receivers[index];
+    if (receiver.requiredBit case final bit?) {
+      return _matcherReading(index, receiver, bit);
+    }
     final lit = _trace.lit.contains(index);
     final alarm = _level.alarms.contains(index);
     final mustBeDark = _level.dark.contains(index);
@@ -578,10 +744,55 @@ class _OpticalRoomState extends State<OpticalRoom> with WidgetsBindingObserver {
     );
   }
 
+  Widget _matcherReading(
+    int index,
+    OpticalReceiver receiver,
+    OpticalBit target,
+  ) {
+    final expected = receiver.requiredPower;
+    final reading = _awaitingBit(index) ? _travel!.before : _trace;
+    final current = reading.receivedPower(index) * 100;
+    final received = reading.receivedBit(index);
+    final matcher = reading.matcherState(_level, index);
+    final accepted = matcher == MatcherState.accepted;
+    final detail = context.t(
+      accepted
+          ? 'Accepted'
+          : !reading.lit.contains(index)
+          ? 'Quiet'
+          : received == null
+          ? 'No data'
+          : received == OpticalBit.conflict
+          ? OpticalBit.conflict.label
+          : received != target
+          ? 'Wrong bit'
+          : 'Wrong strength',
+    );
+    final status = context.t('{status} · Needs {bit}', {
+      'status': detail,
+      'bit': target.label,
+    });
+    return DraftingPartRow(
+      key: ValueKey('optical-goal-$index'),
+      compact: true,
+      reference: _level.receiverPartLabel(index),
+      name: '${context.t(receiver.label)}\n$status',
+      state:
+          '${_inputLabel(reading, index)} · ${powerReading(current, target: expected == null ? null : formatDraftingNumber(expected))}',
+      symbol: OpticalPartSymbol.receiver(power: current, matcher: matcher),
+      tone: accepted ? PartTone.lit : PartTone.plain,
+    );
+  }
+
   Widget? _actionFeedback() {
     final alarmAtRisk =
         _held != null && _validDrop && _trace.interruptsAlarm(_level);
-    final guardLit = _message == null && _level.dark.any(_trace.lit.contains);
+    final guardLit =
+        _message == null &&
+        _level.dark.any(
+          (index) =>
+              index != _level.register?.input && _trace.lit.contains(index),
+        );
     final message = alarmAtRisk
         ? context.t('This placement would cut power to the alarm.')
         : guardLit

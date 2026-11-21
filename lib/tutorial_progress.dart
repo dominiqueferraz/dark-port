@@ -23,6 +23,7 @@ class TutorialProgress {
     Map<String, EndlessResult> endlessResults = const {},
     Map<String, int> hintLevels = const {},
     Set<String> opened = const {},
+    this.legacyWireAccess = false,
     Set<SplitterBlueprint> blueprints = const {},
     Set<AssemblyBlueprint> assemblies = const {},
   }) : endlessBoards = Map.unmodifiable(endlessBoards),
@@ -43,6 +44,7 @@ class TutorialProgress {
   final Map<String, EndlessResult> endlessResults;
   final Map<String, int> hintLevels;
   final Set<String> opened;
+  final bool legacyWireAccess;
   final Set<SplitterBlueprint> blueprints;
   final Set<AssemblyBlueprint> assemblies;
 
@@ -57,6 +59,7 @@ class TutorialProgress {
     }
     if (!isEndlessUnlocked(endlessLevelsByLessonId[lesson.id]!)) return this;
     return TutorialProgress(
+      legacyWireAccess: legacyWireAccess,
       endlessBoards: endlessBoards,
       endlessResults: endlessResults,
       hintLevels: hintLevels,
@@ -87,6 +90,7 @@ class TutorialProgress {
     required Set<AssemblyBlueprint> assemblies,
   }) {
     return TutorialProgress(
+      legacyWireAccess: legacyWireAccess,
       endlessBoards: endlessBoards,
       endlessResults: endlessResults,
       hintLevels: hintLevels,
@@ -136,14 +140,17 @@ class TutorialProgress {
   bool isEndlessComplete(EndlessLevel level) =>
       endlessBoards[level.lesson.id]?.solved == true;
 
-  bool isEndlessGroupUnlocked(EndlessGroup group) => EndlessGroup.values
-      .takeWhile((earlier) => earlier != group)
-      .expand((earlier) => earlier.levels)
-      .where(
-        (level) =>
-            level.role == EndlessRole.intro || level.role == EndlessRole.twist,
-      )
-      .every(isEndlessComplete);
+  bool isEndlessGroupUnlocked(EndlessGroup group) =>
+      (group == EndlessGroup.wire && legacyWireAccess) ||
+      EndlessGroup.values
+          .takeWhile((earlier) => earlier != group)
+          .expand((earlier) => earlier.levels)
+          .where(
+            (level) =>
+                level.role == EndlessRole.intro ||
+                level.role == EndlessRole.twist,
+          )
+          .every(isEndlessComplete);
 
   EndlessLevel? nextEndlessLevel(EndlessGroup group, {EndlessLevel? after}) =>
       group.levels
@@ -219,6 +226,7 @@ class TutorialProgress {
       return this;
     }
     return TutorialProgress(
+      legacyWireAccess: legacyWireAccess,
       endlessBoards: endlessBoards,
       endlessResults: endlessResults,
       hintLevels: {...hintLevels, lesson.id: count},
@@ -256,6 +264,7 @@ class TutorialProgress {
     final updateBoard = saved?.solved != true || fittedAssembly;
     if (!updateBoard && !newCredit) return this;
     return TutorialProgress(
+      legacyWireAccess: legacyWireAccess,
       endlessBoards: {...endlessBoards, if (updateBoard) id: board},
       opened: opened,
       blueprints: blueprints,
@@ -278,6 +287,7 @@ class TutorialProgress {
 
   Map<String, Object> toJson() => {
     'version': saveVersion,
+    'legacyWireAccess': legacyWireAccess,
     if (opened.isNotEmpty) 'opened': opened.toList(),
     if (hintLevels.isNotEmpty) 'hintLevels': hintLevels,
     if (blueprints.isNotEmpty)
@@ -321,7 +331,22 @@ class TutorialProgress {
         throw const FormatException('Invalid opened puzzle.');
       }
     }
+    // Before Bits, finishing Light’s teaching boards opened Wire.
+    final wireAccess = json['legacyWireAccess'];
+    if (wireAccess != null && wireAccess is! bool) {
+      throw const FormatException('Invalid Wire access.');
+    }
     return TutorialProgress(
+      legacyWireAccess:
+          wireAccess == true ||
+          (wireAccess == null &&
+              lightGroup
+                  .where(
+                    (level) =>
+                        level.role == EndlessRole.intro ||
+                        level.role == EndlessRole.twist,
+                  )
+                  .every((level) => endless[level.lesson.id]?.solved == true)),
       opened: opened,
       endlessBoards: endless,
       hintLevels: _readHintLevels(json['hintLevels'] ?? const {}),

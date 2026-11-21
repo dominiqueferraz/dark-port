@@ -1,0 +1,178 @@
+import 'package:dark_port/endless_levels.dart';
+import 'package:dark_port/groups/bits_group.dart';
+import 'package:dark_port/optical_bay.dart';
+import 'package:dark_port/optical_data.dart';
+import 'package:dark_port/optical_deck.dart';
+import 'package:dark_port/part_symbols.dart';
+import 'package:dark_port/tutorial_progress.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'bits_fixtures.dart';
+import 'pump_silent_game.dart';
+import 'puzzle_announcement.dart';
+
+Future<void> playBitsPath(
+  WidgetTester tester,
+  GameStore store, {
+  Future<void> Function(String)? capture,
+}) async {
+  final deck = find.byKey(const ValueKey('optical-deck'));
+  final guide = find.byKey(const ValueKey('lesson-guide'));
+  OpticalDeck board() => tester.widget<OpticalDeck>(find.byType(OpticalDeck));
+  Offset at(FloorPoint p) =>
+      tester.getTopLeft(deck) + board().geometry.project(p);
+
+  Future<void> tap(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Iterable<MatcherState> matcherStates() => tester
+      .widgetList<OpticalPartSymbol>(
+        find.descendant(
+          of: find.byType(OpticalDeck),
+          matching: find.byType(OpticalPartSymbol),
+        ),
+      )
+      .map((symbol) => symbol.matcher)
+      .nonNulls;
+
+  OpticalRegisterSymbol register() => tester.widget<OpticalRegisterSymbol>(
+    find.descendant(
+      of: find.byType(OpticalDeck),
+      matching: find.byType(OpticalRegisterSymbol),
+    ),
+  );
+
+  Future<void> move(Optic optic, FloorPoint to) async {
+    final start = at(optic.position);
+    final end = at(to);
+    final drag = await tester.startGesture(start);
+    await drag.moveTo(Offset.lerp(start, end, .5)!);
+    await drag.moveTo(end);
+    await drag.up();
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> rotate(Optic optic) async {
+    await tester.tapAt(at(optic.position));
+    await tester.pumpAndSettle();
+  }
+
+  await tester.runAsync(() => store.write(readyForBits()));
+  await pumpSilentGame(tester, store);
+  await tester.pumpAndSettle();
+  await tap(find.text('Play'));
+  await tap(find.byKey(const ValueKey('endless-group-bits')));
+  await tap(find.byKey(const ValueKey('endless-2.1')));
+  for (final level in bitsGroup) {
+    if (level.role == EndlessRole.intro || level.teachingBoard) {
+      expect(guide, findsOneWidget);
+      await tap(find.text('Start lesson'));
+    }
+    expect(board().opened, isFalse, reason: level.title);
+    if (level != bitsSendAgain && level != bitsCopyLight) {
+      await capture?.call('2.${level.number}');
+    }
+
+    switch (level.number) {
+      case 1:
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(matcherStates(), [MatcherState.rejected]);
+        await tester.tap(find.byKey(const ValueKey('optical-source-bit')));
+        await tester.pump();
+        if (MediaQuery.disableAnimationsOf(
+          tester.element(find.byType(OpticalDeck)),
+        )) {
+          expect(board().travel, isNull);
+          expect(matcherStates(), [MatcherState.accepted]);
+        } else {
+          final travel = board().travel!;
+          expect(travel.legs.values.single.bit, OpticalBit.zero);
+          expect(matcherStates(), [MatcherState.rejected]);
+          expect(find.text('APPROVED'), findsNothing);
+          await tester.pump(const Duration(milliseconds: 220));
+          expect(matcherStates(), [MatcherState.rejected]);
+          expect(
+            find.byKey(const ValueKey('puzzle-announcement')),
+            findsNothing,
+          );
+          await capture?.call('2.1-travel');
+        }
+        await tester.pumpAndSettle();
+      case 2:
+        expect(board().trace.receivedPower(0), 1);
+        expect(board().trace.receivedBit(0), isNull);
+        expect(matcherStates(), [MatcherState.waiting]);
+        await move(board().layout.single, const FloorPoint(7, 6));
+      case 3:
+        final send = find.byKey(const ValueKey('optical-send'));
+        expect(register().inputBit, OpticalBit.zero);
+        expect(register().ready, isFalse);
+        await capture?.call('2.3-unpowered');
+        await tap(send);
+        expect(find.text('Power the register to store a bit.'), findsOneWidget);
+        expect(board().trace.receivedBit(0), OpticalBit.zero);
+        expect(board().data.storedBit, isNull);
+        await rotate(board().layout[1]);
+        expect(board().data.storedBit, OpticalBit.zero);
+        expect(board().trace.receivedBit(2), isNull);
+        await capture?.call('2.3-powered');
+        await tap(find.byTooltip('Undo'));
+        expect(board().data.storedBit, isNull);
+        await tap(find.byTooltip('Redo'));
+        expect(board().data.storedBit, OpticalBit.zero);
+        await rotate(board().layout[0]);
+        expect(board().trace.receivedBit(0), isNull);
+        expect(board().data.storedBit, OpticalBit.zero);
+        await tap(find.byTooltip('Undo'));
+        expect(board().trace.receivedBit(0), OpticalBit.zero);
+        await tap(find.byTooltip('Redo'));
+        expect(board().trace.receivedBit(0), isNull);
+        final saved = await tester.runAsync(store.load);
+        expect(
+          saved!.endlessBoards[level.lesson.id]!.opticalData.storedBit,
+          OpticalBit.zero,
+        );
+        expect(register().inputBit, isNull);
+        expect(register().ready, isTrue);
+        await capture?.call('2.3');
+        await tester.tap(send);
+        await tester.pump();
+        if (board().travel != null) {
+          expect(matcherStates(), [MatcherState.waiting]);
+          await tester.pump(const Duration(milliseconds: 200));
+          await capture?.call('2.3-travel');
+        }
+        await tester.pumpAndSettle();
+      case 4:
+        await move(board().layout[0], const FloorPoint(3, 2));
+        expect(board().trace.receivedBit(0), OpticalBit.zero);
+        expect(board().trace.receivedPower(0), .5);
+        await capture?.call('2.4');
+        await move(board().layout[1], const FloorPoint(3, 5));
+      case 5:
+        expect(board().trace.receivedPower(0), .5);
+        expect(matcherStates(), [MatcherState.rejected]);
+        await rotate(board().layout.single);
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedPower(0), 1);
+    }
+
+    expect(board().opened, isTrue, reason: level.title);
+    expect(matcherStates(), everyElement(MatcherState.accepted));
+    expect(board().travel, isNull);
+    await dismissPuzzleAnnouncement(tester);
+    await capture?.call('2.${level.number}-solved');
+    await tap(
+      find.byTooltip(level == bitsSameBitTwice ? 'Finish puzzle' : 'Next'),
+    );
+  }
+
+  final progress = await tester.runAsync(store.load);
+  expect(progress!.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
+  expect(bitsGroup.every(progress.isEndlessComplete), isTrue);
+}

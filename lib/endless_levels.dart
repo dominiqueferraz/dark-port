@@ -1,3 +1,4 @@
+import 'groups/bits_group.dart';
 import 'groups/light_group.dart';
 import 'groups/wire_group.dart';
 import 'optical_bay.dart';
@@ -38,6 +39,7 @@ class EndlessLevel {
     this.sideLabel,
     this.par,
     this.fixtureRevision = 1,
+    this.teachingBoard = false,
     this.solutionConditions = const {},
     this.classifyOpticalSolution,
   });
@@ -52,6 +54,7 @@ class EndlessLevel {
   final String? sideLabel;
   final ({ParMeasure measure, int target})? par;
   final int fixtureRevision;
+  final bool teachingBoard;
   final Map<String, String> solutionConditions;
   final String? Function(OpticalTrace)? classifyOpticalSolution;
 
@@ -64,7 +67,8 @@ class EndlessLevel {
 
 enum EndlessGroup {
   light(1, 'Light', 'Light (medium)'),
-  wire(2, 'Wire', 'Wire (medium)');
+  bits(2, 'Bits', 'Bits'),
+  wire(3, 'Wire', 'Wire (medium)');
 
   const EndlessGroup(this.number, this.title, this.titleKey);
 
@@ -74,6 +78,7 @@ enum EndlessGroup {
 
   List<EndlessLevel> get levels => switch (this) {
     light => lightGroup,
+    bits => bitsGroup,
     wire => wireGroup,
   };
 

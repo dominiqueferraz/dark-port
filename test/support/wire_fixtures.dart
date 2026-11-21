@@ -1,11 +1,10 @@
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
-import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
 
-import 'light_fixtures.dart';
+import 'bits_fixtures.dart';
 
 SignalLink lead(String from, String to, {int output = 0}) =>
     (from: from, to: to, output: output, input: 0);
@@ -114,13 +113,6 @@ GameSave wireWinningSave(EndlessLevel level) {
   );
 }
 
-TutorialProgress readyForWire() => lightGroup
-    .where(
-      (level) =>
-          level.parent == null &&
-          level != lightLongWayRound &&
-          level.role != EndlessRole.capstone,
-    )
-    .fold(TutorialProgress.empty, (progress, level) {
-      return progress.recordEndless(lightWinningSave(level));
-    });
+TutorialProgress readyForWire() => TutorialProgress.fromJson(
+  readyForBits().toJson()..remove('legacyWireAccess'),
+);

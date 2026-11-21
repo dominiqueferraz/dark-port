@@ -31,6 +31,21 @@ enum GuidePart {
     'Laser source',
     'Sends a continuous beam in its marked direction. Crossing beams pass through each other.',
   ),
+  bitSource(
+    _PartCategory.optical,
+    'Bit source',
+    'Sends a lit beam carrying [0] or [1]. Tap an editable bit source to change the value while the beam stays lit.',
+  ),
+  matcher(
+    _PartCategory.optical,
+    'Matcher',
+    'The matcher’s ring fills when the bit and strength match. A slash marks a failed match. A cross marks conflicting bits. The inlet bar collects off-center beams. Agreeing bits keep their value and add strength.',
+  ),
+  opticalRegister(
+    _PartCategory.optical,
+    'Register',
+    'The register’s left circle fills when a bit reaches the data jack. With power, the register stores it automatically. Tap the register to send a copy of the saved bit.',
+  ),
   mirror(
     _PartCategory.optical,
     'Mirror',
@@ -54,7 +69,7 @@ enum GuidePart {
   beamSplitter(
     _PartCategory.optical,
     'Beam splitter',
-    'Sends half the light straight through and turns the other half 90°. Tap to change the direction of the turned half. Splitting a 50 u branch gives two 25 u beams.',
+    'Sends half the light straight through and turns the other half 90°. Tap to change the direction of the turned half. Splitting a 50 u branch gives two 25 u beams. Each output keeps a complete copy of any bit.',
   ),
   workbenchSplitter(
     _PartCategory.optical,
@@ -212,6 +227,10 @@ const workbenchGuideParts = {
 
 Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
   GuidePart.laser,
+  if (board.hasData) GuidePart.bitSource,
+  if (board.receivers.any((receiver) => receiver.requiredBit != null))
+    GuidePart.matcher,
+  if (board.register != null) GuidePart.opticalRegister,
   for (final optic in board.initial)
     switch (optic.kind) {
       OpticKind.mirror => GuidePart.mirror,
@@ -221,11 +240,15 @@ Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
     },
   if (board.receivers.indexed.any(
     (entry) =>
-        !board.alarms.contains(entry.$1) && !board.dark.contains(entry.$1),
+        !board.alarms.contains(entry.$1) &&
+        !board.dark.contains(entry.$1) &&
+        entry.$2.requiredBit == null &&
+        board.register?.owns(entry.$1) != true,
   ))
     GuidePart.lightReceiver,
   if (board.alarms.isNotEmpty) GuidePart.opticalAlarm,
-  if (board.dark.isNotEmpty) GuidePart.opticalGuard,
+  if (board.dark.any((index) => index != board.register?.input))
+    GuidePart.opticalGuard,
   if (board.blocks.isNotEmpty) GuidePart.baffle,
   if (board.antennas.isNotEmpty) GuidePart.antenna,
   if (board.barriers.any((wall) => wall.material == BarrierMaterial.mesh))
@@ -529,7 +552,9 @@ class _ControlHelp extends StatelessWidget {
 }
 
 Widget _symbol(GuidePart part) => switch (part) {
-  GuidePart.laser => const OpticalPartSymbol.source(),
+  GuidePart.laser || GuidePart.bitSource => const OpticalPartSymbol.source(),
+  GuidePart.matcher => const OpticalPartSymbol.receiver(),
+  GuidePart.opticalRegister => const OpticalRegisterSymbol(),
   GuidePart.wiredCase => _wiredSymbol(SignalDeviceKind.assemblyCase),
 
   GuidePart.lightEmitter => _wiredSymbol(

@@ -4,11 +4,13 @@ An offline, landscape-only puzzle game for iOS and Android. Choose **Play → Li
 
 Light has 18 main puzzles and five side puzzles. The main path teaches mirrors, splitters, two beams, alarms and guards, then brings them together in **1.18 Sealed Bay**. Two optional puzzles branch from the main path. Solving Sealed Bay opens Vale’s three Notebook challenges. See the [Endless level register](endless-level-register.md) for the full path and reference solves.
 
-Solving every Light intro and twist unlocks **Play → Wire**. Wire’s 16 main puzzles teach socket reach, chained relays, wall openings, shielding and trunk alignment before combining all three lead types in **2.16 Mixed Leads**. **2.A Cable Golf** opens after Two Rooms. Mixed Leads opens three Notebook challenges, including two that carry signals through light and wire.
+Solving every Light intro and twist unlocks **Play → Bits**. The preview covers 2.1–2.5 and teaches reading, storing, sending, splitting and joining bits. A beam can carry a lit zero. In Send Again, turn the upper mirror to power the register and capture the bit automatically. Turn the other mirror to cut the data feed, then tap the register to send the saved bit.
 
-The first visit to a Light or Wire intro shows a short lesson bubble over the board. Tap **Start lesson** to play. On later visits, open **Hint** or the **Parts guide** for help. Drag a loose part until the placement ring shows where it will snap. Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place. Use **Parts** to compare live readings with the targets. If an alarm trips, undo the last edit or reset the room.
+Wire is group 3. Its preview gate is the required Bits lessons and twist. Saves that previously unlocked Wire keep access. Wire’s 16 main puzzles teach socket reach, chained relays, wall openings, shielding and trunk alignment before combining all three lead types in **3.16 Mixed Leads**. **3.A Cable Golf** opens after Two Rooms. Mixed Leads opens three Notebook challenges, including two that carry signals through light and wire.
 
-Use the open-book button for the **Parts guide**. **This puzzle** lists the components on the board, and the category tabs collect those discovered on puzzles you’ve opened. **Hint** shows the goal, star conditions and par. Light counts Parts. Wire counts Leads, and Cable Golf measures total cable length. Reveal one hint at a time. Every board awards completion and par stars, and **Long Way Round** has a bonus route.
+The first visit to an intro or the Send Again sheet shows a short lesson bubble over the board. Tap **Start lesson** to play. On later visits, open **Hint** or the **Parts guide** for help. Drag a loose part until the placement ring shows where it will snap. Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place. Use **Parts** to compare live readings with the targets. If an alarm trips, undo the last edit or reset the room.
+
+Use the open-book button for the **Parts guide**. **This puzzle** lists the components on the board, and the category tabs collect those discovered on puzzles you’ve opened. **Hint** shows the goal, star conditions and par. Light and Bits count Parts. Wire counts Leads, and Cable Golf measures total cable length. Reveal one hint at a time. Every board awards completion and par stars, and **Long Way Round** has a bonus route.
 
 Dismiss the result to return to the solved board. **Next** opens the next available main puzzle. **Finish group** and **Finish puzzle** return to the path. In-progress boards resume from their last committed edit, and completed boards replay from their starting layout.
 
@@ -46,9 +48,9 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `bin/test`. The test wrapper forwards Flutter test arguments and records one build per invocation that reaches compilation. The suite covers the 23 Light and 20 Wire fixtures, unlocks, par, hints, replays, existing saves, and Workbench assemblies.
+Run `flutter analyze` and `bin/test`. The test wrapper forwards Flutter test arguments and records one build per invocation that reaches compilation. The suite covers the 23 Light, five Bits and 20 Wire fixtures, unlocks, par, hints, replays, existing saves, and Workbench assemblies.
 
-The native walkthroughs cover How to play and Light in `integration_test/light_group_test.dart`, the full Wire path in `integration_test/wire_group_test.dart`, and the Workbench lesson and blueprint reuse in `integration_test/workbench_test.dart`. Run a walkthrough on iOS with `bin/test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. The walkthroughs use local save storage.
+The native walkthroughs cover How to play and Light in `integration_test/light_group_test.dart`, the five Bits puzzles in `integration_test/bits_group_test.dart`, the full Wire path in `integration_test/wire_group_test.dart`, and the Workbench lesson and blueprint reuse in `integration_test/workbench_test.dart`. Run a walkthrough on iOS with `bin/test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. The walkthroughs use local save storage.
 
 ## Art references
 

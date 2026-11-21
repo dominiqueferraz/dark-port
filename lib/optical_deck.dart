@@ -9,11 +9,20 @@ import 'drafting_parts.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'optical_bay.dart';
+import 'optical_bit_travel.dart';
+import 'optical_data.dart';
 import 'part_symbols.dart';
 import 'placement_marks.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
 import 'signal_component.dart';
+
+typedef _OpticalDataCallout = ({
+  String text,
+  Offset anchor,
+  double reach,
+  Offset preferred,
+});
 
 typedef _ReceiverInlet = ({Offset center, Offset axis, Offset halfBar});
 
@@ -125,6 +134,27 @@ class OpticalDeckGeometry {
     );
   }
 
+  Rect registerBounds(OpticalRegister register) => Rect.fromCenter(
+    center: project(register.output.foot),
+    width: (endpointSize * .8).clamp(24, 34),
+    height: (endpointSize * .63).clamp(20, 28),
+  );
+
+  Offset receiverPort(int index) {
+    final register = level.register;
+    if (register == null || !register.owns(index)) return receiver(index);
+    final body = registerBounds(register);
+    final aperture = project(level.receivers[index].position);
+    return index == register.input
+        ? Offset(body.left, aperture.dy)
+        : Offset(aperture.dx, body.top);
+  }
+
+  Offset registerOutput(OpticalRegister register) => Offset(
+    registerBounds(register).right,
+    project(register.output.position).dy,
+  );
+
   Offset heading(BeamDirection direction) {
     final scale = _scale;
     final projected = Offset(
@@ -192,6 +222,11 @@ class OpticalDeck extends StatelessWidget {
     required this.dropSpot,
     required this.validDrop,
     required this.opened,
+    this.data = emptyOpticalData,
+    this.travel,
+    this.travelProgress = 1,
+    this.onToggleBit,
+    this.onSend,
     this.awardBounds = Rect.zero,
   });
 
@@ -202,7 +237,19 @@ class OpticalDeck extends StatelessWidget {
   final GridSpot? dropSpot;
   final bool validDrop;
   final bool opened;
+  final OpticalData data;
+  final OpticalBitTravel? travel;
+  final double travelProgress;
+  final VoidCallback? onToggleBit;
+  final VoidCallback? onSend;
   final Rect awardBounds;
+
+  double get _travelPosition => travel?.position(travelProgress) ?? 0;
+
+  OpticalTrace _readingTrace(int index) =>
+      travel?.approaching(index, _travelPosition) == true
+      ? travel!.before
+      : trace;
 
   @override
   Widget build(BuildContext context) {
@@ -220,6 +267,9 @@ class OpticalDeck extends StatelessWidget {
         dropSpot: dropSpot,
         validDrop: validDrop,
         awardBounds: awardBounds,
+        dataCallouts: _dataCallouts(context),
+        travel: travel,
+        travelPosition: _travelPosition,
         artwork: artwork,
       ),
     );
@@ -230,38 +280,34 @@ class OpticalDeck extends StatelessWidget {
           BrassArtwork(atlas: BrassAtlas.fittings, builder: draw)
         else
           draw(null),
-        for (final source in level.sources)
-          _endpoint(
-            geometry.source(source),
-            source.direction,
-            Semantics(
-              label: level.additionalSources.isEmpty
-                  ? context.t('Laser')
-                  : context.t('Laser {label}', {'label': source.label}),
-              value: powerReading(source.power),
-              child: OpticalPartSymbol.source(
-                power: source.power,
-                rotation: geometry.heading(source.direction).direction,
-              ),
-            ),
-          ),
+        for (final (index, source) in level.sources.indexed)
+          _source(context, source, index),
         for (var i = 0; i < level.receivers.length; i++)
-          _endpoint(
-            geometry.receiver(i),
-            level.receivers[i].incoming,
-            Semantics(
-              label: context.t(level.receivers[i].label),
-              value: powerReading(trace.receivedPower(i) * 100),
-              child: OpticalPartSymbol.receiver(
-                lit: trace.lit.contains(i),
-                alarm: level.alarms.contains(i),
-                power: trace.receivedPower(i) * 100,
-                rotation: geometry
-                    .heading(level.receivers[i].incoming)
-                    .direction,
+          if (level.register?.owns(i) != true)
+            _endpoint(
+              geometry.receiver(i),
+              level.receivers[i].incoming,
+              Semantics(
+                label: context.t(level.receivers[i].label),
+                value: [
+                  powerReading(_readingTrace(i).receivedPower(i) * 100),
+                  if (level.receivers[i].requiredBit != null)
+                    _inputLabel(context, i),
+                ].join(' · '),
+                child: OpticalPartSymbol.receiver(
+                  lit: _readingTrace(i).lit.contains(i),
+                  matcher: level.receivers[i].requiredBit == null
+                      ? null
+                      : _readingTrace(i).matcherState(level, i),
+                  alarm: level.alarms.contains(i),
+                  power: _readingTrace(i).receivedPower(i) * 100,
+                  rotation: geometry
+                      .heading(level.receivers[i].incoming)
+                      .direction,
+                ),
               ),
             ),
-          ),
+        if (level.register case final register?) _register(context, register),
         for (final original in layout)
           if (original.converter case final converter?) ...[
             _converter(original.id == held?.id ? held! : original, converter),
@@ -286,6 +332,164 @@ class OpticalDeck extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _source(BuildContext context, OpticalSource source, int index) {
+    final level = geometry.level;
+    final editable = index == 0 && level.editableBit;
+    final value = powerReading(source.power);
+    final bit = level.hasData ? trace.sourceBits[index] : null;
+    final symbol = OpticalPartSymbol.source(
+      power: source.power,
+      rotation: geometry.heading(source.direction).direction,
+    );
+    return _endpoint(
+      geometry.source(source),
+      source.direction,
+      Semantics(
+        label: level.additionalSources.isEmpty
+            ? context.t('Laser')
+            : context.t('Laser {label}', {'label': source.label}),
+        value: bit == null ? value : '$value · ${bit.label}',
+        button: editable,
+        child: editable
+            ? GestureDetector(
+                key: const ValueKey('optical-source-bit'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onToggleBit,
+                child: symbol,
+              )
+            : symbol,
+      ),
+    );
+  }
+
+  String _inputLabel(BuildContext context, int index) {
+    final reading = _readingTrace(index);
+    return context.t(
+      !reading.lit.contains(index)
+          ? 'Quiet'
+          : reading.receivedBit(index)?.label ?? 'No data',
+    );
+  }
+
+  OpticalBit? _storedBit(OpticalRegister register) =>
+      travel?.approaching(register.input, _travelPosition) == true
+      ? travel!.previousStoredBit
+      : data.storedBit;
+
+  List<_OpticalDataCallout> _dataCallouts(BuildContext context) {
+    final level = geometry.level;
+    if (!level.hasData) return const [];
+    final slot = level.register;
+    final splitters = {
+      for (final optic in layout)
+        if (optic.kind == OpticKind.splitter) optic.id,
+    };
+    final annotations = <_OpticalDataCallout>[
+      for (final (index, source) in level.sources.indexed)
+        (
+          text: context.t(
+            trace.sourceBits[index]?.label ??
+                (slot == null ? 'No data' : 'Power'),
+          ),
+          anchor: geometry.source(source),
+          reach: geometry.endpointSize * .28,
+          preferred: const Offset(0, 1),
+        ),
+      for (final (index, receiver) in level.receivers.indexed)
+        if (receiver.requiredBit != null)
+          (
+            text: _inputLabel(context, index),
+            anchor: geometry.receiver(index),
+            reach: geometry.endpointSize * .25,
+            preferred: const Offset(0, -1),
+          ),
+      for (final (index, beam) in trace.segments.indexed)
+        if (trace.bitOn(beam) case final bit?
+            when (travel?.legs[index]?.end ?? 0) <= _travelPosition &&
+                splitters.contains(beam.fromOptic) &&
+                (geometry.project(beam.from) - geometry.project(beam.to))
+                        .distance >
+                    38)
+          (
+            text: bit.label,
+            anchor: geometry.project((beam.from + beam.to) * .5),
+            reach: 0,
+            preferred:
+                (beam.from.x - beam.to.x).abs() >
+                    (beam.from.y - beam.to.y).abs()
+                ? const Offset(0, -1)
+                : const Offset(1, 0),
+          ),
+    ];
+    if (slot != null) {
+      final body = geometry.registerBounds(slot);
+      annotations.addAll([
+        if (_readingTrace(slot.input).receivedBit(slot.input) case final bit?)
+          (
+            text: context.t(bit.label),
+            anchor: geometry.receiverPort(slot.input),
+            reach: 0,
+            preferred: const Offset(0, 1),
+          ),
+        (
+          text: context.t('Stored {bit}', {
+            'bit': context.t(_storedBit(slot)?.label ?? 'Empty'),
+          }),
+          anchor: body.center,
+          reach: body.height / 2,
+          preferred: const Offset(0, 1),
+        ),
+        (
+          text: context.t(slot.isPowered(trace) ? 'Powered' : 'Unpowered'),
+          anchor: body.center,
+          reach: body.height / 2,
+          preferred: const Offset(0, -1),
+        ),
+      ]);
+    }
+    return annotations;
+  }
+
+  Widget _register(BuildContext context, OpticalRegister register) {
+    final body = geometry.registerBounds(register);
+    // Give the compact symbol a larger target without enlarging the housing.
+    final hit = Rect.fromCenter(center: body.center, width: 44, height: 44);
+    final powered = register.isPowered(trace);
+    final captured = _storedBit(register);
+    final stored = context.t(captured?.label ?? 'Empty');
+    return Positioned.fromRect(
+      rect: hit,
+      child: Semantics(
+        label: context.t('Send from register'),
+        enabled: onSend != null,
+        value: [
+          context.t(powered ? 'Powered' : 'Unpowered'),
+          context.t('Input {bit}', {
+            'bit': _inputLabel(context, register.input),
+          }),
+          context.t('Stored {bit}', {'bit': stored}),
+        ].join(' · '),
+        button: true,
+        child: GestureDetector(
+          key: const ValueKey('optical-send'),
+          onTap: onSend,
+          behavior: HitTestBehavior.opaque,
+          child: Center(
+            child: SizedBox.fromSize(
+              size: body.size,
+              child: OpticalRegisterSymbol(
+                powered: powered,
+                ready: captured != null,
+                inputBit: _readingTrace(register.input)
+                    .receivedBit(register.input),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -336,6 +540,9 @@ class _OpticalDrawing extends CustomPainter {
     required this.dropSpot,
     required this.validDrop,
     required this.awardBounds,
+    required this.dataCallouts,
+    required this.travel,
+    required this.travelPosition,
     required this.artwork,
   });
 
@@ -348,6 +555,9 @@ class _OpticalDrawing extends CustomPainter {
   final GridSpot? dropSpot;
   final bool validDrop;
   final Rect awardBounds;
+  final List<_OpticalDataCallout> dataCallouts;
+  final OpticalBitTravel? travel;
+  final double travelPosition;
   final ui.Image? artwork;
 
   OpticalLevel get level => geometry.level;
@@ -370,7 +580,10 @@ class _OpticalDrawing extends CustomPainter {
     _paintZones(canvas);
     _paintPlacement(canvas);
     _paintBlocks(canvas);
-    final sources = level.sources.toList(growable: false);
+    if (level.register case final register?) {
+      _paintRegisterPorts(canvas, register);
+    }
+    final sources = level.traceSources.toList(growable: false);
     final inlets = _receiverInlets(sources);
     final beams = [
       for (final beam in trace.segments) _beamSpan(beam, sources, inlets),
@@ -379,7 +592,7 @@ class _OpticalDrawing extends CustomPainter {
     for (final MapEntry(key: index, value: inlet) in inlets.entries) {
       canvas.drawLine(
         inlet.center,
-        geometry.receiver(index),
+        geometry.receiverPort(index),
         _ink(
           1.5,
           color: level.alarms.contains(index) ? style.alarmBeam : style.beam,
@@ -401,22 +614,28 @@ class _OpticalDrawing extends CustomPainter {
       _paintOptic(canvas, optic, opacity: validDrop ? 1 : .5);
     }
     final radius = (geometry.glyphSize * .72).clamp(7.0, 10.0);
-    final parts = _partCallouts(sources);
+    final parts = _partCallouts(level.sources.toList(growable: false));
     final annotations = DraftingAnnotations(
       bounds: geometry.floorRect,
       obstacles: [
         for (final part in parts)
           Rect.fromCircle(center: part.anchor, radius: part.reach),
         ...level.lightObstacles.map(_blockBounds),
+        if (level.register case final register?)
+          geometry.registerBounds(register),
         if (!awardBounds.isEmpty) awardBounds,
       ],
       traces: [
         ...beams,
-        for (final inlet in inlets.values)
+        for (final MapEntry(key: index, value: inlet) in inlets.entries) ...[
           (inlet.center - inlet.halfBar, inlet.center + inlet.halfBar),
+          (inlet.center, geometry.receiverPort(index)),
+        ],
         ...radio,
       ],
     );
+    _paintTravelingBits(canvas, beams, inlets, annotations);
+    _paintDataCallouts(canvas, annotations);
     final mirrorLeaders = style.showsDraftingNotes
         ? _paintAngleNotes(canvas, annotations)
         : const <String, double>{};
@@ -449,6 +668,87 @@ class _OpticalDrawing extends CustomPainter {
       ],
       sheet: style,
     );
+  }
+
+  void _paintTravelingBits(
+    Canvas canvas,
+    List<(Offset, Offset)> beams,
+    Map<int, _ReceiverInlet> inlets,
+    DraftingAnnotations annotations,
+  ) {
+    final motion = travel;
+    if (motion == null) return;
+    for (final MapEntry(:key, :value) in motion.legs.entries) {
+      final (:bit, :start, :end) = value;
+      if (travelPosition < start || travelPosition >= end) continue;
+      final (from, to) = beams[key];
+      final fraction = (travelPosition - start) / (end - start);
+      var point = Offset.lerp(from, to, fraction)!;
+      final receiver = trace.segments[key].receiver;
+      if (inlets[receiver] case final inlet? when receiver != null) {
+        final port = geometry.receiverPort(receiver);
+        final route = Path()
+          ..moveTo(from.dx, from.dy)
+          ..lineTo(to.dx, to.dy)
+          ..lineTo(inlet.center.dx, inlet.center.dy)
+          ..lineTo(port.dx, port.dy);
+        final metric = route.computeMetrics().single;
+        point = metric.getTangentForOffset(fraction * metric.length)!.position;
+      }
+      final text = layoutDraftingLettering(
+        bit.label,
+        size: 11,
+        color: style.paper,
+      );
+      final badge = Rect.fromCenter(
+        center: point,
+        width: text.width + 8,
+        height: text.height + 4,
+      );
+      annotations.reserve(badge.inflate(2));
+      final shape = RRect.fromRectAndRadius(badge, const Radius.circular(3));
+      canvas.drawRRect(shape, Paint()..color = style.ink);
+      canvas.drawRRect(shape, _ink(1, color: style.paper));
+      text.paint(canvas, point - Offset(text.width / 2, text.height / 2));
+    }
+  }
+
+  void _paintDataCallouts(Canvas canvas, DraftingAnnotations annotations) {
+    for (final mark in dataCallouts) {
+      final text = layoutDraftingLettering(
+        mark.text,
+        size: (geometry.glyphSize * .75).clamp(8, 11),
+        color: style.ink,
+      );
+      final placement = annotations.placeConnectedLabel(
+        Size(text.width + 7, text.height + 3),
+        anchor: mark.anchor,
+        reach: mark.reach,
+        preferred: mark.preferred,
+      );
+      if (placement == null) continue;
+      final (:label, :start, :end) = placement;
+      final badge = RRect.fromRectAndRadius(label, const Radius.circular(2));
+      canvas.drawLine(start, end, _ink(.85));
+      canvas.drawRRect(badge, Paint()..color = style.paper);
+      canvas.drawRRect(badge, _ink(.9, color: style.fineRule));
+      text.paint(
+        canvas,
+        label.center - Offset(text.width / 2, text.height / 2),
+      );
+    }
+  }
+
+  void _paintRegisterPorts(Canvas canvas, OpticalRegister register) {
+    final ink = _ink(1.2, color: style.faint);
+    for (final index in [register.input, register.powerInput]) {
+      final port = geometry.receiverPort(index);
+      final incoming = geometry.heading(level.receivers[index].incoming);
+      canvas.drawLine(port - incoming * 4, port + incoming, ink);
+    }
+    final output = geometry.registerOutput(register);
+    final outgoing = geometry.heading(register.output.direction);
+    canvas.drawLine(output - outgoing, output + outgoing * 4, ink);
   }
 
   void _paintZones(Canvas canvas) => paintDraftingGrid(
@@ -493,10 +793,14 @@ class _OpticalDrawing extends CustomPainter {
     geometry.project(FloorPoint(block.right, block.top)),
   );
 
-  Offset _beamStart(BeamSegment beam, List<OpticalSource> sources) =>
-      beam.fromOptic == null
-      ? geometry.source(sources[beam.source])
-      : geometry.project(beam.from);
+  Offset _beamStart(BeamSegment beam, List<OpticalSource> sources) {
+    if (beam.fromOptic != null) return geometry.project(beam.from);
+    if (level.register case final register?
+        when beam.source == sources.length - 1) {
+      return geometry.registerOutput(register);
+    }
+    return geometry.source(sources[beam.source]);
+  }
 
   Map<int, _ReceiverInlet> _receiverInlets(List<OpticalSource> sources) {
     final arrivals = <int, List<BeamSegment>>{};
@@ -507,27 +811,27 @@ class _OpticalDrawing extends CustomPainter {
     }
     final inlets = <int, _ReceiverInlet>{};
     for (final MapEntry(key: index, value: beams) in arrivals.entries) {
-      if (beams.length < 2) continue;
       final receiver = level.receivers[index];
       final axis = geometry.heading(receiver.incoming);
       final cross = Offset(-axis.dy, axis.dx);
-      final body = geometry.receiver(index);
+      final port = geometry.receiverPort(index);
       final starts = [
-        for (final beam in beams) _beamStart(beam, sources) - body,
+        for (final beam in beams) _beamStart(beam, sources) - port,
       ];
-      final lanes = [for (final start in starts) _dot(start, cross)];
-      if (lanes.reduce(math.max) - lanes.reduce(math.min) < 1) continue;
-      // Keep the inlet in front of the housing and past both beam starts.
-      final available = starts
+      // A single offset beam also needs the collector. The rail spans the
+      // accepted lanes, and its center feeds the socket on the housing.
+      final lateral = starts.map((start) => _dot(start, cross).abs());
+      final reach = lateral.reduce(math.max);
+      if (reach < 1) continue;
+      final clearance = starts
           .map((start) => -_dot(start, axis))
           .reduce(math.min);
-      final depth = math.min(geometry.endpointSize * .34, available - 1);
-      if (depth <= geometry.endpointSize * .24) continue;
-      final halfWidth = lanes.map((lane) => lane.abs()).reduce(math.max) + 2.5;
+      final depth = math.min(geometry.endpointSize * .34, clearance * .7);
+      if (depth <= 0) continue;
       inlets[index] = (
-        center: body - axis * depth,
+        center: port - axis * depth,
         axis: axis,
-        halfBar: cross * halfWidth,
+        halfBar: cross * (reach + 2.5),
       );
     }
     return inlets;
@@ -539,16 +843,13 @@ class _OpticalDrawing extends CustomPainter {
     Map<int, _ReceiverInlet> inlets,
   ) {
     final from = _beamStart(beam, sources);
-    final receiver = beam.receiver;
-    if (receiver == null) return (from, _beamEnd(beam));
-    if (inlets[receiver] case final inlet?) {
-      return (from, from + inlet.axis * _dot(inlet.center - from, inlet.axis));
-    }
-    final to =
-        geometry.project(beam.to) +
-        geometry.receiver(receiver) -
-        geometry.project(level.receivers[receiver].position);
-    return (from, to);
+    final index = beam.receiver;
+    if (index == null) return (from, _beamEnd(beam));
+    final inlet = inlets[index];
+    final axis =
+        inlet?.axis ?? geometry.heading(level.receivers[index].incoming);
+    final port = inlet?.center ?? geometry.receiverPort(index);
+    return (from, from + axis * _dot(port - from, axis));
   }
 
   void _paintBeams(
@@ -898,10 +1199,17 @@ class _OpticalDrawing extends CustomPainter {
         mirrorId: optic.kind == OpticKind.mirror ? optic.id : null,
       ),
     for (var index = 0; index < level.receivers.length; index++)
+      if (level.register?.owns(index) != true)
+        _OpticalPartCallout(
+          label: level.receiverPartLabel(index),
+          anchor: geometry.receiver(index),
+          reach: geometry.endpointSize * .26,
+        ),
+    if (level.register case final register?)
       _OpticalPartCallout(
-        label: level.receiverPartLabel(index),
-        anchor: geometry.receiver(index),
-        reach: geometry.endpointSize * .26,
+        label: level.receiverPartLabel(register.input),
+        anchor: geometry.registerBounds(register).center,
+        reach: geometry.registerBounds(register).width / 2,
       ),
     for (final (index, antenna) in level.antennas.indexed)
       _OpticalPartCallout(
@@ -947,6 +1255,9 @@ class _OpticalDrawing extends CustomPainter {
       geometry.fill != oldDelegate.geometry.fill ||
       layout != oldDelegate.layout ||
       trace != oldDelegate.trace ||
+      dataCallouts != oldDelegate.dataCallouts ||
+      travel != oldDelegate.travel ||
+      travelPosition != oldDelegate.travelPosition ||
       held != oldDelegate.held ||
       dropSpot != oldDelegate.dropSpot ||
       validDrop != oldDelegate.validDrop ||
