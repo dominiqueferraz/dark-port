@@ -2,6 +2,7 @@ import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/groups/light_group.dart';
+import 'package:dark_port/groups/wire_group.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/puzzle_console.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/light_fixtures.dart';
 import 'support/memory_store.dart';
 import 'support/puzzle_panel.dart';
+import 'support/wire_fixtures.dart';
 
 void main() {
   testWidgets('approval centers on the goal and failure wraps by the stamp', (
@@ -121,8 +123,14 @@ void main() {
 
         final store = MemoryStore();
         await store.write(
-          lightGroup.fold(TutorialProgress.empty, (progress, level) {
-            return progress.recordEndless(lightWinningSave(level));
+          [...lightGroup, ...wireGroup].fold(TutorialProgress.empty, (
+            progress,
+            level,
+          ) {
+            final win = level.group == EndlessGroup.light
+                ? lightWinningSave(level)
+                : wireWinningSave(level);
+            return progress.recordEndless(win);
           }),
         );
 

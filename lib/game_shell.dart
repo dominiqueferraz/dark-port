@@ -316,9 +316,9 @@ class _GameShellState extends State<GameShell> {
     return (
       label: next != null
           ? 'Next'
-          : level.parent != null
-          ? 'Finish puzzle'
-          : 'Finish group',
+          : level.role == EndlessRole.capstone
+          ? 'Finish group'
+          : 'Finish puzzle',
       icon: next == null ? Icons.check : Icons.arrow_forward,
       proceed: () {
         if (_board != board || !board.solved) return;
@@ -547,7 +547,11 @@ class _GameShellState extends State<GameShell> {
           else if (board != null)
             _lessonRoom(board)
           else if (group == null)
-            EndlessGroups(onBack: _openTitle, onOpen: _openEndlessGroup)
+            EndlessGroups(
+              onBack: _openTitle,
+              onOpen: _openEndlessGroup,
+              progress: _progress ?? TutorialProgress.empty,
+            )
           else
             EndlessPicker(
               group: group,

@@ -4,9 +4,11 @@ An offline, landscape-only puzzle game for iOS and Android. Choose **Play → Li
 
 Light has 18 main puzzles and five side puzzles. The main path teaches mirrors, splitters, two beams, alarms and guards, then brings them together in **1.18 Sealed Bay**. Two optional puzzles branch from the main path. Solving Sealed Bay opens Vale’s three Notebook challenges. See the [Endless level register](endless-level-register.md) for the full path and reference solves.
 
-The first visit to each of Light’s five teaching puzzles shows a short lesson bubble over the board. Tap **Start lesson** to play. On later visits, open **Hint** or the **Parts guide** for help. Drag a loose part until the placement ring shows where it will snap. Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place. Use **Parts** to compare live readings with the targets. If an alarm trips, undo the last edit or reset the room.
+Solving every Light intro and twist unlocks **Play → Wire**. Its first five puzzles teach socket-to-socket reach, mirroring bolted sockets, freeing an occupied output, finding one position for two cable runs, and extending a cable run with a relay.
 
-Use the open-book button for the **Parts guide**. **This puzzle** lists the components on the board, and the category tabs collect those discovered on puzzles you’ve opened. **Hint** shows the goal, star conditions and Parts par. Reveal one hint at a time. Every board awards completion and par stars, and **Long Way Round** has a bonus route.
+The first visit to a Light or Wire intro shows a short lesson bubble over the board. Tap **Start lesson** to play. On later visits, open **Hint** or the **Parts guide** for help. Drag a loose part until the placement ring shows where it will snap. Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place. Use **Parts** to compare live readings with the targets. If an alarm trips, undo the last edit or reset the room.
+
+Use the open-book button for the **Parts guide**. **This puzzle** lists the components on the board, and the category tabs collect those discovered on puzzles you’ve opened. **Hint** shows the goal, star conditions and par. Light counts Parts and Wire counts Leads. Reveal one hint at a time. Every board awards completion and par stars, and **Long Way Round** has a bonus route.
 
 Dismiss the result to return to the solved board. **Next** opens the next available main puzzle. **Finish group** and **Finish puzzle** return to the path. In-progress boards resume from their last committed edit, and completed boards replay from their starting layout.
 

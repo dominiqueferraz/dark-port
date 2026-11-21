@@ -140,3 +140,17 @@ The [Light fixture tests](test/light_group_test.dart) search beam-changing place
 | Match an exact power target | 1.7–1.8 | 1.11 distinguishes the two mirror exits, and 1.12 checks the sum and the spare half | ½ after 1.12 |
 | Add two arrivals at one latch | 1.12 | 6.16 revisits joined arrivals with tone content | 1 |
 | Keep a live line powered through edits | 1.13 | 1.18 stages and transfers the live line while routing spare power past the guard | 1 |
+
+## Wire
+
+Wire opens after Light’s intros and twists. Section A covers leads. Section B begins with the relay lesson.
+
+| Sheet | Insight and reference replay | Failure check | Leads par |
+| --- | --- | --- | --- |
+| 2.1 **Patch Lead** · `wire.patch-lead` r1 | Drag Feed C to `(2.5, 1.5)` so its attached lead lights Lamp A. Detach it, move the feed to `(3.5, 2.5)` and patch it to Lamp B. Confirm the preview. Lamp B reads 100 u. | The starting lead stays attached but is dashed and Lamp A is quiet. Moving the feed into range makes the same lead live. | **1** · Lamp B needs one input lead. |
+| 2.2 **Right Socket** · `wire.facing-sockets` r1 | Double-tap the bodies of Feed A and Lamp B so their sockets face each other, then run the lead. The ports end up 2.76 units apart within a reach of 3. | The obvious direct lead needs 4.24 units. Mirroring only one part still needs 3.5. Every win mirrors both parts. | **1** · Lamp B needs one lead. |
+| 2.3 **Swap the Feed** · `wire.free-the-long-feed` r1 | Connect Feed D to Lamp A’s occupied input to free Feed C’s output, then connect C to Lamp B. Both transmitters supply 100 u. Every win reserves C for B. | D falls short of Lamp B. C’s output is already occupied. Undoing the swap restores C’s original lead. Detaching it first also frees C for B. | **2** · One lead per lamp. |
+| 2.4 **Two Lamps** · `wire.overlapping-reach` r1 | Put Feed C at `(4, 4)`. Patch its upper socket to Lamp A and its other socket to Lamp B. Both read 100 u. | Swapping the two outputs leaves the leads out of reach at the reference spot. The search found two winning positions and every win uses the upper output for A. | **2** · One lead per lamp, from different outputs. |
+| 2.5 **Long Reach** · `wire.long-reach` r1 | Move Relay B to `(5.5, 2.5)`. Patch Feed A to Relay B and Relay B to Lamp C. Both legs carry 30 u on channel 12 from Feed A. | The direct lead is out of reach. The start position admits the first leg but puts the second outside reach. An unpowered relay sends nothing. | **2** · Both legs are needed to reach Lamp C. |
+
+The [Wire fixture tests](test/wire_group_test.dart) search gameplay snap points, socket flips and legal lead arrangements for winning layouts and minimum lead counts. The walkthrough checks the direct lead and one-flip near misses in Right Socket, and the occupied output and undo in Swap the Feed. The replacement boards for 2.2–2.4 have new fixture IDs. Earlier saves retain progress on compatible boards.

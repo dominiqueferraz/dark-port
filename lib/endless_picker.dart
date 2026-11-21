@@ -8,16 +8,22 @@ import 'localization.dart';
 import 'tutorial_progress.dart';
 
 String _groupTitle(BuildContext context, EndlessGroup group) {
-  const key = 'Light (medium)';
+  final key = group.titleKey;
   final title = context.t(key);
   return title == key ? group.title : title;
 }
 
 class EndlessGroups extends StatelessWidget {
-  const EndlessGroups({super.key, required this.onBack, required this.onOpen});
+  const EndlessGroups({
+    super.key,
+    required this.onBack,
+    required this.onOpen,
+    required this.progress,
+  });
 
   final VoidCallback onBack;
   final ValueChanged<EndlessGroup> onOpen;
+  final TutorialProgress progress;
 
   @override
   Widget build(BuildContext context) => _EndlessRegister(
@@ -27,19 +33,23 @@ class EndlessGroups extends StatelessWidget {
       scrollKey: const ValueKey('endless-group-line'),
       main: EndlessGroup.values,
       entries: {
-        for (final group in EndlessGroup.values)
-          group: DrawingPathEntry(
-            key: ValueKey('endless-group-${group.name}'),
-            title: _groupTitle(context, group),
-            number: '${group.number}',
-            kind: context.t('GROUP'),
-            status: context.t('Open'),
-            icon: Icons.arrow_forward,
-            onOpen: () => onOpen(group),
-          ),
+        for (final group in EndlessGroup.values) group: _entry(context, group),
       },
     ),
   );
+
+  DrawingPathEntry _entry(BuildContext context, EndlessGroup group) {
+    final unlocked = progress.isEndlessGroupUnlocked(group);
+    return DrawingPathEntry(
+      key: ValueKey('endless-group-${group.name}'),
+      title: _groupTitle(context, group),
+      number: '${group.number}',
+      kind: context.t('GROUP'),
+      status: context.t(unlocked ? 'Open' : 'Locked'),
+      icon: unlocked ? Icons.arrow_forward : Icons.lock_outline,
+      onOpen: unlocked ? () => onOpen(group) : null,
+    );
+  }
 }
 
 class EndlessPicker extends StatelessWidget {

@@ -36,7 +36,10 @@ List<List<(SignalLink, LeadType)>> leadOptions(SignalBoardState state) {
   return options;
 }
 
-Iterable<SignalBoardState> wiredArrangements(SignalBoard board) sync* {
+Iterable<SignalBoardState> wiredArrangements(
+  SignalBoard board, {
+  bool freeGrid = false,
+}) sync* {
   final losses = lossSettings(board).toList();
 
   Iterable<SignalBoardState> wire(
@@ -71,7 +74,7 @@ Iterable<SignalBoardState> wiredArrangements(SignalBoard board) sync* {
     }
   }
 
-  for (final positions in _wiredPlacements(board)) {
+  for (final positions in _wiredPlacements(board, freeGrid: freeGrid)) {
     for (final flipped in _flipSets(board)) {
       final geometry = SignalBoardState(
         board,
@@ -87,8 +90,12 @@ Iterable<SignalBoardState> wiredArrangements(SignalBoard board) sync* {
   }
 }
 
-Iterable<Map<String, SignalPoint>> _wiredPlacements(SignalBoard board) sync* {
+Iterable<Map<String, SignalPoint>> _wiredPlacements(
+  SignalBoard board, {
+  required bool freeGrid,
+}) sync* {
   final moving = board.devices.where((part) => !part.fixed).toList();
+  final grid = freeGrid ? board.gridNodes.toList() : null;
   final fixed = {
     for (final part in board.devices.where((part) => part.fixed))
       part.id: part.initialPosition,
@@ -102,7 +109,7 @@ Iterable<Map<String, SignalPoint>> _wiredPlacements(SignalBoard board) sync* {
       return;
     }
     final part = moving[index];
-    for (final node in board.mountsFor(part.id)) {
+    for (final node in grid ?? board.mountsFor(part.id)) {
       if (board.canMove(part.id, node.position, positions)) {
         yield* place(index + 1, {...positions, part.id: node.position});
       }

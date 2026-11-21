@@ -53,6 +53,7 @@ class SignalDevice {
     this.maximumStrength,
     this.requiredSource,
     this.cableRange,
+    this.transmitterOutputs = 1,
     this.radioRange = 0,
     this.splitter,
     this.dualInput = false,
@@ -65,7 +66,10 @@ class SignalDevice {
     this.tripStrength,
     this.lightDirection = BeamDirection.east,
     this.caseOutputs = 1,
-  });
+  }) : assert(
+         transmitterOutputs == 1 ||
+             kind == SignalDeviceKind.transmitter && transmitterOutputs == 2,
+       );
 
   final String id;
   final String name;
@@ -77,6 +81,7 @@ class SignalDevice {
   final double? maximumStrength;
   final String? requiredSource;
   final int? cableRange;
+  final int transmitterOutputs;
   final int radioRange;
   final SplitterType? splitter;
   final bool dualInput;
@@ -127,7 +132,7 @@ class SignalDevice {
   };
   int get inputs => !hasInput ? 0 : (dualInput ? 2 : 1);
   int get outputs => switch (kind) {
-    SignalDeviceKind.transmitter ||
+    SignalDeviceKind.transmitter => transmitterOutputs,
     SignalDeviceKind.attenuator ||
     SignalDeviceKind.relay ||
     SignalDeviceKind.lightPickup => 1,

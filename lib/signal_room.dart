@@ -904,6 +904,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     Map<SignalLink, SignalDelivery> deliveries,
   ) {
     final incoming = _incoming(device, deliveries);
+    final reading = _partReading(device, deliveries) ?? '';
     final wrongChannel =
         device.kind == SignalDeviceKind.antenna &&
         device.read(incoming) == SignalReading.wrongChannel;
@@ -911,7 +912,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       compact: true,
       reference: _board.partLabel(device.id),
       name: context.t(device.name).toUpperCase(),
-      state: _partReading(device, deliveries) ?? '',
+      state: device.kind == SignalDeviceKind.transmitter && device.outputs > 1
+          ? context.t('{strength} per output', {'strength': reading})
+          : reading,
       status: wrongChannel ? context.t('Wrong channel') : null,
       tone: wrongChannel ? PartTone.warning : PartTone.plain,
       symbol: _symbol(device, deliveries),

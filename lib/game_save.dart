@@ -153,6 +153,7 @@ class GameSave {
 
   int parValue(ParMeasure measure) => switch (measure) {
     ParMeasure.parts => _activeLooseOptics,
+    ParMeasure.leads => links.length,
   };
 
   int get _activeLooseOptics {

@@ -939,6 +939,7 @@ void _showPuzzleHint(BuildContext context, PuzzleBrief brief) {
             context.t('{measure} · Best {best} · Par {par}', {
               'measure': context.t(switch (measure) {
                 ParMeasure.parts => 'Parts',
+                ParMeasure.leads => 'Leads',
               }),
               'best': best ?? '—',
               'par': target,

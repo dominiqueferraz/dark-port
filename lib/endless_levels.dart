@@ -1,4 +1,5 @@
 import 'groups/light_group.dart';
+import 'groups/wire_group.dart';
 import 'optical_bay.dart';
 import 'tutorial.dart';
 
@@ -14,7 +15,7 @@ enum SolutionStarKind {
 
 typedef SolutionStar = ({SolutionStarKind kind, String condition, bool earned});
 
-enum ParMeasure { parts }
+enum ParMeasure { parts, leads }
 
 enum EndlessRole { intro, test, twist, review, capstone, optional, challenge }
 
@@ -55,15 +56,18 @@ class EndlessLevel {
 }
 
 enum EndlessGroup {
-  light(1, 'Light');
+  light(1, 'Light', 'Light (medium)'),
+  wire(2, 'Wire', 'Wire (medium)');
 
-  const EndlessGroup(this.number, this.title);
+  const EndlessGroup(this.number, this.title, this.titleKey);
 
   final int number;
   final String title;
+  final String titleKey;
 
   List<EndlessLevel> get levels => switch (this) {
     light => lightGroup,
+    wire => wireGroup,
   };
 
   String sheetNumber(EndlessLevel level) =>

@@ -163,9 +163,11 @@ Branch `codex/revision-5-light`. Group 1 uses only `OpticalLevel` features that 
 
 Branch `codex/revision-5-wire`.
 
-1. Move `patchLead` to 2.1. Build 2.5 Long Reach from the relay lesson fixture in PRD Appendix A.
+1. Restore Patch Lead as 2.1. Build 2.5 Long Reach from the relay lesson fixture in PRD Appendix A.
 2. Rework the wired legs of E06 and E07 into 2.11 Shielded Lead and 2.14 Trunk Line, with no radio.
 3. Author the remaining boards of sections A–E, the capstone 2.16 Mixed Leads and the optional 2.A–2.B.
+
+Section A and the intro to Section B are playable through the Wire register. Wire opens after Light’s intros and twists, and each of 2.1–2.5 has Leads par and a reference replay in the [level register](endless-level-register.md#wire).
 
 ## Phase 3 · Group 3 · Power
 
@@ -305,6 +307,7 @@ Groups 9–12 follow the same loop after their planned parts are built: data par
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
 - [ ] Playtest Light with five players starting from fresh saves
+- [x] Author Wire 2.1–2.5, covering Leads and the Relay intro
 - [ ] Phase 2 · Group 2 · Wire
 - [ ] Phase 3 · Group 3 · Power
 - [ ] Phase 4 · Group 4 · Radio

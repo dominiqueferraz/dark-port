@@ -12,7 +12,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision regroups the puzzles by medium into a first release of 176 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with tone chords, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
 
-**Current build.** Endless offers **Light**, with 18 main puzzles through Sealed Bay, two optional branches and three Notebook challenges. **How to play** opens the Parts guide on Controls. Light teaches new mechanics in five first-visit bubbles on the puzzle boards. Every Light puzzle has progressive hints and Parts par. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers **Light**, with 18 main puzzles through Sealed Bay, two optional branches and three Notebook challenges, and **Wire 2.1–2.5**, from Patch Lead through Long Reach. **How to play** opens the Parts guide on Controls. Light uses Parts par and Wire uses Leads par. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
 **Status.** *Playable* means the board or part is in the mobile build. *Carryover* means a planned slot reuses a revision 4 fixture largely as designed. *Rework* means the slot reuses an earlier fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -159,7 +159,7 @@ Grant credit from committed play and read it from local progress. Undo, replay a
 
 ## How to play
 
-**How to play** opens the Parts guide’s **Controls** tab. Start playing from **Play → Light** at **1.1 First Reflection**. Each of the five Light intros opens a teaching bubble over the board on the first visit. Tap **Start lesson** to begin. Hint and the Parts guide are available during play and replay. Workbench keeps its hands-on tutorial inside the Workbench.
+**How to play** opens the Parts guide’s **Controls** tab. Start playing from **Play → Light** at **1.1 First Reflection**. Each Light and Wire intro opens a teaching bubble over the board on the first visit. Tap **Start lesson** to begin. Hint and the Parts guide are available during play and replay. Workbench keeps its hands-on tutorial inside the Workbench.
 
 The revision 4 Tutorial lessons are carried forward as teaching puzzles in groups 1–4. Light’s five intros are available as the relevant sections open.
 
@@ -198,7 +198,7 @@ Each intro puzzle keeps its lesson’s teaching fixture and completion check, re
   - three **notebook challenges** after the capstone. From group 2 on, each combines the group just finished with an earlier one and names both. They have no intro, are held to the capstone budget and are authored with each group’s playtest.
 - **Teaching order.** Each puzzle opens directly to its board. A main puzzle may assume only rules taught earlier in its group, in an earlier group or in its own brief. Optional puzzles may assume anything taught on the main path before them. Keep the Workbench lesson available from the first fabrication board.
 - **Standalone fixtures.** Issue required parts, leads and loaner blueprints on the board. Give Dispatch Code its header and Dark Port its channel, header and optical targets. Keep campaign discoveries separate from Endless completion.
-- **Saves and replay.** Save by stable board ID and fixture revision. A completed board reopens from its initial layout for replay. Revision 5 uses `journey-v14.json`. Loading that file keeps registered Light boards, best scores, hints, discoveries and Workbench designs. Earlier save versions have separate files.
+- **Saves and replay.** Save by stable board ID and fixture revision. A completed board reopens from its initial layout for replay. Revision 5 uses `journey-v14.json`. Loading that file keeps registered Light and Wire boards, best scores, hints, discoveries and Workbench designs. Earlier save versions have separate files.
 
 ### Scoring
 
@@ -274,16 +274,16 @@ All three Vale’s Notebook challenges open after Sealed Bay.
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.1 | **Patch Lead** | Intro | Power Lamp B with 90–110 u. Moving the feed shows the lead inside and outside reach, and a lead out of reach goes dashed. | Carryover · Tutorial 04 |
-| 2.2 | **Right Socket** | Test | Two lamps each want a particular output socket. Tap the socket, not the body. | New |
-| 2.3 | **Swap the Feed** | Twist | Breaks “an input can take two leads”. A new lead replaces the old one. | New |
-| 2.4 | **Two Lamps** | Review | Two loads, one lead each, both in reach from one feed position. | New |
+| 2.1 | **Patch Lead** | Intro | Power Lamp B with 90–110 u. Moving the feed shows the lead inside and outside reach, and a lead out of reach goes dashed. | Playable carryover · Tutorial 04 |
+| 2.2 | **Right Socket** | Test | Reach depends on which side of each part its socket is on. Mirror both bolted parts so their sockets face one another and a single lead fits. | Playable · new fixture |
+| 2.3 | **Swap the Feed** | Twist | Breaks “leave a working lead alone”. The free feed can reach the near lamp only. Hand off that lamp to free the long-range transmitter for the far lamp. | Playable · new fixture |
+| 2.4 | **Two Lamps** | Review | Find where the two output reaches overlap their respective lamp inputs. Only the upper output can serve the upper lamp while the other output also reaches the lower lamp. | Playable · new fixture |
 
 **Section B · Relays.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 2.5 | **Long Reach** | Intro | Reach a far load with one relay and two leads. Many relay spots fit the first leg and few fit the second. | New · campaign 3.1 |
+| 2.5 | **Long Reach** | Intro | Deliver 30 u to Lamp C with one relay and two leads. The relay’s starting position is in reach of the feed, and the lamp is beyond its output’s reach. | Playable · campaign 3.1 |
 | 2.6 | **Dead Relay** | Twist | Breaks “a relay is a source”. Its legal lead carries nothing until its own feed arrives. | New |
 | 2.7 | **Relay Chain** | Review | Two relays, three legs. Each relay spot depends on the one before. | New |
 
@@ -894,12 +894,12 @@ Data         word source ○──[0 1 0 0]──○ matcher
 
 | Part | Status | Rule | Campaign board references | Reads as |
 | --- | --- | --- | --- | --- |
-| **Cable and ports** | Playable | One output to one input within the sender’s reach. Preserves the delivery. Double-tap a flippable part’s body to mirror its ports. Crossings keep routes independent. | The connection gesture for the rest of the game. Taught 2.1. Flip taught 2.3. | Directional connectors and rounded leads. Live traces thicken and glow with delivered units. Fade near the reach limit, dash beyond it, gap at an overpass. |
-| **Transmitter** | Playable | One output with an authored strength, channel and source. Beacon, Auxiliary and Pilot are fixtures. Pilot’s output is adjustable independently of pad loss. | Beacon is bulk power. Pilot is the one sender Service trusts. Auxiliary is the wrong-source foil. Taught 2.1. | Round sender with output dot, source name and strength. On keyed boards pair the channel with a shape. |
+| **Cable and ports** | Playable | One output to one input within the sender’s reach. Preserves the delivery. Double-tap a flippable part’s body to mirror its ports. Crossings keep routes independent. | Connect in 2.1, mirror the sockets into reach in 2.2 and replace an occupied input’s lead in 2.3. | Directional connectors and rounded leads. Live traces thicken and glow with delivered units. Fade near the reach limit, dash beyond it, gap at an overpass. |
+| **Transmitter** | Playable | Supplies its authored strength, channel and source at each output. A transmitter with two outputs supplies the full marked strength at both. Pilot’s output is adjustable independently of pad loss. | Basic feed in 2.1, two-output feed in 2.4. Beacon is bulk power. Pilot is the one sender Service trusts. Auxiliary is the wrong-source foil. | Round sender with one dot per output. Parts shows strength per output when there are two. On keyed boards pair the channel with a shape. |
 | **Receiver** | Playable | Checks channel, source and an inclusive strength band. Terminal, Recorder and Service are named fixtures. | Every wired goal. Readings at the loads also show failed attempts. Taught 2.1. | Slotted face with current and target readings. Quiet, weak, strong, mismatched or accepted in text. |
-| **Signal splitter** | Playable | Two, three or four outputs. Each gets an equal share of the total by physical output count. Unwired outputs dissipate theirs. | Coarse strength control and fan-out. Taught 2.2. Returns 2.5, then as the workshop design in 4.3. | Multiport body with a fork. Draw each actual port. The blueprint below the symbol shows ½, ⅓ or ¼ per output. The Parts tab shows the live strength per output in u, including 0 u when quiet. |
-| **Attenuator** | Playable | One in, one out. Hold to set each pad’s wired loss independently to 0, 10 or 20 u. Pads wired in series add their losses. Delivery stops at zero or below. | Strength matching and staged handoffs. Taught 2.3. Returns 2.4, 2.5. | Tapered body, stepped-down trace and current loss on the part. |
-| **Alarm blocker** | Playable · named composition | A Join into a band check. Adds strength on inputs A and B. Accepts 25–35 on channel 12. The capstone requires the final feed to come solely from Beacon. | The wired live line. It is what makes Pilot unavailable until the player earns it. Taught 2.4. Returns 2.5. | Two input dots with feed readings, a combined meter and the accepted band. The blocker reading’s diagnostic names the active sources during handoff. |
+| **Signal splitter** | Playable | Two, three or four outputs. Each gets an equal share of the total by physical output count. Unwired outputs dissipate theirs. | Endless 3.1 and campaign 2.2 teach strength control and fan-out. The campaign reuses it in 2.5 and the workshop design in 4.3. | Multiport body with a fork. Draw each actual port. The blueprint below the symbol shows ½, ⅓ or ¼ per output. The Parts tab shows the live strength per output in u, including 0 u when quiet. |
+| **Attenuator** | Playable | One in, one out. Hold to set each pad’s wired loss independently to 0, 10 or 20 u. Pads wired in series add their losses. Delivery stops at zero or below. | Endless 3.5 and campaign 2.3 teach strength matching. Campaign 2.4 and 2.5 use it for staged handoffs. | Tapered body, stepped-down trace and current loss on the part. |
+| **Alarm blocker** | Playable · named composition | A Join into a band check. Adds strength on inputs A and B. Accepts 25–35 on channel 12. The capstone requires the final feed to come solely from Beacon. | Endless 3.12 and campaign 2.4 teach the wired live line. The campaign reuses it in 2.5. | Two input dots with feed readings, a combined meter and the accepted band. The blocker reading’s diagnostic names the active sources during handoff. |
 | **Relay** | Playable | One in, one out. Extends reach while preserving source, channel and strength. The data design also preserves payload. | Taught in 2.5 Long Reach. The campaign reuses it from campaign 3.1. | Two aligned sockets and a forward chevron. Readings on both legs match. |
 | **Tone source and tone filter** | Planned | A source emits one tone, I to IV, as well as its strength and channel. A tone filter passes only its set tones, each with an equal share of the chord’s strength. Joins compile tones into chords and every other part preserves them. | Endless group 6. The note receivers in 8.4–8.5 read tones. | Tone colour, numeral and shape on the source, every live trace and each receiver’s expected and arrived chord. A noisy or incomplete chord names the extra or missing tone in text. |
 | **Selector switch** | Planned · Switch primitive | One input, two attached outputs. Forwards the intact delivery through the selected output on Send. | One line, two destinations, in sequence. Taught 3.2. Returns 3.4, 6.4 and as the junction selector on the Station Map. | A/B lever with both cables visible. Selected leg marked in text and with a solid trace. |
@@ -1459,7 +1459,7 @@ This is the dependency order of the story rooms. The Junction puts the refuge on
 | 2.3 | Bench Pad | 3.6 | Playable | Commit | An attenuator subtracts its selected loss | 2.1 | Meter reads true |
 | 2.4 | Keepalive | 3.14 | Playable | Commit | Two feeds add, so a live line can change hands | 1.3, 2.3 | Pilot is free |
 | 2.5 | **Test Line** | 3.17 | Playable | Commit | Capstone | 2.1–2.4 | The last roll call, two taps |
-| 3.1 | Long Reach | 2.6 | Planned | Commit | A relay restarts reach | 2.1 | Taps located past the junction |
+| 3.1 | Long Reach | 2.5 | Planned | Commit | A relay restarts reach | 2.1 | Taps located past the junction |
 | 3.2 | Switchboard | 8.1 | Planned | Send | A selector sends everything one way, on Send | 2.2 | Either corridor can be queried |
 | 3.3 | Marked Sockets | 8.2 | Planned | Send | A keyed socket accepts one channel | 2.4 | The matching route is found |
 | 3.4 | **Service Corridors** | 8.3 | Planned | Send | Capstone | 3.1–3.3 | Junction online, refuge on the map |

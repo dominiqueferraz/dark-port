@@ -116,7 +116,7 @@ enum GuidePart {
   transmitter(
     _PartCategory.wired,
     'Transmitter',
-    'Supplies signal units to its output. Hold an adjustable transmitter to set its output independently. An output change can trip a live alarm.',
+    'Supplies the marked strength at each output socket. Hold an adjustable transmitter to set its strength independently. An output change can trip a live alarm.',
   ),
   twoWay(
     _PartCategory.wired,
@@ -141,7 +141,7 @@ enum GuidePart {
   relay(
     _PartCategory.wired,
     'Relay',
-    'Starts a new cable leg with its own reach and passes through the same signal.',
+    'Starts a new cable leg with its own reach. It passes the incoming signal unchanged and stays quiet if its input is quiet.',
   ),
   receiver(
     _PartCategory.wired,
@@ -171,7 +171,7 @@ enum GuidePart {
   patch(
     _PartCategory.cables,
     'Patch lead',
-    'Tap an output and an input in either order. A dot marks the selected socket. On sheets with route previews, tap the second socket again to install the lead. Tap the background to cancel.',
+    'Tap an output and an input in either order. A dot marks the selected socket. On sheets with route previews, tap the second socket again to install the lead. Tap the background to cancel. A new lead to an occupied standard input replaces the old one.',
   ),
   shielded(
     _PartCategory.cables,
@@ -418,6 +418,10 @@ Widget _controlsPage(
         'Tap an output and an input in either order. Tap a different socket on the same part to switch ends. The shaded diamond shows the selected output’s reach. If a route preview appears, tap the second socket again. Double-tap a cable to detach it.',
       ),
       const _ControlHelp(
+        'Swap a lead',
+        'Connect a free output to an occupied standard input to replace its lead in one move. Undo restores the old lead.',
+      ),
+      const _ControlHelp(
         'Board readings',
         'Read strength and loss in units (u). A quiet signal reads 0 u. A splitter’s fraction shows its share per output. Parts shows the live strength per output.',
       ),
@@ -428,7 +432,7 @@ Widget _controlsPage(
         ),
       const _ControlHelp(
         'Flip',
-        'Double-tap the body of a flippable part to mirror its sockets, including when it is bolted down.',
+        'Double-tap the body of a flippable part to mirror its sockets, including when it is bolted down. Mirroring changes which sockets are within reach.',
       ),
     ],
     if (known.contains(GuidePart.broadcaster))

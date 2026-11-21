@@ -136,6 +136,15 @@ class TutorialProgress {
   bool isEndlessComplete(EndlessLevel level) =>
       endlessBoards[level.lesson.id]?.solved == true;
 
+  bool isEndlessGroupUnlocked(EndlessGroup group) => EndlessGroup.values
+      .takeWhile((earlier) => earlier != group)
+      .expand((earlier) => earlier.levels)
+      .where(
+        (level) =>
+            level.role == EndlessRole.intro || level.role == EndlessRole.twist,
+      )
+      .every(isEndlessComplete);
+
   EndlessLevel? nextEndlessLevel(EndlessGroup group, {EndlessLevel? after}) =>
       group.levels
           .where(
@@ -143,7 +152,7 @@ class TutorialProgress {
                 level.parent == null &&
                 (after == null || level.number > after.number) &&
                 !isEndlessComplete(level) &&
-                _sectionAllows(level),
+                isEndlessUnlocked(level),
           )
           .firstOrNull;
 
@@ -153,7 +162,7 @@ class TutorialProgress {
       return false;
     }
     if (isEndlessComplete(level)) return true;
-    return _sectionAllows(level);
+    return isEndlessGroupUnlocked(level.group) && _sectionAllows(level);
   }
 
   bool _sectionAllows(EndlessLevel level) {
