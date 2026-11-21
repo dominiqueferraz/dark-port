@@ -17,7 +17,7 @@ import 'support/free_grid_search.dart';
 import 'support/memory_store.dart';
 
 void main() {
-  test('all ten fixtures start open for edits and solve at par', () {
+  test('all Bits fixtures start open for edits and solve at par', () {
     for (final level in bitsGroup) {
       final start = GameSave(level.lesson);
       final win = bitsWinningSave(level);
@@ -152,6 +152,149 @@ void main() {
         ]),
         isNull,
       );
+    }
+  });
+
+  test('the unpacker presents every word as four separate lit bits', () {
+    final fixture = GameSave(bitsBreakout.lesson).opticalBoard!;
+    for (var value = 0; value < 16; value++) {
+      final word = OpticalWord(value);
+      final level = _unpackerTestBoard(fixture, word);
+      final trace = traceOptics(level, const []);
+      final outputs = trace.segments.where(
+        (beam) => beam.source >= level.unpackerSourceStart,
+      );
+
+      expect(trace.receivedPayload(0), word);
+      expect(trace.unpackedLanes(level), [
+        for (var n = 0; n < 4; n++) word.bitAt(n),
+      ]);
+      expect(outputs, hasLength(4));
+      expect(outputs.map((beam) => beam.strength), everyElement(.7));
+      expect(
+        outputs.map((beam) => beam.from),
+        orderedEquals(level.unpacker!.outputs.map((outlet) => outlet.position)),
+      );
+    }
+  });
+
+  test('the unpacker waits for all arrivals and refuses invalid input', () {
+    final fixture = GameSave(bitsBreakout.lesson).opticalBoard!;
+    const word = OpticalWord(4);
+    for (final (payload, second, incoming, expected) in [
+      (null, null, BeamDirection.west, null),
+      (null, null, BeamDirection.east, null),
+      (OpticalBit.zero, null, BeamDirection.east, OpticalBit.zero),
+      (word, const OpticalWord(2), BeamDirection.east, OpticalBit.conflict),
+      (word, OpticalBit.one, BeamDirection.east, OpticalBit.conflict),
+      (word, word, BeamDirection.east, word),
+    ]) {
+      final level = _unpackerTestBoard(
+        fixture,
+        payload,
+        direction: incoming,
+        additionalSources: second == null
+            ? const []
+            : [
+                OpticalSource(
+                  'Second word',
+                  const FloorPoint(1.5, 3.8),
+                  const FloorPoint(1, 3.8),
+                  BeamDirection.east,
+                  payload: second,
+                ),
+              ],
+      );
+      final trace = traceOptics(level, const []);
+      expect(trace.receivedPayload(0), expected);
+      expect(trace.lit.contains(0), incoming == BeamDirection.east);
+      expect(
+        trace.unpackedLanes(level),
+        expected is OpticalWord
+            ? [
+                OpticalBit.zero,
+                OpticalBit.one,
+                OpticalBit.zero,
+                OpticalBit.zero,
+              ]
+            : [null, null, null, null],
+      );
+    }
+  });
+
+  test('returning an unpacked bit to the same input stops the outlets', () {
+    final fixture = GameSave(bitsBreakout.lesson).opticalBoard!;
+    final level = _unpackerTestBoard(
+      fixture,
+      const OpticalWord(4),
+      sourceY: 3.18,
+    );
+    final trace = traceOptics(level, const [
+      Optic('M1', OpticKind.mirror, FloorPoint(5, 5)),
+      Optic('M2', OpticKind.mirror, FloorPoint(5, 6), turned: true),
+      Optic('M3', OpticKind.mirror, FloorPoint(2, 6)),
+      Optic('M4', OpticKind.mirror, FloorPoint(2, 3.82), turned: true),
+    ]);
+    expect(trace.unpackerLoop, isTrue);
+    expect(trace.receivedPayload(0), const OpticalWord(4));
+    expect(trace.unpackedLanes(level), everyElement(isNull));
+    expect(trace.segments.map((beam) => beam.source), everyElement(0));
+  });
+
+  test('unpacked bit motion starts after the word reaches the input', () {
+    final win = bitsWinningSave(bitsWrongWidth);
+    final after = win.opticalTrace!;
+    final board = win.opticalBoard!;
+    final before = traceOptics(board, board.initial);
+    final travel = OpticalBitTravel.between(
+      before,
+      after,
+      previousStoredBit: null,
+      level: board,
+    )!;
+    final arrivals = after.segments.indexWhere((beam) => beam.receiver == 0);
+    final b2 = after.segments.indexWhere(
+      (beam) => beam.source == board.unpackerSourceStart + 1,
+    );
+    expect(travel.legs[arrivals]!.payload, const OpticalWord(4));
+    expect(travel.legs[b2]!.start, travel.legs[arrivals]!.end);
+    expect(travel.legs[b2]!.payload, OpticalBit.one);
+  });
+
+  test('Breakout layouts need the intended lanes and turns at par', () {
+    for (final level in [bitsBreakout, bitsWrongWidth, bitsAuditPair]) {
+      final stats = FreeGridSearch();
+      final wins = freeGridWins(level.lesson, stats: stats);
+      expect(wins, isNotEmpty, reason: '${level.title} after $stats');
+      for (final win in wins) {
+        final board = win.opticalBoard!;
+        final trace = win.opticalTrace!;
+        final route = win.layout.map(
+          (optic) =>
+              '${optic.id} at ${optic.position}, turned=${optic.turned}, tray=${optic.inTray}',
+        );
+        expect(
+          win.parValue(ParMeasure.parts),
+          level.par!.target,
+          reason: '${level.title}: ${route.join('; ')}',
+        );
+        final arrivals = trace.segments.where(
+          (beam) => board.goal.contains(beam.receiver),
+        );
+        final audit = arrivals.singleWhere((beam) => beam.receiver == 1);
+        expect(audit.source, board.unpackerSourceStart + 1);
+        if (level == bitsAuditPair) {
+          expect(arrivals, hasLength(2));
+          final zero = arrivals.singleWhere((beam) => beam.receiver == 2);
+          expect(zero.source - board.unpackerSourceStart, anyOf(0, 2));
+          expect(audit.fromOptic, isNotNull);
+          expect(
+            zero.fromOptic,
+            audit.fromOptic,
+            reason: '${level.title}: ${route.join('; ')}',
+          );
+        }
+      }
     }
   });
 
@@ -377,6 +520,17 @@ void main() {
       ).isEndlessGroupUnlocked(EndlessGroup.wire),
       isTrue,
     );
+    final wordPreview = bitsGroup.take(10).fold(fresh, (progress, level) {
+      return progress.recordEndless(bitsWinningSave(level));
+    });
+    expect(wordPreview.isEndlessUnlocked(bitsBreakout), isTrue);
+    expect(wordPreview.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);
+    expect(
+      TutorialProgress.fromJson(
+        wordPreview.toJson()..['wireAccessEarned'] = true,
+      ).isEndlessGroupUnlocked(EndlessGroup.wire),
+      isTrue,
+    );
     final finished = bitsGroup.fold(fresh, (progress, level) {
       return progress.recordEndless(bitsWinningSave(level));
     });
@@ -457,15 +611,20 @@ void main() {
   });
 
   for (final size in [const Size(667, 375), const Size(568, 320)]) {
-    testWidgets('plays all ten Bits boards at ${size.width.toInt()}', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = size;
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-      await playBitsPath(tester, MemoryStore());
-    });
+    for (final scale in [1.0, 1.5]) {
+      testWidgets(
+        'plays all Bits boards at ${size.width.toInt()} and $scale× text',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await playBitsPath(tester, MemoryStore());
+        },
+      );
+    }
   }
   testWidgets('reduced motion shows the same final reception states', (
     tester,
@@ -475,4 +634,33 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await playBitsPath(tester, MemoryStore());
   });
+}
+
+OpticalLevel _unpackerTestBoard(
+  OpticalLevel fixture,
+  OpticalPayload? payload, {
+  BeamDirection direction = BeamDirection.east,
+  double sourceY = 3.5,
+  List<OpticalSource> additionalSources = const [],
+}) {
+  final unpacker = fixture.unpacker!;
+  return OpticalLevel(
+    title: fixture.title,
+    laser: FloorPoint(1.2, sourceY),
+    laserFoot: FloorPoint(.7, sourceY),
+    direction: direction,
+    laserPower: 50,
+    laserPayload: payload,
+    receivers: [fixture.receivers[unpacker.input]],
+    goal: const {},
+    initial: const [],
+    floor: fixture.floor,
+    unpacker: OpticalUnpacker(
+      input: 0,
+      body: unpacker.body,
+      lanes: unpacker.lanes,
+      power: 70,
+    ),
+    additionalSources: additionalSources,
+  );
 }

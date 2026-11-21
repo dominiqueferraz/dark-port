@@ -37,6 +37,11 @@ enum GuidePart {
     'Bit source',
     'Sends a lit beam carrying [0] or [1]. Tap an editable bit source to change the value while the beam stays lit.',
   ),
+  wordSource(
+    _PartCategory.optical,
+    'Word source',
+    'Sends four ordered bits together in one beam. Leading zeros are part of the word.',
+  ),
   matcher(
     _PartCategory.optical,
     'Matcher',
@@ -46,6 +51,11 @@ enum GuidePart {
     _PartCategory.optical,
     'Word matcher',
     'Reads four separate arrivals in order from b3 to b0. The printed digits show the target. A lane fills when its bit matches, and a dash marks a missing bit in the received word.',
+  ),
+  wordUnpacker(
+    _PartCategory.optical,
+    'Four-bit unpacker',
+    'Reads one four-bit word and emits each bit through its own outlet, from b3 to b0. A zero comes out as a lit beam. The outlets need a complete, valid word.',
   ),
   bitInverter(
     _PartCategory.optical,
@@ -238,11 +248,15 @@ const workbenchGuideParts = {
 
 Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
   GuidePart.laser,
-  if (board.hasData) GuidePart.bitSource,
+  if (board.sources.any((source) => source.payload is OpticalBit))
+    GuidePart.bitSource,
+  if (board.sources.any((source) => source.payload is OpticalWord))
+    GuidePart.wordSource,
   if (board.receivers.any((receiver) => receiver.requiredPayload != null))
     GuidePart.matcher,
   if (board.register != null) GuidePart.opticalRegister,
   if (board.wordMatcher != null) GuidePart.wordMatcher,
+  if (board.unpacker != null) GuidePart.wordUnpacker,
   for (final optic in board.initial)
     switch (optic.kind) {
       OpticKind.mirror => GuidePart.mirror,
@@ -576,11 +590,14 @@ class _ControlHelp extends StatelessWidget {
 }
 
 Widget _symbol(GuidePart part) => switch (part) {
-  GuidePart.laser || GuidePart.bitSource => const OpticalPartSymbol.source(),
+  GuidePart.laser ||
+  GuidePart.bitSource ||
+  GuidePart.wordSource => const OpticalPartSymbol.source(),
   GuidePart.matcher => const OpticalPartSymbol.receiver(
     matcher: MatcherState.waiting,
   ),
   GuidePart.wordMatcher => const OpticalWordMatcherSymbol(),
+  GuidePart.wordUnpacker => const OpticalUnpackerSymbol(),
   GuidePart.bitInverter => const OpticalPartSymbol.optic(OpticKind.inverter),
   GuidePart.opticalRegister => const OpticalRegisterSymbol(),
   GuidePart.wiredCase => _wiredSymbol(SignalDeviceKind.assemblyCase),

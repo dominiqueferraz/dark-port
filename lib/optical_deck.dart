@@ -30,6 +30,14 @@ typedef _ReceiverInlet = ({Offset center, Offset axis, Offset halfBar});
 
 double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
 
+Rect _projectBounds(
+  OpticalDeckGeometry geometry,
+  math.Rectangle<double> block,
+) => Rect.fromPoints(
+  geometry.project(FloorPoint(block.left, block.bottom)),
+  geometry.project(FloorPoint(block.right, block.top)),
+);
+
 class OpticalDeckGeometry {
   const OpticalDeckGeometry(this.level, this.size, {this.fill = false});
 
@@ -162,6 +170,9 @@ class OpticalDeckGeometry {
   }
 
   Offset receiverPort(int index) {
+    if (level.unpacker?.input == index) {
+      return project(level.receivers[index].position);
+    }
     if (level.wordMatcher case final matcher? when matcher.owns(index)) {
       return Offset(
         wordMatcherBounds(matcher).left,
@@ -377,6 +388,7 @@ class OpticalDeck extends StatelessWidget {
         if (level.register case final register?) _register(context, register),
         if (level.wordMatcher case final matcher?)
           _wordMatcher(context, matcher),
+        if (level.unpacker case final unpacker?) _unpacker(context, unpacker),
         for (final original in layout)
           if ((original.id == held?.id ? held! : original) case final optic
               when !optic.inTray && optic.converter != null)
@@ -418,7 +430,9 @@ class OpticalDeck extends StatelessWidget {
       geometry.source(source),
       source.direction,
       Semantics(
-        label: level.additionalSources.isEmpty
+        label: source.payload is OpticalWord
+            ? context.t('Word source')
+            : level.additionalSources.isEmpty
             ? context.t('Laser')
             : context.t('Laser {label}', {'label': source.label}),
         value: bit == null ? value : '$value · ${bit.label}',
@@ -477,6 +491,17 @@ class OpticalDeck extends StatelessWidget {
             anchor: geometry.receiver(index),
             reach: geometry.endpointSize * .25,
             preferred: const Offset(0, -1),
+          ),
+      if (level.unpacker case final unpacker?)
+        if (_readingTrace(unpacker.input).receivedPayload(unpacker.input)
+            case final OpticalWord word)
+          (
+            text: word.label,
+            anchor: geometry.receiverPort(unpacker.input),
+            reach: 6,
+            preferred: -geometry.heading(
+              level.receivers[unpacker.input].incoming,
+            ),
           ),
       for (final (index, beam) in trace.segments.indexed)
         if (beam.payload case final bit?
@@ -547,6 +572,36 @@ class OpticalDeck extends StatelessWidget {
           laneOffsets: [
             for (final input in matcher.inputs)
               geometry.receiverPort(input).dy - body.top,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _unpacker(BuildContext context, OpticalUnpacker unpacker) {
+    final bounds = _projectBounds(geometry, unpacker.body);
+    final reading = _readingTrace(unpacker.input);
+    final outputs = reading.unpackedLanes(geometry.level);
+    return Positioned.fromRect(
+      rect: bounds,
+      child: Semantics(
+        label: context.t('Four-bit unpacker'),
+        value: [
+          context.t('Input {value}', {
+            'value': _inputLabel(context, unpacker.input),
+          }),
+          context.t('Outputs {value}', {'value': OpticalWord.reading(outputs)}),
+          if (reading.unpackerLoop) context.t('Optical loop'),
+        ].join(' · '),
+        child: OpticalUnpackerSymbol(
+          outputs: outputs,
+          inlet: geometry.receiverPort(unpacker.input) - bounds.topLeft,
+          outlets: [
+            for (final output in unpacker.outputs)
+              (
+                port: geometry.project(output.position) - bounds.topLeft,
+                outward: geometry.heading(output.direction),
+              ),
           ],
         ),
       ),
@@ -695,6 +750,18 @@ class _OpticalDrawing extends CustomPainter {
     }
     if (level.wordMatcher case final matcher?) {
       _paintInputPorts(canvas, matcher.inputs);
+    }
+    if (level.unpacker case final unpacker?) {
+      _paintInputPorts(canvas, [unpacker.input]);
+      for (final output in unpacker.outputs) {
+        final port = geometry.project(output.position);
+        final outgoing = geometry.heading(output.direction);
+        canvas.drawLine(
+          port,
+          port + outgoing * 4,
+          _ink(1.2, color: style.faint),
+        );
+      }
     }
     final sources = level.traceSources.toList(growable: false);
     final inlets = _receiverInlets(sources);
@@ -900,16 +967,17 @@ class _OpticalDrawing extends CustomPainter {
     }
   }
 
-  Rect _blockBounds(math.Rectangle<double> block) => Rect.fromPoints(
-    geometry.project(FloorPoint(block.left, block.bottom)),
-    geometry.project(FloorPoint(block.right, block.top)),
-  );
+  Rect _blockBounds(math.Rectangle<double> block) =>
+      _projectBounds(geometry, block);
 
   Offset _beamStart(BeamSegment beam, List<OpticalSource> sources) {
     if (beam.fromOptic != null) return geometry.project(beam.from);
     if (level.register case final register?
         when beam.source == level.registerSource) {
       return geometry.registerOutput(register);
+    }
+    if (beam.source >= level.unpackerSourceStart) {
+      return geometry.project(beam.from);
     }
     return geometry.source(sources[beam.source]);
   }
@@ -1328,6 +1396,13 @@ class _OpticalDrawing extends CustomPainter {
         anchor: geometry.wordMatcherBounds(matcher).bottomCenter,
         reach: 0,
         preferredHeading: math.pi / 2,
+      ),
+    if (level.unpacker case final unpacker?)
+      _OpticalPartCallout(
+        label: level.receiverPartLabel(unpacker.input),
+        anchor: _blockBounds(unpacker.body).topCenter,
+        reach: 0,
+        preferredHeading: -math.pi / 2,
       ),
     for (final (index, antenna) in level.antennas.indexed)
       _OpticalPartCallout(

@@ -20,6 +20,7 @@ class OpticalBitTravel {
     OpticalTrace after, {
     required OpticalBit? previousStoredBit,
     int? replaySource,
+    OpticalLevel? level,
   }) {
     final previous = before.segments.toSet();
     final moving = {
@@ -35,9 +36,17 @@ class OpticalBitTravel {
     // Follow trace order so each branch starts when its incoming bit arrives.
     for (final (index, beam) in after.segments.indexed) {
       final payload = beam.payload;
-      if (!moving.contains(beam.source) || payload?.isValue != true) continue;
+      final input = level?.unpacker;
+      final inputArrival =
+          input != null && beam.source >= level!.unpackerSourceStart
+          ? arrivals[input.input]
+          : null;
+      if ((!moving.contains(beam.source) && inputArrival == null) ||
+          payload?.isValue != true) {
+        continue;
+      }
       final start = beam.fromOptic == null
-          ? 0.0
+          ? inputArrival ?? 0.0
           : turns[(beam.source, beam.fromOptic!, beam.from)];
       if (start == null) continue;
       final end = start + beam.from.distanceTo(beam.to);

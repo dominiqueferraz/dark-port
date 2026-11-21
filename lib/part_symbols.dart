@@ -648,6 +648,83 @@ class _WordMatcherHousing extends CustomPainter {
       symbols != oldDelegate.symbols;
 }
 
+class OpticalUnpackerSymbol extends StatelessWidget {
+  const OpticalUnpackerSymbol({
+    super.key,
+    this.outputs = const [null, null, null, null],
+    this.inlet,
+    this.outlets = const [],
+  });
+
+  final List<OpticalPayload?> outputs;
+  final Offset? inlet;
+  final List<({Offset port, Offset outward})> outlets;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _UnpackerHousing(context.sheet, context.symbols, this),
+  );
+}
+
+class _UnpackerHousing extends CustomPainter {
+  const _UnpackerHousing(this.sheet, this.symbols, this.part);
+
+  final SheetStyle sheet;
+  final PartSymbols symbols;
+  final OpticalUnpackerSymbol part;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shell = (Offset.zero & size).deflate(.8);
+    final (rounding, face, rim) = _dataHousing(sheet, symbols);
+    final ink = symbols == PartSymbols.pictogram ? sheet.paper : rim;
+    final casing = RRect.fromRectAndRadius(
+      shell,
+      Radius.circular(shell.shortestSide * rounding * .6),
+    );
+    canvas.drawRRect(casing, _fill(face));
+    canvas.drawRRect(casing, _stroke(rim, 1.25));
+    if (part.inlet case final inlet?) {
+      canvas.drawCircle(inlet, 2.6, _fill(face));
+      canvas.drawCircle(inlet, 2.6, _stroke(rim, 1));
+      for (final (lane, outlet) in part.outlets.indexed) {
+        final mark = switch (part.outputs[lane]) {
+          OpticalBit.one => '1',
+          OpticalBit.zero => '0',
+          _ => '–',
+        };
+        final inward = outlet.port - outlet.outward * 10;
+        final offset = outlet.outward.dx == 0
+            ? const Offset(0, -1)
+            : Offset(-outlet.outward.dx * 2, 0);
+        canvas.drawCircle(outlet.port, 2, _fill(face));
+        canvas.drawCircle(outlet.port, 2, _stroke(rim, 1));
+        paintLettering(
+          canvas,
+          '${OpticalUnpacker.laneLabel(lane)} $mark',
+          inward + offset,
+          color: ink,
+          size: 8.5,
+        );
+      }
+    } else {
+      final inlet = Offset(shell.left, shell.center.dy);
+      final junction = Offset(shell.center.dx, shell.center.dy);
+      canvas.drawLine(inlet, junction, _stroke(ink, 1));
+      for (var lane = 0; lane < 4; lane++) {
+        final y = shell.top + shell.height * (.2 + .2 * lane);
+        canvas.drawLine(junction, Offset(shell.right, y), _stroke(ink, 1));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_UnpackerHousing oldDelegate) =>
+      sheet != oldDelegate.sheet ||
+      symbols != oldDelegate.symbols ||
+      part != oldDelegate.part;
+}
+
 void _paintDataIndicator(
   Canvas canvas,
   Offset center,

@@ -184,6 +184,7 @@ class _OpticalRoomState extends State<OpticalRoom>
             _trace,
             previousStoredBit: previousStoredBit,
             replaySource: data.sent ? _level.registerSource : null,
+            level: _level,
           );
     if (travel != null) {
       _travel = travel;
@@ -221,7 +222,8 @@ class _OpticalRoomState extends State<OpticalRoom>
   });
 
   void _toggleBit() => setState(() {
-    final bit = (_data.sourceBit ?? _level.laserBit)!.inverted();
+    final bit = (_data.sourceBit ?? _level.laserPayload as OpticalBit)
+        .inverted();
     _apply(_layout, (
       sourceBit: bit,
       storedBit: _data.storedBit,
@@ -613,6 +615,9 @@ class _OpticalRoomState extends State<OpticalRoom>
         else if (_level.wordMatcher case final matcher?
             when matcher.inputs.first == index)
           _wordMatcherReading(matcher)
+        else if (_level.unpacker case final unpacker?
+            when unpacker.input == index)
+          _unpackerReading(unpacker)
         else if (!_level.internalInput(index))
           _receiverReading(index),
     ];
@@ -631,7 +636,9 @@ class _OpticalRoomState extends State<OpticalRoom>
           DraftingPartRow(
             compact: true,
             reference: _level.sourcePartLabel(index),
-            name: context.t('LASER SOURCE'),
+            name: source.payload is OpticalWord
+                ? context.t('Word source')
+                : context.t('LASER SOURCE'),
             state: [
               powerReading(source.power),
               if (_trace.sourcePayloads[index] case final bit?) bit.label,
@@ -814,6 +821,33 @@ class _OpticalRoomState extends State<OpticalRoom>
       tone: OpticalWord.pack(inputs) == matcher.target
           ? PartTone.lit
           : PartTone.plain,
+    );
+  }
+
+  Widget _unpackerReading(OpticalUnpacker unpacker) {
+    final reading = _awaitingBit(unpacker.input) ? _travel!.before : _trace;
+    final input = reading.receivedPayload(unpacker.input);
+    final outputs = reading.unpackedLanes(_level);
+    final detail = reading.unpackerLoop
+        ? 'Optical loop'
+        : input is OpticalBit && input.isValue
+        ? 'Wrong width'
+        : null;
+    return DraftingPartRow(
+      key: const ValueKey('optical-unpacker-reading'),
+      compact: true,
+      reference: _level.receiverPartLabel(unpacker.input),
+      name: context.t('Four-bit unpacker'),
+      state: [
+        context.t('Input {value}', {
+          'value': _inputLabel(reading, unpacker.input),
+        }),
+        context.t('Outputs {value}', {'value': OpticalWord.reading(outputs)}),
+        if (outputs.any((lane) => lane != null)) powerReading(unpacker.power),
+      ].join(' · '),
+      status: detail == null ? null : context.t(detail),
+      symbol: OpticalUnpackerSymbol(outputs: outputs),
+      tone: outputs.any((lane) => lane != null) ? PartTone.lit : PartTone.plain,
     );
   }
 

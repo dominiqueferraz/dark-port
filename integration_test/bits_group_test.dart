@@ -23,7 +23,7 @@ void main() {
 
   const capture = bool.fromEnvironment('BITS_CAPTURE');
 
-  testWidgets('native walkthrough solves the first ten Bits puzzles', (
+  testWidgets('native walkthrough solves the playable Bits path', (
     tester,
   ) async {
     await useLandscape(tester);
