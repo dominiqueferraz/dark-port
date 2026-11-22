@@ -42,7 +42,8 @@ class OpticalLesson extends TutorialLesson {
   final OpticalLevel board;
   final SignalBoard? wiredBoard;
 
-  /// A wired pickup's transmitter ID and the optical receiver that powers it.
+  /// Maps each wired pickup's source ID to its optical receiver.
+  /// A bit-matching receiver supplies power only when it accepts its input.
   final Map<String, int> wiredFeeds;
 }
 

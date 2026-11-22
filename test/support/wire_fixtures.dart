@@ -1,5 +1,7 @@
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
+import 'package:dark_port/groups/wire_group.dart';
+import 'package:dark_port/optical_data.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
@@ -12,6 +14,25 @@ SignalLink lead(String from, String to, {int output = 0}) =>
 GameSave wireWinningSave(EndlessLevel level) {
   if (level.group != EndlessGroup.wire) {
     throw ArgumentError.value(level, 'level', 'Expected a Wire puzzle');
+  }
+  if (level.lesson case final OpticalLesson lesson) {
+    final optics = lesson.board.initial;
+    final first = lead(
+      'pickupA',
+      level == wireSplitDispatch ? 'lampC' : 'lampB',
+    );
+    final second = lead('pickupB', 'lampD');
+    return GameSave(
+      lesson,
+      layout: [for (final optic in optics) optic.at(optic.position)],
+      opticalData: level == wireLitZero
+          ? const OpticalData(source: OpticalBit.zero)
+          : null,
+      links: level == wireSplitDispatch ? [first, second] : [first],
+      leadTypes: level == wireSplitDispatch
+          ? {first: LeadType.trunk}
+          : const {},
+    );
   }
   final lesson = level.lesson as WiredLesson;
   final links = switch (level.number) {
@@ -41,20 +62,20 @@ GameSave wireWinningSave(EndlessLevel level) {
       lead('relayB', 'relayC'),
       lead('relayC', 'lampD'),
     ],
-    17 => [
+    20 => [
       lead('feedE', 'lampA', output: 1),
       lead('feedE', 'lampB'),
       lead('feedF', 'lampC', output: 1),
       lead('feedF', 'lampD'),
     ],
-    18 => [
+    21 => [
       lead('feedC', 'lampA', output: 1),
       lead('feedC', 'relayD'),
       lead('relayD', 'relayE'),
       lead('relayE', 'lampB'),
     ],
-    19 => [lead('feedA', 'emitterB'), lead('pickupD', 'lampE')],
-    20 => [
+    22 => [lead('feedA', 'emitterB'), lead('pickupD', 'lampE')],
+    23 => [
       lead('feedC', 'emitterD'),
       lead('pickupF', 'lampA'),
       lead('pickupG', 'lampB'),
@@ -82,13 +103,13 @@ GameSave wireWinningSave(EndlessLevel level) {
       'relayB': SignalPoint(4.5, 2.5),
       'relayC': SignalPoint(7.5, 3.5),
     },
-    17 => const {'feedF': SignalPoint(6.5, 2.5)},
-    18 => const {
+    20 => const {'feedF': SignalPoint(6.5, 2.5)},
+    21 => const {
       'relayD': SignalPoint(4.5, 1.5),
       'relayE': SignalPoint(9.5, 1.5),
     },
-    19 => const {'mirrorC': SignalPoint(7.5, 4.5)},
-    20 => const {'splitterE': SignalPoint(7.5, 3.5)},
+    22 => const {'mirrorC': SignalPoint(7.5, 4.5)},
+    23 => const {'splitterE': SignalPoint(7.5, 3.5)},
     _ => const <String, SignalPoint>{},
   };
   final types = switch (level.number) {
@@ -97,7 +118,7 @@ GameSave wireWinningSave(EndlessLevel level) {
     13 => {for (final link in links) link: LeadType.shielded},
     14 || 15 => {links[0]: LeadType.trunk},
     16 => {links[1]: LeadType.shielded, links[2]: LeadType.trunk},
-    18 => {links[1]: LeadType.shielded, links[2]: LeadType.trunk},
+    21 => {links[1]: LeadType.shielded, links[2]: LeadType.trunk},
     _ => const <SignalLink, LeadType>{},
   };
   return GameSave(
@@ -107,7 +128,7 @@ GameSave wireWinningSave(EndlessLevel level) {
     positions: {...lesson.board.initialPositions, ...moved},
     flipped: switch (level.number) {
       2 => const {},
-      17 => const {'feedE', 'lampA', 'lampB', 'lampC'},
+      20 => const {'feedE', 'lampA', 'lampB', 'lampC'},
       _ => null,
     },
   );

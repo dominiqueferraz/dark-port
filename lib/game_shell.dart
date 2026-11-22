@@ -413,6 +413,7 @@ class _GameShellState extends State<GameShell> {
         );
       case OpticalLesson():
         final signal = board.signal;
+        final hasPickup = lesson.wiredFeeds.isNotEmpty;
         final optical = OpticalRoom(
           level: lesson.board,
           layout: board.layout,
@@ -430,11 +431,19 @@ class _GameShellState extends State<GameShell> {
           otherSectionSolved: signal?.solved ?? true,
           otherSectionParts: signal == null
               ? const {}
-              : signalGuideParts(signal.board),
+              : {
+                  ...signalGuideParts(signal.board),
+                  if (hasPickup) GuidePart.lightPickup,
+                },
           onChange: (layout, data, {afterTravel}) => _changed(
             signal == null
                 ? GameSave(lesson, layout: layout, opticalData: data)
-                : GameSave.fromSignal(lesson, _board!.signal!, layout: layout),
+                : GameSave.fromSignal(
+                    lesson,
+                    _board!.signal!,
+                    layout: layout,
+                    opticalData: data,
+                  ),
             afterTravel: afterTravel,
           ),
         );
@@ -452,9 +461,17 @@ class _GameShellState extends State<GameShell> {
               navigation: navigation,
               revealedParts: revealedParts,
               otherSectionSolved: board.opticsSolved,
-              otherSectionParts: opticalGuideParts(lesson.board),
+              otherSectionParts: opticalGuideParts(
+                lesson.board,
+                wiredPickup: hasPickup,
+              ),
               onChange: (state) => _changed(
-                GameSave.fromSignal(lesson, state, layout: _board!.layout),
+                GameSave.fromSignal(
+                  lesson,
+                  state,
+                  layout: _board!.layout,
+                  opticalData: _board!.opticalData,
+                ),
               ),
             ),
             optical,
@@ -835,8 +852,8 @@ class _TitleViewport extends StatelessWidget {
 }
 
 Set<GuidePart> _guideParts(TutorialLesson lesson) => switch (lesson) {
-  OpticalLesson(:final board, :final wiredBoard) => {
-    ...opticalGuideParts(board),
+  OpticalLesson(:final board, :final wiredBoard, :final wiredFeeds) => {
+    ...opticalGuideParts(board, wiredPickup: wiredFeeds.isNotEmpty),
     if (wiredBoard != null) ...signalGuideParts(wiredBoard),
   },
   WiredLesson(:final board) => signalGuideParts(board),

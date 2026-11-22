@@ -172,10 +172,13 @@ class _OpticalRoomState extends State<OpticalRoom>
         ? (_held == null ? _trace : traceOptics(_level, _layout, data: _data))
         : null;
     final previousMemory = _data.memory;
+    final sequenceCleared = !replay && data.acceptedSends < _data.acceptedSends;
     _layout = layout;
     _trace = traceOptics(_level, _layout, data: data);
     _data = _level.capture(_trace, data);
-    _message = null;
+    _message = sequenceCleared
+        ? context.t('The circuit changed. Restart the send sequence.')
+        : null;
     _stopTravel();
     Future<bool>? afterTravel;
     final travel = previous == null

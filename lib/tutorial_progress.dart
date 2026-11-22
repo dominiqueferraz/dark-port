@@ -143,6 +143,7 @@ class TutorialProgress {
 
   bool isEndlessGroupUnlocked(EndlessGroup group) =>
       (group == EndlessGroup.wire && legacyWireAccess) ||
+      group.levels.any((level) => opened.contains(level.lesson.id)) ||
       EndlessGroup.values
           .takeWhile((earlier) => earlier != group)
           .expand((earlier) => earlier.levels)
@@ -169,11 +170,12 @@ class TutorialProgress {
     if (endlessLevelsByLessonId[lesson.id] != level) {
       return false;
     }
-    if (isEndlessComplete(level)) return true;
+    if (opened.contains(lesson.id)) return true;
     return isEndlessGroupUnlocked(level.group) && _sectionAllows(level);
   }
 
   bool _sectionAllows(EndlessLevel level) {
+    if (!level.prerequisites.every(isEndlessComplete)) return false;
     if (level.parent case final parent?) return isEndlessComplete(parent);
     final main = level.group.levels.where((slot) => slot.parent == null);
     if (level.role == EndlessRole.capstone) {
@@ -202,7 +204,10 @@ class TutorialProgress {
       EndlessRole.test => true,
       EndlessRole.twist => tests.isEmpty || tests.any(isEndlessComplete),
       EndlessRole.review =>
-        peers.where((slot) => !isEndlessComplete(slot)).length <= 1,
+        peers
+                .where((slot) => slot.role == EndlessRole.twist)
+                .every(isEndlessComplete) &&
+            peers.where((slot) => !isEndlessComplete(slot)).length <= 1,
       _ => false,
     };
   }
@@ -341,13 +346,16 @@ class TutorialProgress {
       throw const FormatException('Invalid Wire access.');
     }
     bool solved(EndlessLevel level) => endless[level.lesson.id]?.solved == true;
-    final lightComplete = lightGroup
-        .where(
-          (level) =>
-              level.role == EndlessRole.intro ||
-              level.role == EndlessRole.twist,
-        )
-        .every(solved);
+    final lightComplete =
+        lightGroup
+            .where(
+              (level) =>
+                  level != lightStraightAndTurned &&
+                  (level.role == EndlessRole.intro ||
+                      level.role == EndlessRole.twist),
+            )
+            .every(solved) &&
+        [lightDividedBeam, lightStraightAndTurned].any(solved);
     // Earlier saves could reach Wire after Light or after the opening Bits preview.
     final unlockedInOlderSave =
         wireAccessEarned == null &&

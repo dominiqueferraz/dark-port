@@ -198,20 +198,16 @@ const dividedBeamBoard = OpticalLevel(
 
 final lightDividedBeam = EndlessLevel(
   group: EndlessGroup.light,
-  number: 5,
+  number: 6,
   title: dividedBeamBoard.title,
   section: 'B',
-  role: EndlessRole.intro,
+  role: EndlessRole.test,
   par: (measure: ParMeasure.parts, target: 2),
   lesson: OpticalLesson(
     'light.divided-beam',
     dividedBeamBoard,
     objective: 'Light both latches.',
     goal: 'Light Latch A and Latch B at the same time.',
-    notes: const [
-      'Drag the splitter or mirror to move it. Tap either part to turn it.',
-      'Open State to check how much light reaches each latch.',
-    ],
     hints: const [
       'Follow the two beams leaving the splitter.',
       'A splitter makes two thinner beams. Half goes straight and half turns 90°.',
@@ -239,16 +235,20 @@ const straightAndTurnedBoard = OpticalLevel(
 
 final lightStraightAndTurned = EndlessLevel(
   group: EndlessGroup.light,
-  number: 6,
+  number: 5,
   title: straightAndTurnedBoard.title,
   section: 'B',
-  role: EndlessRole.test,
+  role: EndlessRole.intro,
   par: (measure: ParMeasure.parts, target: 1),
   lesson: OpticalLesson(
     'light.straight-and-turned',
     straightAndTurnedBoard,
     objective: 'Light both latches with one splitter.',
     goal: 'Light Latch A and Latch B at the same time.',
+    notes: const [
+      'A splitter sends half the beam straight and turns the other half. Drag it to place it, then tap it to turn it.',
+      'Open State to check how much light reaches each latch.',
+    ],
     hints: const [
       'Look at the openings on both latches.',
       'The straight half stays in the laser lane. The other half leaves at a right angle.',
@@ -339,6 +339,7 @@ final lightQuarterShares = EndlessLevel(
   title: quarterSharesBoard.title,
   section: 'B',
   role: EndlessRole.test,
+  prerequisites: [lightHalfPower],
   par: (measure: ParMeasure.parts, target: 2),
   lesson: OpticalLesson(
     'light.quarter-shares',
@@ -379,6 +380,7 @@ final lightTwoBranchesTwoBends = EndlessLevel(
   title: twoBranchesTwoBendsBoard.title,
   section: 'B',
   role: EndlessRole.review,
+  prerequisites: [lightQuarterShares],
   par: (measure: ParMeasure.parts, target: 3),
   lesson: OpticalLesson(
     'light.two-branches-two-bends',
@@ -874,8 +876,8 @@ final lightGroup = List<EndlessLevel>.unmodifiable([
   lightAroundTheBaffle,
   lightBackDoor,
   lightLongWayRound,
-  lightDividedBeam,
   lightStraightAndTurned,
+  lightDividedBeam,
   lightHalfPower,
   lightQuarterShares,
   lightTwoBranchesTwoBends,

@@ -218,6 +218,56 @@ Future<void> playBitsPath(
         expect(board().trace.receivedPower(0), 1.5);
         expect(board().trace.receivedPower(1), 1.5);
       case 8:
+        expect(board().trace.receivedBit(1), isNull);
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedBit(2), OpticalBit.one);
+        await rotate(board().layout.last);
+        expect(board().trace.receivedBit(1), OpticalBit.one);
+      case 9:
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedPower(0), 1);
+        await tap(find.text('State'));
+        expect(find.textContaining('Wrong bit'), findsOneWidget);
+        await tap(find.text('Puzzle'));
+        await move(board().layout[0], const FloorPoint(4, 5));
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedPower(1), .5);
+        await move(board().layout[1], const FloorPoint(4, 3));
+        expect(board().trace.receivedBit(0), OpticalBit.zero);
+      case 10:
+        expect(board().trace.receivedBit(0), OpticalBit.zero);
+        expect(board().trace.receivedBit(1), OpticalBit.one);
+        await rotate(board().layout.last);
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedBit(1), OpticalBit.zero);
+      case 11:
+        expect(board().trace.receivedBit(0), isNull);
+        await move(board().layout.last, const FloorPoint(4, 2));
+      case 12:
+        await move(board().layout[1], const FloorPoint(4, 5));
+        expect(board().trace.receivedBit(0), OpticalBit.one);
+        expect(board().trace.receivedBit(1), OpticalBit.one);
+        await move(board().layout.last, const FloorPoint(6, 5));
+      case 13:
+        expect(board().trace.receivedBit(0), isNull);
+        await move(board().layout.first, const FloorPoint(6, 3));
+        await rotate(board().layout.first);
+        await move(board().layout.last, const FloorPoint(6, 5));
+      case 14:
+        await move(board().layout.last, const FloorPoint(3, 2));
+        expect(board().trace.interruptsAlarm(board().geometry.level), isTrue);
+        await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
+        await tap(find.byTooltip('Undo'));
+        expect(board().trace.interruptsAlarm(board().geometry.level), isFalse);
+        for (final index in [0, 1, 2]) {
+          final optic = board().layout[index];
+          await move(optic, optic.position);
+          expect(
+            board().trace.interruptsAlarm(board().geometry.level),
+            isFalse,
+          );
+        }
+      case 15:
         final matcher = board().geometry.level.wordMatcher!;
         final traySplitter = find.byKey(const ValueKey('tray-part-S3'));
         final splitterReading = find.byKey(const ValueKey('optic-reading-S3'));
@@ -238,7 +288,7 @@ Future<void> playBitsPath(
         expect(tester.getSize(tray).height, lessThan(trayBounds.height));
         expect(traySplitter, findsNothing);
         expect(board().layout[2].inTray, isTrue);
-        await capture?.call('2.8-collapsed');
+        await capture?.call('2.${level.number}-collapsed');
         final collapsedHeader = tester.getRect(find.byTooltip('Expand tray'));
         await tester.tapAt(collapsedHeader.centerLeft + const Offset(5, 0));
         await tester.pumpAndSettle();
@@ -249,10 +299,10 @@ Future<void> playBitsPath(
         expect(splitterReading, findsNothing);
         await move(board().layout[2], const FloorPoint(3, 5));
         expect(splitterReading, findsOneWidget);
-        await capture?.call('2.8-deployed-parts');
+        await capture?.call('2.${level.number}-deployed-parts');
         await tap(find.text('Puzzle'));
         expect(board().trace.receivedWord(matcher), const OpticalWord(15));
-        await capture?.call('2.8-all-ones');
+        await capture?.call('2.${level.number}-all-ones');
         await move(board().layout.last, const FloorPoint(6, 4));
         expect(board().trace.receivedWord(matcher), const OpticalWord(2));
         expect(
@@ -262,7 +312,7 @@ Future<void> playBitsPath(
           ],
           [0, 0, 5, 0],
         );
-      case 9:
+      case 16:
         final matcher = board().geometry.level.wordMatcher!;
         expect(board().trace.receivedWord(matcher), isNull);
         await move(board().layout[3], const FloorPoint(4, 6));
@@ -271,7 +321,7 @@ Future<void> playBitsPath(
         await move(board().layout.last, const FloorPoint(4, 3));
         await rotate(board().layout.last);
         expect(board().trace.receivedWord(matcher), const OpticalWord(12));
-      case 10:
+      case 17:
         final matcher = board().geometry.level.wordMatcher!;
         expect(board().trace.receivedWord(matcher), isNull);
         await move(board().layout[1], const FloorPoint(3, 4));
@@ -282,56 +332,6 @@ Future<void> playBitsPath(
         await capture?.call('2.10-all-zeros');
         await move(board().layout[5], const FloorPoint(5, 2));
         expect(board().trace.receivedWord(matcher), const OpticalWord(5));
-      case 11:
-        expect(board().trace.receivedBit(1), isNull);
-        expect(board().trace.receivedBit(0), OpticalBit.one);
-        expect(board().trace.receivedBit(2), OpticalBit.one);
-        await rotate(board().layout.last);
-        expect(board().trace.receivedBit(1), OpticalBit.one);
-      case 12:
-        expect(board().trace.receivedBit(0), OpticalBit.one);
-        expect(board().trace.receivedPower(0), 1);
-        await tap(find.text('State'));
-        expect(find.textContaining('Wrong bit'), findsOneWidget);
-        await tap(find.text('Puzzle'));
-        await move(board().layout[0], const FloorPoint(4, 5));
-        expect(board().trace.receivedBit(0), OpticalBit.one);
-        expect(board().trace.receivedPower(1), .5);
-        await move(board().layout[1], const FloorPoint(4, 3));
-        expect(board().trace.receivedBit(0), OpticalBit.zero);
-      case 13:
-        expect(board().trace.receivedBit(0), OpticalBit.zero);
-        expect(board().trace.receivedBit(1), OpticalBit.one);
-        await rotate(board().layout.last);
-        expect(board().trace.receivedBit(0), OpticalBit.one);
-        expect(board().trace.receivedBit(1), OpticalBit.zero);
-      case 14:
-        expect(board().trace.receivedBit(0), isNull);
-        await move(board().layout.last, const FloorPoint(4, 2));
-      case 15:
-        await move(board().layout[1], const FloorPoint(4, 5));
-        expect(board().trace.receivedBit(0), OpticalBit.one);
-        expect(board().trace.receivedBit(1), OpticalBit.one);
-        await move(board().layout.last, const FloorPoint(6, 5));
-      case 16:
-        expect(board().trace.receivedBit(0), isNull);
-        await move(board().layout.first, const FloorPoint(6, 3));
-        await rotate(board().layout.first);
-        await move(board().layout.last, const FloorPoint(6, 5));
-      case 17:
-        await move(board().layout.last, const FloorPoint(3, 2));
-        expect(board().trace.interruptsAlarm(board().geometry.level), isTrue);
-        await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
-        await tap(find.byTooltip('Undo'));
-        expect(board().trace.interruptsAlarm(board().geometry.level), isFalse);
-        for (final index in [0, 1, 2]) {
-          final optic = board().layout[index];
-          await move(optic, optic.position);
-          expect(
-            board().trace.interruptsAlarm(board().geometry.level),
-            isFalse,
-          );
-        }
       case 18:
         expect(board().trace.receivedPower(0), .5);
         expect(board().trace.receivedPower(1), .5);
@@ -395,16 +395,27 @@ Future<void> playBitsPath(
         expect(board().trace.acceptedSends, 2);
       case 29:
         await tap(send);
-        expect(board().trace.acceptedSends, 0);
-        for (final index in [0, 1]) {
-          final optic = board().layout[index];
-          await move(optic, optic.position);
-        }
+        expect(board().trace.acceptedSends, 1);
+        await tap(selector);
         await tap(send);
         expect(board().trace.acceptedSends, 1);
-        await move(board().layout.first, const FloorPoint(8.5, 4.5));
+        final first = board().layout.first;
+        await move(first, first.position);
         expect(board().trace.acceptedSends, 0);
+        expect(
+          find.text('The circuit changed. Restart the send sequence.'),
+          findsOneWidget,
+        );
         await tap(find.byTooltip('Undo'));
+        expect(board().trace.acceptedSends, 1);
+        await tap(find.byTooltip('Redo'));
+        expect(board().trace.acceptedSends, 0);
+        final second = board().layout.last;
+        await move(second, second.position);
+        await tap(send);
+        expect(board().trace.acceptedSends, 0);
+        await tap(selector);
+        await tap(send);
         expect(board().trace.acceptedSends, 1);
         await tap(selector);
         await tap(send);

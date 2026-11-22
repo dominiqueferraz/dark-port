@@ -362,7 +362,7 @@ final wireOutOfLine = _wireLevel(
 final wireMixedLeads = _wireLevel(
   number: 16,
   section: 'E',
-  role: EndlessRole.capstone,
+  role: EndlessRole.review,
   id: 'mixed-leads',
   title: 'Mixed Leads',
   objective: 'Carry the feed through all three rooms.',

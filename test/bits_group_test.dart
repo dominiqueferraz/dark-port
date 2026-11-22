@@ -409,7 +409,12 @@ void main() {
         level.send(winner.layout, start.switchSelector()).acceptedSends,
         0,
       );
-      expect(level.send(level.initial, start).acceptedSends, 0);
+      final early = level.send(level.initial, start);
+      expect(early.acceptedSends, 1);
+      expect(
+        level.send(level.initial, early.switchSelector()).acceptedSends,
+        1,
+      );
       final first = level.send(winner.layout, start);
       expect(first.acceptedSends, 1);
       expect(level.send(winner.layout, first).acceptedSends, 1);
@@ -425,8 +430,8 @@ void main() {
       );
       expect(decoded.opticalData.acceptedSends, 1);
       expect(decoded.opticalData.selectorB, isTrue);
-      expect(decoded.opticalTrace!.lit, contains(3));
-      expect(decoded.opticalTrace!.lit, isNot(contains(4)));
+      expect(decoded.opticalTrace!.lit, contains(4));
+      expect(decoded.opticalTrace!.lit, isNot(contains(3)));
       final last = level.send(decoded.layout, decoded.opticalData);
       expect(
         traceOptics(level, winner.layout, data: last).solves(level),
@@ -783,10 +788,15 @@ void main() {
       ).isEndlessGroupUnlocked(EndlessGroup.wire),
       isTrue,
     );
-    final wordPreview = bitsGroup.take(10).fold(fresh, (progress, level) {
+    final branchPreview = bitsGroup.take(10).fold(fresh, (progress, level) {
       return progress.recordEndless(bitsWinningSave(level));
     });
-    expect(wordPreview.isEndlessUnlocked(bitsBranchOut), isTrue);
+    expect(branchPreview.isEndlessUnlocked(bitsInverter), isTrue);
+    expect(branchPreview.isEndlessUnlocked(bitsOnlyOne), isFalse);
+    final wordPreview = bitsGroup.take(17).fold(fresh, (progress, level) {
+      return progress.recordEndless(bitsWinningSave(level));
+    });
+    expect(wordPreview.isEndlessUnlocked(bitsPoweredCopy), isTrue);
     expect(wordPreview.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);
     expect(
       TutorialProgress.fromJson(
@@ -809,17 +819,21 @@ void main() {
       'D',
       'E',
       'F',
+      'G',
     ]);
     var progress = readyForBits();
     for (final main in bitsGroup.where((level) => level.parent == null)) {
       for (final side in sides) {
         expect(
           progress.isEndlessUnlocked(side),
-          progress.isEndlessComplete(side.parent!),
+          progress.isEndlessComplete(side.parent!) &&
+              side.prerequisites.every(progress.isEndlessComplete),
         );
       }
       progress = progress.recordEndless(bitsWinningSave(main));
     }
+    expect(progress.isEndlessUnlocked(bitsLiveHandoff), isFalse);
+    progress = progress.recordEndless(bitsWinningSave(bitsLiveCopy));
     expect(sides.every(progress.isEndlessUnlocked), isTrue);
   });
 
@@ -874,6 +888,25 @@ void main() {
       );
     },
   );
+
+  test('Live Handoff needs the standby beam before diverting the bit', () {
+    final level = bitsLiveHandoff;
+    final win = bitsWinningSave(level);
+    final board = win.opticalBoard!;
+    for (var parts = 0; parts <= win.layout.length; parts++) {
+      expect(
+        traceOptics(
+          board,
+          win.layout.take(parts).toList(),
+        ).interruptsAlarm(board),
+        isFalse,
+      );
+    }
+    final diversion = win.layout[2];
+    expect(traceOptics(board, [diversion]).interruptsAlarm(board), isTrue);
+    expect(traceOptics(board, [diversion, win.layout.last]).lit, {1, 2});
+    expect(win.solved, isTrue);
+  });
 
   test('saved fixed-route Bits wins survive with updated Parts scores', () {
     final sendAgain = bitsWinningSave(bitsSendAgain);

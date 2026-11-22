@@ -67,7 +67,9 @@ void main() {
           for (final target in [
             find.text('Play'),
             find.byKey(const ValueKey('endless-group-bits')),
-            find.byKey(const ValueKey('endless-2.8')),
+            find.byKey(
+              ValueKey('endless-${bitsOnlyOne.group.sheetNumber(bitsOnlyOne)}'),
+            ),
             find.text('Start lesson'),
           ]) {
             await tester.ensureVisible(target);
@@ -115,7 +117,9 @@ void main() {
           );
           await dismissPuzzleAnnouncement(tester);
           await tester.pump(const Duration(milliseconds: 500));
-          await binding.takeScreenshot('2.8-theme-${sheet.id}');
+          await binding.takeScreenshot(
+            '${bitsOnlyOne.group.sheetNumber(bitsOnlyOne)}-theme-${sheet.id}',
+          );
         }
       }
     } finally {

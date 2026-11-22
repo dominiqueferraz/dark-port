@@ -36,6 +36,7 @@ class EndlessLevel {
     this.section,
     this.role,
     this.parent,
+    this.prerequisites = const [],
     this.sideLabel,
     this.par,
     this.fixtureRevision = 1,
@@ -51,6 +52,7 @@ class EndlessLevel {
   final String? section;
   final EndlessRole? role;
   final EndlessLevel? parent;
+  final List<EndlessLevel> prerequisites;
   final String? sideLabel;
   final ({ParMeasure measure, int target})? par;
   final int fixtureRevision;

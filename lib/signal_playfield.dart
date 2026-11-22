@@ -133,6 +133,7 @@ class SignalPlayfield extends StatelessWidget {
     this.selectedOutput,
     this.preview,
     this.previewType = LeadType.patch,
+    this.previewRejected = false,
     this.animatedRevision,
   });
 
@@ -152,6 +153,7 @@ class SignalPlayfield extends StatelessWidget {
   final SignalOutput? selectedOutput;
   final SignalLink? preview;
   final LeadType previewType;
+  final bool previewRejected;
   final int? animatedRevision;
 
   SignalBoard get _board => state.board;
@@ -255,7 +257,11 @@ class SignalPlayfield extends StatelessWidget {
                     IgnorePointer(
                       child: CustomPaint(
                         key: const ValueKey('signal-cable-preview'),
-                        painter: _CablePreview(previewRoute.path, sheet),
+                        painter: _CablePreview(
+                          previewRoute.path,
+                          sheet,
+                          rejected: previewRejected,
+                        ),
                       ),
                     ),
                   IgnorePointer(
@@ -908,10 +914,11 @@ class _SignalGrid extends CustomPainter {
 }
 
 class _CablePreview extends CustomPainter {
-  const _CablePreview(this.path, this.sheet);
+  const _CablePreview(this.path, this.sheet, {required this.rejected});
 
   final Path path;
   final SheetStyle sheet;
+  final bool rejected;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -919,7 +926,7 @@ class _CablePreview extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 2
-      ..color = sheet.ink;
+      ..color = rejected ? sheet.stamp : sheet.ink;
     final line = path.computeMetrics().firstOrNull;
     if (line == null) return;
     for (var start = 0.0; start < line.length; start += 8) {
@@ -929,7 +936,9 @@ class _CablePreview extends CustomPainter {
 
   @override
   bool shouldRepaint(_CablePreview oldDelegate) =>
-      path != oldDelegate.path || sheet != oldDelegate.sheet;
+      path != oldDelegate.path ||
+      sheet != oldDelegate.sheet ||
+      rejected != oldDelegate.rejected;
 }
 
 class _SignalPlacementRing extends CustomPainter {

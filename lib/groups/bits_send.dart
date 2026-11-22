@@ -66,10 +66,15 @@ OpticalReceiver _selectorInlet(OpticalSelector selector) => OpticalReceiver(
 OpticalLevel _twoStops(
   String title,
   OpticalReceiver targetA,
-  List<Optic> mirrors,
-) {
+  List<Optic> mirrors, {
+  bool upperFirst = true,
+}) {
   final register = _registerAt(3.5, 3.5, stored: _zero);
-  final selector = _selectorAt(2, 5.65, 4.5, 2.5);
+  final selector = upperFirst
+      ? _selectorAt(2, 5.65, 4.5, 2.5)
+      : _selectorAt(2, 5.65, 2.5, 4.5);
+  final first = upperFirst ? 3 : 4;
+  final second = upperFirst ? 4 : 3;
   return OpticalLevel(
     title: title,
     laser: const FloorPoint(.9, 1.2),
@@ -91,9 +96,9 @@ OpticalLevel _twoStops(
     ],
     goal: const {},
     dark: const {0},
-    sendSteps: const [
-      (routeB: false, accept: {3}, quiet: {4}),
-      (routeB: true, accept: {4}, quiet: {3}),
+    sendSteps: [
+      (routeB: false, accept: {first}, quiet: {second}),
+      (routeB: true, accept: {second}, quiet: {first}),
     ],
     initial: mirrors,
     floor: _floor,
@@ -152,14 +157,15 @@ final bitsSendToOne = _level(
         inTray: true,
       ),
     ],
+    upperFirst: false,
   ),
   parts: 2,
   objective: 'Send to one desk at a time.',
-  goal: 'Set up both routes, then send to A and B in order. The other desk stays quiet.',
+  goal: 'Send [0] to A first, then to B. The other desk stays quiet on each send.',
   hints: const [
-    'The upper desk faces away from its beam.',
-    'Take A past the desk and turn the beam back into its opening.',
-    'Place two mirrors at the far right, then send on A and on B without moving them.',
+    'The direct route to desk A is ready. Check the upper desk on route B.',
+    'Bring the B beam back into the upper desk. A routing edit clears accepted sends.',
+    'Place two mirrors at the far right for B, then send on A and B without moving them.',
   ],
 );
 

@@ -107,7 +107,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   final _history = BoardHistory<SignalBoardState>();
   _PartDrag? _drag;
   _WiringStart? _wiringStart;
-  ({SignalLink link, LeadType type})? _preview;
+  ({SignalLink link, LeadType type, bool rejected})? _preview;
   String? _inspected;
   String? _message;
   int _pulseRevision = 0;
@@ -299,10 +299,16 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         type: final type,
         issue: final issue,
       )) {
-        final confirmed = _preview == (link: link, type: type);
-        _preview = _board.confirmsCables && issue == null
-            ? (link: link, type: type)
-            : null;
+        final confirmed = _preview == (link: link, type: type, rejected: false);
+        _preview = switch (issue) {
+          LinkIssue.range => (link: link, type: type, rejected: true),
+          null when _board.confirmsCables => (
+            link: link,
+            type: type,
+            rejected: false,
+          ),
+          _ => null,
+        };
         _message = issue == null ? null : _cableMessage(issue, link, type);
         if (issue != null) {
           GameAudio.play(context, BoardCue.reject);
@@ -350,7 +356,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     if (start == null || _drag != null || _state.alarmFailed) return const {};
     final starts = _startSockets.toList();
     final marks = <SignalSocket, SignalSocketMark>{};
-    if (_preview?.link case final link?) {
+    if (_preview case (link: final link, type: _, rejected: false)) {
       final output = (id: link.from, output: true, index: link.output);
       final input = (id: link.to, output: false, index: link.input);
       final outputFirst = start.id == link.from;
@@ -1078,6 +1084,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         selectedOutput: selectedOutput,
         preview: drag == null ? _preview?.link : null,
         previewType: _preview?.type ?? LeadType.patch,
+        previewRejected: _preview?.rejected ?? false,
         socketMarks: _socketMarks(),
         onSocketTap: drag == null && !_state.alarmFailed ? _tapSocket : null,
         animatedRevision: drag == null && _animatePulse ? _pulseRevision : null,

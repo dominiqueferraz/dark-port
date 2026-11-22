@@ -1,7 +1,7 @@
 part of 'wire_group.dart';
 
 final wireCableGolf = _wireLevel(
-  number: 17,
+  number: 20,
   section: 'C',
   role: EndlessRole.optional,
   id: 'cable-golf',
@@ -32,7 +32,7 @@ final wireCableGolf = _wireLevel(
 );
 
 final wireLongCorridor = _wireLevel(
-  number: 18,
+  number: 21,
   section: 'E',
   role: EndlessRole.challenge,
   id: 'long-corridor',
@@ -65,12 +65,12 @@ final wireLongCorridor = _wireLevel(
 );
 
 final wireBorrowedReach = _wireLevel(
-  number: 19,
-  section: 'E',
+  number: 22,
+  section: 'C',
   role: EndlessRole.challenge,
   id: 'borrowed-reach',
   sideLabel: 'C',
-  parent: wireMixedLeads,
+  parent: wireTwoRooms,
   title: 'Borrowed Reach',
   objective: 'Carry the feed across the open gap.',
   goal: 'Power Lamp E with 90–110 u.',
@@ -110,7 +110,7 @@ final wireBorrowedReach = _wireLevel(
 );
 
 final wireTwoExits = _wireLevel(
-  number: 20,
+  number: 23,
   section: 'E',
   role: EndlessRole.challenge,
   id: 'two-exits',

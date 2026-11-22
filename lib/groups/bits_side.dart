@@ -3,7 +3,7 @@ part of 'bits_group.dart';
 final bitsCompactCopy = _level(
   32,
   'bits.compact-copy',
-  'C',
+  'E',
   EndlessRole.optional,
   _wordBoard(
     'Compact Copy',
@@ -33,8 +33,8 @@ final bitsCompactCopy = _level(
 final bitsMirrorRegister = _level(
   33,
   'bits.mirror-register',
-  'I',
-  EndlessRole.challenge,
+  'C',
+  EndlessRole.optional,
   const OpticalLevel(
     title: 'Mirror Register',
     laser: FloorPoint(1.2, 4),
@@ -86,7 +86,7 @@ final bitsMirrorRegister = _level(
   ),
   parts: 3,
   sideLabel: 'B',
-  parent: bitsThreeDesks,
+  parent: bitsAuditPair,
   objective: 'Restore the two middle lanes.',
   goal: 'Build [0 1 0 1] at the word matcher.',
   hints: const [
@@ -307,6 +307,78 @@ final bitsEitherInput = _level(
   ],
 );
 
+final bitsLiveHandoff = _level(
+  38,
+  'bits.live-handoff',
+  'I',
+  EndlessRole.challenge,
+  const OpticalLevel(
+    title: 'Live Handoff',
+    laser: FloorPoint(3, .7),
+    laserFoot: FloorPoint(3, .2),
+    direction: BeamDirection.north,
+    laserPayload: _zero,
+    additionalSources: [
+      OpticalSource(
+        'Standby laser',
+        FloorPoint(9, .7),
+        FloorPoint(9, .2),
+        BeamDirection.north,
+      ),
+    ],
+    receivers: [
+      OpticalReceiver('Alarm', FloorPoint(3, 6.7), BeamDirection.north),
+      OpticalReceiver(
+        'Near matcher',
+        FloorPoint(6, 4.5),
+        BeamDirection.north,
+        requiredPayload: _zero,
+        requiredPower: 50,
+      ),
+      OpticalReceiver(
+        'Far matcher',
+        FloorPoint(8.65, 2),
+        BeamDirection.east,
+        requiredPayload: _zero,
+        requiredPower: 50,
+      ),
+    ],
+    goal: {1, 2},
+    alarms: {0},
+    initial: [
+      Optic(
+        'M1',
+        OpticKind.mirror,
+        FloorPoint(9, 5),
+        turned: true,
+        inTray: true,
+      ),
+      Optic(
+        'M2',
+        OpticKind.mirror,
+        FloorPoint(3, 5),
+        turned: true,
+        inTray: true,
+      ),
+      Optic('M3', OpticKind.mirror, FloorPoint(3, 2), inTray: true),
+      Optic('S1', OpticKind.splitter, FloorPoint(6, 2), inTray: true),
+    ],
+    floor: _floor,
+    tileSize: 1,
+  ),
+  parts: 4,
+  sideLabel: 'G',
+  parent: bitsThreeDesks,
+  prerequisites: [bitsLiveCopy],
+  objective: 'Keep the alarm lit while sending two copies.',
+  goal: 'Deliver [0] at 50 u to both matchers. Keep the alarm lit through every edit.',
+  hints: const [
+    'Both matchers need the bit feed. Trace the standby beam as well.',
+    'Give the alarm the standby beam before turning the bit away. Split the bit on its new row.',
+    'Turn the standby beam left, then up into the alarm. Turn the bit east below the handoff and split it directly below the near matcher.',
+  ],
+);
+
 final _bitsSideBoards = [
   bitsCompactCopy,
   bitsMirrorRegister,
@@ -314,4 +386,5 @@ final _bitsSideBoards = [
   bitsLiveCopy,
   bitsBrownout,
   bitsEitherInput,
+  bitsLiveHandoff,
 ];

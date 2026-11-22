@@ -4,6 +4,7 @@ import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/groups/wire_group.dart';
+import 'package:dark_port/optical_data.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/widgets.dart';
@@ -66,6 +67,78 @@ void main() {
       },
     );
   }
+
+  test('Wire pickups require the matched bit and preserve it across edits and reload', () {
+    final win = wireWinningSave(wireLitZero);
+    final link = win.links.single;
+    final wrong = GameSave(wireLitZero.lesson);
+    expect(wrong.opticalTrace!.receivedPower(0), 1);
+    expect(wrong.opticalTrace!.receivedBit(0), OpticalBit.one);
+    expect(wrong.deliveries, isEmpty);
+    expect(win.deliveries[link]?.strength, 100);
+    final rewired = GameSave.fromSignal(
+      win.lesson,
+      win.signal!.copyWith(links: []),
+      layout: win.layout,
+      opticalData: win.opticalData,
+    );
+    expect(rewired.solved, isFalse);
+    expect(rewired.opticalData.source, OpticalBit.zero);
+    final restored = GameSave.fromJson(
+      jsonDecode(jsonEncode(rewired.toJson())),
+    );
+    expect(restored.opticalData.source, OpticalBit.zero);
+    expect(restored.signal!.sourceStrengths['pickupA'], 100);
+
+    final bridge = wireWinningSave(wireAcrossTheGap);
+    final plain = GameSave(bridge.lesson, links: bridge.links);
+    expect(plain.opticalTrace!.receivedPower(0), 1);
+    expect(plain.opticalTrace!.receivedBit(0), isNull);
+    expect(plain.deliveries, isEmpty);
+    expect(bridge.deliveries.values.single.strength, 100);
+
+    final split = wireWinningSave(wireSplitDispatch);
+    expect(split.deliveries.values.map((delivery) => delivery.strength), [
+      50,
+      50,
+    ]);
+    final uninverted = GameSave(
+      split.lesson,
+      layout: [
+        for (final optic in split.layout)
+          optic.id == 'I1' ? optic.at(optic.position, inTray: true) : optic,
+      ],
+      links: split.links,
+      leadTypes: split.signal!.leadTypes,
+    );
+    expect(uninverted.opticalTrace!.receivedPower(1), .5);
+    expect(uninverted.opticalTrace!.receivedBit(1), OpticalBit.zero);
+    expect(uninverted.deliveries.keys, [lead('pickupA', 'lampC')]);
+    expect(uninverted.solved, isFalse);
+  });
+
+  test('the notebook bridge branches from Two Rooms and the main path revisits it gradually', () {
+    var progress = readyForWire();
+    for (final level in wireGroup.where((level) => level.parent == null)) {
+      expect(progress.isEndlessUnlocked(level), isTrue, reason: level.title);
+      if (level == wireTwoRooms) {
+        expect(progress.isEndlessUnlocked(wireBorrowedReach), isFalse);
+      }
+      if (level == wireMixedLeads) {
+        expect(progress.isEndlessUnlocked(wireLitZero), isFalse);
+      }
+      if (level == wireLitZero) {
+        expect(progress.isEndlessUnlocked(wireAcrossTheGap), isFalse);
+      }
+      if (level == wireAcrossTheGap) {
+        expect(progress.isEndlessUnlocked(wireSplitDispatch), isFalse);
+      }
+      progress = progress.recordEndless(wireWinningSave(level));
+      if (level == wireTwoRooms) {
+        expect(progress.isEndlessUnlocked(wireBorrowedReach), isTrue);
+      }
+    }
+  });
 
   test('Cable Golf par is the shortest complete circuit on the free grid', () {
     final level = wireCableGolf;

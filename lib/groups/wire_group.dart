@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import '../endless_levels.dart';
 import '../optical_bay.dart';
+import '../optical_data.dart';
 import '../signal_board.dart';
 import '../tutorial.dart';
 
+part 'wire_pickup_boards.dart';
 part 'wire_routing_boards.dart';
 part 'wire_side_boards.dart';
 
@@ -321,6 +323,9 @@ final wireGroup = List<EndlessLevel>.unmodifiable([
   wireTrunkLine,
   wireOutOfLine,
   wireMixedLeads,
+  wireLitZero,
+  wireAcrossTheGap,
+  wireSplitDispatch,
   wireCableGolf,
   wireLongCorridor,
   wireBorrowedReach,

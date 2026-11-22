@@ -46,6 +46,10 @@ class GameSave {
           assembly: assemblyInstalled ? assembly : null,
         ),
         optics,
+        opticalData ??
+            (lesson is OpticalLesson
+                ? lesson.board.initialData
+                : emptyOpticalData),
       );
     }
     return GameSave._(
@@ -75,6 +79,7 @@ class GameSave {
     TutorialLesson lesson,
     SignalBoardState state, {
     List<Optic>? layout,
+    OpticalData? opticalData,
   }) {
     assert(
       identical(switch (lesson) {
@@ -89,6 +94,10 @@ class GameSave {
       List.unmodifiable(
         layout ?? (lesson is OpticalLesson ? lesson.board.initial : const []),
       ),
+      opticalData ??
+          (lesson is OpticalLesson
+              ? lesson.board.initialData
+              : emptyOpticalData),
     );
   }
 
@@ -96,20 +105,27 @@ class GameSave {
     TutorialLesson lesson,
     SignalBoardState state,
     List<Optic> layout,
+    OpticalData opticalData,
   ) {
     if (lesson case OpticalLesson(:final board, :final wiredFeeds)
         when wiredFeeds.isNotEmpty) {
-      final trace = traceOptics(board, layout);
+      final trace = traceOptics(board, layout, data: opticalData);
       state = state.copyWith(
         sourceStrengths: Map.unmodifiable({
-          for (final entry in wiredFeeds.entries)
-            entry.key: trace.receivedPower(entry.value) * 100,
+          for (final MapEntry(key: source, value: receiver)
+              in wiredFeeds.entries)
+            source:
+                board.receivers[receiver].requiredPayload != null &&
+                    !trace.meetsGoal(board, receiver)
+                ? 0.0
+                : trace.receivedPower(receiver) * 100,
         }),
       );
     }
     return GameSave._(
       lesson,
       layout: layout,
+      opticalData: opticalData,
       links: state.links,
       positions: state.positions,
       flipped: state.flipped,
@@ -391,7 +407,12 @@ class GameSave {
     }
     return signal == null
         ? GameSave(lesson, layout: layout, opticalData: data)
-        : GameSave.fromSignal(lesson, signal, layout: layout);
+        : GameSave.fromSignal(
+            lesson,
+            signal,
+            layout: layout,
+            opticalData: data,
+          );
   }
 
   static OpticalBit _readBit(Object? value) => switch (value) {

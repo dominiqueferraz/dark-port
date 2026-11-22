@@ -267,6 +267,20 @@ void main() {
             expect(tester.getRect(tray), openTray);
           }
           await showPuzzleInfo(tester);
+          if (lesson is OpticalLesson && lesson.wiredBoard != null) {
+            await tester.tap(find.text('Wired'));
+            await tester.pumpAndSettle();
+            expect(wired, findsOneWidget);
+            expect(tester.getRect(wired), viewport, reason: lesson.title);
+            await showPuzzleParts(tester);
+            expectPartsLayout();
+            await showPuzzleInfo(tester);
+            await tester.tap(find.text('Optical'));
+            await tester.pumpAndSettle();
+            expect(deck, findsOneWidget);
+            expect(tester.getRect(deck), viewport, reason: lesson.title);
+            await showPuzzleInfo(tester);
+          }
           final toolbar = find.byKey(const ValueKey('lesson-toolbar'));
           final next = find.byKey(const ValueKey('lesson-advance'));
           if (next.evaluate().isNotEmpty) {

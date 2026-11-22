@@ -95,7 +95,7 @@ enum GuidePart {
   lightPickup(
     _PartCategory.optical,
     'Light pickup',
-    'Accepts a beam from its marked approach. The wired output keeps the beam’s strength and the original feed’s channel, and has its own cable reach.',
+    'Accepts a beam from its marked approach. The wired output keeps its strength and channel. A pickup with a bit target powers its cable only when the bit matches.',
   ),
   beamSplitter(
     _PartCategory.optical,
@@ -256,8 +256,12 @@ const workbenchGuideParts = {
   GuidePart.opticalFiber,
 };
 
-Set<GuidePart> opticalGuideParts(OpticalLevel board) => {
+Set<GuidePart> opticalGuideParts(
+  OpticalLevel board, {
+  bool wiredPickup = false,
+}) => {
   GuidePart.laser,
+  if (wiredPickup) GuidePart.lightPickup,
   if (board.sources.any((source) => source.payload != null))
     GuidePart.bitSource,
   if (board.receivers.any((receiver) => receiver.requiredPayload != null))

@@ -1,9 +1,9 @@
 part of 'bits_group.dart';
 
 final bitsInverter = _level(
-  14,
+  11,
   'bits.inverter',
-  'E',
+  'D',
   EndlessRole.intro,
   const OpticalLevel(
     title: 'Bit Inverter',
@@ -48,9 +48,9 @@ final bitsInverter = _level(
 );
 
 final bitsBeforeOrAfter = _level(
-  15,
+  12,
   'bits.before-or-after',
-  'E',
+  'D',
   EndlessRole.test,
   const OpticalLevel(
     title: 'Before or After',
@@ -94,9 +94,9 @@ final bitsBeforeOrAfter = _level(
 );
 
 final bitsQuietInput = _level(
-  16,
+  13,
   'bits.quiet-input',
-  'E',
+  'D',
   EndlessRole.twist,
   const OpticalLevel(
     title: 'A Quiet Input',
@@ -132,9 +132,9 @@ final bitsQuietInput = _level(
 );
 
 final bitsAuditRegister = _level(
-  17,
+  14,
   'bits.audit-register-bit',
-  'E',
+  'D',
   EndlessRole.review,
   const OpticalLevel(
     title: 'Audit Register',

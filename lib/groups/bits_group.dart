@@ -397,9 +397,9 @@ OpticalLevel _wordBoard(
 );
 
 final bitsOnlyOne = _level(
-  8,
+  15,
   'bits.only-one',
-  'C',
+  'E',
   EndlessRole.intro,
   _wordBoard('Only One', const OpticalWord(2), const [
     Optic('S1', OpticKind.splitter, FloorPoint(3, 2)),
@@ -414,7 +414,7 @@ final bitsOnlyOne = _level(
   goal: 'Build [0 0 1 0] at the word matcher.',
   notes: const [
     'Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Tap the tray header to open or collapse it.',
-    'The inverter flips every bit that passes through its open sides. The matcher reads its four inputs from top to bottom. When a bit changes, its lane briefly highlights.',
+    'The matcher reads its four inputs from top to bottom. When a bit changes, its lane briefly highlights.',
   ],
   hints: const [
     'Trace the arrivals back to the laser. What changes them all into ones?',
@@ -424,9 +424,9 @@ final bitsOnlyOne = _level(
 );
 
 final bitsTwoForOne = _level(
-  9,
+  16,
   'bits.two-for-one',
-  'C',
+  'E',
   EndlessRole.twist,
   _wordBoard('Two for One', const OpticalWord(12), const [
     Optic('S1', OpticKind.splitter, FloorPoint(4, 2)),
@@ -448,9 +448,9 @@ final bitsTwoForOne = _level(
 );
 
 final bitsAlternating = _level(
-  10,
+  17,
   'bits.alternating',
-  'C',
+  'E',
   EndlessRole.review,
   _wordBoard(
     'Alternating Bits',
@@ -477,9 +477,9 @@ final bitsAlternating = _level(
 );
 
 final bitsBranchOut = _level(
-  11,
+  8,
   'bits.branch-out',
-  'D',
+  'C',
   EndlessRole.intro,
   const OpticalLevel(
     title: 'Branch Out',
@@ -532,9 +532,9 @@ final bitsBranchOut = _level(
 );
 
 final bitsWrongLane = _level(
-  12,
+  9,
   'bits.wrong-lane',
-  'D',
+  'C',
   EndlessRole.twist,
   const OpticalLevel(
     title: 'Wrong Lane',
@@ -598,9 +598,9 @@ final bitsWrongLane = _level(
 );
 
 final bitsAuditPair = _level(
-  13,
+  10,
   'bits.audit-pair-lanes',
-  'D',
+  'C',
   EndlessRole.review,
   const OpticalLevel(
     title: 'Audit Pair',
@@ -665,6 +665,7 @@ EndlessLevel _level(
   required int parts,
   int fixtureRevision = 1,
   EndlessLevel? parent,
+  List<EndlessLevel> prerequisites = const [],
   String? sideLabel,
   required String objective,
   required String goal,
@@ -679,6 +680,7 @@ EndlessLevel _level(
   teachingBoard: number == 3,
   fixtureRevision: fixtureRevision,
   parent: parent,
+  prerequisites: prerequisites,
   sideLabel: sideLabel,
   par: (measure: ParMeasure.parts, target: parts),
   lesson: OpticalLesson(
@@ -699,13 +701,13 @@ final bitsGroup = List<EndlessLevel>.unmodifiable([
   bitsSameBitTwice,
   bitsConflictingLight,
   bitsSharedSupply,
-  bitsOnlyOne,
-  bitsTwoForOne,
-  bitsAlternating,
   bitsBranchOut,
   bitsWrongLane,
   bitsAuditPair,
   ..._invertBoards,
+  bitsOnlyOne,
+  bitsTwoForOne,
+  bitsAlternating,
   ..._repeatBoards,
   ..._andBoards,
   ..._xorBoards,

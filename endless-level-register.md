@@ -33,17 +33,17 @@ Loose optics can move between the grid and the shared tray. Stowed optics occupy
 
 For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the beam-changing positions among the free grid’s centers and intersections, with both diagonals and each mirror identity. Every win meets the registered Parts par.
 
-**1.5 A Divided Beam** · `light.divided-beam` r1 · Section B intro · Parts par 2.
-
-- **Insight and fixture.** One 100 u laser, two latches, one loose splitter and one loose mirror. The straight half powers Latch A while the mirror returns the turned half toward Latch B.
-- **Reference replay.** Tap the splitter at `(3, 2)` to direct its turned branch right. Move the mirror to `(9, 2)` on the rising diagonal. Each latch receives 50 u. Putting the mirror before the splitter consumes the straight path to Latch A.
-- **Search.** Six solved geometries on crossing rows 1–6. The free-grid search checks beam-changing centers and intersections in both diagonals. Every win meets Parts par and puts the splitter first.
-
-**1.6 Straight and Turned** · `light.straight-and-turned` r1 · Section B test · Parts par 1.
+**1.5 Straight and Turned** · `light.straight-and-turned` r1 · Section B intro · Parts par 1.
 
 - **Insight and fixture.** One 100 u laser, two latches and one loose splitter. The straight output already lines up with Latch A. The row of Latch B determines the split.
 - **Reference replay.** Put a rising splitter at `(3, 3)`. Both latches receive 50 u. The falling diagonal sends the turned branch away from Latch B.
 - **Search.** One winning arrangement. An empty layout feeds only Latch A.
+
+**1.6 A Divided Beam** · `light.divided-beam` r1 · Section B test · Parts par 2.
+
+- **Insight and fixture.** One 100 u laser, two latches, one loose splitter and one loose mirror. The straight half powers Latch A while the mirror returns the turned half toward Latch B.
+- **Reference replay.** Tap the splitter at `(3, 2)` to direct its turned branch right. Move the mirror to `(9, 2)` on the rising diagonal. Each latch receives 50 u. Putting the mirror before the splitter consumes the straight path to Latch A.
+- **Search.** Six solved geometries on crossing rows 1–6. The free-grid search checks beam-changing centers and intersections in both diagonals. Every win meets Parts par and puts the splitter first.
 
 **1.7 Half Power** · `light.half-power` r1 · Section B twist · Parts par 1.
 
@@ -51,13 +51,13 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 - **Reference replay.** Park the mirror at `(6.5, 2.5)`. Replace it with a rising splitter at `(3, 4)`. The latch receives 50 u. A splitter at `(6, 4)` after the starting mirror also delivers 50 u and uses two parts.
 - **Search.** One winning geometry at par and 22 beam-changing arrangements above par. All wins halve the feed.
 
-**1.8 Quarter Shares** · `light.quarter-shares` r1 · Section B test · Parts par 2.
+**1.8 Quarter Shares** · `light.quarter-shares` r1 · Section B test · Parts par 2. Opens after Half Power.
 
 - **Insight and fixture.** One 100 u laser, two loose splitters and three exact latches. Preserve the straight 50 u branch and split the turned branch again.
 - **Reference replay.** Put rising splitters at `(3, 3)` and `(7, 3)` for 50, 25 and 25 u. A second splitter at `(3, 5)` drops Latch A to 25 u and leaves Latch B at 50 u.
 - **Search.** One winning geometry, or two arrangements with distinct splitter IDs. Both wins meet par.
 
-**1.9 Two Branches, Two Bends** · `light.two-branches-two-bends` r1 · Section B review · Parts par 3.
+**1.9 Two Branches, Two Bends** · `light.two-branches-two-bends` r1 · Section B review · Parts par 3. Opens after Quarter Shares.
 
 - **Insight and fixture.** One 100 u laser, one splitter, two loose mirrors, two directional latches and one baffle. Turn the upper half across above the baffle. Send the lower half across first and then turn it up.
 - **Reference replay.** Put a rising splitter at `(3, 2)` and rising mirrors at `(3, 6)` and `(9, 2)`. Each latch receives 50 u. The starting splitter at `(3, 4)` sends the lower branch into the baffle.
@@ -137,7 +137,7 @@ The [Light fixture tests](test/light_group_test.dart) search beam-changing place
 | Idea | Taught in | Later sections using it | Weight |
 | --- | --- | --- | --- |
 | Route a turn around a baffle | 1.2 | 1.9 uses both ends of one baffle | 1 |
-| Trace a directional latch back from its opening | 1.3 | 1.6 fixes the split row, 1.9 uses different approaches and 1.12 aligns two arrivals with one opening | ½ after 1.9 |
+| Trace a directional latch back from its opening | 1.3 | 1.5 fixes the split row, 1.9 uses different approaches and 1.12 aligns two arrivals with one opening | ½ after 1.9 |
 | Use the straight and turned halves | 1.5 | 1.12 adds the turned half to a second beam. 1.13 keeps the alarm on the straight half. 1.15 uses both to stage a handoff | ½ after 1.13 |
 | Match an exact power target | 1.7–1.8 | 1.11 distinguishes the two mirror exits, and 1.12 checks the sum and the spare half | ½ after 1.12 |
 | Add two arrivals at one latch | 1.12 | 2.5 revisits joined arrivals carrying bits. 2.6–2.7 extend it. | 1 |
@@ -156,16 +156,16 @@ Bits opens after Light’s intros and twists. Every routing optic can move betwe
 | 2.5 **Same Bit Twice** · `bits.same-bit-twice` r2 | Turn the loose mirror to feed the matcher from both 100 u lasers. | The first lane shows a slashed disk at 100 u. The second arrival raises it to 200 u and removes the slash. | **1** · Fold in the second arrival |
 | 2.6 **Conflicting Light** · `bits.conflicting-light` r1 | Slide the mirror to `(6.5, 4.5)` to replace the lit `[1]` feed with plain light. | Both layouts deliver 200 u. Only the plain beam preserves `[0]`. | **1** · One turn |
 | 2.7 **Shared Supply** · `bits.shared-supply` r1 | Move the splitter to `(5, 3)` and rotate to send 50 u of plain light up and 50 u straight. | The wrong turn leaves the upper matcher at its original 100 u. Both need 150 u. | **1** · One split |
-| 2.8 **Only One** · `bits.only-one` r2 | Take the third splitter from the tray and put it at `(3, 5)` and move the inverter to the b1 branch at `(6, 4)`. | The common-path inverter leaves every arrival as one. Adding the splitter alone gives `[1 1 1 1]`. | **5** · Three splits, one mirror and one inverter |
-| 2.9 **Two for One** · `bits.two-for-one` r2 | Mount the tray mirrors at `(4, 6)` and `(7, 4)`. Mount the inverter vertically at `(4, 3)` so the upper lanes split after inversion. | An inverter on the final b2 leg flips only b2. A horizontal inlet across the shared branch also fails. | **6** · Three splits, two mirrors and one inverter |
-| 2.10 **Alternating Bits** · `bits.alternating` r2 | Build from the first split. Place the left splitter and mirror at `(3, 4)` and `(3, 6)`, the right pair at `(7, 2)` and `(7, 5)`, and the inverter at `(5, 2)`. The turned branch carries zeros into b3 and b1. The straight branch is inverted and supplies b2 and b0. | Completing the four routes without the inverter supplies four zeros. Inverting before the first split supplies four ones. | **6** · Three splits, two mirrors and one inverter |
-| 2.11 **Branch Out** · `bits.branch-out` r1 | Turn the splitter at `(4, 4)` so the second copy reaches the far right matcher. | The lower and upper matchers accept one, but the turned copy initially misses the middle matcher. | **2** · Copy one branch again |
-| 2.12 **Wrong Lane** · `bits.wrong-lane` r1 | Split the upper beam at `(4, 5)` and turn its lower share at `(4, 3)`. Callback to 1.7 and 1.10. | The lower input starts at 100 u with the wrong bit. The matcher needs a zero at 50 u. The correctly oriented mirror gives that aperture the zero copy. | **2** · Replace the lower delivery |
-| 2.13 **Audit Pair** · `bits.audit-pair-lanes` r1 | Turn the shared mirror at `(6, 4)`. The one from the west goes up and the zero returning from the east goes down. Callback to 1.11 and 2.2. | The starting diagonal swaps the two bits at equal strength. | **3** · Return one bit and use both mirror faces |
-| 2.14 **Bit Inverter** · `bits.inverter` r1 | Place the mirror at `(4, 2)` to turn the zero up through the bolted inverter. | The inverter and matcher start quiet. | **1** · Turn the input in |
-| 2.15 **Before or After** · `bits.before-or-after` r1 | Add the mirror at `(4, 5)` and move the inverter to `(6, 5)`. Callback to 1.5 and 2.4. | Inverting before the split gives two ones. | **3** · Split, turn, and invert one branch |
-| 2.16 **A Quiet Input** · `bits.quiet-input` r1 | Move the inverter to `(6, 3)` and rotate it to take the vertical beam. Put the mirror at `(6, 5)`. | The incoming beam hits the starting inverter housing and leaves the matcher quiet. | **2** · Invert and turn |
-| 2.17 **Audit Register** · `bits.audit-register-bit` r1 | Place splitters in order at `(3, 2)` and `(3, 4)`. Put the north-facing inverter at `(3, 5)`. Callback to 1.13, 1.15 and 2.15. | A mirror in place of the first splitter cuts the alarm. Undo restores the live line. | **3** · Split twice and invert one copy |
+| 2.8 **Branch Out** · `bits.branch-out` r1 | Turn the splitter at `(4, 4)` so the second copy reaches the far right matcher. | The lower and upper matchers accept one, but the turned copy initially misses the middle matcher. | **2** · Copy one branch again |
+| 2.9 **Wrong Lane** · `bits.wrong-lane` r1 | Split the upper beam at `(4, 5)` and turn its lower share at `(4, 3)`. Callback to 1.7 and 1.10. | The lower input starts at 100 u with the wrong bit. The matcher needs a zero at 50 u. The correctly oriented mirror gives that aperture the zero copy. | **2** · Replace the lower delivery |
+| 2.10 **Audit Pair** · `bits.audit-pair-lanes` r1 | Turn the shared mirror at `(6, 4)`. The one from the west goes up and the zero returning from the east goes down. Callback to 1.11 and 2.2. | The starting diagonal swaps the two bits at equal strength. | **3** · Return one bit and use both mirror faces |
+| 2.11 **Bit Inverter** · `bits.inverter` r1 | Place the mirror at `(4, 2)` to turn the zero up through the bolted inverter. | The inverter and matcher start quiet. | **1** · Turn the input in |
+| 2.12 **Before or After** · `bits.before-or-after` r1 | Add the mirror at `(4, 5)` and move the inverter to `(6, 5)`. Callback to 1.6 and 2.4. | Inverting before the split gives two ones. | **3** · Split, turn, and invert one branch |
+| 2.13 **A Quiet Input** · `bits.quiet-input` r1 | Move the inverter to `(6, 3)` and rotate it to take the vertical beam. Put the mirror at `(6, 5)`. | The incoming beam hits the starting inverter housing and leaves the matcher quiet. | **2** · Invert and turn |
+| 2.14 **Audit Register** · `bits.audit-register-bit` r1 | Place splitters in order at `(3, 2)` and `(3, 4)`. Put the north-facing inverter at `(3, 5)`. Callback to 1.13, 1.15 and 2.12. | A mirror in place of the first splitter cuts the alarm. Undo restores the live line. | **3** · Split twice and invert one copy |
+| 2.15 **Only One** · `bits.only-one` r2 | After Branch and Return and Invert, take the third splitter from the tray and put it at `(3, 5)` and move the inverter to the b1 branch at `(6, 4)`. | The common-path inverter leaves every arrival as one. Adding the splitter alone gives `[1 1 1 1]`. | **5** · Three splits, one mirror and one inverter |
+| 2.16 **Two for One** · `bits.two-for-one` r2 | Mount the tray mirrors at `(4, 6)` and `(7, 4)`. Mount the inverter vertically at `(4, 3)` so the upper lanes split after inversion. | An inverter on the final b2 leg flips only b2. A horizontal inlet across the shared branch also fails. | **6** · Three splits, two mirrors and one inverter |
+| 2.17 **Alternating Bits** · `bits.alternating` r2 | Build from the first split. Place the left splitter and mirror at `(3, 4)` and `(3, 6)`, the right pair at `(7, 2)` and `(7, 5)`, and the inverter at `(5, 2)`. The turned branch carries zeros into b3 and b1. The straight branch is inverted and supplies b2 and b0. | Completing the four routes without the inverter supplies four zeros. Inverting before the first split supplies four ones. | **6** · Three splits, two mirrors and one inverter |
 | 2.18 **Powered Copy** · `bits.powered-copy` r1 | Stow the splitter and install the repeater at `(4, 2)`. | The two initial 50 u copies fall below the 75 u minimum. The repeater outputs 100 u per branch. | **1** · Regenerate both outputs |
 | 2.19 **Two Copies, One Reading** · `bits.two-copies-one-reading` r1 | Keep the repeater at `(3, 2)` and the first turn at `(3, 5)`. Place the other turns at `(7, 2)` and `(7, 5.5)`. Callback to 1.10, 1.12 and 2.5. | One delivery reads 100 u and carries a one. Two agreeing deliveries are needed at the aperture, with the beam crossing clear. | **4** · Join agreeing copies |
 | 2.20 **Boost One Branch** · `bits.boost-one-branch` r1 | Keep the split at `(4, 2)`. Move the repeater to `(4, 4)` and rotate its inlet to face down. | Repeating before splitting gives 50 u to each matcher. The far matcher needs at least 75 u. | **2** · Regenerate the far branch only |
@@ -177,7 +177,7 @@ Bits opens after Light’s intros and twists. Every routing optic can move betwe
 | 2.26 **Compare Copies** · `bits.compare-copies` r1 | Split at `(3.5, 2.5)` and turn the upper share at `(3.5, 3.5)`. Callback to 1.12 and 2.5. | One equal copy by itself cannot generate the zero. | **2** · Compare separate copies of one bit |
 | 2.27 **Change Detector** · `bits.change-detector` r1 | Split at `(2.5, 2.5)` and turn at `(2.5, 4.5)`, beyond the reference crossing. Callback to 1.10, 2.4 and 2.22. | Turning the copy at the crossing interrupts the reference. | **2** · Copy locally and compare remotely |
 | 2.28 **Same Bit, Two Stops** · `bits.same-bit-two-stops` r1 | With A selected, tap the register. Select B and send again. | B first leaves the send record empty, even though the B desk receives a zero. | **0** · Send two copies in order |
-| 2.29 **Send to One** · `bits.send-to-one` r1 | Place the rising mirror at `(9.5, 4.5)` and falling mirror at `(9.5, 5.5)`. Send on A, then B. Callback to 1.3. | The direct beam misses the west-facing aperture. Moving a mirror after A clears its accepted send. Undo restores it. | **2** · Return A to its marked side |
+| 2.29 **Send to One** · `bits.send-to-one` r1 | A starts ready. Place the rising mirror at `(9.5, 4.5)` and falling mirror at `(9.5, 5.5)` to return B into its west-facing aperture. Send on A, then B. | An early A send works. The first routing edit clears it and explains why. Undo restores the accepted send. | **2** · Return B to its marked side |
 | 2.30 **Two Saved Copies** · `bits.two-saved-copies` r1 | Split at `(3.5, 2.5)` and turn the share at `(3.5, 5.5)`. Once both slots hold zero, stow all the routing parts and tap either register. Callback to 1.9, 2.3 and 2.4. | One saved slot leaves the other desk quiet. Both data inputs must be quiet on Send. | **0** · Remove the capture route before sending |
 | 2.31 **Three Desks** · `bits.three-desks-bit` r1 | Turn the mirror at `(4, 6)` to store a one, stow it, then switch the laser to zero. Deploy the repeater at `(7.5, 4.5)` and mirror at `(7.5, 5.5)`. Send on A, then B. Callback to 1.9, 2.3, 2.20 and 2.29. | Live capture power, the wrong stored bit, or a blocked live bit input rejects the first step. Missing a copy rejects the second. | **2** · Repeat only on B and keep the earlier bit |
 
@@ -186,19 +186,20 @@ The send checks replay the reference routes, reject wrong order, missing routes 
 | Sheet | Reference replay | Failure check | Parts par |
 | --- | --- | --- | --- |
 | 2.A **Compact Copy** · `bits.compact-copy` r1 | Invert at `(5, 2)`, split beyond the baffle at `(7, 2)`, and turn at `(7, 4)`. | Inverting before the first split changes the upper zeros too. | **6** · Share one inversion |
-| 2.B **Mirror Register** · `bits.mirror-register` r1 | Turn the middle mirror at `(5, 4)` to send one arriving bit to each return turn. Bits + Light. | The starting diagonal swaps the two middle lanes. | **3** · Reflect on both faces |
-| 2.C **Dark Audit** · `bits.dark-audit-bit` r1 | Split at `(4, 2)). The bolted splitter makes a copy for the upper matcher and a spare at `y = 4`. Place the falling mirror at `(6, 4)` so the spare misses both guards. Bits + Light. | Each diagonal of the bolted splitter sends the spare to a guard without a diversion. | **2** · Divert the unused outlet |
+| 2.B **Mirror Register** · `bits.mirror-register` r1 | Turn the middle mirror at `(5, 4)` to send one arriving bit to each return turn. Bits + Light. Opens after Audit Pair. | The starting diagonal swaps the two middle lanes. | **3** · Reflect on both faces |
+| 2.C **Dark Audit** · `bits.dark-audit-bit` r1 | Split at `(4, 2)`. The bolted splitter makes a copy for the upper matcher and a spare at `y = 4`. Place the falling mirror at `(6, 4)` so the spare misses both guards. Bits + Light. | Each diagonal of the bolted splitter sends the spare to a guard without a diversion. | **2** · Divert the unused outlet |
 | 2.D **Live Copy** · `bits.live-copy` r1 | Split at `(4, 2)` without interrupting the alarm. Move the mirror to `(4, 5)` to turn the copy. Bits + Light. | A mirror at the first turn cuts the alarm line. | **2** · Split before diverting |
 | 2.E **Brownout** · `bits.brownout` r1 | Slide the plain-light splitter from `(5.5, 5.5)` to `(6, 5.5)`. | The starting spare share lights the guard. Stowing the plain splitter raises the far reading from 100 u to 150 u. | **3** · Split plain light and divert the spare |
 | 2.F **Either Input** · `bits.either-input` r1 | Invert the inputs at `(3.5, 3.5)` and `(3.5, 2.5)`. Invert the AND output at `(8, 3)`. | With any inverter removed, at least one of the four OR cases fails. | **3** · Compose OR from AND and NOT |
+| 2.G **Live Handoff** · `bits.live-handoff` r1 | Opens after Live Copy. Place falling mirrors at `(9, 5)` and `(3, 5)` to feed the alarm from standby. Turn the bit east with a rising mirror at `(3, 2)` and split at `(6, 2)`. | Diverting the bit first trips the alarm. The two matchers consume both halves of the only beam carrying a bit. The standby beam must take over the alarm before the turn. The reference replay verifies every committed edit. | **4** · Three turns and a split |
 
-The side walkthrough opens all six puzzles from the picker through their parent unlocks. The fixture checks replay the listed layouts, remove each part in turn, and check the guard, live edit, strength and logic cases. The trace-changing snap-grid search found 36 wins in 103,189 layouts for Mirror Register, 12 in 682 for Dark Audit, 7 in 329 for Live Copy, and 96 in 4,951 for Either Input. Every Mirror Register win sends opposing feeds through both faces of the same mirror. The bounded Compact Copy search allowed the west column at x = 2–4, the east column at x = 6–8, the inverter on the source row at x = 4–6, both turns and the tray. It found 16 wins in 14,229 layouts at a minimum of six Parts. The bounded Brownout search allowed the split and turn at x = 2–4, the spare splitter at half-unit intervals from x = 4.5 to 7, both turns and the tray. It found 33 wins in 486 layouts at a minimum of three Parts.
+The side walkthrough opens all seven puzzles from the picker through their parent unlocks. The fixture checks replay the listed layouts, remove each part in turn, and check the guard, live edit, strength and logic cases. The trace-changing snap-grid search found 36 wins in 103,189 layouts for Mirror Register, 12 in 682 for Dark Audit, 7 in 329 for Live Copy, and 96 in 4,951 for Either Input. Every Mirror Register win sends opposing feeds through both faces of the same mirror. The bounded Compact Copy search allowed the west column at x = 2–4, the east column at x = 6–8, the inverter on the source row at x = 4–6, both turns and the tray. It found 16 wins in 14,229 layouts at a minimum of six Parts. The bounded Brownout search allowed the split and turn at x = 2–4, the spare splitter at half-unit intervals from x = 4.5 to 7, both turns and the tray. It found 33 wins in 486 layouts at a minimum of three Parts.
 
 The gate search covers both turns and trace-changing snap placements for all six main logic sheets. Shared Permit checks eight permit and request combinations. Change Detector checks the monitor and XOR output for all four pairs.
 
 The repeater checks search both turns and trace-changing snap placements of every issued part for 2.18, 2.20 and 2.21. In 2.19 the bounded check replays the reference crossings and removes each part in turn.
 
-The [fixture tests](test/bits_group_test.dart) search the legal snap grid for 2.5–2.7 and verify alternate legal routes for 2.8–2.10. The Branch and Return checks cover trace-changing snap placements, both turns and stowing eligible parts. They found 2 wins in 333 layouts for Branch Out, 7 in 1,009 for Wrong Lane and 18 in 14,719 for Audit Pair. Every win uses the listed par. Audit Pair requires both faces of one mirror in each winning layout. The tests also cover all 16 words at the four-input matcher, single-bit propagation, optical feedback and save reload. The [walkthrough](test/support/bits_walkthrough.dart) checks the actual controls, register sequence and all 37 solved layouts.
+The [fixture tests](test/bits_group_test.dart) search the legal snap grid for 2.5–2.7 and verify alternate legal routes for 2.15–2.17. The Branch and Return checks cover trace-changing snap placements, both turns and stowing eligible parts. They found 2 wins in 333 layouts for Branch Out, 7 in 1,009 for Wrong Lane and 18 in 14,719 for Audit Pair. Every win uses the listed par. Audit Pair requires both faces of one mirror in each winning layout. The tests also cover all 16 words at the four-input matcher, single-bit propagation, optical feedback and save reload. The [walkthrough](test/support/bits_walkthrough.dart) checks the actual controls, register sequence and all 38 solved layouts.
 
 ## Wire
 
@@ -214,7 +215,7 @@ Wire is group 3 and opens after the required Bits puzzles. Earlier saves retain 
 | 3.6 **Dead Relay** · `wire.dead-relay` r1 | Keep the two installed leads. Patch Feed C’s free output to Relay D’s input. | Lamp B’s existing lead is within reach. It only carries power after Relay D receives an input. | **3** · Two lamp leads and the relay’s feed. |
 | 3.7 **Relay Chain** · `wire.relay-chain` r1 | Place Relay B at `(4.5, 1.5)` and Relay C at `(7.5, 1.5)`. Connect Feed A through B and C to Lamp D. | Even facing inward, one relay can span at most 8.48 units in two legs. The endpoints are 10 units apart. | **3** · Both relays are needed. |
 | 3.8 **Feedthrough** · `wire.feedthrough` r1 | Preview and confirm the patch lead from Feed A to Lamp B. It bends through the opening above their row. | The lead measures 5.76 units through the opening. Its unobstructed socket distance would be 3.76 units. | **1** · One patch lead. |
-| 3.9 **Close but Walled** · `wire.close-but-walled` r1 | Patch Feed B through the lower opening to Lamp C. | The nearer Feed A needs at least 7.26 units through the opening. Both feeds reach four units. | **1** · One patch lead. |
+| 3.9 **Close but Walled** · `wire.close-but-walled` r1 | Patch Feed B through the lower opening to Lamp C. | The nearer Feed A needs at least 7.26 units through the opening. Its rejected route is drawn with the distance and four-unit limit. | **1** · One patch lead. |
 | 3.10 **Two Rooms** · `wire.two-rooms` r1 | Place Relay D at `(5.5, 3.5)`. Feed C’s upper output goes to Lamp A. Its other output goes through the opening to Relay D, then to Lamp B. | Feed C can reach the near lamp and the opening. The far lamp needs a relay on its side. | **3** · One local lead and two far legs. |
 | 3.11 **Shielded Lead** · `wire.shielded-lead` r1 | Place Feed C at `(4.5, 3.5)`. Patch its upper output to Lamp A and shield its other output to Lamp B. | The two fixed lamps straddle the strip. With one of each lead, one leg must stay clear while the other crosses. | **2** · One patch and one shielded lead. |
 | 3.12 **Shield Cap** · `wire.shield-cap` r1 | Place Relay B at `(4.5, 2.5)`. Patch Feed A to B. Connect B to Lamp C with a shielded lead. | The direct lead’s 6.26 units fit the transmitter’s reach and exceed the shielded lead’s four-unit cap. | **2** · One clear and one shielded leg. |
@@ -222,6 +223,14 @@ Wire is group 3 and opens after the required Bits puzzles. Earlier saves retain 
 | 3.14 **Trunk Line** · `wire.trunk-line` r1 | Use Feed A’s lower socket for the trunk to Lamp B. | The upper output is offset vertically, so it would require a bend at the opening. | **1** · One trunk lead. |
 | 3.15 **Out of Line** · `wire.out-of-line` r1 | Put Relay B at `(7.5, 2.5)`. Connect A to B with a trunk, then B to Lamp C with a patch lead. | Relay B starts closer to Lamp C, with its input off the trunk’s row. | **2** · One trunk and one patch lead. |
 | 3.16 **Mixed Leads** · `wire.mixed-leads` r1 | Put Relay B at `(4.5, 2.5)` and Relay C at `(7.5, 3.5)`. Use a patch from Feed A to B, a shielded lead from B to C and a trunk from C to Lamp D. | The west wall admits patch only, the strip needs shielding, and the east wall admits trunk only. | **3** · One of each lead type. |
+
+The bit-matching pickups share their received power with the Wired view when the Optical view accepts the bit. The cable carries strength. Earlier optical and wired solves keep their stable IDs.
+
+| Sheet | Reference replay | Failure check | Leads par |
+| --- | --- | --- | --- |
+| 3.17 **Lit Zero** · `wire.lit-zero` r1 | Tap the laser to change `[1]` to `[0]`. The installed lead carries 100 u from Pickup A to Lamp B. | The starting bit lights the pickup’s inlet without energizing the cable. | **1** |
+| 3.18 **Across the Gap** · `wire.across-the-gap` r1 | Use a falling mirror at `(2, 2)` to turn the lit zero into Pickup A, then connect its cable to Lamp B. | Plain light supplies 100 u at the inlet and the cable stays quiet. | **1** |
+| 3.19 **Split Dispatch** · `wire.split-dispatch` r1 | Keep the split at `(3, 2)`. Turn the upper copy at `(3, 5)` and invert it at `(6, 5)`. Connect A across the wall by trunk to Lamp C and B to Lamp D by patch. | Without the inverter, Pickup B sees a lit zero at 50 u and its cable stays quiet. Each lead is needed. | **2** |
 
 ### Side puzzles
 
@@ -232,6 +241,6 @@ Wire is group 3 and opens after the required Bits puzzles. Earlier saves retain 
 | 3.C **Borrowed Reach** · `wire.borrowed-reach` r1 | Patch Feed A to Emitter B. Put Mirror C at `(7.5, 4.5)` on its rising diagonal to turn the beam north. Patch Pickup D to Lamp E. The starting mirror position leaves the pickup quiet. | **2 Leads** |
 | 3.D **Two Exits** · `wire.two-exits` r1 | Patch Feed C to Emitter D. Put Splitter E at `(7.5, 3.5)` on its rising diagonal. Patch Pickup F to A and Pickup G to B. The straight and turned halves supply 50 u each. The straight beam alone cannot satisfy both bands. | **3 Leads** |
 
-Vale’s three Notebook challenges open after Mixed Leads. Borrowed Reach revisits Light’s directional apertures and reflection. Two Exits revisits its straight and turned halves.
+Borrowed Reach opens after Two Rooms. Long Corridor and Two Exits open after Mixed Leads. Borrowed Reach revisits Light’s directional apertures and reflection. Two Exits revisits its straight and turned halves.
 
-The [Wire fixture tests](test/wire_group_test.dart) exhaust the opening boards and Cable Golf’s wiring possibilities, check every registered solve and replay all 20 sheets through the game UI. The later replay checks cover reach, cable stock and types, undo, optical dependencies, and the side paths. The replacement boards for 3.2–3.4 have new fixture IDs. Earlier saves retain progress on compatible boards.
+The [Wire fixture tests](test/wire_group_test.dart) exhaust the opening boards and Cable Golf’s wiring possibilities, check every registered solve and replay all 23 sheets through the game UI. The later replay checks cover reach, cable stock and types, undo, optical dependencies, and the side paths. The replacement boards for 3.2–3.4 have new fixture IDs. Earlier saves retain progress on compatible boards.

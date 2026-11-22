@@ -127,7 +127,8 @@ void main() {
     );
     final ready = TutorialProgress.empty
         .recordEndless(lightWinningSave(lightFirstReflection))
-        .recordEndless(lightWinningSave(lightAroundTheBaffle));
+        .recordEndless(lightWinningSave(lightAroundTheBaffle))
+        .recordEndless(lightWinningSave(lightBackDoor));
     final firstSolve = ready.recordEndless(lowerRoute);
     expect(firstSolve.starsFor(slot).map((star) => star.earned), [
       true,
@@ -182,24 +183,25 @@ void main() {
     expect(intro.isEndlessUnlocked(lightLongWayRound), isFalse);
     final tested = intro.recordEndless(lightWinningSave(lightAroundTheBaffle));
     expect(tested.isEndlessUnlocked(lightBackDoor), isTrue);
-    expect(tested.isEndlessUnlocked(lightLongWayRound), isTrue);
+    expect(tested.isEndlessUnlocked(lightLongWayRound), isFalse);
+    final twisted = tested.recordEndless(lightWinningSave(lightBackDoor));
+    expect(twisted.isEndlessUnlocked(lightLongWayRound), isTrue);
   });
 
   test('the splitter intro needs Back Door and allows skipping the review', () {
     final tested = TutorialProgress.empty
         .recordEndless(lightWinningSave(lightFirstReflection))
         .recordEndless(lightWinningSave(lightAroundTheBaffle));
-    final reviewed = tested.recordEndless(lightWinningSave(lightLongWayRound));
-    expect(reviewed.isEndlessUnlocked(lightDividedBeam), isFalse);
+    expect(tested.isEndlessUnlocked(lightStraightAndTurned), isFalse);
     final twisted = tested.recordEndless(lightWinningSave(lightBackDoor));
-    expect(twisted.isEndlessUnlocked(lightDividedBeam), isTrue);
+    expect(twisted.isEndlessUnlocked(lightStraightAndTurned), isTrue);
     expect(twisted.isEndlessComplete(lightLongWayRound), isFalse);
     expect(
       twisted.nextEndlessLevel(EndlessGroup.light, after: lightLongWayRound),
-      lightDividedBeam,
+      lightStraightAndTurned,
     );
     final restored = TutorialProgress.fromJson(twisted.toJson());
-    expect(restored.isEndlessUnlocked(lightDividedBeam), isTrue);
+    expect(restored.isEndlessUnlocked(lightStraightAndTurned), isTrue);
   });
 
   test('the splitter must intercept the laser before the mirror', () {
@@ -328,33 +330,28 @@ void main() {
     expect(blocked.to, const FloorPoint(5.75, 4));
   });
 
-  test('the Splitters tests unlock the twist and then the review', () {
+  test('the splitter ramp teaches one split before a double split', () {
     var progress = TutorialProgress.empty;
     for (final slot in [
       lightFirstReflection,
       lightAroundTheBaffle,
       lightBackDoor,
-      lightDividedBeam,
+      lightStraightAndTurned,
     ]) {
       progress = progress.recordEndless(lightWinningSave(slot));
     }
-    expect(progress.isEndlessUnlocked(lightStraightAndTurned), isTrue);
-    expect(progress.isEndlessUnlocked(lightQuarterShares), isTrue);
+    expect(progress.isEndlessUnlocked(lightDividedBeam), isTrue);
     expect(progress.isEndlessUnlocked(lightHalfPower), isFalse);
+    expect(progress.isEndlessUnlocked(lightQuarterShares), isFalse);
+    progress = progress.recordEndless(lightWinningSave(lightDividedBeam));
+    expect(progress.isEndlessUnlocked(lightHalfPower), isTrue);
+    expect(progress.isEndlessUnlocked(lightQuarterShares), isFalse);
+    progress = progress.recordEndless(lightWinningSave(lightHalfPower));
+    expect(progress.isEndlessUnlocked(lightQuarterShares), isTrue);
     expect(progress.isEndlessUnlocked(lightTwoBranchesTwoBends), isFalse);
-    expect(
-      progress.recordEndless(lightWinningSave(lightHalfPower)),
-      same(progress),
-    );
-
-    for (final slot in [lightStraightAndTurned, lightQuarterShares]) {
-      final tested = progress.recordEndless(lightWinningSave(slot));
-      expect(tested.isEndlessUnlocked(lightHalfPower), isTrue);
-      expect(tested.isEndlessUnlocked(lightTwoBranchesTwoBends), isFalse);
-      final twisted = tested.recordEndless(lightWinningSave(lightHalfPower));
-      final restored = TutorialProgress.fromJson(twisted.toJson());
-      expect(restored.isEndlessUnlocked(lightTwoBranchesTwoBends), isTrue);
-    }
+    progress = progress.recordEndless(lightWinningSave(lightQuarterShares));
+    final restored = TutorialProgress.fromJson(progress.toJson());
+    expect(restored.isEndlessUnlocked(lightTwoBranchesTwoBends), isTrue);
   });
 
   test('Crossing Lanes leaves the beam intersection clear', () {
@@ -498,8 +495,8 @@ void main() {
         lightFirstReflection,
         lightAroundTheBaffle,
         lightBackDoor,
-        lightDividedBeam,
         lightStraightAndTurned,
+        lightDividedBeam,
         lightHalfPower,
       ]) {
         progress = progress.recordEndless(lightWinningSave(slot));
@@ -520,7 +517,9 @@ void main() {
       );
       final restored = TutorialProgress.fromJson(crossed.toJson());
       expect(restored.isEndlessUnlocked(lightBothFaces), isTrue);
-      expect(restored.isEndlessUnlocked(lightOneMirrorOneSplitter), isTrue);
+      expect(restored.isEndlessUnlocked(lightOneMirrorOneSplitter), isFalse);
+      final twisted = restored.recordEndless(lightWinningSave(lightBothFaces));
+      expect(twisted.isEndlessUnlocked(lightOneMirrorOneSplitter), isTrue);
       expect(
         restored.nextEndlessLevel(
           EndlessGroup.light,
@@ -648,7 +647,11 @@ void main() {
       );
       final restored = TutorialProgress.fromJson(afterIntro.toJson());
       expect(restored.isEndlessUnlocked(lightHoldTheLine), isTrue);
-      expect(restored.isEndlessUnlocked(lightAlarmWatch), isTrue);
+      expect(restored.isEndlessUnlocked(lightAlarmWatch), isFalse);
+      final twisted = restored.recordEndless(
+        lightWinningSave(lightHoldTheLine),
+      );
+      expect(twisted.isEndlessUnlocked(lightAlarmWatch), isTrue);
       expect(
         restored.nextEndlessLevel(EndlessGroup.light, after: lightInterlock),
         lightHoldTheLine,

@@ -134,7 +134,7 @@ final bitsDarkIsMissing = _level(
   ),
   parts: 1,
   objective: 'Deliver a zero from AND.',
-  goal: 'Both inputs need a bit before AND can deliver [0].',
+  goal: 'Deliver a lit [0] to the matcher.',
   hints: const [
     'Check which opening the second beam reaches.',
     'An empty input leaves AND quiet, even with a zero at the other input.',
@@ -289,8 +289,8 @@ final bitsCompareCopies = _level(
     blocks: const [math.Rectangle<double>(4.2, 2.91, 1, .18)],
   ),
   parts: 2,
-  objective: 'Make XOR compare identical copies.',
-  goal: 'Deliver a lit [0] from the two copies of [1].',
+  objective: 'Make the matcher accept a zero.',
+  goal: 'Deliver a lit [0] to the matcher.',
   hints: const [
     'One lit input leaves the result quiet.',
     'Send a separate copy to each input. Equal bits produce a zero.',

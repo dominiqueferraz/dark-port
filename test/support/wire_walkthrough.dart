@@ -1,5 +1,6 @@
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/groups/wire_group.dart';
+import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_playfield.dart';
 import 'package:dark_port/tutorial_progress.dart';
@@ -108,7 +109,25 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
       await tap(find.text('Start lesson'));
     }
     expect(guide, findsNothing);
-    final win = wireWinningSave(level).signal!;
+    final solution = wireWinningSave(level);
+    final win = solution.signal!;
+    if (solution.opticalBoard != null) {
+      final optical = find.byType(OpticalDeck);
+      expect(optical, findsOneWidget);
+      if (level != wireLitZero) {
+        final deck = tester.widget<OpticalDeck>(optical);
+        final field = find.byKey(const ValueKey('optical-deck'));
+        final origin = tester.getTopLeft(field);
+        for (final (index, target) in solution.layout.indexed) {
+          if (!deck.layout[index].inTray) continue;
+          await movePart(
+            find.byKey(ValueKey('tray-part-${target.id}')),
+            origin + deck.geometry.project(target.position),
+          );
+        }
+      }
+      await tap(find.text('Wired'));
+    }
     final start = playfield().state;
     expect(start.board, same(win.board));
     if (level == wirePatchLead) {
@@ -146,6 +165,20 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
       await tap(find.byTooltip('Hint'));
       expect(find.text('Leads · Best — · Par 1'), findsOneWidget);
       await tap(find.byTooltip('Close hint'));
+    }
+    if (level == wireCloseButWalled) {
+      final rejected = lead('feedA', 'lampC');
+      await wireLead(rejected);
+      expect(playfield().preview, rejected);
+      expect(playfield().previewRejected, isTrue);
+      expect(
+        find.byKey(const ValueKey('signal-cable-preview')),
+        findsOneWidget,
+      );
+      expect(playfield().state.links, isEmpty);
+      await tapSocket('lampC', output: false);
+      expect(playfield().state.links, isEmpty);
+      await tapSocket('feedA', output: true);
     }
     if (level == wireShieldCap) {
       await wireLead(lead('feedA', 'lampC'));
@@ -198,13 +231,19 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
       if (playfield().state.links.contains(link)) continue;
       await wireLead(link, confirm: win.board.confirmsCables);
     }
-    expect(
-      playfield().state.solved,
-      isTrue,
-      reason: '${level.title}: ${playfield().state.deliveries}',
-    );
-    expect(playfield().state.links, unorderedEquals(win.links));
-    expect(playfield().state.leadTypes, win.leadTypes);
+    if (level == wireLitZero) {
+      expect(playfield().state.deliveries, isEmpty);
+      await tap(find.text('Optical'));
+      await tap(find.byKey(const ValueKey('optical-source-bit')));
+    } else {
+      expect(
+        playfield().state.solved,
+        isTrue,
+        reason: '${level.title}: ${playfield().state.deliveries}',
+      );
+      expect(playfield().state.links, unorderedEquals(win.links));
+      expect(playfield().state.leadTypes, win.leadTypes);
+    }
     await dismissPuzzleAnnouncement(tester);
     await tap(
       find.byTooltip(switch (level.role) {
