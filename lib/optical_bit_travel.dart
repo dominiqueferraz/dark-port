@@ -92,11 +92,28 @@ class OpticalBitTravel {
   final Map<int, double> _arrivals;
   final double _distance;
   static const _holdMs = 260;
+  static const _settleDelayMs = 60;
 
   int get _travelMs => (_distance * 105).round().clamp(430, 1450);
   Duration get duration => Duration(milliseconds: _travelMs + _holdMs);
   double position(double progress) =>
       progress * (_travelMs + _holdMs) / _travelMs * _distance;
+
+  /// The route's value markers fade in after the last moving bit arrives.
+  double settledMarkerOpacity(double position) {
+    final elapsedSinceArrival = (position / _distance - 1) * _travelMs;
+    return ((elapsedSinceArrival - _settleDelayMs) / (_holdMs - _settleDelayMs))
+        .clamp(0, 1);
+  }
+
+  /// Fade for the cue shown after a bit reaches a receiver.
+  double arrivalHighlight(int receiver, double position) {
+    final arrival = _arrivals[receiver];
+    if (arrival == null || position < arrival) return 0;
+    const highlightMs = 240;
+    final elapsed = (position - arrival) / _distance * _travelMs;
+    return (1 - elapsed / highlightMs).clamp(0, 1);
+  }
 
   bool approaching(int receiver, double position) =>
       position < (_arrivals[receiver] ?? 0);

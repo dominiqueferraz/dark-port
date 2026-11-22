@@ -662,7 +662,8 @@ class _OpticalRoomState extends State<OpticalRoom>
             name: context.t('LASER SOURCE'),
             state: [
               powerReading(source.power),
-              if (_trace.sourcePayloads[index] case final bit?) bit.label,
+              if (_trace.sourcePayloads[index] case final bit?)
+                context.t(bit.reading),
             ].join(' · '),
             symbol: const OpticalPartSymbol.source(),
           ),
@@ -964,6 +965,9 @@ class _OpticalRoomState extends State<OpticalRoom>
     final reading = _awaitingBit(index) ? _travel!.before : _trace;
     final current = reading.receivedPower(index) * 100;
     final received = reading.receivedBit(index);
+    final logic = received != null && received.isValue
+        ? received.reading
+        : _inputLabel(reading, index);
     final matcher = reading.matcherState(_level, index);
     final accepted = matcher == MatcherState.accepted;
     final detail = context.t(
@@ -988,8 +992,7 @@ class _OpticalRoomState extends State<OpticalRoom>
       compact: true,
       reference: _level.receiverPartLabel(index),
       name: '${context.t(receiver.label)}\n$status',
-      state:
-          '${_inputLabel(reading, index)} · ${powerReading(current, target: targetPower)}',
+      state: '$logic · ${powerReading(current, target: targetPower)}',
       symbol: OpticalPartSymbol.receiver(power: current, matcher: matcher),
       tone: accepted ? PartTone.lit : PartTone.plain,
     );

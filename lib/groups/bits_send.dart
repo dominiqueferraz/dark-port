@@ -249,7 +249,7 @@ final bitsThreeDesks = _level(
   ],
   hints: const [
     'Power the register long enough to store the one. Read the stored value in State.',
-    'Turn power off before changing the source. Use a repeater on B to send two 40 u copies.',
+    'Turn power off before changing the source. Use a repeater on B to send two 100 u copies.',
     'Stow the power mirror after capture. Place the repeater on the B beam and turn its upper copy over the baffle. Change the live bit, then send A followed by B.',
   ],
 );
@@ -288,14 +288,14 @@ OpticalLevel _threeDesks() {
         FloorPoint(9.1, 4.5),
         BeamDirection.east,
         requiredPayload: _one,
-        minimumPower: 35,
+        minimumPower: 75,
       ),
       const OpticalReceiver(
         'Upper desk',
         FloorPoint(9.1, 5.5),
         BeamDirection.east,
         requiredPayload: _one,
-        minimumPower: 35,
+        minimumPower: 75,
       ),
     ],
     goal: const {},

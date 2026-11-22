@@ -596,11 +596,13 @@ class OpticalWordMatcherSymbol extends StatelessWidget {
     this.inputs = const [null, null, null, null],
     this.target = const OpticalWord(5),
     this.laneOffsets,
+    this.laneHighlights,
   });
 
   final List<OpticalBit?> inputs;
   final OpticalWord target;
   final List<double>? laneOffsets;
+  final List<double>? laneHighlights;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
@@ -631,6 +633,25 @@ class _WordMatcherHousing extends CustomPainter {
     final laneX = shell.left + (detailed ? 6.5 : shell.width * .25);
     for (final (index, input) in part.inputs.indexed) {
       final y = part.laneOffsets?[index] ?? size.height * (.2 + .2 * index);
+      final highlight = part.laneHighlights?[index] ?? 0;
+      if (highlight > 0) {
+        final row = RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(shell.center.dx, y),
+            width: shell.width - 4,
+            height: 14,
+          ),
+          const Radius.circular(2),
+        );
+        canvas.drawRRect(
+          row,
+          _fill(caseMark.withValues(alpha: highlight * .15)),
+        );
+        canvas.drawRRect(
+          row,
+          _stroke(caseMark.withValues(alpha: highlight * .65), .8),
+        );
+      }
       final expected = part.target.bitAt(index);
       _paintDataIndicator(
         canvas,

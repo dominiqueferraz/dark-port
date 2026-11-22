@@ -196,7 +196,7 @@ Future<void> playBitsPath(
         await capture?.call('2.4');
         await move(board().layout[1], const FloorPoint(3, 5));
       case 5:
-        expect(board().trace.receivedPower(0), .5);
+        expect(board().trace.receivedPower(0), 1);
         expect(matcherStates(), [MatcherState.rejected]);
         await move(board().layout.single, const FloorPoint(4.5, 3.5));
         expect(board().layout.single.position, const FloorPoint(4.5, 3.5));
@@ -204,19 +204,19 @@ Future<void> playBitsPath(
         expect(board().layout.single.position, const FloorPoint(4, 4.5));
         await rotate(board().layout.single);
         expect(board().trace.receivedBit(0), OpticalBit.one);
-        expect(board().trace.receivedPower(0), 1);
+        expect(board().trace.receivedPower(0), 2);
       case 6:
         expect(matcherStates(), [MatcherState.conflict]);
-        expect(board().trace.receivedPower(0), 1);
+        expect(board().trace.receivedPower(0), 2);
         await move(board().layout.single, const FloorPoint(6.5, 4.5));
         expect(board().trace.receivedBit(0), OpticalBit.zero);
-        expect(board().trace.receivedPower(0), 1);
+        expect(board().trace.receivedPower(0), 2);
       case 7:
-        expect(board().trace.receivedPower(1), .5);
+        expect(board().trace.receivedPower(1), 1);
         await move(board().layout.single, const FloorPoint(5, 3));
         await rotate(board().layout.single);
-        expect(board().trace.receivedPower(0), 1);
-        expect(board().trace.receivedPower(1), 1);
+        expect(board().trace.receivedPower(0), 1.5);
+        expect(board().trace.receivedPower(1), 1.5);
       case 8:
         final matcher = board().geometry.level.wordMatcher!;
         final traySplitter = find.byKey(const ValueKey('tray-part-S3'));
@@ -255,6 +255,13 @@ Future<void> playBitsPath(
         await capture?.call('2.8-all-ones');
         await move(board().layout.last, const FloorPoint(6, 4));
         expect(board().trace.receivedWord(matcher), const OpticalWord(2));
+        expect(
+          [
+            for (final input in matcher.inputs)
+              board().trace.receivedBit(input)?.voltage,
+          ],
+          [0, 0, 5, 0],
+        );
       case 9:
         final matcher = board().geometry.level.wordMatcher!;
         expect(board().trace.receivedWord(matcher), isNull);
@@ -283,7 +290,7 @@ Future<void> playBitsPath(
         expect(board().trace.receivedBit(1), OpticalBit.one);
       case 12:
         expect(board().trace.receivedBit(0), OpticalBit.one);
-        expect(board().trace.receivedPower(0), .5);
+        expect(board().trace.receivedPower(0), 1);
         await tap(find.text('State'));
         expect(find.textContaining('Wrong bit'), findsOneWidget);
         await tap(find.text('Puzzle'));
@@ -326,24 +333,24 @@ Future<void> playBitsPath(
           );
         }
       case 18:
-        expect(board().trace.receivedPower(0), .2);
-        expect(board().trace.receivedPower(1), .2);
+        expect(board().trace.receivedPower(0), .5);
+        expect(board().trace.receivedPower(1), .5);
         await stow(board().layout.first);
         await move(board().layout.last, const FloorPoint(4, 2));
-        expect(board().trace.receivedPower(0), .4);
-        expect(board().trace.receivedPower(1), .4);
+        expect(board().trace.receivedPower(0), 1);
+        expect(board().trace.receivedPower(1), 1);
       case 19:
-        expect(board().trace.receivedPower(0), .4);
+        expect(board().trace.receivedPower(0), 1);
         await move(board().layout[2], const FloorPoint(7, 2));
         await move(board().layout[3], const FloorPoint(7, 5.5));
-        expect(board().trace.receivedPower(0), .8);
+        expect(board().trace.receivedPower(0), 2);
       case 20:
-        expect(board().trace.receivedPower(0), .2);
-        expect(board().trace.receivedPower(1), .2);
+        expect(board().trace.receivedPower(0), .5);
+        expect(board().trace.receivedPower(1), .5);
         await move(board().layout.last, const FloorPoint(4, 4));
         await rotate(board().layout.last);
-        expect(board().trace.receivedPower(0), .25);
-        expect(board().trace.receivedPower(1), .4);
+        expect(board().trace.receivedPower(0), .5);
+        expect(board().trace.receivedPower(1), 1);
       case 21:
         expect(board().trace.lit, contains(2));
         await move(board().layout.first, const FloorPoint(3, 2));

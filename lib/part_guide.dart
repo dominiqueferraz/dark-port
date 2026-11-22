@@ -35,7 +35,7 @@ enum GuidePart {
   bitSource(
     _PartCategory.optical,
     'Bit source',
-    'Each beam carries one bit, [0] or [1]. Tap an editable source to change the bit while the beam stays lit.',
+    'Each bit travels on its own beam, drawn with a fine stroke. A black dot marks [0] at 0 V and a white dot marks [1] at 5 V. Tap an editable laser to send the other value.',
   ),
   matcher(
     _PartCategory.optical,
@@ -45,7 +45,7 @@ enum GuidePart {
   wordMatcher(
     _PartCategory.optical,
     'Word matcher',
-    'Reads one bit per lane, from b3 to b0. The printed digits show the target. A lane fills when its bit matches, and a dash marks a missing bit in the received word.',
+    'Reads one bit per lane, from b3 to b0. A lane briefly highlights when its bit changes. The printed digits show the target. A lane fills when its bit matches, and a dash marks a missing bit in the received word.',
   ),
   bitInverter(
     _PartCategory.optical,
@@ -55,7 +55,7 @@ enum GuidePart {
   poweredRepeater(
     _PartCategory.optical,
     'Powered repeater',
-    'Accepts one bit. Each outlet sends its own copy at 40 u. With no valid input, both outlets stay quiet.',
+    'Accepts one bit. Each outlet sends its own copy at 100 u. With no valid input, both outlets stay quiet.',
   ),
   andGate(
     _PartCategory.optical,

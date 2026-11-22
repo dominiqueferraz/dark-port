@@ -4,8 +4,10 @@ import 'package:dark_port/drafting_annotations.dart';
 import 'package:dark_port/groups/bits_group.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/optical_bay.dart';
+import 'package:dark_port/optical_bit_travel.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/optical_data.dart';
+import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/workbench_boards.dart';
 import 'package:flutter/material.dart';
@@ -411,6 +413,67 @@ void main() {
       expect(quarter.color.a, greaterThan(.4));
     },
   );
+
+  testWidgets('a bit beam is thinner than plain light at equal strength', (
+    tester,
+  ) async {
+    final level = bitsWinningSave(bitsLitBlank).opticalBoard!;
+    final (_, trace, drawing) = await _drawOptics(tester, level, level.initial);
+    final strokes = _beamStrokes(drawing).toList();
+    final plain = trace.segments.indexWhere((beam) => beam.payload == null);
+    final bit = trace.segments.indexWhere(
+      (beam) => beam.payload == OpticalBit.zero,
+    );
+    expect(trace.segments[plain].strength, trace.segments[bit].strength);
+    expect(
+      (strokes[bit].positionalArguments.last as Paint).strokeWidth,
+      lessThan((strokes[plain].positionalArguments.last as Paint).strokeWidth),
+    );
+  });
+
+  testWidgets('Only One highlights b1 when its new bit arrives', (
+    tester,
+  ) async {
+    final solved = bitsWinningSave(bitsOnlyOne);
+    final board = solved.opticalBoard!;
+    final matcher = board.wordMatcher!;
+    final inverter = solved.layout.last;
+    final before = traceOptics(board, [
+      ...solved.layout.take(solved.layout.length - 1),
+      inverter.at(inverter.position, inTray: true),
+    ]);
+    final after = solved.opticalTrace!;
+    final motion = OpticalBitTravel.between(before, after)!;
+    final changed = after.segments.indexWhere(
+      (beam) => beam.receiver == matcher.inputs[2],
+    );
+    final arrival = motion.legs[changed]!.end / motion.position(1);
+    OpticalWordMatcherSymbol panel() =>
+        tester.widget(find.byType(OpticalWordMatcherSymbol));
+
+    await _drawOptics(
+      tester,
+      board,
+      solved.layout,
+      travel: motion,
+      travelProgress: arrival - .01,
+    );
+    expect(OpticalWord.pack(panel().inputs), const OpticalWord(0));
+    expect(panel().laneHighlights, everyElement(0));
+
+    await _drawOptics(
+      tester,
+      board,
+      solved.layout,
+      travel: motion,
+      travelProgress: arrival + .01,
+    );
+    expect(OpticalWord.pack(panel().inputs), const OpticalWord(2));
+    expect(panel().laneHighlights, [0, 0, greaterThan(0), 0]);
+
+    await _drawOptics(tester, board, solved.layout, travel: motion);
+    expect(panel().laneHighlights, everyElement(0));
+  });
 }
 
 Future<(OpticalDeckGeometry, OpticalTrace, List<Invocation>)> _drawOptics(
@@ -419,6 +482,8 @@ Future<(OpticalDeckGeometry, OpticalTrace, List<Invocation>)> _drawOptics(
   List<Optic> layout, {
   Size size = const Size(470, 290),
   OpticalData data = emptyOpticalData,
+  OpticalBitTravel? travel,
+  double travelProgress = 1,
 }) async {
   final geometry = OpticalDeckGeometry(level, size, fill: true);
   final trace = traceOptics(level, layout, data: data);
@@ -439,6 +504,8 @@ Future<(OpticalDeckGeometry, OpticalTrace, List<Invocation>)> _drawOptics(
               validDrop: false,
               opened: true,
               data: data,
+              travel: travel,
+              travelProgress: travelProgress,
             ),
           ),
         ),
@@ -457,21 +524,16 @@ Future<(OpticalDeckGeometry, OpticalTrace, List<Invocation>)> _drawOptics(
   );
 }
 
+Iterable<Invocation> _beamStrokes(List<Invocation> drawing) => drawing.where(
+  (call) =>
+      call.memberName == #drawPath &&
+      (call.positionalArguments.last as Paint).style == PaintingStyle.stroke &&
+      (call.positionalArguments.last as Paint).strokeCap == StrokeCap.round,
+);
+
 (Offset, Offset) _beamPath(List<Invocation> drawing, int index) {
   final path =
-      drawing
-              .where(
-                (call) =>
-                    call.memberName == #drawPath &&
-                    (call.positionalArguments.last as Paint).style ==
-                        PaintingStyle.stroke &&
-                    (call.positionalArguments.last as Paint).strokeCap ==
-                        StrokeCap.round,
-              )
-              .elementAt(index)
-              .positionalArguments
-              .first
-          as Path;
+      _beamStrokes(drawing).elementAt(index).positionalArguments.first as Path;
   final metric = path.computeMetrics().single;
   return (
     metric.getTangentForOffset(0)!.position,

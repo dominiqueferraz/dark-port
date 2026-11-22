@@ -90,6 +90,21 @@ void main() {
     },
   );
 
+  test('Bits sources share a rating and voltage follows the bit value', () {
+    expect(OpticalBit.zero.voltage, 0);
+    expect(OpticalBit.one.voltage, 5);
+    expect(OpticalBit.conflict.voltage, isNull);
+    expect(OpticalBit.zero.inverted().voltage, 5);
+    for (final level in bitsGroup) {
+      final board = GameSave(level.lesson).opticalBoard!;
+      for (final source in board.traceSources.where(
+        (source) => source.power > 0,
+      )) {
+        expect(source.power, 100, reason: '${level.title}: ${source.label}');
+      }
+    }
+  });
+
   test('both split branches copy zero and disagreeing arrivals conflict', () {
     final split = bitsWinningSave(bitsCopyLight).opticalTrace!;
     for (final index in [0, 1]) {
@@ -101,7 +116,7 @@ void main() {
     expect(agreement.receivedBit(0), OpticalBit.one);
     final conflicting = GameSave(bitsConflictingLight.lesson);
     final conflict = conflicting.opticalTrace!;
-    expect(conflict.receivedPower(0), 1);
+    expect(conflict.receivedPower(0), 2);
     expect(conflict.receivedBit(0), OpticalBit.conflict);
     expect(conflicting.solved, isFalse);
   });
@@ -125,6 +140,17 @@ void main() {
     expect(travel.approaching(1, travel.position(0)), isTrue);
     expect(travel.approaching(0, travel.position(1)), isFalse);
     expect(travel.approaching(1, travel.position(1)), isFalse);
+    final lastArrival = travel.legs.values
+        .map((leg) => leg.end)
+        .reduce(math.max);
+    final hold = travel.position(1) - lastArrival;
+    expect(travel.settledMarkerOpacity(lastArrival), 0);
+    expect(travel.settledMarkerOpacity(lastArrival + hold * .1), 0);
+    expect(
+      travel.settledMarkerOpacity(lastArrival + hold * .5),
+      inExclusiveRange(0, 1),
+    );
+    expect(travel.settledMarkerOpacity(travel.position(1)), closeTo(1, 1e-9));
     expect(OpticalBitTravel.between(trace, trace), isNull);
   });
 
@@ -313,13 +339,13 @@ void main() {
     () {
       final split = GameSave(bitsPoweredCopy.lesson).opticalTrace!;
       final repeat = bitsWinningSave(bitsPoweredCopy).opticalTrace!;
-      expect([split.receivedPower(0), split.receivedPower(1)], [.2, .2]);
-      expect([repeat.receivedPower(0), repeat.receivedPower(1)], [.4, .4]);
+      expect([split.receivedPower(0), split.receivedPower(1)], [.5, .5]);
+      expect([repeat.receivedPower(0), repeat.receivedPower(1)], [1, 1]);
       expect(repeat.repeaterOutputs['R1'], OpticalBit.zero);
 
       final copy = bitsWinningSave(bitsTwoCopies);
       expect(copy.opticalTrace!.receivedBit(0), OpticalBit.one);
-      expect(copy.opticalTrace!.receivedPower(0), .8);
+      expect(copy.opticalTrace!.receivedPower(0), 2);
       expect(copy.opticalTrace!.crossings, isNotEmpty);
       for (final optic in copy.layout) {
         final layout = copy.layout
@@ -840,8 +866,8 @@ void main() {
         brownout.opticalBoard!,
         brownout.layout.take(2).toList(),
       );
-      expect(overfed.receivedPower(1), 1);
-      expect(brownout.opticalTrace!.receivedPower(1), .75);
+      expect(overfed.receivedPower(1), 1.5);
+      expect(brownout.opticalTrace!.receivedPower(1), 1);
       expect(
         bitsWinningSave(bitsEitherInput).opticalTrace!.caseResults,
         List.filled(4, true),

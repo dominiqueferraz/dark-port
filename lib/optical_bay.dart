@@ -123,13 +123,15 @@ class Optic {
   );
 }
 
+const _standardOpticalSourcePower = 100.0;
+
 class OpticalSource {
   const OpticalSource(
     this.label,
     this.position,
     this.foot,
     this.direction, {
-    this.power = 100,
+    this.power = _standardOpticalSourcePower,
     this.payload,
   });
 
@@ -328,7 +330,7 @@ class OpticalLevel {
     this.blocks = const [],
     this.mounts = const {},
     this.sourceLabel = 'Laser',
-    this.laserPower = 100,
+    this.laserPower = _standardOpticalSourcePower,
     this.laserPayload,
     this.editableBit = false,
     this.register,
@@ -980,7 +982,6 @@ OpticalTrace _evaluateOptics(
           repeater.position,
           repeater.position,
           direction,
-          power: 40,
         ),
       );
     }

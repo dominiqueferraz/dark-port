@@ -10,6 +10,18 @@ enum OpticalBit {
 
   bool get isValue => this != conflict;
 
+  /// Logic potential referenced to ground, independent of beam strength.
+  int? get voltage => switch (this) {
+    zero => 0,
+    one => 5,
+    conflict => null,
+  };
+
+  String get reading => switch (voltage) {
+    final volts? => '$label · $volts V',
+    null => label,
+  };
+
   OpticalBit inverted() => switch (this) {
     zero => one,
     one => zero,

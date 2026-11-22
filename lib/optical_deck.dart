@@ -437,7 +437,7 @@ class OpticalDeck extends StatelessWidget {
         label: level.additionalSources.isEmpty
             ? context.t('Laser')
             : context.t('Laser {label}', {'label': source.label}),
-        value: bit == null ? value : '$value · ${bit.label}',
+        value: bit == null ? value : '$value · ${context.t(bit.reading)}',
         button: editable,
         child: editable
             ? GestureDetector(
@@ -468,13 +468,6 @@ class OpticalDeck extends StatelessWidget {
   List<_OpticalDataCallout> _dataCallouts(BuildContext context) {
     final level = geometry.level;
     if (!level.hasData) return const [];
-    final dataOptics = {
-      for (final optic in layout)
-        if (optic.kind == OpticKind.splitter ||
-            optic.kind == OpticKind.repeater ||
-            optic.kind == OpticKind.inverter)
-          optic.id,
-    };
     final annotations = <_OpticalDataCallout>[
       for (final (index, source) in level.sources.indexed)
         (
@@ -493,23 +486,6 @@ class OpticalDeck extends StatelessWidget {
             anchor: geometry.receiver(index),
             reach: geometry.endpointSize * .25,
             preferred: const Offset(0, -1),
-          ),
-      for (final (index, beam) in trace.segments.indexed)
-        if (beam.payload case final bit?
-            when (travel?.legs[index]?.end ?? 0) <= _travelPosition &&
-                dataOptics.contains(beam.fromOptic) &&
-                (geometry.project(beam.from) - geometry.project(beam.to))
-                        .distance >
-                    38)
-          (
-            text: bit.label,
-            anchor: geometry.project((beam.from + beam.to) * .5),
-            reach: 0,
-            preferred:
-                (beam.from.x - beam.to.x).abs() >
-                    (beam.from.y - beam.to.y).abs()
-                ? const Offset(0, -1)
-                : const Offset(1, 0),
           ),
     ];
     for (final slot in level.registers) {
@@ -541,13 +517,14 @@ class OpticalDeck extends StatelessWidget {
     return annotations;
   }
 
-  List<OpticalBit?> _wordInputs(OpticalWordMatcher matcher) => [
-    for (final input in matcher.inputs) _readingTrace(input).receivedBit(input),
-  ];
-
   Widget _wordMatcher(BuildContext context, OpticalWordMatcher matcher) {
     final body = geometry.wordMatcherBounds(matcher);
-    final inputs = _wordInputs(matcher);
+    final lanes = matcher.inputs;
+    final inputs = [
+      for (final lane in lanes) _readingTrace(lane).receivedBit(lane),
+    ];
+    final motion = travel;
+    final position = _travelPosition;
     return Positioned.fromRect(
       rect: body,
       child: Semantics(
@@ -560,9 +537,16 @@ class OpticalDeck extends StatelessWidget {
           inputs: inputs,
           target: matcher.target,
           laneOffsets: [
-            for (final input in matcher.inputs)
-              geometry.receiverPort(input).dy - body.top,
+            for (final lane in lanes) geometry.receiverPort(lane).dy - body.top,
           ],
+          laneHighlights: motion == null
+              ? null
+              : [
+                  for (final (index, lane) in lanes.indexed)
+                    inputs[index] == motion.before.receivedBit(lane)
+                        ? 0.0
+                        : motion.arrivalHighlight(lane, position),
+                ],
         ),
       ),
     );
@@ -834,7 +818,8 @@ class _OpticalDrawing extends CustomPainter {
         ...radio,
       ],
     );
-    _paintTravelingBits(canvas, beams, inlets, annotations);
+    _paintSettledBits(canvas, beams, annotations);
+    _paintTravelingBits(canvas, beams, inlets);
     _paintDataCallouts(canvas, annotations);
     final mirrorLeaders = style.showsDraftingNotes
         ? _paintAngleNotes(canvas, annotations)
@@ -870,11 +855,52 @@ class _OpticalDrawing extends CustomPainter {
     );
   }
 
+  void _paintSettledBits(
+    Canvas canvas,
+    List<(Offset, Offset)> beams,
+    DraftingAnnotations annotations,
+  ) {
+    const radius = 4.5;
+    final motion = travel;
+    final settledOpacity = motion?.settledMarkerOpacity(travelPosition) ?? 1.0;
+    for (final (index, beam) in trace.segments.indexed) {
+      final bit = beam.payload;
+      if (bit == null || !bit.isValue) continue;
+      final opacity = motion?.legs.containsKey(index) == true
+          ? settledOpacity
+          : 1.0;
+      final (from, to) = beams[index];
+      final length = (to - from).distance;
+      if (length < 24) continue;
+      final axis = (to - from) / length;
+      final cross = Offset(-axis.dy, axis.dx);
+      // Leave room for the arrow on full-strength beams and keep the value
+      // away from crossings, where it could appear to mark either beam.
+      final fractions = beam.strength >= .99 && length >= geometry.glyphSize * 4
+          ? const [.32, .68]
+          : const [.5, .34, .66];
+      for (final fraction in fractions) {
+        final point = from + axis * length * fraction;
+        final crossing = beams.any(
+          (span) =>
+              _dot(span.$2 - span.$1, cross).abs() > 1 &&
+              distanceToDraftingSegment(point, span.$1, span.$2) < radius + 3,
+        );
+        if (crossing) continue;
+        // Keep callout positions stable while the value marker is hidden.
+        annotations.reserve(Rect.fromCircle(center: point, radius: radius + 2));
+        if (opacity > 0) {
+          _paintBit(canvas, bit, point, radius, opacity: opacity);
+        }
+        break;
+      }
+    }
+  }
+
   void _paintTravelingBits(
     Canvas canvas,
     List<(Offset, Offset)> beams,
     Map<int, _ReceiverInlet> inlets,
-    DraftingAnnotations annotations,
   ) {
     final motion = travel;
     if (motion == null) return;
@@ -895,22 +921,23 @@ class _OpticalDrawing extends CustomPainter {
         final metric = route.computeMetrics().single;
         point = metric.getTangentForOffset(fraction * metric.length)!.position;
       }
-      final text = layoutDraftingLettering(
-        payload.label,
-        size: 11,
-        color: style.paper,
-      );
-      final badge = Rect.fromCenter(
-        center: point,
-        width: text.width + 8,
-        height: text.height + 4,
-      );
-      annotations.reserve(badge.inflate(2));
-      final shape = RRect.fromRectAndRadius(badge, const Radius.circular(3));
-      canvas.drawRRect(shape, Paint()..color = style.ink);
-      canvas.drawRRect(shape, _ink(1, color: style.paper));
-      text.paint(canvas, point - Offset(text.width / 2, text.height / 2));
+      _paintBit(canvas, payload, point, 6);
     }
+  }
+
+  void _paintBit(
+    Canvas canvas,
+    OpticalBit bit,
+    Offset point,
+    double radius, {
+    double opacity = 1,
+  }) {
+    final fill = bit == OpticalBit.zero ? Colors.black : Colors.white;
+    canvas.drawCircle(
+      point,
+      radius,
+      Paint()..color = fill.withValues(alpha: opacity),
+    );
   }
 
   void _paintDataCallouts(Canvas canvas, DraftingAnnotations annotations) {
@@ -1081,13 +1108,16 @@ class _OpticalDrawing extends CustomPainter {
         ..lineTo(to.dx, to.dy);
       final color = _beamColor(beam);
       final strength = (beam.strength / scale).clamp(0.0, 1.0);
-      // Line weight carries power: full beams are heavy, branches finer.
+      // Both widths still scale with optical strength after splitting.
       final emphasis = strength * strength;
-      final thickness = workshop
+      final powerThickness = workshop
           ? workshopBeamWidth(strength)
           : weakBeamWidth +
                 (standardWidth - weakBeamWidth) * emphasis -
                 peakReduction * emphasis * emphasis;
+      final thickness = beam.payload?.isValue == true
+          ? .75 + (powerThickness - .75) * .5
+          : powerThickness;
       canvas.drawPath(
         path,
         Paint()
@@ -1116,9 +1146,12 @@ class _OpticalDrawing extends CustomPainter {
       if (length == 0) continue;
       final heading = (to - from) / length;
       final strength = beam.strength / scale;
-      final arrowScale = workshop
+      final powerArrowScale = workshop
           ? (workshopBeamWidth(strength) / workshopBeamWidth(1)).clamp(.5, 1.0)
           : 1.0;
+      final arrowScale = beam.payload?.isValue == true
+          ? powerArrowScale * .65
+          : powerArrowScale;
       if (_exitsBay(beam)) {
         // A beam leaving the bay stops short of the wall with an arrow.
         _arrowhead(canvas, to, heading, _beamColor(beam), arrowScale);

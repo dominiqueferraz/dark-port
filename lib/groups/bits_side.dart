@@ -213,7 +213,6 @@ final bitsBrownout = _level(
         FloorPoint(1.2, 5.5),
         FloorPoint(.7, 5.5),
         BeamDirection.east,
-        power: 50,
       ),
     ],
     receivers: [
@@ -229,7 +228,7 @@ final bitsBrownout = _level(
         FloorPoint(8.7, 5.25),
         BeamDirection.east,
         requiredPayload: _zero,
-        requiredPower: 75,
+        requiredPower: 100,
       ),
       OpticalReceiver('Guard', FloorPoint(5.5, 6.6), BeamDirection.north),
     ],
@@ -247,9 +246,9 @@ final bitsBrownout = _level(
   sideLabel: 'E',
   parent: bitsSharedSupply,
   objective: 'Top up only the weak branch.',
-  goal: 'Deliver [0] at exactly 50 u to the near matcher and 75 u to the far matcher. Keep the guard dark.',
+  goal: 'Deliver [0] at exactly 50 u to the near matcher and 100 u to the far matcher. Keep the guard dark.',
   hints: const [
-    'The far matcher needs one 25 u share of plain light.',
+    'The far matcher needs one 50 u share of plain light.',
     'Split the plain beam and use its straight share. The spare share must miss the guard.',
     'Slide the upper splitter along its row until the upward share clears the guard.',
   ],

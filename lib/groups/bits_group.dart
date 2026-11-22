@@ -42,11 +42,11 @@ final bitsOneBit = _level(
   objective: 'Deliver a zero.',
   goal: 'The matcher needs [0].',
   notes: const [
-    'Tap the laser to send [0] along the lit beam. The matcher fills its circle when the bit arrives and matches.',
+    'A black dot is [0] at 0 V. A white dot is [1] at 5 V. Tap the laser to send 0 V. The matcher fills when [0] arrives.',
   ],
   hints: const [
     'Compare the laser’s bit with the matcher’s target.',
-    'A lit beam can carry either [0] or [1].',
+    'A lit beam can carry a black [0] or a white [1].',
     'Tap the laser once.',
   ],
 );
@@ -215,7 +215,6 @@ final bitsSameBitTwice = _level(
     laser: FloorPoint(1.5, 5),
     laserFoot: FloorPoint(1, 5),
     direction: BeamDirection.east,
-    laserPower: 50,
     laserPayload: OpticalBit.one,
     additionalSources: [
       OpticalSource(
@@ -224,7 +223,6 @@ final bitsSameBitTwice = _level(
         FloorPoint(4, 1),
         BeamDirection.north,
         payload: OpticalBit.one,
-        power: 50,
       ),
     ],
     receivers: [
@@ -232,7 +230,7 @@ final bitsSameBitTwice = _level(
         'Matcher',
         FloorPoint(8.5, 4.75),
         BeamDirection.east,
-        requiredPower: 100,
+        requiredPower: 200,
         requiredPayload: OpticalBit.one,
       ),
     ],
@@ -249,12 +247,12 @@ final bitsSameBitTwice = _level(
   parts: 1,
   fixtureRevision: 2,
   objective: 'Bring two agreeing bits to the matcher.',
-  goal: 'The matcher needs [1] at 100 u.',
+  goal: 'The matcher needs [1] at 200 u.',
   notes: const [
-    'Two matching bits keep one value and add their strength. The matcher fills its circle at 100 u.',
+    'Two matching bits keep one value and add their strength. The matcher fills its circle at 200 u.',
   ],
   hints: const [
-    'The first beam already gives the matcher [1] at 50 u.',
+    'The first beam already gives the matcher [1] at 100 u.',
     'When both arrivals carry [1], the matcher still reads [1].',
     'Tap the mirror to turn the second beam into the matcher.',
   ],
@@ -270,7 +268,6 @@ final bitsConflictingLight = _level(
     laser: FloorPoint(1.5, 5),
     laserFoot: FloorPoint(1, 5),
     direction: BeamDirection.east,
-    laserPower: 50,
     laserPayload: OpticalBit.zero,
     additionalSources: [
       OpticalSource(
@@ -278,7 +275,6 @@ final bitsConflictingLight = _level(
         FloorPoint(3.5, 1.5),
         FloorPoint(3.5, 1),
         BeamDirection.north,
-        power: 50,
         payload: OpticalBit.one,
       ),
       OpticalSource(
@@ -286,7 +282,6 @@ final bitsConflictingLight = _level(
         FloorPoint(6.5, 1.5),
         FloorPoint(6.5, 1),
         BeamDirection.north,
-        power: 50,
       ),
     ],
     receivers: [
@@ -294,7 +289,7 @@ final bitsConflictingLight = _level(
         'Matcher',
         FloorPoint(8.5, 4.75),
         BeamDirection.east,
-        requiredPower: 100,
+        requiredPower: 200,
         requiredPayload: OpticalBit.zero,
       ),
     ],
@@ -305,9 +300,9 @@ final bitsConflictingLight = _level(
   ),
   parts: 1,
   objective: 'Clear the bit conflict.',
-  goal: 'The matcher needs [0] at 100 u.',
+  goal: 'The matcher needs [0] at 200 u.',
   hints: const [
-    'The matcher already has 100 u. Read the values on its two feeds.',
+    'The matcher already has 200 u. Read the values on its two feeds.',
     'Plain light can raise the strength while leaving the zero intact.',
     'Slide the mirror across to the plain beam at the same height.',
   ],
@@ -329,7 +324,6 @@ final bitsSharedSupply = _level(
         FloorPoint(1.5, 3.5),
         FloorPoint(1, 3.5),
         BeamDirection.east,
-        power: 50,
         payload: OpticalBit.zero,
       ),
       OpticalSource(
@@ -337,7 +331,6 @@ final bitsSharedSupply = _level(
         FloorPoint(5.5, 1.5),
         FloorPoint(5.5, 1),
         BeamDirection.north,
-        power: 50,
         payload: OpticalBit.one,
       ),
     ],
@@ -346,14 +339,14 @@ final bitsSharedSupply = _level(
         'Zero matcher',
         FloorPoint(8.5, 3.25),
         BeamDirection.east,
-        requiredPower: 100,
+        requiredPower: 150,
         requiredPayload: OpticalBit.zero,
       ),
       OpticalReceiver(
         'One matcher',
         FloorPoint(5.25, 6),
         BeamDirection.north,
-        requiredPower: 100,
+        requiredPower: 150,
         requiredPayload: OpticalBit.one,
       ),
     ],
@@ -364,7 +357,7 @@ final bitsSharedSupply = _level(
   ),
   parts: 1,
   objective: 'Give both bits enough light.',
-  goal: 'Deliver [0] and [1] to their matchers at 100 u each.',
+  goal: 'Deliver [0] and [1] to their matchers at 150 u each.',
   hints: const [
     'The two bit feeds already reach their own matchers.',
     'Each matcher needs one 50 u share of the plain beam.',
@@ -421,7 +414,7 @@ final bitsOnlyOne = _level(
   goal: 'Build [0 0 1 0] at the word matcher.',
   notes: const [
     'Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Tap the tray header to open or collapse it.',
-    'The inverter flips every bit that passes through its open sides. The matcher reads its four inputs from top to bottom.',
+    'The inverter flips every bit that passes through its open sides. The matcher reads its four inputs from top to bottom. When a bit changes, its lane briefly highlights.',
   ],
   hints: const [
     'Trace the arrivals back to the laser. What changes them all into ones?',
@@ -549,7 +542,6 @@ final bitsWrongLane = _level(
     laserFoot: FloorPoint(.7, 3),
     direction: BeamDirection.east,
     laserPayload: OpticalBit.one,
-    laserPower: 50,
     additionalSources: [
       OpticalSource(
         'Zero feed',
@@ -599,7 +591,7 @@ final bitsWrongLane = _level(
   objective: 'Replace the bit on the lower lane.',
   goal: 'Deliver [0] at 50 u to both matchers.',
   hints: const [
-    'The lower lane carries the wrong bit at the right strength.',
+    'The lower lane carries a one at 100 u. The matcher needs a zero at 50 u.',
     'Keep one copy of the upper zero and turn the other toward the lower lane.',
     'Split the upper beam and put the mirror at the crossing with the lower beam.',
   ],
