@@ -15,11 +15,10 @@ SignalDevice _pickup(String letter, double x, double y, {int reach = 3}) =>
 
 final wireLitZero = EndlessLevel(
   group: EndlessGroup.wire,
-  number: 17,
+  number: 25,
   title: 'Lit Zero',
-  section: 'F',
+  section: 'G',
   role: EndlessRole.intro,
-  prerequisites: [wireMixedLeads],
   par: (measure: ParMeasure.leads, target: 1),
   lesson: OpticalLesson(
     'wire.lit-zero',
@@ -69,9 +68,9 @@ final wireLitZero = EndlessLevel(
 
 final wireAcrossTheGap = EndlessLevel(
   group: EndlessGroup.wire,
-  number: 18,
+  number: 26,
   title: 'Across the Gap',
-  section: 'F',
+  section: 'G',
   role: EndlessRole.twist,
   par: (measure: ParMeasure.leads, target: 1),
   lesson: OpticalLesson(
@@ -132,11 +131,10 @@ final wireAcrossTheGap = EndlessLevel(
 
 final wireSplitDispatch = EndlessLevel(
   group: EndlessGroup.wire,
-  number: 19,
+  number: 27,
   title: 'Split Dispatch',
-  section: 'F',
-  role: EndlessRole.capstone,
-  prerequisites: [wireAcrossTheGap],
+  section: 'G',
+  role: EndlessRole.review,
   par: (measure: ParMeasure.leads, target: 2),
   lesson: OpticalLesson(
     'wire.split-dispatch',

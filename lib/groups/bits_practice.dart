@@ -1,10 +1,10 @@
 part of 'bits_group.dart';
 
 final bitsCompactCopy = _level(
-  32,
+  22,
   'bits.compact-copy',
   'E',
-  EndlessRole.optional,
+  EndlessRole.review,
   _wordBoard(
     'Compact Copy',
     const OpticalWord(3),
@@ -19,8 +19,6 @@ final bitsCompactCopy = _level(
     blocks: const [math.Rectangle<double>(4.65, 3.05, 1.23, 1.48)],
   ),
   parts: 6,
-  sideLabel: 'A',
-  parent: bitsAlternating,
   objective: 'Build a compact word around the baffle.',
   goal: 'Build [0 0 1 1] from a single zero.',
   hints: const [
@@ -31,10 +29,10 @@ final bitsCompactCopy = _level(
 );
 
 final bitsMirrorRegister = _level(
-  33,
+  12,
   'bits.mirror-register',
   'C',
-  EndlessRole.optional,
+  EndlessRole.review,
   const OpticalLevel(
     title: 'Mirror Register',
     laser: FloorPoint(1.2, 4),
@@ -85,8 +83,6 @@ final bitsMirrorRegister = _level(
     tileSize: 1,
   ),
   parts: 3,
-  sideLabel: 'B',
-  parent: bitsAuditPair,
   objective: 'Restore the two middle lanes.',
   goal: 'Build [0 1 0 1] at the word matcher.',
   hints: const [
@@ -97,10 +93,10 @@ final bitsMirrorRegister = _level(
 );
 
 final bitsDarkAudit = _level(
-  34,
+  27,
   'bits.dark-audit-bit',
-  'I',
-  EndlessRole.challenge,
+  'F',
+  EndlessRole.review,
   const OpticalLevel(
     title: 'Dark Audit',
     laser: FloorPoint(1.2, 2),
@@ -142,8 +138,6 @@ final bitsDarkAudit = _level(
     tileSize: 1,
   ),
   parts: 2,
-  sideLabel: 'C',
-  parent: bitsThreeDesks,
   objective: 'Copy the audit bit with both guards dark.',
   goal: 'Deliver [1] to the recorder at 50 u and to the audit matcher at 25 u. Keep both guards dark.',
   hints: const [
@@ -154,10 +148,10 @@ final bitsDarkAudit = _level(
 );
 
 final bitsLiveCopy = _level(
-  35,
+  16,
   'bits.live-copy',
-  'I',
-  EndlessRole.challenge,
+  'D',
+  EndlessRole.review,
   const OpticalLevel(
     title: 'Live Copy',
     laser: FloorPoint(1.2, 2),
@@ -185,8 +179,6 @@ final bitsLiveCopy = _level(
     tileSize: 1,
   ),
   parts: 2,
-  sideLabel: 'D',
-  parent: bitsThreeDesks,
   objective: 'Copy a bit from a live alarm line.',
   goal: 'Keep the alarm lit through every edit. Deliver [0] at 50 u.',
   hints: const [
@@ -197,10 +189,10 @@ final bitsLiveCopy = _level(
 );
 
 final bitsBrownout = _level(
-  36,
+  8,
   'bits.brownout',
   'B',
-  EndlessRole.optional,
+  EndlessRole.review,
   const OpticalLevel(
     title: 'Brownout',
     laser: FloorPoint(1.2, 2),
@@ -243,8 +235,6 @@ final bitsBrownout = _level(
     tileSize: .5,
   ),
   parts: 3,
-  sideLabel: 'E',
-  parent: bitsSharedSupply,
   objective: 'Top up only the weak branch.',
   goal: 'Deliver [0] at exactly 50 u to the near matcher and 100 u to the far matcher. Keep the guard dark.',
   hints: const [
@@ -255,10 +245,10 @@ final bitsBrownout = _level(
 );
 
 final bitsEitherInput = _level(
-  37,
+  34,
   'bits.either-input',
-  'G',
-  EndlessRole.optional,
+  'H',
+  EndlessRole.review,
   _logicBoard(
     'Either Input',
     _zero,
@@ -296,8 +286,6 @@ final bitsEitherInput = _level(
     ],
   ),
   parts: 3,
-  sideLabel: 'F',
-  parent: bitsSharedPermit,
   objective: 'Build OR from AND and three inverters.',
   goal: 'Deliver [1] when either input is [1]. Deliver [0] when both are [0]. Pass all four cases.',
   hints: const [
@@ -308,10 +296,10 @@ final bitsEitherInput = _level(
 );
 
 final bitsLiveHandoff = _level(
-  38,
+  18,
   'bits.live-handoff',
-  'I',
-  EndlessRole.challenge,
+  'D',
+  EndlessRole.review,
   const OpticalLevel(
     title: 'Live Handoff',
     laser: FloorPoint(3, .7),
@@ -367,9 +355,6 @@ final bitsLiveHandoff = _level(
     tileSize: 1,
   ),
   parts: 4,
-  sideLabel: 'G',
-  parent: bitsThreeDesks,
-  prerequisites: [bitsLiveCopy],
   objective: 'Keep the alarm lit while sending two copies.',
   goal: 'Deliver [0] at 50 u to both matchers. Keep the alarm lit through every edit.',
   hints: const [
@@ -378,13 +363,3 @@ final bitsLiveHandoff = _level(
     'Turn the standby beam left, then up into the alarm. Turn the bit east below the handoff and split it directly below the near matcher.',
   ],
 );
-
-final _bitsSideBoards = [
-  bitsCompactCopy,
-  bitsMirrorRegister,
-  bitsDarkAudit,
-  bitsLiveCopy,
-  bitsBrownout,
-  bitsEitherInput,
-  bitsLiveHandoff,
-];

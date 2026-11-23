@@ -68,8 +68,6 @@ EndlessLevel _wireLevel({
   int? leadsPar,
   int? cablePar,
   bool preview = false,
-  EndlessLevel? parent,
-  String? sideLabel,
 }) => EndlessLevel(
   group: EndlessGroup.wire,
   number: number,
@@ -82,8 +80,6 @@ EndlessLevel _wireLevel({
           target: leadsPar ?? patch + shielded + trunk,
         )
       : (measure: ParMeasure.cable, target: cablePar),
-  parent: parent,
-  sideLabel: sideLabel,
   lesson: WiredLesson(
     'wire.$id',
     SignalBoard(
@@ -233,7 +229,7 @@ final wireTwoRooms = _wireLevel(
 );
 
 final wireShieldedLead = _wireLevel(
-  number: 11,
+  number: 13,
   section: 'D',
   role: EndlessRole.intro,
   id: 'shielded-lead',
@@ -258,7 +254,7 @@ final wireShieldedLead = _wireLevel(
 );
 
 final wireShieldCap = _wireLevel(
-  number: 12,
+  number: 14,
   section: 'D',
   role: EndlessRole.twist,
   id: 'shield-cap',
@@ -279,7 +275,7 @@ final wireShieldCap = _wireLevel(
 );
 
 final wireNoisyCorridor = _wireLevel(
-  number: 13,
+  number: 15,
   section: 'D',
   role: EndlessRole.review,
   id: 'noisy-corridor',
@@ -308,7 +304,7 @@ final wireNoisyCorridor = _wireLevel(
 );
 
 final wireTrunkLine = _wireLevel(
-  number: 14,
+  number: 16,
   section: 'E',
   role: EndlessRole.intro,
   id: 'trunk-line',
@@ -336,7 +332,7 @@ final wireTrunkLine = _wireLevel(
 );
 
 final wireOutOfLine = _wireLevel(
-  number: 15,
+  number: 17,
   section: 'E',
   role: EndlessRole.twist,
   id: 'out-of-line',
@@ -360,7 +356,7 @@ final wireOutOfLine = _wireLevel(
 );
 
 final wireMixedLeads = _wireLevel(
-  number: 16,
+  number: 18,
   section: 'E',
   role: EndlessRole.review,
   id: 'mixed-leads',

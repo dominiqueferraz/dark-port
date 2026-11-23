@@ -43,11 +43,9 @@ const fourLampsBoard = OpticalLevel(
 
 final lightFourLamps = EndlessLevel(
   group: EndlessGroup.light,
-  number: 19,
-  sideLabel: 'A',
-  parent: lightQuarterShares,
+  number: 10,
   title: fourLampsBoard.title,
-  role: EndlessRole.optional,
+  role: EndlessRole.review,
   par: (measure: ParMeasure.parts, target: 3),
   lesson: OpticalLesson(
     'light.four-lamps',
@@ -89,11 +87,9 @@ const hallOfMirrorsBoard = OpticalLevel(
 
 final lightHallOfMirrors = EndlessLevel(
   group: EndlessGroup.light,
-  number: 20,
-  sideLabel: 'B',
-  parent: lightLongWayRound,
+  number: 5,
   title: hallOfMirrorsBoard.title,
-  role: EndlessRole.optional,
+  role: EndlessRole.review,
   par: (measure: ParMeasure.parts, target: 3),
   lesson: OpticalLesson(
     'light.hall-of-mirrors',
@@ -148,11 +144,9 @@ const returnSignalBoard = OpticalLevel(
 
 final lightReturnSignal = EndlessLevel(
   group: EndlessGroup.light,
-  number: 21,
-  sideLabel: 'C',
-  parent: lightSealedBay,
+  number: 14,
   title: returnSignalBoard.title,
-  role: EndlessRole.challenge,
+  role: EndlessRole.review,
   par: (measure: ParMeasure.parts, target: 2),
   lesson: OpticalLesson(
     'light.return-signal',
@@ -200,11 +194,9 @@ const spareQuarterBoard = OpticalLevel(
 
 final lightSpareQuarter = EndlessLevel(
   group: EndlessGroup.light,
-  number: 22,
-  sideLabel: 'D',
-  parent: lightSealedBay,
+  number: 21,
   title: spareQuarterBoard.title,
-  role: EndlessRole.challenge,
+  role: EndlessRole.review,
   par: (measure: ParMeasure.parts, target: 2),
   lesson: OpticalLesson(
     'light.spare-quarter',
@@ -257,11 +249,9 @@ const darkHandoffBoard = OpticalLevel(
 
 final lightDarkHandoff = EndlessLevel(
   group: EndlessGroup.light,
-  number: 23,
-  sideLabel: 'E',
-  parent: lightSealedBay,
+  number: 22,
   title: darkHandoffBoard.title,
-  role: EndlessRole.challenge,
+  role: EndlessRole.review,
   par: (measure: ParMeasure.parts, target: 2),
   lesson: OpticalLesson(
     'light.dark-handoff',

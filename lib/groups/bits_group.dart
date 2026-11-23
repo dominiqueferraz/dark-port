@@ -9,7 +9,7 @@ part 'bits_invert.dart';
 part 'bits_repeat.dart';
 part 'bits_logic.dart';
 part 'bits_send.dart';
-part 'bits_side.dart';
+part 'bits_practice.dart';
 
 const _floor = math.Rectangle<double>(0, 0, 10, 7);
 
@@ -397,7 +397,7 @@ OpticalLevel _wordBoard(
 );
 
 final bitsOnlyOne = _level(
-  15,
+  19,
   'bits.only-one',
   'E',
   EndlessRole.intro,
@@ -424,7 +424,7 @@ final bitsOnlyOne = _level(
 );
 
 final bitsTwoForOne = _level(
-  16,
+  20,
   'bits.two-for-one',
   'E',
   EndlessRole.twist,
@@ -448,7 +448,7 @@ final bitsTwoForOne = _level(
 );
 
 final bitsAlternating = _level(
-  17,
+  21,
   'bits.alternating',
   'E',
   EndlessRole.review,
@@ -477,7 +477,7 @@ final bitsAlternating = _level(
 );
 
 final bitsBranchOut = _level(
-  8,
+  9,
   'bits.branch-out',
   'C',
   EndlessRole.intro,
@@ -532,7 +532,7 @@ final bitsBranchOut = _level(
 );
 
 final bitsWrongLane = _level(
-  9,
+  10,
   'bits.wrong-lane',
   'C',
   EndlessRole.twist,
@@ -598,7 +598,7 @@ final bitsWrongLane = _level(
 );
 
 final bitsAuditPair = _level(
-  10,
+  11,
   'bits.audit-pair-lanes',
   'C',
   EndlessRole.review,
@@ -664,9 +664,6 @@ EndlessLevel _level(
   OpticalLevel board, {
   required int parts,
   int fixtureRevision = 1,
-  EndlessLevel? parent,
-  List<EndlessLevel> prerequisites = const [],
-  String? sideLabel,
   required String objective,
   required String goal,
   List<String> notes = const [],
@@ -679,9 +676,6 @@ EndlessLevel _level(
   role: role,
   teachingBoard: number == 3,
   fixtureRevision: fixtureRevision,
-  parent: parent,
-  prerequisites: prerequisites,
-  sideLabel: sideLabel,
   par: (measure: ParMeasure.parts, target: parts),
   lesson: OpticalLesson(
     id,
@@ -701,16 +695,35 @@ final bitsGroup = List<EndlessLevel>.unmodifiable([
   bitsSameBitTwice,
   bitsConflictingLight,
   bitsSharedSupply,
+  bitsBrownout,
   bitsBranchOut,
   bitsWrongLane,
   bitsAuditPair,
-  ..._invertBoards,
+  bitsMirrorRegister,
+  bitsInverter,
+  bitsBeforeOrAfter,
+  bitsQuietInput,
+  bitsLiveCopy,
+  bitsAuditRegister,
+  bitsLiveHandoff,
   bitsOnlyOne,
   bitsTwoForOne,
   bitsAlternating,
-  ..._repeatBoards,
-  ..._andBoards,
-  ..._xorBoards,
-  ..._sendBoards,
-  ..._bitsSideBoards,
+  bitsCompactCopy,
+  bitsPoweredCopy,
+  bitsTwoCopies,
+  bitsBoostOne,
+  bitsAroundBothSides,
+  bitsDarkAudit,
+  bitsBothOnes,
+  bitsDarkIsMissing,
+  bitsSharedPermit,
+  bitsExactlyOne,
+  bitsCompareCopies,
+  bitsChangeDetector,
+  bitsEitherInput,
+  bitsSameBitStops,
+  bitsSendToOne,
+  bitsTwoSaved,
+  bitsThreeDesks,
 ]);

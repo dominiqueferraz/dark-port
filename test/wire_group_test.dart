@@ -6,6 +6,7 @@ import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/groups/wire_group.dart';
 import 'package:dark_port/optical_data.dart';
 import 'package:dark_port/signal_board.dart';
+import 'package:dark_port/signal_board_state.dart';
 import 'package:dark_port/tutorial_progress.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -117,28 +118,127 @@ void main() {
     expect(uninverted.solved, isFalse);
   });
 
-  test('the notebook bridge branches from Two Rooms and the main path revisits it gradually', () {
+  test('Wire places every lesson and practice board on one numbered path', () {
     var progress = readyForWire();
-    for (final level in wireGroup.where((level) => level.parent == null)) {
-      expect(progress.isEndlessUnlocked(level), isTrue, reason: level.title);
-      if (level == wireTwoRooms) {
-        expect(progress.isEndlessUnlocked(wireBorrowedReach), isFalse);
-      }
-      if (level == wireMixedLeads) {
-        expect(progress.isEndlessUnlocked(wireLitZero), isFalse);
-      }
-      if (level == wireLitZero) {
-        expect(progress.isEndlessUnlocked(wireAcrossTheGap), isFalse);
-      }
-      if (level == wireAcrossTheGap) {
-        expect(progress.isEndlessUnlocked(wireSplitDispatch), isFalse);
+    for (final (index, level) in wireGroup.indexed) {
+      expect(level.number, index + 1);
+      expect(progress.nextEndlessLevel(EndlessGroup.wire), level);
+      if (index + 1 < wireGroup.length) {
+        expect(progress.isEndlessUnlocked(wireGroup[index + 1]), isFalse);
       }
       progress = progress.recordEndless(wireWinningSave(level));
-      if (level == wireTwoRooms) {
-        expect(progress.isEndlessUnlocked(wireBorrowedReach), isTrue);
-      }
     }
+    expect(progress.nextEndlessLevel(EndlessGroup.wire), isNull);
   });
+
+  test('unused wired outputs keep their share as other leads connect', () {
+    final solution = wireWinningSave(wireUnusedShare).signal!;
+    final oneLoad = solution.copyWith(links: solution.links.take(2).toList());
+    final firstLoad = solution.links[1];
+    expect(oneLoad.deliveries[firstLoad]?.strength, 100);
+    expect(solution.deliveries[firstLoad]?.strength, 100);
+    expect(
+      GameSave(wireUnusedShare.lesson).deliveries.values.last.strength,
+      150,
+    );
+  });
+
+  test('Night Lights awards both route stars and only the balanced route meets par', () {
+    final progress = wireGroup
+        .takeWhile((level) => level != wireNightLights)
+        .fold(
+          readyForWire(),
+          (progress, level) => progress.recordEndless(wireWinningSave(level)),
+        );
+    final cascade = wirePowerWin(wireNightLights, cascade: true);
+    final balanced = wireWinningSave(wireNightLights);
+    expect(cascade.solved, isTrue);
+    expect(cascade.parValue(ParMeasure.leads), 5);
+    expect(balanced.parValue(ParMeasure.leads), 4);
+    final first = progress.recordEndless(cascade);
+    expect(first.resultFor(wireNightLights)!.stars, {'cascade'});
+    expect(first.starsFor(wireNightLights)[1].earned, isFalse);
+    final both = TutorialProgress.fromJson(
+      first.recordEndless(balanced).toJson(),
+    );
+    expect(both.resultFor(wireNightLights)!.stars, {'balanced', 'cascade'});
+    expect(both.starsFor(wireNightLights).every((star) => star.earned), isTrue);
+  });
+
+  test('Bench Pad makes a quiet output observable at full loss', () {
+    final start = GameSave(wireBenchPad.lesson).signal!;
+    expect(start.deliveries.values.last.strength, 20);
+    expect(start.copyWith(losses: {'pad': 10}).solved, isTrue);
+    final quiet = start.copyWith(losses: {'pad': 20});
+    expect(quiet.deliveries.keys.any((link) => link.to == 'meter'), isFalse);
+    expect(quiet.solved, isFalse);
+  });
+
+  test('Either Feed checks all three states on the same arrangement', () {
+    final solution = wireWinningSave(wireEitherFeed).signal!;
+    final goal = solution.board.goals.single;
+    Iterable<double> powers(SignalBoardState state) => state.feedChecks.map(
+      (check) => state.board.joinedPower(goal, check.deliveries).strength,
+    );
+    expect(powers(solution), [35, 35, 70]);
+    final weakAlone = solution.copyWith(losses: {'feedA': 20, 'feedB': 10});
+    expect(powers(weakAlone), [25, 35, 60]);
+    expect(weakAlone.board.solves(weakAlone.deliveries), isTrue);
+    expect(weakAlone.solved, isFalse);
+    expect(solution.copyWith(losses: {'feedA': 10}).solved, isFalse);
+  });
+
+  test(
+    'Keepalive and Test Line require a safe handoff before restoring Pilot',
+    () {
+      for (final level in [wireKeepalive, wireTestLine]) {
+        final win = wireWinningSave(level).signal!;
+        final attached = win.copyWith(
+          links: [
+            ...win.links.where((link) => link.from != 'pilot'),
+            alarmLead('pilot'),
+          ],
+          losses: const {'pad': 20},
+        );
+        double strength(SignalBoardState state) =>
+            state.board.alarmPower(state.deliveries)!.strength;
+        expect(strength(attached), 35);
+        final outOfOrder = attached.copyWith(losses: {'pad': 10});
+        expect(strength(outOfOrder), 45);
+        expect(outOfOrder.alarmFailed, isTrue);
+        final steps = [
+          {'pilot': 10, 'pad': 20},
+          {'pilot': 10, 'pad': 10},
+          {'pilot': 20, 'pad': 10},
+          {'pilot': 20, 'pad': 0},
+        ].map((losses) => attached.copyWith(losses: losses));
+        expect(steps.map(strength), [25, 35, 25, 35]);
+        expect(steps.every((state) => !state.alarmFailed), isTrue);
+        expect(strength(win), 25);
+        expect(win.solved, isTrue);
+      }
+    },
+  );
+
+  test(
+    'older saves keep opened sheets across the inserted main-path puzzles',
+    () {
+      final progress = TutorialProgress(
+        legacyWireAccess: true,
+        endlessBoards: {
+          wireTwoRooms.lesson.id: wireWinningSave(wireTwoRooms),
+          wireMixedLeads.lesson.id: wireWinningSave(wireMixedLeads),
+        },
+      );
+      final restored = TutorialProgress.fromJson(progress.toJson());
+      expect(restored.isEndlessComplete(wireMixedLeads), isTrue);
+      expect(
+        restored.nextEndlessLevel(EndlessGroup.wire, after: wireMixedLeads),
+        wirePatchLead,
+      );
+      expect(restored.isEndlessUnlocked(wireBorrowedReach), isFalse);
+    },
+  );
 
   test('Cable Golf par is the shortest complete circuit on the free grid', () {
     final level = wireCableGolf;
@@ -280,8 +380,8 @@ void main() {
 
     var progress = readyForWire();
     expect(progress.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
-    expect(progress.isEndlessComplete(lightLongWayRound), isFalse);
-    expect(progress.isEndlessComplete(lightSealedBay), isFalse);
+    expect(progress.isEndlessComplete(lightLongWayRound), isTrue);
+    expect(progress.isEndlessComplete(lightSealedBay), isTrue);
     final withoutTwist = TutorialProgress(
       endlessBoards: {...progress.endlessBoards}
         ..remove(lightOwnShadow.lesson.id),
@@ -297,7 +397,8 @@ void main() {
     expect(progress.isEndlessUnlocked(wireLongReach), isFalse);
     progress = progress.recordEndless(wireWinningSave(wireSwapTheFeed));
     expect(progress.isEndlessUnlocked(wireTwoLamps), isTrue);
-    expect(progress.isEndlessUnlocked(wireLongReach), isTrue);
+    expect(progress.isEndlessUnlocked(wireLongReach), isFalse);
+    progress = progress.recordEndless(wireWinningSave(wireTwoLamps));
     progress = progress.recordEndless(wireWinningSave(wireLongReach));
 
     final restored = TutorialProgress.fromJson(

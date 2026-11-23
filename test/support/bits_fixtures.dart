@@ -8,50 +8,47 @@ import 'package:dark_port/tutorial_progress.dart';
 
 import 'light_fixtures.dart';
 
-TutorialProgress readyForBits() => lightGroup
-    .where(
-      (level) =>
-          level.parent == null &&
-          level != lightLongWayRound &&
-          level.role != EndlessRole.capstone,
-    )
-    .fold(TutorialProgress.empty, (progress, level) {
-      return progress.recordEndless(lightWinningSave(level));
-    });
+TutorialProgress readyForBits() => lightGroup.fold(
+  TutorialProgress.empty,
+  (progress, level) => progress.recordEndless(lightWinningSave(level)),
+);
 
 GameSave bitsWinningSave(EndlessLevel level) {
   final lesson = level.lesson as OpticalLesson;
   final layout = lesson.board.initial;
-  return switch (level.number) {
-    1 => GameSave(
+  return switch (level.lesson.id) {
+    'bits.one-bit' => GameSave(
       lesson,
       opticalData: const OpticalData(source: OpticalBit.zero),
     ),
-    2 => GameSave(lesson, layout: [layout.single.at(const FloorPoint(7, 6))]),
-    3 => GameSave(
+    'bits.lit-blank' => GameSave(
+      lesson,
+      layout: [layout.single.at(const FloorPoint(7, 6))],
+    ),
+    'bits.send-again-powered' => GameSave(
       lesson,
       layout: [
         for (final optic in layout) optic.at(optic.position, inTray: true),
       ],
       opticalData: const OpticalData(memory: {0: OpticalBit.zero}, sent: true),
     ),
-    4 => GameSave(
+    'bits.copy-light' => GameSave(
       lesson,
       layout: [
         layout[0].at(const FloorPoint(3, 2)),
         layout[1].at(const FloorPoint(3, 5)),
       ],
     ),
-    5 => GameSave(lesson, layout: [layout.single.rotate()]),
-    6 => GameSave(
+    'bits.same-bit-twice' => GameSave(lesson, layout: [layout.single.rotate()]),
+    'bits.conflicting-light' => GameSave(
       lesson,
       layout: [layout.single.at(const FloorPoint(6.5, 4.5))],
     ),
-    7 => GameSave(
+    'bits.shared-supply' => GameSave(
       lesson,
       layout: [layout.single.at(const FloorPoint(5, 3)).rotate()],
     ),
-    15 => GameSave(
+    'bits.only-one' => GameSave(
       lesson,
       layout: [
         ...layout.take(2),
@@ -60,7 +57,7 @@ GameSave bitsWinningSave(EndlessLevel level) {
         layout.last.at(const FloorPoint(6, 4)),
       ],
     ),
-    16 => GameSave(
+    'bits.two-for-one' => GameSave(
       lesson,
       layout: [
         ...layout.take(3),
@@ -69,7 +66,7 @@ GameSave bitsWinningSave(EndlessLevel level) {
         layout.last.at(const FloorPoint(4, 3)).rotate(),
       ],
     ),
-    17 => GameSave(
+    'bits.alternating' => GameSave(
       lesson,
       layout: [
         layout[0],
@@ -80,17 +77,23 @@ GameSave bitsWinningSave(EndlessLevel level) {
         layout[5].at(const FloorPoint(5, 2)),
       ],
     ),
-    8 => GameSave(lesson, layout: [layout.first, layout.last.rotate()]),
-    9 => GameSave(
+    'bits.branch-out' => GameSave(
+      lesson,
+      layout: [layout.first, layout.last.rotate()],
+    ),
+    'bits.wrong-lane' => GameSave(
       lesson,
       layout: [for (final mirror in layout) mirror.at(mirror.position)],
     ),
-    10 => GameSave(lesson, layout: [...layout.take(2), layout.last.rotate()]),
-    11 => GameSave(
+    'bits.audit-pair-lanes' => GameSave(
+      lesson,
+      layout: [...layout.take(2), layout.last.rotate()],
+    ),
+    'bits.inverter' => GameSave(
       lesson,
       layout: [layout.first, layout.last.at(layout.last.position)],
     ),
-    12 => GameSave(
+    'bits.before-or-after' => GameSave(
       lesson,
       layout: [
         layout[0],
@@ -98,55 +101,63 @@ GameSave bitsWinningSave(EndlessLevel level) {
         layout[2].at(const FloorPoint(6, 5)),
       ],
     ),
-    13 => GameSave(
+    'bits.quiet-input' => GameSave(
       lesson,
       layout: [
         layout.first.at(const FloorPoint(6, 3)).rotate(),
         layout.last.at(layout.last.position),
       ],
     ),
-    14 => GameSave(
+    'bits.audit-register-bit' => GameSave(
       lesson,
       layout: [
         for (final optic in layout.take(3)) optic.at(optic.position),
         layout.last,
       ],
     ),
-    18 => GameSave(
+    'bits.powered-copy' => GameSave(
       lesson,
       layout: [
         layout.first.at(layout.first.position, inTray: true),
         layout.last.at(layout.last.position),
       ],
     ),
-    19 => GameSave(
+    'bits.two-copies-one-reading' => GameSave(
       lesson,
       layout: [for (final optic in layout) optic.at(optic.position)],
     ),
-    20 => GameSave(
+    'bits.boost-one-branch' => GameSave(
       lesson,
       layout: [layout.first, layout.last.at(const FloorPoint(4, 4)).rotate()],
     ),
-    21 => GameSave(
+    'bits.around-both-sides' => GameSave(
       lesson,
       layout: [
         layout.first.at(const FloorPoint(3, 2)),
         layout.last.at(const FloorPoint(3, 5)),
       ],
     ),
-    22 || 24 || 25 || 26 || 27 => GameSave(
+    'bits.both-ones' ||
+    'bits.shared-permit' ||
+    'bits.exactly-one' ||
+    'bits.compare-copies' ||
+    'bits.change-detector' => GameSave(
       lesson,
       layout: [for (final optic in layout) optic.at(optic.position)],
     ),
-    23 => GameSave(
+    'bits.dark-is-missing' => GameSave(
       lesson,
       layout: [layout.single.at(const FloorPoint(3.5, 2.5))],
     ),
-    28 => _orderedSave(level, layout, lesson.board.initialData),
-    29 => _orderedSave(level, [
+    'bits.same-bit-two-stops' => _orderedSave(
+      level,
+      layout,
+      lesson.board.initialData,
+    ),
+    'bits.send-to-one' => _orderedSave(level, [
       for (final optic in layout) optic.at(optic.position),
     ], lesson.board.initialData),
-    30 => GameSave(
+    'bits.two-saved-copies' => GameSave(
       lesson,
       layout: [
         for (final optic in layout) optic.at(optic.position, inTray: true),
@@ -156,20 +167,26 @@ GameSave bitsWinningSave(EndlessLevel level) {
         sent: true,
       ),
     ),
-    31 => _orderedSave(level, [
+    'bits.three-desks-bit' => _orderedSave(level, [
       layout.first.at(layout.first.position, inTray: true),
       for (final optic in layout.skip(1)) optic.at(optic.position),
     ], const OpticalData(source: OpticalBit.zero, memory: {0: OpticalBit.one})),
-    32 || 35 || 37 || 38 => GameSave(
+    'bits.compact-copy' ||
+    'bits.live-copy' ||
+    'bits.either-input' ||
+    'bits.live-handoff' => GameSave(
       lesson,
       layout: [for (final optic in layout) optic.at(optic.position)],
     ),
-    33 => GameSave(lesson, layout: [layout.first.rotate(), ...layout.skip(1)]),
-    34 => GameSave(
+    'bits.mirror-register' => GameSave(
+      lesson,
+      layout: [layout.first.rotate(), ...layout.skip(1)],
+    ),
+    'bits.dark-audit-bit' => GameSave(
       lesson,
       layout: [for (final optic in layout) optic.at(optic.position)],
     ),
-    36 => GameSave(
+    'bits.brownout' => GameSave(
       lesson,
       layout: [...layout.take(2), layout.last.at(const FloorPoint(6, 5.5))],
     ),

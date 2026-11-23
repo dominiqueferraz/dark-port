@@ -80,11 +80,7 @@ class EndlessPicker extends StatelessWidget {
       path: DrawingPath(
         highlightCompleted: true,
         scrollKey: const ValueKey('endless-level-line'),
-        main: [
-          for (final level in levels)
-            if (level.parent == null) level,
-        ],
-        branches: {for (final level in levels) level: ?level.parent},
+        main: levels,
         entries: {
           for (final level in levels) level: _entry(context, level, progress),
         },

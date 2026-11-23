@@ -788,14 +788,20 @@ void main() {
       ).isEndlessGroupUnlocked(EndlessGroup.wire),
       isTrue,
     );
-    final branchPreview = bitsGroup.take(10).fold(fresh, (progress, level) {
-      return progress.recordEndless(bitsWinningSave(level));
-    });
+    final branchPreview = bitsGroup
+        .takeWhile((level) => level != bitsInverter)
+        .fold(
+          fresh,
+          (progress, level) => progress.recordEndless(bitsWinningSave(level)),
+        );
     expect(branchPreview.isEndlessUnlocked(bitsInverter), isTrue);
     expect(branchPreview.isEndlessUnlocked(bitsOnlyOne), isFalse);
-    final wordPreview = bitsGroup.take(17).fold(fresh, (progress, level) {
-      return progress.recordEndless(bitsWinningSave(level));
-    });
+    final wordPreview = bitsGroup
+        .takeWhile((level) => level != bitsPoweredCopy)
+        .fold(
+          fresh,
+          (progress, level) => progress.recordEndless(bitsWinningSave(level)),
+        );
     expect(wordPreview.isEndlessUnlocked(bitsPoweredCopy), isTrue);
     expect(wordPreview.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);
     expect(
@@ -810,84 +816,74 @@ void main() {
     expect(finished.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
   });
 
-  test('each Bits side puzzle opens when its own parent is solved', () {
-    final sides = bitsGroup.where((level) => level.parent != null).toList();
-    expect(sides.map((level) => level.sideLabel), [
-      'A',
-      'B',
-      'C',
-      'D',
-      'E',
-      'F',
-      'G',
-    ]);
+  test('every Bits puzzle opens directly after its predecessor', () {
     var progress = readyForBits();
-    for (final main in bitsGroup.where((level) => level.parent == null)) {
-      for (final side in sides) {
-        expect(
-          progress.isEndlessUnlocked(side),
-          progress.isEndlessComplete(side.parent!) &&
-              side.prerequisites.every(progress.isEndlessComplete),
-        );
+    for (final (index, level) in bitsGroup.indexed) {
+      expect(progress.nextEndlessLevel(EndlessGroup.bits), level);
+      if (index + 1 < bitsGroup.length) {
+        expect(progress.isEndlessUnlocked(bitsGroup[index + 1]), isFalse);
       }
-      progress = progress.recordEndless(bitsWinningSave(main));
+      progress = progress.recordEndless(bitsWinningSave(level));
     }
-    expect(progress.isEndlessUnlocked(bitsLiveHandoff), isFalse);
-    progress = progress.recordEndless(bitsWinningSave(bitsLiveCopy));
-    expect(sides.every(progress.isEndlessUnlocked), isTrue);
+    expect(progress.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
   });
 
-  test(
-    'Bits side replays need their active parts and exercise the special rules',
-    () {
-      final sides = bitsGroup.where((level) => level.parent != null);
-      for (final level in sides) {
-        final win = bitsWinningSave(level);
-        final board = win.opticalBoard!;
-        for (final part in win.layout) {
-          final reduced = win.layout
-              .where((candidate) => candidate != part)
-              .toList();
-          expect(
-            traceOptics(board, reduced).solves(board),
-            isFalse,
-            reason: '${level.title} without ${part.id}',
-          );
-        }
+  test('Bits practice fixtures need their active parts and exercise the special rules', () {
+    final sides = [
+      bitsCompactCopy,
+      bitsMirrorRegister,
+      bitsDarkAudit,
+      bitsLiveCopy,
+      bitsBrownout,
+      bitsEitherInput,
+      bitsLiveHandoff,
+    ];
+    for (final level in sides) {
+      final win = bitsWinningSave(level);
+      final board = win.opticalBoard!;
+      for (final part in win.layout) {
+        final reduced = win.layout
+            .where((candidate) => candidate != part)
+            .toList();
+        expect(
+          traceOptics(board, reduced).solves(board),
+          isFalse,
+          reason: '${level.title} without ${part.id}',
+        );
       }
-      final audit = bitsWinningSave(bitsDarkAudit);
-      final withGuardLit = traceOptics(
-        audit.opticalBoard!,
-        audit.layout.take(2).toList(),
-      );
-      expect(withGuardLit.receivedBit(1), OpticalBit.one);
-      expect(withGuardLit.lit, contains(2));
+    }
+    final audit = bitsWinningSave(bitsDarkAudit);
+    final withGuardLit = traceOptics(
+      audit.opticalBoard!,
+      audit.layout.take(2).toList(),
+    );
+    expect(withGuardLit.receivedBit(1), OpticalBit.one);
+    expect(withGuardLit.lit, contains(2));
 
-      final live = bitsWinningSave(bitsLiveCopy);
-      final board = live.opticalBoard!;
-      expect(
-        traceOptics(board, [live.layout.first]).interruptsAlarm(board),
-        isFalse,
-      );
-      expect(
-        traceOptics(board, [
-          live.layout.last.at(const FloorPoint(4, 2)),
-        ]).interruptsAlarm(board),
-        isTrue,
-      );
-      final brownout = bitsWinningSave(bitsBrownout);
-      final overfed = traceOptics(
-        brownout.opticalBoard!,
-        brownout.layout.take(2).toList(),
-      );
-      expect(overfed.receivedPower(1), 1.5);
-      expect(brownout.opticalTrace!.receivedPower(1), 1);
-      expect(
-        bitsWinningSave(bitsEitherInput).opticalTrace!.caseResults,
-        List.filled(4, true),
-      );
-    },
-  );
+    final live = bitsWinningSave(bitsLiveCopy);
+    final board = live.opticalBoard!;
+    expect(
+      traceOptics(board, [live.layout.first]).interruptsAlarm(board),
+      isFalse,
+    );
+    expect(
+      traceOptics(board, [
+        live.layout.last.at(const FloorPoint(4, 2)),
+      ]).interruptsAlarm(board),
+      isTrue,
+    );
+    final brownout = bitsWinningSave(bitsBrownout);
+    final overfed = traceOptics(
+      brownout.opticalBoard!,
+      brownout.layout.take(2).toList(),
+    );
+    expect(overfed.receivedPower(1), 1.5);
+    expect(brownout.opticalTrace!.receivedPower(1), 1);
+    expect(
+      bitsWinningSave(bitsEitherInput).opticalTrace!.caseResults,
+      List.filled(4, true),
+    );
+  });
 
   test('Live Handoff needs the standby beam before diverting the bit', () {
     final level = bitsLiveHandoff;

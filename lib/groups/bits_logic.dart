@@ -62,7 +62,7 @@ OpticalLevel _logicBoard(
 );
 
 final bitsBothOnes = _level(
-  22,
+  28,
   'bits.both-ones',
   'G',
   EndlessRole.intro,
@@ -104,7 +104,7 @@ final bitsBothOnes = _level(
 );
 
 final bitsDarkIsMissing = _level(
-  23,
+  29,
   'bits.dark-is-missing',
   'G',
   EndlessRole.twist,
@@ -143,7 +143,7 @@ final bitsDarkIsMissing = _level(
 );
 
 final bitsSharedPermit = _level(
-  24,
+  30,
   'bits.shared-permit',
   'G',
   EndlessRole.review,
@@ -214,7 +214,7 @@ final bitsSharedPermit = _level(
 );
 
 final bitsExactlyOne = _level(
-  25,
+  31,
   'bits.exactly-one',
   'H',
   EndlessRole.intro,
@@ -264,7 +264,7 @@ final bitsExactlyOne = _level(
 );
 
 final bitsCompareCopies = _level(
-  26,
+  32,
   'bits.compare-copies',
   'H',
   EndlessRole.twist,
@@ -299,7 +299,7 @@ final bitsCompareCopies = _level(
 );
 
 final bitsChangeDetector = _level(
-  27,
+  33,
   'bits.change-detector',
   'H',
   EndlessRole.review,
@@ -353,6 +353,3 @@ final bitsChangeDetector = _level(
     'Split the live beam and place the turn on the upper A row, beyond the crossing.',
   ],
 );
-
-final _andBoards = [bitsBothOnes, bitsDarkIsMissing, bitsSharedPermit];
-final _xorBoards = [bitsExactlyOne, bitsCompareCopies, bitsChangeDetector];

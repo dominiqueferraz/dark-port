@@ -107,7 +107,7 @@ OpticalLevel _twoStops(
 }
 
 final bitsSameBitStops = _level(
-  28,
+  35,
   'bits.same-bit-two-stops',
   'I',
   EndlessRole.intro,
@@ -135,7 +135,7 @@ final bitsSameBitStops = _level(
 );
 
 final bitsSendToOne = _level(
-  29,
+  36,
   'bits.send-to-one',
   'I',
   EndlessRole.twist,
@@ -170,7 +170,7 @@ final bitsSendToOne = _level(
 );
 
 final bitsTwoSaved = _level(
-  30,
+  37,
   'bits.two-saved-copies',
   'I',
   EndlessRole.review,
@@ -242,7 +242,7 @@ OpticalLevel _twoRegisters() {
 }
 
 final bitsThreeDesks = _level(
-  31,
+  38,
   'bits.three-desks-bit',
   'I',
   EndlessRole.capstone,
@@ -321,10 +321,3 @@ OpticalLevel _threeDesks() {
     tileSize: 1,
   );
 }
-
-final _sendBoards = [
-  bitsSameBitStops,
-  bitsSendToOne,
-  bitsTwoSaved,
-  bitsThreeDesks,
-];

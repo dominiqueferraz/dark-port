@@ -4,7 +4,7 @@ import '../endless_levels.dart';
 import '../optical_bay.dart';
 import '../tutorial.dart';
 
-part 'light_side_boards.dart';
+part 'light_practice_boards.dart';
 
 const firstReflectionBoard = OpticalLevel(
   title: 'First Reflection',
@@ -198,7 +198,7 @@ const dividedBeamBoard = OpticalLevel(
 
 final lightDividedBeam = EndlessLevel(
   group: EndlessGroup.light,
-  number: 6,
+  number: 7,
   title: dividedBeamBoard.title,
   section: 'B',
   role: EndlessRole.test,
@@ -235,7 +235,7 @@ const straightAndTurnedBoard = OpticalLevel(
 
 final lightStraightAndTurned = EndlessLevel(
   group: EndlessGroup.light,
-  number: 5,
+  number: 6,
   title: straightAndTurnedBoard.title,
   section: 'B',
   role: EndlessRole.intro,
@@ -281,7 +281,7 @@ const halfPowerBoard = OpticalLevel(
 
 final lightHalfPower = EndlessLevel(
   group: EndlessGroup.light,
-  number: 7,
+  number: 8,
   title: halfPowerBoard.title,
   section: 'B',
   role: EndlessRole.twist,
@@ -335,11 +335,10 @@ const quarterSharesBoard = OpticalLevel(
 
 final lightQuarterShares = EndlessLevel(
   group: EndlessGroup.light,
-  number: 8,
+  number: 9,
   title: quarterSharesBoard.title,
   section: 'B',
   role: EndlessRole.test,
-  prerequisites: [lightHalfPower],
   par: (measure: ParMeasure.parts, target: 2),
   lesson: OpticalLesson(
     'light.quarter-shares',
@@ -376,11 +375,10 @@ const twoBranchesTwoBendsBoard = OpticalLevel(
 
 final lightTwoBranchesTwoBends = EndlessLevel(
   group: EndlessGroup.light,
-  number: 9,
+  number: 11,
   title: twoBranchesTwoBendsBoard.title,
   section: 'B',
   role: EndlessRole.review,
-  prerequisites: [lightQuarterShares],
   par: (measure: ParMeasure.parts, target: 3),
   lesson: OpticalLesson(
     'light.two-branches-two-bends',
@@ -421,7 +419,7 @@ const crossingLanesBoard = OpticalLevel(
 
 final lightCrossingLanes = EndlessLevel(
   group: EndlessGroup.light,
-  number: 10,
+  number: 12,
   title: crossingLanesBoard.title,
   section: 'C',
   role: EndlessRole.intro,
@@ -480,7 +478,7 @@ const lightBothFacesBoard = OpticalLevel(
 
 final lightBothFaces = EndlessLevel(
   group: EndlessGroup.light,
-  number: 11,
+  number: 13,
   title: lightBothFacesBoard.title,
   section: 'C',
   role: EndlessRole.twist,
@@ -539,7 +537,7 @@ const oneMirrorOneSplitterBoard = OpticalLevel(
 
 final lightOneMirrorOneSplitter = EndlessLevel(
   group: EndlessGroup.light,
-  number: 12,
+  number: 15,
   title: oneMirrorOneSplitterBoard.title,
   section: 'C',
   role: EndlessRole.review,
@@ -559,7 +557,7 @@ final lightOneMirrorOneSplitter = EndlessLevel(
 
 final lightInterlock = EndlessLevel(
   group: EndlessGroup.light,
-  number: 13,
+  number: 16,
   title: 'The Interlock',
   section: 'D',
   role: EndlessRole.intro,
@@ -617,7 +615,7 @@ const holdTheLineBoard = OpticalLevel(
 
 final lightHoldTheLine = EndlessLevel(
   group: EndlessGroup.light,
-  number: 14,
+  number: 17,
   title: holdTheLineBoard.title,
   section: 'D',
   role: EndlessRole.twist,
@@ -678,7 +676,7 @@ const alarmWatchBoard = OpticalLevel(
 
 final lightAlarmWatch = EndlessLevel(
   group: EndlessGroup.light,
-  number: 15,
+  number: 18,
   title: alarmWatchBoard.title,
   section: 'D',
   role: EndlessRole.review,
@@ -737,7 +735,7 @@ const keepItDarkBoard = OpticalLevel(
 
 final lightKeepItDark = EndlessLevel(
   group: EndlessGroup.light,
-  number: 16,
+  number: 19,
   title: keepItDarkBoard.title,
   section: 'E',
   role: EndlessRole.intro,
@@ -791,7 +789,7 @@ const ownShadowBoard = OpticalLevel(
 
 final lightOwnShadow = EndlessLevel(
   group: EndlessGroup.light,
-  number: 17,
+  number: 20,
   title: ownShadowBoard.title,
   section: 'E',
   role: EndlessRole.twist,
@@ -853,7 +851,7 @@ const lightSealedBayBoard = OpticalLevel(
 
 final lightSealedBay = EndlessLevel(
   group: EndlessGroup.light,
-  number: 18,
+  number: 23,
   title: lightSealedBayBoard.title,
   section: 'E',
   role: EndlessRole.capstone,
@@ -876,23 +874,23 @@ final lightGroup = List<EndlessLevel>.unmodifiable([
   lightAroundTheBaffle,
   lightBackDoor,
   lightLongWayRound,
+  lightHallOfMirrors,
   lightStraightAndTurned,
   lightDividedBeam,
   lightHalfPower,
   lightQuarterShares,
+  lightFourLamps,
   lightTwoBranchesTwoBends,
   lightCrossingLanes,
   lightBothFaces,
+  lightReturnSignal,
   lightOneMirrorOneSplitter,
   lightInterlock,
   lightHoldTheLine,
   lightAlarmWatch,
   lightKeepItDark,
   lightOwnShadow,
-  lightSealedBay,
-  lightFourLamps,
-  lightHallOfMirrors,
-  lightReturnSignal,
   lightSpareQuarter,
   lightDarkHandoff,
+  lightSealedBay,
 ]);

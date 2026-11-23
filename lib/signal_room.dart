@@ -902,18 +902,21 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   Widget _goalIndicator(
     SignalDevice goal,
     Map<SignalLink, SignalDelivery> deliveries,
-    Map<String, SignalPoint> positions,
-  ) {
+    Map<String, SignalPoint> positions, {
+    String? caseLabel,
+  }) {
     final delivery = _incoming(goal, deliveries);
     final isBlocker = goal == _board.alarm?.blocker;
-    final alarm = isBlocker ? _board.alarmPower(deliveries) : null;
-    final reading = alarm?.reading ?? goal.read(delivery);
+    final joined = goal.dualInput || isBlocker
+        ? _board.joinedPower(goal, deliveries)
+        : null;
+    final reading = joined?.reading ?? goal.read(delivery);
     final onTarget = goal.protected
         ? delivery == null || !goal.trips(delivery)
         : reading == SignalReading.accepted &&
               (!isBlocker ||
-                  alarm!.sources.length == 1 &&
-                      alarm.sources.contains(_board.alarm?.source));
+                  joined!.sources.length == 1 &&
+                      joined.sources.contains(_board.alarm?.source));
     final status = goal.mustBeQuiet
         ? (onTarget ? context.t('Quiet') : context.t('Signal detected'))
         : goal.tripStrength != null
@@ -931,10 +934,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             SignalReading.weak => context.t('Too weak'),
             SignalReading.strong => context.t('Too strong'),
             SignalReading.accepted =>
-              alarm == null
+              !isBlocker
                   ? context.t('Online')
                   : context.t('Holding on {sources}', {
-                      'sources': alarm.sources
+                      'sources': joined!.sources
                           .map((id) => context.t(_device(id).name))
                           .join(context.t(' and ')),
                     }),
@@ -947,7 +950,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         : invalidSignal
         ? PartTone.warning
         : PartTone.plain;
-    final current = alarm?.strength ?? delivery?.strength ?? 0;
+    final current = joined?.strength ?? delivery?.strength ?? 0;
     final band = _band(goal);
     final source = isBlocker ? _board.alarm?.source : goal.requiredSource;
     final sourceTarget = source == null
@@ -957,10 +960,12 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           });
 
     return Semantics(
-      key: ValueKey('signal-goal-${goal.id}'),
+      key: ValueKey(
+        'signal-goal-${goal.id}${caseLabel == null ? '' : '-$caseLabel'}',
+      ),
       container: true,
       label: context.t('{part}. {status}. Target {band} units{source}.', {
-        'part': context.t(goal.name),
+        'part': context.t(caseLabel ?? goal.name),
         'status': status,
         'band': band,
         'source': sourceTarget,
@@ -972,7 +977,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       child: DraftingPartRow(
         compact: true,
         reference: _board.partLabel(goal.id),
-        name: context.t(isBlocker ? 'Blocker' : goal.name).toUpperCase(),
+        name: context
+            .t(caseLabel ?? (isBlocker ? 'Blocker' : goal.name))
+            .toUpperCase(),
         state: powerReading(current, target: band),
         status: status,
         tone: tone,
@@ -982,18 +989,27 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   }
 
   Widget _partsList(
+    SignalBoardState state,
     Map<SignalLink, SignalDelivery> deliveries,
     Map<String, SignalPoint> positions,
   ) => DraftingPartsList(
     key: const ValueKey('signal-goals'),
     rows: [
+      for (final check in state.feedChecks)
+        for (final goal in _board.goals)
+          _goalIndicator(
+            goal,
+            check.deliveries,
+            positions,
+            caseLabel: check.label,
+          ),
       for (final goal in _board.goals)
-        if (goal.requiredSource == null)
+        if (state.feedChecks.isEmpty && goal.requiredSource == null)
           _goalIndicator(goal, deliveries, positions),
       if (_board.alarm case (:final blocker, source: _))
         _goalIndicator(blocker, deliveries, positions),
       for (final goal in _board.goals)
-        if (goal.requiredSource != null)
+        if (state.feedChecks.isEmpty && goal.requiredSource != null)
           _goalIndicator(goal, deliveries, positions),
       for (final device in _board.devices)
         if (!_state.stowed.contains(device.id) &&
@@ -1100,7 +1116,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
           power[device.id] ?? 0,
         ),
       ),
-      readings: _partsList(visibleDeliveries, positions),
+      readings: _partsList(previewState, visibleDeliveries, positions),
       tray: _trayStock.isEmpty ? null : _tray(),
       inventory: _inventory(),
       fabrication: widget.openAssembly == null

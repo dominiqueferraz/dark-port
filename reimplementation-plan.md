@@ -1,11 +1,11 @@
 # Revision 5 reimplementation plan
 
-This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Side puzzles branch off them: optional puzzles, Workbench side paths and notebook challenges. That makes 179 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, unlock windows, par scores and ring-based radio loss. The preview implements Light, the full Bits group and Wire through Split Dispatch. Phase 3 continues with power teaching across those groups.
+This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Practice, Notebook and fabrication puzzles receive numbered positions. That makes 179 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, sequential unlocks, par scores and ring-based radio loss. The preview implements Light, the full Bits group and Wire through Test Line. Phase 3 continues with power teaching across those groups.
 
 ## Goals and constraints
 
 - **Player-facing goal.** Every board rests on one nameable insight, built on the open grid, inside a group that explores one medium or signal behavior in depth. See [Puzzle design](prd.md#puzzle-design).
-- **Composition over special cases.** New behaviors are primitives or named compositions with complete rules. Named parts such as the alarm blocker share one evaluator with their composition. Main-path boards never require the Workbench.
+- **Composition over special cases.** New behaviors are primitives or named compositions with complete rules. Named parts such as the alarm blocker share one evaluator with their composition. Numbered boards provide their required parts and loaner blueprints. The standalone Workbench tutorial stays on the title screen.
 - **Keep main playable.** Each phase lands as reviewed commits on a `codex/revision-5-*` branch and is promoted only with explicit authorization.
 - **Save compatibility.** Revision 5 starts fresh from revision 4. Keep compatible revision 5 progress on updates, including the insertion of Bits before Wire.
 - **Documentation travels with code.** Each change that alters a component, rule or board updates the PRD, level register, README, Parts guide and in-game Hint in the same commit. That includes Spanish and Brazilian Portuguese strings in `assets/l10n/`.
@@ -17,13 +17,13 @@ This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus
 | --- | --- | --- |
 | Endless registry | `lib/endless_levels.dart`: `EndlessLevel` and `EndlessGroup` | Data-driven slot records, one file per group under `lib/groups/` |
 | Lesson model | `lib/tutorial.dart`: `TutorialLesson`, `OpticalLesson`, `WiredLesson`, `AssemblyLesson` | Shared lesson types include progressive hints |
-| Progress and saves | `lib/tutorial_progress.dart` (`TutorialProgress`, `GameStore`, `journey-v14.json`), `lib/game_save.dart` | Windowed unlocks, par results, `journey-v14.json` |
-| Group and puzzle paths | `lib/endless_picker.dart`, `lib/drawing_path.dart`, `lib/game_shell.dart` | Several groups, optional branches and stars. The title opens **How to play** |
+| Progress and saves | `lib/tutorial_progress.dart` (`TutorialProgress`, `GameStore`, `journey-v14.json`), `lib/game_save.dart` | Sequential unlocks, par results, `journey-v14.json` |
+| Group and puzzle paths | `lib/endless_picker.dart`, `lib/drawing_path.dart`, `lib/game_shell.dart` | Numbered paths, saved progress and stars. The title opens **How to play** |
 | Score marks | `lib/solution_stars.dart`, `lib/achievements.dart`, `lib/achievements_screen.dart` | Board marks box with completion, par and optional stars |
 | Optics | `lib/optical_bay.dart` (`OpticalLevel`, `traceOptics`, `OpticalTrace.solves`), `lib/optical_room.dart` | Group 1 establishes optical routing. Group 2 carries a bit payload through the same trace |
 | Wired and radio | `lib/signal_board.dart`, `lib/signal_playfield.dart`, `lib/radio_propagation.dart` | Feed states on signal boards, ring-based radio loss, joined arrivals at antennas, Join, Pass, Block and Filter devices, and receiver outputs |
 | Workbench | `lib/assembly.dart`, `lib/assembly_workbench.dart`, `lib/workbench_screen.dart` | The interlock shares its rule with the board Pass. Cases stay optional |
-| Boards | `lib/groups/light_group.dart`, `lib/groups/light_side_boards.dart`, `lib/workbench_boards.dart` | Reused, reworked or retired according to each group’s *Source* column |
+| Boards | `lib/groups/light_group.dart`, `lib/groups/light_practice_boards.dart`, `lib/workbench_boards.dart` | Reused, reworked or retired according to each group’s *Source* column |
 | Guides | `lib/lesson_guide.dart`, `lib/part_guide.dart`, `lib/puzzle_console.dart` | Hint levels, par lines, How to play |
 | Solver and tests | `test/support/free_grid_search.dart`, `test/light_group_test.dart`, `test/tutorial_progress_test.dart`, `integration_test/` | Insight signatures, par minimums, near misses, per-group test files |
 
@@ -33,38 +33,16 @@ Branch `codex/revision-5-foundations`. Expect one commit per numbered step below
 
 ### 0.1 Data-driven group registry
 
-1. Add `EndlessSlot` with: stable `id` (the lesson ID), `group`, `section`, `label` (`'1.3'` or `'1.A'`), `role` (`intro`, `test`, `twist`, `review`, `capstone`, `optional`), the assumption a twist breaks, a reframe’s seed slot, a callback’s retrieved idea and its teaching slot, the section’s prerequisite groups, optional `parent` for optional slots, `lesson`, `par` (a list of `ParMeasure` with values) and `stars` (an optional map from solution ID to condition with a classifier).
-2. Give `EndlessGroup` the values `light`, `bits`, `wire`, `radio`, `crossing`, `control` and `send` for the first release. The transition also used `signalRouting` until its removal. Every puzzle belongs to a numbered group. Each group lists its slots in `lib/groups/<group>_group.dart`.
-3. Replace the `EndlessLevel` switches (`lesson`, `solutionConditions`, `solutionFor`, `isNightLights`) with slot fields. Keep revision 4 slots as `EndlessSlot` records in `lib/groups/signal_routing_group.dart` so their tests keep passing.
-4. Update `endless_picker.dart` and `drawing_path.dart` so the group path shows several groups and optional slots branch below their parent.
+1. Register each puzzle by its stable lesson ID, group, section, number, role, lesson, par and any bonus criteria. Record twists, seeds and callbacks in the PRD and register.
+2. Keep groups in progression order and each group’s fixtures in its registry. The picker and drawing path use the same registry order.
 
-**Tests.** A registry test checks that IDs are unique and that every optional slot has a parent in its group. The other checks depend on the kind of group:
-- **Sectioned main groups (1–6, then 7–11 once sectioned).** One capstone. Sections of three to five main slots, each running intro, up to three tests, at least one twist and a review. Only a final section may skip its intro. 15–20 main slots, with 31 in Bits and 25 in Wire. From group 2’s second section on, every section names at least one callback board. Every reframe names a seed slot earlier on the main path, and each group from 3 on has at least one reframe.
-- **Planned main groups not yet sectioned (7–11 today).** Unique, ordered slots only. Authoring a group’s boards fails the test until it has sections.
-- **Side puzzles.** Every side slot names its parent board. A Workbench side path runs in order and names the main board that opens it. Each sectioned group has exactly three notebook challenges with no intros. They meet the capstone budget and open after the capstone, or after Mixed Leads in Wire. From group 2 on, each challenge names two source groups.
-- **Revision 4.** Warnings only.
+**Tests.** Check unique IDs and consecutive numbers, an ordered runnable path, and each group’s capstone. Verify each reframe follows its seed and each section includes earlier ideas. Author and order the planned groups when their sections and fixtures are ready.
 
-### 0.2 Unlock windows
+### 0.2 Progression
 
-Implement the PRD rule in `TutorialProgress`:
+Open the first Light puzzle on a fresh save. Each later puzzle opens after the preceding puzzles, and each later group opens upon completing the preceding groups. Preserve stable IDs, old results and any access already earned. Next returns to an unfinished earlier puzzle when no later puzzle is available. Par and route stars are separate from completion.
 
-- A section opens with its intro alone. The intro opens the section’s tests.
-- A twist needs the intro and at least one test, or only the intro when the section has no tests. A review needs every other board in its section but one.
-- A reframe also needs its seed, and a callback needs the board that taught its idea.
-- The next section needs the current section’s intro and twist, plus all but one of its other boards.
-- The group capstone needs every intro and twist in the group, plus all but two of its other main slots.
-- The next group needs every intro and twist of the current group.
-- A section that declares only earlier groups as prerequisites opens early. 6.1–6.4 open when group 4 opens.
-- An optional slot opens when its parent is solved. A Workbench side path opens after its named main board, one board at a time. Notebook challenges open with the capstone’s solve. No side slot gates anything.
-- `signalRouting` opens with group 1 during the transition.
-
-**Tests.** A new `test/group_unlock_test.dart` checks these cases:
-- walking a group in order and out of order;
-- skipping a test, and confirming that a skipped intro or twist blocks the next group;
-- a reframe locked behind its seed;
-- the early opening of 6.1–6.4;
-- the section gates, the capstone gate, the optional parents, the Workbench side paths and the notebook challenges;
-- reloading the save.
+**Tests.** Walk the groups in order, reject skipped puzzles from a fresh save and reload a save made before renumbering. Verify that par and route stars never gate a numbered puzzle.
 
 ### 0.3 Revision 5 save file
 
@@ -140,7 +118,7 @@ Each group phase lands one commit per section on its branch. A section commit ho
 2. **Draft and report.** Draft the fixture and run `bin/report`. Fix shortcuts with visible geometry, size the tray to the minimum fixture and record par.
 3. **Register.** Record each board’s insight, the assumption its twist breaks, any seed or callback, par, failure checks, search domain and counts. Update the callback ledger and each idea’s chunked weight.
 4. **Test.** Cover the reference replay, insight-only wins, par minimum and failure checks. Run an exhaustive free-grid search where tractable and record a bounded domain elsewhere.
-5. **Playtest the group.** Five or more players start from a fresh save. When a player fails a callback because they forgot the idea, add an earlier, easier callback, not a hint. After a reframe, ask whether the player can point to the seed when replaying it. Every board falls in its PRD target range, most players name the registered insight, and most players try the twist’s failing move first. Then author the group’s three notebook challenges.
+5. **Playtest the group.** Five or more players start from a fresh save. When a player fails a callback because they forgot the idea, add an earlier, easier callback, not a hint. After a reframe, ask whether the player can point to the seed when replaying it. Every board falls in its PRD target range, most players name the registered insight, and most players try the twist’s failing move first. Put review and Notebook fixtures on the numbered path before the capstone.
 
 ## Phase 1 · Group 1 · Light
 
@@ -161,25 +139,24 @@ Branch `codex/revision-5-light`. Group 1 uses only `OpticalLevel` features that 
 
 ## Phase 2 · Group 2 · Bits
 
-The current build implements 2.1–2.31 and 2.A–2.G and moves Wire to group 3. The [Bits rollout](prd.md#group-2--bits) has 31 main boards and seven side puzzles, including Brownout after Shared Supply. Reuse Light’s optical playfield, first-visit lesson bubbles and Parts par. Most boards in A–H evaluate on commit. 2.3 introduces automatic capture from a separate power input and tap-to-send on the board. Section D copies a bit across separate outputs and uses a legal-grid search to verify that Audit Pair needs both faces of one mirror. Section I uses Send for ordered deliveries.
+The current build implements all 38 [Bits puzzles](prd.md#group-2--bits) in numbered order and places Wire at group 3. Brownout follows Shared Supply. Reuse Light’s optical playfield, first-visit lesson bubbles and Parts par. Most boards in A–H evaluate on commit. 2.3 introduces automatic capture from a separate power input and tap-to-send on the board. Section D copies a bit across separate outputs and uses a legal-grid search to verify that Audit Pair needs both faces of one mirror. Section I uses Send for ordered deliveries.
 
-1. **Optical slice.** Give each line one optional bit and implement source editing, matcher diagnostics and shared arrivals in the optical trace. The main path rehearses Branch and Return and Invert before 2.15–2.17 Build a Word. The word-building boards start with one zero. Players copy it and choose where to invert it before routing the resulting bits to four separate matcher inputs. The routing optics are loose, including those that start on a beam. Reserve bolts on routing tools for trigger or alarm constraints. The matcher evaluates lane order and displays each arrival. In 2.2 A Lit Blank, compare plain light and a delivered zero at the same power. In 2.3 Send Again, start with a live `0` entering an empty, unpowered register. Turn the power mirror to capture automatically, clear the data route, then tap the register to send the saved bit to the remote matcher. Require input quiet at the successful Send. Returning both mirrors to the tray makes the zero-Parts route possible. Light, Bits and Wire use the shared tray on boards with stowable parts. Stowing a wired part releases its attached leads in the same edit. Dock the tray below the information panel and start with it open. Keep it accessible in both tabs. Keep reference letters stable as parts move between the grid and tray. State lists deployed equipment. Match the PRD’s four readings from start to solve and use Undo to restore each committed action. In 2.4, require a splitter and mirror to deliver two copies at once. Resolve multi-input parts from arrivals on the same evaluation and diagnose optical cycles that use powered parts. Quiet, lit without data, a valid zero and an unresolved conflict need distinct readings in State and in the trace inspector.
-2. **Copy and repeat.** Use one payload rule for splitting, optical repeats and later wired repeats. Prototype 2.20 Boost One Branch and check that no route can replace the repeater with a splitter or power both targets by repeating before the fork. Use 2.19 Two Copies, One Reading to test arrivals at one matcher and 2.21 Around Both Sides to test arrivals at different receivers.
-3. **Logic.** Reuse the implemented inline inverter and add AND and XOR on the optical evaluator. Use standard distinctive AND, XOR and NOT symbols. Keep A, B and the result readable on the board and in State. Author 2.24 Shared Permit and 2.27 Change Detector to check multiple named input cases on one layout. Compare all four valid pairs and a quiet input before scaling. For 2.F Either Input, verify the OR composition with all four pairs and demonstrate how to read its intermediate results from the part guide or Hint.
-4. **Storage and ordered sends.** Build the register and shared On Send action in the opening slice. The register captures valid data automatically on the committed route while its power aperture is live. Timed capture can follow in later fixtures. Send reads the stored slot at the register’s configured output strength. Persist slots with in-progress board state and show Input, Stored and the latest send as separate readings. Verify that quiet, invalid, and unpowered inputs preserve stored data, that valid data while powered replaces it, and that Undo and Reset restore the correct slot. Add the optical selector in 2.28–2.31. In 2.30 Two Saved Copies, require one stored copy in each register and both inputs quiet on Send. Test replacing one slot while the other retains its old value. In 2.31 Three Desks, require both sends to use the saved one with capture power cut while the live input carries zero. Show accepted steps separately and verify destination, order, idle receivers and clearing on edits or replacement of a stored bit. Reuse the sequence evaluator for wired selectors in Phase 7.
-5. **Playtest and author.** Start from a fresh save. Ask players to predict where the copies will arrive and what remains stored after the input changes. Check that they can tell a live input, a saved value and a previous delivery apart. Playtest one board from the opening, the repeater, the gates and the ordered-send sections before scaling up. Test the longer path across multiple sessions and track where players stop, need hints or forget a prerequisite. Revisit 2.10 Audit Pair and 2.14 Audit Register to check that both mirror faces and a staged alarm edit still matter with bit payloads. In each Bits section after the opening, record the Light callback on the main path. Check a plausible near miss that gets the data right but fails the route, strength, guard or live alarm. Use the solver to reject wins that skip the named optical decision, and replay the intermediate edits on live-alarm boards. Give each board a reference replay, par, failure checks and solver search bounds. Update the Parts guide, lesson bubbles, hints and Spanish and Brazilian Portuguese strings with each section.
-6. **Progress and saves.** Unlock Bits after Light’s required intros and twists. In the same build, change Wire’s display number to 3. Use the new Bits teaching requirements for new saves. Preserve existing access for saves with Wire already unlocked, and preserve every compatible Wire and Light snapshot, hint and result by stable ID. When freeing the Bits routing optics, retain solved layouts and recalculate their Parts scores. Test an upgrade from the current Light and Wire build and verify the sheet number in the picker, console and result.
+1. **Optical slice.** Give each line one optional bit and implement source editing, matcher diagnostics and shared arrivals in the optical trace. The main path rehearses Branch and Return and Invert before the four Build a Word boards (2.19–2.22). The word-building boards start with one zero. Players copy it and choose where to invert it before routing the resulting bits to four separate matcher inputs. The routing optics are loose, including those that start on a beam. Reserve bolts on routing tools for trigger or alarm constraints. The matcher evaluates lane order and displays each arrival. In 2.2 A Lit Blank, compare plain light and a delivered zero at the same power. In 2.3 Send Again, start with a live `0` entering an empty, unpowered register. Turn the power mirror to capture automatically, clear the data route, then tap the register to send the saved bit to the remote matcher. Require input quiet at the successful Send. Returning both mirrors to the tray makes the zero-Parts route possible. Light, Bits and Wire use the shared tray on boards with stowable parts. Stowing a wired part releases its attached leads in the same edit. Dock the tray below the information panel and start with it open. Keep it accessible in both tabs. Keep reference letters stable as parts move between the grid and tray. State lists deployed equipment. Match the PRD’s four readings from start to solve and use Undo to restore each committed action. In 2.4, require a splitter and mirror to deliver two copies at once. Resolve multi-input parts from arrivals on the same evaluation and diagnose optical cycles that use powered parts. Quiet, lit without data, a valid zero and an unresolved conflict need distinct readings in State and in the trace inspector.
+2. **Copy and repeat.** Use one payload rule for splitting, optical repeats and later wired repeats. Prototype 2.25 Boost One Branch and check that no route can replace the repeater with a splitter or power both targets by repeating before the fork. Use 2.24 Two Copies, One Reading to test arrivals at one matcher and 2.26 Around Both Sides to test arrivals at different receivers.
+3. **Logic.** Reuse the implemented inline inverter and add AND and XOR on the optical evaluator. Use standard distinctive AND, XOR and NOT symbols. Keep A, B and the result readable on the board and in State. Author 2.30 Shared Permit and 2.33 Change Detector to check multiple named input cases on one layout. Compare all four valid pairs and a quiet input before scaling. For 2.34 Either Input, verify the OR composition with all four pairs and demonstrate how to read its intermediate results from the part guide or Hint.
+4. **Storage and ordered sends.** Build the register and shared On Send action in the opening slice. The register captures valid data automatically on the committed route while its power aperture is live. Timed capture can follow in later fixtures. Send reads the stored slot at the register’s configured output strength. Persist slots with in-progress board state and show Input, Stored and the latest send as separate readings. Verify that quiet, invalid, and unpowered inputs preserve stored data, that valid data while powered replaces it, and that Undo and Reset restore the correct slot. Add the optical selector in 2.35–2.38. In 2.37 Two Saved Copies, require one stored copy in each register and both inputs quiet on Send. Test replacing one slot while the other retains its old value. In 2.38 Three Desks, require both sends to use the saved one with capture power cut while the live input carries zero. Show accepted steps separately and verify destination, order, idle receivers and clearing on edits or replacement of a stored bit. Reuse the sequence evaluator for wired selectors in Phase 7.
+5. **Playtest and author.** Start from a fresh save. Ask players to predict where the copies will arrive and what remains stored after the input changes. Check that they can tell a live input, a saved value and a previous delivery apart. Playtest one board from the opening, the repeater, the gates and the ordered-send sections before scaling up. Test the longer path across multiple sessions and track where players stop, need hints or forget a prerequisite. Revisit 2.11 Audit Pair and 2.17 Audit Register to check that both mirror faces and a staged alarm edit still matter with bit payloads. In each Bits section after the opening, record the Light callback on the main path. Check a plausible near miss that gets the data right but fails the route, strength, guard or live alarm. Use the solver to reject wins that skip the named optical decision, and replay the intermediate edits on live-alarm boards. Give each board a reference replay, par, failure checks and solver search bounds. Update the Parts guide, lesson bubbles, hints and Spanish and Brazilian Portuguese strings with each section.
+6. **Progress and saves.** On a fresh save, finish Light to open Bits and finish Bits to open Wire. Preserve existing access for saves with Wire already unlocked, and preserve every compatible Wire and Light snapshot, hint and result by stable ID. When freeing the Bits routing optics, retain solved layouts and recalculate their Parts scores. Test an upgrade from the current Light and Wire build and verify the sheet number in the picker, console and result.
 7. **Verification.** Check all 16 patterns at the four-lane word matcher. Test both values for NOT, all AND and XOR truth-table rows, invalid inputs, both repeater outputs and every ordered-send step. Verify that no final arrangement passes without the required deliveries. Replay all Light and Wire fixtures. Run a fresh-save Bits walkthrough on iOS and check 667 × 375 and 568 × 320 at default and large text. Every cue must be readable with colour, sound and animation off.
 
 ## Phase 3 · Power across Light, Bits and Wire
 
-Start after Phase 2 on `codex/revision-5-power-redistribution`. The 23 playable Wire puzzles include three bit-matching pickup fixtures. The original 20 boards retain their IDs and fixture revisions. The [Wire register](endless-level-register.md#wire) records their replays and par.
+The numbered paths now include the former practice, Notebook and optimization boards. Stable IDs preserve their saved progress, and fresh saves follow the new order. Completion, par and route stars remain separate.
 
-1. **Light.** Reuse 1.7 Half Power, 1.8 Quarter Shares, 1.12 One Mirror, One Splitter and 1.13–1.15 as the teaching sequence. Add 1.F Spare Power after 1.12. Add optical Spare power par for a conserving fixture and prove that both an ordinary solve and a lower-waste par solve are reachable. Use the Light readings and guide to expose both shares, the joined total and the live alarm.
-2. **Bits.** Use 2.4 Copy Light and 2.5–2.7 Shared arrivals to teach strength and data as separate readings. Reuse the Phase 2 matcher and join rules. Revisit 2.E Brownout after Shared Supply. Its spare plain-light share currently needs a route past a guard. Test correct data below the strength target and an in-band arrival carrying the wrong bit in the matcher tests. Show each failure in State and Hint.
-3. **Wire.** The playable path adds section F after Mixed Leads. Lit Zero introduces a bit-matching pickup on an installed cable. Across the Gap requires a reflected zero and one new cable. Split Dispatch combines branch inversion and trunk alignment. Borrowed Reach opens earlier at Two Rooms. Append planned sections G and H after Split Dispatch. Restore 3.20 Split Ratings and 3.E Four-way Fan-out, author 3.21 Unused Share, and carry over 3.22 Night Lights. Restore 3.23 Bench Pad and 3.24 Keepalive, then finish the group with 3.25 Test Line. Give the new boards stable IDs and test that existing progress survives.
-4. **Optional feed-state trial.** For 3.F Either Feed, give `SignalBoard` a list of named active-source sets. Use the feed-state pattern in `lib/assembly.dart`. Preview each state and show whether it passes. Completion checks all states on one arrangement. Teach the selector again in Control’s first required feed-state fixture.
-5. **Gate.** Replay existing Light, Bits and Wire fixtures. Verify the splitter ratios with unused outputs, pad losses including zero output, joined source checks and both safe and unsafe handoff orders. Test independent pad and Pilot changes. Recheck small-screen lesson and State layouts, then run the fresh-save walkthrough and preserve the Wire playtest gate before Radio.
+1. **Light.** The 23 playable puzzles establish reflection, halves and quarters, two arrivals and live alarm handoffs. Spare Power remains a future numbered insert after One Mirror, One Splitter and needs Spare power par.
+2. **Bits.** The 38 playable puzzles rehearse branch copying and inversion before the word boards. Brownout reinforces the distinction between strength and data. Live Copy builds toward Audit Register and Live Handoff.
+3. **Wire.** The 31 playable puzzles put optical bridges near the first cable reach problems. 3.21–3.24 introduce wired splits, practice four outputs, expose unused shares and compare the Night Lights routes. 3.25–3.27 bring back Light and Bits through bit-matching pickups. 3.28–3.31 teach one pad edit, three feed states and a staged live handoff before Test Line.
+4. **Validation.** Check both Night Lights route stars, independent pad and Pilot changes, safe and unsafe handoff orders, each feed case, offline reload and stable progress. Replay all boards, including the earlier practice fixtures on the main path. Observe first-time players before tuning difficulty further.
 
 ## Phase 4 · Group 4 · Radio and ring loss
 
@@ -208,10 +185,10 @@ Branch `codex/revision-5-crossing`.
    - 1.2 becomes 5.5, and 1.3 folds into 5.7.
    - 1.13, 1.14, 1.15 and 1.17 become 5.11–5.14. 1.16 folds into 5.15.
    - 1.19 and 1.20 become 5.17 and 5.19.
-   - 1.18 becomes the optional 5.A.
+   - 1.18 becomes Service and Inspection, provisionally 5.20.
 2. Section C uses the radio pickup from phase 0.6. Carry the Bits payload through each media adapter and exercise equal and conflicting arrivals at a pickup.
 3. 5.18 Where to Switch must show at least two signatures in one registered insight family, `medium-choice`.
-4. **Workbench side path 5.B–5.G.** Re-home the optical case boards 1.21–1.26 and open the path after 5.15. Update the Workbench tutorial copy, the README Workbench section and the Parts guide.
+4. **Numbered Workbench practice.** Re-home the optical case boards 1.21–1.26 as numbered practice around Converter Bench. Reorder the proposed numbers during authoring. Update the Workbench tutorial copy, the README Workbench section and the Parts guide.
 
 ## Phase 6 · Group 6 · Control
 
@@ -220,18 +197,18 @@ Branch `codex/revision-5-control`.
 1. Add Pass, Block and Filter as `SignalDeviceKind` values. Share one rule function between the board Pass and the Workbench interlock.
 2. Rebuild 1.27 as 6.5 and 1.28 as 6.17 with the gates placed directly on the board, retuning 6.17’s mast for ring loss.
 3. Author the remaining sections. Every feed state needs its own failure check.
-4. 6.A accepts either loose primitives or a fitted saved design. Test both.
-5. **Workbench side path 6.B–6.E.** It opens after 6.5.
-   - 6.B Build a Splitter needs a three-output wired case.
-   - 6.C and 6.D are the case versions of 1.27 and 1.28.
-   - 6.E Made to Fit needs two fabrication sockets. It is a stretch slot and can ship later.
+4. Shortcut (provisionally 6.18) accepts either loose primitives or a fitted saved design. Test both.
+5. **Numbered Workbench practice.** Introduce it after Twin Release and place Dimmed Release Case after the plain circuit.
+   - Build a Splitter (provisionally 6.19) needs a three-output wired case.
+   - Twin Release Case and Dimmed Release Case are the case versions of 1.27 and 1.28.
+   - Made to Fit (provisionally 6.22) needs two fabrication sockets. It can ship later if the sockets need more development.
 
 ## Phase 7 · Group 7 · Send and Keys
 
 Branch `codex/revision-5-send`.
 
 1. Reuse On Send and Switch from Bits for wired selectors. Add Relabel, keyed sockets as receiver Filters and note receivers with labelled, optional audio feedback. Build the keyed AND gate and Key latch from the specified wired primitives.
-2. Give group 7 sections and twists in the PRD before authoring, then author 7.1–7.8 and 7.A from the campaign fixtures.
+2. Give group 7 sections and twists in the PRD before authoring, then author 7.1–7.9 from the campaign fixtures.
 
 ## Phase 8 · Retire the Tutorial and revision 4 group
 
@@ -266,7 +243,7 @@ Groups 8–11 follow the same loop after their planned parts are built: packets 
 | Par feels like pressure | Show par only after the first solve, and never gate progress on it |
 | Ticked boards and loops make diagnostics hard to read | Limit ticks to group 8 and later, show each tick on a still screen, and step at the player’s pace |
 | Ring loss changes feel arbitrary next to revision 4 boards during the transition | Boards carry their loss rule. Revision 4 boards stay on 5 u per step until Phase 8 removes them |
-| 120 planned boards in groups 1–6, including side puzzles | Most new boards are small single-idea fixtures. Author group 1 first, use its playtest results to calibrate section length, and land one section per commit |
+| Long numbered paths across the first six groups | Most new boards are small single-idea fixtures. Author group 1 first, use its playtest results to calibrate section length, and land one section per commit |
 | Players confuse a zero with a quiet input or miss the relevant lane | Label quiet, no data and delivered values. Keep the expected and received strips together and test on a small screen with colour and animation cues off |
 | Reframes feel like rule changes | Every reframe meets the five fair-reframe conditions in the PRD, including a named seed and a replay of every earlier board |
 | Twists feel like tricks | Each twist breaks an assumption the section’s own tests built, and the playtest checks that players try the failing move first |
@@ -284,15 +261,16 @@ Groups 8–11 follow the same loop after their planned parts are built: packets 
 - [x] Complete the Splitters section with 1.5–1.9, exact power and a two-branch baffle review
 - [x] Complete Two Beams with 1.10–1.12, independent crossings, both mirror faces and summed latch readings
 - [x] Complete Alarms with 1.13–1.15, live handoffs and alarm trip recovery in the walkthrough
-- [x] Complete Guards with 1.16–1.18, body screening and the Sealed Bay capstone
-- [x] Author and verify Light’s optional puzzles and Vale’s Notebook challenges (1.A–1.E)
+- [x] Complete Guards, body screening and the Sealed Bay capstone
+- [x] Author and verify Light’s five practice and Notebook puzzles
 - [ ] Phase 0 · Foundations
 - [ ] Phase S · Crossing slice
 - [ ] Playtest Light with five players starting from fresh saves
-- [x] Author and verify all 20 Wire puzzles
+- [x] Author and verify the 31 numbered Wire puzzles
 - [x] Make Bits 2.1–2.5 playable and preserve existing Wire access
-- [x] Complete Bits 2.1–2.31 and 2.A–2.G, with branch and inverter practice before word matching
+- [x] Complete Bits 2.1–2.38, with branch and inverter practice before word matching
 - [x] Add bit-matching pickups to Wire’s main path and open Borrowed Reach earlier
+- [x] Integrate former side puzzles into the numbered Light, Bits and Wire paths
 - [ ] Playtest Bits across multiple sessions
 - [ ] Playtest Wire with five players starting from fresh saves
 - [ ] Phase 3 · Redistribute Power across Light, Bits and Wire

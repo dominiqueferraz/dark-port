@@ -51,11 +51,11 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
 
   Future<void> wireLead(SignalLink link, {bool confirm = false}) async {
     await tapSocket(link.from, output: true, index: link.output);
-    await tapSocket(link.to, output: false);
+    await tapSocket(link.to, output: false, index: link.input);
     if (confirm) {
       expect(playfield().preview, link);
       expect(playfield().state.links, isNot(contains(link)));
-      await tapSocket(link.to, output: false);
+      await tapSocket(link.to, output: false, index: link.input);
     }
   }
 
@@ -86,6 +86,23 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
     await tester.pumpAndSettle();
   }
 
+  Future<void> adjust(String id, String option) async {
+    await tester.longPress(find.byKey(ValueKey('signal-device-$id')));
+    await tester.pumpAndSettle();
+    await tap(find.text(option));
+  }
+
+  Future<void> handoff() async {
+    await adjust('pilot', '20 u output');
+    await adjust('pad', '10 u loss');
+    await adjust('pilot', '10 u output');
+    await adjust('pad', '0 u loss');
+    await doubleTapSignalCable(tester, alarmLead('pilot'));
+    expect(playfield().state.alarmFailed, isFalse);
+    await adjust('pilot', '30 u output');
+    await wireLead(lead('pilot', 'service'));
+  }
+
   await pumpSilentGame(tester, store);
   await tester.pumpAndSettle();
   await tap(find.text('Play'));
@@ -101,9 +118,6 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
   await tap(wire);
   await tap(find.byKey(const ValueKey('endless-3.1')));
   for (final level in wireGroup) {
-    if (level.sideLabel case final letter?) {
-      await tap(find.byKey(ValueKey('endless-3.$letter')));
-    }
     if (level.role == EndlessRole.intro) {
       expect(guide, findsOneWidget);
       await tap(find.text('Start lesson'));
@@ -227,10 +241,25 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
         await flip(device.id);
       }
     }
+    if (level == wireUnusedShare) {
+      for (final link in start.links.reversed) {
+        await doubleTapSignalCable(tester, link);
+      }
+    }
+    final liveHandoff = level == wireKeepalive || level == wireTestLine;
     for (final link in win.links) {
-      if (playfield().state.links.contains(link)) continue;
+      if (playfield().state.links.contains(link) ||
+          (liveHandoff && link.from == 'pilot')) {
+        continue;
+      }
       await wireLead(link, confirm: win.board.confirmsCables);
     }
+    if (level == wireBenchPad) await adjust('pad', '10 u loss');
+    if (level == wireEitherFeed) {
+      await adjust('feedA', '35 u output');
+      await adjust('feedB', '35 u output');
+    }
+    if (liveHandoff) await handoff();
     if (level == wireLitZero) {
       expect(playfield().state.deliveries, isEmpty);
       await tap(find.text('Optical'));
@@ -248,7 +277,6 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
     await tap(
       find.byTooltip(switch (level.role) {
         EndlessRole.capstone => 'Finish group',
-        EndlessRole.optional || EndlessRole.challenge => 'Finish puzzle',
         _ => 'Next',
       }),
     );
@@ -256,7 +284,10 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
   final progress = (await tester.runAsync(store.load))!;
   for (final level in wireGroup) {
     expect(progress.isEndlessComplete(level), isTrue);
-    expect(progress.starsFor(level).every((star) => star.earned), isTrue);
+    expect(
+      progress.starsFor(level).take(2).every((star) => star.earned),
+      isTrue,
+    );
   }
   await tap(find.byKey(const ValueKey('endless-3.5')));
   expect(guide, findsNothing);

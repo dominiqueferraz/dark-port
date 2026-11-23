@@ -17,7 +17,6 @@ class DrawingPathEntry {
     required this.status,
     required this.icon,
     this.onOpen,
-    this.branchHint,
     this.stars = const [],
     this.showApprovalStamp = false,
     this.current = false,
@@ -31,7 +30,6 @@ class DrawingPathEntry {
   final String status;
   final IconData icon;
   final VoidCallback? onOpen;
-  final String? branchHint;
   final List<SolutionStar> stars;
   final bool showApprovalStamp;
   final bool current;
@@ -45,7 +43,6 @@ class DrawingPath<T extends Object> extends StatefulWidget {
     required this.scrollKey,
     required this.main,
     required this.entries,
-    this.branches = const {},
     this.headings = const {},
     this.focus,
     this.focusFrom,
@@ -55,7 +52,6 @@ class DrawingPath<T extends Object> extends StatefulWidget {
   final Key scrollKey;
   final List<T> main;
   final Map<T, DrawingPathEntry> entries;
-  final Map<T, T> branches;
   final Map<T, String> headings;
   final T? focus;
   final T? focusFrom;
@@ -100,7 +96,6 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
       scale: textScale.clamp(1.0, 2.0),
       viewport: viewport.biggest,
       main: widget.main,
-      branchParents: widget.branches,
     );
     if (!_positioned) {
       _positioned = true;
@@ -138,7 +133,6 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                       painter: _PathDrawing(
                         layout,
                         widget.main,
-                        widget.branches,
                         widget.entries,
                         sheet,
                       ),
@@ -196,7 +190,6 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
         status,
         if (entry.stars.isNotEmpty) solutionStarProgress(context, entry.stars),
       ].join('. '),
-      hint: entry.branchHint,
       button: true,
       enabled: unlocked,
       onTap: action,
@@ -326,40 +319,17 @@ class _PathLayout<T extends Object> {
     required this.scale,
     required Size viewport,
     required List<T> main,
-    required Map<T, T> branchParents,
   }) : compact = viewport.height < 350 {
-    final branchStep = (compact ? 112 : 145) * scale;
-    final branches = <T, List<T>>{};
-    for (final MapEntry(key: lesson, value: parent) in branchParents.entries) {
-      (branches[parent] ??= []).add(lesson);
-    }
-
-    final branchRows = branches.values
-        .map((lane) => lane.length)
-        .fold(0, math.max);
-    final pathHeight = (compact ? 135 : 180) * scale + branchRows * branchStep;
+    final pathHeight = (compact ? 135 : 180) * scale;
     height = math.max(viewport.height, pathHeight);
     mainY = (height - pathHeight) * .42 + (compact ? 63 : 100) * scale;
 
     final stride = 116 * scale;
     final edge = 76 * scale;
-    var x = edge;
-    for (final lesson in main) {
-      centers[lesson] = Offset(x, mainY);
-      final detours = branches[lesson] ?? const [];
-      for (var lane = 0; lane < detours.length; lane++) {
-        centers[detours[lane]] = Offset(
-          x + stride,
-          mainY + (lane + 1) * branchStep,
-        );
-      }
-      x += detours.isEmpty ? stride : 2 * stride;
+    for (final (index, lesson) in main.indexed) {
+      centers[lesson] = Offset(edge + index * stride, mainY);
     }
-
-    final last = centers[main.last]!;
-    finish = branches.containsKey(main.last)
-        ? Offset(x, mainY)
-        : last.translate(square / 2 + 24 * scale, 0);
+    finish = centers[main.last]!.translate(square / 2 + 24 * scale, 0);
     width = math.max(viewport.width, finish.dx + 10 * scale);
   }
 
@@ -375,17 +345,10 @@ class _PathLayout<T extends Object> {
 }
 
 class _PathDrawing<T extends Object> extends CustomPainter {
-  const _PathDrawing(
-    this.layout,
-    this.main,
-    this.branches,
-    this.entries,
-    this.sheet,
-  );
+  const _PathDrawing(this.layout, this.main, this.entries, this.sheet);
 
   final _PathLayout<T> layout;
   final List<T> main;
-  final Map<T, T> branches;
   final Map<T, DrawingPathEntry> entries;
   final SheetStyle sheet;
 
@@ -421,30 +384,6 @@ class _PathDrawing<T extends Object> extends CustomPainter {
         nodes[lesson]!,
         _wire(entries[lesson]!.onOpen != null),
       );
-    }
-
-    for (final MapEntry(key: branch, value: parent) in branches.entries) {
-      final origin = nodes[parent]!;
-      final detour = nodes[branch]!;
-      final nextIndex = main.indexOf(parent) + 1;
-      final offset = halfSquare + 12 * layout.scale;
-      final split = origin.translate(offset, 0);
-      final merge = nextIndex < main.length
-          ? nodes[main[nextIndex]]!.translate(-offset, 0)
-          : end.translate(-12 * layout.scale, 0);
-      final branchWire = _wire(entries[branch]!.onOpen != null);
-      final turn = 10 * layout.scale;
-      final path = Path()
-        ..moveTo(split.dx, split.dy)
-        ..lineTo(split.dx, detour.dy - turn)
-        ..quadraticBezierTo(split.dx, detour.dy, split.dx + turn, detour.dy)
-        ..lineTo(merge.dx - turn, detour.dy)
-        ..quadraticBezierTo(merge.dx, detour.dy, merge.dx, detour.dy - turn)
-        ..lineTo(merge.dx, merge.dy);
-      canvas.drawPath(path, branchWire);
-      final junction = Paint()..color = branchWire.color;
-      canvas.drawCircle(split, 3.5, junction);
-      canvas.drawCircle(merge, 3.5, junction);
     }
   }
 

@@ -184,9 +184,13 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final store = MemoryStore();
     await store.write(
-      lightGroup.take(12).fold(TutorialProgress.empty, (progress, level) {
-        return progress.recordEndless(lightWinningSave(level));
-      }),
+      lightGroup
+          .take(lightInterlock.number - 1)
+          .fold(
+            TutorialProgress.empty,
+            (progress, level) =>
+                progress.recordEndless(lightWinningSave(level)),
+          ),
     );
     final settings = _MemorySettings()
       ..choice = const SheetLookChoice(style: SheetStyle.glass);
@@ -194,7 +198,7 @@ void main() {
       DarkPort(store: store, settings: settings, audioEnabled: false),
     );
     await tester.pumpAndSettle();
-    await _openLight(tester, 13);
+    await _openLight(tester, lightInterlock.number);
     await _tap(tester, find.text('Start lesson'));
     final board = find.byKey(const ValueKey('optical-deck'));
     final bounds = tester.getRect(board);

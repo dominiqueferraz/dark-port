@@ -295,6 +295,7 @@ class SignalBoard {
     this.feedthroughs = const {},
     this.fabrication,
     this.testFeeds = const [],
+    this.feedCases = const {},
   });
 
   final List<SignalDevice> devices;
@@ -322,6 +323,10 @@ class SignalBoard {
   final Map<SignalPoint, Set<LeadType>> feedthroughs;
   final AssemblyFixture? fabrication;
   final List<String> testFeeds;
+
+  /// Additional required evaluations, keyed by their State labels.
+  /// Each case lists the sources that are off in that evaluation.
+  final Map<String, Set<String>> feedCases;
 
   /// Trace possible optical connections. Wired power is applied afterward.
   SignalLightTrace? lightTrace(
@@ -849,7 +854,7 @@ class SignalBoard {
     SignalLightTrace? light,
     Map<String, double> sourceStrengths = const {},
     AssemblyBlueprint? assembly,
-    String? mutedSource,
+    Set<String> mutedSources = const {},
   }) {
     for (final type in LeadType.values) {
       if (leadStock(type) case final stock?
@@ -925,7 +930,7 @@ class SignalBoard {
     }
 
     for (final source in active.values) {
-      if (source.id == mutedSource) continue;
+      if (mutedSources.contains(source.id)) continue;
       if (source.kind == SignalDeviceKind.transmitter ||
           sourceStrengths.containsKey(source.id) ||
           source.kind == SignalDeviceKind.lightPickup && source.strength > 0) {
@@ -1044,16 +1049,21 @@ class SignalBoard {
 
   AlarmPower? alarmPower(Map<SignalLink, SignalDelivery> deliveries) {
     final blocker = alarm?.blocker;
-    if (blocker == null) return null;
+    return blocker == null ? null : joinedPower(blocker, deliveries);
+  }
+
+  AlarmPower joinedPower(
+    SignalDevice receiver,
+    Map<SignalLink, SignalDelivery> deliveries,
+  ) {
     final sources = <String>{};
     var strength = 0.0;
     var wrongChannel = false;
-    for (var input = 0; input < blocker.inputs; input++) {
-      final delivery = alarmFeed(deliveries, input);
-      if (delivery == null) continue;
+    for (final MapEntry(key: link, value: delivery) in deliveries.entries) {
+      if (link.to != receiver.id) continue;
       sources.add(delivery.source);
       strength += delivery.strength;
-      wrongChannel |= delivery.channel != blocker.channel;
+      wrongChannel |= delivery.channel != receiver.channel;
     }
     return (
       strength: strength,
@@ -1062,7 +1072,11 @@ class SignalBoard {
           ? SignalReading.quiet
           : wrongChannel
           ? SignalReading.wrongChannel
-          : blocker._readStrength(strength),
+          : receiver.requiredSource != null &&
+                (sources.length != 1 ||
+                    !sources.contains(receiver.requiredSource))
+          ? SignalReading.wrongSource
+          : receiver._readStrength(strength),
     );
   }
 
@@ -1082,6 +1096,8 @@ class SignalBoard {
           );
           return goal.protected
               ? !incoming.any((entry) => goal.trips(entry.value))
+              : goal.dualInput
+              ? joinedPower(goal, deliveries).reading == SignalReading.accepted
               : incoming.any(
                   (entry) => goal.read(entry.value) == SignalReading.accepted,
                 );

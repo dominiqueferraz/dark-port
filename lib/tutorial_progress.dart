@@ -135,6 +135,10 @@ class TutorialProgress {
       final trace = board.opticalTrace;
       return trace == null ? null : classify(trace);
     }
+    if (level.classifyWiredSolution case final classify?) {
+      final signal = board.signal;
+      return signal == null ? null : classify(signal);
+    }
     return level.solutionIds.singleOrNull;
   }
 
@@ -147,81 +151,28 @@ class TutorialProgress {
       EndlessGroup.values
           .takeWhile((earlier) => earlier != group)
           .expand((earlier) => earlier.levels)
-          .where(
-            (level) =>
-                level.role == EndlessRole.intro ||
-                level.role == EndlessRole.twist,
-          )
           .every(isEndlessComplete);
 
-  EndlessLevel? nextEndlessLevel(EndlessGroup group, {EndlessLevel? after}) =>
-      group.levels
-          .where(
-            (level) =>
-                level.parent == null &&
-                (after == null || level.number > after.number) &&
-                !isEndlessComplete(level) &&
-                isEndlessUnlocked(level),
-          )
-          .firstOrNull;
+  EndlessLevel? nextEndlessLevel(EndlessGroup group, {EndlessLevel? after}) {
+    final available = group.levels.where(
+      (level) => !isEndlessComplete(level) && isEndlessUnlocked(level),
+    );
+    // A save from an earlier order may have an unfinished puzzle inserted
+    // before the current sheet. Return to it when there is no later option.
+    return available
+            .where((level) => after == null || level.number > after.number)
+            .firstOrNull ??
+        available.firstOrNull;
+  }
 
   bool isEndlessUnlocked(EndlessLevel level) {
-    final lesson = level.lesson;
-    if (endlessLevelsByLessonId[lesson.id] != level) {
-      return false;
-    }
-    if (opened.contains(lesson.id)) return true;
-    return isEndlessGroupUnlocked(level.group) && _sectionAllows(level);
-  }
-
-  bool _sectionAllows(EndlessLevel level) {
-    if (!level.prerequisites.every(isEndlessComplete)) return false;
-    if (level.parent case final parent?) return isEndlessComplete(parent);
-    final main = level.group.levels.where((slot) => slot.parent == null);
-    if (level.role == EndlessRole.capstone) {
-      return _requiredBoardsSolved(main.where((slot) => slot != level), 2);
-    }
-    final previous = main
-        .takeWhile((slot) => slot.section != level.section)
-        .lastOrNull
-        ?.section;
-    if (previous != null &&
-        !_requiredBoardsSolved(
-          main.where((slot) => slot.section == previous),
-          1,
-        )) {
-      return false;
-    }
-    if (level.role == EndlessRole.intro) return true;
-
-    final peers = main.where(
-      (slot) => slot.section == level.section && slot != level,
-    );
-    final intro = peers.where((slot) => slot.role == EndlessRole.intro);
-    if (!intro.every(isEndlessComplete)) return false;
-    final tests = peers.where((slot) => slot.role == EndlessRole.test);
-    return switch (level.role) {
-      EndlessRole.test => true,
-      EndlessRole.twist => tests.isEmpty || tests.any(isEndlessComplete),
-      EndlessRole.review =>
-        peers
-                .where((slot) => slot.role == EndlessRole.twist)
-                .every(isEndlessComplete) &&
-            peers.where((slot) => !isEndlessComplete(slot)).length <= 1,
-      _ => false,
-    };
-  }
-
-  bool _requiredBoardsSolved(
-    Iterable<EndlessLevel> levels,
-    int allowedUnsolved,
-  ) {
-    final pending = levels.where((slot) => !isEndlessComplete(slot));
-    return pending.length <= allowedUnsolved &&
-        pending.every(
-          (slot) =>
-              slot.role != EndlessRole.intro && slot.role != EndlessRole.twist,
-        );
+    final id = level.lesson.id;
+    if (endlessLevelsByLessonId[id] != level) return false;
+    if (opened.contains(id)) return true;
+    return isEndlessGroupUnlocked(level.group) &&
+        level.group.levels
+            .takeWhile((slot) => slot != level)
+            .every(isEndlessComplete);
   }
 
   TutorialProgress revealHint(EndlessLevel slot, int count) {

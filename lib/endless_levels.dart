@@ -3,6 +3,7 @@ import 'groups/light_group.dart';
 import 'groups/wire_group.dart';
 import 'optical_bay.dart';
 import 'tutorial.dart';
+import 'signal_board_state.dart';
 
 enum SolutionStarKind {
   completion('Completion'),
@@ -25,7 +26,7 @@ enum ParMeasure {
   num displayValue(int value) => this == cable ? value / 100 : value;
 }
 
-enum EndlessRole { intro, test, twist, review, capstone, optional, challenge }
+enum EndlessRole { intro, test, twist, review, capstone }
 
 class EndlessLevel {
   const EndlessLevel({
@@ -35,14 +36,12 @@ class EndlessLevel {
     required this.lesson,
     this.section,
     this.role,
-    this.parent,
-    this.prerequisites = const [],
-    this.sideLabel,
     this.par,
     this.fixtureRevision = 1,
     this.teachingBoard = false,
     this.solutionConditions = const {},
     this.classifyOpticalSolution,
+    this.classifyWiredSolution,
   });
 
   final EndlessGroup group;
@@ -51,14 +50,12 @@ class EndlessLevel {
   final TutorialLesson lesson;
   final String? section;
   final EndlessRole? role;
-  final EndlessLevel? parent;
-  final List<EndlessLevel> prerequisites;
-  final String? sideLabel;
   final ({ParMeasure measure, int target})? par;
   final int fixtureRevision;
   final bool teachingBoard;
   final Map<String, String> solutionConditions;
   final String? Function(OpticalTrace)? classifyOpticalSolution;
+  final String? Function(SignalBoardState)? classifyWiredSolution;
 
   static const completionStarCondition = 'Complete this puzzle.';
   static const parStarCondition = 'Meet or beat par.';
@@ -84,8 +81,7 @@ enum EndlessGroup {
     wire => wireGroup,
   };
 
-  String sheetNumber(EndlessLevel level) =>
-      '$number.${level.sideLabel ?? level.number}';
+  String sheetNumber(EndlessLevel level) => '$number.${level.number}';
 }
 
 final endlessLevelsByLessonId = Map<String, EndlessLevel>.unmodifiable({

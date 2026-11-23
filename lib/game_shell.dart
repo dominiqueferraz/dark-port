@@ -318,9 +318,7 @@ class _GameShellState extends State<GameShell> {
   }
 
   PuzzleAdvance _puzzleAdvance(GameSave board, EndlessLevel level) {
-    final next = level.parent == null
-        ? _progress?.nextEndlessLevel(level.group, after: level)
-        : null;
+    final next = _progress?.nextEndlessLevel(level.group, after: level);
     return (
       label: next != null
           ? 'Next'

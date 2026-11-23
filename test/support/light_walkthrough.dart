@@ -207,7 +207,7 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
   await _checkControlsReference(tester);
   await _openFirstReflection(tester);
 
-  final main = lightGroup.where((slot) => slot.parent == null).toList();
+  final main = lightGroup;
   for (final (index, slot) in main.indexed) {
     final save = lightWinningSave(slot);
     final board = save.opticalBoard!;
@@ -329,17 +329,6 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
   await tap(find.byTooltip('Close hint'));
 
   await tap(find.byTooltip('Back to puzzles'));
-  for (final slot in lightGroup.where((slot) => slot.parent != null)) {
-    final entry = find.byKey(
-      ValueKey('endless-${slot.group.sheetNumber(slot)}'),
-    );
-    await tester.ensureVisible(entry);
-    await tap(entry);
-    await playSolution(lightWinningSave(slot));
-    await dismissPuzzleAnnouncement(tester);
-    await tap(find.byTooltip('Finish puzzle'));
-  }
-
   final saved = (await tester.runAsync(store.load))!;
   expect(
     saved.starsFor(lightLongWayRound).every((star) => star.earned),

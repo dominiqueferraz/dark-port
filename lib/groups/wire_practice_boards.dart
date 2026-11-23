@@ -1,12 +1,10 @@
 part of 'wire_group.dart';
 
 final wireCableGolf = _wireLevel(
-  number: 20,
+  number: 11,
   section: 'C',
-  role: EndlessRole.optional,
+  role: EndlessRole.review,
   id: 'cable-golf',
-  sideLabel: 'A',
-  parent: wireTwoRooms,
   title: 'Cable Golf',
   objective: 'Power four lamps with short leads.',
   goal: 'Power all four lamps with 90–110 u each.',
@@ -32,12 +30,10 @@ final wireCableGolf = _wireLevel(
 );
 
 final wireLongCorridor = _wireLevel(
-  number: 21,
+  number: 19,
   section: 'E',
-  role: EndlessRole.challenge,
+  role: EndlessRole.review,
   id: 'long-corridor',
-  sideLabel: 'B',
-  parent: wireMixedLeads,
   title: 'Long Corridor',
   objective: 'Power the local and remote lamps.',
   goal: 'Power Lamps A and B with 90–110 u each.',
@@ -65,12 +61,10 @@ final wireLongCorridor = _wireLevel(
 );
 
 final wireBorrowedReach = _wireLevel(
-  number: 22,
+  number: 12,
   section: 'C',
-  role: EndlessRole.challenge,
+  role: EndlessRole.review,
   id: 'borrowed-reach',
-  sideLabel: 'C',
-  parent: wireTwoRooms,
   title: 'Borrowed Reach',
   objective: 'Carry the feed across the open gap.',
   goal: 'Power Lamp E with 90–110 u.',
@@ -110,12 +104,10 @@ final wireBorrowedReach = _wireLevel(
 );
 
 final wireTwoExits = _wireLevel(
-  number: 23,
-  section: 'E',
-  role: EndlessRole.challenge,
+  number: 20,
+  section: 'F',
+  role: EndlessRole.review,
   id: 'two-exits',
-  sideLabel: 'D',
-  parent: wireMixedLeads,
   title: 'Two Exits',
   objective: 'Serve both lamps from one beam.',
   goal: 'Power Lamps A and B with 45–55 u each.',

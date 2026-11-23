@@ -167,17 +167,17 @@ enum GuidePart {
   twoWay(
     _PartCategory.wired,
     '2-way splitter',
-    'Each output gets half of the incoming strength, as marked on the blueprint.',
+    'Each output gets half of the incoming strength, whether its socket is connected or empty.',
   ),
   threeWay(
     _PartCategory.wired,
     '3-way splitter',
-    'Each output gets a third of the incoming strength, as marked on the blueprint.',
+    'Each output gets a third of the incoming strength, whether its socket is connected or empty.',
   ),
   fourWay(
     _PartCategory.wired,
     '4-way splitter',
-    'Each output gets a quarter of the incoming strength, as marked on the blueprint.',
+    'Each output gets a quarter of the incoming strength, whether its socket is connected or empty.',
   ),
   attenuator(
     _PartCategory.wired,
@@ -192,7 +192,7 @@ enum GuidePart {
   receiver(
     _PartCategory.wired,
     'Receiver',
-    'Accepts a signal in its target band. Some receivers also require a specific source.',
+    'Accepts a signal in its target band. Two-input receivers add their feeds. Some receivers also require a specific source or must pass several feed cases on one layout.',
   ),
   alarmBlocker(
     _PartCategory.wired,

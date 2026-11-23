@@ -25,7 +25,7 @@ OpticalLevel _repeatBoard(
 );
 
 final bitsPoweredCopy = _level(
-  18,
+  23,
   'bits.powered-copy',
   'F',
   EndlessRole.intro,
@@ -67,7 +67,7 @@ final bitsPoweredCopy = _level(
 );
 
 final bitsTwoCopies = _level(
-  19,
+  24,
   'bits.two-copies-one-reading',
   'F',
   EndlessRole.test,
@@ -104,7 +104,7 @@ final bitsTwoCopies = _level(
 );
 
 final bitsBoostOne = _level(
-  20,
+  25,
   'bits.boost-one-branch',
   'F',
   EndlessRole.twist,
@@ -143,7 +143,7 @@ final bitsBoostOne = _level(
 );
 
 final bitsAroundBothSides = _level(
-  21,
+  26,
   'bits.around-both-sides',
   'F',
   EndlessRole.review,
@@ -183,10 +183,3 @@ final bitsAroundBothSides = _level(
     'Slide the repeater left along the laser beam and line up the upper mirror above it.',
   ],
 );
-
-final _repeatBoards = [
-  bitsPoweredCopy,
-  bitsTwoCopies,
-  bitsBoostOne,
-  bitsAroundBothSides,
-];

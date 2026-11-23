@@ -4,11 +4,13 @@ import '../endless_levels.dart';
 import '../optical_bay.dart';
 import '../optical_data.dart';
 import '../signal_board.dart';
+import '../signal_board_state.dart';
 import '../tutorial.dart';
 
 part 'wire_pickup_boards.dart';
+part 'wire_power_boards.dart';
 part 'wire_routing_boards.dart';
-part 'wire_side_boards.dart';
+part 'wire_practice_boards.dart';
 
 const _patchLampA = SignalDevice(
   'lampOne',
@@ -317,17 +319,25 @@ final wireGroup = List<EndlessLevel>.unmodifiable([
   wireFeedthrough,
   wireCloseButWalled,
   wireTwoRooms,
+  wireCableGolf,
+  wireBorrowedReach,
   wireShieldedLead,
   wireShieldCap,
   wireNoisyCorridor,
   wireTrunkLine,
   wireOutOfLine,
   wireMixedLeads,
+  wireLongCorridor,
+  wireTwoExits,
+  wireSplitRatings,
+  wireFanOut,
+  wireUnusedShare,
+  wireNightLights,
   wireLitZero,
   wireAcrossTheGap,
   wireSplitDispatch,
-  wireCableGolf,
-  wireLongCorridor,
-  wireBorrowedReach,
-  wireTwoExits,
+  wireBenchPad,
+  wireEitherFeed,
+  wireKeepalive,
+  wireTestLine,
 ]);

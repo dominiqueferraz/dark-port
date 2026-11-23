@@ -1,7 +1,7 @@
 part of 'bits_group.dart';
 
 final bitsInverter = _level(
-  11,
+  13,
   'bits.inverter',
   'D',
   EndlessRole.intro,
@@ -48,7 +48,7 @@ final bitsInverter = _level(
 );
 
 final bitsBeforeOrAfter = _level(
-  12,
+  14,
   'bits.before-or-after',
   'D',
   EndlessRole.test,
@@ -94,7 +94,7 @@ final bitsBeforeOrAfter = _level(
 );
 
 final bitsQuietInput = _level(
-  13,
+  15,
   'bits.quiet-input',
   'D',
   EndlessRole.twist,
@@ -132,7 +132,7 @@ final bitsQuietInput = _level(
 );
 
 final bitsAuditRegister = _level(
-  14,
+  17,
   'bits.audit-register-bit',
   'D',
   EndlessRole.review,
@@ -185,10 +185,3 @@ final bitsAuditRegister = _level(
     'Place one splitter on the source beam and the next directly above it, level with the recorder. Invert the upward copy.',
   ],
 );
-
-final _invertBoards = [
-  bitsInverter,
-  bitsBeforeOrAfter,
-  bitsQuietInput,
-  bitsAuditRegister,
-];

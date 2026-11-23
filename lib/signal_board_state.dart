@@ -59,18 +59,19 @@ class SignalBoardState {
 
   late final Map<SignalLink, SignalDelivery> deliveries = _evaluate();
 
-  Map<SignalLink, SignalDelivery> _evaluate({String? mutedSource}) =>
-      board.evaluate(
-        links,
-        positions: deployedPositions,
-        flipped: flipped,
-        losses: losses,
-        leadTypes: leadTypes,
-        light: light,
-        sourceStrengths: sourceStrengths,
-        assembly: assembly,
-        mutedSource: mutedSource,
-      );
+  Map<SignalLink, SignalDelivery> _evaluate({
+    Set<String> mutedSources = const {},
+  }) => board.evaluate(
+    links,
+    positions: deployedPositions,
+    flipped: flipped,
+    losses: losses,
+    leadTypes: leadTypes,
+    light: light,
+    sourceStrengths: sourceStrengths,
+    assembly: assembly,
+    mutedSources: mutedSources,
+  );
   late final bool alarmFailed = board.interruptsAlarm(deliveries);
   late final bool assemblyPasses =
       assembly != null &&
@@ -81,15 +82,28 @@ class SignalBoardState {
             deployedPositions.containsKey(device.id),
       ) &&
       board.testFeeds.every((feed) {
-        final disabled = _evaluate(mutedSource: feed);
+        final disabled = _evaluate(mutedSources: {feed});
         return !disabled.keys.any(
           (link) =>
               board.device(link.from)?.kind == SignalDeviceKind.assemblyCase ||
               board.goals.any((goal) => goal.id == link.to),
         );
       });
+  late final feedChecks = [
+    for (final MapEntry(key: label, value: mutedSources)
+        in board.feedCases.entries)
+      (
+        label: label,
+        deliveries: mutedSources.isEmpty
+            ? deliveries
+            : _evaluate(mutedSources: mutedSources),
+      ),
+  ];
+
   late final bool solved =
-      board.solves(deliveries) && (board.fabrication == null || assemblyPasses);
+      board.solves(deliveries) &&
+      feedChecks.every((check) => board.solves(check.deliveries)) &&
+      (board.fabrication == null || assemblyPasses);
 
   SignalBoardState copyWith({
     List<SignalLink>? links,

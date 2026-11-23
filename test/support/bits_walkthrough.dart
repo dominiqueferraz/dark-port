@@ -77,7 +77,7 @@ Future<void> playBitsPath(
   await tap(find.text('Play'));
   await tap(find.byKey(const ValueKey('endless-group-bits')));
   await tap(find.byKey(const ValueKey('endless-2.1')));
-  final mainPath = bitsGroup.where((level) => level.parent == null);
+  final mainPath = bitsGroup;
   for (final level in mainPath) {
     if (level.role == EndlessRole.intro || level.teachingBoard) {
       expect(guide, findsOneWidget);
@@ -88,8 +88,8 @@ Future<void> playBitsPath(
       await capture?.call('2.${level.number}');
     }
 
-    switch (level.number) {
-      case 1:
+    switch (level.lesson.id) {
+      case 'bits.one-bit':
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(matcherStates(), [MatcherState.rejected]);
         await tester.tap(find.byKey(const ValueKey('optical-source-bit')));
@@ -113,12 +113,12 @@ Future<void> playBitsPath(
           await capture?.call('2.1-travel');
         }
         await tester.pumpAndSettle();
-      case 2:
+      case 'bits.lit-blank':
         expect(board().trace.receivedPower(0), 1);
         expect(board().trace.receivedBit(0), isNull);
         expect(matcherStates(), [MatcherState.waiting]);
         await move(board().layout.single, const FloorPoint(7, 6));
-      case 3:
+      case 'bits.send-again-powered':
         final send = find.byKey(const ValueKey('optical-send'));
         final awards = find.byKey(const ValueKey('blueprint-awards'));
         void expectClearPowerLane() {
@@ -189,13 +189,13 @@ Future<void> playBitsPath(
           await capture?.call('2.3-travel');
         }
         await tester.pumpAndSettle();
-      case 4:
+      case 'bits.copy-light':
         await move(board().layout[0], const FloorPoint(3, 2));
         expect(board().trace.receivedBit(0), OpticalBit.zero);
         expect(board().trace.receivedPower(0), .5);
         await capture?.call('2.4');
         await move(board().layout[1], const FloorPoint(3, 5));
-      case 5:
+      case 'bits.same-bit-twice':
         expect(board().trace.receivedPower(0), 1);
         expect(matcherStates(), [MatcherState.rejected]);
         await move(board().layout.single, const FloorPoint(4.5, 3.5));
@@ -205,25 +205,25 @@ Future<void> playBitsPath(
         await rotate(board().layout.single);
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedPower(0), 2);
-      case 6:
+      case 'bits.conflicting-light':
         expect(matcherStates(), [MatcherState.conflict]);
         expect(board().trace.receivedPower(0), 2);
         await move(board().layout.single, const FloorPoint(6.5, 4.5));
         expect(board().trace.receivedBit(0), OpticalBit.zero);
         expect(board().trace.receivedPower(0), 2);
-      case 7:
+      case 'bits.shared-supply':
         expect(board().trace.receivedPower(1), 1);
         await move(board().layout.single, const FloorPoint(5, 3));
         await rotate(board().layout.single);
         expect(board().trace.receivedPower(0), 1.5);
         expect(board().trace.receivedPower(1), 1.5);
-      case 8:
+      case 'bits.branch-out':
         expect(board().trace.receivedBit(1), isNull);
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedBit(2), OpticalBit.one);
         await rotate(board().layout.last);
         expect(board().trace.receivedBit(1), OpticalBit.one);
-      case 9:
+      case 'bits.wrong-lane':
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedPower(0), 1);
         await tap(find.text('State'));
@@ -234,26 +234,26 @@ Future<void> playBitsPath(
         expect(board().trace.receivedPower(1), .5);
         await move(board().layout[1], const FloorPoint(4, 3));
         expect(board().trace.receivedBit(0), OpticalBit.zero);
-      case 10:
+      case 'bits.audit-pair-lanes':
         expect(board().trace.receivedBit(0), OpticalBit.zero);
         expect(board().trace.receivedBit(1), OpticalBit.one);
         await rotate(board().layout.last);
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedBit(1), OpticalBit.zero);
-      case 11:
+      case 'bits.inverter':
         expect(board().trace.receivedBit(0), isNull);
         await move(board().layout.last, const FloorPoint(4, 2));
-      case 12:
+      case 'bits.before-or-after':
         await move(board().layout[1], const FloorPoint(4, 5));
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedBit(1), OpticalBit.one);
         await move(board().layout.last, const FloorPoint(6, 5));
-      case 13:
+      case 'bits.quiet-input':
         expect(board().trace.receivedBit(0), isNull);
         await move(board().layout.first, const FloorPoint(6, 3));
         await rotate(board().layout.first);
         await move(board().layout.last, const FloorPoint(6, 5));
-      case 14:
+      case 'bits.audit-register-bit':
         await move(board().layout.last, const FloorPoint(3, 2));
         expect(board().trace.interruptsAlarm(board().geometry.level), isTrue);
         await dismissPuzzleAnnouncement(tester, title: 'Puzzle failed');
@@ -267,7 +267,7 @@ Future<void> playBitsPath(
             isFalse,
           );
         }
-      case 15:
+      case 'bits.only-one':
         final matcher = board().geometry.level.wordMatcher!;
         final traySplitter = find.byKey(const ValueKey('tray-part-S3'));
         final splitterReading = find.byKey(const ValueKey('optic-reading-S3'));
@@ -312,7 +312,7 @@ Future<void> playBitsPath(
           ],
           [0, 0, 5, 0],
         );
-      case 16:
+      case 'bits.two-for-one':
         final matcher = board().geometry.level.wordMatcher!;
         expect(board().trace.receivedWord(matcher), isNull);
         await move(board().layout[3], const FloorPoint(4, 6));
@@ -321,7 +321,7 @@ Future<void> playBitsPath(
         await move(board().layout.last, const FloorPoint(4, 3));
         await rotate(board().layout.last);
         expect(board().trace.receivedWord(matcher), const OpticalWord(12));
-      case 17:
+      case 'bits.alternating':
         final matcher = board().geometry.level.wordMatcher!;
         expect(board().trace.receivedWord(matcher), isNull);
         await move(board().layout[1], const FloorPoint(3, 4));
@@ -329,45 +329,47 @@ Future<void> playBitsPath(
         await move(board().layout[3], const FloorPoint(8, 5));
         await move(board().layout[4], const FloorPoint(8, 2));
         expect(board().trace.receivedWord(matcher), const OpticalWord(0));
-        await capture?.call('2.10-all-zeros');
+        await capture?.call('2.${level.number}-all-zeros');
         await move(board().layout[5], const FloorPoint(5, 2));
         expect(board().trace.receivedWord(matcher), const OpticalWord(5));
-      case 18:
+      case 'bits.powered-copy':
         expect(board().trace.receivedPower(0), .5);
         expect(board().trace.receivedPower(1), .5);
         await stow(board().layout.first);
         await move(board().layout.last, const FloorPoint(4, 2));
         expect(board().trace.receivedPower(0), 1);
         expect(board().trace.receivedPower(1), 1);
-      case 19:
+      case 'bits.two-copies-one-reading':
         expect(board().trace.receivedPower(0), 1);
         await move(board().layout[2], const FloorPoint(7, 2));
         await move(board().layout[3], const FloorPoint(7, 5.5));
         expect(board().trace.receivedPower(0), 2);
-      case 20:
+      case 'bits.boost-one-branch':
         expect(board().trace.receivedPower(0), .5);
         expect(board().trace.receivedPower(1), .5);
         await move(board().layout.last, const FloorPoint(4, 4));
         await rotate(board().layout.last);
         expect(board().trace.receivedPower(0), .5);
         expect(board().trace.receivedPower(1), 1);
-      case 21:
+      case 'bits.around-both-sides':
         expect(board().trace.lit, contains(2));
         await move(board().layout.first, const FloorPoint(3, 2));
         await move(board().layout.last, const FloorPoint(3, 5));
         expect(board().trace.lit, isNot(contains(2)));
-      case 22:
+      case 'bits.both-ones':
         expect(board().trace.gateOutputs, isEmpty);
         await move(board().layout.single, const FloorPoint(3.5, 2.5));
         expect(board().trace.gateOutputs[0], OpticalBit.one);
-      case 23:
+      case 'bits.dark-is-missing':
         expect(board().trace.gateOutputs, isEmpty);
         await move(board().layout.single, const FloorPoint(3.5, 2.5));
         expect(board().trace.gateOutputs[0], OpticalBit.zero);
-      case 24 || 26 || 27:
+      case 'bits.shared-permit' ||
+          'bits.compare-copies' ||
+          'bits.change-detector':
         expect(
           board().trace.gateOutputs,
-          hasLength(level.number == 24 ? 1 : 0),
+          hasLength(level == bitsSharedPermit ? 1 : 0),
         );
         for (final index in [0, 1]) {
           final optic = board().layout[index];
@@ -375,14 +377,14 @@ Future<void> playBitsPath(
         }
         expect(
           board().trace.gateOutputs[0],
-          level.number == 24 ? OpticalBit.one : OpticalBit.zero,
+          level == bitsSharedPermit ? OpticalBit.one : OpticalBit.zero,
         );
         expect(board().trace.caseResults, everyElement(isTrue));
-      case 25:
+      case 'bits.exactly-one':
         expect(board().trace.gateOutputs, isEmpty);
         await move(board().layout.single, const FloorPoint(3.5, 3.5));
         expect(board().trace.gateOutputs[0], OpticalBit.one);
-      case 28:
+      case 'bits.same-bit-two-stops':
         await tap(selector);
         await tap(send);
         expect(board().trace.acceptedSends, 0);
@@ -393,7 +395,7 @@ Future<void> playBitsPath(
         expect(board().trace.sentToB, isFalse);
         await tap(send);
         expect(board().trace.acceptedSends, 2);
-      case 29:
+      case 'bits.send-to-one':
         await tap(send);
         expect(board().trace.acceptedSends, 1);
         await tap(selector);
@@ -419,7 +421,7 @@ Future<void> playBitsPath(
         expect(board().trace.acceptedSends, 1);
         await tap(selector);
         await tap(send);
-      case 30:
+      case 'bits.two-saved-copies':
         expect(board().data.memory, {0: OpticalBit.zero});
         for (final index in [1, 2]) {
           final optic = board().layout[index];
@@ -432,7 +434,7 @@ Future<void> playBitsPath(
         await tap(send);
         expect(board().trace.receivedBit(4), OpticalBit.zero);
         expect(board().trace.receivedBit(5), OpticalBit.zero);
-      case 31:
+      case 'bits.three-desks-bit':
         final source = find.byKey(const ValueKey('optical-source-bit'));
         await rotate(board().layout.first);
         expect(board().data.memory[0], OpticalBit.one);
@@ -449,6 +451,16 @@ Future<void> playBitsPath(
         await tap(selector);
         await tap(send);
         expect(board().trace.acceptedSends, 2);
+      default:
+        for (final (index, target) in bitsWinningSave(level).layout.indexed) {
+          final current = board().layout[index];
+          if (current.inTray || current.position != target.position) {
+            await move(current, target.position);
+          }
+          if (current.turned != target.turned) {
+            await rotate(board().layout[index]);
+          }
+        }
     }
 
     expect(board().opened, isTrue, reason: level.title);
@@ -467,26 +479,6 @@ Future<void> playBitsPath(
             : 'Next',
       ),
     );
-  }
-
-  for (final level in bitsGroup.where((level) => level.parent != null)) {
-    final sheet = level.group.sheetNumber(level);
-    await tap(find.byKey(ValueKey('endless-$sheet')));
-    expect(board().opened, isFalse, reason: level.title);
-    await capture?.call(sheet);
-    for (final (index, target) in bitsWinningSave(level).layout.indexed) {
-      final current = board().layout[index];
-      if (current.inTray || current.position != target.position) {
-        await move(current, target.position);
-      }
-      if (current.turned != target.turned) {
-        await rotate(board().layout[index]);
-      }
-    }
-    expect(board().opened, isTrue, reason: level.title);
-    await dismissPuzzleAnnouncement(tester);
-    await capture?.call('$sheet-solved');
-    await tap(find.byTooltip('Finish puzzle'));
   }
 
   final progress = await tester.runAsync(store.load);
