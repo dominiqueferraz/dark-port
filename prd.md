@@ -91,7 +91,7 @@ A *consequence twist* inside a section breaks an assumption that section’s own
 | --- | --- | --- |
 | 2.6 Conflicting Light | 2.5 Same Bit Twice | Two agreeing arrivals add power and preserve their bit. 1.15 shows optical power addition earlier. |
 | 3.9 Close but Walled | 1.2 Around the Baffle | A blocker forces a longer route |
-| 4.7 Deaf Antenna | 3.1 Patch Lead | Every reading names its channel |
+| 4.7 Shared Air | 3.1 Patch Lead | Every reading names its channel |
 | 5.3 Dark Pickup | 3.6 Dead Relay | A legal lead carries nothing until its sender has a feed |
 | 6.13 Joined Keys | 3.30 Keepalive | Mixed sources read as joined during the handoff. The final source check accepts Beacon alone. |
 | 6.16 Padded Enable | 3.28 Bench Pad | Setting the pad to 20 u loss on the 20 u feed makes the meter quiet. |
@@ -467,7 +467,7 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 | --- | --- | --- | --- | --- |
 | 4.5 | **Edge of Coverage** | Intro | Of three feeds, only the farthest is on the antenna’s channel. | Rework · revision 4 legacy board E02 |
 | 4.6 | **Two Masts, One Feed** | Test | Split one feed between two masts whose rings overlap at the far antenna. Each copy keeps the channel, and the overlap adds their strengths. Group 8 reuses this same-channel join rule for data. | New |
-| 4.7 | **Deaf Antenna** | Twist | Reframe, seed 3.1. Breaks “an antenna hears every mast”. Overlapping rings on another channel do no harm. | New |
+| 4.7 | **Shared Air** | Twist | Reframe, seed 3.1. Breaks “an antenna hears every mast”. Overlapping rings on another channel do no harm. | New |
 | 4.8 | **Channel Map** | Review | Two feeds on 12 and 9 and three antennas. | New |
 
 **Section C · Walls.**
