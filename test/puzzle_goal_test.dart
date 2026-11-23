@@ -3,6 +3,7 @@ import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/groups/bits_group.dart';
 import 'package:dark_port/groups/light_group.dart';
+import 'package:dark_port/groups/radio_group.dart';
 import 'package:dark_port/groups/wire_group.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/optical_deck.dart';
@@ -20,6 +21,7 @@ import 'support/bits_fixtures.dart';
 import 'support/light_fixtures.dart';
 import 'support/memory_store.dart';
 import 'support/puzzle_panel.dart';
+import 'support/radio_fixtures.dart';
 import 'support/wire_fixtures.dart';
 
 void main() {
@@ -126,13 +128,14 @@ void main() {
 
         final store = MemoryStore();
         await store.write(
-          [...lightGroup, ...bitsGroup, ...wireGroup].fold(
+          [...lightGroup, ...bitsGroup, ...wireGroup, ...radioGroup].fold(
             TutorialProgress.empty,
             (progress, level) {
               final win = switch (level.group) {
                 EndlessGroup.light => lightWinningSave(level),
                 EndlessGroup.bits => bitsWinningSave(level),
                 EndlessGroup.wire => wireWinningSave(level),
+                EndlessGroup.radio => radioWinningSave(level),
               };
               return progress.recordEndless(win);
             },

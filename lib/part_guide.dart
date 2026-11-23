@@ -207,7 +207,7 @@ enum GuidePart {
   antenna(
     _PartCategory.radio,
     'Antenna',
-    'Receives radio on its channel from in-range broadcasters when concrete does not block the path. Radio loses 5 u per grid step. Check its target to see whether it should receive a signal or stay quiet.',
+    'On Radio sheets, each coverage ring costs 10 u, including its outer edge. Clear arrivals on the antenna’s channel add together. Concrete blocks the path. Check whether the antenna needs a strength band or must stay quiet.',
   ),
   concrete(
     _PartCategory.radio,
@@ -516,7 +516,7 @@ Widget _controlsPage(
     if (known.contains(GuidePart.broadcaster))
       const _ControlHelp(
         'Radio coverage',
-        'Tap or drag a broadcaster to see its range in rings. Each ring marks one grid step from the broadcaster. The shading fades as the signal weakens.',
+        'Tap or drag a broadcaster to see its range in rings. When powered, the labels show how much strength each ring delivers.',
       ),
     const _ControlHelp(
       'Board zoom',

@@ -12,9 +12,9 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision organizes the first release into seven groups and 179 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with bit payloads, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
 
-**Current build.** Endless offers 23 **Light** puzzles, 38 **Bits** puzzles and 31 **Wire** puzzles on numbered paths. **How to play** opens the Parts guide on Controls. Light and Bits use Parts par. Wire uses Leads par and Cable par on Cable Golf. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers 23 **Light** puzzles, 38 **Bits** puzzles and 31 **Wire** puzzles and four **Radio** coverage puzzles on numbered paths. **How to play** opens the Parts guide on Controls. Light and Bits use Parts par. Wire and Radio use Leads par. Cable Golf uses Cable par. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
-**Progression.** On a fresh save, finishing Light opens Bits, and finishing Bits opens Wire. Existing saves keep their opened sheets, earned Wire access and results by stable puzzle ID.
+**Progression.** On a fresh save, finishing Light opens Bits, finishing Bits opens Wire, and finishing Wire opens Radio. Existing saves keep their opened sheets, earned Wire access and results by stable puzzle ID.
 
 **Status.** *Playable* means the board or part is in the mobile build. *Carryover* means a planned slot reuses a revision 4 fixture largely as designed. *Playable in Wire* flags an existing Wire fixture carried forward to this revision. *Rework* means the slot reuses an earlier fixture with a changed board, tray or rule. *New* means a new board built from playable parts. *Planned* means it needs a part or rule that is not yet playable. *Trial* means a mechanism to test before it graduates to the main path.
 
@@ -70,7 +70,7 @@ A callback is a board in a later section that needs an earlier insight in a new 
 | --- | --- |
 | 2 · Bits | Group 1: directional approaches from 2.3 and baffles from 2.4, shared apertures in 2.5–2.7, both mirror faces at 2.11, live alarms at 2.17, and guard avoidance at 2.26 |
 | 3 · Wire | Group 1 baffle detours, approaches and splitters. Group 2 lit zero, plain light and branch inversion. 3.12 Borrowed Reach and 3.20 Two Exits practice optical bridges. Bit-matching pickups unlock cable power in 3.25–3.27. Wired live handoffs follow in 3.30–3.31. |
-| 4 · Radio | Group 3: reach, splitting, pads and trunk leads |
+| 4 · Radio | Group 1 strength bands, joined arrivals and screening. Group 2 joined arrivals. Group 3 cable reach, splitting, trunk leads, relays and pads. |
 | 5 · Crossing Over | Groups 1, 3 and 4: approach, both faces, alarms, guards, cable reach and radio coverage |
 | 6 · Control | Group 2 bit matching, gates and input cases, group 3 live handoffs and pads, group 4 guards and group 5 pickups |
 
@@ -91,7 +91,8 @@ A *consequence twist* inside a section breaks an assumption that section’s own
 | --- | --- | --- |
 | 2.6 Conflicting Light | 2.5 Same Bit Twice | Two agreeing arrivals add power and preserve their bit. 1.15 shows optical power addition earlier. |
 | 3.9 Close but Walled | 1.2 Around the Baffle | A blocker forces a longer route |
-| 4.7 Shared Air | 3.1 Patch Lead | Every reading names its channel |
+| 4.7 Shared Air | 4.5 Edge of Coverage and 4.6 Two Masts, One Feed | A strong off-channel arrival contributes nothing. Two on-channel arrivals add. |
+| 4.14 Quiet Sector | 1.20 Own Shadow and 4.9 Blind Corner | An obstacle keeps a guard quiet. Concrete can stop a hop at full usable strength. |
 | 5.3 Dark Pickup | 3.6 Dead Relay | A legal lead carries nothing until its sender has a feed |
 | 6.13 Joined Keys | 3.30 Keepalive | Mixed sources read as joined during the handoff. The final source check accepts Beacon alone. |
 | 6.16 Padded Enable | 3.28 Bench Pad | Setting the pad to 20 u loss on the 20 u feed makes the meter quiet. |
@@ -456,18 +457,18 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 4.1 | **Antenna Test** | Intro | Move the broadcaster until the antenna sits inside its rings and the reading meets the minimum. | Rework · Tutorial 09 |
-| 4.2 | **Fading Signal** | Test | One mast for two antennas on opposite sides with different minimums. | Rework · 1.5 |
-| 4.3 | **Too Close** | Twist | Breaks “closer is always better”. The antenna has a top to its band. | New |
-| 4.4 | **Cable and Coverage** | Review | The feed’s reach limits where the mast can stand. | Rework · revision 4 legacy board E02 without channels |
+| 4.1 | **Antenna Test** | Intro | Move a prewired broadcaster into range. At the four-step rim, 60 u arrives as 20 u. | Playable · reworked from Tutorial 09 |
+| 4.2 | **Fading Signal** | Test | One mast serves two antennas with different minimums. Both start inside coverage, but the far antenna is too weak. | Playable · reworked from 1.5 |
+| 4.3 | **Too Close** | Twist | Breaks “closer is always better”. The antenna starts at 40 u and needs 20–30 u. Move the mast back to use a weaker ring. Call back to 1.8 and 3.21. | Playable · new fixture |
+| 4.4 | **Cable and Coverage** | Review | Moving toward the feed restores cable power but can put the antenna in a weak ring. Find a placement where both hops work, recalling 3.1 and 3.4. | Playable · reworked from E02 |
 
 **Section B · Channels.**
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 4.5 | **Edge of Coverage** | Intro | Of three feeds, only the farthest is on the antenna’s channel. | Rework · revision 4 legacy board E02 |
+| 4.5 | **Edge of Coverage** | Intro | Compare two live feed choices. The stronger arrival is on the wrong channel. | Rework · revision 4 legacy board E02 |
 | 4.6 | **Two Masts, One Feed** | Test | Split one feed between two masts whose rings overlap at the far antenna. Each copy keeps the channel, and the overlap adds their strengths. Group 8 reuses this same-channel join rule for data. | New |
-| 4.7 | **Shared Air** | Twist | Reframe, seed 3.1. Breaks “an antenna hears every mast”. Overlapping rings on another channel do no harm. | New |
+| 4.7 | **Shared Air** | Twist | Reframe, seeds 4.5–4.6. Breaks “overlapping coverage always changes a reading”. Cover the second antenna with a different-channel mast whose coverage also overlaps the first. | New |
 | 4.8 | **Channel Map** | Review | Two feeds on 12 and 9 and three antennas. | New |
 
 **Section C · Walls.**
@@ -484,12 +485,12 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
 | 4.13 | **Quiet Antenna** | Intro | Cover the antenna while a same-channel guard stays outside every ring. | New |
-| 4.14 | **Quiet Sector** | Test | The nearest spot exposes the guard. Let the concrete screen it. | Rework · 1.8 |
-| 4.15 | **Padded Mast** | Twist | Breaks “more power is safer”. Pad the feed so the outer ring falls short of the guard. | New |
-| 4.16 | **Cell Plan** | Capstone | Two feeds, three antennas, one guard and a concrete wall, with a splitter and a relay. | New |
-| 4.17 | **Coverage Golf** | Review | Cover five antennas with as few broadcasters as possible. Par: Parts. | New |
-| 4.18 | **Crowded Air** | Review | Three channels, six antennas, two guards. | New |
-| 4.19–4.20 | **Vale’s Notebook** | Review | Two more challenges, each combining radio with power or wire. | New |
+| 4.14 | **Quiet Sector** | Twist | Reframe, seeds 1.20 and 4.9. Breaks “concrete only gets in the way”. The nearest spot powers the target and exposes the guard. The screened spot keeps the target live. | Rework · 1.8 |
+| 4.15 | **Padded Mast** | Twist | Breaks “the guard can only be avoided by moving the mast”. Apply the loss from 3.28 to keep the ring-2 target live and put the ring-4 guard at 0 u. | New |
+| 4.16 | **Coverage Golf** | Review | Cover five antennas with as few broadcasters as possible. Par: Parts. | New |
+| 4.17 | **Crowded Air** | Review | Three channels, six antennas, two guards. | New |
+| 4.18–4.19 | **Vale’s Notebook** | Review | Two more challenges, each combining radio with power or wire. | New |
+| 4.20 | **Cell Plan** | Capstone | Two feeds, three antennas, one guard and a concrete wall, with a splitter and a relay. | New |
 
 #### Group 5 · Crossing Over
 
@@ -603,13 +604,13 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 | 1 · Light | 24 | 23 |
 | 2 · Bits | 38 | 38 |
 | 3 · Wire | 31 | 31 |
-| 4 · Radio | 20 | 0 |
+| 4 · Radio | 20 | 4 |
 | 5 · Crossing Over | 29 | 0 |
 | 6 · Control | 25 | 0 |
 | 7 · Send and Keys | 12 | 0 |
-| **First release** | **179** | **92** |
+| **First release** | **179** | **96** |
 | 8–11 · later groups | 36 | 0 |
-| **Specified in all** | **215** | **92** |
+| **Specified in all** | **215** | **96** |
 
 Groups 4–7 include numbered planning slots for fabrication and Notebook fixtures. Set their order around the relevant teaching boards when each group is authored. Groups 8–11 get sections, twists and challenges before authoring.
 
@@ -861,7 +862,7 @@ The near lead checks the feed’s reach. The far lead checks the pickup’s own 
 
 ### Radio and cable routing
 
-- **Radio coverage.** A broadcaster covers whole rings around its centre, out to its radius. A receiver whose straight-line distance is more than *k − 1* and at most *k* grid steps is in ring *k*. On a clear path within the radius it receives `max(0, emitted units − 10 × k)`. Directional converter hops are axial, so their distance is already a whole number of steps. Use square grid cells on broadcaster boards. Tap or drag the broadcaster to show concentric rings at one-step intervals, each labelled with the strength it delivers. The shading fades ring by ring, and the antenna reports actual arrival and channel. Directional converters draw a dashed hop while transmitting. Compare range, material, channel and strength independently. Concrete stops radio and light. Mesh passes radio and stops light. Same-channel arrivals at one antenna join and their strengths add, as the [component model](#one-signal-one-port-model) describes. Revision 4 boards read only the strongest arrival until phase 5 of the plan.
+- **Radio coverage.** A broadcaster covers whole rings around its centre, out to its radius. A receiver whose straight-line distance is more than *k − 1* and at most *k* grid steps is in ring *k*. On a clear path within the radius it receives `max(0, emitted units − 10 × k)`. Directional converter hops are axial, so their distance is already a whole number of steps. Use square grid cells on broadcaster boards. Tap or drag the broadcaster to show concentric rings at one-step intervals, each labelled with the strength it delivers. The shading fades ring by ring, and the antenna reports actual arrival and channel. Directional converters draw a dashed hop while transmitting. Compare range, material, channel and strength independently. Concrete stops radio and light. Mesh passes radio and stops light. Same-channel arrivals at one antenna join and their strengths add, as the [component model](#one-signal-one-port-model) describes. The Radio coverage boards use ring loss and sum on-channel arrivals. Legacy directional converters have their own replay semantics until their Crossing Over fixtures are reworked.
 - **Patch leads.** Ordinary sheets install a lead after both sockets are selected. Patch Lead, Night Lights and sheets with specialty leads show the route, its two selected sockets, type and distance before installation. Tap the same second socket again to confirm or tap the board background to cancel. The preview uses no stock. Use sender reach. Measure the orthogonal distance between the two selected ports. Where a sheet has cable obstacles, derive the route from the ports, walls and feedthroughs. Measure the shortest available route through matching wall openings, including detours outside the two endpoints’ rows.
 - **Socket clearance.** Lead each cable straight out of its output and into its input for a short distance, then round the turns. Route around neighboring pins, including unused ones. Keep any overpass gap away from the sockets. On open boards, use the same port-to-port distance for reach even when the rendered lead curves.
 - **Shielded leads.** Use sender reach capped at four units. These can cross interference zones and use matching feedthroughs. **Trunk leads** use sender reach capped at six units and require aligned sockets, with any wall crossing at a matching feedthrough.
@@ -1194,7 +1195,7 @@ The first device pass should include a small iPhone and a representative lower-e
 - **Per-board measurements.** In every playtest, record time to solve, resets, undo count, hint level reached and abandonment for each board. Give each slot a target range by role: intro boards solve in under two minutes without Hint, facet boards in two to six minutes, and capstones in up to fifteen minutes with at most hint level 1. A board outside its range moves, splits or is reworked before the group ships. Plot each group’s medians in slot order and check that difficulty rises through the group and drops at the next intro.
 - **Insight checks.** After each solve, ask the player to state what made it work. A board passes when most players name its registered insight. Answers like “I tried every spot” mark a board that is still selection rather than construction. On a twist, record the first attempted move and ask what changed the player’s prediction. On an optional route, check whether the player can name the extra decision that earned the star.
 - **Difficulty evidence.** Use the five-band design audit to flag ordering and fixture problems before playtesting. Replays verify geometry, rules, saves and unlocks. Use first-time players’ decisions, solve times and hint use to judge the experienced ramp and whether a discovery lands.
-- Playtest Light from a fresh save. Check whether players can predict a beam’s path, explain why the spare half matters and recover from an alarm trip. In Bits, ask players to predict the reading before editing, trace why a bright matcher fails and explain which lane they need. Try One Bit, A Lit Blank, Send Again, Conflicting Light and Only One with colour cues, animation and sound off. At Send Again, ask what will remain in the register when its input goes dark and what the remote matcher will read on the next Send. Then watch players apply that prediction to a fresh routing fixture. Playtest 4.1–4.2 for ring loss and 5.1–5.3 for diagnosing a quiet bridge stage. Use 2.25 to check whether players can predict where to regenerate a copy, 2.32 to check whether they can predict what XOR does with two copies of one source and 2.38 to check whether they can distinguish current arrivals from the send record. Sample the playable capstones 1.23, 2.38 and 3.31. At Across the Gap, ask which view can explain a quiet lamp with a bright pickup. Sample the planned capstones 4.16, 5.19 and 6.17 as they become playable. In Wire, check that players can predict the unused share and the next alarm reading before changing a pad.
+- Playtest Light from a fresh save. Check whether players can predict a beam’s path, explain why the spare half matters and recover from an alarm trip. In Bits, ask players to predict the reading before editing, trace why a bright matcher fails and explain which lane they need. Try One Bit, A Lit Blank, Send Again, Conflicting Light and Only One with colour cues, animation and sound off. At Send Again, ask what will remain in the register when its input goes dark and what the remote matcher will read on the next Send. Then watch players apply that prediction to a fresh routing fixture. Playtest 4.1–4.2 for ring loss and 5.1–5.3 for diagnosing a quiet bridge stage. Use 2.25 to check whether players can predict where to regenerate a copy, 2.32 to check whether they can predict what XOR does with two copies of one source and 2.38 to check whether they can distinguish current arrivals from the send record. Sample the playable capstones 1.23, 2.38 and 3.31. At Across the Gap, ask which view can explain a quiet lamp with a bright pickup. Sample the planned capstones 4.20, 5.19 and 6.17 as they become playable. In Wire, check that players can predict the unused share and the next alarm reading before changing a pad.
 - For Bits, test quiet, unlabelled light, `0`, `1`, conflicting arrivals, a missing zero lane, wrong value and insufficient power. Check all 16 lane patterns at the four-input matcher. Verify that both split branches propagate exactly one copy of the input bit, that identical arrivals agree and that an inverter cannot create a bit from a quiet input. Check all four valid input pairs and every invalid input on AND and XOR. Test a quiet repeater input, lit zeros on both outputs and a split before and after regeneration. Test sending from an empty register, a saved zero after the input goes quiet or changes to one, two independent saved copies, capture attempts with quiet, conflicting or unpowered inputs, repeated Sends, replacement in just one slot, undo, reset and offline reload. Check wrong destinations, wrong order, repeated sends to the same destination, every silent requirement and the effect of edits or undo on accepted steps. Replay every Light board and its alarm recovery after changing the optical evaluator. For later groups, verify payload preservation across each adapter and compare a wrong channel with a wrong value. In Dispatch Code, check that changing source values or wiring clears the sequence and that switching A to B preserves it. On the final board vary channel, header and optical conditions independently.
 - In the later campaign, regenerate a fixed seed and profile and compare the plan. For every reachable mastery state, sample seeds and check that each plan’s guaranteed line is accepted by the evaluator and that every story room becomes reachable. On the Station Map test both edges of a room’s band, a feed that reads strong until padded, a door just out of reach, a rewire that darkens a room with a board in progress, the front passing an unrestored room, an alarm trip that triggers a climb, and relaunch in the middle of a cycle. Verify that ending a cycle keeps the notebook, mastery, blueprints and latches and discards everything else.
 - For every shipped bench, replay the registered winning configurations and check the minimum component budget by removing candidate spares one at a time. For lessons, test whether the taught behavior is necessary within the legal move space and inspect representative alternate wins for shortcuts. For a strength band, test both exact bounds, values just outside them, and a missing signal. Verify that each challenge’s optional goal is attainable. Record the assumptions and limits of any search.
@@ -1844,7 +1845,7 @@ These reference fixtures were playable in revision 4 and use its 5 u per grid st
 
 Coordinates use board units and identify sockets, apertures or device centres as labelled. Optical headings describe the direction of travel. These are reference routes. Loose parts can also occupy any free grid position.
 
-**Tutorial 09 · Antenna Test, revised 4.1.** The near lead reaches both reference broadcaster positions. Its two-unit reach leaves no position inside coverage nearer than four steps. Patching at the starting position powers the broadcaster at 60 u while the antenna is out of coverage. Moving the broadcaster to a position four steps from the antenna without repatching delivers 40 u on channel 12. Removing the lead quiets both devices.
+**Tutorial 09 · legacy Antenna Test, source for 4.1.** The near lead reaches both reference broadcaster positions. Its two-unit reach leaves no position inside coverage nearer than four steps. Patching at the starting position powers the broadcaster at 60 u while the antenna is out of coverage. Moving the broadcaster to a position four steps from the antenna without repatching delivers 40 u on channel 12. Removing the lead quiets both devices.
 
 **Endless 1.1 · Corner Mirror, revised 5.1.** The fixed feed supplies 60 u on channel 12. Issue two one-unit leads. The mirror steers light from the emitter into the pickup, where the second cable carries it to the exact 60 u target.
 

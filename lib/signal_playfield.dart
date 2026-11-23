@@ -8,6 +8,7 @@ import 'board_marks.dart';
 import 'board_viewport.dart';
 import 'drafting_annotations.dart';
 import 'drafting_grid.dart';
+import 'drafting_parts.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'optical_bay.dart' show BarrierMaterial;
@@ -242,7 +243,12 @@ class SignalPlayfield extends StatelessWidget {
                     IgnorePointer(
                       child: CustomPaint(
                         key: const ValueKey('signal-radio-coverage'),
-                        painter: _radioCoverage(mast, geometry, sheet),
+                        painter: _radioCoverage(
+                          mast,
+                          geometry,
+                          sheet,
+                          awardBounds,
+                        ),
                       ),
                     ),
                   _wiring(context, geometry, sheet, routes),
@@ -351,10 +357,17 @@ class SignalPlayfield extends StatelessWidget {
     SignalDevice mast,
     SignalBoardGeometry geometry,
     SheetStyle sheet,
+    Rect? awardBounds,
   ) => _RadioCoverage(
     origin: geometry.project(positions[mast.id]!),
     tile: geometry.tile.shortestSide,
     range: mast.radioRange,
+    loss: _board.radioLoss,
+    obstacles: [
+      for (final point in positions.values) geometry.partBounds(point),
+      for (final wall in _board.radioWalls) geometry.wallBounds(wall),
+      ?awardBounds,
+    ],
     emitted: deliveries.entries
         .where((entry) => entry.key.to == mast.id)
         .firstOrNull
@@ -971,6 +984,8 @@ class _RadioCoverage extends CustomPainter {
     required this.origin,
     required this.tile,
     required this.range,
+    required this.loss,
+    required this.obstacles,
     required this.emitted,
     required this.sheet,
   });
@@ -978,6 +993,8 @@ class _RadioCoverage extends CustomPainter {
   final Offset origin;
   final double tile;
   final int range;
+  final RadioLoss loss;
+  final List<Rect> obstacles;
   final double? emitted;
   final SheetStyle sheet;
 
@@ -988,7 +1005,7 @@ class _RadioCoverage extends CustomPainter {
     for (var step = 1; step <= range; step++) {
       final distance = step - .5;
       final strength = power > 0
-          ? radioStrength(power, distance) / power
+          ? radioStrength(power, distance, loss: loss) / power
           : 1 - distance / range;
       final outer = at(step);
       final band = Path()
@@ -1008,6 +1025,29 @@ class _RadioCoverage extends CustomPainter {
           ..style = PaintingStyle.stroke,
       );
     }
+    if (loss != RadioLoss.perRing10 || emitted == null) return;
+    final annotations = DraftingAnnotations(
+      bounds: Offset.zero & size,
+      obstacles: obstacles,
+    );
+    for (var step = 1; step <= range; step++) {
+      final value = radioStrength(power, step.toDouble(), loss: loss);
+      final label = layoutDraftingLettering(
+        '${formatDraftingNumber(value)} u',
+        size: 11,
+        color: sheet.ink,
+      );
+      final at = annotations.placeLabel(label.size, [
+        for (final degrees in [-45, 45, -90, 90, -135, 135, 0, 180])
+          origin +
+              Offset.fromDirection(degrees * math.pi / 180, tile * (step - .5)),
+      ]);
+      if (at != null) {
+        canvas.drawRect(at.inflate(2), Paint()..color = sheet.paper);
+        label.paint(canvas, at.topLeft);
+      }
+      label.dispose();
+    }
   }
 
   @override
@@ -1015,6 +1055,8 @@ class _RadioCoverage extends CustomPainter {
       origin != oldDelegate.origin ||
       tile != oldDelegate.tile ||
       range != oldDelegate.range ||
+      loss != oldDelegate.loss ||
+      !listEquals(obstacles, oldDelegate.obstacles) ||
       emitted != oldDelegate.emitted ||
       sheet != oldDelegate.sheet;
 }

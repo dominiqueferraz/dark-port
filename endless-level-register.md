@@ -30,6 +30,7 @@ The grades estimate the reasoning required in the current path order. A higher g
 | Wire F · Optical and wired splits | 3.20–3.24 | 3, 1, 2, 3, 3 |
 | Wire G · Bit-matching pickups | 3.25–3.27 | 1, 2, 4 |
 | Wire H · Pads, feed states and live handoffs | 3.28–3.31 | 1, 2, 4, 5 |
+| Radio A · Coverage | 4.1–4.4 | 1, 2, 2, 3 |
 
 The lower service gap in **1.4 Long Way Round** is grade 4. The one-part route in **1.8 Half Power** is grade 2. The zero-Parts routes in **2.3 Send Again** and **2.37 Two Saved Copies** are grades 3 and 4. The shortest circuit in **3.11 Cable Golf** is grade 5. Both routes in **3.24 Night Lights** earn stars. The four-lead balanced route is grade 3 and the five-lead cascade is grade 4.
 
@@ -288,3 +289,16 @@ These grades estimate first-clear reasoning after the preceding lessons. The sca
 | 3.31 Test Line | 5 | Build three strength branches, account for cable reach and reuse the live handoff. |
 
 The [Wire fixture and walkthrough tests](test/wire_group_test.dart) replay all 31 boards from the numbered path. They check lead validity, par, both Night Lights routes, the three feed cases on one layout, pickup gating and committed handoff edits. The three meter cases and both alarm circuits use the same joined-input rule.
+
+## Radio
+
+The Coverage prototype opens after Wire. Each sheet starts with one installed patch lead. Tap or drag the broadcaster to see ring values, and compare the antenna’s live reading with its target in State.
+
+| Sheet | Reference replay | Failure check and earlier insight | Par |
+| --- | --- | --- | --- |
+| 4.1 **Antenna Test** · `radio.antenna-test` r1 | Move the broadcaster one step right to `(3.5, 2.5)`. A 60 u feed arrives at the four-step rim as 20 u. | At five steps the antenna is out of range although the mast is powered. Recalls the attached-lead move in 3.1 Patch Lead. | **1 Lead** |
+| 4.2 **Fading Signal** · `radio.fading-signal` r1 | Move the broadcaster to `(4.5, 2.5)`. Both antennas read 30 u. | Both start in range. West has 40 u and East has 20 u against its 30 u minimum. One mast must serve both, recalling the shared placement in 3.4 Two Lamps. | **1 Lead** |
+| 4.3 **Too Close** · `radio.too-close` r1 | Move the broadcaster left to `(4.5, 2.5)` for 30 u. | The start overfeeds the antenna at 40 u. Every winning placement is farther away. Recalls 1.8 Half Power and 3.21 Split Ratings. | **1 Lead** |
+| 4.4 **Cable and Coverage** · `radio.cable-and-coverage` r1 | Move the broadcaster left to `(4.5, 2.5)` to bring its lead into reach and deliver 30 u. | The start is close to the antenna, but the mast has no feed. At `(3.5, 2.5)` the mast is powered and the antenna is too weak. Recalls 3.1 Patch Lead and 3.4 Two Lamps. | **1 Lead** |
+
+The [Coverage tests](test/radio_group_test.dart) replay the path using the game’s drag controls and verify the registered failures, unlocks and saved stars. The arrangement search covers all legal snap positions for the mast, feed socket orientations, and legal patch-lead choices. The only stowable part is the mast, which every win needs.

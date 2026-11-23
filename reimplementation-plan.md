@@ -1,6 +1,6 @@
 # Revision 5 reimplementation plan
 
-This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Practice, Notebook and fabrication puzzles receive numbered positions. That makes 179 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, sequential unlocks, par scores and ring-based radio loss. The preview implements Light, the full Bits group and Wire through Test Line. Phase 3 continues with power teaching across those groups.
+This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Practice, Notebook and fabrication puzzles receive numbered positions. That makes 179 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, sequential unlocks, par scores and ring-based radio loss. The preview implements Light, the full Bits group, Wire through Test Line, and Radio’s opening coverage section. Phase 3 continues with power teaching across those groups.
 
 ## Goals and constraints
 
@@ -163,17 +163,17 @@ The numbered paths now include the former practice, Notebook and optimization bo
 Branch `codex/revision-5-radio`.
 
 1. **Rule switch.**
-   - Add `RadioLoss.perStep5` and `RadioLoss.perRing10` to `lib/radio_propagation.dart`, with `radioStrength(emitted, distance, loss)`. Ring *k* = ⌈distance − ε⌉ and strength = max(0, emitted − 10k).
-   - Give `SignalBoard` and `OpticalLevel` a `radioLoss` field that defaults to `perStep5`, so revision 4 boards are unchanged.
-2. **Ring labels.** On `perRing10` boards, label each coverage ring with the strength it delivers.
-3. **Joined arrivals.** Today both evaluators keep one arrival per antenna. `SignalBoard.evaluate` stores one delivery per broadcaster–antenna link, and `_receive` in `lib/optical_bay.dart` keeps the best hop. Join every same-channel arrival at an antenna instead. Strengths add, the source becomes *joined* unless it is shared, and other channels are ignored. Guards check the joined total, and a radio pickup forwards it. Use the shared bit agreement and conflict rules. 4.6 Two Masts, One Feed relies on this rule. Replay every revision 4 board afterwards and record any reading that changes.
+   - The broadcaster evaluator uses `RadioLoss.perStep5` and `RadioLoss.perRing10` to `lib/radio_propagation.dart`, with `radioStrength(emitted, distance, loss)`. Ring *k* = ⌈distance − ε⌉ and strength = max(0, emitted − 10k).
+   - `SignalBoard.radioLoss` defaults to `perStep5`. Radio fixtures opt into `perRing10`. Apply the shared ring loss to the directional converter when authoring its Crossing Over fixtures.
+2. **Ring labels.** On `perRing10` boards, powered broadcasters label the coverage rings with delivered strength.
+3. **Joined arrivals.** The Radio antenna adds every same-channel broadcaster arrival. State displays the total and the antenna inspection lists contributing masts and ignored channels. Guards check the joined total. Apply the shared bit agreement and conflict rules when authoring the directional converter and radio pickup in Crossing Over.
 4. **Rework revision 4 boards.**
    - Tutorial 09 becomes 4.1.
    - E05 becomes 4.2.
    - E02 becomes 4.4 without its channels and 4.5 with them.
    - E03 becomes 4.9, E07 becomes 4.10, E06 becomes 4.12 and E08 becomes 4.14.
 
-   Author the rest of sections A–D. Retune every antenna minimum.
+   4.1–4.4 are playable prototypes with retuned thresholds. Validate Shared Air, Quiet Sector and Padded Mast off the public path before authoring the rest. Keep Cell Plan last at 4.20.
 5. Test both ring boundaries, ring *k* at exactly *k* steps and just beyond it, and the antenna band’s upper limit for 4.3. Test two weak same-channel arrivals passing together, a guard tripped only by the joined total, and an other-channel arrival that changes nothing.
 
 ## Phase 5 · Group 5 · Crossing Over
@@ -250,7 +250,7 @@ Groups 8–11 follow the same loop after their planned parts are built: packets 
 
 ## Decisions to confirm
 
-1. Radio loss of 10 u per ring. The alternative is 5 u per ring, which keeps current numbers closer but makes thresholds finer.
+1. Radio Coverage prototypes 10 u per ring. Confirm the pacing with first-time play before authoring the remaining sections.
 2. Whether to split group 8 into Packets and Timing before it is authored.
 
 ## Progress
@@ -274,7 +274,8 @@ Groups 8–11 follow the same loop after their planned parts are built: packets 
 - [ ] Playtest Bits across multiple sessions
 - [ ] Playtest Wire with five players starting from fresh saves
 - [ ] Phase 3 · Redistribute Power across Light, Bits and Wire
-- [ ] Phase 4 · Group 4 · Radio
+- [x] Prototype 4.1–4.4 with ring loss, labelled coverage and joined antenna readings
+- [ ] Phase 4 · Finish Group 4 · Radio through 4.20 Cell Plan
 - [ ] Phase 5 · Group 5 · Crossing Over
 - [ ] Phase 6 · Group 6 · Control
 - [ ] Phase 7 · Group 7 · Send and Keys

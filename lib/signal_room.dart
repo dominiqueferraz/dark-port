@@ -19,6 +19,7 @@ import 'part_symbols.dart';
 import 'parts_tray.dart';
 import 'placement_nodes.dart';
 import 'puzzle_console.dart';
+import 'radio_propagation.dart';
 import 'sheet_style.dart';
 import 'signal_board.dart';
 import 'signal_board_state.dart';
@@ -857,6 +858,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         incoming.firstOrNull;
   }
 
+  bool _hasRadioReadout(SignalDevice device) =>
+      _board.radioLoss == RadioLoss.perRing10 &&
+      device.kind == SignalDeviceKind.antenna;
+
   String _band(SignalDevice device) {
     if (device.mustBeQuiet) return '0';
     if (device.tripStrength case final trip?) {
@@ -874,10 +879,12 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     Map<String, SignalPoint> positions,
   ) {
     if (antenna.kind != SignalDeviceKind.antenna) return null;
-    final powered = _board.devices.where(
-      (device) =>
-          device.radioRange > 0 && _incoming(device, deliveries) != null,
-    );
+    final powered = _board.devices.where((device) {
+      if (device.radioRange <= 0) return false;
+      final feed = _incoming(device, deliveries);
+      return feed != null &&
+          (!_hasRadioReadout(antenna) || feed.channel == antenna.channel);
+    });
     final paths = powered.map(
       (mast) => _board.radioPath(mast, antenna, positions),
     );
@@ -907,11 +914,16 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   }) {
     final delivery = _incoming(goal, deliveries);
     final isBlocker = goal == _board.alarm?.blocker;
+    final radio = _hasRadioReadout(goal)
+        ? _board.antennaPower(goal, deliveries)
+        : null;
     final joined = goal.dualInput || isBlocker
         ? _board.joinedPower(goal, deliveries)
-        : null;
+        : radio;
     final reading = joined?.reading ?? goal.read(delivery);
-    final onTarget = goal.protected
+    final onTarget = radio != null
+        ? _board.antennaMeetsTarget(goal, radio)
+        : goal.protected
         ? delivery == null || !goal.trips(delivery)
         : reading == SignalReading.accepted &&
               (!isBlocker ||
@@ -1213,10 +1225,15 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         power[id] = (power[id] ?? 0) + strength;
 
     for (final MapEntry(key: link, value: delivery) in deliveries.entries) {
-      receive(link.to, delivery.strength);
+      if (link.output != SignalBoard.radioOutput ||
+          _board.radioLoss != RadioLoss.perRing10) {
+        receive(link.to, delivery.strength);
+      }
     }
     for (final device in _board.devices) {
-      if (device.kind == SignalDeviceKind.transmitter ||
+      if (_hasRadioReadout(device)) {
+        power[device.id] = _board.antennaPower(device, deliveries).strength;
+      } else if (device.kind == SignalDeviceKind.transmitter ||
           device.kind == SignalDeviceKind.lightPickup) {
         final source = state.sourceStrengths[device.id] ?? device.strength;
         final loss = _board.lossFor(device, state.losses);
@@ -1499,6 +1516,9 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       final power = _board.alarmPower(deliveries)!;
       return powerReading(power.strength);
     }
+    if (_hasRadioReadout(device)) {
+      return powerReading(_board.antennaPower(device, deliveries).strength);
+    }
     final incoming = _incoming(device, deliveries)?.strength ?? 0;
     final loss = _board.lossFor(device, _state.losses);
     return switch (device.kind) {
@@ -1630,6 +1650,33 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
         context.t('Target {band} u', {'band': _band(antenna)}),
     ];
     final deliveries = _state.deliveries;
+    if (_hasRadioReadout(antenna)) {
+      final arrivals = _board.radioArrivals(antenna, deliveries);
+      for (final MapEntry(key: link, value: signal) in arrivals) {
+        final mast = _board.partLabel(link.from);
+        final strength = formatDraftingNumber(signal.strength);
+        details.add(
+          signal.channel == antenna.channel
+              ? context.t('{mast} delivers {strength} u', {
+                  'mast': mast,
+                  'strength': strength,
+                })
+              : context.t('{mast} ignored on channel {channel}', {
+                  'mast': mast,
+                  'channel': signal.channel,
+                }),
+        );
+      }
+      if (arrivals.isEmpty) {
+        final failure = _radioFailure(
+          antenna,
+          deliveries,
+          _state.deployedPositions,
+        );
+        if (failure != null) details.add(context.t(failure.status));
+      }
+      return details.join(' · ');
+    }
     final delivery = _incoming(antenna);
     final radioLink = deliveries.entries
         .where((entry) => entry.key.to == antenna.id && entry.value == delivery)
