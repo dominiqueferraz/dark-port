@@ -302,3 +302,15 @@ The Coverage prototype opens after Wire. Each sheet starts with one installed pa
 | 4.4 **Cable and Coverage** · `radio.cable-and-coverage` r1 | Move the broadcaster left to `(4.5, 2.5)` to bring its lead into reach and deliver 30 u. | The start is close to the antenna, but the mast has no feed. At `(3.5, 2.5)` the mast is powered and the antenna is too weak. Recalls 3.1 Patch Lead and 3.4 Two Lamps. | **1 Lead** |
 
 The [Coverage tests](test/radio_group_test.dart) replay the path using the game’s drag controls and verify the registered failures, unlocks and saved stars. The arrangement search covers all legal snap positions for the mast, feed socket orientations, and legal patch-lead choices. The only stowable part is the mast, which every win needs.
+
+### Radio twist validation
+
+The [draft fixtures](test/support/radio_twist_fixtures.dart) exercise the later twists outside the numbered path. The [checks](test/radio_twist_test.dart) cover legal snap positions, available lead routes, socket orientations and pad settings. Widget tests perform the decisive move and read the same State rows and antenna inspection that players see.
+
+| Draft | Starting failure | Winning decision and payoff |
+| --- | --- | --- |
+| 4.7 **Shared Air** | West receives its required 40 u. East’s mast delivers only 30 u to East. | Move the east mast to `(6.5, 3.5)`. East reaches 40 u, and West stays at 40 u while its inspection shows the ignored channel-9 arrival. Every win overlaps West. With both arrivals on channel 12, they would add to 70 u. |
+| 4.14 **Quiet Sector** | The direct hop serves the target and exposes the guard to 60 u. | Move the mast to `(2.5, 1.5)`. The target stays online and the guard falls to 0 u. Inspecting the guard identifies concrete. In every win the guard remains in range and its hop hits the wall. |
+| 4.15 **Padded Mast** | The target reads 40 u and the guard reads 20 u. A 10 u pad still leaves 10 u at the guard. | Set the pad to 20 u. The target reads 20 u and the guard reads 0 u. Both stay inside the nominal coverage radius. Every win uses the pad at 20 u. |
+
+The next authoring check is to play these fixtures after their seed sheets and see whether first-time players can predict and explain each changed reading.

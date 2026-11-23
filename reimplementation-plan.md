@@ -173,7 +173,7 @@ Branch `codex/revision-5-radio`.
    - E02 becomes 4.4 without its channels and 4.5 with them.
    - E03 becomes 4.9, E07 becomes 4.10, E06 becomes 4.12 and E08 becomes 4.14.
 
-   4.1–4.4 are playable prototypes with retuned thresholds. Validate Shared Air, Quiet Sector and Padded Mast off the public path before authoring the rest. Keep Cell Plan last at 4.20.
+   4.1–4.4 are playable prototypes with retuned thresholds. Shared Air, Quiet Sector and Padded Mast have [validated draft fixtures](endless-level-register.md#radio-twist-validation) outside the public path. Keep Cell Plan last at 4.20.
 5. Test both ring boundaries, ring *k* at exactly *k* steps and just beyond it, and the antenna band’s upper limit for 4.3. Test two weak same-channel arrivals passing together, a guard tripped only by the joined total, and an other-channel arrival that changes nothing.
 
 ## Phase 5 · Group 5 · Crossing Over
@@ -275,6 +275,7 @@ Groups 8–11 follow the same loop after their planned parts are built: packets 
 - [ ] Playtest Wire with five players starting from fresh saves
 - [ ] Phase 3 · Redistribute Power across Light, Bits and Wire
 - [x] Prototype 4.1–4.4 with ring loss, labelled coverage and joined antenna readings
+- [x] Verify the three Radio twist fixtures with arrangement search and widget replays
 - [ ] Phase 4 · Finish Group 4 · Radio through 4.20 Cell Plan
 - [ ] Phase 5 · Group 5 · Crossing Over
 - [ ] Phase 6 · Group 6 · Control
