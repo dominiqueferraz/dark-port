@@ -145,7 +145,13 @@ void main() {
     expect(_indicator(tester, 'west').state, powerReading(40, target: '40'));
     await tester.tap(find.byKey(const ValueKey('signal-device-west')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ignored on channel 9'), findsOneWidget);
+    final diagnostic = find.textContaining('ignored on channel 9');
+    final statePanel = find.byKey(const ValueKey('landscape-lesson-readings'));
+    expect(diagnostic.hitTestable(), findsOneWidget);
+    expect(
+      tester.getBottomLeft(diagnostic).dy,
+      lessThanOrEqualTo(tester.getBottomLeft(statePanel).dy),
+    );
   });
 
   testWidgets('Quiet Sector reports the screened guard and live target', (

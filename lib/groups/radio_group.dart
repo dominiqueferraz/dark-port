@@ -303,7 +303,7 @@ final radioSharedAir = _radioPuzzle(
   objective: 'Bring both antennas online.',
   goal: 'Keep West at 40 u on channel 12 and deliver at least 40 u to East on channel 9.',
   hints: const [
-    'Compare the two antennas’ channels and the reading at West.',
+    'Tap West to see which arrivals count above the readings in State.',
     'An overlapping mast changes the reading only on its own channel.',
     'Patch the east feed to a mast one step up and left of the East antenna.',
   ],

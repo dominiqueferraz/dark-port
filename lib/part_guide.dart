@@ -206,7 +206,7 @@ enum GuidePart {
   broadcaster(
     _PartCategory.radio,
     'Broadcaster',
-    'Mount within cable reach of a feed. The broadcaster transmits on the feed’s channel. Check its channel in State. Tap an antenna to see which arrivals it counts.',
+    'Mount within cable reach of a feed. The broadcaster transmits on the feed’s channel. Check its channel in State. Tap an antenna to see counted and ignored arrivals above the readings.',
   ),
   antenna(
     _PartCategory.radio,

@@ -312,7 +312,7 @@ The [Coverage tests](test/radio_group_test.dart) replay the path using the gameâ
 
 ### Channels
 
-State labels the feed and mast channels. Inspect an antenna to see the source mast and strength of each counted or ignored arrival. Each sheet has exactly enough patch leads for its reference route.
+State labels the feed and mast channels. Inspect an antenna to see the source mast and strength of each counted or ignored arrival above the readings. Each sheet has exactly enough patch leads for its reference route.
 
 | Sheet | Reference replay | Failure check and earlier insight | Reference leads |
 | --- | --- | --- | --- |
