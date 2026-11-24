@@ -1293,7 +1293,7 @@
   "Compare the feed’s cable reach with the broadcaster’s coverage.": "Compara el alcance del cable de la fuente con la cobertura del emisor.",
   "The broadcaster has to sit within cable reach and still put the antenna in a strong enough ring.": "El emisor debe quedar al alcance del cable y colocar la antena en un anillo con potencia suficiente.",
   "Place the broadcaster halfway between the feed and antenna. Patch it for 30 u.": "Coloca el emisor a medio camino entre la fuente y la antena. Conéctalo para entregar 30 u.",
-  "Tap or drag a broadcaster to see its range in rings. When powered, the labels show how much strength each ring delivers.": "Toca o arrastra el emisor para ver los anillos de cobertura. Cuando tiene alimentación, las etiquetas muestran la potencia que entrega cada anillo.",
+  "Place parts within the labelled rows and columns. Tap or drag a broadcaster to see its range in rings. When powered, the labels show how much strength each ring delivers.": "Coloca las piezas dentro de las filas y columnas etiquetadas. Toca o arrastra el emisor para ver los anillos de cobertura. Cuando tiene alimentación, las etiquetas muestran la potencia que entrega cada anillo.",
   "{mast} delivers {strength} u": "{mast} entrega {strength} u",
   "Edge of Coverage": "Límite de cobertura",
   "Two Masts, One Feed": "Dos mástiles, una fuente",

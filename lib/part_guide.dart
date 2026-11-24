@@ -520,7 +520,7 @@ Widget _controlsPage(
     if (known.contains(GuidePart.broadcaster))
       const _ControlHelp(
         'Radio coverage',
-        'Tap or drag a broadcaster to see its range in rings. When powered, the labels show how much strength each ring delivers.',
+        'Place parts within the labelled rows and columns. Tap or drag a broadcaster to see its range in rings. When powered, the labels show how much strength each ring delivers.',
       ),
     const _ControlHelp(
       'Board zoom',

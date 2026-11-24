@@ -1,3 +1,4 @@
+import 'package:dark_port/drafting_grid.dart';
 import 'package:dark_port/drafting_parts.dart';
 import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/endless_levels.dart';
@@ -224,6 +225,54 @@ void main() {
           final grid = deck.evaluate().isNotEmpty ? deck : wired;
           final gridBounds = tester.getRect(grid);
           expect(gridBounds, viewport, reason: lesson.title);
+          final drawingArea = draftingGridMargins.deflateRect(viewport);
+          Rect playingArea;
+          if (wired.evaluate().isNotEmpty) {
+            final frame = find.byKey(const ValueKey('signal-grid'));
+            final playfield = tester.widget<SignalPlayfield>(wired);
+            final board = playfield.state.board;
+            final size = tester.getSize(frame);
+            final surface = find.byKey(const ValueKey('signal-playfield'));
+            final geometry = SignalBoardGeometry(
+              board,
+              tester.getSize(surface),
+            );
+            playingArea = geometry.bounds.shift(tester.getTopLeft(surface));
+            expect(tester.getRect(frame), viewport, reason: lesson.title);
+            if (board.devices.any((device) => device.radioRange > 0)) {
+              expect(
+                geometry.tile.width,
+                closeTo(geometry.tile.height, .001),
+                reason: lesson.title,
+              );
+              final painter = tester.widget<CustomPaint>(frame).painter!;
+              final border = draftingGridMargins.deflateRect(
+                Offset.zero & size,
+              );
+              expect(
+                (Canvas canvas) => painter.paint(canvas, size),
+                paints..rect(rect: border, style: PaintingStyle.stroke),
+                reason: lesson.title,
+              );
+            }
+          } else {
+            playingArea = tester
+                .widget<OpticalDeck>(deck)
+                .geometry
+                .floorRect
+                .shift(tester.getTopLeft(deck));
+          }
+          expect(
+            playingArea.center,
+            within<Offset>(distance: .01, from: drawingArea.center),
+            reason: lesson.title,
+          );
+          expect(
+            playingArea.width >= drawingArea.width - .01 ||
+                playingArea.height >= drawingArea.height - .01,
+            isTrue,
+            reason: lesson.title,
+          );
           final openTray = hasTray ? tester.getRect(tray) : null;
           if (openTray != null) {
             for (final id in trayIds) {
@@ -375,15 +424,7 @@ void main() {
             isTrue,
             reason: lesson.title,
           );
-          final wiredField = find.byKey(const ValueKey('signal-playfield'));
           if (awards.evaluate().isNotEmpty) {
-            final playingArea = deck.evaluate().isNotEmpty
-                ? tester
-                      .widget<OpticalDeck>(deck)
-                      .geometry
-                      .floorRect
-                      .shift(tester.getTopLeft(deck))
-                : tester.getRect(wiredField);
             final markBounds = tester.getRect(awards);
             expect(
               playingArea.contains(markBounds.topLeft),

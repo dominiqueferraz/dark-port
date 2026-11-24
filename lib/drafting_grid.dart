@@ -193,16 +193,23 @@ void paintFeedthrough(
 void paintDraftingGrid(
   Canvas canvas, {
   required Rect grid,
+  Rect? frame,
   required Size tile,
   required int columns,
   required int rows,
   required SheetStyle sheet,
   required double size,
 }) {
+  final bounds = frame ?? grid;
   if (sheet == SheetStyle.harborWorkshop) {
-    _paintWorkshopGrid(canvas, grid, tile, columns, rows, sheet);
+    _paintWorkshopGrid(
+      canvas,
+      bounds,
+      _gridRules(grid, bounds, tile, columns, rows),
+      sheet,
+    );
   } else if (sheet.showsDraftingNotes) {
-    _paintDottedGrid(canvas, grid, tile, columns, rows, sheet);
+    _paintDottedGrid(canvas, grid, bounds, tile, columns, rows, sheet);
   } else {
     // Mounting dimples mark legal placements on the panel.
     final dots = [
@@ -222,7 +229,7 @@ void paintDraftingGrid(
         ..strokeCap = StrokeCap.round,
     );
     canvas.drawRect(
-      grid,
+      bounds,
       Paint()
         ..color = sheet.fineRule
         ..style = PaintingStyle.stroke
@@ -253,9 +260,37 @@ void paintDraftingGrid(
   }
 }
 
+({List<double> vertical, List<double> horizontal}) _gridRules(
+  Rect grid,
+  Rect frame,
+  Size tile,
+  int columns,
+  int rows,
+) {
+  final firstColumn = 1 - ((grid.left - frame.left) / tile.width).ceil();
+  final endColumn = columns + ((frame.right - grid.right) / tile.width).ceil();
+  final firstRow = 1 - ((frame.bottom - grid.bottom) / tile.height).ceil();
+  final lastRow = rows + ((grid.top - frame.top) / tile.height).ceil();
+  return (
+    vertical: [
+      for (var column = firstColumn; column < endColumn; column++)
+        if (grid.left + column * tile.width case final x
+            when x > frame.left + .5 && x < frame.right - .5)
+          x,
+    ],
+    horizontal: [
+      for (var row = firstRow; row <= lastRow; row++)
+        if (grid.bottom - row * tile.height case final y
+            when y > frame.top + 1 && y < frame.bottom - .5)
+          y,
+    ],
+  );
+}
+
 void _paintDottedGrid(
   Canvas canvas,
   Rect grid,
+  Rect frame,
   Size tile,
   int columns,
   int rows,
@@ -264,27 +299,31 @@ void _paintDottedGrid(
   final dots = <Offset>[];
   final survey = sheet == SheetStyle.nightSurvey.playfield;
   if (survey) {
-    for (var column = 0; column <= columns; column++) {
-      for (var row = 0; row <= rows; row++) {
+    final firstColumn = -((grid.left - frame.left + .01) / tile.width).floor();
+    final lastColumn =
+        columns + ((frame.right - grid.right + .01) / tile.width).floor();
+    final firstRow = -((grid.top - frame.top + .01) / tile.height).floor();
+    final lastRow =
+        rows + ((frame.bottom - grid.bottom + .01) / tile.height).floor();
+    for (var column = firstColumn; column <= lastColumn; column++) {
+      for (var row = firstRow; row <= lastRow; row++) {
         dots.add(grid.topLeft + Offset(column * tile.width, row * tile.height));
       }
     }
   } else {
-    for (var column = 1; column < columns; column++) {
-      final x = grid.left + column * tile.width;
-      for (var y = grid.top + 2; y < grid.bottom; y += 4) {
+    final rules = _gridRules(grid, frame, tile, columns, rows);
+    for (final x in rules.vertical) {
+      for (var y = frame.top + 2; y < frame.bottom; y += 4) {
         dots.add(Offset(x, y));
       }
     }
-    for (var row = 1; row <= rows; row++) {
-      final y = grid.bottom - row * tile.height;
-      if (y <= grid.top + 1) continue;
-      for (var x = grid.left + 2; x < grid.right; x += 4) {
+    for (final y in rules.horizontal) {
+      for (var x = frame.left + 2; x < frame.right; x += 4) {
         dots.add(Offset(x, y));
       }
     }
     canvas.drawRect(
-      grid,
+      frame,
       Paint()
         ..color = sheet.ink
         ..style = PaintingStyle.stroke
@@ -303,17 +342,15 @@ void _paintDottedGrid(
 
 void _paintWorkshopGrid(
   Canvas canvas,
-  Rect grid,
-  Size tile,
-  int columns,
-  int rows,
+  Rect frame,
+  ({List<double> vertical, List<double> horizontal}) rules,
   SheetStyle sheet,
 ) {
   final caseBounds = Rect.fromLTRB(
-    grid.left - 21,
-    grid.top - 20,
-    grid.right + 1,
-    grid.bottom + 7,
+    frame.left - 21,
+    frame.top - 20,
+    frame.right + 1,
+    frame.bottom + 7,
   );
   final casing = RRect.fromRectAndRadius(caseBounds, const Radius.circular(8));
   canvas.drawShadow(
@@ -347,24 +384,21 @@ void _paintWorkshopGrid(
         colors: [Color(0xff98a49b), Color(0xff5a7783), Color(0xff1c3241)],
       ).createShader(caseBounds),
   );
-  canvas.drawRect(grid, Paint()..color = sheet.paper);
+  canvas.drawRect(frame, Paint()..color = sheet.paper);
   final rule = Paint()
     ..color = sheet.grid
     ..strokeWidth = .65;
   final joint = Paint()..color = sheet.fineRule;
-  for (var column = 1; column < columns; column++) {
-    final x = grid.left + column * tile.width;
-    canvas.drawLine(Offset(x, grid.top), Offset(x, grid.bottom), rule);
+  for (final x in rules.vertical) {
+    canvas.drawLine(Offset(x, frame.top), Offset(x, frame.bottom), rule);
   }
-  for (var row = 1; row <= rows; row++) {
-    final y = grid.bottom - row * tile.height;
-    if (y <= grid.top + 1) continue;
-    canvas.drawLine(Offset(grid.left, y), Offset(grid.right, y), rule);
-    for (var column = 1; column < columns; column++) {
-      canvas.drawCircle(Offset(grid.left + column * tile.width, y), 1, joint);
+  for (final y in rules.horizontal) {
+    canvas.drawLine(Offset(frame.left, y), Offset(frame.right, y), rule);
+    for (final x in rules.vertical) {
+      canvas.drawCircle(Offset(x, y), 1, joint);
     }
   }
-  _paintWorkshopRecess(canvas, grid);
+  _paintWorkshopRecess(canvas, frame);
 
   final boltInk = Paint()..color = const Color(0xff101d28);
   for (final center in [

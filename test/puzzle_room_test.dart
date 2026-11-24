@@ -1,6 +1,8 @@
 import 'package:dark_port/achievements.dart';
 import 'package:dark_port/drafting_controls.dart';
+import 'package:dark_port/drafting_grid.dart';
 import 'package:dark_port/groups/light_group.dart';
+import 'package:dark_port/groups/radio_group.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_room.dart';
 import 'package:dark_port/puzzle_console.dart';
@@ -13,10 +15,130 @@ import 'package:dark_port/signal_room.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/radio_fixtures.dart';
 import 'support/signal_cable.dart';
 import 'support/signal_fixtures.dart';
 
 void main() {
+  testWidgets('the Radio background and coverage span the full board', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(874, 402));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = radioWinningSave(radioCellPlan).signal!;
+    final board = find.byKey(const ValueKey('signal-grid'));
+    final playfield = find.byKey(const ValueKey('signal-playfield'));
+
+    for (final style in SheetStyle.all) {
+      SignalBoardState? edit;
+      await tester.pumpWidget(
+        SheetLook(
+          choice: SheetLookChoice(style: style),
+          child: MaterialApp(
+            home: SignalRoom(
+              boardState: state,
+              brief: const PuzzleBrief(title: 'Cell Plan'),
+              navigation: PuzzleNavigation(backLabel: 'Back', onBack: () {}),
+              onChange: (next) => edit = next,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final boardBounds = tester.getRect(board);
+      final surface = tester.getRect(playfield);
+      final geometry = SignalBoardGeometry(state.board, surface.size);
+      expect(surface, draftingGridMargins.deflateRect(boardBounds));
+      expect(
+        geometry.bounds.center,
+        within<Offset>(distance: .01, from: surface.size.center(Offset.zero)),
+      );
+      expect(
+        geometry.size.height,
+        lessThan(surface.height),
+        reason: style.name,
+      );
+      final background = find.ancestor(
+        of: board,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is SheetBackground &&
+              widget.style == (style.playfield ?? style),
+        ),
+      );
+      expect(
+        tester.getRect(background).intersect(boardBounds),
+        boardBounds,
+        reason: style.name,
+      );
+      if (style == SheetStyle.nightSurvey) {
+        final map = find.byKey(const ValueKey('night-survey-map'));
+        expect(tester.getRect(map), boardBounds);
+      }
+      final painter = tester.widget<CustomPaint>(board).painter!;
+      final frame = draftingGridMargins.deflateRect(
+        Offset.zero & boardBounds.size,
+      );
+      final labelledGrid = geometry.bounds.shift(frame.topLeft);
+      if (style == SheetStyle.harborWorkshop) {
+        expect(
+          (Canvas canvas) => painter.paint(canvas, boardBounds.size),
+          paints
+            ..rect(rect: frame, color: style.paper, style: PaintingStyle.fill)
+            ..line(
+              p1: frame.topLeft.translate(geometry.tile.width, 0),
+              p2: frame.bottomLeft.translate(geometry.tile.width, 0),
+            ),
+        );
+      } else if (style == SheetStyle.light || style == SheetStyle.nightSurvey) {
+        final canvas = TestRecordingCanvas();
+        painter.paint(canvas, boardBounds.size);
+        final points =
+            canvas.invocations
+                    .singleWhere(
+                      (entry) => entry.invocation.memberName == #drawPoints,
+                    )
+                    .invocation
+                    .positionalArguments[1]
+                as List<Offset>;
+        expect(points.any((point) => point.dy < labelledGrid.top), isTrue);
+        expect(points.any((point) => point.dy > labelledGrid.bottom), isTrue);
+      }
+      if (style == SheetStyle.light) {
+        final wall = geometry
+            .wallBounds(state.board.radioWalls.single)
+            .shift(frame.topLeft);
+        expect(
+          (Canvas canvas) => painter.paint(canvas, boardBounds.size),
+          paints
+            ..rect(rect: frame, style: PaintingStyle.stroke)
+            ..rect(rect: wall, style: PaintingStyle.fill)
+            ..rect(rect: wall, style: PaintingStyle.stroke),
+        );
+      }
+
+      await tester.tap(find.byKey(const ValueKey('signal-device-mastMiddle')));
+      await tester.pumpAndSettle();
+      final coverage = find.byKey(const ValueKey('signal-radio-coverage'));
+      expect(tester.getRect(coverage), surface, reason: style.name);
+      await tester.tapAt(surface.bottomCenter - const Offset(0, 10));
+      await tester.pumpAndSettle();
+      expect(coverage, findsNothing);
+      if (style == SheetStyle.light) {
+        final mast = find.byKey(const ValueKey('signal-device-mastMiddle'));
+        final start = tester.getCenter(mast);
+        final extraSpace = surface.bottomCenter - const Offset(0, 10);
+        final gesture = await tester.startGesture(start);
+        await gesture.moveTo(Offset.lerp(start, extraSpace, .5)!);
+        await gesture.moveTo(extraSpace);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(edit, isNull);
+      }
+    }
+  });
+
   testWidgets('puzzle dialog close buttons are square in every appearance', (
     tester,
   ) async {
