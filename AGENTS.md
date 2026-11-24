@@ -5,6 +5,12 @@
 - When changing a puzzle component, update the affected documentation and in-game help in the same change, including the PRD, Parts guide, and lesson instructions where applicable.
 - Apply the [shared puzzle layout](prd.md#shared-puzzle-layout) across all puzzle groups and themes. Reuse the puzzle console, board viewport, and tray, and cover layout changes in the all-puzzle checks.
 
+## Puzzle progression
+
+- Use slots .1–.5 to teach the group’s defining mechanics. Starting at .6 in a group with predecessors, require a meaningful [callback](prd.md#2--callbacks) to an earlier group in every new or redesigned puzzle. Record which earlier sheet taught it and where it affects the solve.
+- Vary the earlier part or rule, the group it comes from and the decision it changes. Count elements that materially affect a winning route.
+- Where the layout supports distinct approaches, keep a longer completion route and let an additional earlier part simplify it. Both routes must use the current group’s insight and an earlier-group callback. Replay both routes and offer par for a verified efficiency gain.
+
 ## Commits
 
 - Write each commit message with a subject of at most 80 characters. Add a body only when necessary to explain the change beyond the title, and limit it to at most three sentences. Separate any body from the subject with a blank line and keep every body line at most 80 characters. Use concise, concrete language matching repository terminology. Validate every line of the exact message before each commit or amend. Use a message file for multiline messages so the validated text is the text Git receives. Never add `Co-Authored-By` or other attribution trailers.

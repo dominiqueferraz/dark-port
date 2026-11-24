@@ -231,7 +231,7 @@ enum GuidePart {
   trunk(
     _PartCategory.cables,
     'Trunk lead',
-    'Connects two aligned sockets and crosses walls at matching feedthroughs. Reaches up to six units within the output’s range.',
+    'Connects two aligned sockets and crosses walls at matching feedthroughs. A straight trunk can save a detour. Reaches up to six units within the output’s range.',
   ),
   interference(
     _PartCategory.cables,

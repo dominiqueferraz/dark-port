@@ -166,10 +166,10 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     }
 
     final patchIssue = issueFor(LeadType.patch);
-    // Ordinary routes use patch stock. A specialist cable is chosen only
-    // when a physical constraint prevents using a patch lead.
+    // A specialist feedthrough can shorten a patch detour that exceeds reach.
     if (patchIssue == LinkIssue.interference ||
-        patchIssue == LinkIssue.feedthrough) {
+        patchIssue == LinkIssue.feedthrough ||
+        patchIssue == LinkIssue.range) {
       ({LeadType type, LinkIssue issue})? specialistIssue;
       for (final type in [LeadType.shielded, LeadType.trunk]) {
         if (_board.leadStock(type) == 0) continue;
@@ -182,7 +182,8 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
             issue == LinkIssue.occupied) {
           return (type: type, issue: issue);
         }
-        if (issue == LinkIssue.range || issue == LinkIssue.trunk) {
+        if (patchIssue != LinkIssue.range &&
+            (issue == LinkIssue.range || issue == LinkIssue.trunk)) {
           specialistIssue ??= (type: type, issue: issue);
         }
       }

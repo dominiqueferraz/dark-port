@@ -156,8 +156,26 @@ void main() {
           );
         case 7:
           final west = board.device('west')!;
+          final east = board.device('east')!;
           expect(board.antennaPower(west, start.deliveries).strength, 40);
           expect(board.antennaPower(west, win.deliveries).strength, 40);
+          final closer = win.copyWith(
+            positions: {
+              ...win.positions,
+              'mastEast': const SignalPoint(6.5, 4.5),
+            },
+          );
+          expect(
+            board
+                .radioPath(board.device('mastEast')!, east, closer.positions)
+                .distance,
+            1,
+          );
+          expect(
+            board.inReach(lead('feedEast', 'mastEast'), closer.positions),
+            isFalse,
+          );
+          expect(closer.solved, isFalse);
         case 8:
           final trial = win.copyWith(
             positions: {...win.positions, 'mastA': const SignalPoint(3.5, 1.5)},
@@ -240,6 +258,7 @@ void main() {
     for (final level in group.levels) {
       expect(restored.starsFor(level).map((star) => (star.kind, star.earned)), [
         (SolutionStarKind.completion, true),
+        if (level == radioRelayMast) (SolutionStarKind.par, false),
       ]);
     }
   });
@@ -252,7 +271,10 @@ void main() {
       final target = board.goals.last;
       expect(start.solved, isFalse, reason: level.title);
       expect(win.solved, isTrue, reason: level.title);
-      expect(win.links, hasLength(level.par!.target));
+      expect(
+        win.links,
+        hasLength(level == radioRelayMast ? 3 : level.par!.target),
+      );
 
       switch (level.number) {
         case 9:
@@ -310,6 +332,23 @@ void main() {
           expect(unpadded.solved, isFalse);
           expect(tooLow.solved, isFalse);
           expect(win.copyWith(stowed: {'relay'}).solved, isFalse);
+          final trunk = relayMastTrunkSolve().signal!;
+          final direct = lead('feed', 'pad');
+          expect(trunk.solved, isTrue);
+          expect(trunk.stowed, {'relay'});
+          expect(board.cableIssue(direct, trunk.positions), LinkIssue.range);
+          expect(
+            board.cableRoute(direct, trunk.positions)!.length,
+            closeTo(7.26, .01),
+          );
+          expect(
+            board
+                .cableRoute(direct, trunk.positions, type: LeadType.trunk)!
+                .length,
+            closeTo(5.26, .01),
+          );
+          expect(trunk.copyWith(losses: {}).solved, isFalse);
+          expect(trunk.copyWith(losses: {'pad': 20}).solved, isFalse);
       }
 
       var winningArrangements = 0;
@@ -342,8 +381,14 @@ void main() {
               )),
             );
           case 12:
-            expect(state.links, unorderedEquals(win.links));
             expect(state.losses['pad'], 10);
+            final direct = lead('feed', 'pad');
+            if (state.deliveries.containsKey(direct)) {
+              expect(state.leadType(direct), LeadType.trunk);
+              expect(state.links.length, greaterThanOrEqualTo(2));
+            } else {
+              expect(state.links, unorderedEquals(win.links));
+            }
         }
       }
       expect(winningArrangements, greaterThan(0), reason: level.title);
@@ -393,6 +438,24 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> patch(SignalLink link, LeadType type) async {
+      final output = (id: link.from, index: link.output, output: true);
+      final input = (id: link.to, index: link.input, output: false);
+      await tapSocket(output);
+      await tapSocket(input);
+      expect(playfield().preview, link);
+      expect(playfield().previewType, type);
+      await tapSocket(input);
+      expect(playfield().state.leadType(link), type);
+    }
+
+    Future<void> setRelayMastPad() async {
+      expect(playfield().state.solved, isFalse);
+      await tester.longPress(find.byKey(const ValueKey('signal-device-pad')));
+      await tester.pumpAndSettle();
+      await tap(find.text('10 u loss'));
+    }
+
     for (final level in radioGroup) {
       final intro = find.text('Start lesson');
       if (level == radioEdgeOfCoverage || level == radioBlindCorner) {
@@ -434,23 +497,14 @@ void main() {
       for (final link in win.links.where(
         (link) => !playfield().state.links.contains(link),
       )) {
-        final output = (id: link.from, index: link.output, output: true);
-        final input = (id: link.to, index: link.input, output: false);
-        await tapSocket(output);
-        await tapSocket(input);
-        expect(playfield().preview, link, reason: level.title);
-        await tapSocket(input);
-        expect(playfield().state.leadType(link), win.signal!.leadType(link));
+        await patch(link, win.signal!.leadType(link));
       }
       if (level == radioThroughTheMesh) {
         expect(playfield().state.solved, isFalse);
         await tap(find.byKey(const ValueKey('signal-device-mirror')));
       }
       if (level == radioRelayMast) {
-        expect(playfield().state.solved, isFalse);
-        await tester.longPress(find.byKey(const ValueKey('signal-device-pad')));
-        await tester.pumpAndSettle();
-        await tap(find.text('10 u loss'));
+        await setRelayMastPad();
       }
       final progress = (await store.load())!;
       expect(progress.isEndlessComplete(level), isTrue, reason: level.title);
@@ -459,6 +513,19 @@ void main() {
         find.byTooltip(level == radioGroup.last ? 'Finish puzzle' : 'Next'),
       );
     }
-    expect(find.byKey(const ValueKey('endless-4.12')), findsOneWidget);
+    final relayMast = find.byKey(const ValueKey('endless-4.12'));
+    expect(relayMast, findsOneWidget);
+    final longRoute = (await store.load())!;
+    expect(longRoute.resultFor(radioRelayMast)!.bestPar[ParMeasure.leads], 3);
+    expect(longRoute.starsFor(radioRelayMast).last.earned, isFalse);
+
+    await tap(relayMast);
+    expect(playfield().state.stowed, {'relay'});
+    await patch(lead('feed', 'pad'), LeadType.trunk);
+    await setRelayMastPad();
+    await dismissPuzzleAnnouncement(tester);
+    final shortRoute = (await store.load())!;
+    expect(shortRoute.resultFor(radioRelayMast)!.bestPar[ParMeasure.leads], 2);
+    expect(shortRoute.starsFor(radioRelayMast).last.earned, isTrue);
   });
 }

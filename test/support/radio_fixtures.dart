@@ -1,5 +1,6 @@
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
+import 'package:dark_port/groups/radio_group.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/tutorial.dart';
 import 'package:dark_port/tutorial_progress.dart';
@@ -59,6 +60,20 @@ GameSave radioWinningSave(EndlessLevel level) {
     flipped: flipped,
     leadTypes: leadTypes,
     losses: losses,
+  );
+}
+
+GameSave relayMastTrunkSolve() {
+  final lesson = radioRelayMast.lesson;
+  final start = GameSave.starting(lesson).signal!;
+  final trunk = lead('feed', 'pad');
+  return GameSave.fromSignal(
+    lesson,
+    start.copyWith(
+      links: [...start.links, trunk],
+      leadTypes: {trunk: LeadType.trunk},
+      losses: {'pad': 10},
+    ),
   );
 }
 

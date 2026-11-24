@@ -217,7 +217,7 @@
   "Connect an output to an input.": "Conecte uma saída a uma entrada.",
   "Connect both part outputs to case outputs 1 and 2.": "Conecte as duas saídas da peça às saídas 1 e 2 da caixa.",
   "Connects ordinary sockets within the output’s reach.": "Liga conectores comuns dentro do alcance da saída.",
-  "Connects two aligned sockets and crosses walls at matching feedthroughs. Reaches up to six units within the output’s range.": "Liga dois conectores alinhados e atravessa paredes por passagens compatíveis. Alcança até seis unidades dentro do alcance da saída.",
+  "Connects two aligned sockets and crosses walls at matching feedthroughs. A straight trunk can save a detour. Reaches up to six units within the output’s range.": "Une dois conectores alinhados e atravessa paredes por passagens compatíveis. Um cabo troncal reto pode evitar um desvio. Alcança até seis unidades dentro do alcance da saída.",
   "Controls": "Controles",
   "How to play": "Como jogar",
   "Converter {converter}": "Conversor {converter}",
@@ -1343,8 +1343,8 @@
   "Turn the light into the pickup on this side. A powered mast can send radio through the mesh.": "Desvie a luz para o captador deste lado. Um mastro com alimentação pode transmitir pela tela.",
   "Place the mirror directly below the pickup on the emitter’s row. Turn it so the beam goes up.": "Coloque o espelho abaixo do captador, na linha do emissor. Gire-o para que o feixe suba.",
   "Deliver 65–70 u to the antenna.": "Entregue de 65 a 70 u à antena.",
-  "Check how far the feed reaches and how much the antenna can accept.": "Confira o alcance da fonte e a faixa que a antena aceita.",
-  "Restart cable reach with the relay. Then compare the unpadded radio reading with the band.": "Estenda o alcance do cabo com o relé. Depois, compare a leitura sem atenuação com a faixa.",
-  "Place the relay three steps right of the feed. Patch it between the feed and pad, then hold the pad and set 10 u loss.": "Coloque o relé três passos à direita da fonte. Conecte-o entre a fonte e o atenuador. Mantenha o atenuador pressionado e selecione 10 u de perda.",
+  "Compare the two feedthroughs and check the antenna’s target band.": "Compare as duas passagens de cabo e confira a faixa da antena.",
+  "A patch lead detours to the upper opening. A trunk can take the straight crossing.": "Um cabo comum desvia pela abertura superior. Um cabo troncal pode cruzar em linha reta.",
+  "Patch through the relay or connect the feed straight to the pad with a trunk. Set the pad to 10 u loss.": "Passe o cabo pelo relé ou ligue a fonte diretamente ao atenuador com um cabo troncal. Ajuste o atenuador para uma perda de 10 u.",
   "Stops light and lets radio pass. A pickup on the near side can power a broadcaster that sends through the mesh.": "Bloqueia a luz e deixa o rádio passar. Um captador deste lado pode alimentar um emissor que transmite pela tela."
 }

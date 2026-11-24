@@ -114,10 +114,10 @@ Run this after phase 0 and before any group is authored at scale. It tests the g
 
 Each group phase lands one commit per section on its branch. A section commit holds the section’s boards, lessons, three hint levels, es and pt strings, tests and register entries.
 
-1. **Check the loop.** Confirm the section runs intro, tests, twist and review, and that every board asks for a decision its neighbor didn’t. Name its callback board and the earlier idea it retrieves. For a reframe, confirm its seed board shows the consequence harmlessly and that the diagnostic names the cause. Confirm the twist’s first plausible move fails for the reason its row names, and that each board fits the PRD complexity budget. Split any board that needs two new things.
+1. **Check the loop.** Confirm the section runs intro, tests, twist and review, and that every board asks for a decision its neighbor didn’t. Use the first five slots to establish the group’s rules. Starting at .6, record a required callback to an earlier numbered group on every new or redesigned board in a group with predecessors. Rotate the earlier parts and decisions across consecutive boards. For a reframe, confirm its seed board shows the consequence harmlessly and that the diagnostic names the cause. Confirm the twist’s first plausible move fails for the reason its row names, and that each board fits the PRD complexity budget. Split any board that needs two new things.
 2. **Draft and report.** Draft the fixture and run `bin/report`. Fix shortcuts with visible geometry, size the tray to the minimum fixture and record par.
 3. **Register.** Record each board’s insight, the assumption its twist breaks, any seed or callback, par, failure checks, search domain and counts. Update the callback ledger and each idea’s chunked weight.
-4. **Test.** Cover the reference replay, insight-only wins, par minimum and failure checks. Run an exhaustive free-grid search where tractable and record a bounded domain elsewhere.
+4. **Test.** Cover the reference replay, insight-only wins, par minimum and failure checks. Run an exhaustive free-grid search where tractable and record a bounded domain elsewhere. For an optional earlier-part shortcut, replay the longer route with the shortcut part unused and replay the efficient route. Check the required callback and the current group’s insight on both, then record the saved leads, parts or distance.
 5. **Playtest the group.** Five or more players start from a fresh save. When a player fails a callback because they forgot the idea, add an earlier, easier callback, not a hint. After a reframe, ask whether the player can point to the seed when replaying it. Every board falls in its PRD target range, most players name the registered insight, and most players try the twist’s failing move first. Put review and Notebook fixtures on the numbered path before the capstone.
 
 ## Phase 1 · Group 1 · Light
@@ -175,6 +175,8 @@ Branch `codex/revision-5-radio`.
 
    4.1–4.12 are playable. Coverage deploys its loose masts from the tray. Channels includes Shared Air. Walls revisits trunk feeds, mirror-fed pickups, cable relays and pads. Quiet Sector and Padded Mast retain [validated drafts](endless-level-register.md#radio-twist-validation) outside the numbered path. Keep Cell Plan last at 4.20.
 5. Test both ring boundaries, ring *k* at exactly *k* steps and just beyond it, and the antenna band’s upper limit for 4.3. Test two weak same-channel arrivals passing together, a guard tripped only by the joined total, and an other-channel arrival that changes nothing.
+
+For the remaining Radio boards, rotate the earlier usage. Start Guards with the live-target and dark-guard pairing from 1.19 Keep It Dark, then reuse screening from 1.20 Own Shadow and pad loss from 3.28 Bench Pad. Carry a different decision into each review. Candidate callbacks include unequal splitter shares from Wire, a bit-matching power pickup and the two working faces of a Light mirror. Record the actual requirement as each fixture is built. Relay Mast is the reference for an optional shortcut with the same core goal and a verified par gain.
 
 ## Phase 5 · Group 5 · Crossing Over
 

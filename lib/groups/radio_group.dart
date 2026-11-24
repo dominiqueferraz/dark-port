@@ -68,6 +68,7 @@ EndlessLevel _radioPuzzle({
   String section = 'A',
   int leadCount = 1,
   int trunkCount = 0,
+  int? parLeads,
   double width = 8,
   List<RadioWall> walls = const [],
   Map<SignalPoint, Set<LeadType>> feedthroughs = const {},
@@ -80,7 +81,8 @@ EndlessLevel _radioPuzzle({
   title: title,
   section: section,
   role: role,
-  par: (measure: ParMeasure.leads, target: leadCount),
+  par: (measure: ParMeasure.leads, target: parLeads ?? leadCount),
+  hasParChallenge: parLeads != null,
   lesson: WiredLesson(
     'radio.$id',
     SignalBoard(

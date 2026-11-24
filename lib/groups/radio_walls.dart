@@ -124,14 +124,17 @@ final radioRelayMast = _radioPuzzle(
   section: 'C',
   role: EndlessRole.review,
   width: 11,
-  leadCount: 3,
+  leadCount: 4,
+  trunkCount: 1,
+  parLeads: 2,
   equipment: [
-    _feed(const SignalPoint(1.5, 3.5), 3, strength: 100),
+    _feed(const SignalPoint(1.5, 3.5), 6, strength: 100),
     const SignalDevice(
       'relay',
       'Relay',
       SignalDeviceKind.relay,
       SignalPoint(4.5, 3.5),
+      cableRange: 5,
     ),
     const SignalDevice(
       'pad',
@@ -146,14 +149,15 @@ final radioRelayMast = _radioPuzzle(
   antennas: [_antenna(const SignalPoint(10.5, 3.5), 65, maximum: 70)],
   walls: const [RadioWall(5.5, 0, 5)],
   feedthroughs: {
-    const SignalPoint(5.5, 3.5): const {LeadType.patch},
+    const SignalPoint(5.5, 2.5): const {LeadType.patch},
+    const SignalPoint(5.5, 3.5): const {LeadType.trunk},
   },
   initialLinks: const [(from: 'pad', to: 'mast', input: 0, output: 0)],
   objective: 'Bring the antenna into its band.',
   goal: 'Deliver 65–70 u to the antenna.',
   hints: const [
-    'Check how far the feed reaches and how much the antenna can accept.',
-    'Restart cable reach with the relay. Then compare the unpadded radio reading with the band.',
-    'Place the relay three steps right of the feed. Patch it between the feed and pad, then hold the pad and set 10 u loss.',
+    'Compare the two feedthroughs and check the antenna’s target band.',
+    'A patch lead detours to the upper opening. A trunk can take the straight crossing.',
+    'Patch through the relay or connect the feed straight to the pad with a trunk. Set the pad to 10 u loss.',
   ],
 );
