@@ -1,5 +1,6 @@
 import 'groups/bits_group.dart';
 import 'groups/light_group.dart';
+import 'groups/radio_group.dart';
 import 'groups/wire_group.dart';
 import 'optical_bay.dart';
 import 'tutorial.dart';
@@ -75,7 +76,8 @@ class EndlessLevel {
 enum EndlessGroup {
   light(1, 'Light', 'Light (medium)'),
   bits(2, 'Bits', 'Bits'),
-  wire(3, 'Wire', 'Wire (medium)');
+  wire(3, 'Wire', 'Wire (medium)'),
+  radio(4, 'Radio', 'Radio');
 
   const EndlessGroup(this.number, this.title, this.titleKey);
 
@@ -87,6 +89,7 @@ enum EndlessGroup {
     light => lightGroup,
     bits => bitsGroup,
     wire => wireGroup,
+    radio => radioGroup,
   };
 
   String sheetNumber(EndlessLevel level) => '$number.${level.number}';

@@ -158,7 +158,11 @@ enum GuidePart {
     'Optical-to-radio converter',
     'Reads light at its aperture and sends that strength in its marked radio direction. Each launch mark can set its own direction. Elsewhere it keeps its default direction. Some inputs require a particular laser or strength.',
   ),
-  mesh(_PartCategory.radio, 'Mesh wall', 'Stops light and lets radio pass.'),
+  mesh(
+    _PartCategory.radio,
+    'Mesh wall',
+    'Stops light and lets radio pass. A pickup on the near side can power a broadcaster that sends through the mesh.',
+  ),
   transmitter(
     _PartCategory.wired,
     'Transmitter',
@@ -202,12 +206,12 @@ enum GuidePart {
   broadcaster(
     _PartCategory.radio,
     'Broadcaster',
-    'Mount within cable reach of a feed. The broadcaster transmits on the feed’s channel.',
+    'Mount within cable reach of a feed. The broadcaster transmits on the feed’s channel. Check its channel in State. Tap an antenna to see counted and ignored arrivals above the readings.',
   ),
   antenna(
     _PartCategory.radio,
     'Antenna',
-    'Receives radio on its channel from in-range broadcasters when concrete does not block the path. Radio loses 5 u per grid step. Check its target to see whether it should receive a signal or stay quiet.',
+    'On Radio sheets, each coverage ring costs 10 u, including its outer edge. Clear arrivals on the antenna’s channel add together. Concrete blocks the path. A guard with a zero target must receive 0 u on its own channel.',
   ),
   concrete(
     _PartCategory.radio,
@@ -227,7 +231,7 @@ enum GuidePart {
   trunk(
     _PartCategory.cables,
     'Trunk lead',
-    'Connects two aligned sockets and crosses walls at matching feedthroughs. Reaches up to six units within the output’s range.',
+    'Connects two aligned sockets and crosses walls at matching feedthroughs. A straight trunk can save a detour. Reaches up to six units within the output’s range.',
   ),
   interference(
     _PartCategory.cables,
@@ -516,7 +520,7 @@ Widget _controlsPage(
     if (known.contains(GuidePart.broadcaster))
       const _ControlHelp(
         'Radio coverage',
-        'Tap or drag a broadcaster to see its range in rings. Each ring marks one grid step from the broadcaster. The shading fades as the signal weakens.',
+        'Place parts within the labelled rows and columns. Tap or drag a broadcaster to see its range in rings. When powered, the labels show how much strength each ring delivers.',
       ),
     const _ControlHelp(
       'Board zoom',

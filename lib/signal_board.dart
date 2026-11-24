@@ -241,7 +241,7 @@ class CableRoute {
   }
 }
 
-/// A vertical concrete barrier in board coordinates, with y increasing down.
+/// A vertical barrier in board coordinates, with y increasing down.
 class RadioWall {
   const RadioWall(
     this.x,
@@ -291,6 +291,7 @@ class SignalBoard {
     this.shieldedLeadStock = 0,
     this.trunkLeadStock = 0,
     this.radioWalls = const [],
+    this.radioLoss = RadioLoss.perStep5,
     this.interferenceZones = const [],
     this.feedthroughs = const {},
     this.fabrication,
@@ -313,6 +314,7 @@ class SignalBoard {
   final int shieldedLeadStock;
   final int trunkLeadStock;
   final List<RadioWall> radioWalls;
+  final RadioLoss radioLoss;
   bool get hasCableObstacles =>
       interferenceZones.isNotEmpty ||
       radioWalls.isNotEmpty ||
@@ -986,7 +988,11 @@ class SignalBoard {
         (device) => device.kind == SignalDeviceKind.antenna,
       )) {
         final path = radioPath(broadcaster, antenna, positions);
-        final strength = radioStrength(feed.strength, path.distance);
+        final strength = radioStrength(
+          feed.strength,
+          path.distance,
+          loss: radioLoss,
+        );
         if (path.inRange && path.blockedAt == null && strength > 0) {
           deliveries[(
             from: broadcaster.id,
@@ -1030,6 +1036,48 @@ class SignalBoard {
       blockedAt: hit == null ? null : origin + delta * hit,
     );
   }
+
+  Iterable<MapEntry<SignalLink, SignalDelivery>> radioArrivals(
+    SignalDevice antenna,
+    Map<SignalLink, SignalDelivery> deliveries,
+  ) => deliveries.entries.where(
+    (entry) => entry.key.output == radioOutput && entry.key.to == antenna.id,
+  );
+
+  AlarmPower antennaPower(
+    SignalDevice antenna,
+    Map<SignalLink, SignalDelivery> deliveries,
+  ) {
+    final arrivals = radioArrivals(antenna, deliveries);
+    final sources = <String>{};
+    var strength = 0.0;
+    for (final entry in arrivals) {
+      final delivery = entry.value;
+      if (delivery.channel != antenna.channel) continue;
+      strength += delivery.strength;
+      sources.add(delivery.source);
+    }
+    return (
+      strength: strength,
+      sources: sources,
+      reading: sources.isEmpty
+          ? arrivals.isEmpty
+                ? SignalReading.quiet
+                : SignalReading.wrongChannel
+          : antenna.requiredSource != null &&
+                (sources.length != 1 ||
+                    !sources.contains(antenna.requiredSource))
+          ? SignalReading.wrongSource
+          : antenna._readStrength(strength),
+    );
+  }
+
+  bool antennaMeetsTarget(SignalDevice antenna, AlarmPower power) =>
+      switch ((antenna.mustBeQuiet, antenna.tripStrength)) {
+        (true, _) => power.strength == 0,
+        (_, final trip?) => power.strength < trip,
+        _ => power.reading == SignalReading.accepted,
+      };
 
   int lossFor(SignalDevice device, Map<String, int> losses) =>
       device.adjustableLoss
@@ -1091,6 +1139,10 @@ class SignalBoard {
                 power.sources.length == 1 &&
                 power.sources.contains(alarm!.source)) &&
         goals.every((goal) {
+          if (goal.kind == SignalDeviceKind.antenna &&
+              radioLoss == RadioLoss.perRing10) {
+            return antennaMeetsTarget(goal, antennaPower(goal, deliveries));
+          }
           final incoming = deliveries.entries.where(
             (entry) => entry.key.to == goal.id,
           );

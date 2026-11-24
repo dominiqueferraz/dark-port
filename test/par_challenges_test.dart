@@ -2,6 +2,7 @@ import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/groups/bits_group.dart';
 import 'package:dark_port/groups/light_group.dart';
+import 'package:dark_port/groups/radio_group.dart';
 import 'package:dark_port/groups/wire_group.dart';
 import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/tutorial_progress.dart';
@@ -11,6 +12,7 @@ import 'support/bits_fixtures.dart';
 import 'support/board_arrangements.dart';
 import 'support/light_fixtures.dart';
 import 'support/optical_replay.dart';
+import 'support/radio_fixtures.dart';
 import 'support/wire_fixtures.dart';
 
 void main() {
@@ -41,6 +43,8 @@ void main() {
       }),
       wireCableGolf: _longerCableGolf(),
       wireNightLights: wirePowerWin(wireNightLights, cascade: true),
+      radioRelayMast: radioWinningSave(radioRelayMast),
+      radioCoverageGolf: radioWinningSave(radioCoverageGolf),
     };
 
     var progress = TutorialProgress.empty;
@@ -56,6 +60,12 @@ void main() {
         EndlessGroup.light => lightWinningSave(level),
         EndlessGroup.bits => bitsWinningSave(level),
         EndlessGroup.wire => wireWinningSave(level),
+        EndlessGroup.radio => switch (level) {
+          final sheet when sheet == radioRelayMast => relayMastTrunkSolve(),
+          final sheet when sheet == radioCoverageGolf =>
+            coverageGolfOneMastSolve(),
+          _ => radioWinningSave(level),
+        },
       };
       expect(progress.isEndlessUnlocked(level), isTrue, reason: reason);
       expect(reference.solved, isTrue, reason: reason);

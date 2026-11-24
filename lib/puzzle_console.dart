@@ -345,6 +345,7 @@ class PuzzleConsole extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 6,
           children: [
+            ?feedback,
             DecoratedBox(
               position: workshop
                   ? DecorationPosition.background
@@ -364,7 +365,6 @@ class PuzzleConsole extends StatelessWidget {
               ),
               child: readings,
             ),
-            ?feedback,
           ],
         ),
         details: Column(
