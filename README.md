@@ -10,7 +10,7 @@ Wire is group 3 and opens after Bits. Existing access is preserved. Its 31 puzzl
 
 The first visit to an intro or the Send Again sheet shows a short lesson bubble over the board. Tap **Start lesson** to play. On later visits, open **Hint** or the **Parts guide** for help. Drag a loose part until the placement ring shows where it will snap. Light, Bits and Wire provide a tray wherever parts can be stowed. Drag parts between the tray and the grid. Stowing a wired part frees its attached leads. The tray starts open below the information panel. Tap anywhere on the tray header to open or collapse it. State lists deployed equipment only, using the same reference letters as the grid and tray. Tap a mirror or splitter to turn it a quarter turn. Bolted optics turn in place. Use **State** to compare live readings with the targets. If an alarm trips, undo the last edit or reset the room.
 
-Use the open-book button for the **Parts guide**. **This puzzle** lists the components on the board, and the category tabs collect those discovered on puzzles you’ve opened. **Hint** shows the goal, star conditions and par. Light and Bits count Parts. Wire counts Leads, and Cable Golf measures total cable length. Reveal one hint at a time. Every board awards completion and par stars, and **Long Way Round** and **Night Lights** award route stars.
+Use the open-book button for the **Parts guide**. **This puzzle** lists the components on the board, and the category tabs collect those discovered on puzzles you’ve opened. **Hint** shows the goal and how to earn each available star. Every board awards a completion star. Boards with winning routes of different costs can also award a par star for the more efficient solve. Light and Bits count active Parts. Wire counts Leads, and Cable Golf measures total cable length. Reveal one hint at a time. **Long Way Round** and **Night Lights** award route stars.
 
 Dismiss the result to return to the solved board. **Next** opens the next available puzzle. **Finish group** and **Finish puzzle** return to the path. In-progress boards resume from their last committed edit, and completed boards replay from their starting layout.
 
@@ -30,7 +30,7 @@ Choose **Brass** under **Settings → Appearance → Style** for a Victorian sub
 
 ## Add a puzzle
 
-Author boards under [lib/groups/](lib/groups/) using the shared lesson and board models. Assign a stable ID, a group and role, required outcomes, progressive hints and a par target. Give intro boards first-visit notes. Register reference replays, failure checks and search bounds in the [level register](endless-level-register.md).
+Author boards under [lib/groups/](lib/groups/) using the shared lesson and board models. Assign a stable ID, a group and role, required outcomes and progressive hints. Offer par when a valid solve meets the target and another valid solve exceeds it. Give intro boards first-visit notes. Register reference replays, failure checks and search bounds in the [level register](endless-level-register.md).
 
 ## Play on iPhone
 

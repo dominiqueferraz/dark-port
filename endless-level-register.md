@@ -4,7 +4,7 @@ This register records the playable fixtures. [PRD revision 5](prd.md#slot-catalo
 
 All stowable parts begin in the tray on a fresh attempt. Bolted parts and supported prewired circuits define the opening conditions.
 
-Par stars are available on **1.8 Half Power**, **2.3 Send Again**, **2.17 Audit Register**, **2.23 Powered Copy**, **2.37 Two Saved Copies**, **2.38 Three Desks**, **3.11 Cable Golf** and **3.24 Night Lights**. Each has a clear at par and a clear that exceeds the target. Other reference counts below are used for fixture verification.
+Par stars are available on **1.8 Half Power**, **2.3 Send Again**, **2.17 Audit Register**, **2.23 Powered Copy**, **2.37 Two Saved Copies**, **2.38 Three Desks**, **3.11 Cable Golf** and **3.24 Night Lights**. The [par regression test](test/par_challenges_test.dart) checks a clear at par and a clear above par for each of these boards. It also checks that older saves retain completion and route stars when their obsolete par scores are removed. Other reference counts below are used for fixture verification.
 
 ## First-clear difficulty
 
