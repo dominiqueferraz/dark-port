@@ -540,7 +540,7 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Stars and par',
-      'Your first solve earns a star in every Endless puzzle. Some puzzles offer a par star for a more efficient solution. Hint shows the target and how to earn each available star.',
+      'Your first solve earns a star in every Endless puzzle. Some puzzles offer a par star for a more efficient solution. Hint shows the target and how to earn each available star. The Endless group path shows how many of each group’s stars you’ve earned.',
     ),
     if (brassSheet)
       const _ControlHelp(

@@ -5,16 +5,23 @@ import 'package:flutter/material.dart';
 import 'endless_levels.dart';
 import 'sheet_style.dart';
 
-String solutionStarProgress(BuildContext context, List<SolutionStar> stars) {
-  final earned = stars.where((star) => star.earned).length;
-  final total = stars.length;
-  return context.t(
-    total == 1
-        ? '{earned} of {total} Solution Star'
-        : '{earned} of {total} Solution Stars',
-    {'earned': earned, 'total': total},
-  );
-}
+String solutionStarProgress(BuildContext context, List<SolutionStar> stars) =>
+    solutionStarCountLabel(
+      context,
+      earned: stars.where((star) => star.earned).length,
+      total: stars.length,
+    );
+
+String solutionStarCountLabel(
+  BuildContext context, {
+  required int earned,
+  required int total,
+}) => context.t(
+  total == 1
+      ? '{earned} of {total} Solution Star'
+      : '{earned} of {total} Solution Stars',
+  {'earned': earned, 'total': total},
+);
 
 class SolutionStarIcon extends StatelessWidget {
   const SolutionStarIcon({super.key, required this.earned, required this.size});

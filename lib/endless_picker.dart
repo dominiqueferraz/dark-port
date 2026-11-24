@@ -40,6 +40,7 @@ class EndlessGroups extends StatelessWidget {
 
   DrawingPathEntry _entry(BuildContext context, EndlessGroup group) {
     final unlocked = progress.isEndlessGroupUnlocked(group);
+    final stars = group.levels.expand(progress.starsFor).toList();
     return DrawingPathEntry(
       key: ValueKey('endless-group-${group.name}'),
       title: _groupTitle(context, group),
@@ -48,6 +49,10 @@ class EndlessGroups extends StatelessWidget {
       status: context.t(unlocked ? 'Open' : 'Locked'),
       icon: unlocked ? Icons.arrow_forward : Icons.lock_outline,
       onOpen: unlocked ? () => onOpen(group) : null,
+      starCount: (
+        earned: stars.where((star) => star.earned).length,
+        total: stars.length,
+      ),
     );
   }
 }

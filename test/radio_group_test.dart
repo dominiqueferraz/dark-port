@@ -412,8 +412,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    final radioCard = find.byKey(const ValueKey('endless-group-radio'));
+    Finder radioStars(int earned) =>
+        find.descendant(of: radioCard, matching: find.text('$earned/22'));
+
     await tap(find.text('Play'));
-    await tap(find.byKey(const ValueKey('endless-group-radio')));
+    expect(radioStars(0), findsOneWidget);
+    await tap(radioCard);
     await tap(find.byKey(const ValueKey('endless-4.1')));
     final guide = find.text('Start lesson');
     expect(guide, findsOneWidget);
@@ -534,6 +539,9 @@ void main() {
         find.byTooltip(level == radioCellPlan ? 'Finish group' : 'Next'),
       );
     }
+    await tap(find.byTooltip('Back to Endless groups'));
+    expect(radioStars(20), findsOneWidget);
+    await tap(radioCard);
     final relayMast = find.byKey(const ValueKey('endless-4.12'));
     expect(relayMast, findsOneWidget);
     final longRoute = (await store.load())!;
@@ -566,5 +574,8 @@ void main() {
       2,
     );
     expect(golfProgress.starsFor(radioCoverageGolf).last.earned, isTrue);
+    await tap(find.byTooltip('Finish puzzle'));
+    await tap(find.byTooltip('Back to Endless groups'));
+    expect(radioStars(22), findsOneWidget);
   });
 }

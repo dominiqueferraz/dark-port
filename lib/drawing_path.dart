@@ -18,6 +18,7 @@ class DrawingPathEntry {
     required this.icon,
     this.onOpen,
     this.stars = const [],
+    this.starCount,
     this.showApprovalStamp = false,
     this.current = false,
     this.complete = false,
@@ -31,6 +32,7 @@ class DrawingPathEntry {
   final IconData icon;
   final VoidCallback? onOpen;
   final List<SolutionStar> stars;
+  final ({int earned, int total})? starCount;
   final bool showApprovalStamp;
   final bool current;
   final bool complete;
@@ -174,6 +176,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
     final action = entry.onOpen;
     final unlocked = action != null;
     final status = entry.status;
+    final starCount = entry.starCount;
     final current = entry.current;
     final ink = unlocked ? sheet.ink : sheet.faint;
     final outline = widget.highlightCompleted
@@ -189,6 +192,12 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
       value: [
         status,
         if (entry.stars.isNotEmpty) solutionStarProgress(context, entry.stars),
+        if (starCount != null)
+          solutionStarCountLabel(
+            context,
+            earned: starCount.earned,
+            total: starCount.total,
+          ),
       ].join('. '),
       button: true,
       enabled: unlocked,
@@ -243,7 +252,9 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                             ),
                           ),
                         ),
-                        if (entry.stars.isNotEmpty || entry.complete)
+                        if (entry.stars.isNotEmpty ||
+                            starCount != null ||
+                            entry.complete)
                           Align(
                             alignment: const Alignment(0, .78),
                             child: Padding(
@@ -265,6 +276,21 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                                         stars: entry.stars,
                                         size: 14,
                                       ),
+                                    if (starCount != null) ...[
+                                      Icon(
+                                        Icons.star,
+                                        size: 14,
+                                        color: unlocked ? sheet.stamp : ink,
+                                      ),
+                                      Text(
+                                        '${starCount.earned}/${starCount.total}',
+                                        style: draftingLettering(
+                                          12,
+                                          color: ink,
+                                          spacing: .3,
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),
