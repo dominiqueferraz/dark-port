@@ -1,6 +1,7 @@
 # Project instructions
 
 - Respond in English unless the user asks for another language.
+- Check existing simulators before starting one. Prefer a compatible simulator that is already booted, then boot an existing compatible simulator if needed. Create a simulator only when no suitable one exists.
 - Treat requests about a puzzle component as applying wherever that component appears, even when the request names a single puzzle. Refactor shared behavior and presentation so the component works consistently across puzzles.
 - When changing a puzzle component, update the affected documentation and in-game help in the same change, including the PRD, Parts guide, and lesson instructions where applicable.
 - Apply the [shared puzzle layout](prd.md#shared-puzzle-layout) across all puzzle groups and themes. Reuse the puzzle console, board viewport, and tray, and cover layout changes in the all-puzzle checks.
