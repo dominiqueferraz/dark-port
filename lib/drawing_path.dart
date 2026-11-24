@@ -49,6 +49,7 @@ class DrawingPath<T extends Object> extends StatefulWidget {
     this.focus,
     this.focusFrom,
     this.highlightCompleted = false,
+    this.trailingMessage,
   });
 
   final Key scrollKey;
@@ -58,6 +59,7 @@ class DrawingPath<T extends Object> extends StatefulWidget {
   final T? focus;
   final T? focusFrom;
   final bool highlightCompleted;
+  final String? trailingMessage;
 
   @override
   State<DrawingPath<T>> createState() => _DrawingPathState<T>();
@@ -98,6 +100,7 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
       scale: textScale.clamp(1.0, 2.0),
       viewport: viewport.biggest,
       main: widget.main,
+      hasTrailingMessage: widget.trailingMessage != null,
     );
     if (!_positioned) {
       _positioned = true;
@@ -161,6 +164,27 @@ class _DrawingPathState<T extends Object> extends State<DrawingPath<T>> {
                       top: center.dy - layout.square / 2,
                       width: layout.labelWidth,
                       child: _node(widget.entries[id]!, layout),
+                    ),
+                  if ((layout.trailingCard, widget.trailingMessage) case (
+                    final card?,
+                    final message?,
+                  ))
+                    Positioned.fromRect(
+                      rect: card,
+                      child: Padding(
+                        padding: const EdgeInsets.all(5),
+                        child: Center(
+                          child: Text(
+                            message,
+                            textAlign: TextAlign.center,
+                            style: draftingLettering(
+                              12,
+                              color: sheet.ink,
+                              spacing: .5,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -345,25 +369,47 @@ class _PathLayout<T extends Object> {
     required this.scale,
     required Size viewport,
     required List<T> main,
+    required bool hasTrailingMessage,
   }) : compact = viewport.height < 350 {
     final pathHeight = (compact ? 135 : 180) * scale;
     height = math.max(viewport.height, pathHeight);
     mainY = (height - pathHeight) * .42 + (compact ? 63 : 100) * scale;
 
     final stride = 116 * scale;
-    final edge = 76 * scale;
+    final outerMargin = 34 * scale;
+    final outsideLead = 24 * scale;
+    final startLead = hasTrailingMessage ? stride - square : outsideLead;
+    final edge = hasTrailingMessage
+        ? outerMargin + startLead + square / 2
+        : 76 * scale;
+    start = Offset(edge - square / 2 - startLead, mainY);
     for (final (index, lesson) in main.indexed) {
       centers[lesson] = Offset(edge + index * stride, mainY);
     }
-    finish = centers[main.last]!.translate(square / 2 + 24 * scale, 0);
-    width = math.max(viewport.width, finish.dx + 10 * scale);
+    final last = centers[main.last]!;
+    trailingCard = hasTrailingMessage
+        ? Rect.fromCenter(
+            center: last.translate(stride, 0),
+            width: square,
+            height: square,
+          )
+        : null;
+    finish =
+        trailingCard?.centerLeft ?? last.translate(square / 2 + outsideLead, 0);
+    width = math.max(
+      viewport.width,
+      (trailingCard?.right ?? finish.dx) +
+          (hasTrailingMessage ? outerMargin : 10 * scale),
+    );
   }
 
   final bool compact;
   final double scale;
   final centers = <T, Offset>{};
   late final double mainY;
+  late final Offset start;
   late final Offset finish;
+  late final Rect? trailingCard;
   late final double width;
   late final double height;
   double get square => (compact ? 68 : 84) * scale;
@@ -389,20 +435,22 @@ class _PathDrawing<T extends Object> extends CustomPainter {
     }
 
     final nodes = layout.centers;
-    final halfSquare = layout.square / 2;
     final first = nodes[main.first]!;
     final last = nodes[main.last]!;
-    final lead = 24 * layout.scale;
-    final start = first.translate(-halfSquare - lead, 0);
+    final start = layout.start;
+    final trailingCard = layout.trailingCard;
     final end = layout.finish;
+    final complete = entries[main.last]!.complete;
     canvas.drawLine(start, first, _wire(true));
-    canvas.drawLine(last, end, _wire(entries[main.last]!.complete));
+    canvas.drawLine(last, end, _wire(complete));
     canvas.drawCircle(start, 3, Paint()..color = sheet.ink);
-    canvas.drawCircle(
-      end,
-      3,
-      Paint()..color = entries[main.last]!.complete ? sheet.ink : sheet.faint,
-    );
+    if (trailingCard == null) {
+      canvas.drawCircle(
+        end,
+        3,
+        Paint()..color = complete ? sheet.ink : sheet.faint,
+      );
+    }
     for (var index = 1; index < main.length; index++) {
       final lesson = main[index];
       canvas.drawLine(
@@ -410,6 +458,33 @@ class _PathDrawing<T extends Object> extends CustomPainter {
         nodes[lesson]!,
         _wire(entries[lesson]!.onOpen != null),
       );
+    }
+    if (trailingCard case final card?) {
+      final bounds = card.deflate(.5);
+      const dash = 4.0;
+      const gap = 3.0;
+      // Center the first dash on the junction with the line.
+      final outline = Path()
+        ..moveTo(bounds.left, bounds.center.dy + dash / 2)
+        ..lineTo(bounds.left, bounds.top)
+        ..lineTo(bounds.right, bounds.top)
+        ..lineTo(bounds.right, bounds.bottom)
+        ..lineTo(bounds.left, bounds.bottom)
+        ..close();
+      final border = Paint()
+        ..color = sheet.faint
+        ..strokeWidth = 1
+        ..style = PaintingStyle.stroke;
+      final perimeter = outline.computeMetrics().single;
+      for (var offset = 0.0; offset < perimeter.length; offset += dash + gap) {
+        canvas.drawPath(
+          perimeter.extractPath(
+            offset,
+            math.min(offset + dash, perimeter.length),
+          ),
+          border,
+        );
+      }
     }
   }
 

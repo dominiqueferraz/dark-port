@@ -35,6 +35,7 @@ class EndlessGroups extends StatelessWidget {
       entries: {
         for (final group in EndlessGroup.values) group: _entry(context, group),
       },
+      trailingMessage: context.t('New levels are coming'),
     ),
   );
 

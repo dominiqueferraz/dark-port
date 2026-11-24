@@ -1,3 +1,5 @@
+import 'dart:ui' show Offset, SemanticsAction, Size;
+
 import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/tutorial_progress.dart';
@@ -18,6 +20,46 @@ int _totalStars(EndlessGroup group) => group.levels.fold(
 );
 
 void main() {
+  testWidgets('the groups page ends with a scrollable, read-only notice', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpSilentGame(tester, MemoryStore());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Play'));
+    await tester.pumpAndSettle();
+    await tester.binding.setSurfaceSize(const Size(400, 320));
+    await tester.pumpAndSettle();
+
+    final path = find.byKey(const ValueKey('endless-group-line'));
+    final notice = find.text('New levels are coming');
+    final lastGroup = find.byKey(
+      ValueKey('endless-group-${EndlessGroup.values.last.name}'),
+    );
+    expect(notice.hitTestable(), findsNothing);
+    await tester.drag(path, const Offset(-250, 0));
+    await tester.pumpAndSettle();
+    expect(notice.hitTestable(), findsOneWidget);
+    expect(
+      tester.getRect(notice).left,
+      greaterThan(tester.getRect(lastGroup).center.dx),
+    );
+    expect(
+      tester
+          .getSemantics(notice)
+          .getSemanticsData()
+          .hasAction(SemanticsAction.tap),
+      isFalse,
+    );
+
+    await tester.drag(path, const Offset(250, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('endless-group-light')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('endless-level-line')), findsOneWidget);
+    expect(notice, findsNothing);
+  });
+
   testWidgets('the group path shows star totals for open and locked groups', (
     tester,
   ) async {

@@ -208,7 +208,7 @@ Each intro puzzle keeps its lesson’s teaching fixture and completion check, re
 
 ### Navigation and progress
 
-- **Title → Play → Endless groups → group puzzles → board.** Groups form a horizontally scrolling linked path of numbered squares. A group opens a puzzle path using linked boxes and connectors. Every puzzle is on the numbered path.
+- **Title → Play → Endless groups → group puzzles → board.** Groups form a horizontally scrolling linked path of numbered squares. The line continues from the last group to a dashed square reading “New levels are coming”. The lead-in and the lines between squares have the same length. A group opens a puzzle path using linked boxes and connectors. Every puzzle is on the numbered path.
 - **Numbering.** Show the group and slot on the path and the drawing, such as **1.1** or **4.10**. Every puzzle belongs to a numbered group. Stable board IDs carry saves and never change with numbering. Campaign chapter references in this document are written as *campaign 3.1* and are never shown in the game.
 - **Unlocking.** Each new puzzle opens after its predecessors. Finishing a group opens the next. Existing saves retain access to their opened sheets and completed groups. When a revision inserts an unfinished puzzle earlier on the path, Next can return the player to it.
 - **Placement.** Put each practice puzzle near the lesson it reinforces. Start a section with a small new decision and build toward a twist and application. Place cross-medium puzzles after the player has used the relevant parts independently. Optional efficiency targets and alternate routes award extra stars.
