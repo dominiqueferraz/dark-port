@@ -1,6 +1,6 @@
 # Revision 5 reimplementation plan
 
-This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Practice, Notebook and fabrication puzzles receive numbered positions. That makes 179 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, sequential unlocks, par scores and ring-based radio loss. The preview implements Light, the full Bits group, Wire through Test Line, and Radio’s Coverage and Channels sections. Phase 3 continues with power teaching across those groups.
+This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Practice, Notebook and fabrication puzzles receive numbered positions. That makes 179 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, sequential unlocks, par scores and ring-based radio loss. The preview implements Light, the full Bits group, Wire through Test Line, and Radio’s Coverage, Channels and Walls sections. Phase 3 continues with power teaching across those groups.
 
 ## Goals and constraints
 
@@ -173,7 +173,7 @@ Branch `codex/revision-5-radio`.
    - E02 becomes 4.4 without its channels and 4.5 with them.
    - E03 becomes 4.9, E07 becomes 4.10, E06 becomes 4.12 and E08 becomes 4.14.
 
-   4.1–4.8 are playable. Coverage deploys its loose masts from the tray. Channels includes the validated Shared Air fixture. Quiet Sector and Padded Mast retain [validated drafts](endless-level-register.md#radio-twist-validation) outside the numbered path. Keep Cell Plan last at 4.20.
+   4.1–4.12 are playable. Coverage deploys its loose masts from the tray. Channels includes Shared Air. Walls revisits trunk feeds, mirror-fed pickups, cable relays and pads. Quiet Sector and Padded Mast retain [validated drafts](endless-level-register.md#radio-twist-validation) outside the numbered path. Keep Cell Plan last at 4.20.
 5. Test both ring boundaries, ring *k* at exactly *k* steps and just beyond it, and the antenna band’s upper limit for 4.3. Test two weak same-channel arrivals passing together, a guard tripped only by the joined total, and an other-channel arrival that changes nothing.
 
 ## Phase 5 · Group 5 · Crossing Over
@@ -277,6 +277,7 @@ Groups 8–11 follow the same loop after their planned parts are built: packets 
 - [x] Prototype 4.1–4.4 with ring loss, labelled coverage and joined antenna readings
 - [x] Verify the three Radio twist fixtures with arrangement search and widget replays
 - [x] Author 4.5–4.8 Channels and replay the combined Radio path
+- [x] Author 4.9–4.12 Walls and prove the trunk, mirror, relay and pad requirements
 - [ ] Phase 4 · Finish Group 4 · Radio through 4.20 Cell Plan
 - [ ] Phase 5 · Group 5 · Crossing Over
 - [ ] Phase 6 · Group 6 · Control

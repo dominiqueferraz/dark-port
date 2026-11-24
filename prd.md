@@ -12,7 +12,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision organizes the first release into seven groups and 179 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with bit payloads, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
 
-**Current build.** Endless offers 23 **Light** puzzles, 38 **Bits** puzzles, 31 **Wire** puzzles and eight **Radio** puzzles on numbered paths. **How to play** opens the Parts guide on Controls. Optional par stars use Parts in Light and Bits, and Leads or Cable in Wire. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers 23 **Light** puzzles, 38 **Bits** puzzles, 31 **Wire** puzzles and twelve **Radio** puzzles on numbered paths. **How to play** opens the Parts guide on Controls. Optional par stars use Parts in Light and Bits, and Leads or Cable in Wire. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
 **Progression.** On a fresh save, finishing Light opens Bits, finishing Bits opens Wire, and finishing Wire opens Radio. Existing saves keep their opened sheets, earned Wire access and results by stable puzzle ID.
 
@@ -475,10 +475,10 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 4.9 | **Blind Corner** | Intro | Concrete hides the antenna from the near spots. Go round the edge. | Rework · revision 4 legacy board E03 |
-| 4.10 | **Two Masts** | Test | One mast per side of a wall, the far one fed by a trunk lead. | Rework · 1.7 |
-| 4.11 | **Through the Mesh** | Twist | Breaks “every wall stops radio”. The spot behind the mesh beats the long way round. | New |
-| 4.12 | **Relay Mast** | Review | The only covering spot is beyond the feed’s reach. Bring the cable with a relay. | Rework · revision 4 legacy board E06 |
+| 4.9 | **Blind Corner** | Intro | Two equally distant powered spots give different results. One hop hits concrete. The other clears the wall’s lower end. | Playable · reworked from E03 |
+| 4.10 | **Two Masts** | Test | Keep the west mast live and use the straight splitter output to send a trunk lead through concrete to the east mast. Callback to 3.16 and 4.6. | Playable · reworked from 1.7 |
+| 4.11 | **Through the Mesh** | Twist | Breaks “a barrier that stops light also stops radio”. Turn the light into the pickup with a mirror. The powered mast sends through the same mesh that stopped the beam. Callback to 1.1 and 3.12. | Playable · new fixture |
+| 4.12 | **Relay Mast** | Review | Extend cable reach with a relay, then pad the feed so the antenna receives 65–70 u. An unpadded route overshoots even at the correct distance. Callback to 3.5 and 3.28. | Playable · reworked from E06 |
 
 **Section D · Guards.**
 
@@ -604,13 +604,13 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 | 1 · Light | 24 | 23 |
 | 2 · Bits | 38 | 38 |
 | 3 · Wire | 31 | 31 |
-| 4 · Radio | 20 | 8 |
+| 4 · Radio | 20 | 12 |
 | 5 · Crossing Over | 29 | 0 |
 | 6 · Control | 25 | 0 |
 | 7 · Send and Keys | 12 | 0 |
-| **First release** | **179** | **100** |
+| **First release** | **179** | **104** |
 | 8–11 · later groups | 36 | 0 |
-| **Specified in all** | **215** | **100** |
+| **Specified in all** | **215** | **104** |
 
 Groups 4–7 include numbered planning slots for fabrication and Notebook fixtures. Set their order around the relevant teaching boards when each group is authored. Groups 8–11 get sections, twists and challenges before authoring.
 

@@ -241,7 +241,7 @@ class CableRoute {
   }
 }
 
-/// A vertical concrete barrier in board coordinates, with y increasing down.
+/// A vertical barrier in board coordinates, with y increasing down.
 class RadioWall {
   const RadioWall(
     this.x,

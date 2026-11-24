@@ -12,6 +12,9 @@ GameSave radioWinningSave(EndlessLevel level) {
   final lesson = level.lesson as WiredLesson;
   final positions = {...lesson.board.initialPositions};
   final links = [...lesson.board.initialLinks];
+  final flipped = {...lesson.board.initialFlipped};
+  final leadTypes = <SignalLink, LeadType>{};
+  final losses = <String, int>{};
   switch (level.number) {
     case 1:
       positions['mast'] = const SignalPoint(3.5, 2.5);
@@ -32,10 +35,31 @@ GameSave radioWinningSave(EndlessLevel level) {
       links
         ..add(lead('feed12', 'mastA'))
         ..add(lead('feed9', 'mastB'));
+    case 9:
+      positions['mast'] = const SignalPoint(2.5, 3.5);
+      links.add(radioCoverageLead);
+    case 10:
+      final trunk = lead('splitter', 'mastEast');
+      links.add(trunk);
+      leadTypes[trunk] = LeadType.trunk;
+    case 11:
+      flipped.remove('mirror');
+    case 12:
+      links
+        ..add(lead('feed', 'relay'))
+        ..add(lead('relay', 'pad'));
+      losses['pad'] = 10;
     default:
       throw ArgumentError.value(level, 'level', 'No Radio reference solve');
   }
-  return GameSave(lesson, links: links, positions: positions);
+  return GameSave(
+    lesson,
+    links: links,
+    positions: positions,
+    flipped: flipped,
+    leadTypes: leadTypes,
+    losses: losses,
+  );
 }
 
 TutorialProgress readyForRadio() => EndlessGroup.wire.levels.fold(

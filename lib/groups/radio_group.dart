@@ -1,7 +1,10 @@
 import '../endless_levels.dart';
+import '../optical_bay.dart' show BarrierMaterial, BeamDirection;
 import '../radio_propagation.dart';
 import '../signal_board.dart';
 import '../tutorial.dart';
+
+part 'radio_walls.dart';
 
 SignalDevice _feed(
   SignalPoint position,
@@ -64,7 +67,12 @@ EndlessLevel _radioPuzzle({
   required List<String> hints,
   String section = 'A',
   int leadCount = 1,
+  int trunkCount = 0,
+  double width = 8,
+  List<RadioWall> walls = const [],
+  Map<SignalPoint, Set<LeadType>> feedthroughs = const {},
   List<SignalLink> initialLinks = const [],
+  Set<String> initialFlipped = const {},
   List<String> notes = const [],
 }) => EndlessLevel(
   group: EndlessGroup.radio,
@@ -76,13 +84,17 @@ EndlessLevel _radioPuzzle({
   lesson: WiredLesson(
     'radio.$id',
     SignalBoard(
-      size: 8,
+      size: width,
       height: 5,
       placementNodes: const [],
       devices: [...equipment, ...antennas],
       goals: antennas,
-      patchLeadStock: leadCount,
+      patchLeadStock: leadCount - trunkCount,
+      trunkLeadStock: trunkCount,
+      radioWalls: walls,
+      feedthroughs: Map.unmodifiable(feedthroughs),
       initialLinks: initialLinks,
+      initialFlipped: initialFlipped,
       radioLoss: RadioLoss.perRing10,
       previewCables: true,
     ),
@@ -324,4 +336,8 @@ final radioGroup = List<EndlessLevel>.unmodifiable([
   radioTwoMastsOneFeed,
   radioSharedAir,
   radioChannelMap,
+  radioBlindCorner,
+  radioTwoMasts,
+  radioThroughTheMesh,
+  radioRelayMast,
 ]);

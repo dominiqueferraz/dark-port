@@ -36,6 +36,7 @@ The grades estimate the reasoning required in the current path order. A higher g
 | Wire H · Pads, feed states and live handoffs | 3.28–3.31 | 1, 2, 4, 5 |
 | Radio A · Coverage | 4.1–4.4 | 1, 2, 2, 3 |
 | Radio B · Channels | 4.5–4.8 | 1, 2, 3, 3 |
+| Radio C · Walls | 4.9–4.12 | 2, 2, 3, 4 |
 
 The lower service gap in **1.4 Long Way Round** is grade 4. The one-part route in **1.8 Half Power** is grade 2. The zero-Parts routes in **2.3 Send Again** and **2.37 Two Saved Copies** are grades 3 and 4. The shortest circuit in **3.11 Cable Golf** is grade 5. Both routes in **3.24 Night Lights** earn stars. The four-lead balanced route is grade 3 and the five-lead cascade is grade 4.
 
@@ -320,6 +321,17 @@ State labels the feed and mast channels. Inspect an antenna to see the source ma
 | 4.8 **Channel Map** · `radio.channel-map` r1 | Patch channel 12 to a mast at `(4.5, 2.5)` for 30 u at North and South. Patch channel 9 to a mast at `(6.5, 2.5)` for 50 u at East. | A channel-12 mast at `(3.5, 1.5)` covers North but leaves South with only a channel-9 arrival. Every win uses one mast for both channel-12 targets. Recalls 3.4 Two Lamps and 4.2 Fading Signal. | **2** |
 
 The [Channels checks](test/radio_group_test.dart) replay every sheet in order and search legal snap positions, socket orientations and supplied patch leads. The four boards award completion stars. Their reference lead counts verify the intended circuit.
+
+### Walls
+
+Each sheet uses a different way past a barrier. The [Walls tests](test/radio_group_test.dart) replay them through the console and search gameplay snap positions, both orientations, the supplied lead choices and every pad setting.
+
+| Sheet | Reference replay | Failure check and earlier insight | Reference leads |
+| --- | --- | --- | --- |
+| 4.9 **Blind Corner** · `radio.blind-corner` r1 | Deploy and patch the mast at `(2.5, 3.5)` for 10 u. Its hop passes the end of the wall. | At `(2.5, 1.5)` the antenna is equally far away and within the rings, but concrete blocks the direct hop. Every win launches from the feed side past the wall’s lower end. Recalls 3.9 Close but Walled. | **1** |
+| 4.10 **Two Masts** · `radio.two-masts` r1 | Patch the straight splitter output to the east mast with a trunk through the wall. Both receive 60 u and both antennas read 40 u. | West starts online. Its radio is in range of East but hits concrete. A patch lead cannot use the trunk feedthrough. The two bolted masts and prewired split isolate the crossing decision. Recalls 3.16 Trunk Line and 4.6 Two Masts, One Feed. | **3** |
+| 4.11 **Through the Mesh** · `radio.through-the-mesh` r1 | Place the mirror at `(5.5, 4.5)` and turn it north into the pickup. The prewired pickup powers the mast and radio crosses the mesh for 70 u. | Without the mirror, the beam stops at the mesh. The other diagonal misses the pickup. Every win needs the mirror and the optical handoff. Fixed ports keep the different paths readable. Recalls 1.1 First Reflection and 3.12 Borrowed Reach. | **2** |
+| 4.12 **Relay Mast** · `radio.relay-mast` r1 | Deploy the relay at `(4.5, 3.5)`. Patch feed → relay → pad across the wall, then set 10 u loss. The antenna reads 70 u. | The direct feed falls short. The live relay route with zero loss reads 80 u and 20 u loss gives 60 u. Every win needs the relay and 10 u loss. Recalls 3.5 Long Reach and 3.28 Bench Pad. | **3** |
 
 ### Radio twist validation
 
