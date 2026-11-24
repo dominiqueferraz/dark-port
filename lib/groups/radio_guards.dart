@@ -24,7 +24,6 @@ final radioQuietAntenna = _radioPuzzle(
     _antenna(const SignalPoint(6.5, 2.5), 20, id: 'target'),
     _guard(const SignalPoint(4.5, .5)),
   ],
-  objective: 'Bring the antenna online and keep the guard quiet.',
   goal: 'Deliver at least 20 u to the antenna and 0 u to Guard.',
   notes: const [
     'A guard can block completion even when the other antenna has enough power.',
@@ -52,7 +51,6 @@ final radioQuietSector = _radioPuzzle(
     _guard(const SignalPoint(5.5, 1.5)),
   ],
   walls: const [RadioWall(5, 1.4, 4)],
-  objective: 'Bring the antenna online and keep the guard quiet.',
   goal: 'Deliver at least 60 u to the antenna and 0 u to Guard.',
   hints: const [
     'Trace a straight line from the broadcaster to each receiver.',
@@ -88,7 +86,6 @@ final radioPaddedMast = _radioPuzzle(
     (from: 'feed', to: 'pad', input: 0, output: 0),
     (from: 'pad', to: 'mast', input: 0, output: 0),
   ],
-  objective: 'Bring the antenna online and keep the guard quiet.',
   goal: 'Deliver at least 20 u to the antenna and 0 u to Guard.',
   hints: const [
     'Compare the broadcaster’s inner and outer ring readings.',
@@ -160,7 +157,6 @@ final radioCoverageGolf = _radioPuzzle(
       name: 'Southeast',
     ),
   ],
-  objective: 'Cover all five antennas.',
   goal: 'Deliver 50–60 u to Center and at least 20 u to each corner.',
   hints: const [
     'Center has an upper limit. Compare it with what the corners need.',
@@ -230,8 +226,7 @@ final radioCrowdedAir = EndlessLevel(
       goals: _crowdedAirGoals,
     ),
     wiredFeeds: const {'pickup': 0},
-    objective: 'Bring three channels online and keep the guard quiet.',
-    goal: 'Deliver at least 40 u to West and East, 30 u to Center, and 0 u to Guard.',
+    goal: 'Deliver [0] to Pickup A. West and East each need at least 40 u, Center at least 30 u, and Guard 0 u.',
     hints: const [
       'Compare the bit at Pickup A with its target. Then check the channels in Wired.',
       'The center mast gets its feed from the optical pickup. The guard listens on channel 9.',
@@ -327,7 +322,6 @@ final radioTwinReturns = _radioPuzzle(
     (from: 'pickupNorth', to: 'mastNorth', input: 0, output: 0),
     (from: 'pickupSouth', to: 'mastSouth', input: 0, output: 0),
   ],
-  objective: 'Bring North and South online.',
   goal:
       'Deliver at least 30 u on channel 12 to North and on channel 9 to South.',
   hints: const [
@@ -379,8 +373,7 @@ final radioOnWatch = _radioPuzzle(
   ],
   alarm: (blocker: _watchAlarm, source: 'standby'),
   initialLinks: const [(from: 'pilot', to: 'alarm', input: 0, output: 0)],
-  objective: 'Free the original feed for the radio mast.',
-  goal: 'Keep the alarm at 25–60 u. Finish with Standby on the alarm, 20 u at the antenna, and Guard at 0 u.',
+  goal: 'Keep the alarm at 25–60 u through every edit. Finish with Standby alone on the alarm, at least 20 u at the antenna and Guard at 0 u.',
   hints: const [
     'Check the alarm’s second input before moving its original lead.',
     'Two 30 u feeds can overlap in the alarm’s band during a handoff.',
@@ -440,8 +433,7 @@ final radioCellPlan = _radioPuzzle(
     (from: 'feed12', to: 'splitter', input: 0, output: 0),
     (from: 'splitter', to: 'mastWest', input: 0, output: 1),
   ],
-  objective: 'Bring three antennas online and keep the guard quiet.',
-  goal: 'Hold West at 40 u, deliver at least 50 u to Middle and 40 u to East, and keep Guard at 0 u.',
+  goal: 'Deliver exactly 40 u to West on channel 12. Middle needs at least 50 u on channel 12 and East at least 40 u on channel 9. Guard must finish at 0 u.',
   hints: const [
     'Look for the antenna that already has part of its required strength. Check the guard’s path from a second mast.',
     'Use the free splitter share behind the screen. Reach the east mast with a separate relay leg.',

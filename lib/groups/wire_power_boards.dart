@@ -95,7 +95,6 @@ EndlessLevel _powerLevel(
   Map<String, String> bonuses = const {},
   String? Function(SignalBoardState)? classify,
   bool preview = false,
-  required String objective,
   required String goal,
   List<String> notes = const [],
   required List<String> hints,
@@ -125,7 +124,6 @@ EndlessLevel _powerLevel(
       previewCables: preview,
     ),
     title: title,
-    objective: objective,
     goal: goal,
     notes: notes,
     hints: hints,
@@ -157,7 +155,6 @@ EndlessLevel _splitRatings() {
       _powerLink('three', 'loadA', output: 1),
       _powerLink('three', 'two'),
     ],
-    objective: 'Bring both loads online.',
     goal: 'Deliver 90–110 u to Load A and 45–60 u to Load B.',
     notes: const [
       'A wired splitter divides power by its number of outputs. Follow the installed leads in State and connect the missing lead.',
@@ -197,7 +194,6 @@ EndlessLevel _fanOut() {
       _powerLink('four', 'east'),
       _powerLink('four', 'north', output: 1),
     ],
-    objective: 'Power four loads from one feed.',
     goal: 'Deliver exactly 75 u to each load.',
     hints: const [
       'Compare the occupied and empty outputs in State.',
@@ -228,7 +224,6 @@ EndlessLevel _unusedShare() {
     ],
     goals: [a, b],
     links: [_powerLink('beacon', 'two'), _powerLink('two', 'loadA')],
-    objective: 'Bring both loads to their exact ratings.',
     goal: 'Deliver exactly 100 u to each load.',
     hints: const [
       'Load A has one lead and already reads too high.',
@@ -277,7 +272,6 @@ EndlessLevel _nightLights() {
           ? 'balanced'
           : 'cascade';
     },
-    objective: 'Light all three loads.',
     goal: 'Keep each load between 75 and 150 u.',
     hints: const [
       'Compare the total supply to each load’s accepted range.',
@@ -301,7 +295,6 @@ EndlessLevel _benchPad() {
     devices: [_powerFeed('feed', 'Feed', 1.5, 2.5, 20), _pad(4, 2.5, 0), meter],
     goals: [meter],
     links: [_powerLink('feed', 'pad'), _powerLink('pad', 'meter')],
-    objective: 'Bring the meter to its marked reading.',
     goal: 'Deliver exactly 10 u to the meter.',
     notes: const [
       'A pad subtracts a fixed amount from the input. Hold the pad to choose its loss.',
@@ -342,8 +335,7 @@ EndlessLevel _eitherFeed() {
       'Feed B alone': {'feedA'},
       'Both feeds': {},
     },
-    objective: 'Keep the meter in band in all three feed states.',
-    goal: 'Deliver 30–70 u with A alone, B alone and both feeds on one layout.',
+    goal: 'Keep the meter at 30–70 u with Feed A alone, Feed B alone and both feeds together on one layout.',
     hints: const [
       'Open State to compare the three readings.',
       'The two inputs add. Each feed also needs enough power by itself.',
@@ -395,7 +387,6 @@ EndlessLevel _keepalive() {
       _powerLink('beacon', 'pad'),
       _powerLink('pad', 'alarmBlocker', input: 1),
     ],
-    objective: 'Hand off the live alarm and free Pilot for Service.',
     goal: 'Keep the alarm at 25–35 u through every edit. Finish with Beacon alone at the alarm and Pilot delivering 30 u to Service.',
     hints: const [
       'Read both inputs and the combined alarm strength in State.',
@@ -452,8 +443,7 @@ EndlessLevel _testLine() {
     alarm: (blocker: blocker, source: 'beacon'),
     flipped: const {'four', 'pad'},
     links: [_powerLink('pilot', 'alarmBlocker')],
-    objective: 'Restore the test line and transfer the live alarm.',
-    goal: 'Deliver 90–110 u to Recorder and 45–60 u to Terminal. Hold the alarm at 25–35 u with Beacon alone at the end. Deliver 30 u from Pilot to Service.',
+    goal: 'Deliver 90–110 u to Recorder, 45–60 u to Terminal and 30 u from Pilot to Service. Keep the alarm at 25–35 u through every edit. Finish with Beacon alone powering it.',
     hints: const [
       'Work backward from the three strength bands. Keep Pilot connected to the alarm while building the other feeds.',
       'Beacon’s first split makes 100 u shares. Use one directly, halve one and quarter the last. The pad lets the alarm take its share in stages.',

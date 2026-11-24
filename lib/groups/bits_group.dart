@@ -39,10 +39,9 @@ final bitsOneBit = _level(
     tileSize: 1,
   ),
   parts: 0,
-  objective: 'Deliver a zero.',
-  goal: 'The matcher needs [0].',
+  goal: 'Deliver [0] to the matcher.',
   notes: const [
-    'A black dot is [0] at 0 V. A white dot is [1] at 5 V. Tap the laser to send 0 V. The matcher fills when [0] arrives.',
+    'A black dot is [0] at 0 V. A white dot is [1] at 5 V. Tap the laser to switch its bit.',
   ],
   hints: const [
     'Compare the laser’s bit with the matcher’s target.',
@@ -87,8 +86,7 @@ final bitsLitBlank = _level(
     tileSize: 1,
   ),
   parts: 1,
-  objective: 'Deliver a zero to the lit matcher.',
-  goal: 'The matcher needs [0]. Plain light reads No data.',
+  goal: 'Deliver [0] to the matcher.',
   hints: const [
     'Compare the two beams above the matcher.',
     'Light without a bit cannot match [0].',
@@ -147,7 +145,6 @@ final bitsSendAgain = _level(
   parts: 0,
   hasParChallenge: true,
   fixtureRevision: 2,
-  objective: 'Send a saved zero.',
   goal:
       'The remote matcher needs [0] while the register’s data input is quiet.',
   notes: const [
@@ -197,7 +194,6 @@ final bitsCopyLight = _level(
     tileSize: 1,
   ),
   parts: 2,
-  objective: 'Copy the bit to both matchers.',
   goal: 'Each matcher needs [0] at 50 u.',
   hints: const [
     'The near matcher is already on the straight path.',
@@ -247,10 +243,9 @@ final bitsSameBitTwice = _level(
   ),
   parts: 1,
   fixtureRevision: 2,
-  objective: 'Bring two agreeing bits to the matcher.',
   goal: 'The matcher needs [1] at 200 u.',
   notes: const [
-    'Two matching bits keep one value and add their strength. The matcher fills its circle at 200 u.',
+    'When beams carry the same bit, their strengths add and the bit stays the same.',
   ],
   hints: const [
     'The first beam already gives the matcher [1] at 100 u.',
@@ -300,7 +295,6 @@ final bitsConflictingLight = _level(
     tileSize: 1,
   ),
   parts: 1,
-  objective: 'Clear the bit conflict.',
   goal: 'The matcher needs [0] at 200 u.',
   hints: const [
     'The matcher needs 200 u carrying [0]. Check the bit on each source.',
@@ -357,7 +351,6 @@ final bitsSharedSupply = _level(
     tileSize: 1,
   ),
   parts: 1,
-  objective: 'Give both bits enough light.',
   goal: 'Deliver [0] and [1] to their matchers at 150 u each.',
   hints: const [
     'The two bit feeds already reach their own matchers.',
@@ -411,7 +404,6 @@ final bitsOnlyOne = _level(
   ]),
   parts: 5,
   fixtureRevision: 2,
-  objective: 'Make exactly one bit a one.',
   goal: 'Build [0 0 1 0] at the word matcher.',
   notes: const [
     'Drag the splitter onto the grid. Return loose parts to the tray to take them off the board. Tap the tray header to open or collapse it.',
@@ -439,7 +431,6 @@ final bitsTwoForOne = _level(
   ]),
   parts: 6,
   fixtureRevision: 2,
-  objective: 'Make two ones with one inverter.',
   goal: 'Build [1 1 0 0] at the word matcher.',
   hints: const [
     'Use the mirrors to turn the remaining beams into the matcher. Which two lanes need the same change?',
@@ -468,7 +459,6 @@ final bitsAlternating = _level(
   ),
   parts: 6,
   fixtureRevision: 2,
-  objective: 'Make alternating bits from one zero.',
   goal: 'Build [0 1 0 1] at the word matcher.',
   hints: const [
     'Send the turned branch to the two lanes that need zeros.',
@@ -520,8 +510,7 @@ final bitsBranchOut = _level(
     tileSize: 1,
   ),
   parts: 2,
-  objective: 'Make three copies from one bit.',
-  goal: 'Deliver [1] to all three matchers at their marked strengths.',
+  goal: 'Deliver [1] at 50 u to the near matcher and 25 u each to the far and upper matchers.',
   notes: const [
     'Each line carries one bit. One splitter makes two copies, one per outlet. A second splitter can copy just one of those branches.',
   ],
@@ -589,7 +578,6 @@ final bitsWrongLane = _level(
     tileSize: 1,
   ),
   parts: 2,
-  objective: 'Replace the bit on the lower lane.',
   goal: 'Deliver [0] at 50 u to both matchers.',
   hints: const [
     'The lower lane carries a one at 100 u. The matcher needs a zero at 50 u.',
@@ -648,7 +636,6 @@ final bitsAuditPair = _level(
     tileSize: 1,
   ),
   parts: 3,
-  objective: 'Send two audit bits to their matchers.',
   goal: 'Deliver [1] above and [0] below at 100 u each.',
   hints: const [
     'Trace the direct one and find a way to return the zero along the same row.',
@@ -666,7 +653,6 @@ EndlessLevel _level(
   required int parts,
   bool hasParChallenge = false,
   int fixtureRevision = 1,
-  required String objective,
   required String goal,
   List<String> notes = const [],
   required List<String> hints,
@@ -680,14 +666,7 @@ EndlessLevel _level(
   fixtureRevision: fixtureRevision,
   par: (measure: ParMeasure.parts, target: parts),
   hasParChallenge: hasParChallenge,
-  lesson: OpticalLesson(
-    id,
-    board,
-    objective: objective,
-    goal: goal,
-    notes: notes,
-    hints: hints,
-  ),
+  lesson: OpticalLesson(id, board, goal: goal, notes: notes, hints: hints),
 );
 
 final bitsGroup = List<EndlessLevel>.unmodifiable([

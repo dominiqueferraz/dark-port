@@ -347,7 +347,6 @@ class _GameShellState extends State<GameShell> {
     final brief = PuzzleBrief(
       title: context.t(lesson.title),
       sheet: level.group.sheetNumber(level),
-      objective: context.t(lesson.objective),
       goal: context.t(lesson.goal),
       notes: [for (final note in lesson.notes) context.t(note)],
       hints: [for (final hint in lesson.hints) context.t(hint)],

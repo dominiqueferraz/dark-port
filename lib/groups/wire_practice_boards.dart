@@ -6,7 +6,6 @@ final wireCableGolf = _wireLevel(
   role: EndlessRole.review,
   id: 'cable-golf',
   title: 'Cable Golf',
-  objective: 'Power four lamps with short leads.',
   goal: 'Power all four lamps with 90–110 u each.',
   hints: const [
     'Check the total cable length in Hint after a successful layout.',
@@ -35,7 +34,6 @@ final wireLongCorridor = _wireLevel(
   role: EndlessRole.review,
   id: 'long-corridor',
   title: 'Long Corridor',
-  objective: 'Power the local and remote lamps.',
   goal: 'Power Lamps A and B with 90–110 u each.',
   hints: const [
     'Check which opening can be reached from Feed C and which output can serve the local lamp.',
@@ -66,7 +64,6 @@ final wireBorrowedReach = _wireLevel(
   role: EndlessRole.review,
   id: 'borrowed-reach',
   title: 'Borrowed Reach',
-  objective: 'Carry the feed across the open gap.',
   goal: 'Power Lamp E with 90–110 u.',
   hints: const [
     'Follow the emitter’s heading and look at the pickup’s opening.',
@@ -109,7 +106,6 @@ final wireTwoExits = _wireLevel(
   role: EndlessRole.review,
   id: 'two-exits',
   title: 'Two Exits',
-  objective: 'Serve both lamps from one beam.',
   goal: 'Power Lamps A and B with 45–55 u each.',
   hints: const [
     'Compare the approaches marked on both pickups.',

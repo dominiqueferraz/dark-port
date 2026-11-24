@@ -50,7 +50,6 @@ final lightFourLamps = EndlessLevel(
   lesson: OpticalLesson(
     'light.four-lamps',
     fourLampsBoard,
-    objective: 'Bring all four latches to 25 u.',
     goal: 'Deliver exactly 25 u to each of the four latches.',
     hints: const [
       'Compare all four latch targets with the laser’s output.',
@@ -94,8 +93,7 @@ final lightHallOfMirrors = EndlessLevel(
   lesson: OpticalLesson(
     'light.hall-of-mirrors',
     hallOfMirrorsBoard,
-    objective: 'Light the latch beyond the baffles.',
-    goal: 'Deliver light to the latch on the other side.',
+    goal: 'Light the latch.',
     hints: const [
       'Look for the lane that clears all four baffles.',
       'Work back from the latch and keep a clear turn into its opening.',
@@ -151,7 +149,6 @@ final lightReturnSignal = EndlessLevel(
   lesson: OpticalLesson(
     'light.return-signal',
     returnSignalBoard,
-    objective: 'Guide both opposing beams into their latches.',
     goal: 'Feed Latch E with 100 u and Latch F with 50 u.',
     hints: const [
       'Trace the 50 u latch’s opening back to the row shared by the lasers.',
@@ -201,7 +198,6 @@ final lightSpareQuarter = EndlessLevel(
   lesson: OpticalLesson(
     'light.spare-quarter',
     spareQuarterBoard,
-    objective: 'Power both latches and keep both guards dark.',
     goal: 'Feed Latch D with 50 u and Latch E with 25 u. Keep Guards F and G at 0 u.',
     hints: const [
       'Follow the spare quarter and check what lies on either side of its splitter.',
@@ -256,8 +252,6 @@ final lightDarkHandoff = EndlessLevel(
   lesson: OpticalLesson(
     'light.dark-handoff',
     darkHandoffBoard,
-    objective:
-        'Feed the latch. Keep the alarm live and finish with the guard dark.',
     goal: 'Feed Latch F with 100 u, keep the alarm lit after every move, and finish with Guard G at 0 u.',
     hints: const [
       'Check which laser powers the alarm and which lights the guard at the start.',

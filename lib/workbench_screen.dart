@@ -956,8 +956,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   );
 
   Widget _tutorialInstruction(bool ready, PuzzleResult? result) {
-    const testGoal =
-        'Aim one case output straight and the other diagonally right. Tap Test.';
+    const testGoal = 'Light both test latches with exactly 50 u each.';
     final approved = result == PuzzleResult.passed;
     final connected = _design.evaluate(const [100], 2);
     final straight = _design.aim((cell: AssemblyBlueprint.outputs, port: 0));
@@ -977,8 +976,8 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         : _mask == 0
         ? 'Turn on test input A.'
         : approved
-        ? 'Both latches lit at 50 u each. Save the blueprint.'
-        : testGoal;
+        ? 'Save the blueprint.'
+        : 'Tap Test to check the case.';
     final instruction =
         _message ??
         context.t(_source == null ? message : 'Choose an input socket.');
@@ -993,14 +992,17 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             spacing: 4,
             children: [
               DraftingFieldHeading(context.t('GOAL')),
-              _status(approved ? context.t(testGoal) : instruction),
+              _status(context.t(testGoal)),
             ],
           ),
         ),
-        if (approved) _status(instruction),
+        if (result != PuzzleResult.failed ||
+            _message != null ||
+            _source != null)
+          _status(instruction),
         if (result == PuzzleResult.failed)
           const PuzzleFailureRow(
-            'The latches need 50 u each. Check the case heading and socket aims, then test again.',
+            'Check the case heading and socket aims, then test again.',
           ),
       ],
     );

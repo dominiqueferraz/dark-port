@@ -12,7 +12,6 @@ final radioBlindCorner = _radioPuzzle(
   ],
   antennas: [_antenna(const SignalPoint(6.5, 2.5), 10)],
   walls: const [RadioWall(4.5, 0, 2.5)],
-  objective: 'Bring the antenna online.',
   goal: 'Deliver at least 10 u to the antenna.',
   notes: const [
     'Each radio hop travels in a straight line. Concrete can block an antenna even inside the rings.',
@@ -59,7 +58,6 @@ final radioTwoMasts = _radioPuzzle(
     (from: 'feed', to: 'splitter', input: 0, output: 0),
     (from: 'splitter', to: 'mastWest', input: 0, output: 1),
   ],
-  objective: 'Keep both sides online.',
   goal: 'Deliver at least 40 u to West and 30 u to East.',
   hints: const [
     'Look at the feedthrough and the unpowered mast on the far side.',
@@ -108,7 +106,6 @@ final radioThroughTheMesh = _radioPuzzle(
     (from: 'pickup', to: 'mast', input: 0, output: 0),
   ],
   initialFlipped: const {'mirror'},
-  objective: 'Bring the antenna online across the mesh.',
   goal: 'Deliver at least 70 u to the antenna.',
   hints: const [
     'Follow the light to the mesh. Check the pickup’s marked opening.',
@@ -153,7 +150,6 @@ final radioRelayMast = _radioPuzzle(
     const SignalPoint(5.5, 3.5): const {LeadType.trunk},
   },
   initialLinks: const [(from: 'pad', to: 'mast', input: 0, output: 0)],
-  objective: 'Bring the antenna into its band.',
   goal: 'Deliver 65–70 u to the antenna.',
   hints: const [
     'Compare the two feedthroughs and check the antenna’s target band.',

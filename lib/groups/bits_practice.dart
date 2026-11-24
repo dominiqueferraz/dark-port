@@ -19,8 +19,7 @@ final bitsCompactCopy = _level(
     blocks: const [math.Rectangle<double>(4.65, 3.05, 1.23, 1.48)],
   ),
   parts: 6,
-  objective: 'Build a compact word around the baffle.',
-  goal: 'Build [0 0 1 1] from a single zero.',
+  goal: 'Build [0 0 1 1] at the word matcher.',
   hints: const [
     'Route zeros to the upper two matchers and check what needs to reach the lower two.',
     'The two ones can share a route before their last split.',
@@ -83,7 +82,6 @@ final bitsMirrorRegister = _level(
     tileSize: 1,
   ),
   parts: 3,
-  objective: 'Restore the two middle lanes.',
   goal: 'Build [0 1 0 1] at the word matcher.',
   hints: const [
     'Check which bit belongs in each of the two middle lanes.',
@@ -138,7 +136,6 @@ final bitsDarkAudit = _level(
     tileSize: 1,
   ),
   parts: 2,
-  objective: 'Copy the audit bit with both guards dark.',
   goal: 'Deliver [1] to the recorder at 50 u and to the audit matcher at 25 u. Keep both guards dark.',
   hints: const [
     'The upper splitter has one outlet aimed at a guard.',
@@ -179,8 +176,7 @@ final bitsLiveCopy = _level(
     tileSize: 1,
   ),
   parts: 2,
-  objective: 'Copy a bit from a live alarm line.',
-  goal: 'Keep the alarm lit through every edit. Deliver [0] at 50 u.',
+  goal: 'Deliver [0] at 50 u to the far matcher. Keep the alarm lit through every edit.',
   hints: const [
     'The alarm depends on the straight beam.',
     'Split before turning anything away from the alarm row.',
@@ -235,7 +231,6 @@ final bitsBrownout = _level(
     tileSize: .5,
   ),
   parts: 3,
-  objective: 'Top up only the weak branch.',
   goal: 'Deliver [0] at exactly 50 u to the near matcher and 100 u to the far matcher. Keep the guard dark.',
   hints: const [
     'The far matcher needs one 50 u share of plain light.',
@@ -286,8 +281,7 @@ final bitsEitherInput = _level(
     ],
   ),
   parts: 3,
-  objective: 'Build OR from AND and three inverters.',
-  goal: 'Deliver [1] when either input is [1]. Deliver [0] when both are [0]. Pass all four cases.',
+  goal: 'Deliver [0] when both inputs are [0] and [1] in the other three cases. Pass all four on one layout.',
   hints: const [
     'OR gives zero only when both inputs are zero.',
     'Flip each input so the pair of zeros becomes two ones at AND.',
@@ -355,7 +349,6 @@ final bitsLiveHandoff = _level(
     tileSize: 1,
   ),
   parts: 4,
-  objective: 'Keep the alarm lit while sending two copies.',
   goal: 'Deliver [0] at 50 u to both matchers. Keep the alarm lit through every edit.',
   hints: const [
     'Both matchers need the bit feed. Trace the standby beam as well.',

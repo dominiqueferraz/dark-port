@@ -35,7 +35,6 @@ final bitsInverter = _level(
     tileSize: 1,
   ),
   parts: 1,
-  objective: 'Turn a zero into a one.',
   goal: 'Deliver [1] at 100 u.',
   notes: const [
     'A lit bit entering the inverter leaves with the opposite value. The beam keeps its strength.',
@@ -84,7 +83,6 @@ final bitsBeforeOrAfter = _level(
     tileSize: 1,
   ),
   parts: 3,
-  objective: 'Flip just one copy.',
   goal: 'Deliver [0] nearby and [1] farther away at 50 u each.',
   hints: const [
     'The near matcher currently reads [1].',
@@ -122,7 +120,6 @@ final bitsQuietInput = _level(
     tileSize: 1,
   ),
   parts: 2,
-  objective: 'Give the inverter a live input.',
   goal: 'Deliver a lit [1] at 100 u.',
   hints: const [
     'An inverter with no incoming bit leaves its output quiet.',
@@ -178,8 +175,7 @@ final bitsAuditRegister = _level(
   ),
   parts: 3,
   hasParChallenge: true,
-  objective: 'Audit a bit without dropping the alarm.',
-  goal: 'Keep the alarm lit. Deliver [1] to the recorder and [0] to the audit matcher.',
+  goal: 'Deliver [1] to the recorder and [0] to the audit matcher at 25 u each. Keep the alarm lit through every edit.',
   hints: const [
     'Leave the straight path to the alarm open.',
     'Split the first branch again so the recorder and audit matcher each get a copy.',

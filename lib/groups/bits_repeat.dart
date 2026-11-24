@@ -55,7 +55,6 @@ final bitsPoweredCopy = _level(
   ),
   parts: 1,
   hasParChallenge: true,
-  objective: 'Send two full-strength copies.',
   goal: 'Both matchers need [0] at 75 u or more.',
   notes: const [
     'A splitter would leave both copies weak. A powered repeater sends 100 u through each outlet.',
@@ -95,7 +94,6 @@ final bitsTwoCopies = _level(
     blocks: const [math.Rectangle<double>(4.3, 2.6, 1.5, 1.95)],
   ),
   parts: 4,
-  objective: 'Bring two copies into one aperture.',
   goal: 'The recorder needs [1] at 200 u.',
   hints: const [
     'Send two 100 u copies to the recorder. Look for a path around each end of the baffle.',
@@ -134,7 +132,6 @@ final bitsBoostOne = _level(
     ],
   ),
   parts: 2,
-  objective: 'Boost only the far copy.',
   goal: 'Deliver [0] to both matchers. The near one needs exactly 50 u and the far one needs at least 75 u.',
   hints: const [
     'The two matchers need different strengths.',
@@ -176,7 +173,6 @@ final bitsAroundBothSides = _level(
     blocks: const [math.Rectangle<double>(6.1, 2.43, .65, 2.14)],
   ),
   parts: 2,
-  objective: 'Copy a bit past both ends of the baffle.',
   goal: 'Deliver [1] to both matchers at 75 u or more. Keep the guard dark.',
   hints: const [
     'Check where the upward copy would hit the guard.',

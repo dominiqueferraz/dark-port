@@ -154,8 +154,7 @@ void main() {
               boardState: SignalBoardState(cableTestBoard),
               brief: const PuzzleBrief(
                 title: 'Patch Lead',
-                objective: 'Power the lamp.',
-                goal: 'Use a patch lead.',
+                goal: 'Power the lamp.',
                 achievements: [
                   (achievement: Achievement.firstSignal, earned: false),
                 ],

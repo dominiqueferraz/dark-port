@@ -31,8 +31,7 @@ final lightFirstReflection = EndlessLevel(
   lesson: OpticalLesson(
     'light.first-reflection',
     firstReflectionBoard,
-    objective: 'Light the latch.',
-    goal: 'Get the laser beam into the latch.',
+    goal: 'Light the latch.',
     notes: const [
       'Drag the mirror from the tray until a placement ring appears. Tap it to turn.',
       'Pinch the board to zoom in, then drag open space to scroll.',
@@ -75,8 +74,7 @@ final lightAroundTheBaffle = EndlessLevel(
   lesson: OpticalLesson(
     'light.around-the-baffle',
     aroundTheBaffleBoard,
-    objective: 'Light the latch across the baffle.',
-    goal: 'Deliver light to the latch on the other side.',
+    goal: 'Light the latch.',
     hints: const [
       'Look for clear space around the baffle.',
       'A baffle stops light. A mirror can turn the beam before it hits.',
@@ -110,8 +108,7 @@ final lightBackDoor = EndlessLevel(
   lesson: OpticalLesson(
     'light.back-door',
     backDoorBoard,
-    objective: 'Light the latch.',
-    goal: 'Get the laser beam into the latch.',
+    goal: 'Light the latch.',
     hints: const [
       'Check which side of the latch has the opening.',
       'The latch only reads light entering its opening. Its housing stops light from other directions.',
@@ -168,8 +165,7 @@ final lightLongWayRound = EndlessLevel(
   lesson: OpticalLesson(
     'light.long-way-round',
     longWayRoundBoard,
-    objective: 'Light the latch beyond the baffles.',
-    goal: 'Deliver light to the latch on the other side.',
+    goal: 'Light the latch.',
     hints: const [
       'Look for a lane that stays clear across the board.',
       'A beam runs straight until it meets a part. The lane across must clear both baffles.',
@@ -206,8 +202,7 @@ final lightDividedBeam = EndlessLevel(
   lesson: OpticalLesson(
     'light.divided-beam',
     dividedBeamBoard,
-    objective: 'Light both latches.',
-    goal: 'Light Latch A and Latch B at the same time.',
+    goal: 'Light Latches A and B.',
     hints: const [
       'Follow the two beams leaving the splitter.',
       'A splitter makes two thinner beams. Half goes straight and half turns 90°.',
@@ -243,8 +238,7 @@ final lightStraightAndTurned = EndlessLevel(
   lesson: OpticalLesson(
     'light.straight-and-turned',
     straightAndTurnedBoard,
-    objective: 'Light both latches with one splitter.',
-    goal: 'Light Latch A and Latch B at the same time.',
+    goal: 'Light Latches A and B.',
     notes: const [
       'A splitter sends half the beam straight and turns the other half. Drag it to place it, then tap it to turn it.',
       'Open State to check how much light reaches each latch.',
@@ -290,7 +284,6 @@ final lightHalfPower = EndlessLevel(
   lesson: OpticalLesson(
     'light.half-power',
     halfPowerBoard,
-    objective: 'Deliver exactly 50 u to the latch.',
     goal: 'Deliver exactly 50 u to the latch.',
     hints: const [
       'Watch the power reading beside the latch as you change the beam. Aim for 50 u.',
@@ -344,8 +337,7 @@ final lightQuarterShares = EndlessLevel(
   lesson: OpticalLesson(
     'light.quarter-shares',
     quarterSharesBoard,
-    objective: 'Deliver 50 u, 25 u and 25 u.',
-    goal: 'Feed Latch A with 50 u and Latches B and C with 25 u each.',
+    goal: 'Deliver exactly 50 u to Latch A and 25 u each to Latches B and C.',
     hints: const [
       'Check which latch needs a full half of the laser’s power.',
       'A splitter on a 50 u branch makes two 25 u beams. Keep the other branch at 50 u.',
@@ -384,8 +376,7 @@ final lightTwoBranchesTwoBends = EndlessLevel(
   lesson: OpticalLesson(
     'light.two-branches-two-bends',
     twoBranchesTwoBendsBoard,
-    objective: 'Guide both halves around the baffle.',
-    goal: 'Light Latch A and Latch B at the same time.',
+    goal: 'Light Latches A and B.',
     hints: const [
       'Trace a clear lane from each latch’s opening back toward the laser.',
       'Each branch needs a clear lane past the baffle and one mirror turn.',
@@ -428,8 +419,7 @@ final lightCrossingLanes = EndlessLevel(
   lesson: OpticalLesson(
     'light.crossing-lanes',
     crossingLanesBoard,
-    objective: 'Light both latches with one mirror.',
-    goal: 'Light Latch D and Latch E at the same time.',
+    goal: 'Light Latches D and E.',
     notes: const [
       'Two beams can cross without changing direction or losing power.',
       'Drag the mirror to move it. Tap it to turn.',
@@ -487,7 +477,6 @@ final lightBothFaces = EndlessLevel(
   lesson: OpticalLesson(
     'light.both-faces',
     lightBothFacesBoard,
-    objective: 'Feed both latches with one mirror.',
     goal: 'Feed Latch D with 100 u and Latch E with 50 u.',
     hints: const [
       'Compare the two lasers and both latch targets in State.',
@@ -546,7 +535,6 @@ final lightOneMirrorOneSplitter = EndlessLevel(
   lesson: OpticalLesson(
     'light.one-mirror-one-splitter',
     oneMirrorOneSplitterBoard,
-    objective: 'Bring both latches to their target readings.',
     goal: 'Feed Latch E with 100 u and Latch F with 50 u.',
     hints: const [
       'Look at the opening on Latch E and compare the readings beside both latches.',
@@ -566,8 +554,7 @@ final lightInterlock = EndlessLevel(
   lesson: OpticalLesson(
     'light.interlock',
     sealedOpticalBay,
-    objective: 'Light both latches. Keep the alarm lit.',
-    goal: 'Light Latch A and Latch B. Keep the alarm lit after every move.',
+    goal: 'Light Latches A and B. Keep the alarm lit through every edit.',
     notes: const [
       'The alarm starts lit. If a move cuts its beam, undo or reset to recover.',
       'Drag a part to move it. Tap a mirror or splitter to turn it.',
@@ -624,7 +611,6 @@ final lightHoldTheLine = EndlessLevel(
   lesson: OpticalLesson(
     'light.hold-the-line',
     holdTheLineBoard,
-    objective: 'Feed the latch. Keep the alarm lit.',
     goal: 'Feed Latch F with 100 u and keep the alarm lit after every move.',
     hints: const [
       'Find the beam that can take over the alarm while the other feeds the latch.',
@@ -685,7 +671,6 @@ final lightAlarmWatch = EndlessLevel(
   lesson: OpticalLesson(
     'light.alarm-watch',
     alarmWatchBoard,
-    objective: 'Light both latches. Keep the alarm lit.',
     goal: 'Feed Latch G with 100 u and Latch H with 25 u. Keep the alarm lit after every move.',
     hints: const [
       'Compare the two laser outputs with the latch targets in State.',
@@ -744,7 +729,6 @@ final lightKeepItDark = EndlessLevel(
   lesson: OpticalLesson(
     'light.keep-it-dark',
     keepItDarkBoard,
-    objective: 'Keep the guard dark and power both latches.',
     goal: 'Feed Latches E and F with 50 u each. Keep Guard G at 0 u.',
     notes: const [
       'A guard must read 0 u. A lit guard blocks the solve. You can keep editing to clear it.',
@@ -798,8 +782,7 @@ final lightOwnShadow = EndlessLevel(
   lesson: OpticalLesson(
     'light.own-shadow',
     ownShadowBoard,
-    objective: 'Light the latch and keep the guard dark.',
-    goal: 'Light Latch E while keeping Guard F at 0 u.',
+    goal: 'Light Latch E and finish with Guard F at 0 u.',
     hints: const [
       'Look at the narrow space beside the beam aimed at the guard.',
       'A beam stops when it hits a mirror’s body outside the reflecting face.',
@@ -860,7 +843,6 @@ final lightSealedBay = EndlessLevel(
   lesson: OpticalLesson(
     'light.sealed-bay',
     lightSealedBayBoard,
-    objective: 'Light both latches. Keep the alarm lit and the guard dark.',
     goal: 'Feed Latch G with 50 u and Latch H with 100 u. Keep the alarm lit after every move and Guard I at 0 u to finish.',
     hints: const [
       'Trace the alarm’s current feed and look for a clear lane away from the guard.',

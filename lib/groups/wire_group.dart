@@ -59,7 +59,6 @@ const wirePatchLead = EndlessLevel(
       goals: [_patchLampB],
     ),
     title: 'Patch Lead',
-    objective: 'Power Lamp B.',
     goal: 'Power Lamp B with 90–110 u.',
     notes: [
       'Take the feed from the tray and put it within reach of Lamp B.',
@@ -113,7 +112,6 @@ const wireRightSocket = EndlessLevel(
       goals: [_rightLamp],
     ),
     title: 'Right Socket',
-    objective: 'Connect the two bolted parts.',
     goal: 'Power Lamp B with 90–110 u.',
     hints: [
       'Look at where the sockets sit on the two parts.',
@@ -181,7 +179,6 @@ const wireSwapTheFeed = EndlessLevel(
       goals: [_swapLampA, _swapLampB],
     ),
     title: 'Swap the Feed',
-    objective: 'Power the second lamp.',
     goal: 'Power Lamps A and B with 90–110 u each.',
     hints: [
       'Compare how far each feed reaches. Look at the lead already powering Lamp A.',
@@ -239,7 +236,6 @@ const wireTwoLamps = EndlessLevel(
       goals: [_twoLampsA, _twoLampsB],
     ),
     title: 'Two Lamps',
-    objective: 'Find one feed position for both lamps.',
     goal: 'Power Lamps A and B with 90–110 u each.',
     hints: [
       'Tap each of Feed C’s two output sockets to compare their shaded reach.',
@@ -293,7 +289,6 @@ const wireLongReach = EndlessLevel(
       goals: [_longReachLamp],
     ),
     title: 'Long Reach',
-    objective: 'Extend the feed to Lamp C.',
     goal: 'Power Lamp C with exactly 30 u.',
     notes: [
       'A relay starts a new cable leg from its output. It passes on the signal from its input.',

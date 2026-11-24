@@ -52,7 +52,6 @@ final wireLitZero = EndlessLevel(
       goals: [_lamp('B', 5.5, 2.5)],
     ),
     wiredFeeds: const {'pickupA': 0},
-    objective: 'Power the wired lamp through Pickup A.',
     goal: 'Deliver [0] to Pickup A and power Lamp B with 90–110 u.',
     notes: const [
       'The Optical and Wired views share Pickup A. A matching bit lets the pickup pass the beam’s power to its cable.',
@@ -119,7 +118,6 @@ final wireAcrossTheGap = EndlessLevel(
       goals: [_lamp('B', 5.5, 2.5)],
     ),
     wiredFeeds: const {'pickupA': 0},
-    objective: 'Power Lamp B across the gap.',
     goal: 'Deliver [0] to Pickup A and power Lamp B with 90–110 u.',
     hints: const [
       'Both beams have power. Read what arrives at the pickup.',
@@ -192,8 +190,7 @@ final wireSplitDispatch = EndlessLevel(
       },
     ),
     wiredFeeds: const {'pickupA': 0, 'pickupB': 1},
-    objective: 'Power two lamps from one optical bit.',
-    goal: 'Deliver [0] to Pickup A and [1] to Pickup B. Power both lamps with 45–55 u.',
+    goal: 'Deliver [0] to Pickup A and [1] to Pickup B. Power Lamps C and D with 45–55 u each.',
     hints: const [
       'Aim the splitter so the straight half reaches Pickup A. Trace the other half.',
       'Invert only the branch feeding Pickup B. Check the marked opening in Wired.',

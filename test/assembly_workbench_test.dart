@@ -17,7 +17,6 @@ const _twoOutputFixture = AssemblyLesson(
   'test.two-output',
   AssemblyFixture(feeds: [100, 60], targets: [50, 50]),
   title: 'Two output test',
-  objective: '',
   goal: '',
 );
 
@@ -25,7 +24,6 @@ const _oneOutputFixture = AssemblyLesson(
   'test.one-output',
   AssemblyFixture(feeds: [100, 20], targets: [75]),
   title: 'One output test',
-  objective: '',
   goal: '',
 );
 
@@ -456,7 +454,7 @@ Future<void> playAssemblyWorkbench(
   await tap(key('assembly-aim--2-1'));
   await tap(find.byTooltip('Turn output 2 right'));
   await tap(find.text('Test'));
-  expect(find.textContaining('Both latches lit'), findsOneWidget);
+  expect(find.text('Save the blueprint.'), findsOneWidget);
   await tap(find.text('Save blueprint'));
   await tap(find.text('Save part'));
   expect(find.text('Tutorial complete. Blueprint saved.'), findsOneWidget);

@@ -73,7 +73,6 @@ EndlessLevel _radioPuzzle({
   required EndlessRole role,
   required List<SignalDevice> equipment,
   required List<SignalDevice> antennas,
-  required String objective,
   required String goal,
   required List<String> hints,
   String section = 'A',
@@ -114,7 +113,6 @@ EndlessLevel _radioPuzzle({
       previewCables: true,
     ),
     title: title,
-    objective: objective,
     goal: goal,
     notes: notes,
     hints: hints,
@@ -131,7 +129,6 @@ final radioAntennaTest = _radioPuzzle(
     _mast(const SignalPoint(2.5, 2.5), 4),
   ],
   antennas: [_antenna(const SignalPoint(7.5, 2.5), 20)],
-  objective: 'Bring the antenna online.',
   goal: 'Deliver at least 20 u to the antenna.',
   notes: const [
     'Take the broadcaster from the tray and connect it to the feed.',
@@ -157,7 +154,6 @@ final radioFadingSignal = _radioPuzzle(
     _antenna(const SignalPoint(1.5, 2.5), 20, id: 'west', name: 'West'),
     _antenna(const SignalPoint(7.5, 2.5), 30, id: 'east', name: 'East'),
   ],
-  objective: 'Bring both antennas online.',
   goal: 'Deliver at least 20 u to West and 30 u to East.',
   hints: const [
     'Compare the two readings in State.',
@@ -176,7 +172,6 @@ final radioTooClose = _radioPuzzle(
     _mast(const SignalPoint(5.5, 2.5), 5),
   ],
   antennas: [_antenna(const SignalPoint(7.5, 2.5), 20, maximum: 30)],
-  objective: 'Bring the antenna into its band.',
   goal: 'Deliver 20–30 u to the antenna.',
   hints: const [
     'Compare the live reading with both ends of the target band.',
@@ -195,7 +190,6 @@ final radioCableAndCoverage = _radioPuzzle(
     _mast(const SignalPoint(5.5, 2.5), 5),
   ],
   antennas: [_antenna(const SignalPoint(7.5, 2.5), 30)],
-  objective: 'Bring the antenna online.',
   goal: 'Deliver at least 30 u to the antenna.',
   hints: const [
     'Compare the feed’s cable reach with the broadcaster’s coverage.',
@@ -223,8 +217,7 @@ final radioEdgeOfCoverage = _radioPuzzle(
   ],
   antennas: [_antenna(const SignalPoint(7.5, 2.5), 30)],
   initialLinks: const [(from: 'feed9', to: 'mast', input: 0, output: 0)],
-  objective: 'Bring the antenna online.',
-  goal: 'Deliver at least 30 u on channel 12.',
+  goal: 'Deliver at least 30 u to the antenna on channel 12.',
   notes: const [
     'The broadcaster takes its channel from the feed. Tap the antenna to inspect what arrives.',
     'Tap a new feed output and the broadcaster’s input to preview a replacement lead.',
@@ -261,8 +254,7 @@ final radioTwoMastsOneFeed = _radioPuzzle(
     (from: 'feed', to: 'splitter', input: 0, output: 0),
     (from: 'splitter', to: 'mastWest', input: 0, output: 0),
   ],
-  objective: 'Bring the antenna online.',
-  goal: 'Deliver at least 50 u on channel 12.',
+  goal: 'Deliver at least 50 u to the antenna on channel 12.',
   hints: const [
     'Check the antenna’s reading and the splitter’s spare output.',
     'Each mast loses power along its own hop. Arrivals on the same channel add at the antenna.',
@@ -300,7 +292,6 @@ final radioSharedAir = _radioPuzzle(
     ),
   ],
   initialLinks: const [(from: 'feedWest', to: 'mastWest', input: 0, output: 0)],
-  objective: 'Bring both antennas online.',
   goal: 'Keep West at 40 u on channel 12 and deliver at least 40 u to East on channel 9.',
   hints: const [
     'Tap West to see which arrivals count above the readings in State.',
@@ -333,7 +324,6 @@ final radioChannelMap = _radioPuzzle(
       channel: 9,
     ),
   ],
-  objective: 'Bring all three antennas online.',
   goal: 'Deliver at least 30 u to North and South on channel 12 and at least 40 u to East on channel 9.',
   hints: const [
     'Find the two antennas that accept the same feed.',

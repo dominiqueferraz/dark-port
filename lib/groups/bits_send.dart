@@ -122,10 +122,9 @@ final bitsSameBitStops = _level(
     const [],
   ),
   parts: 0,
-  objective: 'Send the same saved zero to two desks.',
   goal: 'Send [0] to A first, then to B. The other desk stays quiet on each send.',
   notes: const [
-    'Tap the register to send on A. Tap the selector to choose B, then tap the same register again. State shows the accepted sends.',
+    'Tap the selector to switch routes and the register to send its saved bit. State records accepted sends.',
   ],
   hints: const [
     'The register already has a zero saved.',
@@ -160,7 +159,6 @@ final bitsSendToOne = _level(
     upperFirst: false,
   ),
   parts: 2,
-  objective: 'Send to one desk at a time.',
   goal: 'Send [0] to A first, then to B. The other desk stays quiet on each send.',
   hints: const [
     'The direct route to desk A is ready. Check the upper desk on route B.',
@@ -177,8 +175,7 @@ final bitsTwoSaved = _level(
   _twoRegisters(),
   parts: 0,
   hasParChallenge: true,
-  objective: 'Send from two independent registers.',
-  goal: 'Store a zero in each register. Clear both data inputs, then tap either register to send both copies.',
+  goal: 'Deliver a saved [0] from each register on the same send while both data inputs are dark.',
   hints: const [
     'The power feeds are already connected. Each register needs its own zero.',
     'Split the zero and turn its upper copy into the second register.',
@@ -250,8 +247,7 @@ final bitsThreeDesks = _level(
   _threeDesks(),
   parts: 2,
   hasParChallenge: true,
-  objective: 'Send one saved bit to three desks.',
-  goal: 'Store [1], then cut capture power and change the live bit to [0]. Send to the local desk on A, then both remote desks on B.',
+  goal: 'Send saved [1] to the local desk on A, then to both remote desks on B. Unselected desks stay quiet. Send with capture power off and the live bit at [0].',
   notes: const [
     'Set up the remote route before sending. Tap the source to switch the live bit. The stored bit changes only while capture power is on.',
   ],

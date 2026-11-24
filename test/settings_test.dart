@@ -156,9 +156,18 @@ void main() {
       findsOneWidget,
     );
     await _tap(tester, find.text('Puzzle'));
-    expect(find.byKey(const ValueKey('puzzle-objective')), findsOneWidget);
+    final goalField = find.byKey(const ValueKey('puzzle-objective'));
+    final goalText = find.text(lightFirstReflection.lesson.goal);
+    expect(find.descendant(of: goalField, matching: goalText), findsOneWidget);
+    expect(
+      find.descendant(of: goalField, matching: find.byType(Text)),
+      findsNWidgets(2),
+    );
     await _tap(tester, find.byTooltip('Hint'));
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AlertDialog), matching: goalText),
+      findsOneWidget,
+    );
     expect(find.text(lightFirstReflection.lesson.hints.first), findsNothing);
     await _tap(tester, find.text('Show hint'));
     expect(find.text(lightFirstReflection.lesson.hints.first), findsOneWidget);
@@ -424,7 +433,7 @@ void main() {
     await tap(option(GameTextSize.standard));
     await tap(find.byTooltip('Back'));
     expect(tester.getRect(board), bounds);
-    expect(find.text(lightFirstReflection.lesson.objective), findsOneWidget);
+    expect(find.text(lightFirstReflection.lesson.goal), findsOneWidget);
   });
 
   testWidgets('audio sliders and ticks update independent settings', (
@@ -524,7 +533,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('lesson-guide')),
-          matching: find.text('Direcione o feixe do laser para a trava.'),
+          matching: find.text('Ilumine a trava.'),
         ),
         findsOneWidget,
       );

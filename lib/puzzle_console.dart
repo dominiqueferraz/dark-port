@@ -22,7 +22,6 @@ class PuzzleBrief {
   const PuzzleBrief({
     required this.title,
     this.sheet,
-    this.objective,
     this.goal,
     this.notes = const [],
     this.hints = const [],
@@ -35,7 +34,6 @@ class PuzzleBrief {
 
   final String title;
   final String? sheet;
-  final String? objective;
   final String? goal;
   final List<String> notes;
   final List<String> hints;
@@ -377,12 +375,12 @@ class PuzzleConsole extends StatelessWidget {
               PuzzleTitleBlock(
                 brief: brief,
                 canHint: canLeave,
-                showInstructions: true,
+                expanded: true,
                 result: navigation.result,
                 failureMessage: failure,
               )
             else ...[
-              ?_objective(context),
+              ?_goal(context),
               if (failure != null)
                 PuzzleFailureRow(
                   failure,
@@ -426,13 +424,11 @@ class PuzzleConsole extends StatelessWidget {
     );
   }
 
-  String? get _objectiveText => brief.objective ?? brief.goal;
+  bool get _hintBesideGoal => brief.sheet != null && brief.goal != null;
 
-  bool get _hintBesideGoal => brief.sheet != null && _objectiveText != null;
-
-  Widget? _objective(BuildContext context) {
-    final objective = _objectiveText;
-    if (objective == null) return null;
+  Widget? _goal(BuildContext context) {
+    final goal = brief.goal;
+    if (goal == null) return null;
     return Padding(
       key: const ValueKey('puzzle-objective'),
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
@@ -445,7 +441,7 @@ class PuzzleConsole extends StatelessWidget {
           spacing: 4,
           children: [
             DraftingFieldHeading(context.t('GOAL')),
-            Text(objective, style: draftingLettering(14, spacing: .3)),
+            Text(goal, style: draftingLettering(14, spacing: .3)),
           ],
         ),
       ),
@@ -734,23 +730,20 @@ class PuzzleTitleBlock extends StatelessWidget {
     super.key,
     required this.brief,
     this.canHint = true,
-    this.showInstructions = false,
+    this.expanded = false,
     this.result,
     this.failureMessage,
   });
 
   final PuzzleBrief brief;
   final bool canHint;
-  final bool showInstructions;
+  final bool expanded;
   final PuzzleResult? result;
   final String? failureMessage;
 
   @override
   Widget build(BuildContext context) {
-    final objective = brief.objective ?? brief.goal;
-    final instructions = showInstructions && brief.goal != objective
-        ? brief.goal
-        : null;
+    final goal = brief.goal;
     final stamp = result == PuzzleResult.passed
         ? const PuzzleResultStamp.approvalOverlay()
         : null;
@@ -761,7 +754,7 @@ class PuzzleTitleBlock extends StatelessWidget {
             failure,
             key: const ValueKey('puzzle-failure-notice'),
           );
-    final hint = objective == null
+    final hint = goal == null
         ? null
         : SizedBox.square(
             dimension: 36,
@@ -773,22 +766,14 @@ class PuzzleTitleBlock extends StatelessWidget {
               icon: const Icon(Icons.lightbulb_outline, size: 16),
             ),
           );
-    if (showInstructions && context.sheet == SheetStyle.nightSurvey) {
-      return _notebookBrief(
-        context,
-        objective,
-        instructions,
-        hint,
-        stamp,
-        footer,
-      );
+    if (expanded && context.sheet == SheetStyle.nightSurvey) {
+      return _notebookBrief(context, goal, hint, stamp, footer);
     }
     return DraftingTitleBlock(
       title: brief.title,
       sheet: brief.sheet!,
-      goal: objective,
-      goalFontSize: showInstructions ? 14 : 12,
-      instructions: instructions,
+      goal: goal,
+      goalFontSize: expanded ? 14 : 12,
       goalAction: hint,
       goalStamp: stamp,
       goalFooter: footer,
@@ -797,8 +782,7 @@ class PuzzleTitleBlock extends StatelessWidget {
 
   Widget _notebookBrief(
     BuildContext context,
-    String? objective,
-    String? instructions,
+    String? goal,
     Widget? hint,
     Widget? stamp,
     Widget? footer,
@@ -831,7 +815,7 @@ class PuzzleTitleBlock extends StatelessWidget {
             ),
         ],
       ),
-      if (objective != null) ...[
+      if (goal != null) ...[
         const Divider(height: 1, thickness: 1, color: surveyNotebookRule),
         DraftingStampOverlay(
           key: const ValueKey('puzzle-objective'),
@@ -841,9 +825,7 @@ class PuzzleTitleBlock extends StatelessWidget {
             spacing: 6,
             children: [
               DraftingFieldHeading(context.t('GOAL')),
-              Text(objective, style: draftingLettering(14, spacing: .3)),
-              if (instructions != null)
-                Text(instructions, style: draftingLettering(13, spacing: .3)),
+              Text(goal, style: draftingLettering(14, spacing: .3)),
             ],
           ),
         ),

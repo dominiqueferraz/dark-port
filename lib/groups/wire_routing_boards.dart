@@ -50,7 +50,6 @@ EndlessLevel _wireLevel({
   required EndlessRole role,
   required String id,
   required String title,
-  required String objective,
   required String goal,
   required List<String> hints,
   required double width,
@@ -99,7 +98,6 @@ EndlessLevel _wireLevel({
       interferenceZones: interference,
     ),
     title: title,
-    objective: objective,
     goal: goal,
     notes: notes,
     hints: hints,
@@ -112,7 +110,6 @@ final wireDeadRelay = _wireLevel(
   role: EndlessRole.twist,
   id: 'dead-relay',
   title: 'Dead Relay',
-  objective: 'Restore the dark lamp.',
   goal: 'Power Lamps A and B with 90–110 u each.',
   hints: const [
     'Check the two ends of the quiet lead.',
@@ -135,7 +132,6 @@ final wireRelayChain = _wireLevel(
   role: EndlessRole.review,
   id: 'relay-chain',
   title: 'Relay Chain',
-  objective: 'Carry the feed to the far lamp.',
   goal: 'Power Lamp D with 90–110 u.',
   hints: const [
     'Check the gaps between the feed, the two relays, and the lamp.',
@@ -158,7 +154,6 @@ final wireFeedthrough = _wireLevel(
   role: EndlessRole.intro,
   id: 'feedthrough',
   title: 'Feedthrough',
-  objective: 'Get power across the wall.',
   goal: 'Power Lamp B with 90–110 u.',
   notes: const [
     'A lead crosses a wall through its marked opening. The bends on either side count toward its length.',
@@ -186,7 +181,6 @@ final wireCloseButWalled = _wireLevel(
   role: EndlessRole.twist,
   id: 'close-but-walled',
   title: 'Close but Walled',
-  objective: 'Choose a feed for the lamp.',
   goal: 'Power Lamp C with 90–110 u.',
   hints: const [
     'Both feeds have the same reach. Check their positions relative to the opening.',
@@ -209,7 +203,6 @@ final wireTwoRooms = _wireLevel(
   role: EndlessRole.review,
   id: 'two-rooms',
   title: 'Two Rooms',
-  objective: 'Power both rooms.',
   goal: 'Power Lamps A and B with 90–110 u each.',
   hints: const [
     'Check which lamp could use a direct lead.',
@@ -235,7 +228,6 @@ final wireShieldedLead = _wireLevel(
   role: EndlessRole.intro,
   id: 'shielded-lead',
   title: 'Shielded Lead',
-  objective: 'Serve a lamp on each side of the interference.',
   goal: 'Power Lamps A and B with 90–110 u each.',
   notes: const [
     'A lead through a hatched interference zone needs shielding. The preview shows the lead type.',
@@ -260,7 +252,6 @@ final wireShieldCap = _wireLevel(
   role: EndlessRole.twist,
   id: 'shield-cap',
   title: 'Shield Cap',
-  objective: 'Reach the lamp across the interference.',
   goal: 'Power Lamp C with 90–110 u.',
   hints: const [
     'The transmitter can reach the lamp on a clear route. Check the shielded lead’s own limit.',
@@ -281,7 +272,6 @@ final wireNoisyCorridor = _wireLevel(
   role: EndlessRole.review,
   id: 'noisy-corridor',
   title: 'Noisy Corridor',
-  objective: 'Reach the lamp beyond both strips.',
   goal: 'Power Lamp C with 90–110 u.',
   hints: const [
     'Find the clean pocket between the two strips and follow the wall opening.',
@@ -310,7 +300,6 @@ final wireTrunkLine = _wireLevel(
   role: EndlessRole.intro,
   id: 'trunk-line',
   title: 'Trunk Line',
-  objective: 'Power the lamp across the partition.',
   goal: 'Power Lamp B with 90–110 u.',
   notes: const [
     'A trunk lead passes through a matching opening in one straight run. It can reach up to six units.',
@@ -338,7 +327,6 @@ final wireOutOfLine = _wireLevel(
   role: EndlessRole.twist,
   id: 'out-of-line',
   title: 'Out of Line',
-  objective: 'Reach the offset lamp.',
   goal: 'Power Lamp C with 90–110 u.',
   hints: const [
     'Check the opening’s row before placing the relay close to the lamp.',
@@ -362,7 +350,6 @@ final wireMixedLeads = _wireLevel(
   role: EndlessRole.review,
   id: 'mixed-leads',
   title: 'Mixed Leads',
-  objective: 'Carry the feed through all three rooms.',
   goal: 'Power Lamp D with 90–110 u.',
   hints: const [
     'Read the two wall openings and the interference strip between them.',

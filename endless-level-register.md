@@ -100,7 +100,7 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 **1.9 Quarter Shares** · `light.quarter-shares` r1 · Section B test · Reference Parts 2. Opens after Half Power.
 
 - **Insight and fixture.** One 100 u laser, two loose splitters and three exact latches. Preserve the straight 50 u branch and split the turned branch again.
-- **Reference replay.** Put rising splitters at `(3, 3)` and `(7, 3)` for 50, 25 and 25 u. A second splitter at `(3, 5)` drops Latch A to 25 u and leaves Latch B at 50 u.
+- **Reference replay.** Put rising splitters at `(3, 3)` and `(7, 3)` for 50 u at Latch A and 25 u each at Latches B and C. A second splitter at `(3, 5)` drops Latch A to 25 u and leaves Latch B at 50 u.
 - **Search.** One winning geometry, or two arrangements with distinct splitter IDs. Both wins use two splitters.
 
 **1.10 Four Lamps** · `light.four-lamps` r1 · Reference Parts 3.

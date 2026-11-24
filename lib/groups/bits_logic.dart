@@ -91,8 +91,7 @@ final bitsBothOnes = _level(
     const [Optic('M1', OpticKind.mirror, FloorPoint(3.5, 2.5), inTray: true)],
   ),
   parts: 1,
-  objective: 'Give AND two ones.',
-  goal: 'Deliver [1] from the AND gate.',
+  goal: 'Deliver [1] to the matcher.',
   notes: const [
     'AND needs a lit bit at both inputs. Its output is [1] only when both inputs read [1].',
   ],
@@ -133,7 +132,6 @@ final bitsDarkIsMissing = _level(
     const [Optic('M1', OpticKind.mirror, FloorPoint(3.5, 3.5))],
   ),
   parts: 1,
-  objective: 'Deliver a zero from AND.',
   goal: 'Deliver a lit [0] to the matcher.',
   hints: const [
     'Check which opening the second beam reaches.',
@@ -204,8 +202,7 @@ final bitsSharedPermit = _level(
     ],
   ),
   parts: 2,
-  objective: 'Share one permit between two gates.',
-  goal: 'Each AND needs its own request and a copy of the permit. Pass every input case on one layout.',
+  goal: 'With the permit at [1], each matcher reads its own request. With the permit at [0], both read [0]. Pass all eight cases on one layout.',
   hints: const [
     'Both request beams already reach B.',
     'The straight permit copy can reach the lower gate. Turn the other copy around the baffle.',
@@ -251,8 +248,7 @@ final bitsExactlyOne = _level(
     ],
   ),
   parts: 1,
-  objective: 'Compare two different bits.',
-  goal: 'Deliver [1] from the XOR gate.',
+  goal: 'Deliver [1] to the matcher.',
   notes: const [
     'XOR needs a valid bit at each input. Different bits give [1]. Matching bits give a lit [0].',
   ],
@@ -289,7 +285,6 @@ final bitsCompareCopies = _level(
     blocks: const [math.Rectangle<double>(4.2, 2.91, 1, .18)],
   ),
   parts: 2,
-  objective: 'Make the matcher accept a zero.',
   goal: 'Deliver a lit [0] to the matcher.',
   hints: const [
     'One lit input leaves the result quiet.',
@@ -345,8 +340,7 @@ final bitsChangeDetector = _level(
     ],
   ),
   parts: 2,
-  objective: 'Compare the live bit with its reference.',
-  goal: 'Copy the live bit to the near monitor. Show the difference at the far monitor in all four cases.',
+  goal: 'Show the live bit at the near monitor. The far monitor reads [1] for different bits and [0] for matching bits. Pass all four cases on one layout.',
   hints: const [
     'The reference beam already reaches B.',
     'Keep the straight live copy on the lower row. Let the other copy cross the reference before turning.',

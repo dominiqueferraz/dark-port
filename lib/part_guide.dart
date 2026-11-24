@@ -528,7 +528,7 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Readings',
-      'Puzzle opens first with the objective and what you need to pass. State shows live readings and available leads. Open Hint and tap Show hint for guidance.',
+      'Puzzle shows the goal. State shows live readings and available leads. Open Hint and tap Show hint for help with the solution.',
     ),
     const _ControlHelp(
       'Part references',

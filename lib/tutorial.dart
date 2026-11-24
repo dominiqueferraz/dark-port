@@ -6,7 +6,6 @@ sealed class TutorialLesson {
   const TutorialLesson(
     this.id, {
     required this.title,
-    required this.objective,
     required this.goal,
     this.notes = const [],
     this.hints = const [],
@@ -15,10 +14,7 @@ sealed class TutorialLesson {
   final String id;
   final String title;
 
-  /// The short aim shown on the lesson screen.
-  final String objective;
-
-  /// The full requirements, shown in the first-visit guide and the hint.
+  /// The win conditions shown on the puzzle, in the lesson guide and in Hint.
   final String goal;
 
   /// A short introduction to the relevant controls and mechanics.
@@ -31,7 +27,6 @@ class OpticalLesson extends TutorialLesson {
   OpticalLesson(
     super.id,
     this.board, {
-    required super.objective,
     required super.goal,
     super.notes,
     super.hints,
@@ -52,7 +47,6 @@ class WiredLesson extends TutorialLesson {
     super.id,
     this.board, {
     required super.title,
-    required super.objective,
     required super.goal,
     super.notes,
     super.hints,
@@ -66,7 +60,6 @@ class AssemblyLesson extends TutorialLesson {
     super.id,
     this.fixture, {
     required super.title,
-    required super.objective,
     required super.goal,
     super.notes,
     super.hints,

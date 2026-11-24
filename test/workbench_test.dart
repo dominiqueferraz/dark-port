@@ -345,6 +345,8 @@ Future<void> playWorkbench(
   await tap(find.text('Workbench'));
   await tap(find.text('Tutorial'));
   expect(find.text('WORKBENCH TUTORIAL'), findsOneWidget);
+  const goal = 'Light both test latches with exactly 50 u each.';
+  expect(find.text(goal).hitTestable(), findsOneWidget);
   expect(
     find.textContaining('Tap a mount inside the case').hitTestable(),
     findsOneWidget,
@@ -373,17 +375,19 @@ Future<void> playWorkbench(
   await wire(4, 1, -2, 1);
   await tap(test);
   expect(
-    puzzleFailureWithMessage('The latches need 50 u each'),
+    puzzleFailureWithMessage('Check the case heading and socket aims'),
     findsOneWidget,
   );
   expect(find.text('FAILED').hitTestable(), findsOneWidget);
+  expect(find.text('Tap Test to check the case.'), findsNothing);
   expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
   await turnOutput(1, 'right');
   expect(find.text('FAILED'), findsNothing);
   expect(tester.widget<OutlinedButton>(test).onPressed, isNull);
   await turnOutput(1, 'right');
   await tap(test);
-  expect(find.textContaining('Both latches lit').hitTestable(), findsOneWidget);
+  expect(find.text('Save the blueprint.').hitTestable(), findsOneWidget);
+  expect(find.text(goal), findsOneWidget);
   expect(find.text('APPROVED').hitTestable(), findsOneWidget);
   await capture?.call('workbench-tutorial-connected');
 

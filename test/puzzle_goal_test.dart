@@ -357,12 +357,17 @@ void main() {
           final row = find.byKey(const ValueKey('puzzle-objective'));
           final hint = find.byTooltip('Hint');
           final label = find.descendant(of: row, matching: find.text('GOAL'));
-          final objective = find.descendant(
+          final goal = find.descendant(
             of: row,
-            matching: find.text(lesson.objective),
+            matching: find.text(lesson.goal),
           );
           expect(find.ancestor(of: row, matching: title), findsOneWidget);
-          expect(objective, findsOneWidget);
+          expect(
+            find.descendant(of: row, matching: find.byType(Text)),
+            findsNWidgets(2),
+            reason: lesson.title,
+          );
+          expect(goal, findsOneWidget);
           expect(hint, findsOneWidget);
           await tester.ensureVisible(row);
           await tester.pumpAndSettle();
@@ -381,13 +386,13 @@ void main() {
           expect(metadataLabel('APPROVED'), findsNothing);
           expect(metadataLabel('FAILED'), findsNothing);
           final rowBounds = tester.getRect(row);
-          final objectiveBounds = tester.getRect(objective);
+          final goalBounds = tester.getRect(goal);
           expect(
             tester.getTopLeft(label).dy - rowBounds.top,
             greaterThanOrEqualTo(5.99),
           );
           expect(
-            rowBounds.bottom - objectiveBounds.bottom,
+            rowBounds.bottom - goalBounds.bottom,
             greaterThanOrEqualTo(5.99),
           );
           expect(
@@ -395,10 +400,10 @@ void main() {
             greaterThanOrEqualTo(enlarged ? 7.99 : 4.99),
           );
           expect(
-            tester.getTopLeft(objective).dy,
+            tester.getTopLeft(goal).dy,
             greaterThan(tester.getRect(label).bottom),
           );
-          expect(tester.getTopLeft(objective).dx, tester.getTopLeft(label).dx);
+          expect(tester.getTopLeft(goal).dx, tester.getTopLeft(label).dx);
           expect(hint.hitTestable(), findsOneWidget);
           expect(
             tester.getRect(row).bottom,
