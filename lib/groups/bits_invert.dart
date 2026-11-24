@@ -177,6 +177,7 @@ final bitsAuditRegister = _level(
     tileSize: 1,
   ),
   parts: 3,
+  hasParChallenge: true,
   objective: 'Audit a bit without dropping the alarm.',
   goal: 'Keep the alarm lit. Deliver [1] to the recorder and [0] to the audit matcher.',
   hints: const [

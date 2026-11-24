@@ -92,7 +92,7 @@ final bitsLitBlank = _level(
   hints: const [
     'Compare the two beams above the matcher.',
     'Light without a bit cannot match [0].',
-    'Move the mirror straight up to the beam carrying [0].',
+    'Place the mirror on the beam carrying [0] and turn it into the matcher.',
   ],
 );
 
@@ -145,6 +145,7 @@ final bitsSendAgain = _level(
     tileSize: 1,
   ),
   parts: 0,
+  hasParChallenge: true,
   fixtureRevision: 2,
   objective: 'Send a saved zero.',
   goal:
@@ -155,7 +156,7 @@ final bitsSendAgain = _level(
   hints: const [
     'Find the power jack at the top of the register.',
     'Once powered, the register saves the arriving bit. Cutting the data beam leaves the saved bit in place.',
-    'Turn the upper mirror to store the bit. Return both mirrors to the tray for zero active Parts, then tap the register.',
+    'Place a mirror above the power jack and turn it to feed the register. Once the bit is stored, stop the data beam with the other mirror. Return both mirrors to the tray for zero active Parts, then tap the register.',
   ],
 );
 
@@ -254,7 +255,7 @@ final bitsSameBitTwice = _level(
   hints: const [
     'The first beam already gives the matcher [1] at 100 u.',
     'When both arrivals carry [1], the matcher still reads [1].',
-    'Tap the mirror to turn the second beam into the matcher.',
+    'Place and turn the mirror to bring the second beam into the matcher.',
   ],
 );
 
@@ -302,9 +303,9 @@ final bitsConflictingLight = _level(
   objective: 'Clear the bit conflict.',
   goal: 'The matcher needs [0] at 200 u.',
   hints: const [
-    'The matcher already has 200 u. Read the values on its two feeds.',
+    'The matcher needs 200 u carrying [0]. Check the bit on each source.',
     'Plain light can raise the strength while leaving the zero intact.',
-    'Slide the mirror across to the plain beam at the same height.',
+    'Turn the plain beam into the matcher so it adds to the direct zero.',
   ],
 );
 
@@ -525,9 +526,9 @@ final bitsBranchOut = _level(
     'Each line carries one bit. One splitter makes two copies, one per outlet. A second splitter can copy just one of those branches.',
   ],
   hints: const [
-    'Two matchers already receive a one.',
+    'Trace the paths to the three matchers. Keep the direct path to the lower matcher open.',
     'The upper splitter copies the first branch again.',
-    'Turn the upper splitter so its extra copy goes right.',
+    'Place the upper splitter so its extra copy goes right.',
   ],
 );
 
@@ -650,9 +651,9 @@ final bitsAuditPair = _level(
   objective: 'Send two audit bits to their matchers.',
   goal: 'Deliver [1] above and [0] below at 100 u each.',
   hints: const [
-    'Trace the two horizontal beams reaching the middle mirror.',
+    'Trace the direct one and find a way to return the zero along the same row.',
     'The two beams arrive from opposite directions. Both faces of the mirror turn light.',
-    'Turn the middle mirror to send the one up and the returning zero down.',
+    'Place and turn the middle mirror to send the one up and the returning zero down.',
   ],
 );
 
@@ -663,6 +664,7 @@ EndlessLevel _level(
   EndlessRole role,
   OpticalLevel board, {
   required int parts,
+  bool hasParChallenge = false,
   int fixtureRevision = 1,
   required String objective,
   required String goal,
@@ -677,6 +679,7 @@ EndlessLevel _level(
   teachingBoard: number == 3,
   fixtureRevision: fixtureRevision,
   par: (measure: ParMeasure.parts, target: parts),
+  hasParChallenge: hasParChallenge,
   lesson: OpticalLesson(
     id,
     board,

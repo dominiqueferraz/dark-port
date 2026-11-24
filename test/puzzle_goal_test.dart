@@ -208,13 +208,16 @@ void main() {
             findsOneWidget,
           );
 
-          final hasTray = switch (lesson) {
+          final trayIds = switch (lesson) {
             OpticalLesson(:final board) when deck.evaluate().isNotEmpty =>
-              board.initial.any(board.canStow),
+              board.initial.where(board.canStow).map((optic) => optic.id),
             OpticalLesson(wiredBoard: final board?) ||
-            WiredLesson(:final board) => board.devices.any(board.canStow),
-            _ => false,
+            WiredLesson(
+              :final board,
+            ) => board.devices.where(board.canStow).map((device) => device.id),
+            _ => const <String>[],
           };
+          final hasTray = trayIds.isNotEmpty;
           final trayMatcher = hasTray ? findsOneWidget : findsNothing;
           expect(tray, trayMatcher, reason: lesson.title);
           final viewport = tester.getRect(viewportFinder);
@@ -223,6 +226,10 @@ void main() {
           expect(gridBounds, viewport, reason: lesson.title);
           final openTray = hasTray ? tester.getRect(tray) : null;
           if (openTray != null) {
+            for (final id in trayIds) {
+              final part = find.byKey(ValueKey('tray-part-$id'));
+              expect(part.hitTestable(), findsOneWidget, reason: lesson.title);
+            }
             expect(openTray.left, greaterThan(viewport.right));
             expect(
               openTray.top,

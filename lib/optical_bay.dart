@@ -383,14 +383,21 @@ class OpticalLevel {
   final List<OpticalAntenna> antennas;
   final double tileSize;
 
-  OpticalData get initialData {
+  List<Optic> get startingLayout => List.unmodifiable([
+    for (final optic in initial)
+      canStow(optic) ? optic.at(optic.position, inTray: true) : optic,
+  ]);
+
+  OpticalData get initialData => dataForOpening(initial);
+
+  OpticalData dataForOpening(List<Optic> layout) {
     if (registers.isEmpty) return emptyOpticalData;
     final data = OpticalData(
       memory: Map.unmodifiable({
         for (final slot in registers) slot.input: ?slot.initialValue,
       }),
     );
-    return capture(traceOptics(this, initial, data: data), data);
+    return capture(traceOptics(this, layout, data: data), data);
   }
 
   OpticalData capture(OpticalTrace trace, OpticalData data) =>

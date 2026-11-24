@@ -238,7 +238,9 @@ class _GameShellState extends State<GameShell> {
           !previous.opened.contains(lesson.id);
       _showOpticalSection =
           lesson is OpticalLesson && lesson.wiredFeeds.isNotEmpty;
-      _board = saved == null || saved.solved ? GameSave(lesson) : saved;
+      _board = saved == null || saved.solved
+          ? GameSave.starting(lesson)
+          : saved;
       _panelTab = PuzzlePanelTab.puzzle;
       _lessonSession++;
     });
@@ -341,7 +343,7 @@ class _GameShellState extends State<GameShell> {
     final lesson = board.lesson;
     final level = endlessLevelsByLessonId[lesson.id]!;
     final result = _progress?.resultFor(level);
-    final par = level.par;
+    final par = level.parChallenge;
     final brief = PuzzleBrief(
       title: context.t(lesson.title),
       sheet: level.group.sheetNumber(level),

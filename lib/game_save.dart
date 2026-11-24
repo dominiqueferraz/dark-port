@@ -8,6 +8,26 @@ import 'splitter_blueprint.dart';
 import 'tutorial.dart';
 
 class GameSave {
+  factory GameSave.starting(TutorialLesson lesson) {
+    switch (lesson) {
+      case WiredLesson(:final board):
+        return GameSave.fromSignal(lesson, SignalBoardState.starting(board));
+      case OpticalLesson(:final board, :final wiredBoard):
+        final layout = board.startingLayout;
+        final data = board.dataForOpening(layout);
+        return wiredBoard == null
+            ? GameSave(lesson, layout: layout, opticalData: data)
+            : GameSave.fromSignal(
+                lesson,
+                SignalBoardState.starting(wiredBoard),
+                layout: layout,
+                opticalData: data,
+              );
+      case AssemblyLesson():
+        return GameSave(lesson);
+    }
+  }
+
   factory GameSave(
     TutorialLesson lesson, {
     List<Optic>? layout,
@@ -286,7 +306,7 @@ class GameSave {
         final OpticalLesson lesson => _readOpticalSave(
           lesson,
           json['layout'],
-          data: _readOpticalData(lesson.board, json['opticalData']),
+          data: json['opticalData'],
           signal: lesson.wiredBoard == null
               ? null
               : _readSignalState(lesson.wiredBoard!, json),
@@ -326,7 +346,7 @@ class GameSave {
   static GameSave _readOpticalSave(
     OpticalLesson lesson,
     Object? rows, {
-    required OpticalData data,
+    required Object? data,
     SignalBoardState? signal,
   }) {
     final level = lesson.board;
@@ -395,23 +415,26 @@ class GameSave {
         throw const FormatException('Invalid optic orientation.');
       }
     }
-    for (final step in level.sendSteps.take(data.acceptedSends)) {
+    final opticalData = data == null
+        ? level.dataForOpening(layout)
+        : _readOpticalData(level, data);
+    for (final step in level.sendSteps.take(opticalData.acceptedSends)) {
       final replay = traceOptics(
         level,
         layout,
-        data: data.forSend(route: step.routeB),
+        data: opticalData.forSend(route: step.routeB),
       );
       if (!replay.acceptsSend(level, step)) {
         throw const FormatException('Invalid saved send sequence.');
       }
     }
     return signal == null
-        ? GameSave(lesson, layout: layout, opticalData: data)
+        ? GameSave(lesson, layout: layout, opticalData: opticalData)
         : GameSave.fromSignal(
             lesson,
             signal,
             layout: layout,
-            opticalData: data,
+            opticalData: opticalData,
           );
   }
 
@@ -422,7 +445,6 @@ class GameSave {
   };
 
   static OpticalData _readOpticalData(OpticalLevel level, Object? values) {
-    if (values == null) return level.initialData;
     if (values is! Map) throw const FormatException('Invalid optical data.');
     final source = values.containsKey('source')
         ? _readBit(values['source'])

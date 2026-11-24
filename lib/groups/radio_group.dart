@@ -3,8 +3,6 @@ import '../radio_propagation.dart';
 import '../signal_board.dart';
 import '../tutorial.dart';
 
-const _mastLead = (from: 'feed', to: 'mast', input: 0, output: 0);
-
 SignalDevice _feed(SignalPoint position, int reach) => SignalDevice(
   'feed',
   'Feed',
@@ -66,7 +64,6 @@ EndlessLevel _coveragePuzzle({
       placementNodes: const [],
       devices: [feed, mast, ...antennas],
       goals: antennas,
-      initialLinks: const [_mastLead],
       patchLeadStock: 1,
       radioLoss: RadioLoss.perRing10,
       previewCables: true,
@@ -90,13 +87,13 @@ final radioAntennaTest = _coveragePuzzle(
   objective: 'Bring the antenna online.',
   goal: 'Deliver at least 20 u to the antenna.',
   notes: const [
-    'The lead already powers the broadcaster. Tap or drag it to see its coverage.',
+    'Take the broadcaster from the tray and connect it to the feed.',
     'Each ring costs 10 u. An antenna on the outer edge of a ring is inside it.',
   ],
   hints: const [
-    'Tap the broadcaster and look at its outer ring.',
+    'Drag the broadcaster from the tray and compare its outer ring with the antenna.',
     'The outer ring delivers 20 u, including on its boundary.',
-    'Drag the broadcaster one grid step right. Leave its lead attached.',
+    'Place the broadcaster two steps right of the feed and connect the lead.',
   ],
 );
 
@@ -115,8 +112,8 @@ final radioFadingSignal = _coveragePuzzle(
   goal: 'Deliver at least 20 u to West and 30 u to East.',
   hints: const [
     'Compare the two readings in State.',
-    'East is already inside coverage. It needs to sit in a stronger ring.',
-    'Move the broadcaster one grid step right so both antennas read 30 u.',
+    'East needs to sit in a strong enough ring even when both antennas are inside coverage.',
+    'Place the broadcaster one step below the feed and patch it. Both antennas read 30 u.',
   ],
 );
 
@@ -133,7 +130,7 @@ final radioTooClose = _coveragePuzzle(
   hints: const [
     'Compare the live reading with both ends of the target band.',
     'The antenna needs to sit in a weaker ring.',
-    'Move the broadcaster one grid step left to deliver 30 u.',
+    'Place the broadcaster three steps left of the antenna and patch it for 30 u.',
   ],
 );
 
@@ -148,9 +145,9 @@ final radioCableAndCoverage = _coveragePuzzle(
   objective: 'Bring the antenna online.',
   goal: 'Deliver at least 30 u to the antenna.',
   hints: const [
-    'Check the dashed lead and the broadcaster’s reading.',
+    'Compare the feed’s cable reach with the broadcaster’s coverage.',
     'The broadcaster has to sit within cable reach and still put the antenna in a strong enough ring.',
-    'Drag the broadcaster one grid step left. The cable goes live and the third ring delivers 30 u.',
+    'Place the broadcaster halfway between the feed and antenna. Patch it for 30 u.',
   ],
 );
 

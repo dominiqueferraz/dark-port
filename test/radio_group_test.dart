@@ -34,10 +34,16 @@ void main() {
     'Coverage reference routes meet par and preserve the staged failures',
     () {
       for (final level in radioGroup) {
-        final start = GameSave(level.lesson).signal!;
+        final start = GameSave.starting(level.lesson).signal!;
+        final trial = GameSave(
+          level.lesson,
+          links: [radioCoverageLead],
+        ).signal!;
         final win = radioWinningSave(level);
         final board = start.board;
         expect(start.solved, isFalse, reason: level.title);
+        expect(start.stowed, {'mast'});
+        expect(start.links, isEmpty);
         expect(win.solved, isTrue, reason: level.title);
         expect(win.parValue(ParMeasure.leads), 1);
         final restore = GameSave.fromJson(jsonDecode(jsonEncode(win.toJson())));
@@ -45,9 +51,9 @@ void main() {
         expect(restore.positions, win.positions);
 
         final target = board.goals.last;
-        final reading = board.antennaPower(target, start.deliveries);
+        final reading = board.antennaPower(target, trial.deliveries);
         final mast = board.device('mast')!;
-        final path = board.radioPath(mast, target, start.positions);
+        final path = board.radioPath(mast, target, trial.positions);
         switch (level.number) {
           case 1:
             expect(path.inRange, isFalse);
@@ -57,7 +63,7 @@ void main() {
             expect(path.inRange, isTrue);
             expect(reading.reading, SignalReading.weak);
             expect(
-              board.antennaPower(board.goals.first, start.deliveries).reading,
+              board.antennaPower(board.goals.first, trial.deliveries).reading,
               SignalReading.accepted,
             );
           case 3:
@@ -65,10 +71,10 @@ void main() {
             expect(reading.strength, 40);
           case 4:
             expect(path.inRange, isTrue);
-            expect(board.inReach(start.links.single, start.positions), isFalse);
-            final tooFar = start.copyWith(
+            expect(board.inReach(trial.links.single, trial.positions), isFalse);
+            final tooFar = trial.copyWith(
               positions: {
-                ...start.positions,
+                ...trial.positions,
                 'mast': const SignalPoint(3.5, 2.5),
               },
             );
@@ -88,7 +94,7 @@ void main() {
         ).where((state) => state.solved).toList();
         expect(wins, isNotEmpty, reason: level.title);
         for (final state in wins) {
-          expect(state.links, start.links);
+          expect(state.links, win.links);
           for (final goal in board.goals) {
             final power = board.antennaPower(goal, state.deliveries);
             expect(power.reading, SignalReading.accepted);
@@ -123,7 +129,9 @@ void main() {
     );
     expect(restored.nextEndlessLevel(group), isNull);
     for (final level in group.levels) {
-      expect(restored.starsFor(level).every((star) => star.earned), isTrue);
+      expect(restored.starsFor(level).map((star) => (star.kind, star.earned)), [
+        (SolutionStarKind.completion, true),
+      ]);
     }
   });
 
@@ -152,27 +160,51 @@ void main() {
 
     final field = find.byKey(const ValueKey('signal-playfield'));
     final mast = find.byKey(const ValueKey('signal-device-mast'));
+    final trayMast = find.byKey(const ValueKey('tray-part-mast'));
     final ringOverlay = find.byKey(const ValueKey('signal-radio-coverage'));
+    SignalPlayfield playfield() => tester.widget(find.byType(SignalPlayfield));
+    SignalBoardGeometry geometry() =>
+        SignalBoardGeometry(playfield().state.board, tester.getSize(field));
+
+    Future<void> tapSocket(String id, {required bool output}) async {
+      final state = playfield().state;
+      final boardGeometry = geometry();
+      await tester.tapAt(
+        tester.getTopLeft(field) +
+            boardGeometry.project(state.positions[id]!) +
+            boardGeometry.socketOffset((
+              id: id,
+              index: 0,
+              output: output,
+            ), flipped: state.flipped.contains(id)),
+      );
+      await tester.pumpAndSettle();
+    }
+
     for (final level in radioGroup) {
-      final playfield = tester.widget<SignalPlayfield>(
-        find.byType(SignalPlayfield),
-      );
-      expect(playfield.state.solved, isFalse, reason: level.title);
-      await tap(mast);
-      expect(ringOverlay, findsOneWidget);
-      final geometry = SignalBoardGeometry(
-        playfield.state.board,
-        tester.getSize(field),
-      );
+      expect(playfield().state.solved, isFalse, reason: level.title);
+      expect(trayMast.hitTestable(), findsOneWidget);
       final end =
           tester.getTopLeft(field) +
-          geometry.project(radioWinningPosition(level));
-      final start = tester.getCenter(mast);
+          geometry().project(radioWinningPosition(level));
+      final start = tester.getCenter(trayMast);
       final gesture = await tester.startGesture(start);
       await gesture.moveTo(Offset.lerp(start, end, .5)!);
       await gesture.moveTo(end);
       await gesture.up();
       await tester.pumpAndSettle();
+      expect(mast, findsOneWidget);
+      await tap(mast);
+      expect(ringOverlay, findsOneWidget);
+      await tester.tapAt(
+        tester.getTopLeft(field) +
+            geometry().project(const SignalPoint(.2, 4.7)),
+      );
+      await tester.pumpAndSettle();
+      await tapSocket('feed', output: true);
+      await tapSocket('mast', output: false);
+      expect(playfield().preview, radioCoverageLead);
+      await tapSocket('mast', output: false);
       final progress = (await store.load())!;
       expect(progress.isEndlessComplete(level), isTrue, reason: level.title);
       await dismissPuzzleAnnouncement(tester);

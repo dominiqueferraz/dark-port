@@ -55,7 +55,7 @@ final lightFourLamps = EndlessLevel(
     hints: const [
       'Compare all four latch targets with the laser’s output.',
       'Each half of the original beam can be split into two equal quarters.',
-      'Turn the first splitter right. Split its straight branch on the row of Latch F, and its turned branch directly below Latch G.',
+      'Place a splitter so its side beam points right. Split its straight branch on the row of Latch F, and its turned branch directly below Latch G.',
     ],
   ),
 );

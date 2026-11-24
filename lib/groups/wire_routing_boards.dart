@@ -74,6 +74,7 @@ EndlessLevel _wireLevel({
   section: section,
   role: role,
   title: title,
+  hasParChallenge: cablePar != null,
   par: cablePar == null
       ? (
           measure: ParMeasure.leads,

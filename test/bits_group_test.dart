@@ -938,14 +938,15 @@ void main() {
     final restored = TutorialProgress.fromJson(json);
     expect(bitsGroup.every(restored.isEndlessComplete), isTrue);
     expect(restored.isEndlessGroupUnlocked(EndlessGroup.wire), isTrue);
-    for (final level in previousScores.keys) {
-      final result = restored.resultFor(level)!;
-      expect(result.revision, level.fixtureRevision);
-      expect(
-        result.bestPar[ParMeasure.parts],
-        level == bitsSendAgain ? 2 : level.par!.target,
-      );
+    for (final level in previousScores.keys.where(
+      (level) => level != bitsSendAgain,
+    )) {
+      expect(restored.resultFor(level), isNull);
+      expect(restored.starsFor(level).map((star) => star.earned), [true]);
     }
+    final result = restored.resultFor(bitsSendAgain)!;
+    expect(result.revision, bitsSendAgain.fixtureRevision);
+    expect(result.bestPar[ParMeasure.parts], 2);
     final replayed = restored.recordEndless(sendAgain);
     expect(replayed.resultFor(bitsSendAgain)!.bestPar[ParMeasure.parts], 0);
   });

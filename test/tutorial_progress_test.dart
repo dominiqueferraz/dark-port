@@ -62,7 +62,9 @@ void main() {
               {'board': 'bay.reflection'},
             ];
       (old['endlessBoards'] as List).add({'board': retired});
-      (old['endlessResults'] as Map)[retired] = {'revision': 1, 'stars': []};
+      old['endlessResults'] = {
+        retired: {'revision': 1, 'stars': []},
+      };
       (old['hintLevels'] as Map)[retired] = 1;
       (old['opened'] as List).addAll(['bay.reflection', retired]);
 

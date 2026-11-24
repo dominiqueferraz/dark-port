@@ -7,13 +7,15 @@ List<List<Optic>>? opticalReplay(
   OpticalLevel board,
   List<Optic> destination, {
   Iterable<SplitterBlueprint> spareDesigns = const [],
+  List<Optic>? start,
 }) {
-  final direct = _orderEdits(board, board.initial, destination);
+  final opening = start ?? board.initial;
+  final direct = _orderEdits(board, opening, destination);
   if (direct != null) return direct;
 
   // Empty sockets cannot turn. A spare part can let the player turn the
   // socket before inserting a design that would solve as soon as it is fitted.
-  for (final (index, optic) in board.initial.indexed) {
+  for (final (index, optic) in opening.indexed) {
     final socket = optic.fabricationSocket;
     if (socket == null ||
         optic.blueprint != null ||
@@ -21,10 +23,10 @@ List<List<Optic>>? opticalReplay(
       continue;
     }
     for (final spare in spareDesigns.where(socket.accepts)) {
-      final staged = board.initial.toList()..[index] = optic.fit(spare);
+      final staged = opening.toList()..[index] = optic.fit(spare);
       if (traceOptics(board, staged).interruptsAlarm(board)) continue;
       if (_orderEdits(board, staged, destination) case final edits?) {
-        return [board.initial, ...edits];
+        return [opening, ...edits];
       }
     }
   }
@@ -38,8 +40,15 @@ List<List<Optic>>? _orderEdits(
 ) {
   final remaining = <(int, Optic Function(Optic))>[
     for (final (index, initial) in start.indexed) ...[
-      if (initial.position != destination[index].position)
-        (index, (optic) => optic.at(destination[index].position)),
+      if (initial.inTray != destination[index].inTray ||
+          initial.position != destination[index].position)
+        (
+          index,
+          (optic) => optic.at(
+            destination[index].position,
+            inTray: destination[index].inTray,
+          ),
+        ),
       if (initial.turned != destination[index].turned)
         (index, (optic) => optic.rotate()),
       if (initial.blueprint != destination[index].blueprint)
@@ -57,12 +66,14 @@ List<List<Optic>>? _orderEdits(
       if (pending & bit == 0) continue;
       final before = layout[index];
       final after = edit(before);
-      if (before.position != after.position &&
+      if (!after.inTray &&
+          (before.inTray || before.position != after.position) &&
           (!board.canMove(before) || !board.canPlace(after, layout))) {
         continue;
       }
       if (before.turned != after.turned &&
-          (!before.canTurn ||
+          (before.inTray ||
+              !before.canTurn ||
               (before.fabricationSocket != null && before.blueprint == null))) {
         continue;
       }

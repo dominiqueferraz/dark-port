@@ -130,44 +130,25 @@ void main() {
         .recordEndless(lightWinningSave(lightAroundTheBaffle))
         .recordEndless(lightWinningSave(lightBackDoor));
     final firstSolve = ready.recordEndless(lowerRoute);
-    expect(firstSolve.starsFor(slot).map((star) => star.earned), [
-      true,
-      true,
-      true,
-    ]);
+    expect(firstSolve.starsFor(slot).map((star) => star.earned), [true, true]);
+
     final regularSolve = ready.recordEndless(ordinary);
-    final reloaded = TutorialProgress.fromJson(regularSolve.toJson());
-    expect(reloaded.starsFor(slot).map((star) => star.earned), [
-      true,
-      true,
-      false,
-    ]);
-    // Simulate a saved solve above par. The shipped board requires three parts.
-    final aboveParJson = regularSolve.toJson();
-    final result =
-        (aboveParJson['endlessResults'] as Map)[slot.lesson.id] as Map;
-    result['bestPar'] = {'parts': 4};
-    final abovePar = TutorialProgress.fromJson(aboveParJson);
-    expect(abovePar.starsFor(slot).map((star) => star.earned), [
-      true,
-      false,
-      false,
-    ]);
-    expect(
-      abovePar
-          .recordEndless(ordinary)
-          .starsFor(slot)
-          .map((star) => star.earned),
-      [true, true, false],
-    );
+    final oldSave = regularSolve.toJson();
+    oldSave['endlessResults'] = {
+      slot.lesson.id: {
+        'revision': 1,
+        'stars': <String>[],
+        'bestPar': {'parts': 3},
+      },
+    };
+    final reloaded = TutorialProgress.fromJson(oldSave);
+    expect(reloaded.starsFor(slot).map((star) => star.earned), [true, false]);
+    expect(reloaded.resultFor(slot), isNull);
+
     final replay = reloaded.recordEndless(lowerRoute);
     final afterReplay = TutorialProgress.fromJson(replay.toJson());
-    expect(afterReplay.starsFor(slot).map((star) => star.earned), [
-      true,
-      true,
-      true,
-    ]);
-    expect(afterReplay.resultFor(slot)!.bestPar, {ParMeasure.parts: 3});
+    expect(afterReplay.starsFor(slot).map((star) => star.earned), [true, true]);
+    expect(afterReplay.resultFor(slot)!.bestPar, isEmpty);
     expect(afterReplay.recordEndless(ordinary), same(afterReplay));
     expect(afterReplay.recordEndless(lowerRoute), same(afterReplay));
   });
@@ -286,6 +267,21 @@ void main() {
     );
     expect(abovePar.solved, isTrue);
     expect(abovePar.parValue(ParMeasure.parts), 2);
+    var progress = TutorialProgress.empty;
+    for (final slot in lightGroup.takeWhile((slot) => slot != lightHalfPower)) {
+      progress = progress.recordEndless(lightWinningSave(slot));
+    }
+    final first = progress.recordEndless(abovePar);
+    expect(first.starsFor(lightHalfPower).map((star) => star.earned), [
+      true,
+      false,
+    ]);
+    final improved = first.recordEndless(lightWinningSave(lightHalfPower));
+    expect(improved.starsFor(lightHalfPower).map((star) => star.earned), [
+      true,
+      true,
+    ]);
+    expect(improved.resultFor(lightHalfPower)?.bestPar[ParMeasure.parts], 1);
   });
 
   test('splitting the wrong half starves the 50 u latch', () {
@@ -450,7 +446,7 @@ void main() {
         loadedWin.endlessBoards[lesson.id]!.layout.first.position,
         splitter.position,
       );
-      expect(loadedWin.starsFor(slot).map((star) => star.earned), [true, true]);
+      expect(loadedWin.starsFor(slot).map((star) => star.earned), [true]);
 
       for (final draft in [
         alternate,

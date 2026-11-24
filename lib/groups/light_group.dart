@@ -34,7 +34,7 @@ final lightFirstReflection = EndlessLevel(
     objective: 'Light the latch.',
     goal: 'Get the laser beam into the latch.',
     notes: const [
-      'Drag the mirror until a placement ring appears. Tap it to turn.',
+      'Drag the mirror from the tray until a placement ring appears. Tap it to turn.',
       'Pinch the board to zoom in, then drag open space to scroll.',
     ],
     hints: const [
@@ -211,7 +211,7 @@ final lightDividedBeam = EndlessLevel(
     hints: const [
       'Follow the two beams leaving the splitter.',
       'A splitter makes two thinner beams. Half goes straight and half turns 90°.',
-      'Turn the splitter to send its side beam toward Latch B. Put the mirror on that beam directly below the latch to turn it up.',
+      'Place and turn the splitter to send its side beam toward Latch B. Put the mirror on that beam directly below the latch to turn it up.',
     ],
   ),
 );
@@ -283,6 +283,7 @@ final lightHalfPower = EndlessLevel(
   group: EndlessGroup.light,
   number: 8,
   title: halfPowerBoard.title,
+  hasParChallenge: true,
   section: 'B',
   role: EndlessRole.twist,
   par: (measure: ParMeasure.parts, target: 1),
@@ -292,9 +293,9 @@ final lightHalfPower = EndlessLevel(
     objective: 'Deliver exactly 50 u to the latch.',
     goal: 'Deliver exactly 50 u to the latch.',
     hints: const [
-      'Open State and compare the reading at the latch with its target.',
+      'Use State to compare the latch reading with its 50 u target.',
       'The mirror turns the full 100 u. Either output of a splitter carries half the incoming power.',
-      'Move the mirror out of the way and put the splitter in its place. Use the turned half to feed the latch.',
+      'Put the splitter on the laser beam in line with the latch. Use the turned half to feed the latch.',
     ],
   ),
 );
@@ -348,7 +349,7 @@ final lightQuarterShares = EndlessLevel(
     hints: const [
       'Check which latch needs a full half of the laser’s power.',
       'A splitter on a 50 u branch makes two 25 u beams. Keep the other branch at 50 u.',
-      'Turn the first splitter right. Place the second on that side beam directly below Latch C and turn half of it up.',
+      'Place the first splitter so its side beam points right. Place the second on that beam directly below Latch C and turn half of it up.',
     ],
   ),
 );
@@ -628,7 +629,7 @@ final lightHoldTheLine = EndlessLevel(
     hints: const [
       'Find the beam that can take over the alarm while the other feeds the latch.',
       'Set up the replacement feed before diverting the one that keeps the alarm lit.',
-      'Turn a mirror to aim Laser B up into the alarm, then slide it onto the crossing. Only then turn Laser A into Latch F with the other mirror.',
+      'Place a mirror clear of the live beams and turn it to aim Laser B into the alarm. Slide it onto the crossing. Only then turn Laser A into Latch F with the other mirror.',
     ],
   ),
 );
@@ -750,9 +751,9 @@ final lightKeepItDark = EndlessLevel(
       'Open State to compare the live readings with their targets.',
     ],
     hints: const [
-      'Follow the beam into Guard G, then check which splitter produces it.',
+      'Check which laser could send a turned half into Guard G.',
       'Turning a splitter changes the side beam and keeps the straight beam going.',
-      'Turn the splitter on Laser B so its side beam points away from the guard.',
+      'Place a splitter on Laser B and turn it so its side beam points away from the guard.',
     ],
   ),
 );

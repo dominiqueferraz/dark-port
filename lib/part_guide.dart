@@ -465,14 +465,14 @@ Widget _controlsPage(
   children: [
     const _ControlHelp(
       'Placement',
-      'Drag a loose part around the grid, even when it starts on a beam or cable route. Release when the ring shows a valid position. Bolts mark parts that stay in place.',
+      'Drag a loose part from the tray onto the grid. Release when the ring shows a valid position. Bolts mark parts that stay in place.',
     ),
     if (known.contains(GuidePart.mirror) ||
         known.contains(GuidePart.beamSplitter) ||
         known.contains(GuidePart.patch))
       const _ControlHelp(
         'Tray',
-        'Drag loose parts between the grid and the tray below the information panel. Tap anywhere on the tray header to open or collapse it. State shows deployed equipment.',
+        'Loose parts start in the tray below the information panel. Drag them onto the grid or back to the tray. Tap the tray header to open or collapse it. State shows deployed equipment.',
       ),
     if (known.contains(GuidePart.mirror) ||
         known.contains(GuidePart.beamSplitter))
@@ -536,7 +536,7 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Stars and par',
-      'Your first solve earns a star in every Endless puzzle. Meet or beat the par target to earn another star where par is available. Hint labels each star and shows how to earn it.',
+      'Your first solve earns a star in every Endless puzzle. Some puzzles offer a par star for a more efficient solution. Hint shows the target and how to earn each available star.',
     ),
     if (brassSheet)
       const _ControlHelp(

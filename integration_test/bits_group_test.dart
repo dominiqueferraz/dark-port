@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:dark_port/groups/bits_group.dart';
-import 'package:dark_port/optical_bay.dart';
 import 'package:dark_port/optical_data.dart';
 import 'package:dark_port/optical_deck.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -92,16 +91,15 @@ void main() {
             reason: sheet.id,
           );
           final origin = tester.getTopLeft(deckFinder);
-          for (final (optic, to) in [
-            (deck.layout[2], const FloorPoint(3, 5)),
-            (deck.layout.last, const FloorPoint(6, 4)),
-          ]) {
-            final start = optic.inTray
-                ? tester.getCenter(
-                    find.byKey(ValueKey('tray-part-${optic.id}')),
-                  )
-                : origin + deck.geometry.project(optic.position);
-            final end = origin + deck.geometry.project(to);
+          final win = bitsWinningSave(bitsOnlyOne);
+          for (final (index, optic) in deck.layout.indexed) {
+            if (!deck.geometry.level.canStow(optic)) continue;
+            expect(optic.inTray, isTrue, reason: sheet.id);
+            final start = tester.getCenter(
+              find.byKey(ValueKey('tray-part-${optic.id}')),
+            );
+            final end =
+                origin + deck.geometry.project(win.layout[index].position);
             final drag = await tester.startGesture(start);
             await drag.moveTo(Offset.lerp(start, end, .5)!);
             await drag.moveTo(end);

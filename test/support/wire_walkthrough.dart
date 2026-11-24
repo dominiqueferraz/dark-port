@@ -145,7 +145,12 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
     final start = playfield().state;
     expect(start.board, same(win.board));
     if (level == wirePatchLead) {
-      final demo = start.links.single;
+      final demo = lead('feed', 'lampOne');
+      expect(start.links, isEmpty);
+      expect(start.stowed, {'feed'});
+      await move('feed', const SignalPoint(2.5, 1.5));
+      await wireLead(demo, confirm: true);
+      await move('feed', const SignalPoint(.5, 4.5));
       expect(playfield().beyondReach, contains(demo));
       await move('feed', const SignalPoint(2.5, 1.5));
       expect(playfield().beyondReach, isNot(contains(demo)));
@@ -177,7 +182,7 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
       await doubleTapSignalCable(tester, demo);
       expect(playfield().state.links, isEmpty);
       await tap(find.byTooltip('Hint'));
-      expect(find.text('Leads · Best — · Par 1'), findsOneWidget);
+      expect(find.text('Leads · Best — · Par 1'), findsNothing);
       await tap(find.byTooltip('Close hint'));
     }
     if (level == wireCloseButWalled) {
@@ -203,7 +208,8 @@ Future<void> playWirePath(WidgetTester tester, GameStore store) async {
       expect(playfield().state.links, isEmpty);
     }
     for (final entry in win.positions.entries) {
-      if (entry.value != start.positions[entry.key]) {
+      if (playfield().state.stowed.contains(entry.key) ||
+          entry.value != playfield().state.positions[entry.key]) {
         await move(entry.key, entry.value);
       }
     }

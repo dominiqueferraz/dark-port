@@ -176,6 +176,7 @@ final bitsTwoSaved = _level(
   EndlessRole.review,
   _twoRegisters(),
   parts: 0,
+  hasParChallenge: true,
   objective: 'Send from two independent registers.',
   goal: 'Store a zero in each register. Clear both data inputs, then tap either register to send both copies.',
   hints: const [
@@ -248,6 +249,7 @@ final bitsThreeDesks = _level(
   EndlessRole.capstone,
   _threeDesks(),
   parts: 2,
+  hasParChallenge: true,
   objective: 'Send one saved bit to three desks.',
   goal: 'Store [1], then cut capture power and change the live bit to [0]. Send to the local desk on A, then both remote desks on B.',
   notes: const [

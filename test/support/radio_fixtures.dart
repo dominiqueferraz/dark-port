@@ -7,6 +7,8 @@ import 'package:dark_port/tutorial_progress.dart';
 
 import 'wire_fixtures.dart';
 
+final radioCoverageLead = lead('feed', 'mast');
+
 SignalPoint radioWinningPosition(EndlessLevel level) =>
     level == radioAntennaTest
     ? const SignalPoint(3.5, 2.5)
@@ -16,6 +18,7 @@ GameSave radioWinningSave(EndlessLevel level) {
   final lesson = level.lesson as WiredLesson;
   return GameSave(
     lesson,
+    links: [radioCoverageLead],
     positions: {
       ...lesson.board.initialPositions,
       'mast': radioWinningPosition(level),

@@ -831,7 +831,7 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
     _animatePulse = false;
     _history.record(_state);
     _trayExpanded = true;
-    widget.onChange(SignalBoardState(_board));
+    widget.onChange(SignalBoardState.starting(_board));
     GameAudio.play(context, BoardCue.adjust);
   });
 

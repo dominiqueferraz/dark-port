@@ -22,7 +22,7 @@ final bitsCompactCopy = _level(
   objective: 'Build a compact word around the baffle.',
   goal: 'Build [0 0 1 1] from a single zero.',
   hints: const [
-    'The two upper arrivals already carry zeros.',
+    'Route zeros to the upper two matchers and check what needs to reach the lower two.',
     'The two ones can share a route before their last split.',
     'Invert the bottom branch and split it beyond the baffle. Turn the new copy into b1.',
   ],
@@ -86,9 +86,9 @@ final bitsMirrorRegister = _level(
   objective: 'Restore the two middle lanes.',
   goal: 'Build [0 1 0 1] at the word matcher.',
   hints: const [
-    'The two middle bits have traded places.',
+    'Check which bit belongs in each of the two middle lanes.',
     'The mirror between the two sources receives light on both faces.',
-    'Turn the middle mirror. Leave the upper and lower return turns in place.',
+    'Set the upper and lower return turns, then place and turn the middle mirror.',
   ],
 );
 
@@ -240,7 +240,7 @@ final bitsBrownout = _level(
   hints: const [
     'The far matcher needs one 50 u share of plain light.',
     'Split the plain beam and use its straight share. The spare share must miss the guard.',
-    'Slide the upper splitter along its row until the upward share clears the guard.',
+    'Place the upper splitter where its upward share clears the guard.',
   ],
 );
 
