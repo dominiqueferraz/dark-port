@@ -211,7 +211,7 @@ enum GuidePart {
   antenna(
     _PartCategory.radio,
     'Antenna',
-    'On Radio sheets, each coverage ring costs 10 u, including its outer edge. Clear arrivals on the antenna’s channel add together. Concrete blocks the path. Check whether the antenna needs a strength band or must stay quiet.',
+    'On Radio sheets, each coverage ring costs 10 u, including its outer edge. Clear arrivals on the antenna’s channel add together. Concrete blocks the path. A guard with a zero target must receive 0 u on its own channel.',
   ),
   concrete(
     _PartCategory.radio,

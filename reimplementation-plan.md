@@ -1,6 +1,6 @@
 # Revision 5 reimplementation plan
 
-This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Practice, Notebook and fabrication puzzles receive numbered positions. That makes 179 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, sequential unlocks, par scores and ring-based radio loss. The preview implements Light, the full Bits group, Wire through Test Line, and Radio’s Coverage, Channels and Walls sections. Phase 3 continues with power teaching across those groups.
+This plan moves Dark Port from the revision 4 build (a nine-lesson Tutorial plus 28 Signal Routing puzzles) to the [revision 5 PRD](prd.md#slot-catalogue). Revision 5’s first release has seven groups of single-idea boards in short sections. Practice, Notebook and fabrication puzzles receive numbered positions. That makes 179 planned boards in all. It also brings the [component model](prd.md#component-model) with bit payloads, sequential unlocks, par scores and ring-based radio loss. The preview implements Light, the full Bits group, Wire through Test Line, and Radio through Cell Plan. Phase 3 continues with power teaching across those groups.
 
 ## Goals and constraints
 
@@ -173,10 +173,10 @@ Branch `codex/revision-5-radio`.
    - E02 becomes 4.4 without its channels and 4.5 with them.
    - E03 becomes 4.9, E07 becomes 4.10, E06 becomes 4.12 and E08 becomes 4.14.
 
-   4.1–4.12 are playable. Coverage deploys its loose masts from the tray. Channels includes Shared Air. Walls revisits trunk feeds, mirror-fed pickups, cable relays and pads. Quiet Sector and Padded Mast retain [validated drafts](endless-level-register.md#radio-twist-validation) outside the numbered path. Keep Cell Plan last at 4.20.
+   4.1–4.20 are playable. Coverage deploys its loose masts from the tray. Channels includes Shared Air. Walls revisits trunk feeds, mirror-fed pickups, cable relays and pads. Guards includes Quiet Sector and Padded Mast. Cell Plan closes the path at 4.20.
 5. Test both ring boundaries, ring *k* at exactly *k* steps and just beyond it, and the antenna band’s upper limit for 4.3. Test two weak same-channel arrivals passing together, a guard tripped only by the joined total, and an other-channel arrival that changes nothing.
 
-For the remaining Radio boards, rotate the earlier usage. Start Guards with the live-target and dark-guard pairing from 1.19 Keep It Dark, then reuse screening from 1.20 Own Shadow and pad loss from 3.28 Bench Pad. Carry a different decision into each review. Candidate callbacks include unequal splitter shares from Wire, a bit-matching power pickup and the two working faces of a Light mirror. Record the actual requirement as each fixture is built. Relay Mast is the reference for an optional shortcut with the same core goal and a verified par gain.
+Guards rotates the earlier callbacks across dark-guard placement, screening, pad loss, a bit-matching pickup, both mirror faces and a live alarm handoff. See the [Radio register](endless-level-register.md#guards) for the required decisions and tested failures. Coverage Golf joins Relay Mast as a two-route board with a verified par gain.
 
 ## Phase 5 · Group 5 · Crossing Over
 
@@ -282,7 +282,8 @@ The [In Step feasibility check](test/coherent_loop_test.dart) uses actual traced
 - [x] Verify the three Radio twist fixtures with arrangement search and widget replays
 - [x] Author 4.5–4.8 Channels and replay the combined Radio path
 - [x] Author 4.9–4.12 Walls and prove the trunk, mirror, relay and pad requirements
-- [ ] Phase 4 · Finish Group 4 · Radio through 4.20 Cell Plan
+- [x] Author all 20 Radio boards and replay the path through 4.20 Cell Plan
+- [ ] Playtest Radio with five players starting from fresh saves
 - [ ] Phase 5 · Group 5 · Crossing Over
 - [ ] Phase 6 · Group 6 · Control
 - [ ] Phase 7 · Group 7 · Send and Keys

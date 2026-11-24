@@ -1,20 +1,31 @@
+import 'dart:math' as math;
+
 import '../endless_levels.dart';
-import '../optical_bay.dart' show BarrierMaterial, BeamDirection;
+import '../optical_bay.dart'
+    show
+        BarrierMaterial,
+        BeamDirection,
+        FloorPoint,
+        OpticalLevel,
+        OpticalReceiver;
+import '../optical_data.dart' show OpticalBit;
 import '../radio_propagation.dart';
 import '../signal_board.dart';
 import '../tutorial.dart';
 
+part 'radio_guards.dart';
 part 'radio_walls.dart';
 
 SignalDevice _feed(
   SignalPoint position,
   int reach, {
   String id = 'feed',
+  String name = 'Feed',
   int channel = 12,
   double strength = 60,
 }) => SignalDevice(
   id,
-  'Feed',
+  name,
   SignalDeviceKind.transmitter,
   position,
   channel: channel,
@@ -72,6 +83,7 @@ EndlessLevel _radioPuzzle({
   double width = 8,
   List<RadioWall> walls = const [],
   Map<SignalPoint, Set<LeadType>> feedthroughs = const {},
+  ({SignalDevice blocker, String source})? alarm,
   List<SignalLink> initialLinks = const [],
   Set<String> initialFlipped = const {},
   List<String> notes = const [],
@@ -91,6 +103,7 @@ EndlessLevel _radioPuzzle({
       placementNodes: const [],
       devices: [...equipment, ...antennas],
       goals: antennas,
+      alarm: alarm,
       patchLeadStock: leadCount - trunkCount,
       trunkLeadStock: trunkCount,
       radioWalls: walls,
@@ -342,4 +355,12 @@ final radioGroup = List<EndlessLevel>.unmodifiable([
   radioTwoMasts,
   radioThroughTheMesh,
   radioRelayMast,
+  radioQuietAntenna,
+  radioQuietSector,
+  radioPaddedMast,
+  radioCoverageGolf,
+  radioCrowdedAir,
+  radioTwinReturns,
+  radioOnWatch,
+  radioCellPlan,
 ]);

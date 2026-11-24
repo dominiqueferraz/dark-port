@@ -37,6 +37,7 @@ The grades estimate the reasoning required in the current path order. A higher g
 | Radio A · Coverage | 4.1–4.4 | 1, 2, 2, 3 |
 | Radio B · Channels | 4.5–4.8 | 1, 2, 3, 3 |
 | Radio C · Walls | 4.9–4.12 | 2, 2, 3, 4 |
+| Radio D · Guards and Notebook | 4.13–4.20 | 2, 3, 2, 4, 3, 3, 4, 5 |
 
 The lower service gap in **1.4 Long Way Round** is grade 4. The one-part route in **1.8 Half Power** is grade 2. The zero-Parts routes in **2.3 Send Again** and **2.37 Two Saved Copies** are grades 3 and 4. The shortest circuit in **3.11 Cable Golf** is grade 5. Both routes in **3.24 Night Lights** earn stars. The four-lead balanced route is grade 3 and the five-lead cascade is grade 4.
 
@@ -335,14 +336,21 @@ Each sheet uses a different way past a barrier. The [Walls tests](test/radio_gro
 
 The Relay Mast walkthrough finishes with the grade-4 relay route, then replays with the grade-3 trunk route and verifies its par star. The arrangement search checks that every win reaches the pad by relay or by direct trunk and keeps its setting at 10 u.
 
-### Radio twist validation
+### Guards
 
-Shared Air uses the playable fixture above. [Quiet Sector and Padded Mast](test/support/radio_twist_fixtures.dart) remain draft fixtures outside the numbered path. The [checks](test/radio_twist_test.dart) cover legal snap positions, available lead routes, socket orientations and pad settings. Widget tests perform the decisive move and read the same State rows and antenna inspection that players see.
+| Sheet | Reference replay | Failure check and earlier insight | Reference leads |
+| --- | --- | --- | --- |
+| 4.13 **Quiet Antenna** · `radio.quiet-antenna` r1 | Patch the mast at `(3.5, 4.5)`. The target gets 20 u and Guard stays outside coverage. | A mast at `(4.5, 2.5)` serves the target and also delivers 40 u to Guard. Every win leaves Guard out of range. Recalls 1.19 Keep It Dark. | **1** |
+| 4.14 **Quiet Sector** · `radio.quiet-sector` r1 | Patch the mast at `(2.5, 1.5)`. The target reads 60 u and concrete screens Guard. | At `(2.5, .5)` the target is online but Guard gets 60 u. All wins screen a guard that remains in range. Recalls 1.20 Own Shadow. | **1** |
+| 4.15 **Padded Mast** · `radio.padded-mast` r1 | Set the installed pad to 20 u loss. The target receives 20 u and Guard receives 0 u. | At 0 loss, the readings are 40 and 20 u. At 10 loss they are 30 and 10 u. Both receivers stay in range. Every win uses the pad, recalling 3.28 Bench Pad. | **2** |
+| 4.16 **Coverage Golf** · `radio.coverage-golf` r1 | Patch the split shares to masts at `(3.5, 2.5)` and `(7.5, 2.5)`. Each mast supplies two corners and their arrivals add to 60 u at Center. The par route uses a 20 u pad and just one mast at `(5.5, .5)`. | No legal mast site meets all five bands at either 50 or 100 u. The split route recalls 3.21 Split Ratings. The single-mast route uses 3.28 Bench Pad to reach the corners and keep Center in band. | **3 clear · 2 par** |
+| 4.17 **Crowded Air** · `radio.crowded-air` r1 | Set the optical source to `[0]`, then patch the channel-6 feed to the east mast. West and East get 40 u each, and Center gets 30 u. | A bright `[1]` leaves the channel-9 mast quiet. Guard ignores channel 6 in its coverage. Recalls 2.1 One Bit and 3.25 Lit Zero. | **3** |
+| 4.18 **Twin Returns** · `radio.twin-returns` r1 | Put a rising mirror at `(5.5, 2.5)`. Both faces turn their beams into pickups, powering North on channel 12 and South on channel 9. | The falling diagonal swaps channels. Removing the mirror stops both deliveries. Recalls 1.13 Both Faces and 3.12 Borrowed Reach. | **4** |
+| 4.19 **On Watch** · `radio.on-watch` r1 | Put a mast at `(5.5, 1.5)`. Patch Standby to the alarm’s spare input, then remove Pilot’s alarm lead and patch Pilot to the mast. | Removing Pilot first would interrupt the alarm. A mast at `(6.5, 2.5)` serves the antenna but exposes Guard. Recalls the live handoff from 3.30 Keepalive. | **2** |
+| 4.20 **Cell Plan** · `radio.cell-plan` r1 | Add the free channel-12 share at `(6.5, 3.5)` to bring Middle to 50 u. Patch the channel-9 feed through the relay at `(8.5, 4.5)` to the east mast. West and East read 40 u and Guard stays quiet. | A middle mast at `(7.5, 4.5)` meets the target but exposes Guard to 30 u. Each reference lead matters. Recalls 1.20 Own Shadow, 3.5 Long Reach and 3.21 Split Ratings. | **5** |
 
-| Puzzle | Starting failure | Winning decision and payoff |
-| --- | --- | --- |
-| 4.7 **Shared Air** | West receives its required 40 u. East’s mast delivers only 30 u to East. | Move the east mast to `(6.5, 3.5)`. East reaches 40 u, and West stays at 40 u while its inspection shows the ignored channel-9 arrival. Every win overlaps West. With both arrivals on channel 12, they would add to 70 u. |
-| 4.14 **Quiet Sector** | The direct hop serves the target and exposes the guard to 60 u. | Move the mast to `(2.5, 1.5)`. The target stays online and the guard falls to 0 u. Inspecting the guard identifies concrete. In every win the guard remains in range and its hop hits the wall. |
-| 4.15 **Padded Mast** | The target reads 40 u and the guard reads 20 u. A 10 u pad still leaves 10 u at the guard. | Set the pad to 20 u. The target reads 20 u and the guard reads 0 u. Both stay inside the nominal coverage radius. Every win uses the pad at 20 u. |
+Fixed mounts keep the radio distances constant in Padded Mast and keep Crowded Air focused on the feed and channel choices. Twin Returns anchors the ports so the shared mirror decides both routes. In Cell Plan, the west circuit gives Middle a visible first arrival and the east mast fixes the far end of the relay route.
 
-The next authoring check is to play these fixtures after their seed sheets and see whether first-time players can predict and explain each changed reading.
+The guard and twist tests check the registered near misses on the playable fixtures. The quiet placements and pad proofs search legal snap positions, available leads and settings. Coverage Golf checks every one-mast site at both unpadded ratings. The Notebook and Cell Plan checks verify the reference replays, failure cases and the live handoff sequence. [Guard tests](test/radio_guard_test.dart) · [Twist tests](test/radio_twist_test.dart)
+
+The [Radio walkthrough](test/radio_group_test.dart) plays all 20 sheets and both par replays through the numbered path.

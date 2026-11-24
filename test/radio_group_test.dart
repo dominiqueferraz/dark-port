@@ -16,6 +16,7 @@ import 'support/pump_silent_game.dart';
 import 'support/puzzle_announcement.dart';
 import 'support/puzzle_panel.dart';
 import 'support/radio_fixtures.dart';
+import 'support/signal_cable.dart';
 import 'support/wire_fixtures.dart';
 
 void main() {
@@ -244,7 +245,7 @@ void main() {
     var progress = readyForRadio();
     expect(
       group.levels.map((level) => level.number),
-      List.generate(12, (i) => i + 1),
+      List.generate(20, (i) => i + 1),
     );
     for (final level in group.levels) {
       expect(progress.nextEndlessLevel(group), level);
@@ -258,7 +259,7 @@ void main() {
     for (final level in group.levels) {
       expect(restored.starsFor(level).map((star) => (star.kind, star.earned)), [
         (SolutionStarKind.completion, true),
-        if (level == radioRelayMast) (SolutionStarKind.par, false),
+        if (level.parChallenge != null) (SolutionStarKind.par, false),
       ]);
     }
   });
@@ -395,7 +396,7 @@ void main() {
     }
   });
 
-  testWidgets('play all twelve Radio sheets through the shared console', (
+  testWidgets('play all twenty Radio sheets through the shared console', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(667, 375));
@@ -449,32 +450,41 @@ void main() {
       expect(playfield().state.leadType(link), type);
     }
 
-    Future<void> setRelayMastPad() async {
+    Future<void> setPad(int loss) async {
       expect(playfield().state.solved, isFalse);
       await tester.longPress(find.byKey(const ValueKey('signal-device-pad')));
       await tester.pumpAndSettle();
-      await tap(find.text('10 u loss'));
+      await tap(find.text('$loss u loss'));
+    }
+
+    Future<void> deploy(String id, SignalPoint position) async {
+      final trayPart = find.byKey(ValueKey('tray-part-$id'));
+      expect(trayPart.hitTestable(), findsOneWidget);
+      final end = tester.getTopLeft(field) + geometry().project(position);
+      final start = tester.getCenter(trayPart);
+      final gesture = await tester.startGesture(start);
+      await gesture.moveTo(Offset.lerp(start, end, .5)!);
+      await gesture.moveTo(end);
+      await gesture.up();
+      await tester.pumpAndSettle();
     }
 
     for (final level in radioGroup) {
       final intro = find.text('Start lesson');
-      if (level == radioEdgeOfCoverage || level == radioBlindCorner) {
+      if (level == radioEdgeOfCoverage ||
+          level == radioBlindCorner ||
+          level == radioQuietAntenna) {
         expect(intro, findsOneWidget);
         await tap(intro);
+      }
+      if (level == radioCrowdedAir) {
+        await tap(find.byKey(const ValueKey('optical-source-bit')));
+        await tap(find.text('Wired'));
       }
       expect(playfield().state.solved, isFalse, reason: level.title);
       final win = radioWinningSave(level);
       for (final id in playfield().state.stowed) {
-        final trayPart = find.byKey(ValueKey('tray-part-$id'));
-        expect(trayPart.hitTestable(), findsOneWidget);
-        final end =
-            tester.getTopLeft(field) + geometry().project(win.positions[id]!);
-        final start = tester.getCenter(trayPart);
-        final gesture = await tester.startGesture(start);
-        await gesture.moveTo(Offset.lerp(start, end, .5)!);
-        await gesture.moveTo(end);
-        await gesture.up();
-        await tester.pumpAndSettle();
+        await deploy(id, win.positions[id]!);
         if (playfield().state.board.device(id)!.radioRange > 0) {
           await tap(find.byKey(ValueKey('signal-device-$id')));
           expect(ringOverlay, findsOneWidget);
@@ -494,23 +504,34 @@ void main() {
             geometry().project(const SignalPoint(.2, 4.7)),
       );
       await tester.pumpAndSettle();
+      if (level == radioOnWatch) {
+        final standby = win.links.first;
+        await patch(standby, LeadType.patch);
+        final overlap = playfield().state;
+        expect(overlap.board.alarmPower(overlap.deliveries)!.strength, 60);
+        await doubleTapSignalCable(tester, lead('pilot', 'alarm'));
+        expect(playfield().state.alarmFailed, isFalse);
+      }
       for (final link in win.links.where(
         (link) => !playfield().state.links.contains(link),
       )) {
         await patch(link, win.signal!.leadType(link));
       }
-      if (level == radioThroughTheMesh) {
+      if (level == radioThroughTheMesh || level == radioTwinReturns) {
         expect(playfield().state.solved, isFalse);
         await tap(find.byKey(const ValueKey('signal-device-mirror')));
       }
       if (level == radioRelayMast) {
-        await setRelayMastPad();
+        await setPad(10);
+      }
+      if (level == radioPaddedMast) {
+        await setPad(20);
       }
       final progress = (await store.load())!;
       expect(progress.isEndlessComplete(level), isTrue, reason: level.title);
       await dismissPuzzleAnnouncement(tester);
       await tap(
-        find.byTooltip(level == radioGroup.last ? 'Finish puzzle' : 'Next'),
+        find.byTooltip(level == radioCellPlan ? 'Finish group' : 'Next'),
       );
     }
     final relayMast = find.byKey(const ValueKey('endless-4.12'));
@@ -522,10 +543,28 @@ void main() {
     await tap(relayMast);
     expect(playfield().state.stowed, {'relay'});
     await patch(lead('feed', 'pad'), LeadType.trunk);
-    await setRelayMastPad();
+    await setPad(10);
     await dismissPuzzleAnnouncement(tester);
     final shortRoute = (await store.load())!;
     expect(shortRoute.resultFor(radioRelayMast)!.bestPar[ParMeasure.leads], 2);
     expect(shortRoute.starsFor(radioRelayMast).last.earned, isTrue);
+    await tap(find.byTooltip('Finish puzzle'));
+
+    final coverageGolf = find.byKey(const ValueKey('endless-4.16'));
+    await tap(coverageGolf);
+    final oneMast = coverageGolfOneMastSolve();
+    await deploy('mastWest', oneMast.positions['mastWest']!);
+    for (final link in oneMast.links) {
+      await patch(link, LeadType.patch);
+    }
+    await setPad(20);
+    await dismissPuzzleAnnouncement(tester);
+    expect(playfield().state.stowed, {'mastEast'});
+    final golfProgress = (await store.load())!;
+    expect(
+      golfProgress.resultFor(radioCoverageGolf)!.bestPar[ParMeasure.leads],
+      2,
+    );
+    expect(golfProgress.starsFor(radioCoverageGolf).last.earned, isTrue);
   });
 }

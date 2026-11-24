@@ -11,14 +11,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/board_arrangements.dart';
 import 'support/puzzle_panel.dart';
 import 'support/radio_fixtures.dart';
-import 'support/radio_twist_fixtures.dart';
 import 'support/wire_fixtures.dart' show lead;
 
 AlarmPower powerAt(SignalBoardState state, String antenna) =>
     state.board.antennaPower(state.board.device(antenna)!, state.deliveries);
-
-SignalBoardState moved(SignalBoardState state, String id, SignalPoint point) =>
-    state.copyWith(positions: {...state.positions, id: point});
 
 void main() {
   test('Shared Air requires an overlapping off-channel hop', () {
@@ -72,8 +68,9 @@ void main() {
   });
 
   test('Quiet Sector requires concrete to screen the still-in-range guard', () {
-    final board = quietSectorBoard();
-    final start = SignalBoardState(board);
+    final win = radioWinningSave(radioQuietSector).signal!;
+    final board = win.board;
+    final start = SignalBoardState(board, links: win.links);
     final mast = board.device('mast')!;
     final guard = board.device('guard')!;
     expect(powerAt(start, 'target').reading, SignalReading.accepted);
@@ -81,7 +78,6 @@ void main() {
     expect(start.solved, isFalse);
     expect(board.radioPath(mast, guard, start.positions).blockedAt, isNull);
 
-    final win = moved(start, 'mast', quietSectorWin);
     expect(win.solved, isTrue);
     expect(powerAt(win, 'target').strength, 60);
     expect(powerAt(win, 'guard').strength, 0);
@@ -101,7 +97,7 @@ void main() {
   test(
     'Padded Mast needs the full loss with both receivers still in range',
     () {
-      final board = paddedMastBoard();
+      final board = radioWinningSave(radioPaddedMast).signal!.board;
       final start = SignalBoardState(board);
       final mast = board.device('mast')!;
       final guard = board.device('guard')!;
@@ -155,10 +151,11 @@ void main() {
   testWidgets('Quiet Sector reports the screened guard and live target', (
     tester,
   ) async {
-    await _open(tester, quietSectorBoard(), 'Quiet Sector');
+    final win = radioWinningSave(radioQuietSector).signal!;
+    await _open(tester, win.board, 'Quiet Sector', links: win.links);
     expect(_indicator(tester, 'target').status, 'Online');
     expect(_indicator(tester, 'guard').status, 'Signal detected');
-    await _drag(tester, 'mast', quietSectorWin);
+    await _drag(tester, 'mast', win.positions['mast']!);
     expect(_indicator(tester, 'guard').status, 'Quiet');
     expect(_indicator(tester, 'target').status, 'Online');
     await tester.tap(find.byKey(const ValueKey('signal-device-guard')));
@@ -169,7 +166,11 @@ void main() {
   testWidgets('Padded Mast shows 20 u at the target and 0 u at the guard', (
     tester,
   ) async {
-    await _open(tester, paddedMastBoard(), 'Padded Mast');
+    await _open(
+      tester,
+      radioWinningSave(radioPaddedMast).signal!.board,
+      'Padded Mast',
+    );
     expect(_indicator(tester, 'guard').status, 'Signal detected');
     await tester.longPress(find.byKey(const ValueKey('signal-device-pad')));
     await tester.pumpAndSettle();

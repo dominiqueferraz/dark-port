@@ -12,7 +12,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision organizes the first release into seven groups and 179 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with bit payloads, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
 
-**Current build.** Endless offers 23 **Light** puzzles, 38 **Bits** puzzles, 31 **Wire** puzzles and twelve **Radio** puzzles on numbered paths. **How to play** opens the Parts guide on Controls. Optional par stars use Parts in Light and Bits, and Leads or Cable in Wire. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers 23 **Light** puzzles, 38 **Bits** puzzles, 31 **Wire** puzzles and 20 **Radio** puzzles on numbered paths. **How to play** opens the Parts guide on Controls. Optional par stars use Parts in Light and Bits, and Leads or Cable in Wire. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
 **Progression.** On a fresh save, finishing Light opens Bits, finishing Bits opens Wire, and finishing Wire opens Radio. Existing saves keep their opened sheets, earned Wire access and results by stable puzzle ID.
 
@@ -72,7 +72,7 @@ A callback is a board in a later section that needs an earlier insight in a new 
 | --- | --- |
 | 2 · Bits | Group 1: directional approaches from 2.3 and baffles from 2.4, shared apertures in 2.5–2.7, both mirror faces at 2.11, live alarms at 2.17, and guard avoidance at 2.26 |
 | 3 · Wire | Group 1 baffle detours, approaches and splitters. Group 2 lit zero, plain light and branch inversion. 3.12 Borrowed Reach and 3.20 Two Exits practice optical bridges. Bit-matching pickups unlock cable power in 3.25–3.27. Wired live handoffs follow in 3.30–3.31. |
-| 4 · Radio | Group 1 strength bands, joined arrivals and screening. Group 2 joined arrivals. Group 3 cable reach, splitting, trunk leads, relays and pads. |
+| 4 · Radio | Group 1 strength bands, joined arrivals, screening and both mirror faces. Group 2 joined arrivals and lit zero. Group 3 cable reach, splitting, trunk leads, relays, pads, bit-matching pickups and live handoffs. |
 | 5 · Crossing Over | Groups 1, 3 and 4: approach, both faces, alarms, guards, cable reach and radio coverage |
 | 6 · Control | Group 2 bit matching, gates and input cases, group 3 live handoffs and pads, group 4 guards and group 5 pickups |
 
@@ -486,13 +486,14 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 4.13 | **Quiet Antenna** | Intro | Cover the antenna while a same-channel guard stays outside every ring. | New |
-| 4.14 | **Quiet Sector** | Twist | Reframe, seeds 1.20 and 4.9. Breaks “concrete only gets in the way”. The nearest spot powers the target and exposes the guard. The screened spot keeps the target live. | Rework · 1.8 |
-| 4.15 | **Padded Mast** | Twist | Breaks “the guard can only be avoided by moving the mast”. Apply the loss from 3.28 to keep the ring-2 target live and put the ring-4 guard at 0 u. | New |
-| 4.16 | **Coverage Golf** | Review | Cover five antennas with as few broadcasters as possible. Par: Parts. | New |
-| 4.17 | **Crowded Air** | Review | Three channels, six antennas, two guards. | New |
-| 4.18–4.19 | **Vale’s Notebook** | Review | Two more challenges, each combining radio with power or wire. | New |
-| 4.20 | **Cell Plan** | Capstone | Two feeds, three antennas, one guard and a concrete wall, with a splitter and a relay. | New |
+| 4.13 | **Quiet Antenna** | Intro | Cover the antenna while a same-channel guard stays outside the rings. The nearer spot supplies the antenna and exposes the guard. Callback to 1.19. | Playable |
+| 4.14 | **Quiet Sector** | Twist | Reframe, seeds 1.20 and 4.9. Breaks “concrete only gets in the way”. The open hop reaches the guard. Move the mast so the target stays live and concrete screens the guard. | Playable · reworked from 1.8 |
+| 4.15 | **Padded Mast** | Twist | Breaks “the guard can only be avoided by moving the mast”. Apply the loss from 3.28 to keep the ring-2 target live and put the ring-4 guard at 0 u. | Playable |
+| 4.16 | **Coverage Golf** | Review | Cover five antennas while Center stays in band. Two split shares clear with three leads. A padded central mast serves all five with two leads. Callbacks to 3.21 and 3.28. | Playable |
+| 4.17 | **Crowded Air** | Review | Three channels serve three antennas and leave one guard quiet. A bright channel-9 pickup passes power only when it gets the lit zero from 2.1 and 3.25. | Playable |
+| 4.18 | **Twin Returns** | Review | One mirror turns two opposing beams into separate pickups. Channel 12 needs the north path and channel 9 the south path. Callback to 1.13 Both Faces. | Playable · Vale’s Notebook |
+| 4.19 | **On Watch** | Review | Move the alarm onto Standby before freeing Pilot to power a mast. Place the mast to serve the antenna with the guard quiet. Callback to 3.30 Keepalive. | Playable · Vale’s Notebook |
+| 4.20 | **Cell Plan** | Capstone | Complete the channel-12 overlap while concrete keeps the guard quiet. Route channel 9 to the east mast through a relay. West must keep its exact reading. Callbacks to 1.20, 3.5 and 3.21. | Playable |
 
 #### Group 5 · Crossing Over
 
@@ -606,13 +607,13 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 | 1 · Light | 24 | 23 |
 | 2 · Bits | 38 | 38 |
 | 3 · Wire | 31 | 31 |
-| 4 · Radio | 20 | 12 |
+| 4 · Radio | 20 | 20 |
 | 5 · Crossing Over | 29 | 0 |
 | 6 · Control | 25 | 0 |
 | 7 · Send and Keys | 12 | 0 |
-| **First release** | **179** | **104** |
+| **First release** | **179** | **112** |
 | 8–11 · later groups | 36 | 0 |
-| **Specified in all** | **215** | **104** |
+| **Specified in all** | **215** | **112** |
 
 Groups 4–7 include numbered planning slots for fabrication and Notebook fixtures. Set their order around the relevant teaching boards when each group is authored. Groups 8–11 get sections, twists and challenges before authoring.
 
@@ -1199,7 +1200,7 @@ The first device pass should include a small iPhone and a representative lower-e
 - **Per-board measurements.** In every playtest, record time to solve, resets, undo count, hint level reached and abandonment for each board. Give each slot a target range by role: intro boards solve in under two minutes without Hint, facet boards in two to six minutes, and capstones in up to fifteen minutes with at most hint level 1. A board outside its range moves, splits or is reworked before the group ships. Plot each group’s medians in slot order and check that difficulty rises through the group and drops at the next intro.
 - **Insight checks.** After each solve, ask the player to state what made it work. A board passes when most players name its registered insight. Answers like “I tried every spot” mark a board that is still selection rather than construction. On a twist, record the first attempted move and ask what changed the player’s prediction. On an optional route, check whether the player can name the extra decision that earned the star.
 - **Difficulty evidence.** Use the five-band design audit to flag ordering and fixture problems before playtesting. Replays verify geometry, rules, saves and unlocks. Use first-time players’ decisions, solve times and hint use to judge the experienced ramp and whether a discovery lands.
-- Playtest Light from a fresh save. Check whether players can predict a beam’s path, explain why the spare half matters and recover from an alarm trip. In Bits, ask players to predict the reading before editing, trace why a bright matcher fails and explain which lane they need. Try One Bit, A Lit Blank, Send Again, Conflicting Light and Only One with colour cues, animation and sound off. At Send Again, ask what will remain in the register when its input goes dark and what the remote matcher will read on the next Send. Then watch players apply that prediction to a fresh routing fixture. Playtest 4.1–4.2 for ring loss and 5.1–5.3 for diagnosing a quiet bridge stage. Use 2.25 to check whether players can predict where to regenerate a copy, 2.32 to check whether they can predict what XOR does with two copies of one source and 2.38 to check whether they can distinguish current arrivals from the send record. Sample the playable capstones 1.23, 2.38 and 3.31. At Across the Gap, ask which view can explain a quiet lamp with a bright pickup. Sample the planned capstones 4.20, 5.19 and 6.17 as they become playable. In Wire, check that players can predict the unused share and the next alarm reading before changing a pad.
+- Playtest Light from a fresh save. Check whether players can predict a beam’s path, explain why the spare half matters and recover from an alarm trip. In Bits, ask players to predict the reading before editing, trace why a bright matcher fails and explain which lane they need. Try One Bit, A Lit Blank, Send Again, Conflicting Light and Only One with colour cues, animation and sound off. At Send Again, ask what will remain in the register when its input goes dark and what the remote matcher will read on the next Send. Then watch players apply that prediction to a fresh routing fixture. Playtest 4.1–4.2 for ring loss and 5.1–5.3 for diagnosing a quiet bridge stage. Use 2.25 to check whether players can predict where to regenerate a copy, 2.32 to check whether they can predict what XOR does with two copies of one source and 2.38 to check whether they can distinguish current arrivals from the send record. Sample the playable capstones 1.23, 2.38, 3.31 and 4.20. At Across the Gap, ask which view can explain a quiet lamp with a bright pickup. Sample the planned capstones 5.19 and 6.17 as they become playable. In Wire, check that players can predict the unused share and the next alarm reading before changing a pad.
 - For Bits, test quiet, unlabelled light, `0`, `1`, conflicting arrivals, a missing zero lane, wrong value and insufficient power. Check all 16 lane patterns at the four-input matcher. Verify that both split branches propagate exactly one copy of the input bit, that identical arrivals agree and that an inverter cannot create a bit from a quiet input. Check all four valid input pairs and every invalid input on AND and XOR. Test a quiet repeater input, lit zeros on both outputs and a split before and after regeneration. Test sending from an empty register, a saved zero after the input goes quiet or changes to one, two independent saved copies, capture attempts with quiet, conflicting or unpowered inputs, repeated Sends, replacement in just one slot, undo, reset and offline reload. Check wrong destinations, wrong order, repeated sends to the same destination, every silent requirement and the effect of edits or undo on accepted steps. Replay every Light board and its alarm recovery after changing the optical evaluator. For later groups, verify payload preservation across each adapter and compare a wrong channel with a wrong value. In Dispatch Code, check that changing source values or wiring clears the sequence and that switching A to B preserves it. On the final board vary channel, header and optical conditions independently.
 - In the later campaign, regenerate a fixed seed and profile and compare the plan. For every reachable mastery state, sample seeds and check that each plan’s guaranteed line is accepted by the evaluator and that every story room becomes reachable. On the Station Map test both edges of a room’s band, a feed that reads strong until padded, a door just out of reach, a rewire that darkens a room with a board in progress, the front passing an unrestored room, an alarm trip that triggers a climb, and relaunch in the middle of a cycle. Verify that ending a cycle keeps the notebook, mastery, blueprints and latches and discards everything else.
 - For every shipped bench, replay the registered winning configurations and check the minimum component budget by removing candidate spares one at a time. For lessons, test whether the taught behavior is necessary within the legal move space and inspect representative alternate wins for shortcuts. For a strength band, test both exact bounds, values just outside them, and a missing signal. Verify that each challenge’s optional goal is attainable. Record the assumptions and limits of any search.
