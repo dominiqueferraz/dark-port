@@ -229,6 +229,8 @@ Run the closed beta in two waves. The first wave starts once groups 1–5 pass t
 
 Groups 8–11 follow the same loop after their planned parts are built: packets and timing, coherent optics, radio links and quantum benches.
 
+The [In Step feasibility check](test/coherent_loop_test.dart) uses actual traced mirror paths and a bench-only merge calculation. It proves the constructive and destructive outputs, failure when either mirror is missing, and a carrier-to-radio target using the existing ring-loss rule. The playable Group 9 work still needs a delay plate, a phase-aware merge, and diagnostics for cancelled, blocked and unlit paths.
+
 - Group 8 applies the Bits repeater and selector to wired packet fan-out, media handoffs and channel checks. It also needs the Delay primitive and the **On Tick** evaluator. Prototype ticks and Delay loops on a single bench first, and keep the buffer, counter and pulse source as trials until a player can build each one from primitives.
 - Before authoring, give each group sections, twists, par measures and *Source* columns in the PRD.
 - The hand-authored Station Map campaign starts after group 9’s Dark Port board is playable.

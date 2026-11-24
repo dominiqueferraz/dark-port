@@ -792,6 +792,8 @@ Devices resolve their same-send inputs together and then deliver downstream. Boa
 
 - With one leg missing, 50 u reaches the merge and each exit reads 25.
 
+The [In Step trial](test/coherent_loop_test.dart) traces both mirror turns with the existing optical evaluator, then applies a balanced two-output merge to their measured arrivals. It verifies the four delay settings, a missing or misoriented mirror and partial cancellation with unequal arms. The carrier can power a mast through a pickup like the one in 4.11. At three rings the fully constructive carrier delivers 70 u by radio, and the quarter-step settings deliver 20 u. Introduce this handoff after the player has used the coherent merge on its own.
+
 ### Bit payloads
 
 Each positive-strength line can carry one bit. An unlabelled delivery has strength without a bit, and a quiet input has no delivery. One word combines several simultaneous, individually routed bits at a matcher. A leading zero is a lit zero on its own lane. The bit travels independently of strength, channel and source. Optical beams carrying bits use finer strokes than unlabelled beams of the same strength. A black dot marks zero at 0 V and a white dot marks one at 5 V. Active sources, gate outputs, register outputs and repeater outlets in Bits use a 100 u optical strength rating. On a route change or send, the dots travel along the affected paths, split at branches and change value at the gate output. Matchers update as bits arrive. After the last moving dot reaches its destination, the value markers fade in at their fixed positions on the affected beams. With reduced motion, the board shows those markers immediately. Sources, targets and State keep their numeric readings.
