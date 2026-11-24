@@ -89,7 +89,7 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 
 **1.8 Half Power** · `light.half-power` r1 · Section B twist · Parts par 1.
 
-- **Insight and fixture.** One 100 u laser, one exact 50 u latch, one mirror and one splitter. A mirror alone delivers 100 u. State shows `100 / 50 u` and the puzzle stays unsolved.
+- **Insight and fixture.** One 100 u laser, one exact 50 u latch, one mirror and one splitter. A mirror alone delivers 100 u. The board shows `100 u` beside the latch, State shows `100 / 50 u`, and the puzzle stays unsolved.
 - **Reference replay.** Leave the mirror in the tray and place a rising splitter at `(3, 4)`. The latch receives 50 u. A mirror at `(3, 4)` followed by a splitter at `(6, 4)` also delivers 50 u and uses two parts.
 - **Search.** One winning geometry at par and 22 beam-changing arrangements above par. All wins halve the feed.
 

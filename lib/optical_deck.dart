@@ -19,7 +19,7 @@ import 'sheet_style.dart';
 import 'signal_board.dart';
 import 'signal_component.dart';
 
-typedef _OpticalDataCallout = ({
+typedef _OpticalReadingCallout = ({
   String text,
   Offset anchor,
   double reach,
@@ -347,7 +347,7 @@ class OpticalDeck extends StatelessWidget {
         held: held,
         dropSpot: dropSpot,
         validDrop: validDrop,
-        dataCallouts: _dataCallouts(context),
+        readingCallouts: _readingCallouts(context),
         awardBounds: awardBounds,
         travel: travel,
         travelPosition: _travelPosition,
@@ -465,29 +465,39 @@ class OpticalDeck extends StatelessWidget {
       ? travel!.previousMemory
       : data.memory)[register.input];
 
-  List<_OpticalDataCallout> _dataCallouts(BuildContext context) {
+  List<_OpticalReadingCallout> _readingCallouts(BuildContext context) {
     final level = geometry.level;
-    if (!level.hasData) return const [];
-    final annotations = <_OpticalDataCallout>[
-      for (final (index, source) in level.sources.indexed)
-        (
-          text: context.t(
-            trace.sourcePayloads[index]?.label ??
-                (level.registers.isEmpty ? 'No data' : 'Power'),
-          ),
-          anchor: geometry.source(source),
-          reach: geometry.endpointSize * .28,
-          preferred: const Offset(0, 1),
-        ),
-      for (final (index, receiver) in level.receivers.indexed)
-        if (receiver.requiredPayload != null)
+    final annotations = <_OpticalReadingCallout>[
+      if (level.hasData)
+        for (final (index, source) in level.sources.indexed)
           (
-            text: _inputLabel(context, index),
-            anchor: geometry.receiver(index),
-            reach: geometry.endpointSize * .25,
-            preferred: const Offset(0, -1),
+            text: context.t(
+              trace.sourcePayloads[index]?.label ??
+                  (level.registers.isEmpty ? 'No data' : 'Power'),
+            ),
+            anchor: geometry.source(source),
+            reach: geometry.endpointSize * .28,
+            preferred: const Offset(0, 1),
           ),
     ];
+    for (final (index, receiver) in level.receivers.indexed) {
+      if (level.internalInput(index)) continue;
+      final hasStrengthTarget =
+          receiver.requiredPower != null ||
+          receiver.minimumPower != null ||
+          level.dark.contains(index);
+      if (!hasStrengthTarget && receiver.requiredPayload == null) continue;
+      annotations.add((
+        text: [
+          if (receiver.requiredPayload != null) _inputLabel(context, index),
+          if (hasStrengthTarget)
+            powerReading(_readingTrace(index).receivedPower(index) * 100),
+        ].join(' · '),
+        anchor: geometry.receiver(index),
+        reach: geometry.endpointSize * .25,
+        preferred: const Offset(0, -1),
+      ));
+    }
     for (final slot in level.registers) {
       final body = geometry.registerBounds(slot);
       annotations.addAll([
@@ -694,7 +704,7 @@ class _OpticalDrawing extends CustomPainter {
     required this.held,
     required this.dropSpot,
     required this.validDrop,
-    required this.dataCallouts,
+    required this.readingCallouts,
     required this.awardBounds,
     required this.travel,
     required this.travelPosition,
@@ -709,7 +719,7 @@ class _OpticalDrawing extends CustomPainter {
   final Optic? held;
   final GridSpot? dropSpot;
   final bool validDrop;
-  final List<_OpticalDataCallout> dataCallouts;
+  final List<_OpticalReadingCallout> readingCallouts;
   final Rect? awardBounds;
   final OpticalBitTravel? travel;
   final double travelPosition;
@@ -820,7 +830,7 @@ class _OpticalDrawing extends CustomPainter {
     );
     _paintSettledBits(canvas, beams, annotations);
     _paintTravelingBits(canvas, beams, inlets);
-    _paintDataCallouts(canvas, annotations);
+    _paintReadingCallouts(canvas, annotations);
     final mirrorLeaders = style.showsDraftingNotes
         ? _paintAngleNotes(canvas, annotations)
         : const <String, double>{};
@@ -940,8 +950,8 @@ class _OpticalDrawing extends CustomPainter {
     );
   }
 
-  void _paintDataCallouts(Canvas canvas, DraftingAnnotations annotations) {
-    for (final mark in dataCallouts) {
+  void _paintReadingCallouts(Canvas canvas, DraftingAnnotations annotations) {
+    for (final mark in readingCallouts) {
       final text = layoutDraftingLettering(
         mark.text,
         size: (geometry.glyphSize * .75).clamp(8, 11),
@@ -953,16 +963,18 @@ class _OpticalDrawing extends CustomPainter {
         reach: mark.reach,
         preferred: mark.preferred,
       );
-      if (placement == null) continue;
-      final (:label, :start, :end) = placement;
-      final badge = RRect.fromRectAndRadius(label, const Radius.circular(2));
-      canvas.drawLine(start, end, _ink(.85));
-      canvas.drawRRect(badge, Paint()..color = style.paper);
-      canvas.drawRRect(badge, _ink(.9, color: style.fineRule));
-      text.paint(
-        canvas,
-        label.center - Offset(text.width / 2, text.height / 2),
-      );
+      if (placement != null) {
+        final (:label, :start, :end) = placement;
+        final badge = RRect.fromRectAndRadius(label, const Radius.circular(2));
+        canvas.drawLine(start, end, _ink(.85));
+        canvas.drawRRect(badge, Paint()..color = style.paper);
+        canvas.drawRRect(badge, _ink(.9, color: style.fineRule));
+        text.paint(
+          canvas,
+          label.center - Offset(text.width / 2, text.height / 2),
+        );
+      }
+      text.dispose();
     }
   }
 
@@ -1502,7 +1514,7 @@ class _OpticalDrawing extends CustomPainter {
       geometry.fill != oldDelegate.geometry.fill ||
       layout != oldDelegate.layout ||
       trace != oldDelegate.trace ||
-      dataCallouts != oldDelegate.dataCallouts ||
+      readingCallouts != oldDelegate.readingCallouts ||
       awardBounds != oldDelegate.awardBounds ||
       travel != oldDelegate.travel ||
       travelPosition != oldDelegate.travelPosition ||

@@ -293,7 +293,7 @@ final lightHalfPower = EndlessLevel(
     objective: 'Deliver exactly 50 u to the latch.',
     goal: 'Deliver exactly 50 u to the latch.',
     hints: const [
-      'Use State to compare the latch reading with its 50 u target.',
+      'Watch the power reading beside the latch as you change the beam. Aim for 50 u.',
       'The mirror turns the full 100 u. Either output of a splitter carries half the incoming power.',
       'Put the splitter on the laser beam in line with the latch. Use the turned half to feed the latch.',
     ],
@@ -549,7 +549,7 @@ final lightOneMirrorOneSplitter = EndlessLevel(
     objective: 'Bring both latches to their target readings.',
     goal: 'Feed Latch E with 100 u and Latch F with 50 u.',
     hints: const [
-      'Look at the opening on Latch E and compare both target readings in State.',
+      'Look at the opening on Latch E and compare the readings beside both latches.',
       'The shared inlet shows where separate beams enter the same latch. Two 50 u beams together give 100 u.',
       'Center the splitter on the stronger beam and send its turned half into Latch E. Center the mirror on the weaker beam and turn it into the same opening.',
     ],
@@ -748,7 +748,7 @@ final lightKeepItDark = EndlessLevel(
     goal: 'Feed Latches E and F with 50 u each. Keep Guard G at 0 u.',
     notes: const [
       'A guard must read 0 u. A lit guard blocks the solve. You can keep editing to clear it.',
-      'Open State to compare the live readings with their targets.',
+      'Read the live strength beside each latch and the guard.',
     ],
     hints: const [
       'Check which laser could send a turned half into Guard G.',
