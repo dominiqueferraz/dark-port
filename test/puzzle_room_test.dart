@@ -169,10 +169,12 @@ void main() {
       }
 
       expect(leaves, 2);
-      expect(opticalLayout, firstReflectionBoard.initial);
+      expect(opticalLayout!.single.id, firstReflectionBoard.initial.single.id);
+      expect(opticalLayout!.single.inTray, isTrue);
       expect(() => opticalLayout!.clear(), throwsUnsupportedError);
       expect(signalState!.board, same(cableTestBoard));
-      expect(signalState!.links, cableTestBoard.initialLinks);
+      expect(signalState!.links, isEmpty);
+      expect(signalState!.stowed, {'feed', 'lampOne', 'lampTwo'});
     },
   );
 

@@ -372,7 +372,7 @@ void main() {
     );
   });
 
-  test('existing Wire access survives and saves Leads par', () {
+  test('existing Wire access and completion survive without automatic par', () {
     final fresh = TutorialProgress.empty;
     expect(fresh.isEndlessGroupUnlocked(EndlessGroup.wire), isFalse);
     expect(fresh.nextEndlessLevel(EndlessGroup.wire), isNull);
@@ -424,7 +424,7 @@ void main() {
       restored.starsFor(wireLongReach).every((star) => star.earned),
       isTrue,
     );
-    expect(restored.resultFor(wireLongReach)?.bestPar, {ParMeasure.leads: 2});
+    expect(restored.resultFor(wireLongReach), isNull);
   });
 
   test('replacement fixtures preserve progress for compatible sheets', () {

@@ -114,7 +114,7 @@ class EndlessPicker extends StatelessWidget {
       icon: icon,
       onOpen: unlocked ? () => onOpen(level) : null,
       stars: progress.starsFor(level),
-      showApprovalStamp: level.par != null,
+      showApprovalStamp: true,
       current: unlocked && !complete,
       complete: complete,
     );

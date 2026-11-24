@@ -106,7 +106,7 @@ class TutorialProgress {
 
   List<SolutionStar> starsFor(EndlessLevel level) {
     final result = resultFor(level);
-    final par = level.par;
+    final par = level.parChallenge;
     final best = par == null ? null : result?.bestPar[par.measure];
     return [
       (
@@ -201,7 +201,7 @@ class TutorialProgress {
     final saved = endlessBoards[id];
     final previous = resultFor(level);
     final star = _starFor(level, board);
-    final par = level.par;
+    final par = level.parChallenge;
     final bestPar = previous?.bestPar ?? const <ParMeasure, int>{};
     final score = par != null && board.solved
         ? board.parValue(par.measure)
@@ -420,11 +420,14 @@ class TutorialProgress {
               (rawPar[par.measure.name] as int) < 0) {
             throw const FormatException('Invalid par score.');
           }
-          bestPar[par.measure] = rescore
-              ? boards[id]!.parValue(par.measure)
-              : rawPar[par.measure.name] as int;
+          if (fixture.parChallenge != null) {
+            bestPar[par.measure] = rescore
+                ? boards[id]!.parValue(par.measure)
+                : rawPar[par.measure.name] as int;
+          }
         }
         if (stars.isEmpty && bestPar.isEmpty) {
+          if (rawPar != null) continue;
           throw const FormatException('Invalid Endless result.');
         }
         results[id] = (

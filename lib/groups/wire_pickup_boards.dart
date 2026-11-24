@@ -195,7 +195,7 @@ final wireSplitDispatch = EndlessLevel(
     objective: 'Power two lamps from one optical bit.',
     goal: 'Deliver [0] to Pickup A and [1] to Pickup B. Power both lamps with 45–55 u.',
     hints: const [
-      'The straight half already reaches Pickup A. Trace the other half.',
+      'Aim the splitter so the straight half reaches Pickup A. Trace the other half.',
       'Invert only the branch feeding Pickup B. Check the marked opening in Wired.',
       'Turn the upper half toward Pickup B and invert it on that row. Use a trunk lead for Lamp C and a patch lead for Lamp D.',
     ],

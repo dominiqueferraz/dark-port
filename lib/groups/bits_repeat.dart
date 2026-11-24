@@ -54,15 +54,16 @@ final bitsPoweredCopy = _level(
     ],
   ),
   parts: 1,
+  hasParChallenge: true,
   objective: 'Send two full-strength copies.',
   goal: 'Both matchers need [0] at 75 u or more.',
   notes: const [
-    'The installed splitter leaves both copies weak. A powered repeater sends 100 u through each outlet.',
+    'A splitter would leave both copies weak. A powered repeater sends 100 u through each outlet.',
   ],
   hints: const [
     'Compare the readings at the two matchers.',
     'The splitter divides the strength. The powered repeater gives each copy its full output.',
-    'Return the splitter to the tray and put the repeater in its place.',
+    'Place the repeater on the beam directly below the far matcher.',
   ],
 );
 
@@ -97,7 +98,7 @@ final bitsTwoCopies = _level(
   objective: 'Bring two copies into one aperture.',
   goal: 'The recorder needs [1] at 200 u.',
   hints: const [
-    'The recorder already sees one copy at 100 u.',
+    'Send two 100 u copies to the recorder. Look for a path around each end of the baffle.',
     'Bring the lower copy up on the far side of the baffle. Crossing the other beam leaves both copies intact.',
     'Turn the lower copy up, then turn it right just above the other beam.',
   ],
@@ -178,8 +179,8 @@ final bitsAroundBothSides = _level(
   objective: 'Copy a bit past both ends of the baffle.',
   goal: 'Deliver [1] to both matchers at 75 u or more. Keep the guard dark.',
   hints: const [
-    'The guard intercepts the upward copy.',
-    'Move the repeater so that outlet faces a clear column.',
-    'Slide the repeater left along the laser beam and line up the upper mirror above it.',
+    'Check where the upward copy would hit the guard.',
+    'Place the repeater so its upward outlet faces a clear column.',
+    'Place the repeater far enough left to clear the guard. Line up the mirror above it.',
   ],
 );

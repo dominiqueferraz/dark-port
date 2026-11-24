@@ -139,8 +139,8 @@ class _OpticalRoomState extends State<OpticalRoom>
     setState(() {
       _stopTravel();
       _history.record(_snapshot);
-      _layout = List.unmodifiable(_level.initial);
-      _data = _level.initialData;
+      _layout = _level.startingLayout;
+      _data = _level.dataForOpening(_layout);
       _held = null;
       _dropSpot = null;
       _grabOffset = null;

@@ -37,6 +37,7 @@ class EndlessLevel {
     this.section,
     this.role,
     this.par,
+    this.hasParChallenge = false,
     this.fixtureRevision = 1,
     this.teachingBoard = false,
     this.solutionConditions = const {},
@@ -50,7 +51,14 @@ class EndlessLevel {
   final TutorialLesson lesson;
   final String? section;
   final EndlessRole? role;
+
+  /// The solver's target for the authored reference solution.
   final ({ParMeasure measure, int target})? par;
+  final bool hasParChallenge;
+
+  /// Award a star only when a winning route can finish above the target.
+  ({ParMeasure measure, int target})? get parChallenge =>
+      hasParChallenge ? par : null;
   final int fixtureRevision;
   final bool teachingBoard;
   final Map<String, String> solutionConditions;

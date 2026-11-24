@@ -45,7 +45,6 @@ const wirePatchLead = EndlessLevel(
       height: 5,
       placementNodes: [],
       previewCables: true,
-      initialLinks: [(from: 'feed', to: 'lampOne', input: 0, output: 0)],
       devices: [
         SignalDevice(
           'feed',
@@ -63,14 +62,14 @@ const wirePatchLead = EndlessLevel(
     objective: 'Power Lamp B.',
     goal: 'Power Lamp B with 90–110 u.',
     notes: [
-      'Drag the feed toward Lamp A. A dashed lead is out of reach and carries no signal.',
+      'Take the feed from the tray and put it within reach of Lamp B.',
       'Double-tap a lead to detach it. Tap an output and an input to preview a lead, then tap the second socket again to install it.',
       'Returning a part to the tray releases its attached leads.',
     ],
     hints: [
       'Check the feed’s shaded reach diamond and the position of Lamp B’s input.',
       'A lead measures the distance between its sockets. An output can hold only one lead.',
-      'Detach the lead to Lamp A, move the feed just left of Lamp B, and connect the feed’s output to Lamp B’s input.',
+      'Place the feed just left of Lamp B and connect the feed’s output to Lamp B’s input.',
     ],
   ),
 );
@@ -298,7 +297,7 @@ const wireLongReach = EndlessLevel(
     goal: 'Power Lamp C with exactly 30 u.',
     notes: [
       'A relay starts a new cable leg from its output. It passes on the signal from its input.',
-      'Drag Relay B and check the reach of each leg separately. Tap the two sockets for each lead.',
+      'Take Relay B from the tray and check the reach of each leg separately. Tap the two sockets for each lead.',
     ],
     hints: [
       'Check the distance from Feed A to Lamp C, then look at Relay B’s two sockets.',

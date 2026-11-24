@@ -84,8 +84,20 @@ Future<void> playBitsPath(
       await tap(find.text('Start lesson'));
     }
     expect(board().opened, isFalse, reason: level.title);
+    final fixture = board().geometry.level;
+    for (final optic in board().layout) {
+      expect(optic.inTray, fixture.canStow(optic), reason: level.title);
+    }
     if (level != bitsSendAgain && level != bitsCopyLight) {
       await capture?.call('2.${level.number}');
+    }
+
+    Future<void> deployDemoParts() async {
+      for (final (index, part) in fixture.initial.indexed) {
+        if (!part.inTray && fixture.canStow(part)) {
+          await move(board().layout[index], part.position);
+        }
+      }
     }
 
     switch (level.lesson.id) {
@@ -114,11 +126,13 @@ Future<void> playBitsPath(
         }
         await tester.pumpAndSettle();
       case 'bits.lit-blank':
+        await deployDemoParts();
         expect(board().trace.receivedPower(0), 1);
         expect(board().trace.receivedBit(0), isNull);
         expect(matcherStates(), [MatcherState.waiting]);
         await move(board().layout.single, const FloorPoint(7, 6));
       case 'bits.send-again-powered':
+        await deployDemoParts();
         final send = find.byKey(const ValueKey('optical-send'));
         final awards = find.byKey(const ValueKey('blueprint-awards'));
         void expectClearPowerLane() {
@@ -206,6 +220,7 @@ Future<void> playBitsPath(
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedPower(0), 2);
       case 'bits.conflicting-light':
+        await deployDemoParts();
         expect(matcherStates(), [MatcherState.conflict]);
         expect(board().trace.receivedPower(0), 2);
         await move(board().layout.single, const FloorPoint(6.5, 4.5));
@@ -218,6 +233,7 @@ Future<void> playBitsPath(
         expect(board().trace.receivedPower(0), 1.5);
         expect(board().trace.receivedPower(1), 1.5);
       case 'bits.branch-out':
+        await deployDemoParts();
         expect(board().trace.receivedBit(1), isNull);
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedBit(2), OpticalBit.one);
@@ -235,6 +251,7 @@ Future<void> playBitsPath(
         await move(board().layout[1], const FloorPoint(4, 3));
         expect(board().trace.receivedBit(0), OpticalBit.zero);
       case 'bits.audit-pair-lanes':
+        await deployDemoParts();
         expect(board().trace.receivedBit(0), OpticalBit.zero);
         expect(board().trace.receivedBit(1), OpticalBit.one);
         await rotate(board().layout.last);
@@ -244,6 +261,7 @@ Future<void> playBitsPath(
         expect(board().trace.receivedBit(0), isNull);
         await move(board().layout.last, const FloorPoint(4, 2));
       case 'bits.before-or-after':
+        await deployDemoParts();
         await move(board().layout[1], const FloorPoint(4, 5));
         expect(board().trace.receivedBit(0), OpticalBit.one);
         expect(board().trace.receivedBit(1), OpticalBit.one);
@@ -268,6 +286,7 @@ Future<void> playBitsPath(
           );
         }
       case 'bits.only-one':
+        await deployDemoParts();
         final matcher = board().geometry.level.wordMatcher!;
         final traySplitter = find.byKey(const ValueKey('tray-part-S3'));
         final splitterReading = find.byKey(const ValueKey('optic-reading-S3'));
@@ -313,6 +332,7 @@ Future<void> playBitsPath(
           [0, 0, 5, 0],
         );
       case 'bits.two-for-one':
+        await deployDemoParts();
         final matcher = board().geometry.level.wordMatcher!;
         expect(board().trace.receivedWord(matcher), isNull);
         await move(board().layout[3], const FloorPoint(4, 6));
@@ -322,6 +342,7 @@ Future<void> playBitsPath(
         await rotate(board().layout.last);
         expect(board().trace.receivedWord(matcher), const OpticalWord(12));
       case 'bits.alternating':
+        await deployDemoParts();
         final matcher = board().geometry.level.wordMatcher!;
         expect(board().trace.receivedWord(matcher), isNull);
         await move(board().layout[1], const FloorPoint(3, 4));
@@ -333,6 +354,7 @@ Future<void> playBitsPath(
         await move(board().layout[5], const FloorPoint(5, 2));
         expect(board().trace.receivedWord(matcher), const OpticalWord(5));
       case 'bits.powered-copy':
+        await deployDemoParts();
         expect(board().trace.receivedPower(0), .5);
         expect(board().trace.receivedPower(1), .5);
         await stow(board().layout.first);
@@ -340,11 +362,13 @@ Future<void> playBitsPath(
         expect(board().trace.receivedPower(0), 1);
         expect(board().trace.receivedPower(1), 1);
       case 'bits.two-copies-one-reading':
+        await deployDemoParts();
         expect(board().trace.receivedPower(0), 1);
         await move(board().layout[2], const FloorPoint(7, 2));
         await move(board().layout[3], const FloorPoint(7, 5.5));
         expect(board().trace.receivedPower(0), 2);
       case 'bits.boost-one-branch':
+        await deployDemoParts();
         expect(board().trace.receivedPower(0), .5);
         expect(board().trace.receivedPower(1), .5);
         await move(board().layout.last, const FloorPoint(4, 4));
@@ -352,6 +376,7 @@ Future<void> playBitsPath(
         expect(board().trace.receivedPower(0), .5);
         expect(board().trace.receivedPower(1), 1);
       case 'bits.around-both-sides':
+        await deployDemoParts();
         expect(board().trace.lit, contains(2));
         await move(board().layout.first, const FloorPoint(3, 2));
         await move(board().layout.last, const FloorPoint(3, 5));
@@ -422,6 +447,7 @@ Future<void> playBitsPath(
         await tap(selector);
         await tap(send);
       case 'bits.two-saved-copies':
+        await deployDemoParts();
         expect(board().data.memory, {0: OpticalBit.zero});
         for (final index in [1, 2]) {
           final optic = board().layout[index];
@@ -435,6 +461,7 @@ Future<void> playBitsPath(
         expect(board().trace.receivedBit(4), OpticalBit.zero);
         expect(board().trace.receivedBit(5), OpticalBit.zero);
       case 'bits.three-desks-bit':
+        await deployDemoParts();
         final source = find.byKey(const ValueKey('optical-source-bit'));
         await rotate(board().layout.first);
         expect(board().data.memory[0], OpticalBit.one);
@@ -454,6 +481,7 @@ Future<void> playBitsPath(
       default:
         for (final (index, target) in bitsWinningSave(level).layout.indexed) {
           final current = board().layout[index];
+          if (target.inTray) continue;
           if (current.inTray || current.position != target.position) {
             await move(current, target.position);
           }

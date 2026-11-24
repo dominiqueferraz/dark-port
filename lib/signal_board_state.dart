@@ -34,6 +34,13 @@ class SignalBoardState {
                link: type,
        });
 
+  factory SignalBoardState.starting(SignalBoard board) => SignalBoardState(
+    board,
+    stowed: {
+      for (final device in board.devices.where(board.canStow)) device.id,
+    },
+  );
+
   final SignalBoard board;
   final List<SignalLink> links;
   final Map<String, SignalPoint> positions;

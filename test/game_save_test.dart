@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dark_port/endless_levels.dart';
 import 'package:dark_port/game_save.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/tutorial_progress.dart';
@@ -9,6 +10,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/light_fixtures.dart';
 
 void main() {
+  test('every puzzle opens with all stowable parts in the tray', () {
+    for (final group in EndlessGroup.values) {
+      for (final level in group.levels) {
+        final start = GameSave.starting(level.lesson);
+        final sheet = group.sheetNumber(level);
+        expect(start.solved, isFalse, reason: sheet);
+        expect(
+          start.opticsAlarmFailed || start.alarmFailed,
+          isFalse,
+          reason: sheet,
+        );
+        for (final optic in start.layout) {
+          expect(
+            optic.inTray,
+            start.opticalBoard!.canStow(optic),
+            reason: sheet,
+          );
+        }
+        if (start.signal case final signal?) {
+          expect(signal.stowed, {
+            for (final device in signal.board.devices.where(
+              signal.board.canStow,
+            ))
+              device.id,
+          }, reason: sheet);
+        }
+        final restored = GameSave.fromJson(
+          jsonDecode(jsonEncode(start.toJson())),
+        );
+        expect(restored.toJson(), start.toJson(), reason: sheet);
+      }
+    }
+  });
+
   test('every Light board round trips starting and winning placements', () {
     for (final level in lightGroup) {
       for (final save in [GameSave(level.lesson), lightWinningSave(level)]) {

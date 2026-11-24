@@ -86,6 +86,7 @@ EndlessLevel _powerLevel(
   required List<SignalDevice> goals,
   required int leads,
   int? stock,
+  bool hasParChallenge = false,
   double height = 5,
   List<SignalLink> links = const [],
   Set<String> flipped = const {},
@@ -105,6 +106,7 @@ EndlessLevel _powerLevel(
   section: section,
   role: role,
   par: (measure: ParMeasure.leads, target: leads),
+  hasParChallenge: hasParChallenge,
   solutionConditions: bonuses,
   classifyWiredSolution: classify,
   lesson: WiredLesson(
@@ -252,6 +254,7 @@ EndlessLevel _nightLights() {
     width: 8,
     leads: 4,
     stock: 5,
+    hasParChallenge: true,
     preview: true,
     devices: [
       _powerFeed('beacon', 'Beacon', .5, 2.5, 300, reach: 6),
