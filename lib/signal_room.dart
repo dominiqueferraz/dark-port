@@ -1037,6 +1037,17 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
   ) {
     final incoming = _incoming(device, deliveries);
     final reading = _partReading(device, deliveries) ?? '';
+    final output =
+        device.kind == SignalDeviceKind.transmitter && device.outputs > 1
+        ? context.t('{strength} per output', {'strength': reading})
+        : reading;
+    final channel = _board.radioLoss == RadioLoss.perRing10
+        ? switch (device.kind) {
+            SignalDeviceKind.transmitter => device.channel,
+            SignalDeviceKind.broadcaster => incoming?.channel,
+            _ => null,
+          }
+        : null;
     final wrongChannel =
         device.kind == SignalDeviceKind.antenna &&
         device.read(incoming) == SignalReading.wrongChannel;
@@ -1045,9 +1056,12 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
       compact: true,
       reference: _board.partLabel(device.id),
       name: context.t(device.name).toUpperCase(),
-      state: device.kind == SignalDeviceKind.transmitter && device.outputs > 1
-          ? context.t('{strength} per output', {'strength': reading})
-          : reading,
+      state: channel == null
+          ? output
+          : context.t('{reading} · Ch {channel}', {
+              'reading': output,
+              'channel': channel,
+            }),
       status: wrongChannel ? context.t('Wrong channel') : null,
       tone: wrongChannel ? PartTone.warning : PartTone.plain,
       symbol: _symbol(device, deliveries),
@@ -1661,10 +1675,14 @@ class _SignalRoomState extends State<SignalRoom> with WidgetsBindingObserver {
                   'mast': mast,
                   'strength': strength,
                 })
-              : context.t('{mast} ignored on channel {channel}', {
-                  'mast': mast,
-                  'channel': signal.channel,
-                }),
+              : context.t(
+                  '{mast} ignored on channel {channel} ({strength} u)',
+                  {
+                    'mast': mast,
+                    'channel': signal.channel,
+                    'strength': strength,
+                  },
+                ),
         );
       }
       if (arrivals.isEmpty) {

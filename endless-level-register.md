@@ -35,6 +35,7 @@ The grades estimate the reasoning required in the current path order. A higher g
 | Wire G · Bit-matching pickups | 3.25–3.27 | 1, 2, 4 |
 | Wire H · Pads, feed states and live handoffs | 3.28–3.31 | 1, 2, 4, 5 |
 | Radio A · Coverage | 4.1–4.4 | 1, 2, 2, 3 |
+| Radio B · Channels | 4.5–4.8 | 1, 2, 3, 3 |
 
 The lower service gap in **1.4 Long Way Round** is grade 4. The one-part route in **1.8 Half Power** is grade 2. The zero-Parts routes in **2.3 Send Again** and **2.37 Two Saved Copies** are grades 3 and 4. The shortest circuit in **3.11 Cable Golf** is grade 5. Both routes in **3.24 Night Lights** earn stars. The four-lead balanced route is grade 3 and the five-lead cascade is grade 4.
 
@@ -307,11 +308,24 @@ Coverage opens after Wire. Each sheet starts with a broadcaster in the tray and 
 
 The [Coverage tests](test/radio_group_test.dart) replay the path using the game’s drag controls and verify the registered failures, unlocks and saved stars. The arrangement search covers all legal snap positions for the mast, feed socket orientations, and legal patch-lead choices. The only stowable part is the mast, which every win needs.
 
+### Channels
+
+State labels the feed and mast channels. Inspect an antenna to see the source mast and strength of each counted or ignored arrival. Each sheet has exactly enough patch leads for its reference route.
+
+| Sheet | Reference replay | Failure check and earlier insight | Reference leads |
+| --- | --- | --- | --- |
+| 4.5 **Edge of Coverage** · `radio.edge-of-coverage` r1 | Replace the installed lead with one from the 60 u channel-12 feed above the broadcaster. The antenna accepts 30 u at the three-step rim. | The installed feed sends 70 u on channel 9 and the antenna counts 0 u. The mast is bolted to hold distance constant across the comparison. | **1** |
+| 4.6 **Two Masts, One Feed** · `radio.two-masts-one-feed` r1 | Deploy a second mast at `(5.5, 2.5)` and patch the upper splitter socket to it. The two 50 u shares arrive as 20 and 30 u and add to 50 u. | Either hop on its own falls short. The fixed splitter and first mast keep the first hop visible. Recalls 1.15 joined arrivals, 2.5 Same Bit Twice and 3.21 Split Ratings. | **3** |
+| 4.7 **Shared Air** · `radio.shared-air` r1 | Deploy a second mast at `(6.5, 3.5)` and patch the eastern feed. West holds at 40 u while East reaches 40 u. | The bolted west mast keeps its reading fixed. Every solve overlaps West with a second arrival that its channel rejects. Combines 4.5 and 4.6. | **2** |
+| 4.8 **Channel Map** · `radio.channel-map` r1 | Patch channel 12 to a mast at `(4.5, 2.5)` for 30 u at North and South. Patch channel 9 to a mast at `(6.5, 2.5)` for 50 u at East. | A channel-12 mast at `(3.5, 1.5)` covers North but leaves South with only a channel-9 arrival. Every win uses one mast for both channel-12 targets. Recalls 3.4 Two Lamps and 4.2 Fading Signal. | **2** |
+
+The [Channels checks](test/radio_group_test.dart) replay every sheet in order and search legal snap positions, socket orientations and supplied patch leads. The four boards award completion stars. Their reference lead counts verify the intended circuit.
+
 ### Radio twist validation
 
-The [draft fixtures](test/support/radio_twist_fixtures.dart) exercise the later twists outside the numbered path. The [checks](test/radio_twist_test.dart) cover legal snap positions, available lead routes, socket orientations and pad settings. Widget tests perform the decisive move and read the same State rows and antenna inspection that players see.
+Shared Air uses the playable fixture above. [Quiet Sector and Padded Mast](test/support/radio_twist_fixtures.dart) remain draft fixtures outside the numbered path. The [checks](test/radio_twist_test.dart) cover legal snap positions, available lead routes, socket orientations and pad settings. Widget tests perform the decisive move and read the same State rows and antenna inspection that players see.
 
-| Draft | Starting failure | Winning decision and payoff |
+| Puzzle | Starting failure | Winning decision and payoff |
 | --- | --- | --- |
 | 4.7 **Shared Air** | West receives its required 40 u. East’s mast delivers only 30 u to East. | Move the east mast to `(6.5, 3.5)`. East reaches 40 u, and West stays at 40 u while its inspection shows the ignored channel-9 arrival. Every win overlaps West. With both arrivals on channel 12, they would add to 70 u. |
 | 4.14 **Quiet Sector** | The direct hop serves the target and exposes the guard to 60 u. | Move the mast to `(2.5, 1.5)`. The target stays online and the guard falls to 0 u. Inspecting the guard identifies concrete. In every win the guard remains in range and its hop hits the wall. |

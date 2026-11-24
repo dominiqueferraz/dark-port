@@ -1,4 +1,5 @@
 import 'package:dark_port/drafting_parts.dart';
+import 'package:dark_port/groups/radio_group.dart';
 import 'package:dark_port/puzzle_console.dart';
 import 'package:dark_port/signal_board.dart';
 import 'package:dark_port/signal_board_state.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/board_arrangements.dart';
 import 'support/puzzle_panel.dart';
+import 'support/radio_fixtures.dart';
 import 'support/radio_twist_fixtures.dart';
 import 'support/wire_fixtures.dart' show lead;
 
@@ -20,13 +22,13 @@ SignalBoardState moved(SignalBoardState state, String id, SignalPoint point) =>
 
 void main() {
   test('Shared Air requires an overlapping off-channel hop', () {
-    final board = sharedAirBoard();
-    final start = SignalBoardState(board);
+    final win = radioWinningSave(radioSharedAir).signal!;
+    final board = win.board;
+    final start = SignalBoardState(board, links: win.links);
     expect(powerAt(start, 'west').strength, 40);
     expect(powerAt(start, 'east').reading, SignalReading.weak);
     expect(start.solved, isFalse);
 
-    final win = moved(start, 'mastEast', sharedAirWin);
     expect(win.solved, isTrue);
     expect(powerAt(win, 'west').strength, 40);
     expect(powerAt(win, 'west').sources, {'feedWest'});
@@ -43,34 +45,22 @@ void main() {
     expect(powerAt(wrongOnly, 'west').strength, 0);
     expect(powerAt(wrongOnly, 'west').reading, SignalReading.wrongChannel);
 
-    final sameChannel = moved(
-      SignalBoardState(sharedAirBoard(otherChannel: 12)),
-      'mastEast',
-      sharedAirWin,
-    );
-    expect(powerAt(sameChannel, 'west').strength, 70);
-    expect(powerAt(sameChannel, 'west').sources, {'feedWest', 'feedEast'});
-    expect(powerAt(sameChannel, 'west').reading, SignalReading.strong);
-    const joinedTarget = SignalDevice(
-      'west',
-      'West',
-      SignalDeviceKind.antenna,
-      SignalPoint(4.5, 2.5),
-      minimumStrength: 70,
-    );
-    final matching = sameChannel.board.radioArrivals(
-      joinedTarget,
-      sameChannel.deliveries,
-    );
-    for (final entry in matching) {
-      expect(joinedTarget.read(entry.value), SignalReading.weak);
-    }
-    expect(
-      sameChannel.board
-          .antennaPower(joinedTarget, sameChannel.deliveries)
-          .reading,
-      SignalReading.accepted,
-    );
+    final matching = {
+      for (final MapEntry(key: link, :value) in board.radioArrivals(
+        west,
+        win.deliveries,
+      ))
+        link: (
+          source: value.source,
+          channel: west.channel,
+          strength: value.strength,
+          hop: value.hop,
+        ),
+    };
+    final joined = board.antennaPower(west, matching);
+    expect(joined.strength, 70);
+    expect(joined.sources, {'feedWest', 'feedEast'});
+    expect(joined.reading, SignalReading.strong);
     const thresholdGuard = SignalDevice(
       'west',
       'Guard',
@@ -78,25 +68,7 @@ void main() {
       SignalPoint(4.5, 2.5),
       tripStrength: 65,
     );
-    final joined = sameChannel.board.antennaPower(
-      thresholdGuard,
-      sameChannel.deliveries,
-    );
-    expect(
-      sameChannel.board.antennaMeetsTarget(thresholdGuard, joined),
-      isFalse,
-    );
-
-    final wins = wiredArrangements(
-      board,
-      freeGrid: true,
-    ).where((state) => state.solved).toList();
-    expect(wins, isNotEmpty);
-    for (final state in wins) {
-      expect(board.radioArrivals(west, state.deliveries), hasLength(2));
-      expect(powerAt(state, 'west').strength, 40);
-      expect(powerAt(state, 'east').sources, {'feedEast'});
-    }
+    expect(board.antennaMeetsTarget(thresholdGuard, joined), isFalse);
   });
 
   test('Quiet Sector requires concrete to screen the still-in-range guard', () {
@@ -168,10 +140,11 @@ void main() {
   testWidgets('Shared Air shows the ignored mast and unchanged West reading', (
     tester,
   ) async {
-    await _open(tester, sharedAirBoard(), 'Shared Air');
+    final win = radioWinningSave(radioSharedAir).signal!;
+    await _open(tester, win.board, 'Shared Air', links: win.links);
     expect(_indicator(tester, 'west').state, powerReading(40, target: '40'));
     expect(_indicator(tester, 'east').status, 'Too weak');
-    await _drag(tester, 'mastEast', sharedAirWin);
+    await _drag(tester, 'mastEast', win.positions['mastEast']!);
     expect(_indicator(tester, 'east').status, 'Online');
     expect(_indicator(tester, 'west').state, powerReading(40, target: '40'));
     await tester.tap(find.byKey(const ValueKey('signal-device-west')));
@@ -209,10 +182,15 @@ void main() {
   });
 }
 
-Future<void> _open(WidgetTester tester, SignalBoard board, String title) async {
+Future<void> _open(
+  WidgetTester tester,
+  SignalBoard board,
+  String title, {
+  List<SignalLink>? links,
+}) async {
   await tester.binding.setSurfaceSize(const Size(667, 375));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  var state = SignalBoardState(board);
+  var state = SignalBoardState(board, links: links);
   await tester.pumpWidget(
     MaterialApp(
       home: StatefulBuilder(

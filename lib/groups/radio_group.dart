@@ -3,22 +3,35 @@ import '../radio_propagation.dart';
 import '../signal_board.dart';
 import '../tutorial.dart';
 
-SignalDevice _feed(SignalPoint position, int reach) => SignalDevice(
-  'feed',
+SignalDevice _feed(
+  SignalPoint position,
+  int reach, {
+  String id = 'feed',
+  int channel = 12,
+  double strength = 60,
+}) => SignalDevice(
+  id,
   'Feed',
   SignalDeviceKind.transmitter,
   position,
-  strength: 60,
+  channel: channel,
+  strength: strength,
   cableRange: reach,
   fixed: true,
 );
 
-SignalDevice _mast(SignalPoint position, int coverage) => SignalDevice(
-  'mast',
+SignalDevice _mast(
+  SignalPoint position,
+  int coverage, {
+  String id = 'mast',
+  bool fixed = false,
+}) => SignalDevice(
+  id,
   'Broadcaster',
   SignalDeviceKind.broadcaster,
   position,
   radioRange: coverage,
+  fixed: fixed,
 );
 
 SignalDevice _antenna(
@@ -26,45 +39,50 @@ SignalDevice _antenna(
   double minimum, {
   String id = 'antenna',
   String name = 'Antenna',
+  int channel = 12,
   double? maximum,
 }) => SignalDevice(
   id,
   name,
   SignalDeviceKind.antenna,
   position,
+  channel: channel,
   minimumStrength: minimum,
   maximumStrength: maximum,
   fixed: true,
 );
 
-EndlessLevel _coveragePuzzle({
+EndlessLevel _radioPuzzle({
   required int number,
   required String id,
   required String title,
   required EndlessRole role,
-  required SignalDevice feed,
-  required SignalDevice mast,
+  required List<SignalDevice> equipment,
   required List<SignalDevice> antennas,
   required String objective,
   required String goal,
   required List<String> hints,
+  String section = 'A',
+  int leadCount = 1,
+  List<SignalLink> initialLinks = const [],
   List<String> notes = const [],
 }) => EndlessLevel(
   group: EndlessGroup.radio,
   number: number,
   title: title,
-  section: 'A',
+  section: section,
   role: role,
-  par: (measure: ParMeasure.leads, target: 1),
+  par: (measure: ParMeasure.leads, target: leadCount),
   lesson: WiredLesson(
     'radio.$id',
     SignalBoard(
       size: 8,
       height: 5,
       placementNodes: const [],
-      devices: [feed, mast, ...antennas],
+      devices: [...equipment, ...antennas],
       goals: antennas,
-      patchLeadStock: 1,
+      patchLeadStock: leadCount,
+      initialLinks: initialLinks,
       radioLoss: RadioLoss.perRing10,
       previewCables: true,
     ),
@@ -76,13 +94,15 @@ EndlessLevel _coveragePuzzle({
   ),
 );
 
-final radioAntennaTest = _coveragePuzzle(
+final radioAntennaTest = _radioPuzzle(
   number: 1,
   id: 'antenna-test',
   title: 'Antenna Test',
   role: EndlessRole.intro,
-  feed: _feed(const SignalPoint(1.5, 2.5), 2),
-  mast: _mast(const SignalPoint(2.5, 2.5), 4),
+  equipment: [
+    _feed(const SignalPoint(1.5, 2.5), 2),
+    _mast(const SignalPoint(2.5, 2.5), 4),
+  ],
   antennas: [_antenna(const SignalPoint(7.5, 2.5), 20)],
   objective: 'Bring the antenna online.',
   goal: 'Deliver at least 20 u to the antenna.',
@@ -97,13 +117,15 @@ final radioAntennaTest = _coveragePuzzle(
   ],
 );
 
-final radioFadingSignal = _coveragePuzzle(
+final radioFadingSignal = _radioPuzzle(
   number: 2,
   id: 'fading-signal',
   title: 'Fading Signal',
   role: EndlessRole.test,
-  feed: _feed(const SignalPoint(4.5, 1.5), 3),
-  mast: _mast(const SignalPoint(3.5, 2.5), 5),
+  equipment: [
+    _feed(const SignalPoint(4.5, 1.5), 3),
+    _mast(const SignalPoint(3.5, 2.5), 5),
+  ],
   antennas: [
     _antenna(const SignalPoint(1.5, 2.5), 20, id: 'west', name: 'West'),
     _antenna(const SignalPoint(7.5, 2.5), 30, id: 'east', name: 'East'),
@@ -117,13 +139,15 @@ final radioFadingSignal = _coveragePuzzle(
   ],
 );
 
-final radioTooClose = _coveragePuzzle(
+final radioTooClose = _radioPuzzle(
   number: 3,
   id: 'too-close',
   title: 'Too Close',
   role: EndlessRole.twist,
-  feed: _feed(const SignalPoint(3.5, 1.5), 4),
-  mast: _mast(const SignalPoint(5.5, 2.5), 5),
+  equipment: [
+    _feed(const SignalPoint(3.5, 1.5), 4),
+    _mast(const SignalPoint(5.5, 2.5), 5),
+  ],
   antennas: [_antenna(const SignalPoint(7.5, 2.5), 20, maximum: 30)],
   objective: 'Bring the antenna into its band.',
   goal: 'Deliver 20–30 u to the antenna.',
@@ -134,13 +158,15 @@ final radioTooClose = _coveragePuzzle(
   ],
 );
 
-final radioCableAndCoverage = _coveragePuzzle(
+final radioCableAndCoverage = _radioPuzzle(
   number: 4,
   id: 'cable-and-coverage',
   title: 'Cable and Coverage',
   role: EndlessRole.review,
-  feed: _feed(const SignalPoint(1.5, 2.5), 3),
-  mast: _mast(const SignalPoint(5.5, 2.5), 5),
+  equipment: [
+    _feed(const SignalPoint(1.5, 2.5), 3),
+    _mast(const SignalPoint(5.5, 2.5), 5),
+  ],
   antennas: [_antenna(const SignalPoint(7.5, 2.5), 30)],
   objective: 'Bring the antenna online.',
   goal: 'Deliver at least 30 u to the antenna.',
@@ -151,9 +177,151 @@ final radioCableAndCoverage = _coveragePuzzle(
   ],
 );
 
+final radioEdgeOfCoverage = _radioPuzzle(
+  number: 5,
+  id: 'edge-of-coverage',
+  title: 'Edge of Coverage',
+  section: 'B',
+  role: EndlessRole.intro,
+  equipment: [
+    _feed(
+      const SignalPoint(1.5, 2.5),
+      4,
+      id: 'feed9',
+      channel: 9,
+      strength: 100,
+    ),
+    _feed(const SignalPoint(4.5, .5), 3, id: 'feed12'),
+    _mast(const SignalPoint(4.5, 2.5), 3, fixed: true),
+  ],
+  antennas: [_antenna(const SignalPoint(7.5, 2.5), 30)],
+  initialLinks: const [(from: 'feed9', to: 'mast', input: 0, output: 0)],
+  objective: 'Bring the antenna online.',
+  goal: 'Deliver at least 30 u on channel 12.',
+  notes: const [
+    'The broadcaster takes its channel from the feed. Tap the antenna to inspect what arrives.',
+    'Tap a new feed output and the broadcaster’s input to preview a replacement lead.',
+  ],
+  hints: const [
+    'Compare the antenna’s channel with the channel of the connected feed.',
+    'Antenna power counts only arrivals on its channel.',
+    'Replace the broadcaster’s lead with one from the 60 u feed on channel 12.',
+  ],
+);
+
+final radioTwoMastsOneFeed = _radioPuzzle(
+  number: 6,
+  id: 'two-masts-one-feed',
+  title: 'Two Masts, One Feed',
+  section: 'B',
+  role: EndlessRole.test,
+  leadCount: 3,
+  equipment: [
+    _feed(const SignalPoint(.5, 2.5), 2, strength: 100),
+    const SignalDevice(
+      'splitter',
+      'Two-way',
+      SignalDeviceKind.splitter,
+      SignalPoint(2.5, 2.5),
+      splitter: SplitterType.twoWay,
+      fixed: true,
+    ),
+    _mast(const SignalPoint(4.5, 2.5), 4, id: 'mastWest', fixed: true),
+    _mast(const SignalPoint(5.5, 2.5), 4, id: 'mastEast'),
+  ],
+  antennas: [_antenna(const SignalPoint(7.5, 2.5), 50)],
+  initialLinks: const [
+    (from: 'feed', to: 'splitter', input: 0, output: 0),
+    (from: 'splitter', to: 'mastWest', input: 0, output: 0),
+  ],
+  objective: 'Bring the antenna online.',
+  goal: 'Deliver at least 50 u on channel 12.',
+  hints: const [
+    'Check the antenna’s reading and the splitter’s spare output.',
+    'Each mast loses power along its own hop. Arrivals on the same channel add at the antenna.',
+    'Place the second mast one step right of the first and patch it to the upper splitter output.',
+  ],
+);
+
+final radioSharedAir = _radioPuzzle(
+  number: 7,
+  id: 'shared-air',
+  title: 'Shared Air',
+  section: 'B',
+  role: EndlessRole.twist,
+  leadCount: 2,
+  equipment: [
+    _feed(const SignalPoint(1.5, 2.5), 3, id: 'feedWest'),
+    _mast(const SignalPoint(2.5, 2.5), 4, id: 'mastWest', fixed: true),
+    _feed(const SignalPoint(5.5, 1.5), 3, id: 'feedEast', channel: 9),
+    _mast(const SignalPoint(5.5, 2.5), 5, id: 'mastEast'),
+  ],
+  antennas: [
+    _antenna(
+      const SignalPoint(4.5, 2.5),
+      40,
+      id: 'west',
+      name: 'West',
+      maximum: 40,
+    ),
+    _antenna(
+      const SignalPoint(7.5, 4.5),
+      40,
+      id: 'east',
+      name: 'East',
+      channel: 9,
+    ),
+  ],
+  initialLinks: const [(from: 'feedWest', to: 'mastWest', input: 0, output: 0)],
+  objective: 'Bring both antennas online.',
+  goal: 'Keep West at 40 u on channel 12 and deliver at least 40 u to East on channel 9.',
+  hints: const [
+    'Compare the two antennas’ channels and the reading at West.',
+    'An overlapping mast changes the reading only on its own channel.',
+    'Patch the east feed to a mast one step up and left of the East antenna.',
+  ],
+);
+
+final radioChannelMap = _radioPuzzle(
+  number: 8,
+  id: 'channel-map',
+  title: 'Channel Map',
+  section: 'B',
+  role: EndlessRole.review,
+  leadCount: 2,
+  equipment: [
+    _feed(const SignalPoint(1.5, 2.5), 3, id: 'feed12'),
+    _feed(const SignalPoint(5.5, .5), 4, id: 'feed9', channel: 9),
+    _mast(const SignalPoint(4.5, 2.5), 4, id: 'mastA'),
+    _mast(const SignalPoint(6.5, 2.5), 4, id: 'mastB'),
+  ],
+  antennas: [
+    _antenna(const SignalPoint(3.5, .5), 30, id: 'north', name: 'North'),
+    _antenna(const SignalPoint(6.5, 4.5), 30, id: 'south', name: 'South'),
+    _antenna(
+      const SignalPoint(7.5, 2.5),
+      40,
+      id: 'east',
+      name: 'East',
+      channel: 9,
+    ),
+  ],
+  objective: 'Bring all three antennas online.',
+  goal: 'Deliver at least 30 u to North and South on channel 12 and at least 40 u to East on channel 9.',
+  hints: const [
+    'Find the two antennas that accept the same feed.',
+    'One mast must cover both channel-12 antennas with enough power at each.',
+    'Place the channel-12 mast three steps right of its feed. Place the other mast one step left of East.',
+  ],
+);
+
 final radioGroup = List<EndlessLevel>.unmodifiable([
   radioAntennaTest,
   radioFadingSignal,
   radioTooClose,
   radioCableAndCoverage,
+  radioEdgeOfCoverage,
+  radioTwoMastsOneFeed,
+  radioSharedAir,
+  radioChannelMap,
 ]);

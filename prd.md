@@ -12,7 +12,7 @@ What makes Dark Port distinct is that each medium has its own geometry. Light tr
 
 **Revision 5.** This revision organizes the first release into seven groups and 179 boards, folds the Tutorial into the group openings and moves most boards to open-grid construction. It adds a learning framework, a composable component model with bit payloads, ring-based radio loss and par scores. The [reimplementation plan](reimplementation-plan.md) sequences the work and lists its checks.
 
-**Current build.** Endless offers 23 **Light** puzzles, 38 **Bits** puzzles, 31 **Wire** puzzles and four **Radio** coverage puzzles on numbered paths. **How to play** opens the Parts guide on Controls. Optional par stars use Parts in Light and Bits, and Leads or Cable in Wire. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
+**Current build.** Endless offers 23 **Light** puzzles, 38 **Bits** puzzles, 31 **Wire** puzzles and eight **Radio** puzzles on numbered paths. **How to play** opens the Parts guide on Controls. Optional par stars use Parts in Light and Bits, and Leads or Cable in Wire. Workbench offers mixed assemblies with fiber-coupled splitters, a blueprint library and a replayable fabrication lesson. The [level register](endless-level-register.md) records the playable fixtures. The *Source* column names the revision 4 fixture that a revised slot reuses or reworks.
 
 **Progression.** On a fresh save, finishing Light opens Bits, finishing Bits opens Wire, and finishing Wire opens Radio. Existing saves keep their opened sheets, earned Wire access and results by stable puzzle ID.
 
@@ -466,10 +466,10 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 
 | Slot | Puzzle | Role | Goal and idea | Source |
 | --- | --- | --- | --- | --- |
-| 4.5 | **Edge of Coverage** | Intro | Compare two live feed choices. The stronger arrival is on the wrong channel. | Rework · revision 4 legacy board E02 |
-| 4.6 | **Two Masts, One Feed** | Test | Split one feed between two masts whose rings overlap at the far antenna. Each copy keeps the channel, and the overlap adds their strengths. Group 8 reuses this same-channel join rule for data. | New |
-| 4.7 | **Shared Air** | Twist | Reframe, seeds 4.5–4.6. Breaks “overlapping coverage always changes a reading”. Cover the second antenna with a different-channel mast whose coverage also overlaps the first. | New |
-| 4.8 | **Channel Map** | Review | Two feeds on 12 and 9 and three antennas. | New |
+| 4.5 | **Edge of Coverage** | Intro | Replace the mast’s feed. A 70 u arrival on channel 9 contributes nothing. The weaker 30 u arrival on channel 12 brings the antenna online. | Playable · reworked from E02 |
+| 4.6 | **Two Masts, One Feed** | Test | Use the spare half of a split feed to add a 30 u hop to the existing 20 u hop. Both keep channel 12. Group 8 reuses the join rule for data. | Playable · new fixture |
+| 4.7 | **Shared Air** | Twist | Reframe, seeds 4.5–4.6. Breaks “overlapping coverage always changes a reading”. Cover East with a channel-9 mast whose coverage also overlaps West. Inspect West to see the ignored arrival beside the accepted 40 u. | Playable · new fixture |
+| 4.8 | **Channel Map** | Review | Share one mast between the two channel-12 antennas and give the channel-9 antenna its own mast. The shared mast must satisfy both radio paths and one short patch lead. Callback to 3.4 and 4.2. | Playable · new fixture |
 
 **Section C · Walls.**
 
@@ -604,13 +604,13 @@ The bit travels in the Optical view. A matching pickup passes the accepted stren
 | 1 · Light | 24 | 23 |
 | 2 · Bits | 38 | 38 |
 | 3 · Wire | 31 | 31 |
-| 4 · Radio | 20 | 4 |
+| 4 · Radio | 20 | 8 |
 | 5 · Crossing Over | 29 | 0 |
 | 6 · Control | 25 | 0 |
 | 7 · Send and Keys | 12 | 0 |
-| **First release** | **179** | **96** |
+| **First release** | **179** | **100** |
 | 8–11 · later groups | 36 | 0 |
-| **Specified in all** | **215** | **96** |
+| **Specified in all** | **215** | **100** |
 
 Groups 4–7 include numbered planning slots for fabrication and Notebook fixtures. Set their order around the relevant teaching boards when each group is authored. Groups 8–11 get sections, twists and challenges before authoring.
 
@@ -1168,7 +1168,7 @@ The group path, puzzle path and board are the current screens. Group 2 keeps pla
 - **Bit labels.** Attach each bit label to its laser, beam branch, receiver, or register with a short leader. Place labels in clear space away from hardware, live routes, other labels, and result marks.
 - **Bit travel.** When a committed edit changes a bit’s route or value, send a visible bit tile along the drawn beam. Fork the tile at a splitter. Flip the tile as it passes through an inverter. Replace the travelling tile at its destination with the received bit label and the new input mark. Let the arrival appear before opening the solve dialog. With reduced motion, show the resulting values and marks immediately.
 
-- **Parts guide.** Use the same open-book icon in puzzle and Workbench toolbars. Open on **This puzzle**, with a symbol and short rule for each part type in the current fixture. Show **Optical**, **Wired**, **Radio** and **Cables** tabs as the player encounters parts in those categories. Opening a board reveals its parts even before the first edit. In Light, show both shares and the joined strength at a latch. In Bits, show optical strength and logic voltage separately. Explain lit zero, no data, conflict, lane order, independent repeater outputs, gate inputs and the send record in the relevant entries. For the register, explain power-gated automatic capture, retained data and how to tap the housing to send. In Wire, label physical splitter outputs, show pad loss and output, and show each alarm input alongside the combined band and source. In 5.1 describe the emitter and pickup ports, readings and local reach. In 4.1 Antenna Test explain the broadcaster’s rings, the antenna’s channel and the 10 u loss per ring. Save discoveries across groups and retain them through Reset and replay. Add a **Controls** tab for board zoom, placement, rotation, wiring, readings, undo and reset as applicable.
+- **Parts guide.** Use the same open-book icon in puzzle and Workbench toolbars. Open on **This puzzle**, with a symbol and short rule for each part type in the current fixture. Show **Optical**, **Wired**, **Radio** and **Cables** tabs as the player encounters parts in those categories. Opening a board reveals its parts even before the first edit. In Light, show both shares and the joined strength at a latch. In Bits, show optical strength and logic voltage separately. Explain lit zero, no data, conflict, lane order, independent repeater outputs, gate inputs and the send record in the relevant entries. For the register, explain power-gated automatic capture, retained data and how to tap the housing to send. In Wire, label physical splitter outputs, show pad loss and output, and show each alarm input alongside the combined band and source. In 5.1 describe the emitter and pickup ports, readings and local reach. In 4.1 Antenna Test explain the broadcaster’s rings and the 10 u loss per ring. In 4.5 show feed and mast channels in State and explain how to inspect the accepted and ignored arrivals. Save discoveries across groups and retain them through Reset and replay. Add a **Controls** tab for board zoom, placement, rotation, wiring, readings, undo and reset as applicable.
 - Give each optic a generous hit area independent of the painted block. Tap a rotatable optic to turn it and drag a loose optic to move it. Commit on a valid drop. A cancelled drag restores the start state and each completed move or rotation adds one undo step. On benches with adjustable delays, give the delay plate an explicit adjustment control.
 - On signal boards, use tap-to-connect as the primary interaction. Use the board to show cable connections and the readings panel for measurements. Detach cables with a double-tap on the board or the screen reader’s disconnect action on the source part. Keep **Undo** available for changes to wiring and tools. Give moving pulses a static equivalent with drawn cable paths and receiver readings. Pair melody playback with ordered visual cues and keep sound settings available from the board.
 - In the later campaign the Station Map uses the wired board’s gestures: tap a door, then a feed socket, and drag kit parts to placement dots. Each room shows its name, band, current feed and state in text: dark, strong, weak, woken, restored or latched. Keep the front’s position and the restores left before its next climb visible. Expose the same rooms, readings and kit in a semantic list on a phone.
