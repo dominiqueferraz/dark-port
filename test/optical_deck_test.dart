@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:dark_port/drafting_annotations.dart';
+import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/groups/bits_group.dart';
 import 'package:dark_port/groups/light_group.dart';
 import 'package:dark_port/optical_bay.dart';
@@ -37,6 +38,88 @@ void main() {
     expect(labels.take(2), ['A', 'B']);
     expect(labels, everyElement(matches(r'^[A-Z]+$')));
     expect(labels.toSet(), hasLength(labels.length));
+  });
+
+  testWidgets('Half Power paints the live reading next to the latch', (
+    tester,
+  ) async {
+    const level = halfPowerBoard;
+    const size = Size(328, 292);
+    const geometry = OpticalDeckGeometry(level, size, fill: true);
+    final mirror = level.initial.first;
+    final splitter = level.initial.last.at(mirror.position);
+
+    for (final sheet in SheetStyle.all) {
+      for (final (layout, reading, solved) in [
+        (level.startingLayout, '0 u', false),
+        ([mirror], '100 u', false),
+        ([splitter], '50 u', true),
+      ]) {
+        final trace = traceOptics(level, layout);
+        expect(trace.solves(level), solved);
+        await tester.pumpWidget(
+          SheetLook(
+            choice: SheetLookChoice(style: sheet),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(
+                child: SizedBox.fromSize(
+                  size: size,
+                  child: OpticalDeck(
+                    geometry: geometry,
+                    layout: layout,
+                    trace: trace,
+                    held: null,
+                    dropSpot: null,
+                    validDrop: false,
+                    opened: solved,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester
+              .widget<Semantics>(
+                find.byWidgetPredicate(
+                  (widget) =>
+                      widget is Semantics && widget.properties.label == 'Latch',
+                ),
+              )
+              .properties
+              .value,
+          reading,
+        );
+
+        final canvas = TestRecordingCanvas();
+        tester
+            .widget<CustomPaint>(find.byType(CustomPaint).first)
+            .painter!
+            .paint(canvas, size);
+        final text = layoutDraftingLettering(
+          reading,
+          size: (geometry.glyphSize * .75).clamp(8, 11),
+          color: sheet.ink,
+        );
+        final badge = canvas.invocations
+            .map((record) => record.invocation)
+            .where(
+              (call) =>
+                  call.memberName == #drawRRect &&
+                  ((call.positionalArguments.last as Paint).strokeWidth - .9)
+                          .abs() <
+                      .001,
+            )
+            .map((call) => (call.positionalArguments.first as RRect).outerRect);
+        expect(badge, hasLength(1), reason: '${sheet.id}: $reading');
+        final label = badge.single;
+        expect(label.width, closeTo(text.width + 7, .01));
+        expect(label.height, closeTo(text.height + 3, .01));
+        expect((label.center - geometry.receiver(0)).distance, lessThan(52));
+        text.dispose();
+      }
+    }
   });
 
   testWidgets('an unpowered converter draws no radio guide during a drag', (

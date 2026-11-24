@@ -40,7 +40,7 @@ enum GuidePart {
   matcher(
     _PartCategory.optical,
     'Matcher',
-    'The matcher’s ring fills when the bit and strength match. A slash marks a failed match. A cross marks conflicting bits. The inlet bar collects off-center beams. Agreeing bits keep their value and add strength.',
+    'The matcher’s ring fills when the bit and strength match. A slash marks a failed match. A cross marks conflicting bits. The inlet bar collects off-center beams. Agreeing bits keep their value and add strength. If there is a strength target, the board shows the received power beside the bit.',
   ),
   wordMatcher(
     _PartCategory.optical,
@@ -140,7 +140,7 @@ enum GuidePart {
   lightReceiver(
     _PartCategory.optical,
     'Light receiver',
-    'Adds the power of all beams entering its opening. A shared inlet joins beams arriving on separate lanes. The housing stops beams from other directions. Check the target in State.',
+    'Adds the power of all beams entering its opening. A shared inlet joins beams arriving on separate lanes. The housing stops beams from other directions. If the latch needs a specific strength, the board shows what reaches it and State shows the target.',
   ),
   opticalAlarm(
     _PartCategory.optical,
@@ -150,7 +150,7 @@ enum GuidePart {
   opticalGuard(
     _PartCategory.optical,
     'Optical guard',
-    'Keep its reading at 0 u to complete the puzzle. If a beam lights it, you can keep editing to clear the beam.',
+    'Keep the reading beside the guard at 0 u to complete the puzzle. If a beam lights it, you can keep editing to clear the beam.',
   ),
   baffle(_PartCategory.optical, 'Baffle', 'Stops any beam that reaches it.'),
   opticalConverter(

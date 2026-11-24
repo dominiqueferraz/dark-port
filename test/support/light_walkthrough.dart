@@ -283,7 +283,31 @@ Future<void> playLightPath(WidgetTester tester, GameStore store) async {
     }
 
     await playSolution(save);
+    if (slot == lightAroundTheBaffle) {
+      expect(
+        find.descendant(
+          of: puzzleAnnouncement,
+          matching: find.text(EndlessLevel.completionStarCondition),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(EndlessLevel.parStarCondition), findsNothing);
+    }
     await dismissPuzzleAnnouncement(tester);
+    if (slot == lightAroundTheBaffle) {
+      final stars = find.descendant(
+        of: find.byKey(const ValueKey('puzzle-solution-stars')),
+        matching: find.byType(SolutionStarIcon),
+      );
+      expect(
+        tester.widgetList<SolutionStarIcon>(stars).map((star) => star.earned),
+        [true],
+      );
+      await tap(find.byTooltip('Hint'));
+      expect(find.text('Completion'), findsOneWidget);
+      expect(find.text(EndlessLevel.parStarCondition), findsNothing);
+      await tap(find.byTooltip('Close hint'));
+    }
     if (slot == lightOneMirrorOneSplitter) {
       await tap(find.text('State'));
       expect(find.text('LATCH E'), findsOneWidget);

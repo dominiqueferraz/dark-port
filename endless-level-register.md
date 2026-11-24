@@ -4,7 +4,7 @@ This register records the playable fixtures. [PRD revision 5](prd.md#slot-catalo
 
 All stowable parts begin in the tray on a fresh attempt. Bolted parts and supported prewired circuits define the opening conditions.
 
-Par stars are available on **1.8 Half Power**, **2.3 Send Again**, **2.17 Audit Register**, **2.23 Powered Copy**, **2.37 Two Saved Copies**, **2.38 Three Desks**, **3.11 Cable Golf** and **3.24 Night Lights**. Each has a clear at par and a clear that exceeds the target. Other reference counts below are used for fixture verification.
+Par stars are available on **1.8 Half Power**, **2.3 Send Again**, **2.17 Audit Register**, **2.23 Powered Copy**, **2.37 Two Saved Copies**, **2.38 Three Desks**, **3.11 Cable Golf**, **3.24 Night Lights**, **4.12 Relay Mast** and **4.16 Coverage Golf**. The [par regression test](test/par_challenges_test.dart) checks a clear at par and a clear above par for each of these boards. It also checks that older saves retain completion and route stars when their obsolete par scores are removed. Other reference counts below are used for fixture verification.
 
 ## First-clear difficulty
 
@@ -93,7 +93,7 @@ For 1.2–1.4, the [Light fixture tests](test/light_group_test.dart) exhaust the
 
 **1.8 Half Power** · `light.half-power` r1 · Section B twist · Parts par 1.
 
-- **Insight and fixture.** One 100 u laser, one exact 50 u latch, one mirror and one splitter. A mirror alone delivers 100 u. State shows `100 / 50 u` and the puzzle stays unsolved.
+- **Insight and fixture.** One 100 u laser, one exact 50 u latch, one mirror and one splitter. A mirror alone delivers 100 u. The board shows `100 u` beside the latch, State shows `100 / 50 u`, and the puzzle stays unsolved.
 - **Reference replay.** Leave the mirror in the tray and place a rising splitter at `(3, 4)`. The latch receives 50 u. A mirror at `(3, 4)` followed by a splitter at `(6, 4)` also delivers 50 u and uses two parts.
 - **Search.** One winning geometry at par and 22 beam-changing arrangements above par. All wins halve the feed.
 
@@ -299,9 +299,9 @@ The [Wire fixture and walkthrough tests](test/wire_group_test.dart) replay all 3
 
 ## Radio
 
-Coverage opens after Wire. Each sheet starts with a broadcaster in the tray and one available patch lead. Tap or drag the powered broadcaster to see ring values, and compare the antenna’s live reading with its target in State. The lead counts below are reference targets.
+Coverage opens after Wire. Each sheet starts with a broadcaster in the tray and one available patch lead. Tap or drag the powered broadcaster to see ring values, and compare the antenna’s live reading with its target in State.
 
-| Sheet | Reference replay | Failure check and earlier insight | Par |
+| Sheet | Reference replay | Failure check and earlier insight | Reference leads |
 | --- | --- | --- | --- |
 | 4.1 **Antenna Test** · `radio.antenna-test` r1 | Deploy the broadcaster at `(3.5, 2.5)` and patch it. A 60 u feed arrives at the four-step rim as 20 u. | At five steps the antenna is out of range although the mast is powered. Recalls 3.1 Patch Lead. | **1 Lead** |
 | 4.2 **Fading Signal** · `radio.fading-signal` r1 | Deploy the broadcaster at `(4.5, 2.5)` and patch it. Both antennas read 30 u. | A powered mast at `(3.5, 2.5)` covers both antennas. West has 40 u and East has 20 u against its 30 u minimum. One mast must serve both, recalling 3.4 Two Lamps. | **1 Lead** |

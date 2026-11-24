@@ -251,7 +251,7 @@ The tables below specify revision 5. Future groups are numbered provisionally. I
 | --- | --- | --- | --- | --- |
 | 1.6 | **Straight and Turned** | Intro | Two latches, one splitter, no mirror. Find the spot and turn that send each half home. | Playable · new fixture |
 | 1.7 | **A Divided Beam** | Test | Light two latches with one loose splitter and one loose mirror. A mirror placed first takes the whole beam, so split first. | Playable rework · Tutorial 02 |
-| 1.8 | **Half Power** | Twist | Breaks “lit is enough”. The latch needs exactly 50 u. A mirror alone supplies 100 u. One splitter earns par, and a mirror with a splitter also clears the puzzle. | Playable · new fixture |
+| 1.8 | **Half Power** | Twist | Breaks “lit is enough”. The latch needs exactly 50 u. Its board reading shows delivered power. A mirror alone supplies 100 u. One splitter earns par, and a mirror with a splitter also clears the puzzle. | Playable · new fixture |
 | 1.9 | **Quarter Shares** | Test | Opens after Half Power. Deliver 50, 25 and 25 u. Halve the turned branch to keep the straight one at 50 u. | Playable rework · optical part of 1.16 |
 | 1.10 | **Four Lamps** | Review | Split both halves of one laser to feed four 25 u latches. Opens after Quarter Shares. | Playable · new fixture |
 | 1.11 | **Two Branches, Two Bends** | Review | Take both halves around opposite ends of one baffle. Split before the baffle closes the lower lane, then bend each branch into its latch. | Playable rework · 1.10 and 1.12 combined |
@@ -1170,6 +1170,7 @@ Use the shared puzzle console for every puzzle group and theme. Give the left pa
 The group path, puzzle path and board are the current screens. Group 2 keeps play on the optical board. Bits parts appear in **This puzzle** and **Optical** as they are discovered. The Station Map belongs to the later campaign.
 
 - **New components.** Give every component a compact housing and a representation in each theme and selectable symbol set. Reuse the representations in State and the Parts guide. Keep touch targets generous.
+- **Optical strength labels.** Beside each optical receiver with an exact or minimum strength target, show the live delivered power in units. Show the same reading for a guard with a 0 u target and include the received bit where applicable. Update the label as the route changes and keep it visible in both Puzzle and State. Show the target in the State parts list.
 - **Bit labels.** Attach each bit label to its laser, beam branch, receiver, or register with a short leader. Place labels in clear space away from hardware, live routes, other labels, and result marks.
 - **Bit travel.** When a committed edit changes a bit’s route or value, send a visible bit tile along the drawn beam. Fork the tile at a splitter. Flip the tile as it passes through an inverter. Replace the travelling tile at its destination with the received bit label and the new input mark. Let the arrival appear before opening the solve dialog. With reduced motion, show the resulting values and marks immediately.
 
