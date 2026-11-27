@@ -42,16 +42,14 @@ Future<void> dismissPuzzleAnnouncement(
       findsOneWidget,
     );
   }
-  expect(
-    find.descendant(
-      of: puzzleAnnouncement,
-      matching: find.byType(FilledButton),
-    ),
-    findsNothing,
-  );
   final dismiss = find.descendant(
     of: puzzleAnnouncement,
-    matching: find.text('Dismiss'),
+    matching: find.byTooltip('Dismiss'),
+  );
+  expect(dismiss, findsOneWidget);
+  expect(
+    find.descendant(of: dismiss, matching: find.byIcon(Icons.close)),
+    findsOneWidget,
   );
   final returnToParts = find
       .byKey(const ValueKey('landscape-lesson-readings'))

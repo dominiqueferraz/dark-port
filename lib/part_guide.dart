@@ -536,7 +536,7 @@ Widget _controlsPage(
     ),
     const _ControlHelp(
       'Puzzle results',
-      'After you dismiss a result, Puzzle centers the APPROVED stamp over the goal. If the attempt fails, the reason and recovery instructions wrap around the FAILED stamp below the goal.',
+      'The result panel shows your stars or explains how to recover. After you dismiss it, Puzzle shows the APPROVED stamp over the goal or the FAILED stamp beside the recovery instructions below it.',
     ),
     const _ControlHelp(
       'Stars and par',
