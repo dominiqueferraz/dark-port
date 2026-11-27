@@ -19,7 +19,7 @@ Offset signalCablePoint(WidgetTester tester, SignalLink link) {
       .computeMetrics()
       .single;
   final target = find.byKey(ValueKey(link));
-  final bounds = tester.getRect(field);
+  final box = tester.renderObject<RenderBox>(field);
   for (final fraction in [.5, .4, .6, .3, .7]) {
     final point = metric
         .getTangentForOffset(metric.length * fraction)!
@@ -27,13 +27,13 @@ Offset signalCablePoint(WidgetTester tester, SignalLink link) {
     if (target
         .hitTestable(
           at: Alignment(
-            2 * point.dx / bounds.width - 1,
-            2 * point.dy / bounds.height - 1,
+            2 * point.dx / box.size.width - 1,
+            2 * point.dy / box.size.height - 1,
           ),
         )
         .evaluate()
         .isNotEmpty) {
-      return bounds.topLeft + point;
+      return box.localToGlobal(point);
     }
   }
   throw StateError('No exposed point on $link');

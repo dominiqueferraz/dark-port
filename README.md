@@ -52,6 +52,34 @@ The next build number is the highest saved or successfully archived number, plus
 
 Run `flutter analyze` and `bin/test`. The test wrapper forwards Flutter test arguments and records one build per invocation that reaches compilation. The suite covers the 23 Light, 38 Bits, 31 Wire and 20 Radio fixtures, unlocks, par, hints, replays, existing saves, and Workbench assemblies.
 
+### Puzzle UI regression harness
+
+Run this when changing a level, a part drawing, or a puzzle control. The default
+`bin/test` run also includes it.
+
+```sh
+bin/test test/puzzle_ui_catalog_test.dart test/puzzle_ui_commands_test.dart test/puzzle_ui_golden_test.dart
+```
+
+- The catalog tests open and render every registered level and its reference
+  solve at compact phone size in every supported style and symbol combination.
+  They also exercise reference levels at notched-phone and tablet sizes with
+  enlarged tablet text. Both sections of combined optical and wired levels are
+  checked. The board and playing area have fixed per-theme bounds, with checks
+  for grid proportions, instrument placement, and cable endpoints.
+- The command tests exercise real input, including fit, pinch, bounded pan, tab
+  and tray changes, placement and cancellation, rotation, cable preview and
+  confirmation, disconnect, undo, redo, reset, and solve-gated advancement.
+- The [visual baselines](test/goldens/puzzle_ui/) use independent reference boards
+  and every symbol in the Parts guide. A level edit should leave these images
+  and the fixed layout bounds alone. For an intentional shared appearance
+  change, run `bin/test --update-goldens test/puzzle_ui_golden_test.dart` on
+  macOS with the project's Flutter SDK. Review the corresponding image and
+  the colors, alignment and legibility of the affected parts before accepting
+  the new baseline. Flutter writes visual differences alongside failing images.
+
+### Native walkthroughs
+
 The native walkthroughs cover How to play and Light in `integration_test/light_group_test.dart`, all 38 Bits puzzles in `integration_test/bits_group_test.dart`, the full Wire path in `integration_test/wire_group_test.dart`, and the Workbench lesson and blueprint reuse in `integration_test/workbench_test.dart`. Run a walkthrough on iOS with `bin/test <test-file> --flavor DarkPort -d <device-id>`. For Android, omit the flavor flag. The walkthroughs use local save storage.
 
 ## Art references
