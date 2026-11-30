@@ -238,11 +238,11 @@ void main() {
   for (final reference in refs) {
     final level = levels.firstWhere((l) => l.id == reference['id']);
     final solution = decodeLayout(level, reference['parts']);
-    final point = level.waypoint;
+    final point = level.tokenCell;
     final wanted = solution[point];
     if (wanted == null) continue;
     testWidgets(
-      '${level.title} ${reference['reference']} accepts a part on the waypoint',
+      '${level.title} ${reference['reference']} accepts a part on the data token',
       (tester) async {
         var layout = Map.of(solution)..remove(point);
         var awards = 0;
@@ -262,7 +262,7 @@ void main() {
         expect(layout[point]?.part, wanted.part);
         expect(
           tester.widget<Semantics>(cell(point)).properties.label,
-          contains('Diamond waypoint'),
+          contains('Data token'),
         );
         for (
           var i = 0;
@@ -276,7 +276,7 @@ void main() {
         if (level.id == 'inline') {
           await expectLater(
             find.byType(MachineRoom),
-            matchesGoldenFile('goldens/machine/occupied-waypoint.png'),
+            matchesGoldenFile('goldens/machine/part-on-token.png'),
           );
         }
         for (var t = 0; t <= (reference['beats'] as List).length * 3 + 2; t++) {
@@ -286,6 +286,28 @@ void main() {
       },
     );
   }
+  testWidgets(
+    'a token disappears on pickup and returns on edit without awarding a failed run',
+    (tester) async {
+      final level = levels.first;
+      var stars = 0;
+      await pumpRoom(tester, level, award: (value) => stars = value);
+      final token = cell(level.tokenCell);
+      String? label() => tester.widget<Semantics>(token).properties.label;
+      expect(label(), contains('Data token'));
+      // Turn the source bit down the token's column. It misses the sink.
+      await tester.tap(cell(Cell(level.tokenCell.x, level.sources.first.at.y)));
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(label(), isNot(contains('Data token')));
+      expect(stars, 0);
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
+      expect(label(), contains('Data token'));
+    },
+  );
   testWidgets('tray drag, move, removal, undo, redo, and clear restore stock', (
     tester,
   ) async {
@@ -348,40 +370,39 @@ void main() {
       isNull,
     );
   });
-  testWidgets(
-    'a win at par and a separate waypoint win retain all three stars',
-    (tester) async {
-      final l = levels.first;
-      var marks = 0;
-      await pumpRoom(tester, l, award: (n) => marks = n);
-      await tester.tap(cell(parseCell('5,1')));
-      await tester.pump();
-      for (var n = 0; n < 22; n++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(marks, 5);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byTooltip('Clear'));
-      await tester.pump();
-      await tester.tap(cell(parseCell('3,1')));
-      await tester.pump();
+  testWidgets('a win at par and a separate token win retain all three stars', (
+    tester,
+  ) async {
+    final l = levels.first;
+    var marks = 0;
+    await pumpRoom(tester, l, award: (n) => marks = n);
+    await tester.tap(cell(parseCell('5,1')));
+    await tester.pump();
+    for (var n = 0; n < 22; n++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(marks, 5);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pump();
+    await tester.tap(cell(parseCell('3,1')));
+    await tester.pump();
+    await tester.tap(cell(parseCell('3,3')));
+    await tester.pump();
+    // The incoming bit travels south. Two quarter turns swing the default westward exit east.
+    for (var n = 0; n < 2; n++) {
       await tester.tap(cell(parseCell('3,3')));
       await tester.pump();
-      // The incoming bit travels south. Two quarter turns swing the default westward exit east.
-      for (var n = 0; n < 2; n++) {
-        await tester.tap(cell(parseCell('3,3')));
-        await tester.pump();
-      }
-      for (var n = 0; n < 30; n++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(marks, 7);
-      expect(dialogStars(false), findsOneWidget);
-      expect(dialogStars(true), findsNWidgets(2));
-    },
-  );
+    }
+    for (var n = 0; n < 30; n++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(marks, 7);
+    expect(dialogStars(false), findsOneWidget);
+    expect(dialogStars(true), findsNWidgets(2));
+  });
   testWidgets('an incomplete edited machine reports the open sink once', (
     tester,
   ) async {
@@ -546,7 +567,7 @@ void main() {
       final counter = tester.getRect(
         find.byKey(const ValueKey('beat-counter')),
       );
-      expect(area.width / (568 - 48), inInclusiveRange(.70, .77));
+      expect(area.width / (568 - 48), inInclusiveRange(.62, .68));
       expect(area.contains(counter.topRight), isTrue);
       expect(area.contains(tester.getTopLeft(stars)), isTrue);
       expect(counter.center.dx, greaterThan(tester.getCenter(stars).dx));
@@ -642,7 +663,7 @@ void main() {
     final boardWidth = tester
         .getSize(find.byKey(const ValueKey('playing-area')))
         .width;
-    expect(boardWidth / width, closeTo(.75, .025));
+    expect(boardWidth / width, closeTo(2 / 3, .02));
     await expectLater(
       find.byType(MachineRoom),
       matchesGoldenFile('goldens/machine/in-line.png'),

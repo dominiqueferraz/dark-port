@@ -232,34 +232,38 @@ void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
   canvas.restore();
 }
 
-void drawWaypoint(
+// A clipped corner and punched bit pattern identify a pocket-sized data card.
+void drawDataToken(
   Canvas canvas,
   Offset center,
-  double radius,
-  SheetStyle sheet, {
-  bool visited = false,
-}) {
-  final diamond = Path()
-    ..addPolygon([
-      center - Offset(0, radius),
-      center + Offset(radius, 0),
-      center + Offset(0, radius),
-      center - Offset(radius, 0),
+  double width,
+  SheetStyle sheet,
+) {
+  canvas.save();
+  canvas.translate(center.dx, center.dy);
+  canvas.rotate(-.14);
+  canvas.scale(width / 30);
+  final card = Path()
+    ..addPolygon(const [
+      Offset(-15, -10),
+      Offset(9, -10),
+      Offset(15, -4),
+      Offset(15, 10),
+      Offset(-15, 10),
     ], true);
-  final ink = sheet.stamp;
-  canvas.drawPath(diamond, Paint()..color = visited ? ink : sheet.paper);
-  canvas.drawPath(
-    diamond,
-    Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6,
-  );
-  canvas.drawCircle(
-    center,
-    radius * .24,
-    Paint()..color = visited ? sheet.paper : ink,
-  );
+  canvas.drawPath(card, Paint()..color = sheet.approval);
+  final punch = Paint()..color = sheet.paper;
+  // The feed stripe and staggered rectangular punches remain legible
+  // on the miniature card shown beside a placed part.
+  canvas.drawRect(const Rect.fromLTWH(-11, -6, 1.2, 12), punch);
+  for (final slot in const [
+    Rect.fromLTWH(-6, -5, 3.5, 6),
+    Rect.fromLTWH(0, 0, 3.5, 6),
+    Rect.fromLTWH(6, -5, 3.5, 6),
+  ]) {
+    canvas.drawRect(slot, punch);
+  }
+  canvas.restore();
 }
 
 class EquipmentDrawing extends CustomPainter {
@@ -276,8 +280,8 @@ class EquipmentDrawing extends CustomPainter {
         drawSource(canvas, c, u, level.sources.first, sheet);
       case 'Sink':
         drawSink(canvas, c, u, level.sinks.first, sheet);
-      case 'Diamond waypoint':
-        drawWaypoint(canvas, c, u * .26, sheet);
+      case 'Data token':
+        drawDataToken(canvas, c, u * .72, sheet);
       case 'Wall':
         drawWall(canvas, c, u * .75, sheet);
       default:
@@ -390,20 +394,14 @@ class MachineDrawing extends CustomPainter {
       );
       drawPiece(canvas, grid.at(cell), u, piece, sheet);
     }
-    final waypoint = level.waypoint;
-    final occupied =
-        preview?.$1 == waypoint ||
-        (parts.containsKey(waypoint) && hidden != waypoint);
-    final center =
-        grid.at(waypoint) +
-        (occupied ? Offset(u * .38, -u * .38) : Offset.zero);
-    drawWaypoint(
-      canvas,
-      center,
-      u * (occupied ? .115 : .22),
-      sheet,
-      visited: beat.visitedWaypoint,
-    );
+    if (!beat.hasDataToken) {
+      final cell = level.tokenCell;
+      final occupied =
+          preview?.$1 == cell || (parts.containsKey(cell) && hidden != cell);
+      final center =
+          grid.at(cell) + (occupied ? Offset(u * .34, -u * .34) : Offset.zero);
+      drawDataToken(canvas, center, u * (occupied ? .37 : .62), sheet);
+    }
   }
 
   @override
@@ -430,6 +428,25 @@ class MovingBits extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final grid = MachineGrid(size, level), u = grid.unit;
     final fill = Paint();
+    if (!reduced && beat.pickedUpToken) {
+      final t = fraction.value, center = grid.at(level.tokenCell);
+      final ink = Paint()
+        ..color = sheet.approval.withValues(alpha: 1 - t)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round;
+      for (final d in const [
+        Offset(-.71, -.71),
+        Offset(.71, -.71),
+        Offset(-.71, .71),
+        Offset(.71, .71),
+      ]) {
+        canvas.drawLine(
+          center + d * u * (.33 + .16 * t),
+          center + d * u * (.42 + .16 * t),
+          ink,
+        );
+      }
+    }
     for (final bit in beat.bits) {
       final h = headings[bit.direction];
       // Emit from the output terminal so the source value stays legible.

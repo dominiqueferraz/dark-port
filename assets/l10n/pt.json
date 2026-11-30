@@ -1401,7 +1401,7 @@
   "Beat {n}": "Pulso {n}",
   "Home": "Início",
   "Objective": "Objetivo",
-  "Diamond waypoint": "Marco em losango",
-  "Visit the diamond waypoint": "Passar pelo losango",
-  "A bit can visit the diamond waypoint with a part placed on it.": "O bit pode passar pelo losango mesmo quando há uma peça nessa casa."
+  "Data token": "Ficha de dados",
+  "Collect the data token": "Coletar a ficha de dados",
+  "A passing bit picks up the data token, even under a part. Fill every sink in the same run to earn its star.": "Ao passar pela ficha de dados, o bit a coleta, mesmo que haja uma peça sobre ela. Preencha todos os destinos no mesmo envio para ganhar a estrela."
 }

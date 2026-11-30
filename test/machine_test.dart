@@ -44,9 +44,11 @@ void main() {
       final l = levels.firstWhere((l) => l.id == r['id']);
       final layout = decodeLayout(l, r['parts']);
       var beat = MachineBeat.start(l);
+      var pickups = 0;
       for (final expected in r['beats']) {
         expect(beat.won, isFalse);
         beat = beat.next(l, layout);
+        if (beat.pickedUpToken) pickups++;
         expect([
           beat.bits
               .map(
@@ -55,15 +57,16 @@ void main() {
               )
               .join('|'),
           beat.fills.join(','),
-          beat.visitedWaypoint,
+          beat.hasDataToken,
           beat.won,
         ], expected);
       }
       expect(beat.won, isTrue);
+      expect(pickups, beat.hasDataToken ? 1 : 0);
       if (r['reference'] == 'ref') {
         expect(layout.length, l.par);
       } else {
-        expect(beat.visitedWaypoint, isTrue);
+        expect(beat.hasDataToken, isTrue);
       }
     });
   }

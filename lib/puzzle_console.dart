@@ -32,13 +32,13 @@ class PuzzleConsole extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, box) {
             final narrow = safe.maxWidth < 600;
-            final gap = narrow ? 5.0 : 8.0;
+            final gap = narrow ? 7.0 : 10.0;
             final margins = narrow
                 ? BoardViewport.draftingMargins.copyWith(left: 18)
                 : BoardViewport.draftingMargins;
-            final target = safe.maxWidth * .75 + margins.horizontal;
+            final target = safe.maxWidth * 2 / 3 + margins.horizontal;
             final width = math.max(
-              narrow ? 96.0 : 108.0,
+              narrow ? 132.0 : 152.0,
               box.maxWidth - target - gap,
             );
             return Row(

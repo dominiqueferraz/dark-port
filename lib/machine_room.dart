@@ -263,7 +263,7 @@ class _MachineRoomState extends State<MachineRoom>
       if (beat.won && !completed) {
         earned =
             1 |
-            (beat.visitedWaypoint ? 2 : 0) |
+            (beat.hasDataToken ? 2 : 0) |
             (parts.length <= level.par ? 4 : 0);
         completed = true;
         stars |= earned;
@@ -530,11 +530,9 @@ class _MachineRoomState extends State<MachineRoom>
     final item = parts[c],
         mark = level.rows[c.y][c.x],
         loc = '${String.fromCharCode(65 + c.x)}${c.y + 1}';
-    final waypoint = c == level.waypoint
-        ? ' · ${context.t('Diamond waypoint')}'
-        : '';
+    final tokenHere = c == level.tokenCell && !beat.hasDataToken;
     if (item != null) {
-      return '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}$waypoint';
+      return '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}${tokenHere ? ' · ${context.t('Data token')}' : ''}';
     }
     if (level.sinkIndex[c] case final i?) {
       return '$loc ${context.t('Sink {name}', {'name': mark})} · ${beat.fills[i]} / ${level.sinks[i].wants.length}';
@@ -543,8 +541,8 @@ class _MachineRoomState extends State<MachineRoom>
         ? 'Wall'
         : mark != '.'
         ? 'Source'
-        : c == level.waypoint
-        ? 'Diamond waypoint'
+        : tokenHere
+        ? 'Data token'
         : 'Empty')}';
   }
 
@@ -599,9 +597,10 @@ class _MachineRoomState extends State<MachineRoom>
                 if (box.maxWidth < MediaQuery.textScalerOf(context).scale(80)) {
                   return Column(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Wrap(
-                        alignment: WrapAlignment.center,
+                        alignment: WrapAlignment.spaceBetween,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [icon, count],
                       ),
@@ -834,10 +833,13 @@ class _MachineRoomState extends State<MachineRoom>
                     horizontal: 8,
                     vertical: 6,
                   ),
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      final brief = Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
                         children: [
                           Text(
                             context.t('Objective'),
@@ -848,53 +850,35 @@ class _MachineRoomState extends State<MachineRoom>
                               spacing: .85,
                             ),
                           ),
-                          Text(
-                            context.t(level.goal),
-                            style: draftingLettering(18, spacing: .2),
-                          ),
-                        ],
-                      );
-                      final readings = ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 90),
-                        child: Wrap(
-                          alignment: WrapAlignment.end,
-                          children: [
-                            for (final (i, sink) in level.sinks.indexed)
-                              Semantics(
-                                label: context.t('Sink {name}', {
-                                  'name': sink.label,
-                                }),
-                                value:
-                                    '${beat.fills[i]} / ${sink.wants.length}',
-                                child: SizedBox.square(
-                                  dimension: 30,
-                                  child: CustomPaint(
-                                    painter: SinkDrawing(
-                                      sink,
-                                      context.sheet,
-                                      filled: beat.fills[i],
+                          Wrap(
+                            children: [
+                              for (final (i, sink) in level.sinks.indexed)
+                                Semantics(
+                                  label: context.t('Sink {name}', {
+                                    'name': sink.label,
+                                  }),
+                                  value:
+                                      '${beat.fills[i]} / ${sink.wants.length}',
+                                  child: SizedBox.square(
+                                    dimension: 28,
+                                    child: CustomPaint(
+                                      painter: SinkDrawing(
+                                        sink,
+                                        context.sheet,
+                                        filled: beat.fills[i],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                      );
-                      if (box.maxWidth < 150) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 4,
-                          children: [brief, readings],
-                        );
-                      }
-                      return Row(
-                        spacing: 8,
-                        children: [
-                          Expanded(child: brief),
-                          readings,
+                            ],
+                          ),
                         ],
-                      );
-                    },
+                      ),
+                      Text(
+                        context.t(level.goal),
+                        style: draftingLettering(18, spacing: .2),
+                      ),
+                    ],
                   ),
                 ),
                 if (level.reach > 0)

@@ -104,10 +104,10 @@ A level ends on the beat the last slot fills.
 | Star | Condition |
 |---|---|
 | **Finish** | Fill every sink |
-| **Diamond waypoint** | A bit passes through the diamond waypoint during that run |
+| **Data token** | A bit picks up the data token during that run |
 | **Par** | Use that many parts or fewer |
 
-Stars can be earned in separate runs and are never lost. In 9 of the 14 levels the solver can measure, no arrangement found earns the diamond waypoint and par together, so they ask for two different machines.
+Stars can be earned in separate runs and are never lost. In 9 of the 14 levels the solver can measure, no arrangement found earns the token star and par together, so they ask for two different machines.
 
 ## The moments to design for
 
@@ -291,7 +291,7 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 |---|---|
 | It feels like programming | Start with two parts. Judge by whether players watch and adjust, or plan and compute |
 | Body placement feels incidental | Ask players to point out a body that changed their route. Rework layouts where the direct path always succeeds |
-| Too open, so levels feel alike | Bodies in the way, the diamond waypoint, small trays |
+| Too open, so levels feel alike | Bodies in the way, the data token, small trays |
 | Six parts arrive too fast, as in the prototype | One part a group in the release |
 | Boards are hard to read with many bits | Cap the board size. Test Standing By on a phone |
 
@@ -305,4 +305,4 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 | 4 | Do bits collide? | No |
 | 5 | Are Turn and Mirror both needed? | Yes. Only a Turn can join two routes |
 | 6 | When do the old boards go? | Complete with the prototype catalog cutover |
-| 7 | Is the diamond waypoint better than other bonus goals? | Test against “no Copy” and “no Turn” in milestone 1 |
+| 7 | Is the data token better than other bonus goals? | Test against “no Copy” and “no Turn” in milestone 1 |

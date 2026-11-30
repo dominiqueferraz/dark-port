@@ -26,7 +26,7 @@ Future<void> showMachineControls(BuildContext context) => showDialog<void>(
         const SizedBox(height: 10),
         Text(
           context.t(
-            'A bit can visit the diamond waypoint with a part placed on it.',
+            'A passing bit picks up the data token, even under a part. Fill every sink in the same run to earn its star.',
           ),
         ),
       ],
@@ -53,7 +53,7 @@ Future<void> showMachineEquipment(
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final name in newItems ?? [...level.equipment, 'Diamond waypoint'])
+        for (final name in newItems ?? [...level.equipment, 'Data token'])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(

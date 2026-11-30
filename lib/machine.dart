@@ -61,7 +61,7 @@ class MachineLevel {
       goal = data['goal'],
       tip = data['tip'],
       par = data['par'],
-      waypoint = parseCell(data['star']),
+      tokenCell = parseCell(data['star']),
       reach = data['reach'] ?? -1,
       range = data['range'] ?? 4,
       rows = List<String>.from(data['rows']),
@@ -94,7 +94,7 @@ class MachineLevel {
 
   final String id, title, goal, tip;
   final int par, reach, range;
-  final Cell waypoint;
+  final Cell tokenCell;
   final List<String> rows;
   final Map<Part, int> stock;
   final sources = <Source>[], sinks = <Sink>[];
@@ -119,7 +119,8 @@ class MachineBeat {
   MachineBeat(
     this.bits,
     this.fills, {
-    this.visitedWaypoint = false,
+    this.hasDataToken = false,
+    this.pickedUpToken = false,
     this.won = false,
     this.refused = const {},
   });
@@ -130,15 +131,15 @@ class MachineBeat {
   final List<Bit> bits;
   final List<int> fills;
   final Set<Cell> refused;
-  final bool visitedWaypoint, won;
+  final bool hasDataToken, pickedUpToken, won;
 
   MachineBeat next(MachineLevel level, Layout layout) {
     final out = <Bit>[], counts = [...fills], refusals = <Cell>{};
     final seen = <(Cell, int, int)>{};
-    var touched = visitedWaypoint;
+    var collected = hasDataToken;
     void emit(Cell position, int heading, int value, int remaining) {
       if (!seen.add((position, heading, value))) return;
-      if (position == level.waypoint) touched = true;
+      if (position == level.tokenCell) collected = true;
       if (out.length < 80) {
         out.add((
           at: position,
@@ -152,6 +153,7 @@ class MachineBeat {
     for (final bit in bits) {
       final at = bit.at + headings[bit.direction];
       if (bit.life == 0 || !level.contains(at)) continue;
+      if (at == level.tokenCell) collected = true;
       final life = bit.life < 0 ? -1 : bit.life - 1;
       final sink = level.sinkIndex[at];
       if (sink != null) {
@@ -202,7 +204,8 @@ class MachineBeat {
     return MachineBeat(
       out,
       counts,
-      visitedWaypoint: touched,
+      hasDataToken: collected,
+      pickedUpToken: collected && !hasDataToken,
       refused: refusals,
       won: level.sinks.indexed.every((s) => counts[s.$1] == s.$2.wants.length),
     );
