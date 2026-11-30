@@ -132,10 +132,15 @@ class DraftingSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+    padding: const EdgeInsets.symmetric(horizontal: 8),
     child: CustomPaint(
       painter: DraftingSheetFrame(context.sheet),
-      child: Padding(padding: DraftingSheetFrame.contentPadding, child: child),
+      child: SafeArea(
+        left: false,
+        right: false,
+        minimum: DraftingSheetFrame.contentPadding,
+        child: child,
+      ),
     ),
   );
 }

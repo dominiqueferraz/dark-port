@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -11,21 +9,13 @@ class DraftingScaffold extends StatelessWidget {
   const DraftingScaffold({
     super.key,
     required this.child,
-    this.balanceVerticalInsets = false,
     this.resizeToAvoidBottomInset = true,
     this.backgroundFrame,
   });
 
   final Widget child;
-  final bool balanceVerticalInsets;
   final bool resizeToAvoidBottomInset;
   final CustomPainter? backgroundFrame;
-
-  EdgeInsets _minimumInsets(BuildContext context) {
-    if (!balanceVerticalInsets) return EdgeInsets.zero;
-    final insets = MediaQuery.paddingOf(context);
-    return EdgeInsets.symmetric(vertical: math.max(insets.top, insets.bottom));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +31,7 @@ class DraftingScaffold extends StatelessWidget {
         body: DraftingPaper(
           child: CustomPaint(
             painter: backgroundFrame,
-            child: SafeArea(minimum: _minimumInsets(context), child: child),
+            child: SafeArea(top: false, bottom: false, child: child),
           ),
         ),
       ),

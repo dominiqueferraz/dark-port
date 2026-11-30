@@ -44,8 +44,23 @@ void main() {
       }
 
       await launch();
+      // Send the bit south before it reaches the sink's column.
+      await tester.tap(find.byKey(const ValueKey('cell-2-1')));
+      final deadline = DateTime.now().add(const Duration(seconds: 12));
+      while (find.text('Run incomplete').evaluate().isEmpty &&
+          DateTime.now().isBefore(deadline)) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(find.text('Sink A'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Adjust machine'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('cell-5-1')));
       await awaitResult();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Next'));
       await tester.pump();
       expect(find.text('Behind'), findsOneWidget);

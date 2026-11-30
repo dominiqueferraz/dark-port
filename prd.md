@@ -17,11 +17,15 @@ A source emits one bit per run. Each beat moves it one cell in its current direc
 | Repeater | Restores the bit’s full travel distance on sheets with limited reach. |
 | Antenna | Sends to every other antenna within the sheet’s center-to-center range. Each receiver emits at full reach along its arrow. Walls do not obstruct that hop. |
 
-Every committed edit restarts the run. When the last bit disappears, wait 0.9 seconds and send again. Slow, Normal and Fast run at two, three and five beats per second. Fill every sink to win. The star cell earns credit when a bit visits it during a winning run. Par counts placed parts. Stars accumulate across solves. The result leaves the machine visible and offers the next sheet.
+Every committed edit restarts the run. When the last bit disappears, wait 0.9 seconds and send again. Slow, Normal and Fast run at two, three and five beats per second. Fill every sink to win. The star cell earns credit when a bit visits it during a winning run. Par counts placed parts. Stars accumulate across solves. On completion, list the three conditions and mark each as earned this run, earned on an earlier solve, or still open. Done returns to the machine. Next advances to the next sheet and Finish returns to the picker.
+
+After two exhausted runs of the same edited layout, show the open sinks and the sequence each still needs. Also show this report if the complete bit and sink state repeats on a live loop. Show it once per layout and keep the machine and its earned stars when the player returns to editing.
 
 ## Shared puzzle layout
 
-Use a Paper drafting sheet with Schematic symbols. The shared console holds a zoomable board on the left and the goal, sheet note, Parts guide, stars, collapsible tray and controls on the right. Use the same symbol in the tray, on the board and in the guide. Source arrows, sink slots, bit values and part directions must be readable without sound. An empty reach counter causes the bit to disappear on the next attempted step.
+Extend the Paper frame to the top and bottom of the screen. Keep controls inside the safe area. Leave the drawing field unruled, with corner marks for its limits, dots for active routes and a snap preview while dragging. Draw each source as a ring with its outgoing arrow. Draw each sink as an open cradle with ordered digit slots. Fill each accepted slot in ink.
+
+Keep three tappable stars fixed in the upper-left board corner and zoom in the upper right. Tapping the stars shows the sheet’s accumulated awards and their conditions. The right panel gives the brief and parts tray their own space between navigation and editing controls. Each tray tile shows its symbol, name and available stock. An empty reach counter causes the bit to disappear on the next attempted step.
 
 Players can tap to place, drag from the tray, aim a new part by dragging from an empty cell, tap to rotate and drag to move. Dropping a deployed part outside the board or onto a body returns it to stock. An occupied part cell keeps the original placement. Undo and Redo restore stock and geometry together. Persist committed layouts, stars and pace locally in `machine-v1.json`. Retain language, audio, text size and stored appearance preferences separately.
 

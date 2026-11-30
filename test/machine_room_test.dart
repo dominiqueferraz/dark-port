@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:dark_port/sheet_style.dart';
+import 'package:dark_port/drafting_theme.dart';
 
 Future<void> loadPuzzleFonts() async {
   await (FontLoader('DINish Condensed')
@@ -37,10 +38,13 @@ void main() {
     WidgetTester tester,
     MachineLevel l, {
     Layout initial = const {},
+    Size screen = const Size(667, 375),
+    EdgeInsets safe = EdgeInsets.zero,
+    double scale = 1,
     ValueChanged<int>? award,
     ValueChanged<Layout>? edited,
   }) async {
-    await tester.binding.setSurfaceSize(const Size(667, 375));
+    await tester.binding.setSurfaceSize(screen);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
@@ -50,6 +54,14 @@ void main() {
             seedColor: SheetStyle.paperSheet.ink,
             primary: SheetStyle.paperSheet.ink,
             surface: SheetStyle.paperSheet.paper,
+          ),
+        ),
+        builder: (context, child) => RepaintBoundary(
+          key: const ValueKey('sheet-capture'),
+          child: MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(padding: safe, textScaler: TextScaler.linear(scale)),
+            child: child!,
           ),
         ),
         home: MachineRoom(
@@ -188,6 +200,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(marks, 5);
+      await tester.tap(find.text('Done'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byTooltip('Clear'));
       await tester.pump();
       await tester.tap(cell(parseCell('3,1')));
@@ -203,6 +218,138 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(marks, 7);
+      expect(find.text('Earlier solve'), findsOneWidget);
+      expect(find.text('This run'), findsNWidgets(2));
+    },
+  );
+  testWidgets('an incomplete edited machine reports the open sink once', (
+    tester,
+  ) async {
+    final l = levels[2];
+    await pumpRoom(tester, l);
+    for (var t = 0; t < 60; t++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Run incomplete'), findsNothing);
+    // A is on the initial path. An off-route Turn leaves B empty.
+    await tester.tap(cell(parseCell('2,1')));
+    await tester.pump();
+    for (var t = 0; t < 60; t++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Run incomplete'), findsOneWidget);
+    expect(find.text('Sink B'), findsOneWidget);
+    expect(find.text('Sink A'), findsNothing);
+    await expectLater(
+      find.byKey(const ValueKey('sheet-capture')),
+      matchesGoldenFile('goldens/machine/failure.png'),
+    );
+    await tester.tap(find.text('Adjust machine'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    for (var t = 0; t < 60; t++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Run incomplete'), findsNothing);
+    expect(find.byTooltip('Undo'), findsOneWidget);
+  });
+  testWidgets(
+    'the corner stars and completion show independent award conditions',
+    (tester) async {
+      final l = levels[2],
+          ref = refs.firstWhere(
+            (r) => r['id'] == l.id && r['reference'] == 'ref',
+          );
+      await pumpRoom(tester, l, initial: decodeLayout(l, ref['parts']));
+      final corner = find.byKey(const ValueKey('puzzle-solution-stars'));
+      final fit = find.byTooltip('Zoom in');
+      expect(tester.getCenter(corner).dx, lessThan(tester.getCenter(fit).dx));
+      await tester.tap(corner);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Not yet earned'), findsNWidgets(3));
+      await tester.tap(find.text('Done'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      for (var t = 0; t < 30; t++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('All sinks filled'), findsOneWidget);
+      expect(find.text('This run'), findsNWidgets(2));
+      expect(find.text('Not yet earned'), findsOneWidget);
+      await expectLater(
+        find.byKey(const ValueKey('sheet-capture')),
+        matchesGoldenFile('goldens/machine/completion.png'),
+      );
+      await tester.tap(find.text('Done'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(corner);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Earned'), findsNWidgets(2));
+      expect(find.text('Not yet earned'), findsOneWidget);
+    },
+  );
+  testWidgets('a live repeating route identifies the unfinished sink', (
+    tester,
+  ) async {
+    final l = MachineLevel.fromJson({
+      'id': 'recirculate',
+      'title': 'Loop',
+      'goal': 'Fill A.',
+      'tip': '',
+      'rows': ['>....', '.....', '....A'],
+      'stock': {'T': 4},
+      'par': 4,
+      'star': '4,1',
+      'want': {
+        'A': [1],
+      },
+    });
+    final loop = decodeLayout(l, {
+      '1,0': ['T', 0],
+      '3,0': ['T', 1],
+      '3,2': ['T', 2],
+      '1,2': ['T', 3],
+    });
+    await pumpRoom(tester, l, initial: loop);
+    for (var t = 0; t < 100; t++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      find.text('The bits are circulating without filling another slot.'),
+      findsOneWidget,
+    );
+    expect(find.text('Sink A'), findsOneWidget);
+  });
+  testWidgets(
+    'the frame fills a short phone while tray tools and corner awards stay accessible',
+    (tester) async {
+      await pumpRoom(
+        tester,
+        levels.last,
+        screen: const Size(568, 320),
+        safe: const EdgeInsets.fromLTRB(24, 0, 24, 15),
+        scale: 1.5,
+      );
+      final frame = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is DraftingSheetFrame,
+      );
+      expect(tester.getRect(frame).top, 0);
+      expect(tester.getRect(frame).bottom, 320);
+      final stars = find.byKey(const ValueKey('puzzle-solution-stars'));
+      final position = tester.getCenter(stars);
+      await tester.tap(find.byTooltip('Zoom in'));
+      await tester.pump();
+      expect(tester.getCenter(stars), position);
+      for (final part in levels.last.stock.keys) {
+        final tile = find.byKey(ValueKey('tray-${part.code}'));
+        await tester.ensureVisible(tile);
+        await tester.pump();
+        expect(tile.hitTestable(), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
     },
   );
   testWidgets('Paper schematic renders the inline obstruction and its bypass', (

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -12,12 +13,13 @@ import 'game_audio.dart';
 import 'localization.dart';
 import 'machine.dart';
 import 'machine_drawing.dart';
+import 'machine_result.dart';
 import 'parts_tray.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
 
 const instructions =
-    'Select a tray part and tap a cell, or drag it onto the grid. Drag from an empty cell to aim. Tap a placed part to rotate, or drag it away to remove it.';
+    'Select a tray part and tap the board, or drag the part into place. Drag from an empty cell to aim. Tap a placed part to rotate, or drag it away to remove it.';
 Future<void> showMachineGuide(BuildContext context, Iterable<Part> stock) =>
     showDialog<void>(
       context: context,
@@ -32,6 +34,12 @@ Future<void> showMachineGuide(BuildContext context, Iterable<Part> stock) =>
             Text(
               context.t(
                 'Each source sends one bit. Sources, walls and sinks stop incoming bits. Fill every sink in the order shown.',
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.t(
+                'The circle points in the source direction. Each open cradle shows the bits its sink needs. Tap the corner stars to review your awards.',
               ),
             ),
             for (final part in stock)
@@ -107,7 +115,17 @@ class _MachineRoomState extends State<MachineRoom>
       surface = GlobalKey();
   Duration? previous;
   double elapsed = 0;
-  bool completed = false, showResult = false, trayOpen = true, active = true;
+  bool completed = false, trayOpen = true, active = true;
+  bool pendingCompletion = false,
+      reportOpen = false,
+      failureReported = false,
+      draggingFromTray = false;
+  int earned = 0, exhaustedRuns = 0;
+  // Compare full beat states at doubling intervals to recognize a repeating
+  // machine without retaining its entire run.
+  MachineBeat? cycleStart;
+  int cycleLength = 0, cycleWindow = 1;
+  bool repeating = false;
   Cell? origin, selectedAntenna;
   Offset? start;
   (Cell, Piece)? preview;
@@ -144,21 +162,93 @@ class _MachineRoomState extends State<MachineRoom>
     fraction.value = 0;
     previous = null;
     completed = false;
-    showResult = false;
+    pendingCompletion = false;
+    earned = 0;
+    failureReported = false;
+    exhaustedRuns = 0;
+    resetCycle();
     preview = null;
     origin = null;
     start = null;
   }
 
+  void resetCycle() {
+    cycleStart = beat;
+    cycleWindow = 1;
+    cycleLength = 0;
+    repeating = false;
+  }
+
+  void observeCycle() {
+    final start = cycleStart;
+    if (start == null || repeating || failureReported || parts.isEmpty) return;
+    cycleLength++;
+    repeating =
+        listEquals(start.bits, beat.bits) &&
+        listEquals(start.fills, beat.fills);
+    if (cycleLength == cycleWindow) {
+      cycleStart = beat;
+      cycleWindow *= 2;
+      cycleLength = 0;
+    }
+  }
+
+  Future<void> report(MachineReport kind) async {
+    if (reportOpen || ModalRoute.isCurrentOf(context) != true) return;
+    setState(() => reportOpen = true);
+    final next = await showDialog<bool>(
+      context: context,
+      builder: (_) => MachineResultDialog(
+        report: kind,
+        level: level,
+        number: widget.number,
+        saved: stars,
+        earned: earned,
+        fills: List.of(beat.fills),
+        loop: repeating,
+        last: widget.number == widget.count,
+      ),
+    );
+    if (!mounted) return;
+    setState(() => reportOpen = false);
+    if (next == true) widget.onNext();
+  }
+
+  bool get canReport =>
+      !reportOpen &&
+      origin == null &&
+      !draggingFromTray &&
+      ModalRoute.isCurrentOf(context) == true;
+
   void tick(Duration now) {
     final last = previous;
     previous = now;
     if (!active || last == null) return;
+    if (!completed && (reportOpen || ModalRoute.isCurrentOf(context) != true)) {
+      return;
+    }
+    if (pendingCompletion && canReport) {
+      pendingCompletion = false;
+      report(MachineReport.complete);
+    }
+    if (!completed &&
+        !failureReported &&
+        parts.isNotEmpty &&
+        (exhaustedRuns >= 2 || repeating)) {
+      // Preserve the terminal sink readings until the current gesture finishes.
+      if (canReport) {
+        failureReported = true;
+        report(MachineReport.incomplete);
+      }
+      return;
+    }
+
     elapsed += math.min(.10, (now - last).inMicroseconds / 1000000);
     if (beat.bits.isEmpty) {
       if (elapsed >= .9) {
         setState(() {
           beat = MachineBeat.start(level);
+          resetCycle();
           elapsed = 0;
           fraction.value = 0;
         });
@@ -169,14 +259,20 @@ class _MachineRoomState extends State<MachineRoom>
       elapsed -= 1 / pace;
       setState(() => beat = beat.next(level, parts));
       if (beat.won && !completed) {
+        earned = 1 | (beat.star ? 2 : 0) | (parts.length <= level.par ? 4 : 0);
         completed = true;
-        showResult = true;
-        stars |= 1 | (beat.star ? 2 : 0) | (parts.length <= level.par ? 4 : 0);
+        stars |= earned;
         widget.onStars(stars);
         GameAudio.play(context, BoardCue.solved);
-      } else if (beat.refused.isNotEmpty) {
-        GameAudio.play(context, BoardCue.reject);
+        if (canReport) {
+          report(MachineReport.complete);
+        } else {
+          pendingCompletion = true;
+        }
       }
+      if (beat.bits.isEmpty && !beat.won) exhaustedRuns++;
+      if (!beat.won && beat.bits.isNotEmpty) observeCycle();
+      if (beat.refused.isNotEmpty) GameAudio.play(context, BoardCue.reject);
     }
     fraction.value = (elapsed * pace).clamp(0, 1);
   }
@@ -411,28 +507,39 @@ class _MachineRoomState extends State<MachineRoom>
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => tool = part),
           child: Container(
-            color: tool == part
-                ? context.sheet.grid.withValues(alpha: .45)
-                : Colors.transparent,
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+            decoration: BoxDecoration(
+              color: tool == part
+                  ? context.sheet.ink.withValues(alpha: .07)
+                  : context.sheet.paper.withValues(alpha: .5),
+              border: Border.all(
+                color: tool == part ? context.sheet.ink : context.sheet.grid,
+                width: tool == part ? 1.4 : 1,
+              ),
+              borderRadius: BorderRadius.circular(4),
+            ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Flexible(
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: CustomPaint(painter: symbol),
+                SizedBox.square(
+                  dimension: 23,
+                  child: CustomPaint(painter: symbol),
+                ),
+                const SizedBox(width: 3),
+                Expanded(
+                  child: Text(
+                    context.t(part.label),
+                    style: draftingLettering(15, spacing: .05),
                   ),
                 ),
-                if (level.stock.length <= 2)
-                  Flexible(
-                    child: Text(
-                      context.t(part.label),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: draftingLettering(14),
-                    ),
+                Text(
+                  '×$left',
+                  style: draftingLettering(
+                    13,
+                    color: context.sheet.faint,
+                    spacing: 0,
                   ),
-                Text(' ×$left', style: draftingLettering(12)),
+                ),
               ],
             ),
           ),
@@ -443,7 +550,10 @@ class _MachineRoomState extends State<MachineRoom>
     return Draggable<Part>(
       data: part,
       dragAnchorStrategy: pointerDragAnchorStrategy,
-      onDragStarted: () => setState(() => tool = part),
+      onDragStarted: () => setState(() {
+        tool = part;
+        draggingFromTray = true;
+      }),
       onDragUpdate: (details) {
         final c = globalCell(details.globalPosition);
         setState(
@@ -453,6 +563,7 @@ class _MachineRoomState extends State<MachineRoom>
         );
       },
       onDragEnd: (_) {
+        draggingFromTray = false;
         if (mounted) cancel();
       },
       feedback: IgnorePointer(
@@ -495,65 +606,94 @@ class _MachineRoomState extends State<MachineRoom>
     final title = context.t(level.title);
     return PuzzleConsole(
       board: board(context),
-      header: ConsoleHeader(
-        title: title,
-        backLabel: 'Machine sheets',
-        onBack: widget.onBack,
+      awards: Semantics(
+        label: context.t('Solution stars'),
+        value: context.t('{n} of 3 earned', {
+          'n': [1, 2, 4].where((mask) => stars & mask != 0).length,
+        }),
+        button: true,
+        child: TextButton(
+          onPressed: () => report(MachineReport.stars),
+          key: const ValueKey('puzzle-solution-stars'),
+          style: TextButton.styleFrom(
+            foregroundColor: context.sheet.stamp,
+            minimumSize: const Size(84, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              for (final mask in [1, 2, 4])
+                Icon(
+                  stars & mask != 0 ? Icons.star : Icons.star_border,
+                  size: 20,
+                ),
+            ],
+          ),
+        ),
       ),
-      panel: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${context.t('SHEET')} ${widget.number} / ${widget.count}',
-              style: draftingLettering(12, spacing: 1.4),
+      header: Row(
+        children: [
+          IconButton(
+            tooltip: context.t('Machine sheets'),
+            onPressed: widget.onBack,
+            icon: const Icon(Icons.arrow_back, size: 21),
+          ),
+          Expanded(
+            child: Text(
+              '${context.t('SHEET')} ${widget.number.toString().padLeft(2, '0')} / ${widget.count}',
+              style: draftingLettering(13, color: context.sheet.faint),
             ),
-            Text(context.t(level.goal), style: draftingLettering(23)),
-            if (level.tip.isNotEmpty)
-              Text(context.t(level.tip), style: draftingLettering(15)),
-            if (level.range > 0 && level.stock.containsKey(Part.antenna))
-              Text(
-                context.t('Antenna range · {cells} cells', {
-                  'cells': level.range,
-                }),
-                style: draftingLettering(14),
-              ),
-            const Divider(height: 12),
-            Wrap(
-              spacing: 8,
+          ),
+          IconButton(
+            tooltip: context.t('Parts guide'),
+            onPressed: () => showMachineGuide(context, level.stock.keys),
+            icon: const Icon(Icons.menu_book_outlined, size: 20),
+          ),
+        ],
+      ),
+      panel: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Divider(height: 1, color: context.sheet.grid),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (mask, label) in [
-                  (1, context.t('Finish')),
-                  (2, context.t('Star cell')),
-                  (4, '${context.t('Par')} ${level.par}'),
-                ])
-                  Semantics(
-                    checked: stars & mask != 0,
-                    label: label,
-                    excludeSemantics: true,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          stars & mask != 0 ? Icons.star : Icons.star_border,
-                          size: 15,
-                          color: context.sheet.stamp,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(label, style: draftingLettering(14)),
-                      ],
+                Text(
+                  title,
+                  style: draftingLettering(
+                    26,
+                    spacing: .35,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.t(level.goal),
+                  style: draftingLettering(19, spacing: .25),
+                ),
+                if (level.tip.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    context.t(level.tip),
+                    style: draftingLettering(
+                      15,
+                      spacing: .25,
+                      color: context.sheet.faint,
                     ),
                   ),
-              ],
-            ),
-            if (showResult) ...[
-              Text(
-                context.t('All sinks filled'),
-                style: draftingLettering(21, color: context.sheet.approval),
-              ),
-              Wrap(
-                children: [
+                ],
+                if (level.stock.containsKey(Part.antenna))
+                  Text(
+                    context.t('Antenna range · {cells} cells', {
+                      'cells': level.range,
+                    }),
+                    style: draftingLettering(15, color: context.sheet.faint),
+                  ),
+                if (completed && !reportOpen)
                   TextButton(
                     onPressed: widget.onNext,
                     child: Text(
@@ -562,30 +702,14 @@ class _MachineRoomState extends State<MachineRoom>
                       ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => setState(() => showResult = false),
-                    child: Text(context.t('Done')),
-                  ),
-                ],
-              ),
-            ] else if (completed)
-              TextButton(
-                onPressed: widget.onNext,
-                child: Text(
-                  context.t(widget.number == widget.count ? 'Finish' : 'Next'),
-                ),
-              ),
-            TextButton.icon(
-              onPressed: () => showMachineGuide(context, level.stock.keys),
-              icon: const Icon(Icons.menu_book_outlined, size: 17),
-              label: Text(context.t('Parts guide')),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
+      trayExpanded: trayOpen,
       tray: PartsTray(
         parts: [for (final part in level.stock.keys) trayItem(context, part)],
-        storedCount: level.stock.values.fold(0, (a, b) => a + b) - parts.length,
         expanded: trayOpen,
         onToggle: () => setState(() => trayOpen = !trayOpen),
       ),

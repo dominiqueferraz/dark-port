@@ -26,7 +26,7 @@ Place parts on a small board to carry bits from sources to sinks. The board is a
 1. **Place objects.** The player builds by putting parts on the board. There are no lines to draw.
 2. **Everything is in the way.** Sources, sinks and the player's own parts take up space.
 3. **Always running.** Bits move from the moment a level opens. Every change shows its result at once.
-4. **Nothing to lose.** No crash, no fail screen, no limit on tries.
+4. **Nothing to lose.** An incomplete run explains which sinks still need bits. Keep the layout and try again.
 5. **Few parts, many uses.** A new part must change what the old ones can do.
 
 ### Decisions so far
@@ -218,7 +218,7 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 ## Feedback and recovery
 
 - **Prototype:** dots show every route, a refused bit ripples red at the sink, and the run repeats until it works.
-- **Proposed:** after two failed runs, mark the first sink that stayed open. Never name the trap.
+- **Implemented:** after two exhausted runs on an edited layout, or a repeating live loop, show the open sinks and their remaining bits. Dismiss the report to continue.
 - **Hints (proposed):** first the sink to look at, then the part kind that matters, then one placed part.
 - Keep the player's last machine for each level. Reopening a level restores it.
 - A refused or stray bit is information. It never costs anything.

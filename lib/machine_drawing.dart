@@ -130,35 +130,42 @@ class MachineDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final grid = MachineGrid(size, level), u = grid.unit;
     if (u <= 0) return;
-    final stroke = Paint()
+    final line = Paint()
+      ..color = sheet.ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final fill = Paint();
+    final field = grid
+        .rect(const math.Point(0, 0))
+        .expandToInclude(
+          grid.rect(math.Point(level.width - 1, level.height - 1)),
+        );
+    final ticks = Paint()
       ..color = sheet.grid
       ..style = PaintingStyle.stroke
-      ..strokeWidth = .85;
-    final fill = Paint()..style = PaintingStyle.fill;
+      ..strokeWidth = 1;
+    for (final (corner, x, y) in [
+      (field.topLeft, 1, 1),
+      (field.topRight, -1, 1),
+      (field.bottomLeft, 1, -1),
+      (field.bottomRight, -1, -1),
+    ]) {
+      canvas.drawPath(
+        Path()..addPolygon([
+          corner + Offset(x * 8, 0),
+          corner,
+          corner + Offset(0, y * 8),
+        ], false),
+        ticks,
+      );
+    }
     for (var y = 0; y < level.height; y++) {
       for (var x = 0; x < level.width; x++) {
         final cell = math.Point(x, y),
             rect = grid.rect(cell),
             center = rect.center;
-        canvas.drawRect(rect, stroke);
-        if (y == level.height - 1) {
-          paintLettering(
-            canvas,
-            '${x + 1}',
-            Offset(center.dx, rect.bottom + 8),
-            size: 10,
-            color: sheet.faint,
-          );
-        }
-        if (x == 0) {
-          paintLettering(
-            canvas,
-            String.fromCharCode(65 + y),
-            Offset(rect.left - 8, center.dy),
-            size: 10,
-            color: sheet.faint,
-          );
-        }
         if (route.containsKey(cell)) {
           canvas.drawCircle(center, u * .044, fill..color = sheet.faint);
         }
@@ -240,66 +247,70 @@ class MachineDrawing extends CustomPainter {
     }
     for (final s in level.sources) {
       final c = grid.at(s.at);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          grid.rect(s.at).deflate(u * .055),
-          Radius.circular(u * .10),
-        ),
-        fill..color = sheet.ink,
-      );
-      final dir = headings[s.direction];
-      final d = Offset(dir.x.toDouble(), dir.y.toDouble()),
-          cross = Offset(-d.dy, d.dx);
+      final heading = headings[s.direction];
+      final d = Offset(heading.x.toDouble(), heading.y.toDouble()),
+          normal = Offset(-d.dy, d.dx);
+      final tip = c + d * u * .47;
+      canvas.drawCircle(c, u * .25, fill..color = sheet.paper);
+      canvas.drawCircle(c, u * .25, line);
+      canvas.drawLine(c + d * u * .25, tip, line);
       canvas.drawPath(
         Path()..addPolygon([
-          c + d * u * .43,
-          c + d * u * .25 + cross * u * .12,
-          c + d * u * .25 - cross * u * .12,
-        ], true),
-        fill..color = sheet.paper,
+          tip - d * u * .105 + normal * u * .09,
+          tip,
+          tip - d * u * .105 - normal * u * .09,
+        ], false),
+        line,
       );
-      paintLettering(
-        canvas,
-        '${s.value}',
-        c,
-        size: u * .44,
-        color: sheet.paper,
-      );
+      paintLettering(canvas, '${s.value}', c, size: u * .35, color: sheet.ink);
     }
     for (final (i, s) in level.sinks.indexed) {
-      final c = grid.at(s.at), face = grid.rect(s.at).deflate(u * .055);
-      canvas.drawRect(face, fill..color = sheet.ink);
+      final c = grid.at(s.at);
       final refused = beat.refused.contains(s.at);
+      final w = math.min(u * .26, u * .84 / s.wants.length);
+      final half = math.max(u * .26, s.wants.length * w / 2 + u * .045);
+      final base = c + Offset(0, u * .27);
+      // An open receiving cradle carries the ordered slots.
+      canvas.drawPath(
+        Path()..addPolygon([
+          base + Offset(-half, -u * .14),
+          base + Offset(-half, 0),
+          base + Offset(half, 0),
+          base + Offset(half, -u * .14),
+        ], false),
+        line,
+      );
       paintLettering(
         canvas,
         refused ? '×' : s.label,
-        c - Offset(0, u * .13),
-        size: u * .36,
-        color: sheet.paper,
+        c - Offset(0, u * .15),
+        size: u * .35,
+        color: refused ? sheet.stamp : sheet.ink,
       );
-      final w = math.min(u * .28, u * .76 / s.wants.length);
       for (var j = 0; j < s.wants.length; j++) {
-        final p = c + Offset((j - (s.wants.length - 1) / 2) * w, u * .19);
-        final slot = Rect.fromCenter(
-              center: p,
-              width: w * .90,
-              height: u * .26,
-            ),
-            done = j < beat.fills[i];
-        if (done) canvas.drawRect(slot, fill..color = sheet.paper);
-        canvas.drawRect(
+        final p = c + Offset((j - (s.wants.length - 1) / 2) * w, u * .1);
+        final slot = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: p, width: w * .88, height: u * .245),
+          Radius.circular(u * .04),
+        );
+        final done = j < beat.fills[i];
+        canvas.drawRRect(
+          slot,
+          fill..color = done ? sheet.approval : sheet.paper,
+        );
+        canvas.drawRRect(
           slot,
           Paint()
+            ..color = done ? sheet.approval : sheet.faint
             ..style = PaintingStyle.stroke
-            ..color = sheet.paper
-            ..strokeWidth = 1,
+            ..strokeWidth = .85,
         );
         paintLettering(
           canvas,
           '${s.wants[j]}',
           p,
-          size: u * .225,
-          color: done ? sheet.ink : sheet.paper,
+          size: u * .22,
+          color: done ? sheet.paper : sheet.ink,
         );
       }
     }
@@ -340,12 +351,14 @@ class MovingBits extends CustomPainter {
     final grid = MachineGrid(size, level), u = grid.unit;
     final fill = Paint();
     for (final bit in beat.bits) {
-      final h = headings[bit.direction],
-          p =
-              grid.at(bit.at) +
-              Offset(h.x.toDouble(), h.y.toDouble()) *
-                  u *
-                  (reduced ? 0 : fraction.value);
+      final h = headings[bit.direction];
+      // Emit from the output terminal so the source value stays legible.
+      final offset = '>v<^'.contains(level.rows[bit.at.y][bit.at.x])
+          ? .61
+          : 0.0;
+      final travel = offset + (reduced ? 0.0 : fraction.value) * (1 - offset);
+      final p =
+          grid.at(bit.at) + Offset(h.x.toDouble(), h.y.toDouble()) * u * travel;
       final fade = level.reach > 0
           ? (bit.life / level.reach).clamp(.4, 1)
           : 1.0;
