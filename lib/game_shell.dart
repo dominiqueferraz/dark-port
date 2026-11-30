@@ -6,6 +6,7 @@ import 'drafting_theme.dart';
 import 'game_audio.dart';
 import 'localization.dart';
 import 'machine.dart';
+import 'machine_lessons.dart';
 import 'machine_room.dart';
 import 'machine_store.dart';
 import 'settings_screen.dart';
@@ -107,6 +108,8 @@ class _GameShellState extends State<GameShell> {
           initial: progress.layouts[level.id] ?? {},
           stars: progress.stars[level.id] ?? 0,
           pace: progress.pace,
+          lessons: progress.lessons,
+          onLessonChanged: save,
           onLayout: (layout) {
             progress.layouts[level.id] = layout;
             save();
@@ -120,6 +123,10 @@ class _GameShellState extends State<GameShell> {
             save();
           },
           onBack: () => setState(() => index = null),
+          onHome: () => setState(() {
+            index = null;
+            picker = false;
+          }),
           onNext: () =>
               setState(() => index = i + 1 < levels.length ? i + 1 : null),
         );
@@ -206,7 +213,7 @@ class _GameShellState extends State<GameShell> {
                       child: Text(context.t('Play')),
                     ),
                     TextButton(
-                      onPressed: () => showMachineGuide(context, Part.values),
+                      onPressed: () => showMachineControls(context),
                       child: Text(context.t('How to play')),
                     ),
                     TextButton(

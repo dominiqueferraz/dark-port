@@ -99,6 +99,12 @@ class MachineLevel {
   final Map<Part, int> stock;
   final sources = <Source>[], sinks = <Sink>[];
   final sinkIndex = <Cell, int>{};
+  Iterable<String> get equipment => [
+    if (sources.isNotEmpty) 'Source',
+    if (sinks.isNotEmpty) 'Sink',
+    if (rows.any((row) => row.contains('#'))) 'Wall',
+    for (final part in stock.keys) part.label,
+  ];
   int get width => rows.first.length;
   int get height => rows.length;
   bool contains(Cell c) => c.x >= 0 && c.x < width && c.y >= 0 && c.y < height;

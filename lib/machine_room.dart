@@ -7,74 +7,17 @@ import 'package:flutter/scheduler.dart';
 
 import 'board_history.dart';
 import 'board_viewport.dart';
-import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'game_audio.dart';
 import 'localization.dart';
 import 'machine.dart';
 import 'machine_drawing.dart';
 import 'machine_result.dart';
+import 'machine_lessons.dart';
+import 'machine_store.dart';
 import 'parts_tray.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
-
-const instructions =
-    'Select a tray part and tap the board, or drag the part into place. Drag from an empty cell to aim. Tap a placed part to rotate, or drag it away to remove it.';
-Future<void> showMachineGuide(BuildContext context, Iterable<Part> stock) =>
-    showDialog<void>(
-      context: context,
-      builder: (context) => DraftingAlertDialog(
-        title: context.t('Parts guide'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(context.t(instructions)),
-            const SizedBox(height: 8),
-            Text(
-              context.t(
-                'Each source sends one bit. Sources, walls and sinks stop incoming bits. Fill every sink in the order shown.',
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.t(
-                'The circle points in the source direction. Each open cradle shows the bits its sink needs. Tap the corner stars to review your awards.',
-              ),
-            ),
-            for (final part in stock)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Row(
-                  children: [
-                    SizedBox.square(
-                      dimension: 32,
-                      child: CustomPaint(
-                        painter: PieceDrawing((
-                          part: part,
-                          direction: 0,
-                        ), context.sheet),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${context.t(part.label)} · ${context.t(part.rule)}',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.t('Done')),
-          ),
-        ],
-      ),
-    );
 
 class MachineRoom extends StatefulWidget {
   const MachineRoom({
@@ -85,18 +28,23 @@ class MachineRoom extends StatefulWidget {
     required this.initial,
     required this.stars,
     required this.pace,
+    required this.lessons,
+    required this.onLessonChanged,
     required this.onLayout,
     required this.onStars,
     required this.onPace,
     required this.onBack,
     required this.onNext,
+    required this.onHome,
   });
+  final MachineLessons lessons;
+  final VoidCallback onLessonChanged;
   final MachineLevel level;
   final int number, count, stars, pace;
   final Layout initial;
   final ValueChanged<Layout> onLayout;
   final ValueChanged<int> onStars, onPace;
-  final VoidCallback onBack, onNext;
+  final VoidCallback onBack, onNext, onHome;
   @override
   State<MachineRoom> createState() => _MachineRoomState();
 }
@@ -115,12 +63,12 @@ class _MachineRoomState extends State<MachineRoom>
       surface = GlobalKey();
   Duration? previous;
   double elapsed = 0;
-  bool completed = false, trayOpen = true, active = true;
+  bool completed = false, sending = false, active = true;
   bool pendingCompletion = false,
       reportOpen = false,
       failureReported = false,
       draggingFromTray = false;
-  int earned = 0, exhaustedRuns = 0;
+  int earned = 0, exhaustedRuns = 0, beatNumber = 0;
   // Compare full beat states at doubling intervals to recognize a repeating
   // machine without retaining its entire run.
   MachineBeat? cycleStart;
@@ -129,6 +77,45 @@ class _MachineRoomState extends State<MachineRoom>
   Cell? origin, selectedAntenna;
   Offset? start;
   (Cell, Piece)? preview;
+  BendStep get step =>
+      level.id == 'bend' ? widget.lessons.bend : BendStep.finished;
+  bool get guided => step != BendStep.finished;
+  Cell get bend => math.Point(level.sinks.first.at.x, level.sources.first.at.y);
+  Cell? get target => switch (step) {
+    BendStep.source => level.sources.first.at,
+    BendStep.sink => level.sinks.first.at,
+    BendStep.place => bend,
+    BendStep.watch when !sending => level.sources.first.at,
+    _ => null,
+  };
+
+  void advance(BendStep next, [String? learned]) {
+    setState(() {
+      widget.lessons.bend = next;
+      if (learned != null) widget.lessons.seen.add(learned);
+    });
+    widget.onLessonChanged();
+  }
+
+  Future<void> introduce() async {
+    if (!mounted || guided) return;
+    final items = level.equipment
+        .where((name) => !widget.lessons.seen.contains(name))
+        .toList();
+    if (items.isEmpty) return;
+    await showMachineEquipment(context, level, newItems: items);
+    if (!mounted) return;
+    widget.lessons.seen.addAll(items);
+    widget.onLessonChanged();
+  }
+
+  void selectPart(Part part) {
+    setState(() => tool = part);
+    if (step == BendStep.turn && part == Part.turn) {
+      advance(BendStep.place, 'Turn');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -138,6 +125,7 @@ class _MachineRoomState extends State<MachineRoom>
     stars = widget.stars;
     tool = level.stock.keys.first;
     restart();
+    WidgetsBinding.instance.addPostFrameCallback((_) => introduce());
     clock = createTicker(tick)..start();
   }
 
@@ -159,6 +147,8 @@ class _MachineRoomState extends State<MachineRoom>
     beat = MachineBeat.start(level);
     route = traceMachine(level, parts);
     elapsed = 0;
+    sending = false;
+    beatNumber = 0;
     fraction.value = 0;
     previous = null;
     completed = false;
@@ -196,14 +186,13 @@ class _MachineRoomState extends State<MachineRoom>
   Future<void> report(MachineReport kind) async {
     if (reportOpen || ModalRoute.isCurrentOf(context) != true) return;
     setState(() => reportOpen = true);
-    final next = await showDialog<bool>(
+    final action = await showDialog<ResultAction>(
       context: context,
       builder: (_) => MachineResultDialog(
         report: kind,
         level: level,
         number: widget.number,
-        saved: stars,
-        earned: earned,
+        marks: kind == MachineReport.complete ? earned : stars,
         fills: List.of(beat.fills),
         loop: repeating,
         last: widget.number == widget.count,
@@ -211,7 +200,16 @@ class _MachineRoomState extends State<MachineRoom>
     );
     if (!mounted) return;
     setState(() => reportOpen = false);
-    if (next == true) widget.onNext();
+    switch (action) {
+      case ResultAction.retry:
+        edit({});
+      case ResultAction.home:
+        widget.onHome();
+      case ResultAction.next:
+        widget.onNext();
+      case null:
+        break;
+    }
   }
 
   bool get canReport =>
@@ -223,7 +221,7 @@ class _MachineRoomState extends State<MachineRoom>
   void tick(Duration now) {
     final last = previous;
     previous = now;
-    if (!active || last == null) return;
+    if (!active || last == null || (guided && !sending)) return;
     if (!completed && (reportOpen || ModalRoute.isCurrentOf(context) != true)) {
       return;
     }
@@ -248,6 +246,7 @@ class _MachineRoomState extends State<MachineRoom>
       if (elapsed >= .9) {
         setState(() {
           beat = MachineBeat.start(level);
+          beatNumber = 0;
           resetCycle();
           elapsed = 0;
           fraction.value = 0;
@@ -257,11 +256,15 @@ class _MachineRoomState extends State<MachineRoom>
     }
     if (elapsed >= 1 / pace) {
       elapsed -= 1 / pace;
-      setState(() => beat = beat.next(level, parts));
+      setState(() {
+        beat = beat.next(level, parts);
+        beatNumber++;
+      });
       if (beat.won && !completed) {
         earned = 1 | (beat.star ? 2 : 0) | (parts.length <= level.par ? 4 : 0);
         completed = true;
         stars |= earned;
+        if (guided) widget.lessons.bend = BendStep.finished;
         widget.onStars(stars);
         GameAudio.play(context, BoardCue.solved);
         if (canReport) {
@@ -285,6 +288,11 @@ class _MachineRoomState extends State<MachineRoom>
     if (remember) history.record(parts);
     setState(() {
       parts = next;
+      if (step == BendStep.place || step == BendStep.watch) {
+        widget.lessons.bend = parts.containsKey(bend)
+            ? BendStep.watch
+            : BendStep.place;
+      }
       restart();
     });
     widget.onLayout(parts);
@@ -316,15 +324,31 @@ class _MachineRoomState extends State<MachineRoom>
   }
 
   bool available(Cell cell, Part part) =>
-      level.free(cell) && parts[cell] == null && level.left(parts, part) > 0;
+      (!guided || (step == BendStep.place && cell == bend)) &&
+      level.free(cell) &&
+      parts[cell] == null &&
+      level.left(parts, part) > 0;
   void place(Cell c, Piece p) {
     if (!available(c, p.part)) return;
     selectedAntenna = p.part == Part.antenna ? c : null;
-    edit({...parts, c: p});
+    edit({...parts, c: guided ? aimed(c, p.part) : p});
   }
 
   void tap(Cell c) {
-    if (!level.free(c)) return;
+    if (step == BendStep.source && c == target) {
+      advance(BendStep.sink, 'Source');
+      return;
+    }
+    if (step == BendStep.sink && c == target) {
+      advance(BendStep.turn, 'Sink');
+      return;
+    }
+    if (step == BendStep.watch && !sending && c == target) {
+      setState(() => sending = true);
+      previous = null;
+      return;
+    }
+    if (!canTap(c)) return;
     final p = parts[c];
     if (p == null) {
       place(c, aimed(c, tool));
@@ -342,6 +366,7 @@ class _MachineRoomState extends State<MachineRoom>
   void panStart(DragStartDetails d) {
     final c = globalCell(d.globalPosition);
     if (c == null ||
+        (guided && (step != BendStep.place || c != target)) ||
         !level.free(c) ||
         (parts[c] == null && level.left(parts, tool) == 0)) {
       return;
@@ -362,7 +387,7 @@ class _MachineRoomState extends State<MachineRoom>
       setState(
         () => preview = (
           from,
-          tool.orientations == 4
+          !guided && tool.orientations == 4
               ? (part: tool, direction: direction)
               : aimed(from, tool),
         ),
@@ -453,6 +478,28 @@ class _MachineRoomState extends State<MachineRoom>
                     ),
                   ),
                 ),
+                if (target case final cell?)
+                  Positioned.fromRect(
+                    rect: geometry.rect(cell).deflate(1),
+                    child: BendLesson(
+                      step: step,
+                      seen: widget.lessons.seen,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: context.sheet.approval.withValues(
+                              alpha: .08,
+                            ),
+                            border: Border.all(
+                              color: context.sheet.approval,
+                              width: 1.8,
+                            ),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 for (var y = 0; y < level.height; y++)
                   for (var x = 0; x < level.width; x++)
                     Positioned.fromRect(
@@ -460,8 +507,8 @@ class _MachineRoomState extends State<MachineRoom>
                       child: Semantics(
                         key: ValueKey('cell-$x-$y'),
                         label: cellLabel(context, math.Point(x, y)),
-                        button: level.free(math.Point(x, y)),
-                        onTap: level.free(math.Point(x, y))
+                        button: canTap(math.Point(x, y)),
+                        onTap: canTap(math.Point(x, y))
                             ? () => tap(math.Point(x, y))
                             : null,
                         child: const Listener(behavior: HitTestBehavior.opaque),
@@ -474,15 +521,17 @@ class _MachineRoomState extends State<MachineRoom>
       );
     },
   );
+  bool canTap(Cell cell) => guided ? cell == target : level.free(cell);
+
   String cellLabel(BuildContext context, Cell c) {
     final item = parts[c],
         mark = level.rows[c.y][c.x],
-        loc = '${String.fromCharCode(65 + c.y)}${c.x + 1}';
+        loc = '${String.fromCharCode(65 + c.x)}${c.y + 1}';
     if (item != null) {
       return '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}';
     }
     if (level.sinkIndex[c] case final i?) {
-      return '$loc $mark · ${beat.fills[i]} / ${level.sinks[i].wants.length}';
+      return '$loc ${context.t('Sink {name}', {'name': mark})} · ${beat.fills[i]} / ${level.sinks[i].wants.length}';
     }
     return '$loc ${context.t(mark == '#'
         ? 'Wall'
@@ -505,7 +554,7 @@ class _MachineRoomState extends State<MachineRoom>
         child: GestureDetector(
           key: ValueKey('tray-${part.code}'),
           behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => tool = part),
+          onTap: () => selectPart(part),
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
@@ -514,7 +563,11 @@ class _MachineRoomState extends State<MachineRoom>
                   ? context.sheet.ink.withValues(alpha: .07)
                   : context.sheet.paper.withValues(alpha: .5),
               border: Border.all(
-                color: tool == part ? context.sheet.ink : context.sheet.grid,
+                color: step == BendStep.turn
+                    ? context.sheet.approval
+                    : tool == part
+                    ? context.sheet.ink
+                    : context.sheet.grid,
                 width: tool == part ? 1.4 : 1,
               ),
               borderRadius: BorderRadius.circular(4),
@@ -550,10 +603,10 @@ class _MachineRoomState extends State<MachineRoom>
     return Draggable<Part>(
       data: part,
       dragAnchorStrategy: pointerDragAnchorStrategy,
-      onDragStarted: () => setState(() {
-        tool = part;
-        draggingFromTray = true;
-      }),
+      onDragStarted: () {
+        selectPart(part);
+        setState(() => draggingFromTray = true);
+      },
       onDragUpdate: (details) {
         final c = globalCell(details.globalPosition);
         setState(
@@ -572,7 +625,9 @@ class _MachineRoomState extends State<MachineRoom>
           child: CustomPaint(painter: symbol),
         ),
       ),
-      child: tile,
+      child: step == BendStep.turn
+          ? BendLesson(step: step, seen: widget.lessons.seen, child: tile)
+          : tile,
     );
   }
 
@@ -605,6 +660,18 @@ class _MachineRoomState extends State<MachineRoom>
     );
     final title = context.t(level.title);
     return PuzzleConsole(
+      lessonTarget: target,
+      coordinates: (size) {
+        final grid = MachineGrid(size, level);
+        return (
+          columns: [
+            for (var x = 0; x < level.width; x++) grid.at(math.Point(x, 0)).dx,
+          ],
+          rows: [
+            for (var y = 0; y < level.height; y++) grid.at(math.Point(0, y)).dy,
+          ],
+        );
+      },
       board: board(context),
       awards: Semantics(
         label: context.t('Solution stars'),
@@ -627,10 +694,18 @@ class _MachineRoomState extends State<MachineRoom>
               for (final mask in [1, 2, 4])
                 Icon(
                   stars & mask != 0 ? Icons.star : Icons.star_border,
-                  size: 20,
+                  size: 17,
                 ),
             ],
           ),
+        ),
+      ),
+      counter: Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Text(
+          context.t('Beat {n}', {'n': beatNumber}),
+          key: const ValueKey('beat-counter'),
+          style: draftingLettering(15, spacing: .4),
         ),
       ),
       header: Row(
@@ -648,7 +723,7 @@ class _MachineRoomState extends State<MachineRoom>
           ),
           IconButton(
             tooltip: context.t('Parts guide'),
-            onPressed: () => showMachineGuide(context, level.stock.keys),
+            onPressed: () => showMachineEquipment(context, level),
             icon: const Icon(Icons.menu_book_outlined, size: 20),
           ),
         ],
@@ -665,27 +740,89 @@ class _MachineRoomState extends State<MachineRoom>
                 Text(
                   title,
                   style: draftingLettering(
-                    26,
-                    spacing: .35,
+                    29,
+                    spacing: .3,
                     weight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  context.t(level.goal),
-                  style: draftingLettering(19, spacing: .25),
-                ),
-                if (level.tip.isNotEmpty) ...[
-                  const SizedBox(height: 5),
-                  Text(
-                    context.t(level.tip),
-                    style: draftingLettering(
-                      15,
-                      spacing: .25,
-                      color: context.sheet.faint,
+                const SizedBox(height: 5),
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Color.alphaBlend(
+                      context.sheet.alarmBeam.withValues(alpha: .08),
+                      context.sheet.paper,
+                    ),
+                    border: Border(
+                      top: BorderSide(
+                        color: context.sheet.alarmBeam,
+                        width: 1.2,
+                      ),
                     ),
                   ),
-                ],
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.t('Objective'),
+                              style: draftingLettering(
+                                13,
+                                color: context.sheet.alarmBeam,
+                                weight: FontWeight.w600,
+                                spacing: .85,
+                              ),
+                            ),
+                            Text(
+                              context.t(level.goal),
+                              style: draftingLettering(18, spacing: .2),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 90),
+                        child: Wrap(
+                          alignment: WrapAlignment.end,
+                          children: [
+                            for (final (i, sink) in level.sinks.indexed)
+                              Semantics(
+                                label: context.t('Sink {name}', {
+                                  'name': sink.label,
+                                }),
+                                value:
+                                    '${beat.fills[i]} / ${sink.wants.length}',
+                                child: SizedBox.square(
+                                  dimension: 30,
+                                  child: CustomPaint(
+                                    painter: SinkDrawing(
+                                      sink,
+                                      context.sheet,
+                                      filled: beat.fills[i],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (level.reach > 0)
+                  Text(
+                    context.t('Bit reach · {cells} cells', {
+                      'cells': level.reach,
+                    }),
+                    style: draftingLettering(15, color: context.sheet.faint),
+                  ),
                 if (level.stock.containsKey(Part.antenna))
                   Text(
                     context.t('Antenna range · {cells} cells', {
@@ -707,11 +844,8 @@ class _MachineRoomState extends State<MachineRoom>
           ),
         ],
       ),
-      trayExpanded: trayOpen,
       tray: PartsTray(
         parts: [for (final part in level.stock.keys) trayItem(context, part)],
-        expanded: trayOpen,
-        onToggle: () => setState(() => trayOpen = !trayOpen),
       ),
       tools: Row(
         children: [

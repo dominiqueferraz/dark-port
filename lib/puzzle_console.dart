@@ -15,10 +15,14 @@ class PuzzleConsole extends StatelessWidget {
     required this.header,
     required this.panel,
     required this.tray,
-    required this.trayExpanded,
+    required this.counter,
+    this.lessonTarget,
+    required this.coordinates,
     required this.tools,
   });
-  final bool trayExpanded;
+  final Widget counter;
+  final math.Point<int>? lessonTarget;
+  final BoardCoordinates coordinates;
   final Widget board, awards, header, panel, tray, tools;
   @override
   Widget build(BuildContext context) => DraftingScaffold(
@@ -26,44 +30,38 @@ class PuzzleConsole extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           final width = math
-              .max(214.0, box.maxWidth * .35)
-              .clamp(0.0, box.maxWidth * .46);
+              .max(232.0, (box.maxWidth - DraftingSheetFrame.panelGap) * .30)
+              .clamp(0.0, box.maxWidth * .47);
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    BoardViewport(child: board),
-                    Positioned(top: 2, left: 2, child: awards),
-                  ],
+                child: BoardViewport(
+                  awards: awards,
+                  counter: counter,
+                  coordinates: coordinates,
+                  lessonTarget: lessonTarget,
+                  child: board,
                 ),
               ),
-              const SizedBox(width: 8),
-              VerticalDivider(
-                width: 1,
-                thickness: 1,
-                color: context.sheet.grid,
-              ),
-              const SizedBox(width: 12),
+              const SizedBox(width: DraftingSheetFrame.panelGap),
               SizedBox(
                 width: width,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    SizedBox(height: BoardViewport.draftingMargins.top),
                     header,
                     Expanded(
                       flex: 5,
                       child: SingleChildScrollView(child: panel),
                     ),
-                    if (trayExpanded)
-                      Expanded(
-                        flex: 6,
-                        child: SingleChildScrollView(child: tray),
-                      )
-                    else
-                      tray,
+                    Divider(height: 1, color: context.sheet.fineRule),
+                    Expanded(
+                      flex: 6,
+                      child: SingleChildScrollView(child: tray),
+                    ),
+                    Divider(height: 1, color: context.sheet.fineRule),
                     tools,
                   ],
                 ),

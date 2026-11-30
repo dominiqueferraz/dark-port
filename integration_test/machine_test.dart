@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dark_port/main.dart';
 import 'package:dark_port/machine_store.dart';
+import 'package:dark_port/machine_drawing.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,21 +45,14 @@ void main() {
       }
 
       await launch();
-      // Send the bit south before it reaches the sink's column.
-      await tester.tap(find.byKey(const ValueKey('cell-2-1')));
-      final deadline = DateTime.now().add(const Duration(seconds: 12));
-      while (find.text('Run incomplete').evaluate().isEmpty &&
-          DateTime.now().isBefore(deadline)) {
-        await tester.pump(const Duration(milliseconds: 80));
+      for (final action in ['cell-0-1', 'cell-5-3', 'tray-T']) {
+        await tester.tap(find.byKey(ValueKey(action)));
+        await tester.pump();
       }
-      expect(find.text('Sink A'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Adjust machine'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byTooltip('Undo'));
-      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('cell-5-1')));
+      await tester.pump();
+      expect(find.text('Beat 0'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('cell-0-1')));
       await awaitResult();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Next'));
@@ -68,6 +62,36 @@ void main() {
       await tester.pumpAndSettle();
       await launch();
       await awaitResult();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      // Send the bit south before it reaches the sink's column.
+      await tester.tap(find.byKey(const ValueKey('cell-2-1')));
+      final deadline = DateTime.now().add(const Duration(seconds: 12));
+      while (find.text('Run incomplete').evaluate().isEmpty &&
+          DateTime.now().isBefore(deadline)) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(find.text('Run incomplete'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is CustomPaint &&
+                w.painter is SinkDrawing &&
+                (w.painter as SinkDrawing).sink.label == 'A',
+          ),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
     },
   );
 }

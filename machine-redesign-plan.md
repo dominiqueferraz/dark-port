@@ -4,7 +4,7 @@ Build a landscape phone puzzle in which the board is running as soon as it opens
 
 **First appearance.** Use **Paper** for the sheet and **Schematic** for every part drawing. Paper is the current default sheet, and this exact pairing has a [phone rendering baseline](test/goldens/machine/in-line.png). Use it from the picker through the result, including tray previews, hints and the Parts guide. Resolve this appearance locally to Machine so opening the preview preserves the player's saved preferences. Offer appearance selection once the later adaptations are ready.
 
-**Implemented prototype catalog.** Play opens all 16 prototype sheets in their original order, using the six prototype parts. The old 112-board catalog, simulation engines and Workbench have been retired. The first Route and Loop teaching groups below remain future authoring work. The [active PRD](prd.md) and [register](endless-level-register.md) describe the playable build.
+**Implemented prototype catalog.** Play opens all 16 prototype sheets in their original order, using the six prototype parts. The old 112-board catalog, simulation engines and Workbench have been retired. Bend pauses the machine while speech bubbles guide the first solve. Later sheets introduce unfamiliar equipment on first encounter. The first Route and Loop teaching groups below remain future authoring work. The [active PRD](prd.md) and [register](endless-level-register.md) describe the playable build.
 
 ## 1. Establish the rules from the prototype
 
@@ -25,7 +25,7 @@ Use the supplied `machine-proto.zip`. Its `src/rules.js` defines a beat, `src/le
 | Run a fixed beat at 2, 3 or 5 beats per second. Draw route dots, moving bits, the star cell and individual sink slots. Repeat an exhausted run after 0.9 seconds. | Changing speed preserves the sequence. A player can see where a bit stopped, adjust the machine immediately and read a rejection with sound muted. Reduced motion uses discrete steps. |
 | Award completion on the beat the final slot fills. Also award star-cell credit for visiting it on a winning run and par for finishing within the placed-part budget. | The result opens once. Players can watch the machine with the panel open, dismiss it, rebuild for another star and retain stars from both clears. |
 
-Use the picker, title, result and settings through their normal entry points. Keep the one-sentence goal visible. Explain controls and part behavior in the Parts guide, then use hints to point at an open sink before revealing a part or a placement. Ship the English, Brazilian Portuguese and Spanish text together. With five to eight casual players on phones, watch *In Line* for sink obstruction and prototype *Again* for discovery of a sustaining loop. Record the move or hint that made each idea clear.
+Use the picker, title, result and settings through their normal entry points. Keep the one-sentence goal visible. Teach the controls on Bend and introduce new equipment on first encounter. The Parts guide identifies the current symbols. Later hints can point at an unfinished sink before revealing a part or placement. Ship the English, Brazilian Portuguese and Spanish text together. With five to eight casual players on phones, watch *In Line* for sink obstruction and prototype *Again* for discovery of a sustaining loop. Record the move or hint that made each idea clear.
 
 ## 3. Author and validate Route and Loop
 

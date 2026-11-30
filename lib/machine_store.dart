@@ -5,7 +5,15 @@ import 'package:path_provider/path_provider.dart';
 
 import 'machine.dart';
 
+enum BendStep { source, sink, turn, place, watch, finished }
+
+class MachineLessons {
+  final seen = <String>{};
+  BendStep bend = BendStep.source;
+}
+
 class MachineProgress {
+  final lessons = MachineLessons();
   final layouts = <String, Layout>{};
   // Bits 0, 1 and 2 record completion, the star cell and par independently.
   final stars = <String, int>{};
@@ -14,6 +22,8 @@ class MachineProgress {
   Map<String, Object> toJson() => {
     'version': 1,
     'pace': pace,
+    'introduced': lessons.seen.toList(),
+    'bendStep': lessons.bend.name,
     'stars': stars,
     'layouts': {for (final e in layouts.entries) e.key: encodeLayout(e.value)},
   };
@@ -27,6 +37,13 @@ class MachineProgress {
     }
     final progress = MachineProgress();
     if ([2, 3, 5].contains(data['pace'])) progress.pace = data['pace'];
+    final introduced = data['introduced'];
+    if (introduced is List) {
+      progress.lessons.seen.addAll(introduced.whereType<String>());
+    }
+    for (final step in BendStep.values) {
+      if (step.name == data['bendStep']) progress.lessons.bend = step;
+    }
     for (final level in levels) {
       final marks = data['stars']?[level.id];
       if (marks is int) progress.stars[level.id] = marks & 7;
@@ -34,6 +51,15 @@ class MachineProgress {
       if (saved is Map<String, dynamic>) {
         progress.layouts[level.id] = decodeLayout(level, saved);
       }
+      if (introduced == null && marks is int && marks & 1 != 0) {
+        progress.lessons.seen.addAll(level.equipment);
+      }
+    }
+    // Existing machines remain editable when upgrading a pre-lesson save.
+    if ((progress.stars['bend'] ?? 0) & 1 != 0 ||
+        (data['bendStep'] == null &&
+            (progress.layouts['bend']?.isNotEmpty ?? false))) {
+      progress.lessons.bend = BendStep.finished;
     }
     return progress;
   }

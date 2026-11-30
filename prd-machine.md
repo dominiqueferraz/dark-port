@@ -218,7 +218,7 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 ## Feedback and recovery
 
 - **Prototype:** dots show every route, a refused bit ripples red at the sink, and the run repeats until it works.
-- **Implemented:** after two exhausted runs on an edited layout, or a repeating live loop, show the open sinks and their remaining bits. Dismiss the report to continue.
+- **Implemented:** after two exhausted runs on an edited layout, or a repeating live loop, name the remaining digits in a sentence containing each unfinished sink’s schematic symbol. The upper-right × returns to editing.
 - **Hints (proposed):** first the sink to look at, then the part kind that matters, then one placed part.
 - Keep the player's last machine for each level. Reopening a level restores it.
 - A refused or stray bit is information. It never costs anything.
@@ -231,7 +231,7 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 - **Sound (proposed):** each sink has a note. A loop becomes a rhythm, so a finished machine plays a short phrase. Everything reads with sound off.
 - After a level clears, let the machine run while the result panel is open.
 - **Reduced motion:** bits step from cell to cell and ripples stop. Not in the prototype.
-- **Text:** one sentence for the goal, at most one for the rule.
+- Keep the goal to one sentence. Teach equipment rules in the Bend tutorial and in first-use introductions on later sheets.
 
 ## What happens to the current game
 

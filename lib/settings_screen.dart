@@ -29,14 +29,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           context.t('This clears saved machines and stars on this device.'),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.t('Cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: context.sheet.stamp),
-            child: Text(context.t('Reset progress')),
+          DraftingDialogButton(
+            context.t('Reset progress'),
+            Icons.restart_alt,
+            () => Navigator.pop(context, true),
+            primary: true,
           ),
         ],
       ),

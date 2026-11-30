@@ -8,24 +8,19 @@ import 'sheet_style.dart';
 
 class MachineGrid {
   MachineGrid(Size size, MachineLevel level)
-    : unit = math.min(
-        (size.width - 26) / level.width,
-        (size.height - 64) / level.height,
-      ),
-      center = size.center(const Offset(0, 16)),
-      width = level.width,
-      height = level.height;
-  final double unit;
-  final int width, height;
-  final Offset center;
-  Offset get origin => center - Offset(width * unit, height * unit) / 2;
+    : tile = Size((size.width - 36) / level.width, size.height / level.height);
+  final Size tile;
+  double get unit => tile.shortestSide;
+  // The right margin leaves the last column label clear of the zoom control.
+  static const origin = Offset(5, 0);
   Cell cell(Offset p) => math.Point(
-    ((p.dx - origin.dx) / unit).floor(),
-    ((p.dy - origin.dy) / unit).floor(),
+    ((p.dx - origin.dx) / tile.width).floor(),
+    ((p.dy - origin.dy) / tile.height).floor(),
   );
-  Offset at(Cell c) => origin + Offset(c.x + .5, c.y + .5) * unit;
+  Offset at(Cell c) =>
+      origin + Offset((c.x + .5) * tile.width, (c.y + .5) * tile.height);
   Rect rect(Cell c) =>
-      Rect.fromCenter(center: at(c), width: unit, height: unit);
+      Rect.fromCenter(center: at(c), width: tile.width, height: tile.height);
 }
 
 class PieceDrawing extends CustomPainter {
@@ -108,6 +103,161 @@ void drawPiece(
   canvas.restore();
 }
 
+void drawSource(Canvas canvas, Offset c, double u, Source s, SheetStyle sheet) {
+  final line = Paint()
+    ..color = sheet.ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.5
+    ..strokeJoin = StrokeJoin.round
+    ..strokeCap = StrokeCap.round;
+  final fill = Paint();
+  final heading = headings[s.direction];
+  final d = Offset(heading.x.toDouble(), heading.y.toDouble()),
+      normal = Offset(-d.dy, d.dx);
+  final tip = c + d * u * .47;
+  canvas.drawCircle(c, u * .25, fill..color = sheet.paper);
+  canvas.drawCircle(c, u * .25, line);
+  canvas.drawLine(c + d * u * .25, tip, line);
+  canvas.drawPath(
+    Path()..addPolygon([
+      tip - d * u * .105 + normal * u * .09,
+      tip,
+      tip - d * u * .105 - normal * u * .09,
+    ], false),
+    line,
+  );
+  paintLettering(canvas, '${s.value}', c, size: u * .35, color: sheet.ink);
+}
+
+void drawSink(
+  Canvas canvas,
+  Offset c,
+  double u,
+  Sink s,
+  SheetStyle sheet, {
+  int filled = 0,
+  bool refused = false,
+}) {
+  // An amber collecting ring surrounds the bit sockets, as in the prototype.
+  final amber = sheet.alarmBeam;
+  final face = c + Offset(0, u * .055);
+  final radius = u * .36;
+  final edge = Paint()
+    ..color = amber
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = (u * .035).clamp(1.2, 2.1);
+  final fill = Paint()
+    ..color = Color.alphaBlend(amber.withValues(alpha: .12), sheet.paper);
+  canvas.drawCircle(face, radius, fill);
+  canvas.drawCircle(face, radius, edge);
+  canvas.drawCircle(
+    face,
+    radius * .87,
+    Paint()
+      ..color = amber.withValues(alpha: .4)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .7,
+  );
+  final many = s.wants.length > 2;
+  for (var i = 0; i < s.wants.length; i++) {
+    final row = many ? i ~/ 2 : 0;
+    final count = many ? math.min(2, s.wants.length - row * 2) : s.wants.length;
+    final dx = ((many ? i % 2 : i) - (count - 1) / 2) * .265;
+    final p = face + Offset(dx, many ? (row - .5) * .27 : .025) * u;
+    final socket = s.wants.length == 1 ? .185 : .12;
+    final done = i < filled;
+    canvas.drawCircle(p, u * socket, fill..color = done ? amber : sheet.paper);
+    canvas.drawCircle(
+      p,
+      u * socket,
+      Paint()
+        ..color = amber
+        ..strokeWidth = .9
+        ..style = PaintingStyle.stroke,
+    );
+    paintLettering(
+      canvas,
+      '${s.wants[i]}',
+      p,
+      size: u * (socket * 1.65),
+      color: done ? sheet.paper : sheet.ink,
+    );
+  }
+  final label = c - Offset(0, u * .32);
+  canvas.drawRect(
+    Rect.fromCenter(center: label, width: u * .25, height: u * .24),
+    fill..color = sheet.paper,
+  );
+  paintLettering(
+    canvas,
+    refused ? '×' : s.label,
+    label,
+    size: u * .30,
+    color: refused ? sheet.stamp : amber,
+  );
+}
+
+class SinkDrawing extends CustomPainter {
+  const SinkDrawing(this.sink, this.sheet, {this.filled = 0});
+  final Sink sink;
+  final SheetStyle sheet;
+  final int filled;
+  @override
+  void paint(Canvas canvas, Size size) => drawSink(
+    canvas,
+    size.center(Offset.zero),
+    size.shortestSide,
+    sink,
+    sheet,
+    filled: filled,
+  );
+  @override
+  bool shouldRepaint(SinkDrawing old) =>
+      old.sink != sink || old.sheet != sheet || old.filled != filled;
+}
+
+void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
+  final face = Rect.fromCenter(center: c, width: u * .9, height: u * .9);
+  canvas.drawRect(face, Paint()..color = sheet.ink);
+  canvas.save();
+  canvas.clipRect(face);
+  for (double i = -u; i < u; i += u * .21) {
+    canvas.drawLine(
+      face.bottomLeft + Offset(i, 0),
+      face.topLeft + Offset(i + u, 0),
+      Paint()..color = sheet.paper,
+    );
+  }
+  canvas.restore();
+}
+
+class EquipmentDrawing extends CustomPainter {
+  const EquipmentDrawing(this.name, this.level, this.sheet);
+  final String name;
+  final MachineLevel level;
+  final SheetStyle sheet;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero), u = size.shortestSide;
+    switch (name) {
+      case 'Source':
+        drawSource(canvas, c, u, level.sources.first, sheet);
+      case 'Sink':
+        drawSink(canvas, c, u, level.sinks.first, sheet);
+      case 'Wall':
+        drawWall(canvas, c, u * .75, sheet);
+      default:
+        final part = level.stock.keys.firstWhere((part) => part.label == name);
+        drawPiece(canvas, c, u, (part: part, direction: 0), sheet);
+    }
+  }
+
+  @override
+  bool shouldRepaint(EquipmentDrawing old) =>
+      old.name != name || old.level != level || old.sheet != sheet;
+}
+
 class MachineDrawing extends CustomPainter {
   MachineDrawing({
     required this.level,
@@ -130,37 +280,7 @@ class MachineDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final grid = MachineGrid(size, level), u = grid.unit;
     if (u <= 0) return;
-    final line = Paint()
-      ..color = sheet.ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
     final fill = Paint();
-    final field = grid
-        .rect(const math.Point(0, 0))
-        .expandToInclude(
-          grid.rect(math.Point(level.width - 1, level.height - 1)),
-        );
-    final ticks = Paint()
-      ..color = sheet.grid
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    for (final (corner, x, y) in [
-      (field.topLeft, 1, 1),
-      (field.topRight, -1, 1),
-      (field.bottomLeft, 1, -1),
-      (field.bottomRight, -1, -1),
-    ]) {
-      canvas.drawPath(
-        Path()..addPolygon([
-          corner + Offset(x * 8, 0),
-          corner,
-          corner + Offset(0, y * 8),
-        ], false),
-        ticks,
-      );
-    }
     for (var y = 0; y < level.height; y++) {
       for (var x = 0; x < level.width; x++) {
         final cell = math.Point(x, y),
@@ -170,18 +290,7 @@ class MachineDrawing extends CustomPainter {
           canvas.drawCircle(center, u * .044, fill..color = sheet.faint);
         }
         if (level.rows[y][x] == '#') {
-          final face = rect.deflate(u * .05);
-          canvas.drawRect(face, fill..color = sheet.ink);
-          canvas.save();
-          canvas.clipRect(face);
-          for (double i = -u; i < u; i += u * .21) {
-            canvas.drawLine(
-              face.bottomLeft + Offset(i, 0),
-              face.topLeft + Offset(i + u, 0),
-              Paint()..color = sheet.paper,
-            );
-          }
-          canvas.restore();
+          drawWall(canvas, center, u, sheet);
         }
       }
     }
@@ -235,9 +344,12 @@ class MachineDrawing extends CustomPainter {
               grid.rect(math.Point(level.width - 1, level.height - 1)),
             ),
       );
-      canvas.drawCircle(
-        grid.at(ranged),
-        level.range * u,
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: grid.at(ranged),
+          width: 2 * level.range * grid.tile.width,
+          height: 2 * level.range * grid.tile.height,
+        ),
         Paint()
           ..color = sheet.stamp.withValues(alpha: .38)
           ..style = PaintingStyle.stroke
@@ -246,73 +358,18 @@ class MachineDrawing extends CustomPainter {
       canvas.restore();
     }
     for (final s in level.sources) {
-      final c = grid.at(s.at);
-      final heading = headings[s.direction];
-      final d = Offset(heading.x.toDouble(), heading.y.toDouble()),
-          normal = Offset(-d.dy, d.dx);
-      final tip = c + d * u * .47;
-      canvas.drawCircle(c, u * .25, fill..color = sheet.paper);
-      canvas.drawCircle(c, u * .25, line);
-      canvas.drawLine(c + d * u * .25, tip, line);
-      canvas.drawPath(
-        Path()..addPolygon([
-          tip - d * u * .105 + normal * u * .09,
-          tip,
-          tip - d * u * .105 - normal * u * .09,
-        ], false),
-        line,
-      );
-      paintLettering(canvas, '${s.value}', c, size: u * .35, color: sheet.ink);
+      drawSource(canvas, grid.at(s.at), u, s, sheet);
     }
     for (final (i, s) in level.sinks.indexed) {
-      final c = grid.at(s.at);
-      final refused = beat.refused.contains(s.at);
-      final w = math.min(u * .26, u * .84 / s.wants.length);
-      final half = math.max(u * .26, s.wants.length * w / 2 + u * .045);
-      final base = c + Offset(0, u * .27);
-      // An open receiving cradle carries the ordered slots.
-      canvas.drawPath(
-        Path()..addPolygon([
-          base + Offset(-half, -u * .14),
-          base + Offset(-half, 0),
-          base + Offset(half, 0),
-          base + Offset(half, -u * .14),
-        ], false),
-        line,
-      );
-      paintLettering(
+      drawSink(
         canvas,
-        refused ? '×' : s.label,
-        c - Offset(0, u * .15),
-        size: u * .35,
-        color: refused ? sheet.stamp : sheet.ink,
+        grid.at(s.at),
+        u,
+        s,
+        sheet,
+        filled: beat.fills[i],
+        refused: beat.refused.contains(s.at),
       );
-      for (var j = 0; j < s.wants.length; j++) {
-        final p = c + Offset((j - (s.wants.length - 1) / 2) * w, u * .1);
-        final slot = RRect.fromRectAndRadius(
-          Rect.fromCenter(center: p, width: w * .88, height: u * .245),
-          Radius.circular(u * .04),
-        );
-        final done = j < beat.fills[i];
-        canvas.drawRRect(
-          slot,
-          fill..color = done ? sheet.approval : sheet.paper,
-        );
-        canvas.drawRRect(
-          slot,
-          Paint()
-            ..color = done ? sheet.approval : sheet.faint
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = .85,
-        );
-        paintLettering(
-          canvas,
-          '${s.wants[j]}',
-          p,
-          size: u * .22,
-          color: done ? sheet.paper : sheet.ink,
-        );
-      }
     }
     for (final e in parts.entries) {
       if (e.key != hidden) drawPiece(canvas, grid.at(e.key), u, e.value, sheet);
@@ -356,9 +413,13 @@ class MovingBits extends CustomPainter {
       final offset = '>v<^'.contains(level.rows[bit.at.y][bit.at.x])
           ? .61
           : 0.0;
-      final travel = offset + (reduced ? 0.0 : fraction.value) * (1 - offset);
-      final p =
-          grid.at(bit.at) + Offset(h.x.toDouble(), h.y.toDouble()) * u * travel;
+      final start =
+          grid.at(bit.at) + Offset(h.x.toDouble(), h.y.toDouble()) * u * offset;
+      final p = Offset.lerp(
+        start,
+        grid.at(bit.at + h),
+        reduced ? 0 : fraction.value,
+      )!;
       final fade = level.reach > 0
           ? (bit.life / level.reach).clamp(.4, 1)
           : 1.0;

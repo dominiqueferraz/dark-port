@@ -44,34 +44,114 @@ class DraftingAlertDialog extends StatelessWidget {
     super.key,
     required this.title,
     required this.content,
-    required this.actions,
+    this.caption,
+    this.actions = const [],
   });
 
   final String title;
+  final String? caption;
   final Widget content;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    return TextButtonTheme(
-      data: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: sheet.ink,
-          textStyle: draftingControlLettering,
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      constraints: const BoxConstraints(maxWidth: 390),
+      backgroundColor: sheet.paper,
+      shape: RoundedRectangleBorder(side: BorderSide(color: sheet.fineRule)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 8, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (caption != null)
+                        Text(
+                          caption!,
+                          style: draftingLettering(
+                            13,
+                            color: sheet.faint,
+                            spacing: 1,
+                          ),
+                        ),
+                      Text(
+                        title,
+                        style: draftingLettering(24, weight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: context.t('Close'),
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close, size: 19),
+                  style: IconButton.styleFrom(
+                    foregroundColor: sheet.ink,
+                    side: BorderSide(color: sheet.fineRule),
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    shape: const RoundedRectangleBorder(),
+                  ),
+                ),
+              ],
+            ),
+            Divider(color: sheet.grid, height: 12),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(right: 6, top: 3, bottom: 3),
+                child: DefaultTextStyle(
+                  style: draftingLettering(17, color: sheet.ink, spacing: .25),
+                  child: content,
+                ),
+              ),
+            ),
+            if (actions.isNotEmpty) ...[
+              Divider(color: sheet.grid, height: 12),
+              Wrap(alignment: WrapAlignment.end, spacing: 7, children: actions),
+            ],
+          ],
         ),
       ),
-      child: AlertDialog(
-        backgroundColor: sheet.paper,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: sheet.ink, width: 1.6),
-        ),
-        scrollable: true,
-        title: Text(title),
-        titleTextStyle: draftingLettering(18, color: sheet.ink),
-        content: content,
-        contentTextStyle: draftingLettering(15, color: sheet.ink),
-        actions: actions,
+    );
+  }
+}
+
+class DraftingDialogButton extends StatelessWidget {
+  const DraftingDialogButton(
+    this.label,
+    this.icon,
+    this.onPressed, {
+    super.key,
+    this.primary = false,
+  });
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final sheet = context.sheet;
+    return FilledButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 16),
+      label: Text(label),
+      style: FilledButton.styleFrom(
+        backgroundColor: primary
+            ? sheet.ink
+            : Color.alphaBlend(sheet.ink.withValues(alpha: .09), sheet.paper),
+        foregroundColor: primary ? sheet.paper : sheet.ink,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        textStyle: draftingControlLettering,
       ),
     );
   }

@@ -1,37 +1,48 @@
+import 'dart:math' show Point;
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_controls.dart';
+import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 
+typedef BoardCoordinates = ({List<double> columns, List<double> rows}) Function(
+  Size size,
+);
+
 /// Gives a board a camera while keeping its layout and hit testing in board coordinates.
 class BoardViewport extends StatefulWidget {
-  const BoardViewport({super.key, required this.child, this.enabled = true});
+  const BoardViewport({
+    super.key,
+    required this.child,
+    required this.awards,
+    required this.counter,
+    required this.coordinates,
+    this.lessonTarget,
+  });
 
-  final Widget child;
-  final bool enabled;
+  // Paper drawing margins from the original drafting sheet.
+  static const draftingMargins = EdgeInsets.fromLTRB(24, 22, 1, 8);
+  final Widget child, awards, counter;
+  final Point<int>? lessonTarget;
+  final BoardCoordinates coordinates;
 
-  static const _zoomInset = 2.0;
-
-  /// The zoom button's bounds in fitted board coordinates.
-  static Rect zoomBounds(Size viewport) =>
-      Offset(
-        viewport.width - consoleButtonSize.width - _zoomInset,
-        _zoomInset,
-      ) &
-      consoleButtonSize;
-
-  /// Tests a global point against the viewport before the zoom transform.
-  static bool containsPointer(BuildContext boardContext, Offset global) {
-    final clip = boardContext
+  static Rect? surfaceBounds(BuildContext boardContext) {
+    final box = boardContext
         .findAncestorStateOfType<_BoardViewportState>()
         ?._surface
         .currentContext
         ?.findRenderObject();
-    return clip is! RenderBox ||
-        (Offset.zero & clip.size).contains(clip.globalToLocal(global));
+    return box is RenderBox && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
   }
+
+  /// Test the pointer against the fixed viewport before the board's zoom transform.
+  static bool containsPointer(BuildContext boardContext, Offset global) =>
+      surfaceBounds(boardContext)?.contains(global) ?? true;
 
   @override
   State<BoardViewport> createState() => _BoardViewportState();
@@ -64,7 +75,6 @@ class _BoardViewportState extends State<BoardViewport> {
   }
 
   void _update(Size size, ScaleUpdateDetails details) {
-    if (!widget.enabled) return;
     final scale = (_gestureStartScale * details.scale).clamp(1.0, _maxScale);
     _move(
       size,
@@ -75,11 +85,34 @@ class _BoardViewportState extends State<BoardViewport> {
   }
 
   void _scroll(Size size, PointerSignalEvent signal) {
-    if (!widget.enabled || _scale == 1 || signal is! PointerScrollEvent) return;
+    if (_scale == 1 || signal is! PointerScrollEvent) return;
     GestureBinding.instance.pointerSignalResolver.register(
       signal,
       (_) => _move(size, _scale, Offset.zero, -signal.scrollDelta),
     );
+  }
+
+  @override
+  void didUpdateWidget(BoardViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.lessonTarget != widget.lessonTarget && _scale > 1) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _revealLessonTarget(),
+      );
+    }
+  }
+
+  void _revealLessonTarget() {
+    if (!mounted || _scale == 1) return;
+    final target = widget.lessonTarget;
+    final box = _surface.currentContext?.findRenderObject();
+    if (target == null || box is! RenderBox) return;
+    final axes = widget.coordinates(box.size);
+    final point =
+        Offset(axes.columns[target.x], axes.rows[target.y]) * _scale + _offset;
+    if (!(Offset.zero & box.size).deflate(24).contains(point)) {
+      _move(box.size, _scale, point, box.size.center(Offset.zero));
+    }
   }
 
   void _toggleZoom() {
@@ -87,6 +120,7 @@ class _BoardViewportState extends State<BoardViewport> {
     if (surface is! RenderBox || !surface.hasSize) return;
     final center = surface.size.center(Offset.zero);
     _move(surface.size, _scale == 1 ? 2 : 1, center, center);
+    _revealLessonTarget();
   }
 
   Widget _zoomButton(BuildContext context) {
@@ -100,7 +134,7 @@ class _BoardViewportState extends State<BoardViewport> {
           color: context.sheet.ink,
           tooltip: context.t(fitted ? 'Zoom in' : 'Fit board'),
           icon: Icon(fitted ? Icons.zoom_in : Icons.fit_screen),
-          onPressed: widget.enabled ? _toggleZoom : null,
+          onPressed: _toggleZoom,
         ),
       ),
     );
@@ -110,12 +144,36 @@ class _BoardViewportState extends State<BoardViewport> {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      _playableSurface(),
-      Positioned(
-        top: BoardViewport._zoomInset,
-        right: BoardViewport._zoomInset,
-        child: _zoomButton(context),
+      Padding(
+        padding: BoardViewport.draftingMargins,
+        child: DecoratedBox(
+          key: const ValueKey('playing-area'),
+          decoration: BoxDecoration(
+            border: Border.all(color: context.sheet.ink, width: 1.4),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(1.4),
+            child: LayoutBuilder(
+              builder: (context, box) => Stack(
+                fit: StackFit.expand,
+                clipBehavior: Clip.none,
+                children: [
+                  _playableSurface(),
+                  Positioned(
+                    top: 0,
+                    left: 4,
+                    height: (widget.coordinates(box.biggest).rows.first - 3)
+                        .clamp(18.0, 40.0),
+                    child: widget.awards,
+                  ),
+                  Positioned(top: 3, right: 47, child: widget.counter),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
+      Positioned(top: 2, right: 2, child: _zoomButton(context)),
     ],
   );
 
@@ -123,31 +181,95 @@ class _BoardViewportState extends State<BoardViewport> {
     builder: (context, constraints) {
       final size = constraints.biggest;
       final offset = _boundedOffset(size, _scale, _offset);
-      return ClipRect(
-        key: _surface,
-        child: Listener(
-          onPointerSignal: (signal) => _scroll(size, signal),
-          child: RawGestureDetector(
-            behavior: HitTestBehavior.opaque,
-            gestures: {
-              _BoardScale: GestureRecognizerFactoryWithHandlers<_BoardScale>(
-                _BoardScale.new,
-                (recognizer) {
-                  recognizer.onStart = (_) => _gestureStartScale = _scale;
-                  recognizer.onUpdate = (details) => _update(size, details);
+      final coordinates = widget.coordinates(size);
+      return Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
+        children: [
+          ClipRect(
+            key: _surface,
+            child: Listener(
+              onPointerSignal: (signal) => _scroll(size, signal),
+              child: RawGestureDetector(
+                behavior: HitTestBehavior.opaque,
+                gestures: {
+                  _BoardScale:
+                      GestureRecognizerFactoryWithHandlers<_BoardScale>(
+                        _BoardScale.new,
+                        (recognizer) {
+                          recognizer.onStart = (_) =>
+                              _gestureStartScale = _scale;
+                          recognizer.onUpdate = (details) =>
+                              _update(size, details);
+                        },
+                      ),
                 },
+                child: Transform(
+                  transform: Matrix4.identity()
+                    ..translateByDouble(offset.dx, offset.dy, 0, 1)
+                    ..scaleByDouble(_scale, _scale, 1, 1),
+                  child: widget.child,
+                ),
               ),
-            },
-            child: Transform(
-              transform: Matrix4.identity()
-                ..translateByDouble(offset.dx, offset.dy, 0, 1)
-                ..scaleByDouble(_scale, _scale, 1, 1),
-              child: widget.child,
             ),
           ),
-        ),
+          Positioned(
+            left: -17,
+            width: 14,
+            top: 0,
+            bottom: 0,
+            child: _ruler(
+              coordinates.rows,
+              horizontal: false,
+              offset: offset.dy,
+            ),
+          ),
+          Positioned(
+            top: -17,
+            height: 14,
+            left: 0,
+            right: 0,
+            child: _ruler(
+              coordinates.columns,
+              horizontal: true,
+              offset: offset.dx,
+            ),
+          ),
+        ],
       );
     },
+  );
+
+  Widget _ruler(
+    List<double> centers, {
+    required bool horizontal,
+    required double offset,
+  }) => ExcludeSemantics(
+    child: ClipRect(
+      child: Stack(
+        children: [
+          for (final (index, value) in centers.indexed)
+            Positioned(
+              left: horizontal ? value * _scale + offset - 7 : 0,
+              top: horizontal ? 0 : value * _scale + offset - 7,
+              width: 14,
+              height: 14,
+              child: Center(
+                child: Text(
+                  horizontal ? String.fromCharCode(65 + index) : '${index + 1}',
+                  key: ValueKey('axis-${horizontal ? 'column' : 'row'}-$index'),
+                  textScaler: TextScaler.noScaling,
+                  style: draftingLettering(
+                    11,
+                    color: context.sheet.faint,
+                    spacing: 0,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
   );
 }
 

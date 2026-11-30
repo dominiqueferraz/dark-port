@@ -76,18 +76,47 @@ void main() {
       }
     }
   });
+  test(
+    'saves from before lessons preserve solved sheets and unfinished machines',
+    () {
+      final progress = MachineProgress.read({
+        'version': 1,
+        'stars': {'inline': 5},
+        'layouts': {
+          'bend': {
+            '2,1': ['T', 1],
+          },
+        },
+      }, levels);
+      expect(progress.lessons.seen, levels[2].equipment.toSet());
+      expect(progress.lessons.bend, BendStep.finished);
+      expect(progress.layouts['bend'], isNotEmpty);
+      expect(
+        MachineProgress.read({'version': 1}, levels).lessons.bend,
+        BendStep.source,
+      );
+    },
+  );
   test('queued saves restore the last layout, stars and pace', () async {
     final dir = await Directory.systemTemp.createTemp();
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/machine-v1.json');
     final store = MachineStore(locate: () async => file),
         progress = MachineProgress();
+    progress.lessons.bend = BendStep.sink;
+    progress.lessons.seen.add('Source');
+    await store.write(progress);
+    final resumed = await store.load(levels);
+    expect(resumed.lessons.bend, BendStep.sink);
+    expect(resumed.lessons.seen, {'Source'});
     final first = store.write(progress);
     progress.layouts['bend'] = decodeLayout(
       levels.first,
       references.first['parts'],
     );
     progress.stars['bend'] = 7;
+    progress.lessons.seen.addAll(levels.first.equipment);
+    progress.lessons.bend = BendStep.finished;
     progress.pace = 5;
     await Future.wait([first, store.write(progress)]);
     expect((await store.load(levels)).toJson(), progress.toJson());

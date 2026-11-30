@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dark_port/machine.dart';
+import 'package:dark_port/machine_store.dart';
 import 'package:dark_port/machine_room.dart';
 import 'package:dark_port/machine_drawing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +39,8 @@ void main() {
     WidgetTester tester,
     MachineLevel l, {
     Layout initial = const {},
+    MachineLessons? lessons,
+    VoidCallback? home,
     Size screen = const Size(667, 375),
     EdgeInsets safe = EdgeInsets.zero,
     double scale = 1,
@@ -72,11 +75,18 @@ void main() {
           initial: initial,
           stars: 0,
           pace: 5,
+          lessons:
+              lessons ??
+              (MachineLessons()
+                ..bend = BendStep.finished
+                ..seen.addAll(l.equipment)),
+          onLessonChanged: () {},
           onPace: (_) {},
           onLayout: edited ?? (_) {},
           onStars: award ?? (_) {},
           onBack: () {},
           onNext: () {},
+          onHome: home ?? () {},
         ),
       ),
     );
@@ -84,7 +94,104 @@ void main() {
   }
 
   Finder cell(Cell c) => find.byKey(ValueKey('cell-${c.x}-${c.y}'));
-  for (final (i, l) in levels.indexed) {
+  Finder dialogStars(bool filled) => find.descendant(
+    of: find.byType(Dialog),
+    matching: find.byIcon(filled ? Icons.star : Icons.star_border),
+  );
+
+  testWidgets(
+    'Bend teaches each action, resumes and finishes through a real run',
+    (tester) async {
+      final lessons = MachineLessons();
+      final l = levels.first;
+      Layout layout = {};
+      await pumpRoom(tester, l, lessons: lessons, edited: (v) => layout = v);
+      await tester.tap(cell(parseCell('2,1')));
+      expect(lessons.bend, BendStep.source);
+      expect(layout, isEmpty);
+      await tester.tap(find.byTooltip('Zoom in'));
+      await tester.pump();
+      expect(find.byTooltip('Fit board'), findsOneWidget);
+      await tester.tap(find.byTooltip('Fit board'));
+      await tester.pump();
+      await tester.tap(cell(l.sources.first.at));
+      await tester.pump();
+      expect(lessons.bend, BendStep.sink);
+      await tester.pumpWidget(const SizedBox());
+      await pumpRoom(tester, l, lessons: lessons, edited: (v) => layout = v);
+      expect(find.text('Tutorial · 2 of 5'), findsOneWidget);
+      await tester.tap(cell(l.sinks.first.at));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('tray-T')));
+      await tester.pump();
+      expect(lessons.seen, {'Source', 'Sink', 'Turn'});
+      await tester.runAsync(
+        () => precacheImage(
+          AssetImage(SheetStyle.paperSheet.surfaceAsset!),
+          tester.element(find.byType(MachineRoom)),
+        ),
+      );
+      await tester.pump();
+
+      await expectLater(
+        find.byKey(const ValueKey('sheet-capture')),
+        matchesGoldenFile('goldens/machine/tutorial.png'),
+      );
+      await tester.tap(cell(parseCell('2,1')));
+      expect(layout, isEmpty);
+      await tester.tap(cell(parseCell('5,1')));
+      await tester.pump();
+      expect(lessons.bend, BendStep.watch);
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
+      expect(lessons.bend, BendStep.place);
+      await tester.tap(find.byTooltip('Redo'));
+      await tester.pump();
+      for (var t = 0; t < 30; t++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Beat 0'), findsOneWidget);
+      await tester.tap(cell(l.sources.first.at));
+      await tester.pump();
+      for (var t = 0; t < 28; t++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('All sinks filled'), findsOneWidget);
+      expect(lessons.bend, BendStep.finished);
+    },
+  );
+
+  testWidgets(
+    'first-use notes follow the equipment encountered across sheets',
+    (tester) async {
+      final lessons = MachineLessons();
+      final l = levels[2];
+      await pumpRoom(tester, l, lessons: lessons);
+      expect(find.text('New on this sheet'), findsOneWidget);
+      expect(find.text(Part.copy.rule), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(lessons.seen, l.equipment.toSet());
+      await pumpRoom(tester, levels[3], lessons: lessons);
+      expect(find.text('New on this sheet'), findsNothing);
+      await tester.tap(find.byTooltip('Parts guide'));
+      await tester.pump();
+      expect(find.text(Part.copy.rule), findsNothing);
+      expect(
+        find.descendant(of: find.byType(Dialog), matching: find.text('Copy')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await pumpRoom(tester, levels[4], lessons: lessons);
+      expect(find.text('A wall stops any bit that hits it.'), findsOneWidget);
+      expect(find.text(Part.turn.rule), findsNothing);
+    },
+  );
+
+  for (final l in levels) {
     testWidgets('${l.title} opens and clears through the tray and grid', (
       tester,
     ) async {
@@ -122,7 +229,7 @@ void main() {
       }
       expect(awards & 5, 5);
       expect(find.text('All sinks filled'), findsOneWidget);
-      expect(find.text(i == 15 ? 'Finish' : 'Next'), findsWidgets);
+      expect(find.text('Next'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   }
@@ -200,7 +307,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(marks, 5);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byTooltip('Clear'));
@@ -218,8 +325,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(marks, 7);
-      expect(find.text('Earlier solve'), findsOneWidget);
-      expect(find.text('This run'), findsNWidgets(2));
+      expect(dialogStars(false), findsOneWidget);
+      expect(dialogStars(true), findsNWidgets(2));
     },
   );
   testWidgets('an incomplete edited machine reports the open sink once', (
@@ -238,13 +345,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Run incomplete'), findsOneWidget);
-    expect(find.text('Sink B'), findsOneWidget);
-    expect(find.text('Sink A'), findsNothing);
+    expect(
+      find.bySemanticsLabel(
+        'When the last bit stopped, sink B still needed 1.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        'When the last bit stopped, sink A still needed 1.',
+      ),
+      findsNothing,
+    );
     await expectLater(
       find.byKey(const ValueKey('sheet-capture')),
       matchesGoldenFile('goldens/machine/failure.png'),
     );
-    await tester.tap(find.text('Adjust machine'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     for (var t = 0; t < 60; t++) {
@@ -267,30 +384,62 @@ void main() {
       await tester.tap(corner);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Not yet earned'), findsNWidgets(3));
-      await tester.tap(find.text('Done'));
+      expect(dialogStars(false), findsNWidgets(3));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       for (var t = 0; t < 30; t++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('All sinks filled'), findsOneWidget);
-      expect(find.text('This run'), findsNWidgets(2));
-      expect(find.text('Not yet earned'), findsOneWidget);
+      expect(dialogStars(true), findsNWidgets(2));
+      expect(dialogStars(false), findsOneWidget);
       await expectLater(
         find.byKey(const ValueKey('sheet-capture')),
         matchesGoldenFile('goldens/machine/completion.png'),
       );
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(corner);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Earned'), findsNWidgets(2));
-      expect(find.text('Not yet earned'), findsOneWidget);
+      expect(dialogStars(true), findsNWidgets(2));
+      expect(dialogStars(false), findsOneWidget);
     },
   );
+  testWidgets('success actions retry the sheet and return home', (
+    tester,
+  ) async {
+    final l = levels.first;
+    final winning = decodeLayout(l, refs.first['parts']);
+    Layout lastEdit = winning;
+    var wentHome = false;
+    await pumpRoom(
+      tester,
+      l,
+      initial: winning,
+      edited: (value) => lastEdit = value,
+      home: () => wentHome = true,
+    );
+    Future<void> run() async {
+      for (var i = 0; i < 28; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('All sinks filled'), findsOneWidget);
+    }
+
+    await run();
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(lastEdit, isEmpty);
+    await tester.tap(cell(parseCell('5,1')));
+    await run();
+    await tester.tap(find.text('Home'));
+    await tester.pump();
+    expect(wentHome, isTrue);
+  });
   testWidgets('a live repeating route identifies the unfinished sink', (
     tester,
   ) async {
@@ -318,10 +467,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(
-      find.text('The bits are circulating without filling another slot.'),
+      find.bySemanticsLabel(
+        'The bits keep circulating, and sink A still needs 1.',
+      ),
       findsOneWidget,
     );
-    expect(find.text('Sink A'), findsOneWidget);
   });
   testWidgets(
     'the frame fills a short phone while tray tools and corner awards stay accessible',
@@ -339,6 +489,15 @@ void main() {
       expect(tester.getRect(frame).top, 0);
       expect(tester.getRect(frame).bottom, 320);
       final stars = find.byKey(const ValueKey('puzzle-solution-stars'));
+      final area = tester.getRect(find.byKey(const ValueKey('playing-area')));
+      final counter = tester.getRect(
+        find.byKey(const ValueKey('beat-counter')),
+      );
+      expect(area.contains(counter.topRight), isTrue);
+      expect(area.contains(tester.getTopLeft(stars)), isTrue);
+      expect(counter.center.dx, greaterThan(tester.getCenter(stars).dx));
+      expect(find.byIcon(Icons.expand_less), findsNothing);
+      expect(find.byIcon(Icons.expand_more), findsNothing);
       final position = tester.getCenter(stars);
       await tester.tap(find.byTooltip('Zoom in'));
       await tester.pump();
@@ -350,6 +509,65 @@ void main() {
         expect(tile.hitTestable(), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'outside coordinates track the cells through zoom, pinch, pan and fit',
+    (tester) async {
+      await pumpRoom(tester, levels[2]);
+      final area = tester.getRect(find.byKey(const ValueKey('playing-area')));
+      final zoom = tester.getRect(find.byTooltip('Zoom in'));
+      expect(zoom.top, lessThan(area.top));
+      expect(zoom.bottom, greaterThan(area.top));
+      final tile = cell(parseCell('3,2'));
+      final column = find.byKey(const ValueKey('axis-column-3')),
+          row = find.byKey(const ValueKey('axis-row-2'));
+      final firstRow = tester
+          .getCenter(find.byKey(const ValueKey('axis-row-0')))
+          .dy;
+      final lastRow = tester
+          .getCenter(find.byKey(const ValueKey('axis-row-4')))
+          .dy;
+      final rowHeight = tester.getSize(tile).height;
+      expect(firstRow - rowHeight / 2, closeTo(area.top, 2));
+      expect(lastRow + rowHeight / 2, closeTo(area.bottom, 2));
+      void checkMargins() {
+        expect(tester.getRect(row).right, lessThan(area.left));
+        expect(tester.getRect(column).bottom, lessThan(area.top));
+        expect(tester.widget<Text>(column).data, 'D');
+        expect(tester.widget<Text>(row).data, '3');
+        expect(tester.getCenter(row).dy, closeTo(tester.getCenter(tile).dy, 1));
+        expect(
+          tester.getCenter(column).dx,
+          closeTo(tester.getCenter(tile).dx, 1),
+        );
+      }
+
+      checkMargins();
+      final width = tester.getRect(tile).width;
+      await tester.tap(find.byTooltip('Zoom in'));
+      await tester.pump();
+      expect(tester.getRect(tile).width, closeTo(width * 2, .1));
+      checkMargins();
+      final middle = tester.getCenter(tile);
+      final first = await tester.startGesture(middle - const Offset(30, 0));
+      final second = await tester.startGesture(middle + const Offset(30, 0));
+      await first.moveBy(const Offset(-12, 0));
+      await second.moveBy(const Offset(12, 0));
+      await tester.pump();
+      expect(tester.getRect(tile).width, greaterThan(width * 2));
+      final pinched = tester.getCenter(tile);
+      await first.moveBy(const Offset(-15, 8));
+      await second.moveBy(const Offset(-15, 8));
+      await tester.pump();
+      expect((tester.getCenter(tile) - pinched).distance, greaterThan(5));
+      checkMargins();
+      await first.up();
+      await second.up();
+      await tester.tap(find.byTooltip('Fit board'));
+      await tester.pump();
+      expect(tester.getRect(tile).width, closeTo(width, .1));
+      checkMargins();
     },
   );
   testWidgets('Paper schematic renders the inline obstruction and its bypass', (
