@@ -24,11 +24,23 @@ void main() {
       final settings = SettingsStore(
         locate: () async => File('${dir.path}/settings.json'),
       );
-      Future<void> launch() async {
+      Future<void> launch({bool checkCover = false}) async {
         await tester.pumpWidget(
           DarkPort(store: store, settings: settings, audioEnabled: false),
         );
         await tester.pumpAndSettle();
+        if (checkCover) {
+          expect(find.text('DARK PORT'), findsOneWidget);
+          expect(find.text('Machine'), findsNothing);
+          await tester.tap(find.text('How to play'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Close'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Settings'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Back'));
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.text('Play'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('open-bend')));
@@ -44,7 +56,7 @@ void main() {
         expect(result, findsOneWidget);
       }
 
-      await launch();
+      await launch(checkCover: true);
       for (final action in ['cell-0-1', 'cell-5-3', 'tray-T']) {
         await tester.tap(find.byKey(ValueKey(action)));
         await tester.pump();

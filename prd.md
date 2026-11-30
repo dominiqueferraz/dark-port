@@ -2,7 +2,7 @@
 
 ## Current build
 
-Dark Port is an offline landscape puzzle for iPhone and Android. **Play** opens the 16 authored prototype sheets in their original order. Every sheet can be selected from the beginning. The [register](endless-level-register.md) records each sheet’s objective, tray, par and finishing beat.
+Dark Port is an offline landscape puzzle for iPhone and Android. The title sheet pairs a solved drawing of Bend with the DARK PORT wordmark and the Play, How to play and Settings controls. **Play** opens the 16 authored prototype sheets in their original order. Every sheet can be selected from the beginning. The [register](endless-level-register.md) records each sheet’s objective, tray, par and finishing beat.
 
 ## Rules
 

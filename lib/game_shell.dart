@@ -11,6 +11,7 @@ import 'machine_room.dart';
 import 'machine_store.dart';
 import 'settings_screen.dart';
 import 'sheet_style.dart';
+import 'title_cover.dart';
 
 class GameShell extends StatefulWidget {
   const GameShell({
@@ -191,40 +192,11 @@ class _GameShellState extends State<GameShell> {
           ),
         );
       } else {
-        page = DraftingScaffold(
-          child: DraftingSheet(
-            child: Center(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'DARK PORT',
-                      style: draftingLettering(
-                        44,
-                        spacing: 4,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(context.t('Machine'), style: draftingLettering(22)),
-                    const SizedBox(height: 20),
-                    FilledButton(
-                      onPressed: () => setState(() => picker = true),
-                      child: Text(context.t('Play')),
-                    ),
-                    TextButton(
-                      onPressed: () => showMachineControls(context),
-                      child: Text(context.t('How to play')),
-                    ),
-                    TextButton(
-                      onPressed: settings,
-                      child: Text(context.t('Settings')),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        page = TitleCover(
+          bend: levels.firstWhere((level) => level.id == 'bend'),
+          onPlay: () => setState(() => picker = true),
+          onHelp: () => showMachineControls(context),
+          onSettings: settings,
         );
       }
       return PopScope(
