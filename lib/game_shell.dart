@@ -107,6 +107,7 @@ class _GameShellState extends State<GameShell> {
           number: i + 1,
           count: levels.length,
           initial: progress.layouts[level.id] ?? {},
+          history: progress.historyFor(level.id),
           stars: progress.stars[level.id] ?? 0,
           pace: progress.pace,
           lessons: progress.lessons,

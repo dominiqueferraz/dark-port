@@ -115,6 +115,24 @@ void main() {
       }
       expect(find.text('Beat 0'), findsOneWidget);
       expect(find.text('All sinks filled'), findsNothing);
+      final turn = find.byKey(const ValueKey('cell-5-1'));
+      String? turnLabel() => tester.widget<Semantics>(turn).properties.label;
+      expect(turnLabel(), contains('Turn'));
+      for (final (action, placed) in [
+        ('Undo', false),
+        ('Reset', false),
+        ('Redo', true),
+        ('Reset', false),
+        ('Undo', true),
+        ('Redo', false),
+        ('Undo', true),
+      ]) {
+        await tester.tap(find.byTooltip(action));
+        await tester.pump();
+        expect(turnLabel(), placed ? contains('Turn') : contains('Empty'));
+        expect(find.text('Beat 0'), findsOneWidget);
+        expect(find.text('Play'), findsOneWidget);
+      }
       await tester.tap(find.text('Play'));
       await awaitResult();
       await tester.pump(const Duration(milliseconds: 300));

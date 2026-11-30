@@ -27,6 +27,7 @@ class MachineRoom extends StatefulWidget {
     required this.number,
     required this.count,
     required this.initial,
+    required this.history,
     required this.stars,
     required this.pace,
     required this.lessons,
@@ -43,6 +44,7 @@ class MachineRoom extends StatefulWidget {
   final MachineLevel level;
   final int number, count, stars, pace;
   final Layout initial;
+  final BoardHistory<Layout> history;
   final ValueChanged<Layout> onLayout;
   final ValueChanged<int> onStars, onPace;
   final VoidCallback onBack, onNext, onHome;
@@ -60,9 +62,7 @@ class _MachineRoomState extends State<MachineRoom>
   late int pace, stars;
   late Ticker clock;
   late bool paused;
-  final fraction = ValueNotifier(0.0),
-      history = BoardHistory<Layout>(),
-      surface = GlobalKey();
+  final fraction = ValueNotifier(0.0), surface = GlobalKey();
   Duration? previous;
   double elapsed = 0;
   bool completed = false, sending = false, active = true;
@@ -205,7 +205,7 @@ class _MachineRoomState extends State<MachineRoom>
     setState(() => reportOpen = false);
     switch (action) {
       case ResultAction.retry:
-        edit({});
+        resetBoard();
       case ResultAction.home:
         widget.onHome();
       case ResultAction.next:
@@ -285,12 +285,14 @@ class _MachineRoomState extends State<MachineRoom>
     fraction.value = (elapsed * pace).clamp(0, 1);
   }
 
+  void resetBoard() => edit({}, remember: parts.isNotEmpty);
+
   void edit(
     Layout next, {
     bool remember = true,
     BoardCue cue = BoardCue.place,
   }) {
-    if (remember) history.record(parts);
+    if (remember) widget.history.record(parts);
     setState(() {
       parts = next;
       if (step == BendStep.place || step == BendStep.watch) {
@@ -952,22 +954,18 @@ class _MachineRoomState extends State<MachineRoom>
           button(
             'Undo',
             Icons.undo,
-            history.canUndo
-                ? () => edit(history.undo(parts), remember: false)
+            widget.history.canUndo
+                ? () => edit(widget.history.undo(parts), remember: false)
                 : null,
           ),
           button(
             'Redo',
             Icons.redo,
-            history.canRedo
-                ? () => edit(history.redo(parts), remember: false)
+            widget.history.canRedo
+                ? () => edit(widget.history.redo(parts), remember: false)
                 : null,
           ),
-          button(
-            'Clear',
-            Icons.layers_clear_outlined,
-            parts.isEmpty ? null : () => edit({}),
-          ),
+          button('Reset', Icons.layers_clear_outlined, resetBoard),
         ],
       ),
     );

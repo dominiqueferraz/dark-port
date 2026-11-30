@@ -1,6 +1,14 @@
 class BoardHistory<T> {
-  final _past = <T>[];
-  final _future = <T>[];
+  BoardHistory({Iterable<T>? past, Iterable<T>? future})
+    : _past = [...?past],
+      _future = [...?future];
+
+  final List<T> _past, _future;
+
+  Map<String, Object> toJson(Object Function(T) encode) => {
+    'past': _past.map(encode).toList(),
+    'future': _future.map(encode).toList(),
+  };
 
   bool get canUndo => _past.isNotEmpty;
   bool get canRedo => _future.isNotEmpty;

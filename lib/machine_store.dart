@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'board_history.dart';
 import 'machine.dart';
 
 enum BendStep { source, sink, turn, place, watch, finished }
@@ -15,6 +16,16 @@ class MachineLessons {
 class MachineProgress {
   final lessons = MachineLessons();
   final layouts = <String, Layout>{};
+  final _histories = <String, BoardHistory<Layout>>{};
+
+  BoardHistory<Layout> historyFor(String id) => _histories.putIfAbsent(id, () {
+    final history = BoardHistory<Layout>();
+    // Older saves kept only the current arrangement. The empty starting
+    // arrangement is the one previous state that can be recovered reliably.
+    if (layouts[id]?.isNotEmpty == true) history.record({});
+    return history;
+  });
+
   // Bits 0, 1 and 2 record completion, the data token and par independently.
   final stars = <String, int>{};
   int pace = 3;
@@ -26,6 +37,9 @@ class MachineProgress {
     'bendStep': lessons.bend.name,
     'stars': stars,
     'layouts': {for (final e in layouts.entries) e.key: encodeLayout(e.value)},
+    'histories': {
+      for (final e in _histories.entries) e.key: e.value.toJson(encodeLayout),
+    },
   };
 
   static MachineProgress read(
@@ -50,12 +64,25 @@ class MachineProgress {
         progress.stars[level.id] = marks & 7;
         if (marks & 2 != 0) progress.lessons.seen.add('Data token');
       }
-      final saved = data['layouts']?[level.id];
-      if (saved is Map<String, dynamic>) {
+      Layout readLayout(Map<String, dynamic> saved) {
         // Older layouts may have a part on the newly reserved token cell.
         final compatible = Map.of(saved)
           ..remove('${level.tokenCell.x},${level.tokenCell.y}');
-        progress.layouts[level.id] = decodeLayout(level, compatible);
+        return decodeLayout(level, compatible);
+      }
+
+      final saved = data['layouts']?[level.id];
+      if (saved is Map<String, dynamic>) {
+        progress.layouts[level.id] = readLayout(saved);
+      }
+      final history = data['histories']?[level.id];
+      if (history is Map<String, dynamic>) {
+        Iterable<Layout> stack(String key) =>
+            (history[key] as List).cast<Map<String, dynamic>>().map(readLayout);
+        progress._histories[level.id] = BoardHistory(
+          past: stack('past'),
+          future: stack('future'),
+        );
       }
       if (introduced == null && marks is int && marks & 1 != 0) {
         progress.lessons.seen.addAll(level.equipment);

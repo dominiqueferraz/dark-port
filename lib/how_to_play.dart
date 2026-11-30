@@ -22,7 +22,7 @@ enum _Step {
   ),
   collect(
     'Follow the bit',
-    'Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Use Undo and Redo to compare routes. A bit collects the glowing token by crossing its square. That cell stays reserved.',
+    'Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Undo and Redo step through saved edits. Reset returns the parts to the tray. A bit collects the glowing token by crossing its square. That cell stays reserved.',
   ),
   finish(
     'Fill the sink',

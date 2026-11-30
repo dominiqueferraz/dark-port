@@ -138,6 +138,50 @@ void main() {
       );
     },
   );
+  test('saved sheets restore undo and redo independently of completion', () {
+    final level = levels.first, id = level.id;
+    final first = decodeLayout(level, {
+      '2,1': ['T', 1],
+    });
+    final second = decodeLayout(level, {
+      '2,1': ['T', 2],
+    });
+    for (final marks in [0, 7]) {
+      final progress = MachineProgress()..stars[id] = marks;
+      final edits = progress.historyFor(id)
+        ..record({})
+        ..record(first);
+      progress.layouts[id] = edits.undo(second);
+      final resumed = MachineProgress.read(
+        jsonDecode(jsonEncode(progress.toJson())),
+        levels,
+      );
+      final history = resumed.historyFor(id);
+      expect(resumed.historyFor(levels[1].id).canUndo, isFalse);
+      expect(history.redo(resumed.layouts[id]!), second);
+      expect(history.undo(second), first);
+      expect(history.undo(first), isEmpty);
+      history.record({});
+      expect(history.canRedo, isFalse);
+      expect(resumed.stars[id], marks);
+    }
+  });
+  test('older saved arrangements can undo to the start and redo back', () {
+    final id = levels.first.id;
+    final progress = MachineProgress.read({
+      'version': 1,
+      'layouts': {
+        id: {
+          '2,1': ['T', 1],
+        },
+      },
+      'stars': {id: 5},
+    }, levels);
+    final history = progress.historyFor(id), saved = progress.layouts[id]!;
+    expect(history.undo(saved), isEmpty);
+    expect(history.redo({}), saved);
+    expect(progress.stars[id], 5);
+  });
   test('queued saves restore the last layout, stars and pace', () async {
     final dir = await Directory.systemTemp.createTemp();
     addTearDown(() => dir.delete(recursive: true));

@@ -1327,6 +1327,7 @@
   "Bits fade after 5 cells. A repeater restores them.": "Os bits se apagam após 5 casas. O repetidor restaura o alcance.",
   "Bits fade after 9 cells.": "Os bits se apagam após 9 casas.",
   "Broadcast": "Difusão",
+  "Reset": "Reiniciar",
   "Clear": "Limpar",
   "Copy": "Copiador",
   "Copy sends one bit on and one the way it points.": "O copiador deixa um bit seguir e envia outro na direção da seta.",
@@ -1429,7 +1430,7 @@
   "Aim the arrow": "Oriente a seta",
   "Tap a placed Turn to rotate its arrow toward the sink. A bit arriving head-on stops. You can also drag from an empty cell to aim a new part. Move a placed part by dragging it, or drag it off the board to return it to the tray.": "Toque em um Desvio no tabuleiro para girar sua seta em direção ao destino. O Desvio bloqueia os bits que chegam de frente para a seta. Você também pode arrastar a partir de uma casa vazia para orientar uma peça nova. Arraste a peça para movê-la ou para fora do tabuleiro para devolvê-la à bandeja.",
   "Follow the bit": "Acompanhe o bit",
-  "Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Use Undo and Redo to compare routes. A bit collects the glowing token by crossing its square. That cell stays reserved.": "Cada alteração reinicia o envio em uma folha em execução. Observe o contador de pulsos e toque na velocidade ao lado dele para alternar entre os três ritmos. Use Desfazer e Refazer para comparar trajetos. O bit coleta a ficha luminosa ao passar pela casa dela. Essa casa continua reservada.",
+  "Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Undo and Redo step through saved edits. Reset returns the parts to the tray. A bit collects the glowing token by crossing its square. That cell stays reserved.": "Cada alteração reinicia o envio em uma folha em execução. Observe o contador de pulsos e toque na velocidade ao lado dele para alternar entre os três ritmos. Use Desfazer e Refazer para percorrer as alterações salvas. Reiniciar devolve as peças à bandeja. O bit coleta a ficha luminosa ao passar pela casa dela. Essa casa continua reservada.",
   "Fill the sink": "Preencha o destino",
   "Fill each sink with its requested digits to finish. Collect the token in a winning run and meet the part limit to earn the optional stars. You can earn them on separate runs. A completed sheet reopens stopped until you press Play.": "Para concluir a folha, preencha cada destino com os dígitos solicitados. Colete a ficha em um envio vencedor e respeite o limite de peças para ganhar as estrelas opcionais. Você pode ganhá-las em envios diferentes. Ao reabrir uma folha concluída, toque em Jogar para iniciá-la."
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dark_port/machine.dart';
+import 'package:dark_port/board_history.dart';
 import 'package:dark_port/machine_store.dart';
 import 'package:dark_port/machine_room.dart';
 import 'package:dark_port/sheet_picker.dart';
@@ -74,6 +75,7 @@ void main() {
           number: levels.indexOf(l) + 1,
           count: levels.length,
           initial: initial,
+          history: BoardHistory<Layout>(),
           stars: 0,
           pace: 5,
           lessons:
@@ -460,7 +462,7 @@ void main() {
     expect(layout, isEmpty);
     await tester.tap(cell(a));
     await tester.pump();
-    await tester.tap(find.byTooltip('Clear'));
+    await tester.tap(find.byTooltip('Reset'));
     await tester.pump();
     expect(layout, isEmpty);
   });
@@ -503,7 +505,7 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byTooltip('Clear'));
+    await tester.tap(find.byTooltip('Reset'));
     await tester.pump();
     await tester.tap(cell(parseCell('3,1')));
     await tester.pump();
