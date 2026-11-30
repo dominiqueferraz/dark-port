@@ -7,7 +7,7 @@ import 'machine.dart';
 import 'machine_drawing.dart';
 import 'sheet_style.dart';
 
-enum ResultAction { retry, home, next }
+enum ResultAction { retry, home, group, next }
 
 List<(int, String)> optionalObjectives(
   BuildContext context,
@@ -39,7 +39,8 @@ class MachineResultDialog extends StatelessWidget {
   });
   final MachineReport report;
   final MachineLevel level;
-  final int number, marks;
+  final String number;
+  final int marks;
   final List<int> fills;
   final bool loop, last;
 
@@ -52,8 +53,7 @@ class MachineResultDialog extends StatelessWidget {
         MachineReport.complete => 'All sinks filled',
         MachineReport.stars => 'Solution stars',
       }),
-      caption:
-          '${context.t('SHEET')} ${number.toString().padLeft(2, '0')}   /   ${context.t(level.title)}',
+      caption: '${context.t('SHEET')} $number   /   ${context.t(level.title)}',
       actions: [
         if (complete) ...[
           DraftingDialogButton(
@@ -65,6 +65,11 @@ class MachineResultDialog extends StatelessWidget {
             context.t('Home'),
             Icons.home_outlined,
             () => Navigator.pop(context, ResultAction.home),
+          ),
+          DraftingDialogButton(
+            context.t('Group'),
+            Icons.view_list_outlined,
+            () => Navigator.pop(context, ResultAction.group),
           ),
           DraftingDialogButton(
             context.t('Next'),

@@ -25,6 +25,7 @@ class MachineRoom extends StatefulWidget {
     super.key,
     required this.level,
     required this.number,
+    required this.sheetNumber,
     required this.count,
     required this.initial,
     required this.history,
@@ -43,6 +44,7 @@ class MachineRoom extends StatefulWidget {
   final VoidCallback onLessonChanged;
   final MachineLevel level;
   final int number, count, stars, pace;
+  final String sheetNumber;
   final Layout initial;
   final BoardHistory<Layout> history;
   final ValueChanged<Layout> onLayout;
@@ -192,7 +194,7 @@ class _MachineRoomState extends State<MachineRoom>
       builder: (_) => MachineResultDialog(
         report: kind,
         level: level,
-        number: widget.number,
+        number: widget.sheetNumber,
         marks: stars,
         fills: List.of(beat.fills),
         loop: repeating,
@@ -206,6 +208,8 @@ class _MachineRoomState extends State<MachineRoom>
         resetBoard();
       case ResultAction.home:
         widget.onHome();
+      case ResultAction.group:
+        widget.onBack();
       case ResultAction.next:
         widget.onNext();
       case null:
@@ -771,13 +775,12 @@ class _MachineRoomState extends State<MachineRoom>
       header: LayoutBuilder(
         builder: (context, box) {
           final brief = box.maxWidth < 180;
-          final number = widget.number.toString().padLeft(2, '0');
           Widget headerButton(
             String label,
             IconData icon,
             VoidCallback onPressed,
           ) => SizedBox(
-            width: ((box.maxWidth - 40) / 3).clamp(0, 44),
+            width: ((box.maxWidth - 32) / 4).clamp(0, 44),
             height: brief ? 32 : 44,
             child: IconButton(
               padding: EdgeInsets.zero,
@@ -788,14 +791,15 @@ class _MachineRoomState extends State<MachineRoom>
           );
           return Row(
             children: [
-              headerButton('Sheets', Icons.arrow_back, widget.onBack),
+              headerButton('Back to group', Icons.arrow_back, widget.onBack),
+              headerButton('Home', Icons.home_outlined, widget.onHome),
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     brief
-                        ? '$number/${widget.count}'
-                        : '${context.t('SHEET')} $number / ${widget.count}',
+                        ? widget.sheetNumber
+                        : '${context.t('SHEET')} ${widget.sheetNumber}',
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     style: draftingLettering(13, color: context.sheet.faint),

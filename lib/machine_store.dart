@@ -30,6 +30,11 @@ class MachineProgress {
   final stars = <String, int>{};
   int pace = 3;
 
+  bool isUnlocked(List<MachineLevel> levels, int index) =>
+      index == 0 ||
+      (stars[levels[index - 1].id] ?? 0) & 1 != 0 ||
+      (stars[levels[index].id] ?? 0) & 1 != 0;
+
   Map<String, Object> toJson() => {
     'version': 1,
     'pace': pace,

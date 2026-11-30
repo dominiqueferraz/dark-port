@@ -51,6 +51,7 @@ class BoardViewport extends StatefulWidget {
 }
 
 class _BoardViewportState extends State<BoardViewport> {
+  static const _controlHeight = 34.0;
   static const _maxScale = 3.0;
   final _surface = GlobalKey();
   double _scale = 1;
@@ -155,28 +156,21 @@ class _BoardViewportState extends State<BoardViewport> {
           ),
           child: Padding(
             padding: const EdgeInsets.all(1.4),
-            child: LayoutBuilder(
-              builder: (context, box) => Stack(
-                fit: StackFit.expand,
-                clipBehavior: Clip.none,
-                children: [
-                  _playableSurface(),
-                  Positioned(
-                    top: 0,
-                    left: 4,
-                    height: (widget.coordinates(box.biggest).rows.first - 3)
-                        .clamp(18.0, 40.0),
-                    child: widget.awards,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: _controlHeight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 4, right: 47),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [widget.awards, widget.counter],
+                    ),
                   ),
-                  Positioned(
-                    top: 0,
-                    right: 47,
-                    height: (widget.coordinates(box.biggest).rows.first - 3)
-                        .clamp(18.0, 40.0),
-                    child: widget.counter,
-                  ),
-                ],
-              ),
+                ),
+                Expanded(child: _playableSurface()),
+              ],
             ),
           ),
         ),
@@ -233,7 +227,7 @@ class _BoardViewportState extends State<BoardViewport> {
             ),
           ),
           Positioned(
-            top: -17,
+            top: -17 - _controlHeight,
             height: 14,
             left: 0,
             right: 0,

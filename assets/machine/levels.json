@@ -20,7 +20,8 @@
     },
     "star": "3,2",
     "tip": "Turn sends bits the way it points.",
-    "par": 1
+    "par": 1,
+    "group": "Routing"
   },
   {
     "id": "behind",
@@ -43,7 +44,8 @@
     },
     "star": "2,3",
     "tip": "Bits can't cross a source or a sink.",
-    "par": 3
+    "par": 3,
+    "group": "Routing"
   },
   {
     "id": "inline",
@@ -70,7 +72,8 @@
     },
     "star": "4,3",
     "tip": "Copy sends one bit on and one the way it points.",
-    "par": 3
+    "par": 3,
+    "group": "Routing"
   },
   {
     "id": "both",
@@ -98,7 +101,8 @@
     "star": "5,4",
     "tip": "A sink stops every bit that reaches it.",
     "par": 4,
-    "beatLimit": 12
+    "beatLimit": 12,
+    "group": "Routing"
   },
   {
     "id": "narrow",
@@ -121,7 +125,8 @@
     },
     "star": "2,1",
     "tip": "",
-    "par": 4
+    "par": 4,
+    "group": "Routing"
   },
   {
     "id": "faces",
@@ -147,7 +152,8 @@
     },
     "star": "3,1",
     "tip": "A mirror works on both faces.",
-    "par": 3
+    "par": 3,
+    "group": "Routing"
   },
   {
     "id": "again",
@@ -174,7 +180,8 @@
     "star": "6,2",
     "tip": "A sink can need several bits.",
     "par": 5,
-    "beatLimit": 22
+    "beatLimit": 22,
+    "group": "Feedback"
   },
   {
     "id": "mloop",
@@ -201,7 +208,8 @@
     },
     "star": "5,3",
     "tip": "A Turn can join two routes. A mirror can't.",
-    "par": 4
+    "par": 4,
+    "group": "Feedback"
   },
   {
     "id": "around",
@@ -229,7 +237,8 @@
     },
     "star": "2,3",
     "tip": "",
-    "par": 5
+    "par": 5,
+    "group": "Feedback"
   },
   {
     "id": "opposite",
@@ -257,7 +266,8 @@
     },
     "star": "4,3",
     "tip": "NOT flips a bit. Dark bits are 0.",
-    "par": 4
+    "par": 4,
+    "group": "Feedback"
   },
   {
     "id": "alternate",
@@ -285,7 +295,8 @@
     },
     "star": "5,3",
     "tip": "A sink takes its bits in order.",
-    "par": 5
+    "par": 5,
+    "group": "Feedback"
   },
   {
     "id": "reach",
@@ -314,7 +325,8 @@
     },
     "star": "4,2",
     "tip": "Bits fade after 5 cells. A repeater restores them.",
-    "par": 5
+    "par": 5,
+    "group": "Reach"
   },
   {
     "id": "sustain",
@@ -343,7 +355,8 @@
     },
     "star": "5,3",
     "tip": "Bits fade after 9 cells.",
-    "par": 5
+    "par": 5,
+    "group": "Reach"
   },
   {
     "id": "over",
@@ -369,7 +382,8 @@
     "star": "5,0",
     "tip": "An antenna sends bits to every antenna in range.",
     "par": 2,
-    "beatLimit": 4
+    "beatLimit": 4,
+    "group": "Antennas"
   },
   {
     "id": "broadcast",
@@ -401,7 +415,8 @@
     "star": "5,3",
     "tip": "Antennas reach over walls.",
     "par": 4,
-    "beatLimit": 4
+    "beatLimit": 4,
+    "group": "Antennas"
   },
   {
     "id": "mix",
@@ -434,6 +449,7 @@
     "star": "6,2",
     "tip": "",
     "par": 8,
-    "beatLimit": 9
+    "beatLimit": 9,
+    "group": "Antennas"
   }
 ]

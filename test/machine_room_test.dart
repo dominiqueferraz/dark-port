@@ -75,6 +75,9 @@ void main() {
           level: l,
           key: ValueKey(l.id),
           number: levels.indexOf(l) + 1,
+          sheetNumber: levels.contains(l)
+              ? levels.sheetNumber(levels.indexOf(l))
+              : '1.1',
           count: levels.length,
           initial: initial,
           history: history ?? BoardHistory<Layout>(),
@@ -106,12 +109,15 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(844, 390));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       int? opened;
-      Future<void> show(int? focus) async {
+      String? selected;
+      Future<void> show(String? group, [int? focus]) async {
         await tester.pumpWidget(
           MaterialApp(
             theme: ThemeData(fontFamily: 'DINish Condensed'),
             home: SheetPicker(
-              key: ValueKey(focus),
+              key: ValueKey((group, focus)),
+              group: group,
+              onGroup: (g) => selected = g,
               levels: levels,
               progress: progress,
               focus: focus,
@@ -124,13 +130,38 @@ void main() {
       }
 
       await show(null);
+      expect(find.text('GROUPS'), findsOneWidget);
       expect(find.text('2 of 16 complete'), findsOneWidget);
+      expect(find.byKey(const ValueKey('open-bend')), findsNothing);
+      expect(find.text(' 5 / 18'), findsOneWidget);
+      final lockedGroup = find.byKey(const ValueKey('group-Antennas'));
+      expect(tester.widget<InkWell>(lockedGroup).onTap, isNull);
+      await expectLater(
+        find.byType(SheetPicker),
+        matchesGoldenFile('goldens/machine/groups.png'),
+      );
+      await tester.tap(find.byKey(const ValueKey('group-Routing')));
+      expect(selected, 'Routing');
+      await show(selected);
+      expect(find.text('ROUTING'), findsOneWidget);
+      expect(find.text('2 of 6 complete'), findsOneWidget);
       expect(find.text('APPROVED'), findsNWidgets(2));
+      expect(find.text('1.3'), findsOneWidget);
+      expect(find.byKey(const ValueKey('open-mix')), findsNothing);
+      expect(
+        tester.widget<InkWell>(find.byKey(const ValueKey('open-faces'))).onTap,
+        isNull,
+      );
       await expectLater(
         find.byType(SheetPicker),
         matchesGoldenFile('goldens/machine/sheets.png'),
       );
-      await show(levels.length - 1);
+      progress.stars['broadcast'] = 1;
+      await show(null);
+      await tester.tap(lockedGroup);
+      expect(selected, 'Antennas');
+      await show(selected, levels.length - 1);
+      expect(find.text('4.3'), findsOneWidget);
       final last = find.byKey(ValueKey('open-${levels.last.id}'));
       await tester.tap(last.hitTestable());
       expect(opened, levels.length - 1);
@@ -330,6 +361,13 @@ void main() {
         l,
         award: (v) => awards = v,
         edited: (v) => layout = v,
+      );
+      final starsRect = tester.getRect(
+        find.byKey(const ValueKey('puzzle-solution-stars')),
+      );
+      expect(
+        starsRect.overlaps(tester.getRect(cell(parseCell('0,0')))),
+        isFalse,
       );
       if (l.id == 'inline' || l.id == 'around' || l.id == 'broadcast') {
         final expected = switch (l.id) {
@@ -700,6 +738,7 @@ void main() {
     tester,
   ) async {
     final l = MachineLevel.fromJson({
+      'group': 'Routing',
       'id': 'recirculate',
       'title': 'Loop',
       'goal': 'Fill A.',
@@ -786,7 +825,13 @@ void main() {
           .getCenter(find.byKey(const ValueKey('axis-row-4')))
           .dy;
       final rowHeight = tester.getSize(tile).height;
-      expect(firstRow - rowHeight / 2, closeTo(area.top, 2));
+      final controls = tester.getRect(
+        find.byKey(const ValueKey('puzzle-solution-stars')),
+      );
+      expect(
+        firstRow - rowHeight / 2,
+        greaterThanOrEqualTo(controls.bottom - .01),
+      );
       expect(lastRow + rowHeight / 2, closeTo(area.bottom, 2));
       void checkMargins() {
         expect(tester.getRect(row).right, lessThan(area.left));

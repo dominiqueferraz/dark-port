@@ -43,18 +43,19 @@ void main() {
         }
         await tester.tap(find.text('Play'));
         await tester.pumpAndSettle();
-        expect(find.text('SHEETS'), findsOneWidget);
+        expect(find.text('GROUPS'), findsOneWidget);
         expect(
           find.text(checkCover ? '0 of 16 complete' : '1 of 16 complete'),
           findsOneWidget,
         );
+        final lockedGroup = find.byKey(const ValueKey('group-Antennas'));
+        expect(tester.widget<InkWell>(lockedGroup).onTap, isNull);
+        await tester.tap(find.byKey(const ValueKey('group-Routing')));
+        await tester.pumpAndSettle();
+        expect(find.text('ROUTING'), findsOneWidget);
         if (checkCover) {
-          final last = find.byKey(const ValueKey('open-mix'));
-          await tester.ensureVisible(last);
-          await tester.pumpAndSettle();
-          expect(last.hitTestable(), findsOneWidget);
-          await tester.ensureVisible(find.byKey(const ValueKey('open-bend')));
-          await tester.pumpAndSettle();
+          final behind = find.byKey(const ValueKey('open-behind'));
+          expect(tester.widget<InkWell>(behind).onTap, isNull);
         } else {
           final bend = find.byKey(const ValueKey('open-bend'));
           expect(
@@ -107,6 +108,21 @@ void main() {
       await tester.tap(find.text('Next'));
       await tester.pump();
       expect(find.text('Behind'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back to group'));
+      await tester.pumpAndSettle();
+      final behind = find.byKey(const ValueKey('open-behind'));
+      expect(behind.hitTestable(), findsOneWidget);
+      expect(find.text('ROUTING'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back to groups'));
+      await tester.pumpAndSettle();
+      expect(find.text('GROUPS'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('group-Routing')));
+      await tester.pumpAndSettle();
+      await tester.tap(behind);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Home'));
+      await tester.pumpAndSettle();
+      expect(find.text('DARK PORT'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
       await launch();

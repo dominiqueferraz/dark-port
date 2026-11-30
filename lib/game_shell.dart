@@ -31,6 +31,7 @@ class _GameShellState extends State<GameShell> {
   late MachineProgress progress;
   var picker = false;
   int? index, lastOpened;
+  String? group;
   int revision = 0;
   @override
   void initState() {
@@ -105,6 +106,7 @@ class _GameShellState extends State<GameShell> {
           key: ValueKey(level.id),
           level: level,
           number: i + 1,
+          sheetNumber: levels.sheetNumber(i),
           count: levels.length,
           initial: progress.layouts[level.id] ?? {},
           history: progress.historyFor(level.id),
@@ -130,8 +132,9 @@ class _GameShellState extends State<GameShell> {
             picker = false;
           }),
           onNext: () => setState(() {
-            if (i + 1 < levels.length) {
+            if (i + 1 < levels.length && progress.isUnlocked(levels, i + 1)) {
               index = lastOpened = i + 1;
+              group = levels[i + 1].group;
             } else {
               index = null;
             }
@@ -141,14 +144,31 @@ class _GameShellState extends State<GameShell> {
         page = SheetPicker(
           levels: levels,
           progress: progress,
+          key: ValueKey(group),
+          group: group,
+          onGroup: (name) => setState(() => group = name),
           focus: lastOpened,
-          onOpen: (i) => setState(() => index = lastOpened = i),
-          onBack: () => setState(() => picker = false),
+          onOpen: (i) {
+            if (progress.isUnlocked(levels, i)) {
+              setState(() => index = lastOpened = i);
+            }
+          },
+          onBack: () => setState(() {
+            if (group == null) {
+              picker = false;
+            } else {
+              group = null;
+            }
+          }),
         );
       } else {
         page = TitleCover(
           bend: levels.firstWhere((level) => level.id == 'bend'),
-          onPlay: () => setState(() => picker = true),
+          onPlay: () => setState(() {
+            lastOpened = null;
+            group = null;
+            picker = true;
+          }),
           onHelp: () => showMachineControls(context),
           onSettings: settings,
         );
@@ -160,6 +180,8 @@ class _GameShellState extends State<GameShell> {
             setState(() {
               if (index != null) {
                 index = null;
+              } else if (group != null) {
+                group = null;
               } else {
                 picker = false;
               }

@@ -26,7 +26,7 @@ enum _Step {
   ),
   finish(
     'Fill the sink',
-    'Fill every sink to earn the first star. For the other two, build two routes. Send a bit through the token on one. On the other, skip the token and finish within the part or beat limit shown on the sheet. Your stars stay earned. A completed sheet reopens stopped. Edit the board or press Play to start the beats.',
+    'Fill every sink to earn the first star and open the next sheet. For the other two, build two routes. Send a bit through the token on one. On the other, skip the token and finish within the part or beat limit shown on the sheet. Your stars stay earned. A completed sheet reopens stopped. Edit the board or press Play to start the beats.',
   );
 
   const _Step(this.title, this.body);

@@ -16,6 +16,8 @@ class SheetPicker extends StatefulWidget {
     required this.progress,
     required this.onBack,
     required this.onOpen,
+    required this.group,
+    required this.onGroup,
     this.focus,
   });
   final List<MachineLevel> levels;
@@ -23,6 +25,8 @@ class SheetPicker extends StatefulWidget {
   final VoidCallback onBack;
   final ValueChanged<int> onOpen;
   final int? focus;
+  final String? group;
+  final ValueChanged<String> onGroup;
 
   @override
   State<SheetPicker> createState() => _SheetPickerState();
@@ -49,18 +53,29 @@ class _SheetPickerState extends State<SheetPicker> {
   @override
   Widget build(BuildContext context) {
     final levels = widget.levels, marks = widget.progress.stars;
-    final done = levels.where((l) => (marks[l.id] ?? 0) & 1 != 0).length;
-    final next = levels.indexWhere((l) => (marks[l.id] ?? 0) & 1 == 0);
-    final focus = widget.focus ?? math.max(0, next);
+    final group = widget.group;
+    final visible = levels.indexed
+        .where((e) => group == null || e.$2.group == group)
+        .toList();
+    final done = visible.where((e) => (marks[e.$2.id] ?? 0) & 1 != 0).length;
+    final next = visible
+        .where((e) => (marks[e.$2.id] ?? 0) & 1 == 0)
+        .firstOrNull
+        ?.$1;
+    final focus =
+        widget.focus != null && visible.any((e) => e.$1 == widget.focus)
+        ? widget.focus!
+        : next ?? visible.first.$1;
     return DraftingScaffold(
       child: DraftingSheet(
         child: Column(
           children: [
             ConsoleHeader(
-              title: context.t('Sheets').toUpperCase(),
+              title: context.t(group ?? 'Groups').toUpperCase(),
+              backLabel: group == null ? 'Return to title' : 'Back to groups',
               caption: context.t('{done} of {total} complete', {
                 'done': done,
-                'total': levels.length,
+                'total': visible.length,
               }),
               onBack: widget.onBack,
             ),
@@ -102,19 +117,37 @@ class _SheetPickerState extends State<SheetPicker> {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  for (final (i, level) in levels.indexed)
-                                    SizedBox(
-                                      key: i == focus ? focusKey : null,
-                                      width: stride,
-                                      child: _card(
-                                        context,
-                                        level,
-                                        i,
-                                        side,
-                                        marks[level.id] ?? 0,
-                                        i == next,
+                                  if (group == null)
+                                    for (final (n, name)
+                                        in levels.groups.indexed)
+                                      SizedBox(
+                                        width: stride,
+                                        key: name == levels[focus].group
+                                            ? focusKey
+                                            : null,
+                                        child: _groupCard(
+                                          context,
+                                          name,
+                                          n + 1,
+                                          side,
+                                          next != null &&
+                                              levels[next].group == name,
+                                        ),
+                                      )
+                                  else
+                                    for (final (i, level) in visible)
+                                      SizedBox(
+                                        key: i == focus ? focusKey : null,
+                                        width: stride,
+                                        child: _sheetCard(
+                                          context,
+                                          level,
+                                          i,
+                                          side,
+                                          marks[level.id] ?? 0,
+                                          i == next,
+                                        ),
                                       ),
-                                    ),
                                 ],
                               ),
                             ),
@@ -132,7 +165,63 @@ class _SheetPickerState extends State<SheetPicker> {
     );
   }
 
-  Widget _card(
+  Widget _groupCard(
+    BuildContext context,
+    String name,
+    int number,
+    double side,
+    bool current,
+  ) {
+    final levels = widget.levels;
+    final members = levels.indexed.where((e) => e.$2.group == name);
+    final unlocked = members.any(
+      (e) => widget.progress.isUnlocked(levels, e.$1),
+    );
+    final earned = members
+        .expand(
+          (e) => [
+            1,
+            2,
+            4,
+          ].where((bit) => (widget.progress.stars[e.$2.id] ?? 0) & bit != 0),
+        )
+        .length;
+    final total = members.length * 3;
+    return _card(
+      context,
+      side: side,
+      key: ValueKey('group-$name'),
+      kind: 'GROUP',
+      title: context.t(name),
+      number: '$number',
+      status: context.t(unlocked ? 'Open' : 'Locked'),
+      hint: unlocked ? null : _lockHint(context, members.first.$1),
+      open: unlocked ? () => widget.onGroup(name) : null,
+      current: current,
+      complete: members.every(
+        (e) => (widget.progress.stars[e.$2.id] ?? 0) & 1 != 0,
+      ),
+      icon: unlocked ? Icons.arrow_forward : Icons.lock_outline,
+      starLabel: context.t('{earned} of {total} Solution Stars', {
+        'earned': earned,
+        'total': total,
+      }),
+      awards: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.star, size: 13, color: context.sheet.stamp),
+          Text(' $earned / $total', style: draftingLettering(12)),
+        ],
+      ),
+    );
+  }
+
+  String _lockHint(BuildContext context, int index) => context.t(
+    'Complete {sheet} to unlock',
+    {'sheet': context.t(widget.levels[index - 1].title)},
+  );
+
+  Widget _sheetCard(
     BuildContext context,
     MachineLevel level,
     int i,
@@ -142,11 +231,14 @@ class _SheetPickerState extends State<SheetPicker> {
   ) {
     final sheet = context.sheet;
     final complete = marks & 1 != 0;
+    final unlocked = widget.progress.isUnlocked(widget.levels, i);
     final resume =
         widget.progress.layouts[level.id]?.isNotEmpty == true ||
         (level.id == 'bend' && widget.progress.lessons.bend != BendStep.source);
     final status = context.t(
-      complete
+      !unlocked
+          ? 'Locked'
+          : complete
           ? 'Replay'
           : resume
           ? 'Resume'
@@ -154,19 +246,73 @@ class _SheetPickerState extends State<SheetPicker> {
     );
     final title = context.t(level.title);
     final count = [1, 2, 4].where((bit) => marks & bit != 0).length;
-    void open() => widget.onOpen(i);
+    final open = unlocked ? () => widget.onOpen(i) : null;
+    return _card(
+      context,
+      side: side,
+      key: ValueKey('open-${level.id}'),
+      kind: 'SHEET',
+      title: title,
+      number: widget.levels.sheetNumber(i),
+      status: status,
+      hint: unlocked ? null : _lockHint(context, i),
+      starLabel: context.t('{n} of 3 earned', {'n': count}),
+      open: open,
+      current: current,
+      complete: complete,
+      icon: !unlocked
+          ? Icons.lock_outline
+          : complete
+          ? Icons.replay
+          : resume
+          ? Icons.play_circle_outline
+          : Icons.play_arrow,
+      awards: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 2,
+        children: [
+          for (final bit in [1, 2, 4])
+            Icon(
+              marks & bit != 0 ? Icons.star : Icons.star_border,
+              size: 14,
+              color: marks & bit != 0 ? sheet.stamp : sheet.faint,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(
+    BuildContext context, {
+    required double side,
+    required Key key,
+    required String kind,
+    required String title,
+    required String number,
+    required String status,
+    required String? hint,
+    required String starLabel,
+    required VoidCallback? open,
+    required bool current,
+    required bool complete,
+    required IconData icon,
+    required Widget awards,
+  }) {
+    final sheet = context.sheet;
     return Semantics(
       button: true,
-      label: '${i + 1}. $title',
-      value: '$status. ${context.t('{n} of 3 earned', {'n': count})}',
+      enabled: open != null,
+      hint: hint,
+      label: '$number. $title',
+      value: '$status. $starLabel',
       onTap: open,
       excludeSemantics: true,
       child: Tooltip(
-        message: '$title · $status',
+        message: hint ?? '$title · $status',
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            key: ValueKey('open-${level.id}'),
+            key: key,
             onTap: open,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -188,7 +334,7 @@ class _SheetPickerState extends State<SheetPicker> {
                         children: [
                           Expanded(
                             child: Text(
-                              context.t('SHEET'),
+                              context.t(kind),
                               style: draftingLettering(
                                 9,
                                 color: sheet.faint,
@@ -197,11 +343,7 @@ class _SheetPickerState extends State<SheetPicker> {
                             ),
                           ),
                           Icon(
-                            complete
-                                ? Icons.replay
-                                : resume
-                                ? Icons.play_circle_outline
-                                : Icons.play_arrow,
+                            icon,
                             size: 13,
                             color: complete ? sheet.stamp : sheet.ink,
                           ),
@@ -210,7 +352,7 @@ class _SheetPickerState extends State<SheetPicker> {
                       Expanded(
                         child: Center(
                           child: Text(
-                            (i + 1).toString().padLeft(2, '0'),
+                            number,
                             style: draftingLettering(
                               24,
                               color: complete ? sheet.stamp : sheet.ink,
@@ -218,20 +360,7 @@ class _SheetPickerState extends State<SheetPicker> {
                           ),
                         ),
                       ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: 2,
-                        children: [
-                          for (final bit in [1, 2, 4])
-                            Icon(
-                              marks & bit != 0 ? Icons.star : Icons.star_border,
-                              size: 14,
-                              color: marks & bit != 0
-                                  ? sheet.stamp
-                                  : sheet.faint,
-                            ),
-                        ],
-                      ),
+                      awards,
                     ],
                   ),
                 ),

@@ -58,6 +58,7 @@ class MachineLevel {
   MachineLevel.fromJson(Map<String, dynamic> data)
     : id = data['id'],
       title = data['title'],
+      group = data['group'],
       goal = data['goal'],
       tip = data['tip'],
       par = data['par'],
@@ -93,7 +94,7 @@ class MachineLevel {
     }
   }
 
-  final String id, title, goal, tip;
+  final String id, title, group, goal, tip;
   final int par, reach, range;
   final int? beatLimit;
   final Cell tokenCell;
@@ -117,6 +118,16 @@ class MachineLevel {
       (stock[part] ?? 0) - layout.values.where((p) => p.part == part).length;
   static List<MachineLevel> catalog(String json) =>
       (jsonDecode(json) as List).map((d) => MachineLevel.fromJson(d)).toList();
+}
+
+extension SheetRegister on List<MachineLevel> {
+  List<String> get groups => map((level) => level.group).toSet().toList();
+
+  String sheetNumber(int index) {
+    final group = this[index].group;
+    final first = indexWhere((level) => level.group == group);
+    return '${groups.indexOf(group) + 1}.${index - first + 1}';
+  }
 }
 
 class MachineBeat {

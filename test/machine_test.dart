@@ -39,6 +39,28 @@ void main() {
       ]);
     },
   );
+  test(
+    'completion opens only the next sheet, including across group boundaries',
+    () {
+      final progress = MachineProgress();
+      expect(levels.map((l) => l.group).toSet().toList(), [
+        'Routing',
+        'Feedback',
+        'Reach',
+        'Antennas',
+      ]);
+      for (var i = 0; i < levels.length; i++) {
+        for (var j = 0; j < levels.length; j++) {
+          expect(progress.isUnlocked(levels, j), j <= i);
+        }
+        progress.stars[levels[i].id] = 6;
+        if (i + 1 < levels.length) {
+          expect(progress.isUnlocked(levels, i + 1), isFalse);
+        }
+        progress.stars[levels[i].id] = 1;
+      }
+    },
+  );
   test('every token has clear space for routing parts on opposite sides', () {
     for (final l in levels) {
       final cell = l.tokenCell;

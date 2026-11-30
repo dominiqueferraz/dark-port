@@ -99,7 +99,7 @@ The prototype's `src/rules.js` is the reference. The Dart port must match it on 
 
 ### Finishing and stars
 
-A level ends on the beat the last slot fills.
+A level ends on the beat the last slot fills. Its completion star opens the next sheet, including across group boundaries. The play screen and the completion dialog offer separate Home and group controls.
 
 | Star | Condition |
 |---|---|
@@ -168,7 +168,7 @@ That is 104 levels. Ship groups 1 to 6 first if 7 and 8 need more time.
 **In each group**, following the existing [project rules](AGENTS.md):
 
 - Slots .1 to .5 teach the group's part. From .6, every level needs an earlier group's part or rule to matter.
-- Any four levels open the next three. The next group opens at eight finished levels. No level blocks progress.
+- Completing a level opens its immediate successor, including the first level of the next group. Optional stars can be earned on later visits.
 - The last level is open-ended, with a large tray and several good machines.
 
 ### Later parts
