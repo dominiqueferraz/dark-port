@@ -16,9 +16,11 @@ List<(int, String)> optionalObjectives(
   (2, context.t('Collect the data token')),
   (
     4,
-    level.par == 1
-        ? context.t('Use at most one part')
-        : context.t('Use at most {n} parts', {'n': level.par}),
+    switch (level.beatLimit) {
+      final limit? => context.t('Skip token by beat {n}', {'n': limit}),
+      null when level.par == 1 => context.t('Skip token with one part'),
+      null => context.t('Skip token · max {n} parts', {'n': level.par}),
+    },
   ),
 ];
 

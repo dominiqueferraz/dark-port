@@ -61,6 +61,7 @@ class MachineLevel {
       goal = data['goal'],
       tip = data['tip'],
       par = data['par'],
+      beatLimit = data['beatLimit'],
       tokenCell = parseCell(data['star']),
       reach = data['reach'] ?? -1,
       range = data['range'] ?? 4,
@@ -94,6 +95,7 @@ class MachineLevel {
 
   final String id, title, goal, tip;
   final int par, reach, range;
+  final int? beatLimit;
   final Cell tokenCell;
   final List<String> rows;
   final Map<Part, int> stock;
@@ -134,6 +136,16 @@ class MachineBeat {
   final List<int> fills;
   final Set<Cell> refused;
   final bool hasDataToken, pickedUpToken, won;
+
+  int earnedStars(MachineLevel level, {required int parts, required int beat}) {
+    if (!won) return 0;
+    if (hasDataToken) return 3;
+    final withinLimit = switch (level.beatLimit) {
+      final limit? => beat <= limit,
+      null => parts <= level.par,
+    };
+    return withinLimit ? 5 : 1;
+  }
 
   MachineBeat next(MachineLevel level, Layout layout) {
     final out = <Bit>[], counts = [...fills], refusals = <Cell>{};

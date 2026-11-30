@@ -262,10 +262,7 @@ class _MachineRoomState extends State<MachineRoom>
         beatNumber++;
       });
       if (beat.won && !completed) {
-        stars |=
-            1 |
-            (beat.hasDataToken ? 2 : 0) |
-            (parts.length <= level.par ? 4 : 0);
+        stars |= beat.earnedStars(level, parts: parts.length, beat: beatNumber);
         completed = true;
         if (guided) widget.lessons.bend = BendStep.finished;
         widget.onStars(stars);

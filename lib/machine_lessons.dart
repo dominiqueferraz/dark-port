@@ -12,7 +12,7 @@ import 'machine_store.dart';
 import 'sheet_style.dart';
 
 const tokenRule =
-    'Route a bit through the glowing square to collect the data token. Its cell stays reserved. Fill every sink in the same run to earn its star.';
+    'Route a bit through the glowing square and fill every sink to earn the token star. Its cell stays reserved. For the other route star, leave the token glowing and meet the limit on the sheet.';
 
 String equipmentRule(String name) => switch (name) {
   'Source' => 'A source sends its digit along the arrow once per run. It blocks incoming bits.',

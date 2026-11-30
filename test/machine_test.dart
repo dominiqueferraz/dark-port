@@ -78,36 +78,61 @@ void main() {
     },
   );
   for (final r in references) {
-    test('${r['id']} ${r['reference']} matches every prototype beat', () {
-      final l = levels.firstWhere((l) => l.id == r['id']);
-      final layout = decodeLayout(l, r['parts']);
-      var beat = MachineBeat.start(l);
-      var pickups = 0;
-      for (final expected in r['beats']) {
-        expect(beat.won, isFalse);
-        beat = beat.next(l, layout);
-        if (beat.pickedUpToken) pickups++;
-        expect([
-          beat.bits
-              .map(
-                (b) =>
-                    '${b.at.x},${b.at.y},${b.direction},${b.value},${b.life}',
-              )
-              .join('|'),
-          beat.fills.join(','),
-          beat.hasDataToken,
-          beat.won,
-        ], expected);
-      }
-      expect(beat.won, isTrue);
-      expect(pickups, beat.hasDataToken ? 1 : 0);
-      if (r['reference'] == 'ref') {
-        expect(layout.length, l.par);
-      } else {
-        expect(beat.hasDataToken, isTrue);
-      }
-    });
+    test(
+      '${r['id']} ${r['reference']} matches every recorded beat and earns its route star',
+      () {
+        final l = levels.firstWhere((l) => l.id == r['id']);
+        final layout = decodeLayout(l, r['parts']);
+        var beat = MachineBeat.start(l);
+        var pickups = 0;
+        for (final expected in r['beats']) {
+          expect(beat.won, isFalse);
+          beat = beat.next(l, layout);
+          if (beat.pickedUpToken) pickups++;
+          expect([
+            beat.bits
+                .map(
+                  (b) =>
+                      '${b.at.x},${b.at.y},${b.direction},${b.value},${b.life}',
+                )
+                .join('|'),
+            beat.fills.join(','),
+            beat.hasDataToken,
+            beat.won,
+          ], expected);
+        }
+        expect(beat.won, isTrue);
+        expect(pickups, beat.hasDataToken ? 1 : 0);
+        expect(
+          beat.earnedStars(
+            l,
+            parts: layout.length,
+            beat: (r['beats'] as List).length,
+          ),
+          r['reference'] == 'ref' ? 5 : 3,
+        );
+        if (r['reference'] == 'ref') {
+          expect(layout.length, l.par);
+        } else {
+          expect(beat.hasDataToken, isTrue);
+        }
+      },
+    );
   }
+  test('missing the bypass limit still earns completion', () {
+    for (final level in levels) {
+      final beat = MachineBeat([], [], won: true);
+      expect(
+        beat.earnedStars(
+          level,
+          parts: level.par + 1,
+          beat: (level.beatLimit ?? 0) + 1,
+        ),
+        1,
+      );
+      expect(MachineBeat.start(level).earnedStars(level, parts: 0, beat: 0), 0);
+    }
+  });
   test('an empty layout never clears a prototype sheet', () {
     for (final l in levels) {
       var beat = MachineBeat.start(l);

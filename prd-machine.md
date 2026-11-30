@@ -105,9 +105,9 @@ A level ends on the beat the last slot fills.
 |---|---|
 | **Finish** | Fill every sink |
 | **Data token** | A bit passes through the glowing square during that run. The token cell stays reserved for the whole sheet. |
-| **Par** | Use that many parts or fewer |
+| **Bypass** | Fill every sink while leaving the token untouched. Meet the sheet’s limit on placed parts or finish by its stated beat. |
 
-Stars can be earned in separate runs and are never lost. The sheet register lists a verified par route and token route for each sheet. Some token routes use extra parts.
+Stars are permanent. Earning both route stars takes two winning arrangements. The sheet register lists the bypass limit and a verified solution for each route.
 
 ## The moments to design for
 

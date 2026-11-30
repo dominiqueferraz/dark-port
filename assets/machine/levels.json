@@ -97,7 +97,8 @@
     },
     "star": "5,4",
     "tip": "A sink stops every bit that reaches it.",
-    "par": 4
+    "par": 4,
+    "beatLimit": 12
   },
   {
     "id": "narrow",
@@ -172,7 +173,8 @@
     },
     "star": "6,2",
     "tip": "A sink can need several bits.",
-    "par": 5
+    "par": 5,
+    "beatLimit": 22
   },
   {
     "id": "mloop",
@@ -366,7 +368,8 @@
     },
     "star": "5,0",
     "tip": "An antenna sends bits to every antenna in range.",
-    "par": 2
+    "par": 2,
+    "beatLimit": 4
   },
   {
     "id": "broadcast",
@@ -397,7 +400,8 @@
     },
     "star": "5,3",
     "tip": "Antennas reach over walls.",
-    "par": 4
+    "par": 4,
+    "beatLimit": 4
   },
   {
     "id": "mix",
@@ -429,6 +433,7 @@
     },
     "star": "6,2",
     "tip": "",
-    "par": 8
+    "par": 8,
+    "beatLimit": 9
   }
 ]

@@ -341,9 +341,11 @@ void main() {
       }
       expect(find.text('Collect the data token'), findsOneWidget);
       expect(
-        find.text(
-          l.par == 1 ? 'Use at most one part' : 'Use at most ${l.par} parts',
-        ),
+        find.text(switch (l.beatLimit) {
+          final limit? => 'Skip token by beat $limit',
+          null when l.par == 1 => 'Skip token with one part',
+          null => 'Skip token · max ${l.par} parts',
+        }),
         findsOneWidget,
       );
       final row = refs.firstWhere(
@@ -372,7 +374,7 @@ void main() {
       for (var t = 0; t <= (row['beats'] as List).length * 3 + 2; t++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(awards & 5, 5);
+      expect(awards, 5);
       expect(find.text('All sinks filled'), findsOneWidget);
       expect(find.text('Next'), findsWidgets);
       expect(tester.takeException(), isNull);

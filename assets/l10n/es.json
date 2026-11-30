@@ -1382,12 +1382,13 @@
   "Sink {name}": "Destino {name}",
   "Needs {bits}": "Falta recibir {bits}",
   "Fill every sink": "Llenar todos los destinos",
-  "Use at most {n} parts": "Usar como máximo {n} piezas",
+  "Skip token · max {n} parts": "Evita la ficha · máx. {n} piezas",
   "This run": "En este envío",
   "Earlier solve": "Solución anterior",
   "Adjust machine": "Ajustar máquina",
   "{n} of 3 earned": "{n} de 3 conseguidas",
-  "Use at most one part": "Usar como máximo una pieza",
+  "Skip token with one part": "Evita la ficha con una pieza",
+  "Skip token by beat {n}": "Sin ficha · máx. {n} pulsos",
   "Not yet earned": "Aún no conseguida",
   "Source": "Fuente",
   "Sink": "Destino",
@@ -1414,7 +1415,7 @@
   "Data token": "Ficha de datos",
   "Collect the data token": "Recoger la ficha de datos",
   "Reserved cell": "Casilla reservada",
-  "Route a bit through the glowing square to collect the data token. Its cell stays reserved. Fill every sink in the same run to earn its star.": "Guía un bit por el cuadrado luminoso para recoger la ficha de datos. Su casilla queda reservada. Llena todos los destinos en el mismo envío para ganar la estrella.",
+  "Route a bit through the glowing square and fill every sink to earn the token star. Its cell stays reserved. For the other route star, leave the token glowing and meet the limit on the sheet.": "Haz pasar un bit por el cuadrado luminoso y llena todos los destinos para ganar la estrella de la ficha. Su casilla permanece reservada. Para la otra estrella de ruta, deja la ficha encendida y cumple el límite del plano.",
   "Optional": "Opcional",
   "Board": "Tablero",
   "Routing": "Rutas",
@@ -1431,5 +1432,5 @@
   "Follow the bit": "Sigue el bit",
   "Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Undo and Redo step through saved edits. Reset returns the parts to the tray. A bit collects the glowing token by crossing its square. That cell stays reserved.": "Cada cambio reinicia el envío en un plano en marcha. Observa el contador de pulsos y toca la velocidad a su lado para alternar entre los tres ritmos. Usa Deshacer y Rehacer para recorrer los cambios guardados. Reiniciar devuelve las piezas a la bandeja. El bit recoge la ficha luminosa al pasar por su casilla. Esa casilla sigue reservada.",
   "Fill the sink": "Llena el destino",
-  "Fill each sink with its requested digits to finish. Collect the token in a winning run and meet the part limit to earn the optional stars. You can earn them on separate runs. A completed sheet reopens stopped. Edit the board or press Play to start the beats.": "Llena cada destino con los dígitos que pide para terminar. Recoge la ficha en un envío ganador y respeta el límite de piezas para ganar las estrellas opcionales. Puedes ganarlas en distintos envíos. Un plano completado se vuelve a abrir en pausa. Edita el tablero o pulsa Jugar para iniciar los pulsos."
+  "Fill every sink to earn the first star. For the other two, build two routes. Send a bit through the token on one. On the other, skip the token and finish within the part or beat limit shown on the sheet. Your stars stay earned. A completed sheet reopens stopped. Edit the board or press Play to start the beats.": "Llena todos los destinos para ganar la primera estrella. Para las otras dos, construye dos rutas. En una, haz pasar un bit por la ficha. En la otra, evita la ficha y termina dentro del límite de piezas o pulsos del plano. Conservas las estrellas ganadas. Un plano completado se vuelve a abrir en pausa. Edita el tablero o pulsa Reproducir para iniciar los pulsos."
 }
