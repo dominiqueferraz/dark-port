@@ -130,7 +130,7 @@ void main() {
       }
 
       await show(null);
-      expect(find.text('GROUPS'), findsOneWidget);
+      expect(find.text('ENDLESS MODE'), findsOneWidget);
       expect(find.text('2 of 16 complete'), findsOneWidget);
       expect(find.byKey(const ValueKey('open-bend')), findsNothing);
       expect(find.text(' 5 / 18'), findsOneWidget);

@@ -1,6 +1,6 @@
 # Dark Port
 
-An offline landscape puzzle for iOS and Android. Choose **Play** to open **Groups**, then select a group to see its sheets. The 16 sheets are grouped into **Routing**, **Feedback**, **Reach** and **Antennas**. Earning the completion star opens the next sheet, including the first sheet of the next group. Each source sends a single bit. Place and turn parts on the running board until every sink fills in the order shown.
+An offline landscape puzzle for iOS and Android. Choose **Play** to open **Endless Mode**, then select a group to see its sheets. The 16 sheets are grouped into **Routing**, **Feedback**, **Reach** and **Antennas**. Earning the completion star opens the next sheet, including the first sheet of the next group. Each source sends a single bit. Place and turn parts on the running board until every sink fills in the order shown.
 
 Start with **Bend**. Tap the marked source and sink, select Turn in the tray, place it above A and tap the source to send the bit. A bubble points to each target while the beat counter waits at zero. The tutorial remembers your step if you leave. Later sheets introduce each unfamiliar piece of equipment when you first encounter it. Dots show the route after an edit. Move a part by dragging it, or drag it off the board to return it to the tray. Undo and Redo step through that sheet’s edits, even after reopening it. Reset returns all placed parts to the tray and can itself be undone. Earned stars stay on the sheet. Tap the speed beside the beat counter to cycle between Normal, Fast and Slow.
 

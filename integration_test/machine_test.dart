@@ -43,7 +43,7 @@ void main() {
         }
         await tester.tap(find.text('Play'));
         await tester.pumpAndSettle();
-        expect(find.text('GROUPS'), findsOneWidget);
+        expect(find.text('ENDLESS MODE'), findsOneWidget);
         expect(
           find.text(checkCover ? '0 of 16 complete' : '1 of 16 complete'),
           findsOneWidget,
@@ -113,9 +113,9 @@ void main() {
       final behind = find.byKey(const ValueKey('open-behind'));
       expect(behind.hitTestable(), findsOneWidget);
       expect(find.text('ROUTING'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back to groups'));
+      await tester.tap(find.byTooltip('Back to Endless Mode'));
       await tester.pumpAndSettle();
-      expect(find.text('GROUPS'), findsOneWidget);
+      expect(find.text('ENDLESS MODE'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('group-Routing')));
       await tester.pumpAndSettle();
       await tester.tap(behind);

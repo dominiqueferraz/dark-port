@@ -1,6 +1,6 @@
 # Machine sheet register
 
-Play presents four groups in prototype order: Routing (1–6), Feedback (7–11), Reach (12–13) and Antennas (14–16). Play opens the group register. Select an unlocked group to see its own sheets. Each completion star opens the next sheet, including across group boundaries. All sheets use the same engine, console and Paper/Schematic symbols. Each sheet has two verified winning routes. One picks up the token. The other leaves it untouched and meets the listed limit. Beat limits count simulation steps at every playback speed. The final two antenna sheets have hand-authored par references. Their minimum cost has yet to be established.
+**Endless Mode** presents four groups in prototype order: Routing (1–6), Feedback (7–11), Reach (12–13) and Antennas (14–16). Choose **Play**, then select an unlocked group to see its sheets. Each completion star opens the next sheet, including across group boundaries. All sheets use the same engine, console and Paper/Schematic symbols. Each sheet has two verified winning routes. One picks up the token. The other leaves it untouched and meets the listed limit. Beat limits count simulation steps at every playback speed. The final two antenna sheets have hand-authored par references. Their minimum cost has yet to be established.
 
 | Sheet | Objective | Tray | Bypass limit | Bypass finish beat | Parts on token route |
 | --- | --- | --- | ---: | ---: | ---: |

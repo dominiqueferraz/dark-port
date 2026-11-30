@@ -4,7 +4,7 @@ Build a landscape phone puzzle in which the board is running as soon as it opens
 
 **First appearance.** Use **Paper** for the sheet and **Schematic** for every part drawing. Paper is the current default sheet, and this exact pairing has a [phone rendering baseline](test/goldens/machine/in-line.png). Use it from the picker through the result, including tray previews, hints and the Parts guide. Resolve this appearance locally to Machine so opening the preview preserves the player's saved preferences. Offer appearance selection once the later adaptations are ready.
 
-**Implemented prototype catalog.** Play opens a register of four groups containing the 16 prototype sheets in their original order, using the six prototype parts. The old 112-board catalog, simulation engines and Workbench have been retired. Bend pauses the machine while speech bubbles guide the first solve. Later sheets introduce unfamiliar equipment on first encounter. The first Route and Loop teaching groups below remain future authoring work. The [active PRD](prd.md) and [register](endless-level-register.md) describe the playable build.
+**Implemented prototype catalog.** Play opens **Endless Mode**. Its four groups contain the 16 prototype sheets in their original order and use the six prototype parts. The old 112-board catalog, simulation engines and Workbench have been retired. Bend pauses the machine while speech bubbles guide the first solve. Later sheets introduce unfamiliar equipment on first encounter. The first Route and Loop teaching groups below remain future authoring work. The [active PRD](prd.md) and [register](endless-level-register.md) describe the playable build.
 
 ## 1. Establish the rules from the prototype
 

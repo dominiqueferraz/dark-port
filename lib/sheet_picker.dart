@@ -71,8 +71,10 @@ class _SheetPickerState extends State<SheetPicker> {
         child: Column(
           children: [
             ConsoleHeader(
-              title: context.t(group ?? 'Groups').toUpperCase(),
-              backLabel: group == null ? 'Return to title' : 'Back to groups',
+              title: context.t(group ?? 'Endless Mode').toUpperCase(),
+              backLabel: group == null
+                  ? 'Return to title'
+                  : 'Back to Endless Mode',
               caption: context.t('{done} of {total} complete', {
                 'done': done,
                 'total': visible.length,
