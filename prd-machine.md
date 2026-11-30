@@ -25,7 +25,7 @@ Place parts on a small board to carry bits from sources to sinks. A new sheet ru
 
 1. **Place objects.** The player builds by putting parts on the board. There are no lines to draw.
 2. **Everything is in the way.** Sources, sinks and the player's own parts take up space.
-3. **Live editing.** New sheets run as you build after any tutorial prompts. Reopened completed sheets wait for Play.
+3. **Live editing.** New sheets run as you build after any tutorial prompts. Reopened completed sheets wait for a board edit or Play. Undo, Redo and Reset also start the beats.
 4. **Nothing to lose.** An incomplete run explains which sinks still need bits. Keep the layout and try again.
 5. **Few parts, many uses.** A new part must change what the old ones can do.
 

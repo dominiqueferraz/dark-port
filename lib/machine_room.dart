@@ -61,7 +61,6 @@ class _MachineRoomState extends State<MachineRoom>
   late Part tool;
   late int pace, stars;
   late Ticker clock;
-  late bool paused;
   final fraction = ValueNotifier(0.0), surface = GlobalKey();
   Duration? previous;
   double elapsed = 0;
@@ -128,9 +127,8 @@ class _MachineRoomState extends State<MachineRoom>
     tool = level.stock.keys.first;
     restart();
     WidgetsBinding.instance.addPostFrameCallback((_) => introduce());
-    paused = stars & 1 != 0;
     clock = createTicker(tick);
-    if (!paused) clock.start();
+    if (stars & 1 == 0) clock.start();
   }
 
   @override
@@ -301,6 +299,7 @@ class _MachineRoomState extends State<MachineRoom>
             : BendStep.place;
       }
       restart();
+      if (!clock.isActive) clock.start();
     });
     widget.onLayout(parts);
     GameAudio.play(context, cue);
@@ -733,12 +732,12 @@ class _MachineRoomState extends State<MachineRoom>
       counter: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (paused)
+          if (!clock.isActive)
             TextButton.icon(
               onPressed: () {
-                setState(() => paused = false);
-                previous = null;
-                clock.start();
+                setState(() {
+                  clock.start();
+                });
               },
               style: TextButton.styleFrom(
                 minimumSize: Size.zero,

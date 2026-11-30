@@ -2,7 +2,7 @@
 
 ## Current build
 
-Dark Port is an offline landscape puzzle for iPhone and Android. The title sheet pairs a solved drawing of Bend with the DARK PORT wordmark and the Play, How to play and Settings controls. **Play** opens the 16 authored prototype sheets in their original order. The Sheets picker connects numbered sheets along a horizontal drawing line. It shows permanent stars, stamps completed sheets and keeps every sheet selectable. Reopened completed sheets wait at beat zero until the player presses Play, including while editing their layout. The [register](endless-level-register.md) records each sheet’s objective, tray, par and finishing beat.
+Dark Port is an offline landscape puzzle for iPhone and Android. The title sheet pairs a solved drawing of Bend with the DARK PORT wordmark and the Play, How to play and Settings controls. **Play** opens the 16 authored prototype sheets in their original order. The Sheets picker connects numbered sheets along a horizontal drawing line. It shows permanent stars, stamps completed sheets and keeps every sheet selectable. Reopened completed sheets wait at beat zero. A committed board edit, Undo, Redo, Reset or Play starts the beats from the current arrangement. The [register](endless-level-register.md) records each sheet’s objective, tray, par and finishing beat.
 
 ## Rules
 

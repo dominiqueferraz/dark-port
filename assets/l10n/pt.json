@@ -1347,7 +1347,6 @@
   "In Line": "Em linha",
   "Keep Going": "Sem parar",
   "Machine": "Máquina",
-  "Earned stars stay on the sheet. When you reopen a completed sheet, press Play to run it again.": "As estrelas conquistadas ficam na folha. Ao reabrir uma folha concluída, toque em Jogar para iniciá-la novamente.",
   "Sheets": "Folhas",
   "{done} of {total} complete": "{done} de {total} concluídas",
   "Fill {targets}.": "Preencha {targets}.",
@@ -1432,5 +1431,5 @@
   "Follow the bit": "Acompanhe o bit",
   "Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Undo and Redo step through saved edits. Reset returns the parts to the tray. A bit collects the glowing token by crossing its square. That cell stays reserved.": "Cada alteração reinicia o envio em uma folha em execução. Observe o contador de pulsos e toque na velocidade ao lado dele para alternar entre os três ritmos. Use Desfazer e Refazer para percorrer as alterações salvas. Reiniciar devolve as peças à bandeja. O bit coleta a ficha luminosa ao passar pela casa dela. Essa casa continua reservada.",
   "Fill the sink": "Preencha o destino",
-  "Fill each sink with its requested digits to finish. Collect the token in a winning run and meet the part limit to earn the optional stars. You can earn them on separate runs. A completed sheet reopens stopped until you press Play.": "Para concluir a folha, preencha cada destino com os dígitos solicitados. Colete a ficha em um envio vencedor e respeite o limite de peças para ganhar as estrelas opcionais. Você pode ganhá-las em envios diferentes. Ao reabrir uma folha concluída, toque em Jogar para iniciá-la."
+  "Fill each sink with its requested digits to finish. Collect the token in a winning run and meet the part limit to earn the optional stars. You can earn them on separate runs. A completed sheet reopens stopped. Edit the board or press Play to start the beats.": "Para concluir a folha, preencha cada destino com os dígitos solicitados. Colete a ficha em um envio vencedor e respeite o limite de peças para ganhar as estrelas opcionais. Você pode ganhá-las em envios diferentes. Uma folha concluída reabre parada. Edite o tabuleiro ou toque em Jogar para iniciar os pulsos."
 }

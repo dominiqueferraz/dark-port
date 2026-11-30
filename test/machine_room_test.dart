@@ -41,6 +41,8 @@ void main() {
     WidgetTester tester,
     MachineLevel l, {
     Layout initial = const {},
+    BoardHistory<Layout>? history,
+    int stars = 0,
     MachineLessons? lessons,
     VoidCallback? home,
     Size screen = const Size(667, 375),
@@ -75,8 +77,8 @@ void main() {
           number: levels.indexOf(l) + 1,
           count: levels.length,
           initial: initial,
-          history: BoardHistory<Layout>(),
-          stars: 0,
+          history: history ?? BoardHistory<Layout>(),
+          stars: stars,
           pace: 5,
           lessons:
               lessons ??
@@ -466,6 +468,64 @@ void main() {
     await tester.pump();
     expect(layout, isEmpty);
   });
+  for (final action in [
+    'Place',
+    'Rotate',
+    'Move',
+    'Remove',
+    'Undo',
+    'Redo',
+    'Reset',
+    'Play',
+  ]) {
+    testWidgets('a completed sheet waits until $action to start beating', (
+      tester,
+    ) async {
+      final level = levels.first;
+      final at = parseCell('5,1');
+      final saved = decodeLayout(level, refs.first['parts']);
+      final history = BoardHistory<Layout>()..record({});
+      final initial = action == 'Redo' ? history.undo(saved) : saved;
+      await pumpRoom(
+        tester,
+        level,
+        initial: initial,
+        history: history,
+        stars: 7,
+      );
+      final tray = find.byKey(const ValueKey('tray-T'));
+      await tester.tap(tray);
+      await tester.tap(cell(level.tokenCell));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.text('Play'), findsOneWidget);
+      final spare = cell(parseCell('2,1'));
+      switch (action) {
+        case 'Place':
+          await tester.tap(spare);
+        case 'Rotate':
+          await tester.tap(cell(at));
+        case 'Move' || 'Remove':
+          final from = tester.getCenter(cell(at));
+          await tester.dragFrom(
+            from,
+            tester.getCenter(action == 'Move' ? spare : tray) - from,
+          );
+        case 'Play':
+          await tester.tap(find.text('Play'));
+        default:
+          await tester.tap(find.byTooltip(action));
+      }
+      await tester.pump();
+      expect(find.text('Play'), findsNothing);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Beat 1'), findsOneWidget);
+    });
+  }
   testWidgets('canceling a tray drag preserves stock and history', (
     tester,
   ) async {

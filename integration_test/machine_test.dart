@@ -131,9 +131,8 @@ void main() {
         await tester.pump();
         expect(turnLabel(), placed ? contains('Turn') : contains('Empty'));
         expect(find.text('Beat 0'), findsOneWidget);
-        expect(find.text('Play'), findsOneWidget);
+        expect(find.text('Play'), findsNothing);
       }
-      await tester.tap(find.text('Play'));
       await awaitResult();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Retry'));

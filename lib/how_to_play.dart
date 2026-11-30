@@ -26,7 +26,7 @@ enum _Step {
   ),
   finish(
     'Fill the sink',
-    'Fill each sink with its requested digits to finish. Collect the token in a winning run and meet the part limit to earn the optional stars. You can earn them on separate runs. A completed sheet reopens stopped until you press Play.',
+    'Fill each sink with its requested digits to finish. Collect the token in a winning run and meet the part limit to earn the optional stars. You can earn them on separate runs. A completed sheet reopens stopped. Edit the board or press Play to start the beats.',
   );
 
   const _Step(this.title, this.body);
