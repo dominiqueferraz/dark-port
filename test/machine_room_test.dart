@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dark_port/machine.dart';
 import 'package:dark_port/machine_store.dart';
 import 'package:dark_port/machine_room.dart';
+import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/machine_drawing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,6 +94,44 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets(
+    'the sheet register stamps completed sheets and focuses the last sheet on return',
+    (tester) async {
+      final progress = MachineProgress()
+        ..stars.addAll({'bend': 5, 'behind': 7});
+      await tester.binding.setSurfaceSize(const Size(844, 390));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      int? opened;
+      Future<void> show(int? focus) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(fontFamily: 'DINish Condensed'),
+            home: SheetPicker(
+              key: ValueKey(focus),
+              levels: levels,
+              progress: progress,
+              focus: focus,
+              onBack: () {},
+              onOpen: (i) => opened = i,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await show(null);
+      expect(find.text('2 of 16 complete'), findsOneWidget);
+      expect(find.text('APPROVED'), findsNWidgets(2));
+      await expectLater(
+        find.byType(SheetPicker),
+        matchesGoldenFile('goldens/machine/sheets.png'),
+      );
+      await show(levels.length - 1);
+      final last = find.byKey(ValueKey('open-${levels.last.id}'));
+      await tester.tap(last.hitTestable());
+      expect(opened, levels.length - 1);
+    },
+  );
   Finder cell(Cell c) => find.byKey(ValueKey('cell-${c.x}-${c.y}'));
   Finder dialogStars(bool filled) => find.descendant(
     of: find.byType(Dialog),
@@ -203,6 +242,14 @@ void main() {
         award: (v) => awards = v,
         edited: (v) => layout = v,
       );
+      if (l.id == 'inline' || l.id == 'around' || l.id == 'broadcast') {
+        final expected = switch (l.id) {
+          'inline' => 'Fill sink A and sink B with 1 bit each.',
+          'around' => 'Fill sink A with 1 bit and sink B with 2 bits.',
+          _ => 'Fill sink A, sink B and sink C with 1 bit each.',
+        };
+        expect(find.bySemanticsLabel(expected), findsOneWidget);
+      }
       expect(find.text('Collect the data token'), findsOneWidget);
       expect(
         find.text(
@@ -386,8 +433,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(marks, 7);
-    expect(dialogStars(false), findsOneWidget);
-    expect(dialogStars(true), findsNWidgets(2));
+    expect(dialogStars(false), findsNothing);
+    expect(dialogStars(true), findsNWidgets(3));
   });
   testWidgets('an incomplete edited machine reports the open sink once', (
     tester,

@@ -58,6 +58,7 @@ class _MachineRoomState extends State<MachineRoom>
   late Part tool;
   late int pace, stars;
   late Ticker clock;
+  late bool paused;
   final fraction = ValueNotifier(0.0),
       history = BoardHistory<Layout>(),
       surface = GlobalKey();
@@ -68,7 +69,7 @@ class _MachineRoomState extends State<MachineRoom>
       reportOpen = false,
       failureReported = false,
       draggingFromTray = false;
-  int earned = 0, exhaustedRuns = 0, beatNumber = 0;
+  int exhaustedRuns = 0, beatNumber = 0;
   // Compare full beat states at doubling intervals to recognize a repeating
   // machine without retaining its entire run.
   MachineBeat? cycleStart;
@@ -126,7 +127,9 @@ class _MachineRoomState extends State<MachineRoom>
     tool = level.stock.keys.first;
     restart();
     WidgetsBinding.instance.addPostFrameCallback((_) => introduce());
-    clock = createTicker(tick)..start();
+    paused = stars & 1 != 0;
+    clock = createTicker(tick);
+    if (!paused) clock.start();
   }
 
   @override
@@ -153,7 +156,6 @@ class _MachineRoomState extends State<MachineRoom>
     previous = null;
     completed = false;
     pendingCompletion = false;
-    earned = 0;
     failureReported = false;
     exhaustedRuns = 0;
     resetCycle();
@@ -192,7 +194,7 @@ class _MachineRoomState extends State<MachineRoom>
         report: kind,
         level: level,
         number: widget.number,
-        marks: kind == MachineReport.complete ? earned : stars,
+        marks: stars,
         fills: List.of(beat.fills),
         loop: repeating,
         last: widget.number == widget.count,
@@ -261,12 +263,11 @@ class _MachineRoomState extends State<MachineRoom>
         beatNumber++;
       });
       if (beat.won && !completed) {
-        earned =
+        stars |=
             1 |
             (beat.hasDataToken ? 2 : 0) |
             (parts.length <= level.par ? 4 : 0);
         completed = true;
-        stars |= earned;
         if (guided) widget.lessons.bend = BendStep.finished;
         widget.onStars(stars);
         GameAudio.play(context, BoardCue.solved);
@@ -728,19 +729,35 @@ class _MachineRoomState extends State<MachineRoom>
       counter: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextButton(
-            onPressed: speed,
-            style: TextButton.styleFrom(
-              foregroundColor: context.sheet.faint,
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 7),
+          if (paused)
+            TextButton.icon(
+              onPressed: () {
+                setState(() => paused = false);
+                previous = null;
+                clock.start();
+              },
+              style: TextButton.styleFrom(
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+              icon: const Icon(Icons.play_arrow, size: 16),
+              label: Text(context.t('Play'), style: draftingLettering(14)),
+            )
+          else
+            TextButton(
+              onPressed: speed,
+              style: TextButton.styleFrom(
+                foregroundColor: context.sheet.faint,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+              ),
+              child: Text(
+                context.t(paceName),
+                style: draftingLettering(14, spacing: .1),
+              ),
             ),
-            child: Text(
-              context.t(paceName),
-              style: draftingLettering(14, spacing: .1),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: Text(
@@ -767,7 +784,7 @@ class _MachineRoomState extends State<MachineRoom>
                   height: 44,
                 ),
                 padding: EdgeInsets.zero,
-                tooltip: context.t('Machine sheets'),
+                tooltip: context.t('Sheets'),
                 onPressed: widget.onBack,
                 icon: const Icon(Icons.arrow_back, size: 21),
               ),
@@ -838,48 +855,16 @@ class _MachineRoomState extends State<MachineRoom>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 6,
-                        children: [
-                          Text(
-                            context.t('Objective'),
-                            style: draftingLettering(
-                              13,
-                              color: context.sheet.alarmBeam,
-                              weight: FontWeight.w600,
-                              spacing: .85,
-                            ),
-                          ),
-                          Wrap(
-                            children: [
-                              for (final (i, sink) in level.sinks.indexed)
-                                Semantics(
-                                  label: context.t('Sink {name}', {
-                                    'name': sink.label,
-                                  }),
-                                  value:
-                                      '${beat.fills[i]} / ${sink.wants.length}',
-                                  child: SizedBox.square(
-                                    dimension: 28,
-                                    child: CustomPaint(
-                                      painter: SinkDrawing(
-                                        sink,
-                                        context.sheet,
-                                        filled: beat.fills[i],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
                       Text(
-                        context.t(level.goal),
-                        style: draftingLettering(18, spacing: .2),
+                        context.t('Objective'),
+                        style: draftingLettering(
+                          13,
+                          color: context.sheet.alarmBeam,
+                          weight: FontWeight.w600,
+                          spacing: .85,
+                        ),
                       ),
+                      SinkObjective(sinks: level.sinks, fills: beat.fills),
                       const SizedBox(height: 5),
                       Text(
                         context.t('Optional'),

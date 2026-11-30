@@ -12,7 +12,7 @@ Draft 1 · 29 November 2026
 
 ## Product
 
-Place parts on a small board to carry bits from sources to sinks. The board is always running. Sources and sinks are solid, so the things you connect are also the things in your way.
+Place parts on a small board to carry bits from sources to sinks. A new sheet runs as you build. Sources and sinks are solid, so the things you connect are also the things in your way.
 
 | | |
 |---|---|
@@ -25,7 +25,7 @@ Place parts on a small board to carry bits from sources to sinks. The board is a
 
 1. **Place objects.** The player builds by putting parts on the board. There are no lines to draw.
 2. **Everything is in the way.** Sources, sinks and the player's own parts take up space.
-3. **Always running.** Bits move from the moment a level opens. Every change shows its result at once.
+3. **Live editing.** New sheets run as you build after any tutorial prompts. Reopened completed sheets wait for Play.
 4. **Nothing to lose.** An incomplete run explains which sinks still need bits. Keep the layout and try again.
 5. **Few parts, many uses.** A new part must change what the old ones can do.
 
@@ -220,7 +220,7 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 - **Prototype:** dots show every route, a refused bit ripples red at the sink, and the run repeats until it works.
 - **Implemented:** after two exhausted runs on an edited layout, or a repeating live loop, name the remaining digits in a sentence containing each unfinished sink’s schematic symbol. The upper-right × returns to editing.
 - **Hints (proposed):** first the sink to look at, then the part kind that matters, then one placed part.
-- Keep the player's last machine for each level. Reopening a level restores it.
+- Keep the player's last machine for each level. Reopening a level restores it. Completed levels open stopped and keep their earned stars.
 - A refused or stray bit is information. It never costs anything.
 
 ## Look, sound and feel

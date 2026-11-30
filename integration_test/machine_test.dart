@@ -43,6 +43,29 @@ void main() {
         }
         await tester.tap(find.text('Play'));
         await tester.pumpAndSettle();
+        expect(find.text('SHEETS'), findsOneWidget);
+        expect(
+          find.text(checkCover ? '0 of 16 complete' : '1 of 16 complete'),
+          findsOneWidget,
+        );
+        if (checkCover) {
+          final last = find.byKey(const ValueKey('open-mix'));
+          await tester.ensureVisible(last);
+          await tester.pumpAndSettle();
+          expect(last.hitTestable(), findsOneWidget);
+          await tester.ensureVisible(find.byKey(const ValueKey('open-bend')));
+          await tester.pumpAndSettle();
+        } else {
+          final bend = find.byKey(const ValueKey('open-bend'));
+          expect(
+            find.descendant(of: bend, matching: find.text('APPROVED')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: bend, matching: find.byIcon(Icons.star)),
+            findsNWidgets(2),
+          );
+        }
         await tester.tap(find.byKey(const ValueKey('open-bend')));
         await tester.pump();
       }
@@ -73,6 +96,12 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
       await launch();
+      for (var step = 0; step < 12; step++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.text('All sinks filled'), findsNothing);
+      await tester.tap(find.text('Play'));
       await awaitResult();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Retry'));

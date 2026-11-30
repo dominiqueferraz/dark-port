@@ -2,7 +2,7 @@
 
 ## Current build
 
-Dark Port is an offline landscape puzzle for iPhone and Android. The title sheet pairs a solved drawing of Bend with the DARK PORT wordmark and the Play, How to play and Settings controls. **Play** opens the 16 authored prototype sheets in their original order. Every sheet can be selected from the beginning. The [register](endless-level-register.md) records each sheet’s objective, tray, par and finishing beat.
+Dark Port is an offline landscape puzzle for iPhone and Android. The title sheet pairs a solved drawing of Bend with the DARK PORT wordmark and the Play, How to play and Settings controls. **Play** opens the 16 authored prototype sheets in their original order. The Sheets picker connects numbered sheets along a horizontal drawing line. It shows permanent stars, stamps completed sheets and keeps every sheet selectable. Reopened completed sheets wait at beat zero until the player presses Play, including while editing their layout. The [register](endless-level-register.md) records each sheet’s objective, tray, par and finishing beat.
 
 ## Rules
 
@@ -17,7 +17,7 @@ A source emits one bit per run. Each beat moves it one cell in its current direc
 | Repeater | Restores the bit’s full travel distance on sheets with limited reach. |
 | Antenna | Sends to every other antenna within the sheet’s center-to-center range. Each receiver emits at full reach along its arrow. Walls do not obstruct that hop. |
 
-Every committed edit restarts the run. When the last bit disappears, wait 0.9 seconds and send again. Slow, Normal and Fast run at two, three and five beats per second. Fill every sink to win. Each sheet has one collectible data token, drawn as a softly glowing green square. Its cell is reserved for the entire run. A bit picks it up by passing through it. It disappears for the rest of the run and returns when a new run starts. Completing a run with the token earns its star. A faint square outline marks the reserved cell after pickup. Dropping a deployed part there leaves it in its original position. Par counts placed parts. Stars accumulate across solves. On completion, list the three conditions and fill the stars earned by that solve. The × in the upper-right corner returns to the machine. Retry clears the arrangement and keeps earned stars. Home returns to the title. Next advances one sheet and is disabled on the last sheet.
+Every committed edit restarts the run. When the last bit disappears, wait 0.9 seconds and send again. Slow, Normal and Fast run at two, three and five beats per second. Fill every sink to win. Each sheet has one collectible data token, drawn as a softly glowing green square. Its cell is reserved for the entire run. A bit picks it up by passing through it. It disappears for the rest of the run and returns when a new run starts. Completing a run with the token earns its star. A faint square outline marks the reserved cell after pickup. Dropping a deployed part there leaves it in its original position. Par counts placed parts. Stars accumulate across solves. On completion, list the three conditions and fill every star the player has earned on this sheet across all solves. The × in the upper-right corner returns to the machine. Retry clears the arrangement and keeps earned stars. Home returns to the title. Next advances one sheet and is disabled on the last sheet.
 
 After two exhausted runs of the same edited layout, show a full sentence for each unfinished sink, with its board symbol inline and its remaining digits in order. Also show this report if the complete bit and sink state repeats on a live loop. Show it once per layout and keep the machine and its earned stars when the player returns to editing.
 
@@ -33,7 +33,7 @@ Players can tap to place, drag from the tray, aim a new part by dragging from an
 
 Bend teaches a working route in five steps. The player taps the highlighted source, taps sink A, selects Turn in the tray, places it on the marked square and taps the source to send the bit. A speech bubble points to each target. The machine stays at beat zero until the final tap. The last step ends when the simulation verifies the solve. Leaving and returning resumes the lesson. Undoing the placement restores its prompt.
 
-Each sheet introduces unfamiliar equipment, including sources, sinks and walls, in the order the player encounters it. The introduction pairs the board glyph with its rule. The Parts guide lists the current sheet’s symbols and names. The objective states the delivery target and any numeric reach or range. All dialogs share an upper-right close control and the same style for actions such as Next.
+Each sheet introduces unfamiliar equipment, including sources, sinks and walls, in the order the player encounters it. The introduction pairs the board glyph with its rule. The Parts guide lists the current sheet’s symbols and names. One sentence names all target sinks, keeps each live symbol with its name when wrapping and shares the bit count when it applies to every sink. Its sockets show the required digits in order. All dialogs share an upper-right close control and the same style for actions such as Next.
 
 ## 2 · Callbacks
 

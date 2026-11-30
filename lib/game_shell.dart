@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'drafting_controls.dart';
-import 'drafting_theme.dart';
 import 'game_audio.dart';
 import 'localization.dart';
 import 'machine.dart';
@@ -10,6 +9,7 @@ import 'machine_lessons.dart';
 import 'machine_room.dart';
 import 'machine_store.dart';
 import 'settings_screen.dart';
+import 'sheet_picker.dart';
 import 'sheet_style.dart';
 import 'title_cover.dart';
 
@@ -30,7 +30,7 @@ class _GameShellState extends State<GameShell> {
   late Future<List<MachineLevel>> loading;
   late MachineProgress progress;
   var picker = false;
-  int? index;
+  int? index, lastOpened;
   int revision = 0;
   @override
   void initState() {
@@ -128,68 +128,21 @@ class _GameShellState extends State<GameShell> {
             index = null;
             picker = false;
           }),
-          onNext: () =>
-              setState(() => index = i + 1 < levels.length ? i + 1 : null),
+          onNext: () => setState(() {
+            if (i + 1 < levels.length) {
+              index = lastOpened = i + 1;
+            } else {
+              index = null;
+            }
+          }),
         );
       } else if (picker) {
-        page = DraftingScaffold(
-          child: DraftingSheet(
-            child: Column(
-              children: [
-                ConsoleHeader(
-                  title: context.t('Machine sheets'),
-                  onBack: () => setState(() => picker = false),
-                ),
-                Expanded(
-                  child: GridView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 230,
-                          mainAxisExtent: 64,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                        ),
-                    itemCount: levels.length,
-                    itemBuilder: (context, i) {
-                      final l = levels[i], marks = progress.stars[l.id] ?? 0;
-                      return OutlinedButton(
-                        key: ValueKey('open-${l.id}'),
-                        style: OutlinedButton.styleFrom(
-                          shape: const RoundedRectangleBorder(),
-                        ),
-                        onPressed: () => setState(() => index = i),
-                        child: Row(
-                          children: [
-                            Text(
-                              (i + 1).toString().padLeft(2, '0'),
-                              style: draftingLettering(
-                                14,
-                                color: context.sheet.faint,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                context.t(l.title),
-                                style: draftingLettering(18),
-                              ),
-                            ),
-                            if (marks != 0) ...[
-                              Text(
-                                '${[1, 2, 4].where((mask) => marks & mask != 0).length}',
-                              ),
-                              const Icon(Icons.star, size: 16),
-                            ],
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
+        page = SheetPicker(
+          levels: levels,
+          progress: progress,
+          focus: lastOpened,
+          onOpen: (i) => setState(() => index = lastOpened = i),
+          onBack: () => setState(() => picker = false),
         );
       } else {
         page = TitleCover(

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_controls.dart';
+import 'drafting_theme.dart';
 import 'localization.dart';
 import 'machine.dart';
 import 'machine_drawing.dart';
@@ -80,7 +81,7 @@ class MachineResultDialog extends StatelessWidget {
                 failure(context, sink, fills[i]),
           if (report != MachineReport.incomplete)
             for (final (mask, label) in [
-              (1, context.t('Fill every sink')),
+              (1, ''),
               ...optionalObjectives(context, level),
             ])
               Semantics(
@@ -97,7 +98,11 @@ class MachineResultDialog extends StatelessWidget {
                             ? context.sheet.approval
                             : context.sheet.faint,
                       ),
-                      Expanded(child: Text(label)),
+                      Expanded(
+                        child: mask == 1
+                            ? SinkObjective(sinks: level.sinks, fills: fills)
+                            : Text(label),
+                      ),
                     ],
                   ),
                 ),
@@ -134,6 +139,99 @@ class MachineResultDialog extends StatelessWidget {
             TextSpan(text: halves.last),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class SinkObjective extends StatelessWidget {
+  const SinkObjective({super.key, required this.sinks, required this.fills});
+  final List<Sink> sinks;
+  final List<int> fills;
+
+  @override
+  Widget build(BuildContext context) {
+    final sameCount = sinks.every(
+      (s) => s.wants.length == sinks.first.wants.length,
+    );
+    final each = sameCount && sinks.length > 1;
+    String withBits(String targets, int count) => context.t(
+      each
+          ? (count == 1
+                ? '{targets} with 1 bit each'
+                : '{targets} with {count} bits each')
+          : (count == 1
+                ? '{targets} with 1 bit'
+                : '{targets} with {count} bits'),
+      {'targets': targets, 'count': count},
+    );
+    final targets = [
+      for (final (i, sink) in sinks.indexed)
+        sameCount ? '{$i}' : withBits('{$i}', sink.wants.length),
+    ];
+    final list = targets.length == 1
+        ? targets.single
+        : context.t('{items} and {last}', {
+            'items': targets.take(targets.length - 1).join(', '),
+            'last': targets.last,
+          });
+    final phrase = context.t('Fill {targets}.', {
+      'targets': sameCount ? withBits(list, sinks.first.wants.length) : list,
+    });
+    final style = draftingLettering(15, spacing: .1);
+    final names = [
+      for (final sink in sinks) context.t('sink {name}', {'name': sink.label}),
+    ];
+    final spans = <InlineSpan>[];
+    final markers = RegExp(r'\{(\d+)\}');
+    int start = 0;
+    for (final match in markers.allMatches(phrase)) {
+      spans.add(TextSpan(text: phrase.substring(start, match.start)));
+      final i = int.parse(match[1]!);
+      // Treat the ink symbol and its name as one word when the line wraps.
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 21,
+                child: CustomPaint(
+                  painter: SinkDrawing(
+                    sinks[i],
+                    context.sheet,
+                    filled: fills[i],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 2),
+              Flexible(
+                child: Text(
+                  names[i],
+                  style: style,
+                  textScaler: TextScaler.noScaling,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      start = match.end;
+    }
+    spans.add(TextSpan(text: phrase.substring(start)));
+    return Semantics(
+      label: phrase.replaceAllMapped(markers, (m) => names[int.parse(m[1]!)]),
+      value: [
+        for (final (i, sink) in sinks.indexed)
+          '${sink.label} · ${fills[i]} / ${sink.wants.length} · ${sink.wants.join(' → ')}',
+      ].join('. '),
+      excludeSemantics: true,
+      child: Text.rich(
+        TextSpan(children: spans),
+        textAlign: TextAlign.start,
+        style: style,
       ),
     );
   }

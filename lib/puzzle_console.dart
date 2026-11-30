@@ -67,7 +67,7 @@ class PuzzleConsole extends StatelessWidget {
                       ),
                       header,
                       Expanded(
-                        flex: 7,
+                        flex: 8,
                         child: SingleChildScrollView(child: panel),
                       ),
                       Divider(height: 1, color: context.sheet.fineRule),

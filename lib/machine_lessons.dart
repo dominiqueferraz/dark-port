@@ -28,6 +28,12 @@ Future<void> showMachineControls(BuildContext context) => showDialog<void>(
         Text(context.t(instructions)),
         const SizedBox(height: 10),
         Text(context.t(tokenRule)),
+        const SizedBox(height: 10),
+        Text(
+          context.t(
+            'Earned stars stay on the sheet. When you reopen a completed sheet, press Play to run it again.',
+          ),
+        ),
       ],
     ),
   ),
