@@ -1,15 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'game_shell.dart';
 import 'localization.dart';
 import 'part_symbols.dart';
 import 'sheet_style.dart';
-import 'tutorial_progress.dart';
+import 'machine_store.dart';
 
 void main() {
   LicenseRegistry.addLicense(() async* {
@@ -28,7 +27,7 @@ class DarkPort extends StatefulWidget {
     this.audioEnabled = true,
   });
 
-  final GameStore? store;
+  final MachineStore? store;
   final SettingsStore? settings;
   final bool audioEnabled;
 
@@ -37,7 +36,7 @@ class DarkPort extends StatefulWidget {
 }
 
 class _DarkPortState extends State<DarkPort> {
-  late final _store = widget.store ?? GameStore();
+  late final _store = widget.store ?? MachineStore();
   late final _settings = widget.settings ?? SettingsStore();
   var _look = const SheetLookChoice();
   var _changed = false;
@@ -59,6 +58,10 @@ class _DarkPortState extends State<DarkPort> {
 
   void _change(SheetLookChoice look) {
     _changed = true;
+    look = look.copyWith(
+      style: _look.style,
+      standardSymbols: _look.standardSymbols,
+    );
     setState(() => _look = look);
     // A failed save only loses the choice for the next launch.
     unawaited(_settings.write(look).catchError((Object _) {}));
@@ -66,9 +69,12 @@ class _DarkPortState extends State<DarkPort> {
 
   @override
   Widget build(BuildContext context) {
-    final sheet = _look.style;
+    const sheet = SheetStyle.paperSheet;
     return SheetLook(
-      choice: _look,
+      choice: _look.copyWith(
+        style: sheet,
+        standardSymbols: PartSymbols.schematic,
+      ),
       onChanged: _change,
       child: MaterialApp(
         title: 'Dark Port',
@@ -88,10 +94,11 @@ class _DarkPortState extends State<DarkPort> {
                   ? media.textScaler
                   : _GameTextScaler(media.textScaler, _look.textSize),
             ),
-            child: HarborWorkshopArtwork(child: child!),
+            child: child!,
           );
         },
         theme: ThemeData(
+          fontFamily: 'DINish Condensed',
           colorScheme: ColorScheme.fromSeed(
             seedColor: sheet.ink,
             brightness: sheet.brightness,

@@ -1,0 +1,434 @@
+[
+  {
+    "id": "bend",
+    "title": "Bend",
+    "goal": "Fill A.",
+    "rows": [
+      ".......",
+      ">......",
+      ".......",
+      ".....A.",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 2
+    },
+    "star": "3,2",
+    "tip": "Turn sends bits the way it points.",
+    "par": 1
+  },
+  {
+    "id": "behind",
+    "title": "Behind",
+    "goal": "Fill A.",
+    "rows": [
+      ".......",
+      ".......",
+      "A..>...",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 4
+    },
+    "star": "2,2",
+    "tip": "Bits can't cross a source or a sink.",
+    "par": 3
+  },
+  {
+    "id": "inline",
+    "title": "In Line",
+    "goal": "Fill A and B.",
+    "rows": [
+      ".......",
+      ".......",
+      ">..A..B",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "C": 1
+    },
+    "star": "4,2",
+    "tip": "Copy sends one bit on and one the way it points.",
+    "par": 3
+  },
+  {
+    "id": "both",
+    "title": "Side by Side",
+    "goal": "Fill A and B.",
+    "rows": [
+      "AB.....",
+      "...^...",
+      ".......",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "C": 1
+    },
+    "star": "5,4",
+    "tip": "A sink stops every bit that reaches it.",
+    "par": 4
+  },
+  {
+    "id": "narrow",
+    "title": "Narrow Way",
+    "goal": "Fill A.",
+    "rows": [
+      ".......",
+      ".......",
+      "A..v...",
+      "..#.#..",
+      ".#....."
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 5
+    },
+    "star": "2,2",
+    "tip": "",
+    "par": 4
+  },
+  {
+    "id": "faces",
+    "title": "Two Faces",
+    "goal": "Fill A and B.",
+    "rows": [
+      "......A",
+      ".......",
+      ">.....<",
+      ".......",
+      "B......"
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "M": 3
+    },
+    "star": "3,1",
+    "tip": "A mirror works on both faces.",
+    "par": 3
+  },
+  {
+    "id": "again",
+    "title": "Again",
+    "goal": "Fill A with three bits.",
+    "rows": [
+      "....#..",
+      "....A..",
+      ".<.....",
+      "...#...",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 5,
+      "C": 1
+    },
+    "star": "6,1",
+    "tip": "A sink can need several bits.",
+    "par": 5
+  },
+  {
+    "id": "mloop",
+    "title": "One Way In",
+    "goal": "Fill A with three bits.",
+    "rows": [
+      ".......",
+      ".......",
+      ">.....A",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 2,
+      "M": 3,
+      "C": 1
+    },
+    "star": "5,4",
+    "tip": "A Turn can join two routes. A mirror can't.",
+    "par": 4
+  },
+  {
+    "id": "around",
+    "title": "Around the Sink",
+    "goal": "Fill A with one bit and B with two.",
+    "rows": [
+      ".......",
+      ".......",
+      ">...A.B",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 6,
+      "C": 2
+    },
+    "star": "2,4",
+    "tip": "",
+    "par": 5
+  },
+  {
+    "id": "opposite",
+    "title": "Opposite",
+    "goal": "Fill A with 1 and B with 0.",
+    "rows": [
+      ".......",
+      ".......",
+      ".....A.",
+      "......^",
+      "B......"
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        0
+      ]
+    },
+    "stock": {
+      "T": 3,
+      "C": 1,
+      "N": 1
+    },
+    "star": "4,3",
+    "tip": "NOT flips a bit. Dark bits are 0.",
+    "par": 4
+  },
+  {
+    "id": "alternate",
+    "title": "Alternate",
+    "goal": "Fill A with 1 0 1 0.",
+    "rows": [
+      ".......",
+      ".......",
+      ">.....A",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1,
+        0,
+        1,
+        0
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "C": 1,
+      "N": 1
+    },
+    "star": "5,4",
+    "tip": "A sink takes its bits in order.",
+    "par": 5
+  },
+  {
+    "id": "reach",
+    "title": "Reach",
+    "goal": "Fill A and B.",
+    "rows": [
+      ".......",
+      ".......",
+      "A..^...",
+      "B......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "reach": 5,
+    "stock": {
+      "T": 4,
+      "C": 1,
+      "R": 1
+    },
+    "star": "4,1",
+    "tip": "Bits fade after 5 cells. A repeater restores them.",
+    "par": 5
+  },
+  {
+    "id": "sustain",
+    "title": "Keep Going",
+    "goal": "Fill A with four bits.",
+    "rows": [
+      ".......",
+      ".......",
+      ">.....A",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "reach": 9,
+    "stock": {
+      "T": 3,
+      "C": 1,
+      "R": 1
+    },
+    "star": "5,4",
+    "tip": "Bits fade after 9 cells.",
+    "par": 5
+  },
+  {
+    "id": "over",
+    "title": "Over the Wall",
+    "goal": "Fill A.",
+    "rows": [
+      "...#...",
+      "...#...",
+      ">..#...",
+      "...#...",
+      "...#..A"
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "range": 3,
+    "stock": {
+      "T": 2,
+      "A": 2
+    },
+    "star": "5,0",
+    "tip": "An antenna sends bits to every antenna in range.",
+    "par": 2
+  },
+  {
+    "id": "broadcast",
+    "title": "Broadcast",
+    "goal": "Fill A, B and C.",
+    "rows": [
+      "...#..A",
+      "...#...",
+      ">..#..B",
+      "...#...",
+      "...#..C"
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ],
+      "C": [
+        1
+      ]
+    },
+    "range": 4,
+    "stock": {
+      "T": 2,
+      "A": 4
+    },
+    "star": "5,3",
+    "tip": "Antennas reach over walls.",
+    "par": 4
+  },
+  {
+    "id": "mix",
+    "title": "Standing By",
+    "goal": "Fill A with 1 1 and B with 0 0.",
+    "rows": [
+      "....#..A",
+      "....#...",
+      ">...#...",
+      "....#...",
+      "....#..B"
+    ],
+    "want": {
+      "A": [
+        1,
+        1
+      ],
+      "B": [
+        0,
+        0
+      ]
+    },
+    "range": 4,
+    "stock": {
+      "T": 4,
+      "C": 1,
+      "A": 3,
+      "N": 1
+    },
+    "star": "7,2",
+    "tip": "",
+    "par": 8
+  }
+]

@@ -1,0 +1,241 @@
+import 'dart:convert';
+import 'dart:math';
+
+typedef Cell = Point<int>;
+const headings = [Point(1, 0), Point(0, 1), Point(-1, 0), Point(0, -1)];
+
+enum Part {
+  turn(
+    'T',
+    'Turn',
+    'A Turn points its output in one direction and blocks bits arriving head-on.',
+    4,
+  ),
+  copy(
+    'C',
+    'Copy',
+    'A Copy sends a bit straight ahead and another out its arrow. Its front face blocks incoming bits.',
+    4,
+  ),
+  mirror(
+    'M',
+    'Mirror',
+    'A Mirror reflects bits from either side of its diagonal.',
+    2,
+  ),
+  invert('N', 'NOT', 'NOT swaps 0 and 1.', 1),
+  repeater(
+    'R',
+    'Repeater',
+    'A Repeater restores the remaining reach of a bit.',
+    1,
+  ),
+  antenna(
+    'A',
+    'Antenna',
+    'An Antenna sends to every other antenna in range. Each receiver emits at full reach in its arrow direction.',
+    4,
+  );
+
+  const Part(this.code, this.label, this.rule, this.orientations);
+  final String code, label, rule;
+  final int orientations;
+  static Part decode(String code) => values.firstWhere((p) => p.code == code);
+}
+
+typedef Piece = ({Part part, int direction});
+typedef Layout = Map<Cell, Piece>;
+typedef Source = ({Cell at, int direction, int value});
+typedef Sink = ({Cell at, String label, List<int> wants});
+typedef Bit = ({Cell at, int direction, int value, int life});
+
+Cell parseCell(String key) {
+  final xy = key.split(',');
+  return Point(int.parse(xy[0]), int.parse(xy[1]));
+}
+
+class MachineLevel {
+  MachineLevel.fromJson(Map<String, dynamic> data)
+    : id = data['id'],
+      title = data['title'],
+      goal = data['goal'],
+      tip = data['tip'],
+      par = data['par'],
+      star = parseCell(data['star']),
+      reach = data['reach'] ?? -1,
+      range = data['range'] ?? 4,
+      rows = List<String>.from(data['rows']),
+      stock = {
+        for (final e in (data['stock'] as Map<String, dynamic>).entries)
+          Part.decode(e.key): e.value as int,
+      } {
+    final values = data['vals'] as List? ?? [];
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final mark = rows[y][x],
+            at = Point(x, y),
+            direction = '>v<^'.indexOf(mark);
+        if (direction >= 0) {
+          final value = sources.length < values.length
+              ? values[sources.length] as int
+              : 1;
+          sources.add((at: at, direction: direction, value: value));
+        } else if (mark != '.' && mark != '#') {
+          sinkIndex[at] = sinks.length;
+          sinks.add((
+            at: at,
+            label: mark,
+            wants: List<int>.from(data['want'][mark]),
+          ));
+        }
+      }
+    }
+  }
+
+  final String id, title, goal, tip;
+  final int par, reach, range;
+  final Cell star;
+  final List<String> rows;
+  final Map<Part, int> stock;
+  final sources = <Source>[], sinks = <Sink>[];
+  final sinkIndex = <Cell, int>{};
+  int get width => rows.first.length;
+  int get height => rows.length;
+  bool contains(Cell c) => c.x >= 0 && c.x < width && c.y >= 0 && c.y < height;
+  bool free(Cell c) => contains(c) && rows[c.y][c.x] == '.';
+  int left(Layout layout, Part part) =>
+      (stock[part] ?? 0) - layout.values.where((p) => p.part == part).length;
+  static List<MachineLevel> catalog(String json) =>
+      (jsonDecode(json) as List).map((d) => MachineLevel.fromJson(d)).toList();
+}
+
+class MachineBeat {
+  MachineBeat(
+    this.bits,
+    this.fills, {
+    this.star = false,
+    this.won = false,
+    this.refused = const {},
+  });
+  factory MachineBeat.start(MachineLevel level) => MachineBeat([
+    for (final s in level.sources)
+      (at: s.at, direction: s.direction, value: s.value, life: level.reach),
+  ], List.filled(level.sinks.length, 0));
+  final List<Bit> bits;
+  final List<int> fills;
+  final Set<Cell> refused;
+  final bool star, won;
+
+  MachineBeat next(MachineLevel level, Layout layout) {
+    final out = <Bit>[], counts = [...fills], refusals = <Cell>{};
+    final seen = <(Cell, int, int)>{};
+    var touched = star;
+    void emit(Cell position, int heading, int value, int remaining) {
+      if (!seen.add((position, heading, value))) return;
+      if (position == level.star) touched = true;
+      if (out.length < 80) {
+        out.add((
+          at: position,
+          direction: heading,
+          value: value,
+          life: remaining,
+        ));
+      }
+    }
+
+    for (final bit in bits) {
+      final at = bit.at + headings[bit.direction];
+      if (bit.life == 0 || !level.contains(at)) continue;
+      final life = bit.life < 0 ? -1 : bit.life - 1;
+      final sink = level.sinkIndex[at];
+      if (sink != null) {
+        final wants = level.sinks[sink].wants;
+        if (counts[sink] < wants.length) {
+          if (wants[counts[sink]] == bit.value) {
+            counts[sink]++;
+          } else {
+            refusals.add(at);
+          }
+        }
+        continue;
+      }
+      if (!level.free(at)) continue;
+      final piece = layout[at];
+      if (piece == null) {
+        emit(at, bit.direction, bit.value, life);
+        continue;
+      }
+      final d = piece.direction;
+      switch (piece.part) {
+        case Part.turn:
+        case Part.copy:
+          if (d == (bit.direction + 2) % 4) continue;
+          if (piece.part == Part.copy) emit(at, bit.direction, bit.value, life);
+          emit(at, d, bit.value, life);
+        case Part.mirror:
+          emit(
+            at,
+            (d == 0 ? 3 - bit.direction : 5 - bit.direction) % 4,
+            bit.value,
+            life,
+          );
+        case Part.invert:
+          emit(at, bit.direction, 1 - bit.value, life);
+        case Part.repeater:
+          emit(at, bit.direction, bit.value, level.reach);
+        case Part.antenna:
+          for (final entry in layout.entries) {
+            if (entry.value.part == Part.antenna &&
+                entry.key != at &&
+                entry.key.distanceTo(at) <= level.range) {
+              emit(entry.key, entry.value.direction, bit.value, level.reach);
+            }
+          }
+      }
+    }
+    return MachineBeat(
+      out,
+      counts,
+      star: touched,
+      refused: refusals,
+      won: level.sinks.indexed.every((s) => counts[s.$1] == s.$2.wants.length),
+    );
+  }
+}
+
+/// First incoming direction at each visited cell, used for route dots and aiming.
+Map<Cell, int> traceMachine(MachineLevel level, Layout parts) {
+  final trace = <Cell, int>{};
+  var state = MachineBeat.start(level);
+  for (var i = 0; i < 160 && state.bits.isNotEmpty && !state.won; i++) {
+    for (final bit in state.bits) {
+      final cell = bit.at + headings[bit.direction];
+      if (bit.life != 0 && level.contains(cell)) {
+        trace.putIfAbsent(cell, () => bit.direction);
+      }
+    }
+    state = state.next(level, parts);
+  }
+  return trace;
+}
+
+Layout decodeLayout(MachineLevel level, Map<String, dynamic> data) {
+  final layout = <Cell, Piece>{};
+  for (final item in data.entries) {
+    final cell = parseCell(item.key), pair = item.value as List;
+    final part = Part.decode(pair[0]), d = pair[1] as int;
+    if (!level.free(cell) ||
+        level.left(layout, part) <= 0 ||
+        d < 0 ||
+        d >= part.orientations) {
+      throw const FormatException('Invalid machine layout');
+    }
+    layout[cell] = (part: part, direction: d);
+  }
+  return layout;
+}
+
+Map<String, Object> encodeLayout(Layout layout) => {
+  for (final e in layout.entries)
+    '${e.key.x},${e.key.y}': [e.value.part.code, e.value.direction],
+};

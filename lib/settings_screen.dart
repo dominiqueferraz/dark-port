@@ -1,15 +1,9 @@
-import 'dart:ui' show PointMode;
-import 'dart:ui' as ui show Image;
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'audio_settings.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
-import 'night_survey.dart';
-import 'optical_bay.dart';
-import 'part_symbols.dart';
 import 'sheet_style.dart';
 
 /// Player preferences and the local progress reset.
@@ -32,9 +26,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context) => DraftingAlertDialog(
         title: context.t('Reset all progress?'),
         content: Text(
-          context.t(
-            'This clears tutorial and Endless progress, achievements, and saved blueprints on this device.',
-          ),
+          context.t('This clears saved machines and stars on this device.'),
         ),
         actions: [
           TextButton(
@@ -69,7 +61,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final tabs = [
       ('General', _generalRows(context, look, change)),
       ('Audio', _audioRows(context, look, change)),
-      ('Appearance', _appearanceRows(context, look, change)),
       if (widget.onResetProgress != null) ('Progress', [_progressRow(context)]),
     ];
     final sheet = context.sheet;
@@ -290,87 +281,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
   }
 
-  List<_SettingsRow> _appearanceRows(
-    BuildContext context,
-    SheetLookChoice look,
-    ValueChanged<SheetLookChoice>? change,
-  ) => [
-    _SettingsRow(
-      label: context.t('STYLE'),
-      control: _OptionRow(
-        children: [
-          for (final style in SheetStyle.all)
-            _OptionCard(
-              label: context.t(style.name),
-              selected: style == look.style,
-              onTap: change == null
-                  ? null
-                  : () => change(look.copyWith(style: style)),
-              preview: SheetBackground(
-                style: style.playfield ?? style,
-                child: style == SheetStyle.brass
-                    ? BrassArtwork(
-                        atlas: BrassAtlas.fittings,
-                        builder: (artwork) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Image.asset(
-                              SheetStyle.brassDriveAsset,
-                              height: 10,
-                              fit: BoxFit.contain,
-                              excludeFromSemantics: true,
-                            ),
-                            Expanded(
-                              child: CustomPaint(
-                                painter: _SheetPreview(
-                                  style,
-                                  PartSymbols.brass,
-                                  artwork: artwork,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : CustomPaint(
-                        painter: _SheetPreview(
-                          style.playfield ?? style,
-                          HarborWorkshopArtwork.resolve(
-                            context,
-                            style.fixedSymbols ?? look.standardSymbols,
-                          ),
-                        ),
-                      ),
-              ),
-            ),
-        ],
-      ),
-    ),
-    if (look.style.fixedSymbols == null)
-      _SettingsRow(
-        label: context.t('PART SYMBOLS'),
-        control: _OptionRow(
-          children: [
-            for (final symbols in PartSymbols.standard)
-              _OptionCard(
-                label: context.t(symbols.name),
-                detail: context.t(symbols.description),
-                selected: symbols == look.symbols,
-                onTap: change == null
-                    ? null
-                    : () => change(look.copyWith(standardSymbols: symbols)),
-                preview: SheetBackground(
-                  style: look.style,
-                  child: CustomPaint(
-                    painter: _SymbolsPreview(look.style, symbols),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-  ];
-
   _SettingsRow _progressRow(BuildContext context) => _SettingsRow(
     label: context.t('LOCAL SAVE'),
     control: Column(
@@ -557,243 +467,4 @@ class _AudioTick extends StatelessWidget {
       ),
     );
   }
-}
-
-class _OptionRow extends StatelessWidget {
-  const _OptionRow({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      const gap = 12.0;
-      final cardWidth = MediaQuery.textScalerOf(context).scale(76);
-      final availableColumns =
-          ((constraints.maxWidth + gap) / (cardWidth + gap)).floor();
-      final columns = availableColumns.clamp(1, children.length);
-      return Column(
-        spacing: gap,
-        children: [
-          for (var start = 0; start < children.length; start += columns)
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: gap,
-                children: [
-                  for (var i = start; i < start + columns; i++)
-                    Expanded(
-                      child: i < children.length
-                          ? children[i]
-                          : const SizedBox.shrink(),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      );
-    },
-  );
-}
-
-class _OptionCard extends StatelessWidget {
-  const _OptionCard({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    required this.preview,
-    this.detail,
-  });
-
-  final String label;
-  final String? detail;
-  final bool selected;
-  final VoidCallback? onTap;
-  final Widget preview;
-
-  @override
-  Widget build(BuildContext context) {
-    final sheet = context.sheet;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      hint: detail,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: selected ? sheet.beam : sheet.ink,
-                width: selected ? 2 : .9,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRect(
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 40,
-                      child: preview,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          label.toUpperCase(),
-                          style: draftingControlLettering.copyWith(
-                            color: selected ? sheet.beam : sheet.ink,
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 14,
-                        child: selected
-                            ? Icon(Icons.check, size: 14, color: sheet.beam)
-                            : null,
-                      ),
-                    ],
-                  ),
-                  if (detail case final detail?)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        detail,
-                        style: draftingLettering(
-                          12,
-                          color: sheet.faint,
-                          spacing: .3,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A corner of a drawing in [style]: frame, grid, a beam turned by a part.
-class _SheetPreview extends CustomPainter {
-  const _SheetPreview(this.style, this.symbols, {this.artwork});
-
-  final SheetStyle style;
-  final PartSymbols symbols;
-  final ui.Image? artwork;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (style == SheetStyle.nightSurvey.playfield) {
-      const SurveyContours().paint(canvas, size);
-    }
-    final frame = (Offset.zero & size).deflate(6);
-    final grid = Paint()
-      ..color = style.grid
-      ..strokeWidth = 1;
-    for (var x = frame.left + 12; x < frame.right; x += 12) {
-      final step = style.showsDraftingNotes ? 4 : 10;
-      for (var y = frame.top + 4; y < frame.bottom; y += step) {
-        canvas.drawPoints(PointMode.points, [Offset(x, y)], grid);
-      }
-    }
-    canvas.drawRect(
-      frame,
-      Paint()
-        ..color = style.ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-    final turn = Offset(frame.left + frame.width * .35, frame.center.dy);
-    canvas.drawPath(
-      Path()
-        ..moveTo(turn.dx, frame.bottom - 8)
-        ..lineTo(turn.dx, turn.dy)
-        ..lineTo(frame.right - 10, turn.dy),
-      Paint()
-        ..color = style.beam
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4,
-    );
-    symbols.paintOptic(
-      canvas,
-      OpticGlyph(
-        center: turn,
-        radius: 10,
-        kind: OpticKind.mirror,
-        artwork: artwork,
-        turned: false,
-        fixed: false,
-      ),
-      style,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SheetPreview oldDelegate) =>
-      style != oldDelegate.style ||
-      symbols != oldDelegate.symbols ||
-      artwork != oldDelegate.artwork;
-}
-
-/// The parts drawn with [symbols]: loose and bolted mirrors, a splitter,
-/// a laser and a lit receiver.
-class _SymbolsPreview extends CustomPainter {
-  const _SymbolsPreview(this.style, this.symbols);
-
-  final SheetStyle style;
-  final PartSymbols symbols;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final step = size.width / 5;
-    final y = size.height / 2;
-    final radius = (step * .28).clamp(6.0, 11.0);
-    for (final (index, (kind, fixed)) in const [
-      (OpticKind.mirror, false),
-      (OpticKind.mirror, true),
-      (OpticKind.splitter, false),
-    ].indexed) {
-      symbols.paintOptic(
-        canvas,
-        OpticGlyph(
-          center: Offset(step * (index + .5), y - 4),
-          radius: radius,
-          kind: kind,
-          turned: false,
-          fixed: fixed,
-        ),
-        style,
-      );
-    }
-    final box = Size.square(radius * 2.8);
-    for (final (index, receiver) in const [false, true].indexed) {
-      canvas.save();
-      canvas.translate(
-        step * (index + 3.5) - box.width / 2,
-        y - 4 - box.height / 2,
-      );
-      if (receiver) {
-        symbols.paintReceiver(canvas, box, style, lit: true, alarm: false);
-      } else {
-        symbols.paintSource(canvas, box, style);
-      }
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SymbolsPreview oldDelegate) =>
-      style != oldDelegate.style || symbols != oldDelegate.symbols;
 }

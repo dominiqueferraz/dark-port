@@ -2,9 +2,9 @@
 
 Build a landscape phone puzzle in which the board is running as soon as it opens. A source emits one bit. A sink keeps the next value it needs. Every bit stops there, even after the sink fills. The first design question for the player is spatial. How do you feed a sink when that same sink blocks the way to the next one?
 
-**First appearance.** Use **Paper** for the sheet and **Schematic** for every part drawing. Paper is the current default sheet, and this exact pairing has a [phone rendering baseline](test/goldens/puzzle_ui/paper-schematic.png). Use it from the picker through the result, including tray previews, hints and the Parts guide. Resolve this appearance locally to Machine so opening the preview preserves the player's saved preferences. Offer appearance selection once the later adaptations are ready.
+**First appearance.** Use **Paper** for the sheet and **Schematic** for every part drawing. Paper is the current default sheet, and this exact pairing has a [phone rendering baseline](test/goldens/machine/in-line.png). Use it from the picker through the result, including tray previews, hints and the Parts guide. Resolve this appearance locally to Machine so opening the preview preserves the player's saved preferences. Offer appearance selection once the later adaptations are ready.
 
-**First playable build.** Start with one Route sheet, *In Line*. A Turn changes direction, a Copy branches a bit, and the first sink blocks the direct route to the second. Grow this thin slice into **Route** and **Loop**, 12 sheets each, still using just Turn and Copy. The [Machine requirements](prd-machine.md) describe the proposed release. The [current product requirements](prd.md) and [level register](endless-level-register.md) continue to describe the existing build during development.
+**Implemented prototype catalog.** Play opens all 16 prototype sheets in their original order, using the six prototype parts. The old 112-board catalog, simulation engines and Workbench have been retired. The first Route and Loop teaching groups below remain future authoring work. The [active PRD](prd.md) and [register](endless-level-register.md) describe the playable build.
 
 ## 1. Establish the rules from the prototype
 
@@ -12,9 +12,9 @@ Use the supplied `machine-proto.zip`. Its `src/rules.js` defines a beat, `src/le
 
 1. Capture replay fixtures from the JavaScript reference before changing rules. Record the board, stock, placements, orientations, bit cells, directions and values, sink fills, star contact and finishing beat. Include a rejected arrival, a front-face hit, a branch, an exhausted run and a repeating loop.
 2. Implement a pure Dart beat evaluator. Issue one bit per source per run, advance one cell per beat and merge arrivals with identical cell, direction and value. Make sources and walls solid. A sink accepts its next ordered value from any side and consumes every arrival. A Turn or Copy hit from the front stops the bit. Keep drawings, gestures and wall-clock time outside the evaluator.
-3. Verify Turn and Copy first so *In Line* can go on a phone early. Complete replay parity for Mirror, NOT, Repeater and Antenna against the remaining fixtures before changing any prototype rule. Keep these advanced fixtures in the test catalog until their teaching groups are ready.
+3. Verify Turn and Copy first so *In Line* can go on a phone early. Complete replay parity for Mirror, NOT, Repeater and Antenna against the remaining fixtures before changing any prototype rule. All six parts are available in the playable prototype catalog. Retain the fixtures when authoring the later groups.
 
-**Pass when** the Dart replays match the recorded beats for both reference arrangements on all 16 boards. Record any proposed rule change separately with a fixture that shows its effect. A bounded search can verify a winning arrangement without establishing its minimum cost.
+**Verified in the prototype build.** The Dart replays match the recorded beats for both reference arrangements on all 16 boards. Record any proposed rule change separately with a fixture that shows its effect. A bounded search can verify a winning arrangement without establishing its minimum cost.
 
 ## 2. Make one sheet playable on a phone
 
@@ -46,7 +46,7 @@ Port the solver as a test tool. Replay every completion and star route, reject e
 
 1. Once Route and Loop pass on phones, add **Reflect** (12 sheets, Mirror) and **Value** (14, NOT and ordered values). Follow with **Range** (12, reach and Repeater) and **Air** (14, Antenna). Extend the solver to multiple receiving antennas before accepting Air par values. Use the same Paper/Schematic drawings across every new sheet and every help surface.
 2. Run `flutter analyze`, `bin/test` and native walkthroughs on iOS and Android. Check every registered sheet at phone size, large text, reduced motion, muted audio and offline launch. On a mid-range Android phone, profile 40 moving bits against the 60 fps target and check that a drop starts its new run immediately.
-3. Keep the existing 112 boards playable while proving the small core. After the Loop gate, schedule one cutover when the replacement path, saves, guides and device walkthroughs are ready. Switch **Play** to Machine, retire the old catalog and park Workbench and Fabrication. Update the README, active PRD and register to describe the build players actually open.
+3. The cutover to the 16 prototype sheets is complete. Expand the Machine register as new teaching groups become playable and keep existing Machine progress keyed by sheet ID.
 
 ## 5. Adapt every theme and symbol set
 

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, PointMode;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'audio_settings.dart';
@@ -371,7 +371,7 @@ extension SheetLookContext on BuildContext {
   }
 
   PartSymbols get symbols =>
-      HarborWorkshopArtwork.resolve(this, SheetLook.of(this).symbols);
+      SheetLook.of(this).symbols;
 }
 
 /// Saves preferences on the device, next to the game save.

@@ -15,7 +15,7 @@ Use the supplied artwork to compare sheet colour, line weight, lettering and not
 
 The files above are the references supplied for the current visual direction. The bundled surfaces are in [assets/drafting/surfaces](../../assets/drafting/surfaces/).
 
-## Playable sheets
+## Earlier playable sheets
 
 | Board | Reference |
 | --- | --- |
@@ -23,4 +23,4 @@ The files above are the references supplied for the current visual direction. Th
 | Blind Corner | [Paper, blocked radio path](blind-corner-game.jpg) |
 | Test Line | [Paper, opening layout](test-line-game.jpg) |
 
-These captures are from an earlier iPhone simulator build. The current First Reflection sheet omits the latch centerline and placement dimensions.
+These captures document the retired puzzle catalog. The [Machine baseline](../../test/goldens/machine/in-line.png) shows the current Paper sheet and Schematic symbols.

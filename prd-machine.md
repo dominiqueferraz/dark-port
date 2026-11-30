@@ -2,7 +2,7 @@
 
 Draft 1 · 29 November 2026
 
-**Status.** This proposes a new core for Dark Port. The [redesign plan](machine-redesign-plan.md) starts with Paper and Schematic symbols and schedules the other appearances later. [prd.md](prd.md) describes the current build until the redesign replaces it.
+**Status.** This concept is the basis of the current 16-sheet Machine build. The [active PRD](prd.md) and [register](endless-level-register.md) describe the implemented game. The proposed teaching groups and full theme adaptation remain in the [redesign plan](machine-redesign-plan.md).
 
 **How to read this.**
 
@@ -150,7 +150,7 @@ It introduces six parts in sixteen levels to show the range quickly. **The relea
 
 ### Release plan
 
-**Start small.** The first build has Turn, Copy, sources, sinks and walls, and nothing else. It must be fun before more parts go in.
+**Proposed teaching progression.** The Route and Loop groups use Turn, Copy, sources, sinks and walls, and nothing else. It must be fun before more parts go in.
 
 | Group | Adds | Built around | Levels |
 |---|---|---|---|
@@ -239,7 +239,7 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 
 | Current | Plan |
 |---|---|
-| 112 boards in Light, Bits, Wire and Radio | Keep in the build until group 2 is proven on a phone. Then retire them in one change |
+| 112 boards in Light, Bits, Wire and Radio | Retired when the 16 prototype sheets became the playable catalog |
 | Parts art | Reuse for Mirror, NOT, Repeater, Antenna and later parts |
 | Strengths, bands, shares, pads, State tab | Not used |
 | Workbench and Fabrication | Parked. A saved machine could become a part later |
@@ -263,7 +263,7 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 | **1 · Small core** | Groups 1 and 2 in Flutter, on a `codex/*` branch | It is fun with two parts. Players describe bodies as being in the way |
 | **2 · Two more parts** | Groups 3 and 4 | Mirrors and values change how players build |
 | **3 · Range and air** | Groups 5 and 6, solver for antennas | Players combine parts unprompted |
-| **4 · Replace** | Retire the old boards, finish look, sound, hints and saves | Every level meets the requirements |
+| **4 · Replace** | Finish feedback, hints and saves on the replacement path | Every level meets the requirements |
 | **5 · Memory and logic** | Groups 7 and 8 | Each part passes the three tests |
 
 **If milestone 1 isn't fun with Turn and Copy, stop.** More parts won't fix it.
@@ -304,5 +304,5 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 | 3 | Does a source send one bit a run, or keep sending? | One. It makes the loop worth finding |
 | 4 | Do bits collide? | No |
 | 5 | Are Turn and Mirror both needed? | Yes. Only a Turn can join two routes |
-| 6 | When do the old boards go? | After group 2 is proven |
+| 6 | When do the old boards go? | Complete with the prototype catalog cutover |
 | 7 | Is the star cell better than other bonus goals? | Test against “no Copy” and “no Turn” in milestone 1 |
