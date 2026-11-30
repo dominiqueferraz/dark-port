@@ -132,6 +132,12 @@ void main() {
       expect(opened, levels.length - 1);
     },
   );
+  Finder dialogSurface() => find.descendant(
+    of: find.byType(Dialog),
+    matching: find.byWidgetPredicate(
+      (w) => w is Material && w.type == MaterialType.card,
+    ),
+  );
   Finder cell(Cell c) => find.byKey(ValueKey('cell-${c.x}-${c.y}'));
   Finder dialogStars(bool filled) => find.descendant(
     of: find.byType(Dialog),
@@ -222,9 +228,14 @@ void main() {
       await tester.pump();
       expect(find.text('Signals'), findsNothing);
       expect(find.text('Board'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 350));
+      final guideFrame = tester.getRect(dialogSurface());
+      final closePosition = tester.getRect(find.byTooltip('Close'));
       await tester.tap(find.text('Routing'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
+      expect(tester.getRect(dialogSurface()), guideFrame);
+      expect(tester.getRect(find.byTooltip('Close')), closePosition);
       expect(find.text(Part.copy.rule), findsOneWidget);
       expect(find.text(Part.mirror.rule), findsNothing);
       await expectLater(
@@ -266,6 +277,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.byTooltip('How to play'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    final frame = tester.getRect(dialogSurface());
+    final closePosition = tester.getRect(find.byTooltip('Close'));
+    final backPosition = tester.getRect(find.text('Back'));
+    final nextPosition = tester.getRect(find.text('Next'));
     for (final (i, title) in [
       'Read the sheet',
       'Place a part',
@@ -273,6 +289,10 @@ void main() {
       'Follow the bit',
       'Fill the sink',
     ].indexed) {
+      expect(tester.getRect(dialogSurface()), frame);
+      expect(tester.getRect(find.byTooltip('Close')), closePosition);
+      expect(tester.getRect(find.text('Back')), backPosition);
+      expect(tester.getRect(find.text('Next')), nextPosition);
       expect(find.text(title), findsOneWidget);
       expect(find.text('Step ${i + 1} of 5'), findsOneWidget);
       if (i == 1) {

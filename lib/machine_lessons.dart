@@ -95,6 +95,7 @@ Future<void> showPartsGuide(
     builder: (context) {
       if (tabs.isEmpty) {
         return DraftingAlertDialog(
+          fixedFrame: true,
           title: context.t('Parts guide'),
           content: Text(context.t('Parts appear here as you discover them.')),
         );
@@ -105,6 +106,7 @@ Future<void> showPartsGuide(
           builder: (context) {
             final controller = DefaultTabController.of(context);
             return DraftingAlertDialog(
+              fixedFrame: true,
               title: context.t('Parts guide'),
               tabs: TabBar(
                 isScrollable: true,

@@ -48,6 +48,7 @@ class _WalkthroughState extends State<_Walkthrough> {
   Widget build(BuildContext context) {
     final step = _Step.values[index];
     return DraftingAlertDialog(
+      fixedFrame: true,
       title: context.t('How to play'),
       caption: context.t('Step {n} of {total}', {
         'n': index + 1,
@@ -72,19 +73,19 @@ class _WalkthroughState extends State<_Walkthrough> {
         ],
       ),
       actions: [
-        if (index > 0)
-          DraftingDialogButton(
-            context.t('Back'),
-            Icons.arrow_back,
-            () => setState(() => index--),
-          ),
-        if (index < _Step.values.length - 1)
-          DraftingDialogButton(
-            context.t('Next'),
-            Icons.arrow_forward,
-            () => setState(() => index++),
-            primary: true,
-          ),
+        DraftingDialogButton(
+          context.t('Back'),
+          Icons.arrow_back,
+          index > 0 ? () => setState(() => index--) : null,
+        ),
+        DraftingDialogButton(
+          context.t('Next'),
+          Icons.arrow_forward,
+          index < _Step.values.length - 1
+              ? () => setState(() => index++)
+              : null,
+          primary: true,
+        ),
       ],
     );
   }

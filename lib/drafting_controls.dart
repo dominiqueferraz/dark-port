@@ -47,12 +47,14 @@ class DraftingAlertDialog extends StatelessWidget {
     this.caption,
     this.actions = const [],
     this.tabs,
+    this.fixedFrame = false,
   });
 
   final String title;
   final String? caption;
   final Widget content;
   final Widget? tabs;
+  final bool fixedFrame;
   final List<Widget> actions;
 
   @override
@@ -60,7 +62,9 @@ class DraftingAlertDialog extends StatelessWidget {
     final sheet = context.sheet;
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      constraints: const BoxConstraints(maxWidth: 390),
+      constraints: fixedFrame
+          ? const BoxConstraints.tightFor(width: 390, height: 380)
+          : const BoxConstraints(maxWidth: 390),
       backgroundColor: sheet.paper,
       shape: RoundedRectangleBorder(side: BorderSide(color: sheet.fineRule)),
       child: Padding(
@@ -108,6 +112,7 @@ class DraftingAlertDialog extends StatelessWidget {
             Divider(color: sheet.grid, height: 12),
             ?tabs,
             Flexible(
+              fit: fixedFrame ? FlexFit.tight : FlexFit.loose,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.only(right: 6, top: 3, bottom: 3),
                 child: DefaultTextStyle(
