@@ -1415,5 +1415,21 @@
   "Collect the data token": "Recoger la ficha de datos",
   "Reserved cell": "Casilla reservada",
   "Route a bit through the glowing square to collect the data token. Its cell stays reserved. Fill every sink in the same run to earn its star.": "Guía un bit por el cuadrado luminoso para recoger la ficha de datos. Su casilla queda reservada. Llena todos los destinos en el mismo envío para ganar la estrella.",
-  "Optional": "Opcional"
+  "Optional": "Opcional",
+  "Board": "Tablero",
+  "Routing": "Rutas",
+  "Signals": "Señales",
+  "Parts appear here as you discover them.": "Las piezas aparecen aquí a medida que las descubres.",
+  "Step {n} of {total}": "Paso {n} de {total}",
+  "Tap the source to send the bit toward A. A bit that crosses the glowing square collects the data token.": "Toca la fuente para enviar el bit hacia A. Si el bit pasa por el cuadrado luminoso, recoge la ficha de datos.",
+  "Read the sheet": "Lee el plano",
+  "The source sends the digit inside its circle in the direction of its arrow. Each beat moves the bit one cell. The slots inside a sink show which digits it needs, from left to right.": "La fuente envía el dígito que tiene dentro en la dirección de la flecha. En cada pulso, el bit avanza una casilla. Las ranuras del destino muestran, de izquierda a derecha, los dígitos que necesita.",
+  "Place a part": "Coloca una pieza",
+  "Select Turn in the tray and tap an empty cell, or drag it there. Place it where the bit needs to change direction. The dots show the route your arrangement will take.": "Selecciona Desvío en la bandeja y toca una casilla vacía, o arrastra la pieza hasta ella. Colócala donde el bit deba cambiar de dirección. Los puntos muestran el recorrido que seguirá.",
+  "Aim the arrow": "Orienta la flecha",
+  "Tap a placed Turn to rotate its arrow toward the sink. A bit arriving head-on stops. You can also drag from an empty cell to aim a new part. Move a placed part by dragging it, or drag it off the board to return it to the tray.": "Toca un Desvío colocado para girar su flecha hacia el destino. Un bit que llega de frente se detiene. También puedes arrastrar desde una casilla vacía para orientar una pieza nueva. Arrastra la pieza para moverla o sácala del tablero para devolverla a la bandeja.",
+  "Follow the bit": "Sigue el bit",
+  "Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Use Undo and Redo to compare routes. A bit collects the glowing token by crossing its square. That cell stays reserved.": "Cada cambio reinicia el envío en un plano en marcha. Observa el contador de pulsos y toca la velocidad a su lado para alternar entre los tres ritmos. Usa Deshacer y Rehacer para comparar recorridos. El bit recoge la ficha luminosa al pasar por su casilla. Esa casilla sigue reservada.",
+  "Fill the sink": "Llena el destino",
+  "Fill each sink with its requested digits to finish. Collect the token in a winning run and meet the part limit to earn the optional stars. You can earn them on separate runs. A completed sheet reopens stopped until you press Play.": "Llena cada destino con los dígitos que pide para terminar. Recoge la ficha en un envío ganador y respeta el límite de piezas para ganar las estrellas opcionales. Puedes ganarlas en distintos envíos. Al reabrir un plano completado, pulsa Jugar para ponerlo en marcha."
 }

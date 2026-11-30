@@ -14,83 +14,118 @@ import 'sheet_style.dart';
 const tokenRule =
     'Route a bit through the glowing square to collect the data token. Its cell stays reserved. Fill every sink in the same run to earn its star.';
 
-const instructions =
-    'Select a tray part and tap the board, or drag the part into place. Drag from an empty cell to aim. Tap a placed part to rotate, or drag it away to remove it.';
-
-Future<void> showMachineControls(BuildContext context) => showDialog<void>(
-  context: context,
-  builder: (context) => DraftingAlertDialog(
-    title: context.t('How to play'),
-    content: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(context.t(instructions)),
-        const SizedBox(height: 10),
-        Text(context.t(tokenRule)),
-        const SizedBox(height: 10),
-        Text(
-          context.t(
-            'Earned stars stay on the sheet. When you reopen a completed sheet, press Play to run it again.',
-          ),
-        ),
-      ],
-    ),
-  ),
-);
-
-String equipmentRule(MachineLevel level, String name) => switch (name) {
+String equipmentRule(String name) => switch (name) {
   'Source' => 'A source sends its digit along the arrow once per run. It blocks incoming bits.',
   'Sink' =>
     'A sink takes the digits shown from left to right. Every bit stops there.',
   'Data token' => tokenRule,
   'Wall' => 'A wall stops any bit that hits it.',
-  _ => level.stock.keys.firstWhere((part) => part.label == name).rule,
+  _ => Part.values.firstWhere((part) => part.label == name).rule,
 };
 
-Future<void> showMachineEquipment(
+class _EquipmentList extends StatelessWidget {
+  const _EquipmentList(this.names, this.level);
+  final Iterable<String> names;
+  final MachineLevel level;
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final name in names)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              SizedBox.square(
+                dimension: 36,
+                child: CustomPaint(
+                  painter: EquipmentDrawing(name, level, context.sheet),
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.t(name),
+                      style: draftingLettering(18, weight: FontWeight.w600),
+                    ),
+                    Text(context.t(equipmentRule(name))),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+Future<void> showNewEquipment(
   BuildContext context,
-  MachineLevel level, {
-  List<String>? newItems,
-}) => showDialog<void>(
+  MachineLevel level,
+  List<String> items,
+) => showDialog<void>(
   context: context,
   builder: (context) => DraftingAlertDialog(
-    title: context.t(newItems == null ? 'Parts guide' : 'New on this sheet'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final name in newItems ?? [...level.equipment, 'Data token'])
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              spacing: 10,
-              children: [
-                SizedBox.square(
-                  dimension: 36,
-                  child: CustomPaint(
-                    painter: EquipmentDrawing(name, level, context.sheet),
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.t(name),
-                        style: draftingLettering(18, weight: FontWeight.w600),
-                      ),
-                      if (newItems != null || name == 'Data token')
-                        Text(context.t(equipmentRule(level, name))),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    ),
+    title: context.t('New on this sheet'),
+    content: _EquipmentList(items, level),
   ),
 );
+
+Future<void> showPartsGuide(
+  BuildContext context,
+  MachineLevel level,
+  Set<String> revealed,
+) {
+  const categories = {
+    'Board': ['Source', 'Sink', 'Wall', 'Data token'],
+    'Routing': ['Turn', 'Copy', 'Mirror'],
+    'Signals': ['NOT', 'Repeater', 'Antenna'],
+  };
+  final tabs = [
+    for (final category in categories.entries)
+      if (category.value.any(revealed.contains))
+        (category.key, category.value.where(revealed.contains).toList()),
+  ];
+  return showDialog<void>(
+    context: context,
+    builder: (context) {
+      if (tabs.isEmpty) {
+        return DraftingAlertDialog(
+          title: context.t('Parts guide'),
+          content: Text(context.t('Parts appear here as you discover them.')),
+        );
+      }
+      return DefaultTabController(
+        length: tabs.length,
+        child: Builder(
+          builder: (context) {
+            final controller = DefaultTabController.of(context);
+            return DraftingAlertDialog(
+              title: context.t('Parts guide'),
+              tabs: TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                indicatorColor: context.sheet.ink,
+                labelColor: context.sheet.ink,
+                labelStyle: draftingLettering(16, weight: FontWeight.w600),
+                tabs: [for (final tab in tabs) Tab(text: context.t(tab.$1))],
+              ),
+              content: AnimatedBuilder(
+                animation: controller,
+                builder: (_, _) =>
+                    _EquipmentList(tabs[controller.index].$2, level),
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
+}
 
 class BendLesson extends StatefulWidget {
   const BendLesson({
@@ -121,8 +156,7 @@ class _BendLessonState extends State<BendLesson> {
             : 'Tap sink A. Its slot asks for a 1. Every bit stops at a sink.',
       BendStep.turn => seen.contains('Turn') ? 'Select Turn in the tray.' : 'Select Turn in the tray. Its arrow redirects the bit. Its front blocks bits coming head-on.',
       BendStep.place => 'Tap the marked spot to turn the bit toward A.',
-      BendStep.watch =>
-        'Tap the source to send the bit. Watch it turn toward A.',
+      BendStep.watch => 'Tap the source to send the bit toward A. A bit that crosses the glowing square collects the data token.',
       BendStep.finished => '',
     };
     return OverlayPortal.overlayChildLayoutBuilder(

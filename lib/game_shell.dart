@@ -5,7 +5,7 @@ import 'drafting_controls.dart';
 import 'game_audio.dart';
 import 'localization.dart';
 import 'machine.dart';
-import 'machine_lessons.dart';
+import 'how_to_play.dart';
 import 'machine_room.dart';
 import 'machine_store.dart';
 import 'settings_screen.dart';

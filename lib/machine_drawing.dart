@@ -272,7 +272,7 @@ class EquipmentDrawing extends CustomPainter {
       case 'Wall':
         drawWall(canvas, c, u * .75, sheet);
       default:
-        final part = level.stock.keys.firstWhere((part) => part.label == name);
+        final part = Part.values.firstWhere((part) => part.label == name);
         drawPiece(canvas, c, u, (part: part, direction: 0), sheet);
     }
   }

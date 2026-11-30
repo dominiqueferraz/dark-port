@@ -14,6 +14,7 @@ import 'machine.dart';
 import 'machine_drawing.dart';
 import 'machine_result.dart';
 import 'machine_lessons.dart';
+import 'how_to_play.dart';
 import 'machine_store.dart';
 import 'parts_tray.dart';
 import 'puzzle_console.dart';
@@ -104,7 +105,7 @@ class _MachineRoomState extends State<MachineRoom>
         .where((name) => !widget.lessons.seen.contains(name))
         .toList();
     if (items.isEmpty) return;
-    await showMachineEquipment(context, level, newItems: items);
+    await showNewEquipment(context, level, items);
     if (!mounted) return;
     widget.lessons.seen.addAll(items);
     widget.onLessonChanged();
@@ -349,6 +350,7 @@ class _MachineRoomState extends State<MachineRoom>
     }
     if (step == BendStep.watch && !sending && c == target) {
       setState(() => sending = true);
+      if (widget.lessons.seen.add('Data token')) widget.onLessonChanged();
       previous = null;
       return;
     }
@@ -772,45 +774,54 @@ class _MachineRoomState extends State<MachineRoom>
         builder: (context, box) {
           final brief = box.maxWidth < 180;
           final number = widget.number.toString().padLeft(2, '0');
+          Widget headerButton(
+            String label,
+            IconData icon,
+            VoidCallback onPressed,
+          ) => SizedBox(
+            width: ((box.maxWidth - 40) / 3).clamp(0, 44),
+            height: brief ? 32 : 44,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              tooltip: context.t(label),
+              onPressed: onPressed,
+              icon: Icon(icon, size: 20),
+            ),
+          );
           return Row(
             children: [
-              IconButton(
-                style: IconButton.styleFrom(
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  minimumSize: Size.zero,
-                ),
-                constraints: const BoxConstraints.tightFor(
-                  width: 32,
-                  height: 44,
-                ),
-                padding: EdgeInsets.zero,
-                tooltip: context.t('Sheets'),
-                onPressed: widget.onBack,
-                icon: const Icon(Icons.arrow_back, size: 21),
-              ),
+              headerButton('Sheets', Icons.arrow_back, widget.onBack),
               Expanded(
-                child: Text(
-                  brief
-                      ? '$number/${widget.count}'
-                      : '${context.t('SHEET')} $number / ${widget.count}',
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: draftingLettering(13, color: context.sheet.faint),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    brief
+                        ? '$number/${widget.count}'
+                        : '${context.t('SHEET')} $number / ${widget.count}',
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: draftingLettering(13, color: context.sheet.faint),
+                  ),
                 ),
               ),
-              IconButton(
-                style: IconButton.styleFrom(
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  minimumSize: Size.zero,
-                ),
-                constraints: const BoxConstraints.tightFor(
-                  width: 32,
-                  height: 44,
-                ),
-                padding: EdgeInsets.zero,
-                tooltip: context.t('Parts guide'),
-                onPressed: () => showMachineEquipment(context, level),
-                icon: const Icon(Icons.menu_book_outlined, size: 20),
+              headerButton(
+                'How to play',
+                Icons.help_outline,
+                () => showMachineControls(context),
+              ),
+              headerButton(
+                'Parts guide',
+                Icons.menu_book_outlined,
+                () => showPartsGuide(context, level, {
+                  ...widget.lessons.seen,
+                  ...switch (step) {
+                    BendStep.source => ['Source'],
+                    BendStep.sink => ['Sink'],
+                    BendStep.turn => ['Turn'],
+                    BendStep.watch => ['Data token'],
+                    _ => <String>[],
+                  },
+                }),
               ),
             ],
           );

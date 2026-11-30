@@ -212,11 +212,25 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       expect(lessons.seen, l.equipment.toSet());
-      await pumpRoom(tester, levels[3], lessons: lessons);
+      await pumpRoom(
+        tester,
+        levels.first,
+        lessons: lessons..bend = BendStep.finished,
+      );
       expect(find.text('New on this sheet'), findsNothing);
       await tester.tap(find.byTooltip('Parts guide'));
       await tester.pump();
-      expect(find.text(Part.copy.rule), findsNothing);
+      expect(find.text('Signals'), findsNothing);
+      expect(find.text('Board'), findsOneWidget);
+      await tester.tap(find.text('Routing'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text(Part.copy.rule), findsOneWidget);
+      expect(find.text(Part.mirror.rule), findsNothing);
+      await expectLater(
+        find.byKey(const ValueKey('sheet-capture')),
+        matchesGoldenFile('goldens/machine/parts-guide.png'),
+      );
       expect(
         find.descendant(of: find.byType(Dialog), matching: find.text('Copy')),
         findsOneWidget,
@@ -230,6 +244,57 @@ void main() {
     },
   );
 
+  testWidgets('the play-screen help illustrates the route one step at a time', (
+    tester,
+  ) async {
+    await pumpRoom(tester, levels.first, lessons: MachineLessons());
+    await tester.tap(find.byTooltip('Parts guide'));
+    await tester.pump();
+    expect(find.text('Board'), findsOneWidget);
+    expect(find.text('Routing'), findsNothing);
+    final guide = find.byType(Dialog);
+    expect(
+      find.descendant(of: guide, matching: find.text('Source')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: guide, matching: find.text('Sink')),
+      findsNothing,
+    );
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byTooltip('How to play'));
+    await tester.pump();
+    for (final (i, title) in [
+      'Read the sheet',
+      'Place a part',
+      'Aim the arrow',
+      'Follow the bit',
+      'Fill the sink',
+    ].indexed) {
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Step ${i + 1} of 5'), findsOneWidget);
+      if (i == 1) {
+        await tester.pump(const Duration(milliseconds: 350));
+        await expectLater(
+          find.byKey(const ValueKey('sheet-capture')),
+          matchesGoldenFile('goldens/machine/how-to-play.png'),
+        );
+      }
+      if (i < 4) {
+        await tester.tap(find.text('Next'));
+        await tester.pump();
+      }
+    }
+    await tester.tap(find.text('Back'));
+    await tester.pump();
+    expect(find.text('Follow the bit'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Beat 0'), findsOneWidget);
+  });
   for (final l in levels) {
     testWidgets('${l.title} opens and clears through the tray and grid', (
       tester,

@@ -80,6 +80,20 @@ void main() {
       }
 
       await launch(checkCover: true);
+      await tester.tap(find.byTooltip('Parts guide'));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Board'), findsOneWidget);
+      expect(find.text('Routing'), findsNothing);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.byTooltip('How to play'));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Read the sheet'), findsOneWidget);
+      await tester.tap(find.text('Next'));
+      await tester.pump();
+      expect(find.text('Place a part'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pump(const Duration(milliseconds: 350));
       for (final action in ['cell-0-1', 'cell-5-3', 'tray-T']) {
         await tester.tap(find.byKey(ValueKey(action)));
         await tester.pump();

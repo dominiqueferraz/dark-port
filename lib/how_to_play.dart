@@ -1,0 +1,177 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'drafting_controls.dart';
+import 'drafting_theme.dart';
+import 'localization.dart';
+import 'machine.dart';
+import 'machine_drawing.dart';
+import 'sheet_style.dart';
+
+enum _Step {
+  read(
+    'Read the sheet',
+    'The source sends the digit inside its circle in the direction of its arrow. Each beat moves the bit one cell. The slots inside a sink show which digits it needs, from left to right.',
+  ),
+  place(
+    'Place a part',
+    'Select Turn in the tray and tap an empty cell, or drag it there. Place it where the bit needs to change direction. The dots show the route your arrangement will take.',
+  ),
+  aim(
+    'Aim the arrow',
+    'Tap a placed Turn to rotate its arrow toward the sink. A bit arriving head-on stops. You can also drag from an empty cell to aim a new part. Move a placed part by dragging it, or drag it off the board to return it to the tray.',
+  ),
+  collect(
+    'Follow the bit',
+    'Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Use Undo and Redo to compare routes. A bit collects the glowing token by crossing its square. That cell stays reserved.',
+  ),
+  finish(
+    'Fill the sink',
+    'Fill each sink with its requested digits to finish. Collect the token in a winning run and meet the part limit to earn the optional stars. You can earn them on separate runs. A completed sheet reopens stopped until you press Play.',
+  );
+
+  const _Step(this.title, this.body);
+  final String title, body;
+}
+
+Future<void> showMachineControls(BuildContext context) =>
+    showDialog<void>(context: context, builder: (_) => const _Walkthrough());
+
+class _Walkthrough extends StatefulWidget {
+  const _Walkthrough();
+  @override
+  State<_Walkthrough> createState() => _WalkthroughState();
+}
+
+class _WalkthroughState extends State<_Walkthrough> {
+  int index = 0;
+  @override
+  Widget build(BuildContext context) {
+    final step = _Step.values[index];
+    return DraftingAlertDialog(
+      title: context.t('How to play'),
+      caption: context.t('Step {n} of {total}', {
+        'n': index + 1,
+        'total': _Step.values.length,
+      }),
+      content: Column(
+        key: ValueKey(step),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 3.8,
+            child: CustomPaint(painter: _HelpFigure(step, context.sheet)),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.t(step.title),
+            style: draftingLettering(19, weight: FontWeight.w600),
+          ),
+          const SizedBox(height: 3),
+          Text(context.t(step.body)),
+        ],
+      ),
+      actions: [
+        if (index > 0)
+          DraftingDialogButton(
+            context.t('Back'),
+            Icons.arrow_back,
+            () => setState(() => index--),
+          ),
+        if (index < _Step.values.length - 1)
+          DraftingDialogButton(
+            context.t('Next'),
+            Icons.arrow_forward,
+            () => setState(() => index++),
+            primary: true,
+          ),
+      ],
+    );
+  }
+}
+
+// Five views of the same route keep the symbols and their positions consistent.
+class _HelpFigure extends CustomPainter {
+  const _HelpFigure(this.step, this.sheet);
+  final _Step step;
+  final SheetStyle sheet;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const source = (at: Cell(0, 0), direction: 0, value: 1);
+    const sink = (at: Cell(5, 3), label: 'A', wants: [1]);
+    const start = Offset(35, 21), turn = Offset(222, 21);
+    const token = Offset(222, 44), end = Offset(222, 69);
+    const piece = (part: Part.turn, direction: 1);
+    canvas.save();
+    canvas.scale(size.width / 320);
+    final border = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = sheet.grid;
+    canvas.drawRect(const Rect.fromLTWH(1, 1, 318, 82), border);
+    final ink = Paint()..color = sheet.faint;
+    final aimed = step.index >= _Step.aim.index;
+    for (double x = 64; x < (aimed ? turn.dx : 308); x += 23) {
+      canvas.drawCircle(Offset(x, start.dy), 1.6, ink);
+    }
+    if (aimed) {
+      canvas.drawLine(turn, end, border..color = sheet.stamp);
+    }
+    drawSource(canvas, start, 38, source, sheet);
+    drawSink(
+      canvas,
+      end,
+      33,
+      sink,
+      sheet,
+      filled: step == _Step.finish ? 1 : 0,
+    );
+    if (step.index < _Step.collect.index) {
+      drawDataToken(canvas, token, 10, sheet);
+    }
+    if (step == _Step.place) {
+      const tray = Offset(118, 64);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: tray, width: 43, height: 29),
+          const Radius.circular(3),
+        ),
+        border,
+      );
+      drawPiece(canvas, tray, 28, piece, sheet);
+      final target = Rect.fromCenter(center: turn, width: 26, height: 26);
+      canvas.drawRect(target, border..color = sheet.approval);
+      final guide = Path()
+        ..moveTo(143, 62)
+        ..quadraticBezierTo(175, 60, 204, 30);
+      canvas.drawPath(guide, border);
+      canvas.drawPath(
+        Path()..addPolygon(const [
+          Offset(197, 32),
+          Offset(204, 30),
+          Offset(202, 37),
+        ], false),
+        border,
+      );
+    }
+    if (aimed) drawPiece(canvas, turn, 34, piece, sheet);
+    final bit = switch (step) {
+      _Step.read || _Step.place => const Offset(86, 21),
+      _Step.aim => const Offset(194, 21),
+      _Step.collect => token,
+      _Step.finish => null,
+    };
+    if (bit != null) canvas.drawCircle(bit, 4, ink..color = sheet.stamp);
+    if (step == _Step.collect) {
+      canvas.drawRect(
+        Rect.fromCenter(center: token, width: 12, height: 12),
+        border..color = sheet.approval,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_HelpFigure old) => old.step != step || old.sheet != sheet;
+}

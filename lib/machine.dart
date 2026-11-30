@@ -103,6 +103,7 @@ class MachineLevel {
     if (sources.isNotEmpty) 'Source',
     if (sinks.isNotEmpty) 'Sink',
     if (rows.any((row) => row.contains('#'))) 'Wall',
+    'Data token',
     for (final part in stock.keys) part.label,
   ];
   int get width => rows.first.length;

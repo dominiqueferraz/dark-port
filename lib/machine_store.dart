@@ -46,7 +46,10 @@ class MachineProgress {
     }
     for (final level in levels) {
       final marks = data['stars']?[level.id];
-      if (marks is int) progress.stars[level.id] = marks & 7;
+      if (marks is int) {
+        progress.stars[level.id] = marks & 7;
+        if (marks & 2 != 0) progress.lessons.seen.add('Data token');
+      }
       final saved = data['layouts']?[level.id];
       if (saved is Map<String, dynamic>) {
         // Older layouts may have a part on the newly reserved token cell.

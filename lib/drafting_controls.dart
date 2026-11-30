@@ -46,11 +46,13 @@ class DraftingAlertDialog extends StatelessWidget {
     required this.content,
     this.caption,
     this.actions = const [],
+    this.tabs,
   });
 
   final String title;
   final String? caption;
   final Widget content;
+  final Widget? tabs;
   final List<Widget> actions;
 
   @override
@@ -104,6 +106,7 @@ class DraftingAlertDialog extends StatelessWidget {
               ],
             ),
             Divider(color: sheet.grid, height: 12),
+            ?tabs,
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.only(right: 6, top: 3, bottom: 3),

@@ -1415,5 +1415,21 @@
   "Collect the data token": "Coletar a ficha de dados",
   "Reserved cell": "Casa reservada",
   "Route a bit through the glowing square to collect the data token. Its cell stays reserved. Fill every sink in the same run to earn its star.": "Conduza um bit pelo quadrado luminoso para coletar a ficha de dados. A casa permanece reservada. Preencha todos os destinos no mesmo envio para ganhar a estrela.",
-  "Optional": "Opcional"
+  "Optional": "Opcional",
+  "Board": "Tabuleiro",
+  "Routing": "Rotas",
+  "Signals": "Sinais",
+  "Parts appear here as you discover them.": "As peças aparecem aqui à medida que você as descobre.",
+  "Step {n} of {total}": "Etapa {n} de {total}",
+  "Tap the source to send the bit toward A. A bit that crosses the glowing square collects the data token.": "Toque na fonte para enviar o bit em direção a A. Ao passar pelo quadrado luminoso, o bit coleta a ficha de dados.",
+  "Read the sheet": "Leia a folha",
+  "The source sends the digit inside its circle in the direction of its arrow. Each beat moves the bit one cell. The slots inside a sink show which digits it needs, from left to right.": "A fonte envia o dígito dentro do círculo na direção da seta. A cada pulso, o bit avança uma casa. Os espaços dentro do destino mostram, da esquerda para a direita, os dígitos de que ele precisa.",
+  "Place a part": "Coloque uma peça",
+  "Select Turn in the tray and tap an empty cell, or drag it there. Place it where the bit needs to change direction. The dots show the route your arrangement will take.": "Selecione Desvio na bandeja e toque em uma casa vazia ou arraste a peça até lá. Coloque-a onde o bit precisa mudar de direção. Os pontos mostram o trajeto que ele vai seguir.",
+  "Aim the arrow": "Oriente a seta",
+  "Tap a placed Turn to rotate its arrow toward the sink. A bit arriving head-on stops. You can also drag from an empty cell to aim a new part. Move a placed part by dragging it, or drag it off the board to return it to the tray.": "Toque em um Desvio no tabuleiro para girar sua seta em direção ao destino. O Desvio bloqueia os bits que chegam de frente para a seta. Você também pode arrastar a partir de uma casa vazia para orientar uma peça nova. Arraste a peça para movê-la ou para fora do tabuleiro para devolvê-la à bandeja.",
+  "Follow the bit": "Acompanhe o bit",
+  "Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Use Undo and Redo to compare routes. A bit collects the glowing token by crossing its square. That cell stays reserved.": "Cada alteração reinicia o envio em uma folha em execução. Observe o contador de pulsos e toque na velocidade ao lado dele para alternar entre os três ritmos. Use Desfazer e Refazer para comparar trajetos. O bit coleta a ficha luminosa ao passar pela casa dela. Essa casa continua reservada.",
+  "Fill the sink": "Preencha o destino",
+  "Fill each sink with its requested digits to finish. Collect the token in a winning run and meet the part limit to earn the optional stars. You can earn them on separate runs. A completed sheet reopens stopped until you press Play.": "Para concluir a folha, preencha cada destino com os dígitos solicitados. Colete a ficha em um envio vencedor e respeite o limite de peças para ganhar as estrelas opcionais. Você pode ganhá-las em envios diferentes. Ao reabrir uma folha concluída, toque em Jogar para iniciá-la."
 }
