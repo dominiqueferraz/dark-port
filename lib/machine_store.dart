@@ -49,7 +49,10 @@ class MachineProgress {
       if (marks is int) progress.stars[level.id] = marks & 7;
       final saved = data['layouts']?[level.id];
       if (saved is Map<String, dynamic>) {
-        progress.layouts[level.id] = decodeLayout(level, saved);
+        // Older layouts may have a part on the newly reserved token cell.
+        final compatible = Map.of(saved)
+          ..remove('${level.tokenCell.x},${level.tokenCell.y}');
+        progress.layouts[level.id] = decodeLayout(level, compatible);
       }
       if (introduced == null && marks is int && marks & 1 != 0) {
         progress.lessons.seen.addAll(level.equipment);

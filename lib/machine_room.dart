@@ -328,7 +328,7 @@ class _MachineRoomState extends State<MachineRoom>
 
   bool available(Cell cell, Part part) =>
       (!guided || (step == BendStep.place && cell == bend)) &&
-      level.free(cell) &&
+      level.allowsPart(cell) &&
       parts[cell] == null &&
       level.left(parts, part) > 0;
   void place(Cell c, Piece p) {
@@ -370,7 +370,7 @@ class _MachineRoomState extends State<MachineRoom>
     final c = globalCell(d.globalPosition);
     if (c == null ||
         (guided && (step != BendStep.place || c != target)) ||
-        !level.free(c) ||
+        !level.allowsPart(c) ||
         (parts[c] == null && level.left(parts, tool) == 0)) {
       return;
     }
@@ -399,7 +399,9 @@ class _MachineRoomState extends State<MachineRoom>
       final to = globalCell(d.globalPosition);
       setState(
         () => preview =
-            to != null && level.free(to) && (parts[to] == null || to == from)
+            to != null &&
+                level.allowsPart(to) &&
+                (parts[to] == null || to == from)
             ? (to, p)
             : null,
       );
@@ -424,9 +426,9 @@ class _MachineRoomState extends State<MachineRoom>
       place(from, proposed?.$2 ?? aimed(from, tool));
       return;
     }
-    if (to == from || (to != null && parts.containsKey(to))) return;
+    if (to == from || to == level.tokenCell || parts.containsKey(to)) return;
     final next = {...parts}..remove(from);
-    if (to != null && level.free(to)) {
+    if (to != null && level.allowsPart(to)) {
       next[to] = moved;
       selectedAntenna = moved.part == Part.antenna ? to : null;
     }
@@ -524,7 +526,7 @@ class _MachineRoomState extends State<MachineRoom>
       );
     },
   );
-  bool canTap(Cell cell) => guided ? cell == target : level.free(cell);
+  bool canTap(Cell cell) => guided ? cell == target : level.allowsPart(cell);
 
   String cellLabel(BuildContext context, Cell c) {
     final item = parts[c],
@@ -532,7 +534,7 @@ class _MachineRoomState extends State<MachineRoom>
         loc = '${String.fromCharCode(65 + c.x)}${c.y + 1}';
     final tokenHere = c == level.tokenCell && !beat.hasDataToken;
     if (item != null) {
-      return '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}${tokenHere ? ' · ${context.t('Data token')}' : ''}';
+      return '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}';
     }
     if (level.sinkIndex[c] case final i?) {
       return '$loc ${context.t('Sink {name}', {'name': mark})} · ${beat.fills[i]} / ${level.sinks[i].wants.length}';
@@ -541,8 +543,8 @@ class _MachineRoomState extends State<MachineRoom>
         ? 'Wall'
         : mark != '.'
         ? 'Source'
-        : tokenHere
-        ? 'Data token'
+        : c == level.tokenCell
+        ? (tokenHere ? 'Data token' : 'Reserved cell')
         : 'Empty')}';
   }
 
@@ -878,6 +880,43 @@ class _MachineRoomState extends State<MachineRoom>
                         context.t(level.goal),
                         style: draftingLettering(18, spacing: .2),
                       ),
+                      const SizedBox(height: 5),
+                      Text(
+                        context.t('Optional'),
+                        style: draftingLettering(
+                          13,
+                          color: context.sheet.faint,
+                          weight: FontWeight.w600,
+                          spacing: .6,
+                        ),
+                      ),
+                      for (final (mask, label) in optionalObjectives(
+                        context,
+                        level,
+                      ))
+                        Semantics(
+                          checked: stars & mask != 0,
+                          child: Row(
+                            spacing: 4,
+                            children: [
+                              Icon(
+                                stars & mask != 0
+                                    ? Icons.star
+                                    : Icons.star_border,
+                                size: 13,
+                                color: stars & mask != 0
+                                    ? context.sheet.approval
+                                    : context.sheet.faint,
+                              ),
+                              Expanded(
+                                child: Text(
+                                  label,
+                                  style: draftingLettering(15, spacing: .1),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),

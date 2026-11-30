@@ -104,10 +104,10 @@ A level ends on the beat the last slot fills.
 | Star | Condition |
 |---|---|
 | **Finish** | Fill every sink |
-| **Data token** | A bit picks up the data token during that run |
+| **Data token** | A bit passes through the glowing square during that run. The token cell stays reserved for the whole sheet. |
 | **Par** | Use that many parts or fewer |
 
-Stars can be earned in separate runs and are never lost. In 9 of the 14 levels the solver can measure, no arrangement found earns the token star and par together, so they ask for two different machines.
+Stars can be earned in separate runs and are never lost. The sheet register lists a verified par route and token route for each sheet. Some token routes use extra parts.
 
 ## The moments to design for
 

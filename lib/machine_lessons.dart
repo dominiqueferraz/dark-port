@@ -11,6 +11,9 @@ import 'machine_drawing.dart';
 import 'machine_store.dart';
 import 'sheet_style.dart';
 
+const tokenRule =
+    'Route a bit through the glowing square to collect the data token. Its cell stays reserved. Fill every sink in the same run to earn its star.';
+
 const instructions =
     'Select a tray part and tap the board, or drag the part into place. Drag from an empty cell to aim. Tap a placed part to rotate, or drag it away to remove it.';
 
@@ -24,11 +27,7 @@ Future<void> showMachineControls(BuildContext context) => showDialog<void>(
       children: [
         Text(context.t(instructions)),
         const SizedBox(height: 10),
-        Text(
-          context.t(
-            'A passing bit picks up the data token, even under a part. Fill every sink in the same run to earn its star.',
-          ),
-        ),
+        Text(context.t(tokenRule)),
       ],
     ),
   ),
@@ -38,6 +37,7 @@ String equipmentRule(MachineLevel level, String name) => switch (name) {
   'Source' => 'A source sends its digit along the arrow once per run. It blocks incoming bits.',
   'Sink' =>
     'A sink takes the digits shown from left to right. Every bit stops there.',
+  'Data token' => tokenRule,
   'Wall' => 'A wall stops any bit that hits it.',
   _ => level.stock.keys.firstWhere((part) => part.label == name).rule,
 };
@@ -73,7 +73,7 @@ Future<void> showMachineEquipment(
                         context.t(name),
                         style: draftingLettering(18, weight: FontWeight.w600),
                       ),
-                      if (newItems != null)
+                      if (newItems != null || name == 'Data token')
                         Text(context.t(equipmentRule(level, name))),
                     ],
                   ),

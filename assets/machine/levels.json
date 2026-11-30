@@ -41,7 +41,7 @@
     "stock": {
       "T": 4
     },
-    "star": "2,2",
+    "star": "2,3",
     "tip": "Bits can't cross a source or a sink.",
     "par": 3
   },
@@ -68,7 +68,7 @@
       "T": 4,
       "C": 1
     },
-    "star": "4,2",
+    "star": "4,3",
     "tip": "Copy sends one bit on and one the way it points.",
     "par": 3
   },
@@ -118,7 +118,7 @@
     "stock": {
       "T": 5
     },
-    "star": "2,2",
+    "star": "2,1",
     "tip": "",
     "par": 4
   },
@@ -170,7 +170,7 @@
       "T": 5,
       "C": 1
     },
-    "star": "6,1",
+    "star": "6,2",
     "tip": "A sink can need several bits.",
     "par": 5
   },
@@ -197,7 +197,7 @@
       "M": 3,
       "C": 1
     },
-    "star": "5,4",
+    "star": "5,3",
     "tip": "A Turn can join two routes. A mirror can't.",
     "par": 4
   },
@@ -225,7 +225,7 @@
       "T": 6,
       "C": 2
     },
-    "star": "2,4",
+    "star": "2,3",
     "tip": "",
     "par": 5
   },
@@ -281,7 +281,7 @@
       "C": 1,
       "N": 1
     },
-    "star": "5,4",
+    "star": "5,3",
     "tip": "A sink takes its bits in order.",
     "par": 5
   },
@@ -310,7 +310,7 @@
       "C": 1,
       "R": 1
     },
-    "star": "4,1",
+    "star": "4,2",
     "tip": "Bits fade after 5 cells. A repeater restores them.",
     "par": 5
   },
@@ -339,7 +339,7 @@
       "C": 1,
       "R": 1
     },
-    "star": "5,4",
+    "star": "5,3",
     "tip": "Bits fade after 9 cells.",
     "par": 5
   },
@@ -427,7 +427,7 @@
       "A": 3,
       "N": 1
     },
-    "star": "7,2",
+    "star": "6,2",
     "tip": "",
     "par": 8
   }

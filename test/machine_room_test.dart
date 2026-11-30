@@ -203,6 +203,13 @@ void main() {
         award: (v) => awards = v,
         edited: (v) => layout = v,
       );
+      expect(find.text('Collect the data token'), findsOneWidget);
+      expect(
+        find.text(
+          l.par == 1 ? 'Use at most one part' : 'Use at most ${l.par} parts',
+        ),
+        findsOneWidget,
+      );
       final row = refs.firstWhere(
         (r) => r['id'] == l.id && r['reference'] == 'ref',
       );
@@ -235,57 +242,34 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  for (final reference in refs) {
-    final level = levels.firstWhere((l) => l.id == reference['id']);
-    final solution = decodeLayout(level, reference['parts']);
-    final point = level.tokenCell;
-    final wanted = solution[point];
-    if (wanted == null) continue;
-    testWidgets(
-      '${level.title} ${reference['reference']} accepts a part on the data token',
-      (tester) async {
-        var layout = Map.of(solution)..remove(point);
-        var awards = 0;
-        await pumpRoom(
-          tester,
-          level,
-          initial: layout,
-          edited: (v) => layout = v,
-          award: (v) => awards = v,
-        );
-        final tray = find.byKey(ValueKey('tray-${wanted.part.code}'));
-        await tester.ensureVisible(tray);
-        await tester.pump();
-        final from = tester.getCenter(tray);
-        await tester.dragFrom(from, tester.getCenter(cell(point)) - from);
-        await tester.pump();
-        expect(layout[point]?.part, wanted.part);
-        expect(
-          tester.widget<Semantics>(cell(point)).properties.label,
-          contains('Data token'),
-        );
-        for (
-          var i = 0;
-          i < wanted.part.orientations && layout[point] != wanted;
-          i++
-        ) {
-          await tester.tap(cell(point));
-          await tester.pump();
-        }
-        expect(layout, solution);
-        if (level.id == 'inline') {
-          await expectLater(
-            find.byType(MachineRoom),
-            matchesGoldenFile('goldens/machine/part-on-token.png'),
-          );
-        }
-        for (var t = 0; t <= (reference['beats'] as List).length * 3 + 2; t++) {
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-        expect(awards & 3, 3);
-      },
+  testWidgets('the reserved token rejects tray, tap, aim and move gestures', (
+    tester,
+  ) async {
+    final level = levels[2];
+    final bonus = refs.firstWhere(
+      (r) => r['id'] == level.id && r['reference'] == 'starRef',
     );
-  }
+    final route = decodeLayout(level, bonus['parts']);
+    var layout = Map.of(route);
+    await pumpRoom(tester, level, initial: layout, edited: (v) => layout = v);
+    final token = cell(level.tokenCell);
+    final pos = tester.getCenter(token);
+    await tester.tap(token);
+    await tester.dragFrom(pos, const Offset(25, 0));
+    final tray = tester.getCenter(find.byKey(const ValueKey('tray-T')));
+    await tester.dragFrom(tray, pos - tray);
+    final part = tester.getCenter(
+      cell(Cell(level.tokenCell.x, level.tokenCell.y - 1)),
+    );
+    await tester.dragFrom(part, pos - part);
+    await tester.pump();
+    expect(layout, route);
+    expect(tester.widget<Semantics>(token).properties.onTap, isNull);
+    await expectLater(
+      find.byType(MachineRoom),
+      matchesGoldenFile('goldens/machine/token-route.png'),
+    );
+  });
   testWidgets(
     'a token disappears on pickup and returns on edit without awarding a failed run',
     (tester) async {
@@ -302,6 +286,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(label(), isNot(contains('Data token')));
+      expect(label(), contains('Reserved cell'));
+      expect(tester.widget<Semantics>(token).properties.onTap, isNull);
       expect(stars, 0);
       await tester.tap(find.byTooltip('Undo'));
       await tester.pump();

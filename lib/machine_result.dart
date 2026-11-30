@@ -8,6 +8,19 @@ import 'sheet_style.dart';
 
 enum ResultAction { retry, home, next }
 
+List<(int, String)> optionalObjectives(
+  BuildContext context,
+  MachineLevel level,
+) => [
+  (2, context.t('Collect the data token')),
+  (
+    4,
+    level.par == 1
+        ? context.t('Use at most one part')
+        : context.t('Use at most {n} parts', {'n': level.par}),
+  ),
+];
+
 enum MachineReport { stars, incomplete, complete }
 
 class MachineResultDialog extends StatelessWidget {
@@ -68,13 +81,7 @@ class MachineResultDialog extends StatelessWidget {
           if (report != MachineReport.incomplete)
             for (final (mask, label) in [
               (1, context.t('Fill every sink')),
-              (2, context.t('Collect the data token')),
-              (
-                4,
-                level.par == 1
-                    ? context.t('Use at most one part')
-                    : context.t('Use at most {n} parts', {'n': level.par}),
-              ),
+              ...optionalObjectives(context, level),
             ])
               Semantics(
                 checked: marks & mask != 0,

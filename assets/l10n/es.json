@@ -1403,5 +1403,7 @@
   "Objective": "Objetivo",
   "Data token": "Ficha de datos",
   "Collect the data token": "Recoger la ficha de datos",
-  "A passing bit picks up the data token, even under a part. Fill every sink in the same run to earn its star.": "El bit recoge la ficha de datos al pasar, incluso si hay una pieza encima. Llena todos los destinos en el mismo envío para ganar la estrella."
+  "Reserved cell": "Casilla reservada",
+  "Route a bit through the glowing square to collect the data token. Its cell stays reserved. Fill every sink in the same run to earn its star.": "Guía un bit por el cuadrado luminoso para recoger la ficha de datos. Su casilla queda reservada. Llena todos los destinos en el mismo envío para ganar la estrella.",
+  "Optional": "Opcional"
 }

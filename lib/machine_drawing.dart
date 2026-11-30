@@ -232,38 +232,25 @@ void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
   canvas.restore();
 }
 
-// A clipped corner and punched bit pattern identify a pocket-sized data card.
 void drawDataToken(
   Canvas canvas,
   Offset center,
-  double width,
+  double side,
   SheetStyle sheet,
 ) {
-  canvas.save();
-  canvas.translate(center.dx, center.dy);
-  canvas.rotate(-.14);
-  canvas.scale(width / 30);
-  final card = Path()
-    ..addPolygon(const [
-      Offset(-15, -10),
-      Offset(9, -10),
-      Offset(15, -4),
-      Offset(15, 10),
-      Offset(-15, 10),
-    ], true);
-  canvas.drawPath(card, Paint()..color = sheet.approval);
-  final punch = Paint()..color = sheet.paper;
-  // The feed stripe and staggered rectangular punches remain legible
-  // on the miniature card shown beside a placed part.
-  canvas.drawRect(const Rect.fromLTWH(-11, -6, 1.2, 12), punch);
-  for (final slot in const [
-    Rect.fromLTWH(-6, -5, 3.5, 6),
-    Rect.fromLTWH(0, 0, 3.5, 6),
-    Rect.fromLTWH(6, -5, 3.5, 6),
-  ]) {
-    canvas.drawRect(slot, punch);
-  }
-  canvas.restore();
+  final square = Rect.fromCenter(center: center, width: side, height: side);
+  final green = sheet.approval;
+  canvas.drawRect(
+    square.inflate(side * .09),
+    Paint()
+      ..color = green.withValues(alpha: .38)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, side * .18),
+  );
+  canvas.drawRect(square, Paint()..color = green);
+  canvas.drawRect(
+    square.deflate(side * .11),
+    Paint()..color = Color.lerp(green, sheet.paper, .65)!,
+  );
 }
 
 class EquipmentDrawing extends CustomPainter {
@@ -395,12 +382,20 @@ class MachineDrawing extends CustomPainter {
       drawPiece(canvas, grid.at(cell), u, piece, sheet);
     }
     if (!beat.hasDataToken) {
-      final cell = level.tokenCell;
-      final occupied =
-          preview?.$1 == cell || (parts.containsKey(cell) && hidden != cell);
-      final center =
-          grid.at(cell) + (occupied ? Offset(u * .34, -u * .34) : Offset.zero);
-      drawDataToken(canvas, center, u * (occupied ? .37 : .62), sheet);
+      drawDataToken(canvas, grid.at(level.tokenCell), u * .40, sheet);
+    } else {
+      final socket = Rect.fromCenter(
+        center: grid.at(level.tokenCell),
+        width: u * .40,
+        height: u * .40,
+      );
+      canvas.drawRect(
+        socket,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = sheet.approval.withValues(alpha: .35),
+      );
     }
   }
 

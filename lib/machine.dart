@@ -108,7 +108,8 @@ class MachineLevel {
   int get width => rows.first.length;
   int get height => rows.length;
   bool contains(Cell c) => c.x >= 0 && c.x < width && c.y >= 0 && c.y < height;
-  bool free(Cell c) => contains(c) && rows[c.y][c.x] == '.';
+  bool passable(Cell c) => contains(c) && rows[c.y][c.x] == '.';
+  bool allowsPart(Cell c) => c != tokenCell && passable(c);
   int left(Layout layout, Part part) =>
       (stock[part] ?? 0) - layout.values.where((p) => p.part == part).length;
   static List<MachineLevel> catalog(String json) =>
@@ -139,7 +140,6 @@ class MachineBeat {
     var collected = hasDataToken;
     void emit(Cell position, int heading, int value, int remaining) {
       if (!seen.add((position, heading, value))) return;
-      if (position == level.tokenCell) collected = true;
       if (out.length < 80) {
         out.add((
           at: position,
@@ -167,7 +167,7 @@ class MachineBeat {
         }
         continue;
       }
-      if (!level.free(at)) continue;
+      if (!level.passable(at)) continue;
       final piece = layout[at];
       if (piece == null) {
         emit(at, bit.direction, bit.value, life);
@@ -233,7 +233,7 @@ Layout decodeLayout(MachineLevel level, Map<String, dynamic> data) {
   for (final item in data.entries) {
     final cell = parseCell(item.key), pair = item.value as List;
     final part = Part.decode(pair[0]), d = pair[1] as int;
-    if (!level.free(cell) ||
+    if (!level.allowsPart(cell) ||
         level.left(layout, part) <= 0 ||
         d < 0 ||
         d >= part.orientations) {

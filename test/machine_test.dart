@@ -39,6 +39,44 @@ void main() {
       ]);
     },
   );
+  test('every token has clear space for routing parts on opposite sides', () {
+    for (final l in levels) {
+      final cell = l.tokenCell;
+      expect(l.passable(cell), isTrue, reason: l.id);
+      expect(l.allowsPart(cell), isFalse, reason: l.id);
+      expect(
+        headings.any((d) => l.allowsPart(cell + d) && l.allowsPart(cell - d)),
+        isTrue,
+        reason: l.id,
+      );
+      expect(
+        () => decodeLayout(l, {
+          '${cell.x},${cell.y}': [l.stock.keys.first.code, 0],
+        }),
+        throwsFormatException,
+      );
+    }
+  });
+  test(
+    'resuming an old sheet returns only the part on its reserved cell to stock',
+    () {
+      final l = levels.first;
+      final progress = MachineProgress.read({
+        'version': 1,
+        'stars': {l.id: 7},
+        'layouts': {
+          l.id: {
+            '3,2': ['T', 1],
+            '3,1': ['T', 1],
+          },
+        },
+      }, levels);
+      final layout = progress.layouts[l.id]!;
+      expect(layout.keys, [parseCell('3,1')]);
+      expect(l.left(layout, Part.turn), 1);
+      expect(progress.stars[l.id], 7);
+    },
+  );
   for (final r in references) {
     test('${r['id']} ${r['reference']} matches every prototype beat', () {
       final l = levels.firstWhere((l) => l.id == r['id']);
