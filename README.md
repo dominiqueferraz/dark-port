@@ -2,6 +2,8 @@
 
 An offline, landscape-only puzzle game for iOS and Android. Choose **Play → Light** to start at **1.1 First Reflection**. **How to play** opens the Parts guide on **Controls** as a reference.
 
+The proposed Machine redesign starts with one appearance and a new set of bit-routing puzzles. See the [redesign plan](machine-redesign-plan.md) for the first playable build, its playtest and the later theme rollout.
+
 Light has 23 puzzles on one numbered path. It introduces reflection, splitting, shared beams, alarms and guards before **1.23 Sealed Bay**. See the [Endless level register](endless-level-register.md) for all reference solves.
 
 Finishing Light unlocks **Play → Bits**. Bits has 38 puzzles on one path. Each line carries one bit. A black dot marks zero at 0 V and a white dot marks one at 5 V. Optical sources and powered repeater outputs in Bits deliver 100 u. After an edit or send, the dots move along the affected beams. Splitters and repeaters make two separate copies. Build words from parallel lanes and compare bits with AND and XOR. A beam can carry a lit zero. In Send Again, turn the upper mirror to power the register and capture the bit automatically. Move or turn the other mirror to cut the data feed, then tap the register to send the saved bit. Return both mirrors to the tray before sending to finish with zero active Parts.

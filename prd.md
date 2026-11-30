@@ -56,7 +56,7 @@ The [level register](endless-level-register.md#first-clear-difficulty) records c
 
 ### 2 · Callbacks
 
-A callback is a board in a later section that needs an earlier insight in a new context. Portal reintroduced its fling move after playtesters forgot it, and spaced, mixed practice is a standard learning technique. Its benefit is not universal, so the rules below limit where mixing happens.
+A callback is a board in a later section that needs an earlier insight in a new context. Space these returns so players have a reason to retrieve the rule. Use the schedule and playtest checks below to decide when an idea needs more practice.
 
 - **Schedule.** After its own section, each idea returns in the next section, then in the next group whose media allow it, then at least once more before the first release ends.
 - **Opening five.** Use slots .1–.5 to teach and practice each group’s defining mechanics. Use familiar elements as scaffolding where they help the player see the new rule.
@@ -78,7 +78,7 @@ A callback is a board in a later section that needs an earlier insight in a new 
 
 ### 3 · Fair reframes
 
-A reframing twist shows that an earlier rule always had a consequence the player hadn’t needed yet. Good puzzle games keep the rules fixed and revise the player’s understanding of them. The Witness’s environmental puzzles were visible from the start, and Baba Is You’s rules are always on screen. A reframe that feels like a rule change breaks trust, so every reframe must meet all five conditions:
+A reframing twist shows that an earlier rule always had a consequence the player hadn’t needed yet. A player who returns to the earlier board should be able to see the same behavior there. Each reframe must meet all five conditions below.
 
 1. **Latent.** The consequence follows from rules the game has already shown in full. The evaluator implements every rule from the first board, so a later group reveals behavior. It never switches behavior on.
 2. **Seeded.** An earlier board, the *seed*, shows the consequence happening where it is harmless or helpful. The reframe’s row names its seed. A player who replays the seed afterwards sees that the clue was there.
@@ -109,7 +109,7 @@ Place discoveries where the player can apply a recent idea. Borrowed Reach follo
 
 ### 4 · Mastery remixes · campaign
 
-Harder remixes of familiar boards, in the style of Celeste’s B-sides and Mario’s special worlds, are reserved for the campaign. There they can reuse Endless geometry with tighter limits and later layers. Endless uses Vale’s Notebook challenges to combine ideas from two groups on new boards. Place them at the point where players have rehearsed the ideas they need.
+Reserve harder remixes of familiar boards for the campaign. There they can reuse Endless geometry with tighter limits and later layers. Endless uses Vale’s Notebook challenges to combine ideas from two groups on new boards. Place them at the point where players have rehearsed the ideas they need.
 
 ## Component model
 
