@@ -21,10 +21,12 @@ class BoardViewport extends StatefulWidget {
     required this.counter,
     required this.coordinates,
     this.lessonTarget,
+    this.margins = draftingMargins,
   });
 
   // Paper drawing margins from the original drafting sheet.
   static const draftingMargins = EdgeInsets.fromLTRB(24, 22, 1, 8);
+  final EdgeInsets margins;
   final Widget child, awards, counter;
   final Point<int>? lessonTarget;
   final BoardCoordinates coordinates;
@@ -145,7 +147,7 @@ class _BoardViewportState extends State<BoardViewport> {
     fit: StackFit.expand,
     children: [
       Padding(
-        padding: BoardViewport.draftingMargins,
+        padding: widget.margins,
         child: DecoratedBox(
           key: const ValueKey('playing-area'),
           decoration: BoxDecoration(
@@ -166,7 +168,13 @@ class _BoardViewportState extends State<BoardViewport> {
                         .clamp(18.0, 40.0),
                     child: widget.awards,
                   ),
-                  Positioned(top: 3, right: 47, child: widget.counter),
+                  Positioned(
+                    top: 0,
+                    right: 47,
+                    height: (widget.coordinates(box.biggest).rows.first - 3)
+                        .clamp(18.0, 40.0),
+                    child: widget.counter,
+                  ),
                 ],
               ),
             ),

@@ -1359,7 +1359,6 @@
   "Side by Side": "Lado a lado",
   "Slow": "Lento",
   "Standing By": "À escuta",
-  "Star cell": "Casa da estrela",
   "This clears saved machines and stars on this device.": "Isso apaga as máquinas e estrelas salvas neste dispositivo.",
   "Turn": "Desvio",
   "Turn sends bits the way it points.": "O desvio envia o bit na direção da seta.",
@@ -1373,7 +1372,6 @@
   "Sink {name}": "Destino {name}",
   "Needs {bits}": "Falta receber {bits}",
   "Fill every sink": "Preencher todos os destinos",
-  "Visit the star cell": "Passar pela estrela",
   "Use at most {n} parts": "Usar até {n} peças",
   "This run": "Neste envio",
   "Earlier solve": "Solução anterior",
@@ -1402,5 +1400,8 @@
   "Tap the source to send the bit. Watch it turn toward A.": "Toque na fonte para enviar o bit. Observe o desvio até A.",
   "Beat {n}": "Pulso {n}",
   "Home": "Início",
-  "Objective": "Objetivo"
+  "Objective": "Objetivo",
+  "Diamond waypoint": "Marco em losango",
+  "Visit the diamond waypoint": "Passar pelo losango",
+  "A bit can visit the diamond waypoint with a part placed on it.": "O bit pode passar pelo losango mesmo quando há uma peça nessa casa."
 }

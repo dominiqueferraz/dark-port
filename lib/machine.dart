@@ -61,7 +61,7 @@ class MachineLevel {
       goal = data['goal'],
       tip = data['tip'],
       par = data['par'],
-      star = parseCell(data['star']),
+      waypoint = parseCell(data['star']),
       reach = data['reach'] ?? -1,
       range = data['range'] ?? 4,
       rows = List<String>.from(data['rows']),
@@ -94,7 +94,7 @@ class MachineLevel {
 
   final String id, title, goal, tip;
   final int par, reach, range;
-  final Cell star;
+  final Cell waypoint;
   final List<String> rows;
   final Map<Part, int> stock;
   final sources = <Source>[], sinks = <Sink>[];
@@ -119,7 +119,7 @@ class MachineBeat {
   MachineBeat(
     this.bits,
     this.fills, {
-    this.star = false,
+    this.visitedWaypoint = false,
     this.won = false,
     this.refused = const {},
   });
@@ -130,15 +130,15 @@ class MachineBeat {
   final List<Bit> bits;
   final List<int> fills;
   final Set<Cell> refused;
-  final bool star, won;
+  final bool visitedWaypoint, won;
 
   MachineBeat next(MachineLevel level, Layout layout) {
     final out = <Bit>[], counts = [...fills], refusals = <Cell>{};
     final seen = <(Cell, int, int)>{};
-    var touched = star;
+    var touched = visitedWaypoint;
     void emit(Cell position, int heading, int value, int remaining) {
       if (!seen.add((position, heading, value))) return;
-      if (position == level.star) touched = true;
+      if (position == level.waypoint) touched = true;
       if (out.length < 80) {
         out.add((
           at: position,
@@ -202,7 +202,7 @@ class MachineBeat {
     return MachineBeat(
       out,
       counts,
-      star: touched,
+      visitedWaypoint: touched,
       refused: refusals,
       won: level.sinks.indexed.every((s) => counts[s.$1] == s.$2.wants.length),
     );

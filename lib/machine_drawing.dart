@@ -10,7 +10,8 @@ class MachineGrid {
   MachineGrid(Size size, MachineLevel level)
     : tile = Size((size.width - 36) / level.width, size.height / level.height);
   final Size tile;
-  double get unit => tile.shortestSide;
+  // Keep open paper between adjacent symbols as the board grows.
+  double get unit => math.min(tile.shortestSide * .80, 56.0);
   // The right margin leaves the last column label clear of the zoom control.
   static const origin = Offset(5, 0);
   Cell cell(Offset p) => math.Point(
@@ -231,6 +232,36 @@ void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
   canvas.restore();
 }
 
+void drawWaypoint(
+  Canvas canvas,
+  Offset center,
+  double radius,
+  SheetStyle sheet, {
+  bool visited = false,
+}) {
+  final diamond = Path()
+    ..addPolygon([
+      center - Offset(0, radius),
+      center + Offset(radius, 0),
+      center + Offset(0, radius),
+      center - Offset(radius, 0),
+    ], true);
+  final ink = sheet.stamp;
+  canvas.drawPath(diamond, Paint()..color = visited ? ink : sheet.paper);
+  canvas.drawPath(
+    diamond,
+    Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6,
+  );
+  canvas.drawCircle(
+    center,
+    radius * .24,
+    Paint()..color = visited ? sheet.paper : ink,
+  );
+}
+
 class EquipmentDrawing extends CustomPainter {
   const EquipmentDrawing(this.name, this.level, this.sheet);
   final String name;
@@ -245,6 +276,8 @@ class EquipmentDrawing extends CustomPainter {
         drawSource(canvas, c, u, level.sources.first, sheet);
       case 'Sink':
         drawSink(canvas, c, u, level.sinks.first, sheet);
+      case 'Diamond waypoint':
+        drawWaypoint(canvas, c, u * .26, sheet);
       case 'Wall':
         drawWall(canvas, c, u * .75, sheet);
       default:
@@ -294,30 +327,6 @@ class MachineDrawing extends CustomPainter {
         }
       }
     }
-    final occupiedStar = parts.containsKey(level.star);
-    final star =
-        grid.at(level.star) +
-        (occupiedStar ? Offset(u * .36, -u * .36) : Offset.zero);
-    final shape = Path();
-    for (var i = 0; i < 10; i++) {
-      final a = i * math.pi / 5 - math.pi / 2,
-          r = u * (occupiedStar ? .46 : 1) * (i.isEven ? .30 : .135);
-      final p = star + Offset(math.cos(a), math.sin(a)) * r;
-      if (i == 0) {
-        shape.moveTo(p.dx, p.dy);
-      } else {
-        shape.lineTo(p.dx, p.dy);
-      }
-    }
-    shape.close();
-    canvas.drawPath(shape, fill..color = beat.star ? sheet.stamp : sheet.paper);
-    canvas.drawPath(
-      shape,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = sheet.stamp,
-    );
     final aerials = parts.entries
         .where((e) => e.value.part == Part.antenna)
         .map((e) => e.key)
@@ -381,6 +390,20 @@ class MachineDrawing extends CustomPainter {
       );
       drawPiece(canvas, grid.at(cell), u, piece, sheet);
     }
+    final waypoint = level.waypoint;
+    final occupied =
+        preview?.$1 == waypoint ||
+        (parts.containsKey(waypoint) && hidden != waypoint);
+    final center =
+        grid.at(waypoint) +
+        (occupied ? Offset(u * .38, -u * .38) : Offset.zero);
+    drawWaypoint(
+      canvas,
+      center,
+      u * (occupied ? .115 : .22),
+      sheet,
+      visited: beat.visitedWaypoint,
+    );
   }
 
   @override

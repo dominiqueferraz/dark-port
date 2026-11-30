@@ -209,7 +209,9 @@ void main() {
       final solution = decodeLayout(l, row['parts']);
       for (final entry in solution.entries) {
         final p = entry.value, c = entry.key;
-        await tester.tap(find.byKey(ValueKey('tray-${p.part.code}')));
+        final tile = find.byKey(ValueKey('tray-${p.part.code}'));
+        await tester.ensureVisible(tile);
+        await tester.tap(tile);
         await tester.pump();
         await tester.tap(cell(c));
         await tester.pump();
@@ -232,6 +234,57 @@ void main() {
       expect(find.text('Next'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
+  }
+  for (final reference in refs) {
+    final level = levels.firstWhere((l) => l.id == reference['id']);
+    final solution = decodeLayout(level, reference['parts']);
+    final point = level.waypoint;
+    final wanted = solution[point];
+    if (wanted == null) continue;
+    testWidgets(
+      '${level.title} ${reference['reference']} accepts a part on the waypoint',
+      (tester) async {
+        var layout = Map.of(solution)..remove(point);
+        var awards = 0;
+        await pumpRoom(
+          tester,
+          level,
+          initial: layout,
+          edited: (v) => layout = v,
+          award: (v) => awards = v,
+        );
+        final tray = find.byKey(ValueKey('tray-${wanted.part.code}'));
+        await tester.ensureVisible(tray);
+        await tester.pump();
+        final from = tester.getCenter(tray);
+        await tester.dragFrom(from, tester.getCenter(cell(point)) - from);
+        await tester.pump();
+        expect(layout[point]?.part, wanted.part);
+        expect(
+          tester.widget<Semantics>(cell(point)).properties.label,
+          contains('Diamond waypoint'),
+        );
+        for (
+          var i = 0;
+          i < wanted.part.orientations && layout[point] != wanted;
+          i++
+        ) {
+          await tester.tap(cell(point));
+          await tester.pump();
+        }
+        expect(layout, solution);
+        if (level.id == 'inline') {
+          await expectLater(
+            find.byType(MachineRoom),
+            matchesGoldenFile('goldens/machine/occupied-waypoint.png'),
+          );
+        }
+        for (var t = 0; t <= (reference['beats'] as List).length * 3 + 2; t++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(awards & 3, 3);
+      },
+    );
   }
   testWidgets('tray drag, move, removal, undo, redo, and clear restore stock', (
     tester,
@@ -296,7 +349,7 @@ void main() {
     );
   });
   testWidgets(
-    'a win at par and a separate star-cell win retain all three stars',
+    'a win at par and a separate waypoint win retain all three stars',
     (tester) async {
       final l = levels.first;
       var marks = 0;
@@ -493,6 +546,7 @@ void main() {
       final counter = tester.getRect(
         find.byKey(const ValueKey('beat-counter')),
       );
+      expect(area.width / (568 - 48), inInclusiveRange(.70, .77));
       expect(area.contains(counter.topRight), isTrue);
       expect(area.contains(tester.getTopLeft(stars)), isTrue);
       expect(counter.center.dx, greaterThan(tester.getCenter(stars).dx));
@@ -584,6 +638,11 @@ void main() {
       ),
       findsOneWidget,
     );
+    final width = tester.getSize(find.byType(MachineRoom)).width;
+    final boardWidth = tester
+        .getSize(find.byKey(const ValueKey('playing-area')))
+        .width;
+    expect(boardWidth / width, closeTo(.75, .025));
     await expectLater(
       find.byType(MachineRoom),
       matchesGoldenFile('goldens/machine/in-line.png'),

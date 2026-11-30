@@ -15,7 +15,7 @@ class MachineLessons {
 class MachineProgress {
   final lessons = MachineLessons();
   final layouts = <String, Layout>{};
-  // Bits 0, 1 and 2 record completion, the star cell and par independently.
+  // Bits 0, 1 and 2 record completion, the diamond waypoint and par independently.
   final stars = <String, int>{};
   int pace = 3;
 

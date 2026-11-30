@@ -55,7 +55,7 @@ void main() {
               )
               .join('|'),
           beat.fills.join(','),
-          beat.star,
+          beat.visitedWaypoint,
           beat.won,
         ], expected);
       }
@@ -63,7 +63,7 @@ void main() {
       if (r['reference'] == 'ref') {
         expect(layout.length, l.par);
       } else {
-        expect(beat.star, isTrue);
+        expect(beat.visitedWaypoint, isTrue);
       }
     });
   }

@@ -126,9 +126,14 @@ class DraftingSheetFrame extends CustomPainter {
 
 /// A whole screen drawn as one sheet inside a frame.
 class DraftingSheet extends StatelessWidget {
-  const DraftingSheet({super.key, required this.child});
+  const DraftingSheet({
+    super.key,
+    required this.child,
+    this.contentPadding = DraftingSheetFrame.contentPadding,
+  });
 
   final Widget child;
+  final EdgeInsets contentPadding;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -138,7 +143,7 @@ class DraftingSheet extends StatelessWidget {
       child: SafeArea(
         left: false,
         right: false,
-        minimum: DraftingSheetFrame.contentPadding,
+        minimum: contentPadding,
         child: child,
       ),
     ),

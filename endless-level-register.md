@@ -21,4 +21,4 @@ Play presents one set in prototype order. All sheets use the same engine, consol
 | 15 · Broadcast | Fill A, B and C. | 2 Turn, 4 Antenna | 4 | 4 | 5 |
 | 16 · Standing By | Fill A with 1 1 and B with 0 0. | 4 Turn, 1 Copy, 3 Antenna, 1 NOT | 8 | 9 | 9 |
 
-The [catalog](assets/machine/levels.json) contains the playable rows, goals, sink slots, stock and star cells. The [reference fixtures](test/fixtures/prototype-replays.json) store prototype arrangements and per-beat outputs. The [engine checks](test/machine_test.dart) verify every bit’s cell, direction, value and reach, the ordered sink fills, star visits and exact completion beat.
+The [catalog](assets/machine/levels.json) contains the playable rows, goals, sink slots, stock and diamond waypoints. The [reference fixtures](test/fixtures/prototype-replays.json) store prototype arrangements and per-beat outputs. The [engine checks](test/machine_test.dart) verify every bit’s cell, direction, value and reach, the ordered sink fills, waypoint visits and exact completion beat.

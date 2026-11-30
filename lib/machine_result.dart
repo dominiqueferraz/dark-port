@@ -68,7 +68,7 @@ class MachineResultDialog extends StatelessWidget {
           if (report != MachineReport.incomplete)
             for (final (mask, label) in [
               (1, context.t('Fill every sink')),
-              (2, context.t('Visit the star cell')),
+              (2, context.t('Visit the diamond waypoint')),
               (
                 4,
                 level.par == 1

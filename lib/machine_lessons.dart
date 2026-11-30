@@ -18,7 +18,19 @@ Future<void> showMachineControls(BuildContext context) => showDialog<void>(
   context: context,
   builder: (context) => DraftingAlertDialog(
     title: context.t('How to play'),
-    content: Text(context.t(instructions)),
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(context.t(instructions)),
+        const SizedBox(height: 10),
+        Text(
+          context.t(
+            'A bit can visit the diamond waypoint with a part placed on it.',
+          ),
+        ),
+      ],
+    ),
   ),
 );
 
@@ -41,7 +53,7 @@ Future<void> showMachineEquipment(
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final name in newItems ?? level.equipment)
+        for (final name in newItems ?? [...level.equipment, 'Diamond waypoint'])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(

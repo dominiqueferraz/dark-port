@@ -261,7 +261,10 @@ class _MachineRoomState extends State<MachineRoom>
         beatNumber++;
       });
       if (beat.won && !completed) {
-        earned = 1 | (beat.star ? 2 : 0) | (parts.length <= level.par ? 4 : 0);
+        earned =
+            1 |
+            (beat.visitedWaypoint ? 2 : 0) |
+            (parts.length <= level.par ? 4 : 0);
         completed = true;
         stars |= earned;
         if (guided) widget.lessons.bend = BendStep.finished;
@@ -527,8 +530,11 @@ class _MachineRoomState extends State<MachineRoom>
     final item = parts[c],
         mark = level.rows[c.y][c.x],
         loc = '${String.fromCharCode(65 + c.x)}${c.y + 1}';
+    final waypoint = c == level.waypoint
+        ? ' · ${context.t('Diamond waypoint')}'
+        : '';
     if (item != null) {
-      return '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}';
+      return '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}$waypoint';
     }
     if (level.sinkIndex[c] case final i?) {
       return '$loc ${context.t('Sink {name}', {'name': mark})} · ${beat.fills[i]} / ${level.sinks[i].wants.length}';
@@ -537,8 +543,8 @@ class _MachineRoomState extends State<MachineRoom>
         ? 'Wall'
         : mark != '.'
         ? 'Source'
-        : c == level.star
-        ? 'Star cell'
+        : c == level.waypoint
+        ? 'Diamond waypoint'
         : 'Empty')}';
   }
 
@@ -572,28 +578,46 @@ class _MachineRoomState extends State<MachineRoom>
               ),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: Row(
-              children: [
-                SizedBox.square(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final icon = SizedBox.square(
                   dimension: 23,
                   child: CustomPaint(painter: symbol),
-                ),
-                const SizedBox(width: 3),
-                Expanded(
-                  child: Text(
-                    context.t(part.label),
-                    style: draftingLettering(15, spacing: .05),
-                  ),
-                ),
-                Text(
+                );
+                final name = Text(
+                  context.t(part.label),
+                  style: draftingLettering(15, spacing: .05),
+                );
+                final count = Text(
                   '×$left',
                   style: draftingLettering(
                     13,
                     color: context.sheet.faint,
                     spacing: 0,
                   ),
-                ),
-              ],
+                );
+                if (box.maxWidth < MediaQuery.textScalerOf(context).scale(80)) {
+                  return Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [icon, count],
+                      ),
+                      name,
+                    ],
+                  );
+                }
+                return Row(
+                  spacing: 3,
+                  children: [
+                    icon,
+                    Expanded(child: name),
+                    count,
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -700,47 +724,93 @@ class _MachineRoomState extends State<MachineRoom>
           ),
         ),
       ),
-      counter: Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: Text(
-          context.t('Beat {n}', {'n': beatNumber}),
-          key: const ValueKey('beat-counter'),
-          style: draftingLettering(15, spacing: .4),
-        ),
-      ),
-      header: Row(
+      counter: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            tooltip: context.t('Machine sheets'),
-            onPressed: widget.onBack,
-            icon: const Icon(Icons.arrow_back, size: 21),
-          ),
-          Expanded(
+          TextButton(
+            onPressed: speed,
+            style: TextButton.styleFrom(
+              foregroundColor: context.sheet.faint,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+            ),
             child: Text(
-              '${context.t('SHEET')} ${widget.number.toString().padLeft(2, '0')} / ${widget.count}',
-              style: draftingLettering(13, color: context.sheet.faint),
+              context.t(paceName),
+              style: draftingLettering(14, spacing: .1),
             ),
           ),
-          IconButton(
-            tooltip: context.t('Parts guide'),
-            onPressed: () => showMachineEquipment(context, level),
-            icon: const Icon(Icons.menu_book_outlined, size: 20),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Text(
+              context.t('Beat {n}', {'n': beatNumber}),
+              key: const ValueKey('beat-counter'),
+              style: draftingLettering(15, spacing: .4),
+            ),
           ),
         ],
+      ),
+      header: LayoutBuilder(
+        builder: (context, box) {
+          final brief = box.maxWidth < 180;
+          final number = widget.number.toString().padLeft(2, '0');
+          return Row(
+            children: [
+              IconButton(
+                style: IconButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: Size.zero,
+                ),
+                constraints: const BoxConstraints.tightFor(
+                  width: 32,
+                  height: 44,
+                ),
+                padding: EdgeInsets.zero,
+                tooltip: context.t('Machine sheets'),
+                onPressed: widget.onBack,
+                icon: const Icon(Icons.arrow_back, size: 21),
+              ),
+              Expanded(
+                child: Text(
+                  brief
+                      ? '$number/${widget.count}'
+                      : '${context.t('SHEET')} $number / ${widget.count}',
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: draftingLettering(13, color: context.sheet.faint),
+                ),
+              ),
+              IconButton(
+                style: IconButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: Size.zero,
+                ),
+                constraints: const BoxConstraints.tightFor(
+                  width: 32,
+                  height: 44,
+                ),
+                padding: EdgeInsets.zero,
+                tooltip: context.t('Parts guide'),
+                onPressed: () => showMachineEquipment(context, level),
+                icon: const Icon(Icons.menu_book_outlined, size: 20),
+              ),
+            ],
+          );
+        },
       ),
       panel: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Divider(height: 1, color: context.sheet.grid),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9),
+            padding: const EdgeInsets.symmetric(vertical: 5),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
                   style: draftingLettering(
-                    29,
+                    25,
                     spacing: .3,
                     weight: FontWeight.w600,
                   ),
@@ -764,30 +834,27 @@ class _MachineRoomState extends State<MachineRoom>
                     horizontal: 8,
                     vertical: 6,
                   ),
-                  child: Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.t('Objective'),
-                              style: draftingLettering(
-                                13,
-                                color: context.sheet.alarmBeam,
-                                weight: FontWeight.w600,
-                                spacing: .85,
-                              ),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final brief = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.t('Objective'),
+                            style: draftingLettering(
+                              13,
+                              color: context.sheet.alarmBeam,
+                              weight: FontWeight.w600,
+                              spacing: .85,
                             ),
-                            Text(
-                              context.t(level.goal),
-                              style: draftingLettering(18, spacing: .2),
-                            ),
-                          ],
-                        ),
-                      ),
-                      ConstrainedBox(
+                          ),
+                          Text(
+                            context.t(level.goal),
+                            style: draftingLettering(18, spacing: .2),
+                          ),
+                        ],
+                      );
+                      final readings = ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 90),
                         child: Wrap(
                           alignment: WrapAlignment.end,
@@ -812,8 +879,22 @@ class _MachineRoomState extends State<MachineRoom>
                               ),
                           ],
                         ),
-                      ),
-                    ],
+                      );
+                      if (box.maxWidth < 150) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 4,
+                          children: [brief, readings],
+                        );
+                      }
+                      return Row(
+                        spacing: 8,
+                        children: [
+                          Expanded(child: brief),
+                          readings,
+                        ],
+                      );
+                    },
                   ),
                 ),
                 if (level.reach > 0)
@@ -867,13 +948,6 @@ class _MachineRoomState extends State<MachineRoom>
             'Clear',
             Icons.layers_clear_outlined,
             parts.isEmpty ? null : () => edit({}),
-          ),
-          Expanded(
-            flex: 2,
-            child: TextButton(
-              onPressed: speed,
-              child: Text(context.t(paceName)),
-            ),
           ),
         ],
       ),

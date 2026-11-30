@@ -22,18 +22,16 @@ class PartsTray extends StatelessWidget {
       for (var i = 0; i < parts.length; i += 2)
         Padding(
           padding: const EdgeInsets.only(bottom: 5),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 5,
-              children: [
-                Expanded(child: parts[i]),
-                if (i + 1 < parts.length)
-                  Expanded(child: parts[i + 1])
-                else if (parts.length > 1)
-                  const Spacer(),
-              ],
-            ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 5,
+            children: [
+              Expanded(child: parts[i]),
+              if (i + 1 < parts.length)
+                Expanded(child: parts[i + 1])
+              else if (parts.length > 1)
+                const Spacer(),
+            ],
           ),
         ),
     ],
