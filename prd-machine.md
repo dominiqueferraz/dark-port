@@ -62,7 +62,7 @@ Route bits through the instruments aboard the Dark Port orbital station. Place p
 | **Undo**, **Redo** | Step through edits during play | App |
 | **Erase** | Returns all placed parts to stock in one undoable edit | App |
 | **Reset** | Starts at beat zero with a fitted, empty board and empty history. Preserves stars and unlocks | App |
-| **Speed** | Slow 2, Normal 3, Fast 5 beats a second | Yes |
+| Tap the speed below the tray | Cycles through Slow (2), Normal (3) and Fast (5 beats a second) | App |
 
 ## Rules
 

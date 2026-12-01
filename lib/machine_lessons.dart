@@ -146,7 +146,13 @@ Future<void> showPartsGuide(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (category != 'Board')
+                      if (category == 'Board')
+                        Text(
+                          context.t(
+                            'Tap the stars on the board to review awards. Tap the speed below the tray to change it.',
+                          ),
+                        )
+                      else
                         Text(
                           context.t(
                             'Drag a placed part to move it. Double-tap it during play to return it to the tray.',

@@ -753,7 +753,8 @@ class _MachineRoomState extends State<MachineRoom>
       fontSize: 14,
       height: 1.2,
     );
-    final showStartHint = !clock.isActive &&
+    final showStartHint =
+        !clock.isActive &&
         !runEnded &&
         step != BendStep.source &&
         step != BendStep.sink;
@@ -817,57 +818,34 @@ class _MachineRoomState extends State<MachineRoom>
           ),
         ),
       ),
-      counter: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextButton(
-            onPressed: speed,
-            style: TextButton.styleFrom(
-              foregroundColor: context.sheet.faint,
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 7),
+      counter: Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            // Reserve the localized label and three monospaced digits.
+            Opacity(
+              opacity: 0,
+              child: Text(
+                context.t('Beat {n}', {'n': '888'}),
+                style: beatStyle,
+              ),
             ),
-            child: Text(
-              context.t(paceName),
-              style: draftingLettering(14, spacing: .1),
-            ),
-          ),
-          Flexible(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 6),
+            Positioned.fill(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    // Reserve the localized label and three monospaced digits.
-                    Opacity(
-                      opacity: 0,
-                      child: Text(
-                        context.t('Beat {n}', {'n': '888'}),
-                        style: beatStyle,
-                      ),
-                    ),
-                    Positioned.fill(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          counterLabel,
-                          key: const ValueKey('beat-counter'),
-                          style: showStartHint
-                              ? draftingLettering(16, weight: FontWeight.w600)
-                              : beatStyle,
-                        ),
-                      ),
-                    ),
-                  ],
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  counterLabel,
+                  key: const ValueKey('beat-counter'),
+                  style: showStartHint
+                      ? draftingLettering(16, weight: FontWeight.w600)
+                      : beatStyle,
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       header: LayoutBuilder(
         builder: (context, box) {
@@ -1016,6 +994,19 @@ class _MachineRoomState extends State<MachineRoom>
             solving && parts.isNotEmpty ? () => edit({}) : null,
           ),
           button('Reset', SheetGlyph.reset, resetBoard),
+          Expanded(
+            child: TextButton(
+              onPressed: speed,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                foregroundColor: context.sheet.ink,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(context.t(paceName), style: draftingLettering(15)),
+              ),
+            ),
+          ),
         ],
       ),
     );

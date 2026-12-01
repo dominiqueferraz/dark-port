@@ -28,6 +28,8 @@ class BoardViewport extends StatefulWidget {
 
   // Paper drawing margins from the original drafting sheet.
   static const frameInset = 1.4;
+  static const controlInset = 4.0;
+  static double get controlsBottom => controlInset + consoleButtonSize.height;
   static const draftingMargins = EdgeInsets.fromLTRB(24, 22, 6, 8);
   final EdgeInsets margins;
   final Widget Function(bool zoomed) board;
@@ -55,7 +57,6 @@ class BoardViewport extends StatefulWidget {
 }
 
 class _BoardViewportState extends State<BoardViewport> {
-  static final _controlHeight = consoleButtonSize.height;
   static const _maxScale = 3.0;
   final _surface = GlobalKey();
   double _scale = 1;
@@ -117,7 +118,13 @@ class _BoardViewportState extends State<BoardViewport> {
     final axes = widget.coordinates(box.size);
     final point =
         Offset(axes.columns[target.x], axes.rows[target.y]) * _scale + _offset;
-    if (!(Offset.zero & box.size).deflate(24).contains(point)) {
+    final visible = EdgeInsets.fromLTRB(
+      24,
+      BoardViewport.controlsBottom + 12,
+      24,
+      24,
+    ).deflateRect(Offset.zero & box.size);
+    if (!visible.contains(point)) {
       _move(box.size, _scale, point, box.size.center(Offset.zero));
     }
   }
@@ -151,40 +158,39 @@ class _BoardViewportState extends State<BoardViewport> {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      CustomPaint(
-        painter: _BoardFrame(
-          context.sheet,
-          widget.margins.copyWith(top: widget.margins.top + _controlHeight),
-        ),
-      ),
+      CustomPaint(painter: _BoardFrame(context.sheet, widget.margins)),
       Padding(
-        padding: widget.margins.copyWith(top: 0),
+        padding: widget.margins,
         child: Padding(
           key: const ValueKey('playing-area'),
           padding: const EdgeInsets.all(BoardViewport.frameInset),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              SizedBox(
-                height: _controlHeight,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    children: [
-                      widget.awards,
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: widget.counter,
+              _playableSurface(),
+              Positioned(
+                top: BoardViewport.controlInset,
+                left: BoardViewport.controlInset,
+                right: BoardViewport.controlInset,
+                height: consoleButtonSize.height,
+                child: Row(
+                  children: [
+                    widget.awards,
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: IgnorePointer(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: widget.counter,
+                          ),
                         ),
                       ),
-                      _zoomButton(context),
-                    ],
-                  ),
+                    ),
+                    _zoomButton(context),
+                  ],
                 ),
               ),
-              SizedBox(height: widget.margins.top),
-              Expanded(child: _playableSurface()),
             ],
           ),
         ),

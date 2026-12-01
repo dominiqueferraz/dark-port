@@ -1,3 +1,4 @@
+import 'package:dark_port/board_viewport.dart';
 import 'package:dark_port/drafting_controls.dart';
 
 import 'dart:convert';
@@ -68,6 +69,7 @@ void main() {
     double scale = 1,
     Locale? locale,
     ValueChanged<int>? award,
+    ValueChanged<int>? onPace,
     ValueChanged<Layout>? edited,
   }) async {
     await tester.binding.setSurfaceSize(screen);
@@ -114,7 +116,7 @@ void main() {
                 ..bend = BendStep.finished
                 ..seen.addAll(l.equipment)),
           onLessonChanged: () {},
-          onPace: (_) {},
+          onPace: onPace ?? (_) {},
           onLayout: edited ?? (_) {},
           onStars: award ?? (_) {},
           onBack: () {},
@@ -732,9 +734,8 @@ void main() {
       final titleTab = find.widgetWithText(SheetSectionLabel, l.title);
       expect(titleTab, findsOneWidget);
       final titleBounds = tester.getRect(titleTab);
-      final bar = tester.getRect(find.byTooltip('Home'));
+      final bar = tester.getRect(find.byType(WatercolourBar));
       final objective = tester.getRect(find.byType(SinkObjective));
-      expect(titleBounds.top - bar.bottom, greaterThanOrEqualTo(16));
       expect(objective.top - titleBounds.bottom, greaterThanOrEqualTo(14));
       expect(objective.left - titleBounds.left, greaterThanOrEqualTo(10));
       expect(find.text('Objective'), findsNothing);
@@ -795,29 +796,25 @@ void main() {
       final divider = tester.getRect(
         find.byKey(const ValueKey('edit-toolbar-frame')),
       );
+      final gap = divider.top - trayFrame.bottom;
+      expect(gap, greaterThan(0));
+      expect(titleBounds.top - bar.bottom, closeTo(gap, .01));
+      expect(trayFrame.top - briefFrame.bottom, closeTo(gap, .01));
+      final area = tester.getRect(find.byKey(const ValueKey('playing-area')));
+      final zoom = tester.getRect(find.byTooltip('Zoom in'));
+      expect(bar.top, closeTo(area.top, .01));
+      expect(zoom.top - area.top, closeTo(area.right - zoom.right, .01));
       expect(
-        divider.top - tester.getRect(viewport).bottom,
-        greaterThanOrEqualTo(8),
+        tester.getCenter(find.byKey(const ValueKey('beat-counter'))).dy,
+        closeTo(zoom.center.dy, .01),
       );
-      expect(divider.width, 176);
       expect(divider.height, 26);
-      final boardRow = tester
-          .getCenter(find.byKey(const ValueKey('beat-counter')))
-          .dy;
-      for (final action in [
-        'Back to group',
-        'Home',
-        'How to play',
-        'Parts guide',
-        'Zoom in',
-      ]) {
-        expect(iconBounds(action).center.dy, closeTo(boardRow, 1));
-      }
+      expect(divider.contains(tester.getCenter(find.text('Fast'))), isTrue);
       final actions = ['Undo', 'Redo', 'Erase', 'Reset'];
       for (final (index, action) in actions.indexed) {
         expect(
           iconBounds(action).center.dx,
-          closeTo(divider.left + (index + .5) * 44, 1),
+          closeTo(divider.left + (index + .5) * divider.width / 5, 1),
         );
         expect(divider.contains(iconBounds(action).center), isTrue);
         expect(
@@ -825,12 +822,15 @@ void main() {
           greaterThanOrEqualTo(44),
         );
       }
-      expect(
+      final surface = tester.getRect(
         find.byWidgetPredicate(
           (widget) =>
               widget is CustomPaint && widget.painter is MachineGridDrawing,
         ),
-        findsOneWidget,
+      );
+      expect(
+        surface,
+        rectMoreOrLessEquals(area.deflate(BoardViewport.frameInset)),
       );
       final back = iconBounds('Back to group'), home = iconBounds('Home');
       final help = iconBounds('How to play'), guide = iconBounds('Parts guide');
@@ -840,10 +840,16 @@ void main() {
       final starsRect = tester.getRect(
         find.byKey(const ValueKey('puzzle-solution-stars')),
       );
-      expect(
-        starsRect.overlaps(tester.getRect(cell(parseCell('0,0')))),
-        isFalse,
-      );
+      final first = cell(Cell(0, 0));
+      final last = cell(Cell(l.width - 1, l.height - 1));
+      expect(tester.getRect(first).left, closeTo(area.left, 2));
+      expect(tester.getRect(last).right, closeTo(area.right, 2));
+      expect(tester.getRect(last).bottom, closeTo(area.bottom, 2));
+      expect(starsRect.topLeft.dx, greaterThan(area.left));
+      expect(starsRect.top, closeTo(zoom.top, .01));
+      for (var x = 0; x < l.width; x++) {
+        expect(cell(Cell(x, 0)).hitTestable(), findsOneWidget);
+      }
       if (l.id == 'inline' || l.id == 'around' || l.id == 'broadcast') {
         final expected = switch (l.id) {
           'inline' => 'Fill sink A and sink B with 1 bit each.',
@@ -1288,6 +1294,26 @@ void main() {
     await tester.pump();
     expect(wentHome, isTrue);
   });
+  testWidgets('the toolbar cycles speed without moving the board', (
+    tester,
+  ) async {
+    final paces = <int>[];
+    await pumpRoom(tester, levels.first, onPace: paces.add);
+    final toolbar = tester.getRect(
+      find.byKey(const ValueKey('edit-toolbar-frame')),
+    );
+    final tile = tester.getRect(cell(Cell(0, 0)));
+    for (final name in ['Fast', 'Slow', 'Normal']) {
+      final speed = find.text(name);
+      expect(toolbar.contains(tester.getCenter(speed)), isTrue);
+      await tester.tap(speed);
+      await tester.pump();
+      expect(tester.getRect(cell(Cell(0, 0))), tile);
+    }
+    expect(find.text('Fast'), findsOneWidget);
+    expect(paces, [2, 3, 5]);
+  });
+
   testWidgets(
     'Again holds its winning beat and keeps the beat controls steady',
     (tester) async {
@@ -1420,7 +1446,7 @@ void main() {
         find.byKey(const ValueKey('beat-counter')),
       );
       expect(area.width, greaterThan(280));
-      expect(tester.getSize(find.byTooltip('Reset')).width, 44);
+      expect(find.byTooltip('Reset').hitTestable(), findsOneWidget);
       expect(area.contains(counter.topRight), isTrue);
       expect(area.contains(tester.getTopLeft(stars)), isTrue);
       expect(counter.center.dx, greaterThan(tester.getCenter(stars).dx));
@@ -1458,7 +1484,7 @@ void main() {
       expect(area.contains(zoom.center), isTrue);
       expect(
         zoom.bottom,
-        lessThanOrEqualTo(tester.getTopLeft(cell(parseCell('0,0'))).dy),
+        lessThan(tester.getCenter(cell(parseCell('0,0'))).dy),
       );
       final tile = cell(parseCell('3,2'));
       final column = find.byKey(const ValueKey('axis-column-3')),
@@ -1473,17 +1499,11 @@ void main() {
       final controls = tester.getRect(
         find.byKey(const ValueKey('puzzle-solution-stars')),
       );
-      expect(
-        firstRow - rowHeight / 2,
-        greaterThanOrEqualTo(controls.bottom - .01),
-      );
+      expect(firstRow, greaterThan(controls.bottom));
       expect(lastRow + rowHeight / 2, closeTo(area.bottom, 2));
       void checkMargins() {
         expect(tester.getRect(row).right, lessThan(area.left));
-        expect(
-          tester.getRect(column).top,
-          greaterThanOrEqualTo(controls.bottom),
-        );
+        expect(tester.getRect(column).bottom, lessThan(area.top));
         expect(
           tester.getRect(column).bottom,
           lessThan(firstRow - rowHeight / 2),

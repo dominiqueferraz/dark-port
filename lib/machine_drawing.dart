@@ -3,19 +3,36 @@ import 'dart:ui' show PointMode;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'board_viewport.dart';
 import 'drafting_theme.dart';
 import 'machine.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
 
 class MachineGrid {
-  MachineGrid(Size size, MachineLevel level)
-    : tile = Size((size.width - 36) / level.width, size.height / level.height);
+  factory MachineGrid(Size size, MachineLevel level) {
+    final width = size.width / level.width;
+    final height = size.height / level.height;
+    // The first row shares the board with the fixed corner controls. Use
+    // the space above its artwork before adding any clearance of our own.
+    final unit = _unit(Size(width, height));
+    final firstCenter = BoardViewport.controlsBottom + unit * .62;
+    final inset = ((firstCenter - height / 2) / (1 - .5 / level.height)).clamp(
+      0.0,
+      size.height / 2,
+    );
+    return MachineGrid._(
+      Offset(0, inset),
+      Size(width, (size.height - inset) / level.height),
+    );
+  }
+
+  const MachineGrid._(this.origin, this.tile);
+  final Offset origin;
   final Size tile;
-  // Keep open paper between adjacent symbols as the board grows.
-  double get unit => math.min(tile.shortestSide * .80, 56.0);
-  // The right margin leaves the last column label clear of the zoom control.
-  static const origin = Offset(5, 0);
+
+  static double _unit(Size tile) => math.min(tile.shortestSide * .80, 56.0);
+  double get unit => _unit(tile);
   Cell cell(Offset p) => math.Point(
     ((p.dx - origin.dx) / tile.width).floor(),
     ((p.dy - origin.dy) / tile.height).floor(),
@@ -68,7 +85,7 @@ class MachineGridDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final grid = MachineGrid(size, level);
     final bounds =
-        MachineGrid.origin &
+        grid.origin &
         Size(grid.tile.width * level.width, grid.tile.height * level.height);
     drawFadedGrid(canvas, bounds, grid.tile, ink);
   }

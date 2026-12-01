@@ -15,7 +15,7 @@ enum _Step {
   ),
   place(
     'Place a part',
-    'On the board, tap an empty cell to place the selected part, or drag one from the tray. Edits restart the run at once. Tap the speed to change it.',
+    'On the board, tap an empty cell to place the selected part, or drag one from the tray. Edits restart the run at once. Tap the speed below the tray to change it.',
   ),
   aim(
     'Aim the arrow',
