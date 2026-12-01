@@ -42,6 +42,12 @@ class PieceDrawing extends CustomPainter {
       piece != old.piece || sheet != old.sheet;
 }
 
+// Hardware faces occupy the same square. Lugs, shadows and labels extend
+// outside it without shifting the instrument away from its cell centre.
+const _housingFraction = .69;
+const _sourceArrowTip = .51;
+const _tokenFraction = .50;
+
 void drawPiece(
   Canvas canvas,
   Offset at,
@@ -62,7 +68,7 @@ void drawPiece(
       canvas.drawPath(Path()..addPolygon(points, false), line);
   // Keep the painted light and cast shadow fixed while the working face turns.
   if (piece.part == Part.mirror) {
-    const diameter = 33.0;
+    const diameter = 40 * _housingFraction;
     final rim = Rect.fromCircle(center: Offset.zero, radius: diameter / 2);
     canvas.clipPath(Path()..addOval(rim));
     WatercolourArt.mirror.paint(canvas, Offset.zero, diameter);
@@ -75,18 +81,17 @@ void drawPiece(
     canvas.restore();
     return;
   }
-  WatercolourArt.housing(piece.part).paint(canvas, Offset.zero, 40);
-  // These are the glass centres measured on the 40-unit painted sprites.
-  // The shadow, feet and terminals make the image bounds asymmetric.
+  // Bounds of each front plate in the 512-unit artwork coordinate space.
   final face = switch (piece.part) {
-    Part.turn => const Offset(1.5, .8),
-    Part.copy => const Offset(-.3, .4),
-    Part.invert => const Offset(1.15, -1.2),
-    Part.repeater => const Offset(-2.2, -2.85),
-    Part.antenna => const Offset(-2.55, -.85),
-    Part.mirror => Offset.zero, // Its glass is painted with the rim above.
+    Part.turn => const Rect.fromLTRB(101, 94, 452, 432),
+    Part.copy => const Rect.fromLTRB(98, 112, 401, 409),
+    Part.invert => const Rect.fromLTRB(110, 77, 435, 397),
+    Part.repeater => const Rect.fromLTRB(73, 71, 385, 367),
+    Part.antenna => const Rect.fromLTRB(49, 81, 395, 405),
+    Part.mirror => throw StateError('Mirror has a round bezel'),
   };
-  canvas.translate(face.dx, face.dy);
+  WatercolourArt.housing(piece.part)
+      .paintPlate(canvas, Offset.zero, 40 * _housingFraction, face);
   canvas.scale(.72);
   if (piece.part == Part.invert) {
     // Centre the visible capitals within the opening between the brass clips.
@@ -146,9 +151,9 @@ void drawSource(Canvas canvas, Offset c, double u, Source s, SheetStyle sheet) {
   final heading = headings[s.direction];
   final d = Offset(heading.x.toDouble(), heading.y.toDouble()),
       normal = Offset(-d.dy, d.dx);
-  final tip = c + d * u * .48;
-  WatercolourArt.source.paint(canvas, c, u * .60);
-  canvas.drawLine(c + d * u * .29, tip, line);
+  final tip = c + d * u * _sourceArrowTip;
+  WatercolourArt.source.paint(canvas, c, u * _housingFraction);
+  canvas.drawLine(c + d * u * (_housingFraction / 2), tip, line);
   canvas.drawPath(
     Path()..addPolygon([
       tip - d * u * .105 + normal * u * .09,
@@ -159,7 +164,7 @@ void drawSource(Canvas canvas, Offset c, double u, Source s, SheetStyle sheet) {
   );
   // Keep the indicator lens clear and the digit away from the output arrow.
   final label =
-      c + (heading.x == 0 ? const Offset(1, 0) : const Offset(0, 1)) * u * .435;
+      c + (heading.x == 0 ? const Offset(1, 0) : const Offset(0, 1)) * u * .47;
   paintLettering(canvas, '${s.value}', label, size: u * .28, color: sheet.ink);
 }
 
@@ -173,17 +178,16 @@ void drawSink(
   bool refused = false,
 }) {
   final amber = sheet.alarmBeam;
-  final socketCenter = c + Offset(0, u * .12);
-  // The inset oval is left of centre on the painted casting.
-  WatercolourArt.sink.paint(
+  WatercolourArt.sink.paintPlate(
     canvas,
-    socketCenter + Offset(u * .055, -u * .013),
-    u,
+    c,
+    u * _housingFraction,
+    const Rect.fromLTRB(21, 119, 434, 406),
   );
   final fill = Paint();
   final pitch = math.min(.245, .54 / s.wants.length) * u;
   for (var i = 0; i < s.wants.length; i++) {
-    final p = socketCenter + Offset((i - (s.wants.length - 1) / 2) * pitch, 0);
+    final p = c + Offset((i - (s.wants.length - 1) / 2) * pitch, 0);
     final socket = Rect.fromCenter(
       center: p,
       width: pitch * .82,
@@ -209,7 +213,7 @@ void drawSink(
   paintLettering(
     canvas,
     refused ? '×' : s.label,
-    c - Offset(0, u * .31),
+    c - Offset(0, u * .47),
     size: u * .245,
     color: refused ? sheet.stamp : amber,
   );
@@ -235,7 +239,12 @@ class SinkDrawing extends CustomPainter {
 }
 
 void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
-  WatercolourArt.wall.paint(canvas, c, u);
+  WatercolourArt.wall.paintPlate(
+    canvas,
+    c,
+    u * _housingFraction,
+    const Rect.fromLTRB(13, 15, 495, 490),
+  );
 }
 
 void drawDataToken(
@@ -280,9 +289,9 @@ class EquipmentDrawing extends CustomPainter {
       case 'Sink':
         drawSink(canvas, c, u, level.sinks.first, sheet);
       case 'Data token':
-        drawDataToken(canvas, c, u * .72, sheet);
+        drawDataToken(canvas, c, u * _tokenFraction, sheet);
       case 'Wall':
-        drawWall(canvas, c, u * .75, sheet);
+        drawWall(canvas, c, u, sheet);
       default:
         final part = Part.values.firstWhere((part) => part.label == name);
         drawPiece(canvas, c, u, (part: part, direction: 0), sheet);
@@ -299,7 +308,6 @@ class MachineDrawing extends CustomPainter {
     required this.level,
     required this.parts,
     required this.beat,
-    required this.route,
     required this.sheet,
     required this.preview,
     required this.hidden,
@@ -308,7 +316,6 @@ class MachineDrawing extends CustomPainter {
   final MachineLevel level;
   final Layout parts;
   final MachineBeat beat;
-  final Map<Cell, int> route;
   final SheetStyle sheet;
   final (Cell, Piece)? preview;
   final Cell? hidden, antenna;
@@ -316,17 +323,10 @@ class MachineDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final grid = MachineGrid(size, level), u = grid.unit;
     if (u <= 0) return;
-    final fill = Paint();
     for (var y = 0; y < level.height; y++) {
       for (var x = 0; x < level.width; x++) {
-        final cell = math.Point(x, y),
-            rect = grid.rect(cell),
-            center = rect.center;
-        if (route.containsKey(cell)) {
-          canvas.drawCircle(center, u * .044, fill..color = sheet.faint);
-        }
         if (level.rows[y][x] == '#') {
-          drawWall(canvas, center, u, sheet);
+          drawWall(canvas, grid.at(math.Point(x, y)), u, sheet);
         }
       }
     }
@@ -394,12 +394,17 @@ class MachineDrawing extends CustomPainter {
       drawPiece(canvas, grid.at(cell), u, piece, sheet);
     }
     if (!beat.hasDataToken) {
-      drawDataToken(canvas, grid.at(level.tokenCell), u * .40, sheet);
+      drawDataToken(
+        canvas,
+        grid.at(level.tokenCell),
+        u * _tokenFraction,
+        sheet,
+      );
     } else {
       final socket = Rect.fromCenter(
         center: grid.at(level.tokenCell),
-        width: u * .40,
-        height: u * .40,
+        width: u * _tokenFraction,
+        height: u * _tokenFraction,
       );
       canvas.drawRect(
         socket,
@@ -497,17 +502,17 @@ class MovingBits extends CustomPainter {
     }
     for (final bit in beat.bits) {
       final h = headings[bit.direction];
-      // Emit from the output terminal so the source value stays legible.
-      final offset = '>v<^'.contains(level.rows[bit.at.y][bit.at.x])
-          ? .61
-          : 0.0;
+      final fromSource = '>v<^'.contains(level.rows[bit.at.y][bit.at.x]);
+      final t = reduced ? 0.0 : fraction.value;
+      // The source lens represents a waiting bit. Its first moving frame
+      // leaves a paper gap beyond the arrowhead, including the drop's tail.
+      if (fromSource && t == 0) continue;
       final start =
-          grid.at(bit.at) + Offset(h.x.toDouble(), h.y.toDouble()) * u * offset;
-      final p = Offset.lerp(
-        start,
-        grid.at(bit.at + h),
-        reduced ? 0 : fraction.value,
-      )!;
+          grid.at(bit.at) +
+          Offset(h.x.toDouble(), h.y.toDouble()) *
+              u *
+              (fromSource ? _sourceArrowTip + .28 : 0.0);
+      final p = Offset.lerp(start, grid.at(bit.at + h), t)!;
       final fade = level.reach > 0
           ? (bit.life / level.reach).clamp(.4, 1)
           : 1.0;
@@ -518,7 +523,7 @@ class MovingBits extends CustomPainter {
         sheet,
         value: bit.value,
         direction: bit.direction,
-        progress: reduced ? 0 : fraction.value,
+        progress: t,
       );
     }
   }

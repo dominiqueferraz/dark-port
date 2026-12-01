@@ -93,6 +93,16 @@ enum WatercolourArt {
     );
   }
 
+  // Fit the painted front plate to the target square, preserving the complete
+  // illustration around it. Measurements use the same 512-unit artboard.
+  void paintPlate(Canvas canvas, Offset center, double side, Rect face) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(side / face.width, side / face.height);
+    paint(canvas, const Offset(256, 256) - face.center, 512);
+    canvas.restore();
+  }
+
   Widget vignette() => SizedBox.expand(
     child: CustomPaint(painter: _StationIllustration(_image!)),
   );

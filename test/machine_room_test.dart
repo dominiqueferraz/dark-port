@@ -349,7 +349,7 @@ void main() {
       await pumpRoom(tester, levels[4], lessons: lessons);
       expect(
         find.text(
-          'A wall has diagonal stripes. It stops any bit that hits it.',
+          'A wall is a riveted steel plate with diagonal ribs. It stops any bit that hits it.',
         ),
         findsOneWidget,
       );

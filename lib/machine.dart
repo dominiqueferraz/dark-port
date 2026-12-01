@@ -236,7 +236,7 @@ class MachineBeat {
   }
 }
 
-/// First incoming direction at each visited cell, used for route dots and aiming.
+/// First incoming direction at each visited cell, used to aim newly placed parts.
 Map<Cell, int> traceMachine(MachineLevel level, Layout parts) {
   final trace = <Cell, int>{};
   var state = MachineBeat.start(level);

@@ -466,7 +466,6 @@ class _MachineRoomState extends State<MachineRoom>
               level: level,
               parts: parts,
               beat: beat,
-              route: route,
               sheet: context.sheet,
               preview: preview,
               hidden: origin,

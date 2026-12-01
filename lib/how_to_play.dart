@@ -14,7 +14,7 @@ enum _Step {
   ),
   place(
     'Place a part',
-    'Select Turn in the tray and tap an empty cell, or drag it there. Place it where the bit needs to change direction. The dots show the route your arrangement will take.',
+    'Select Turn in the tray and tap an empty cell, or drag it there. Place it where the bit needs to change direction.',
   ),
   aim(
     'Aim the arrow',
@@ -112,11 +112,7 @@ class _HelpFigure extends CustomPainter {
       ..color = sheet.grid;
     canvas.drawRect(const Rect.fromLTWH(1, 1, 318, 98), border);
     canvas.translate(0, 7);
-    final ink = Paint()..color = sheet.faint;
     final aimed = step.index >= _Step.aim.index;
-    for (double x = 64; x < (aimed ? turn.dx : 308); x += 23) {
-      canvas.drawCircle(Offset(x, start.dy), 1.6, ink);
-    }
     if (aimed) {
       canvas.drawLine(turn, end, border..color = sheet.stamp);
     }
