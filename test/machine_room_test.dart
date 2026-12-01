@@ -589,16 +589,26 @@ void main() {
         of: tray,
         matching: find.byType(SingleChildScrollView),
       );
-      expect(
-        tester.getSize(viewport).height,
-        lessThanOrEqualTo(tester.getSize(tray).height + .01),
-      );
+      final trayBounds = tester.getRect(viewport);
+      for (final part in l.stock.keys) {
+        final tile = tester.getRect(find.byKey(ValueKey('tray-${part.code}')));
+        expect(tile.top, greaterThanOrEqualTo(trayBounds.top));
+        expect(tile.bottom + 3, lessThanOrEqualTo(trayBounds.bottom));
+      }
       Rect iconBounds(String tooltip) => tester.getRect(
         find.descendant(
           of: find.byTooltip(tooltip),
           matching: find.byType(Icon),
         ),
       );
+      final divider = tester.getRect(
+        find.byKey(const ValueKey('edit-toolbar-divider')),
+      );
+      expect(
+        divider.top - tester.getRect(viewport).bottom,
+        greaterThanOrEqualTo(8),
+      );
+      expect(divider.bottom, lessThan(iconBounds('Undo').top));
       final back = iconBounds('Back to group'), home = iconBounds('Home');
       final help = iconBounds('How to play'), guide = iconBounds('Parts guide');
       expect(home.left - back.right, inInclusiveRange(0, 8));
@@ -1024,6 +1034,27 @@ void main() {
       findsOneWidget,
     );
   });
+  testWidgets('both tray rows fit above the divider on a landscape phone', (
+    tester,
+  ) async {
+    await pumpRoom(
+      tester,
+      levels.last,
+      screen: const Size(932, 430),
+      safe: const EdgeInsets.fromLTRB(40, 0, 40, 12),
+    );
+    final viewport = tester.getRect(
+      find.ancestor(
+        of: find.byType(PartsTray),
+        matching: find.byType(SingleChildScrollView),
+      ),
+    );
+    for (final part in levels.last.stock.keys) {
+      final tile = tester.getRect(find.byKey(ValueKey('tray-${part.code}')));
+      expect(tile.top, greaterThanOrEqualTo(viewport.top));
+      expect(tile.bottom + 3, lessThanOrEqualTo(viewport.bottom));
+    }
+  });
   testWidgets(
     'the frame fills a short phone while tray tools and corner awards stay accessible',
     (tester) async {
@@ -1059,6 +1090,12 @@ void main() {
         await tester.ensureVisible(tile);
         await tester.pump();
         expect(tile.hitTestable(), findsOneWidget);
+        final viewport = tester.getRect(
+          find.ancestor(of: tile, matching: find.byType(SingleChildScrollView)),
+        );
+        final bounds = tester.getRect(tile);
+        expect(bounds.top, greaterThanOrEqualTo(viewport.top - .01));
+        expect(bounds.bottom, lessThanOrEqualTo(viewport.bottom + .01));
       }
       expect(tester.takeException(), isNull);
     },

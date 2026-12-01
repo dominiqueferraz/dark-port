@@ -76,34 +76,45 @@ class PuzzleConsole extends StatelessWidget {
                           builder: (context, available) => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // Give the brief its natural height while keeping at
-                              // least one tray row reachable on short phones.
-                              ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxHeight:
-                                      available.maxHeight -
-                                      math.min(80.0, available.maxHeight * .4),
-                                ),
+                              Expanded(
                                 child: SingleChildScrollView(child: panel),
                               ),
                               const SizedBox(height: 8),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxHeight: available.maxHeight * .5,
-                                    ),
-                                    child: SingleChildScrollView(child: tray),
-                                  ),
+                              ConstrainedBox(
+                                // Fit the tray before allocating the brief's
+                                // scroll viewport. Reserve room for both on
+                                // short screens with enlarged lettering.
+                                constraints: BoxConstraints(
+                                  maxHeight:
+                                      available.maxHeight -
+                                      math.min(
+                                        104.0,
+                                        available.maxHeight * .45,
+                                      ),
                                 ),
+                                child: SingleChildScrollView(child: tray),
                               ),
                             ],
                           ),
                         ),
                       ),
-                      Divider(height: 1, color: context.sheet.fineRule),
-                      tools,
+                      Stack(
+                        children: [
+                          tools,
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 8,
+                            child: IgnorePointer(
+                              child: Divider(
+                                key: const ValueKey('edit-toolbar-divider'),
+                                height: 1,
+                                color: context.sheet.fineRule,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
