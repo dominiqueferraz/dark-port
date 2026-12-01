@@ -50,15 +50,15 @@ Route bits through the instruments aboard the Dark Port orbital station. Place p
 
 **Controls**
 
-| Action | Result | Prototype |
+| Action | Result in the app | Prototype |
 |---|---|---|
-| Drag from the tray | Places a part, aimed off the route | Yes |
-| Tap an empty cell | Places the chosen part | Yes |
+| Drag from the tray | Places a part in its tray orientation | Yes |
+| Tap an empty cell | Places the chosen part in its tray orientation | Yes |
 | Drag from an empty cell at fit | Places the chosen part pointing that way | Yes |
-| Tap a part | Turns it | Yes |
-| Double-tap a placed part during play | Returns that part to the tray in one undoable edit | App |
+| Tap a part | Rotates it once per tap when it can turn | Yes |
+| Drag a placed part back to the tray | Returns that part to the tray in one undoable edit | App |
 | Drag empty space while zoomed in | Scrolls the board | App |
-| Drag a part | Moves it. Off the board, or onto a body, removes it | Yes |
+| Drag a part to a free board cell | Moves it at its current orientation | Yes |
 | **Undo**, **Redo** | Step through edits during play | App |
 | **Erase** | Returns all placed parts to stock in one undoable edit | App |
 | **Reset** | Starts at beat zero with a fitted, empty board and empty history. Preserves stars and unlocks | App |

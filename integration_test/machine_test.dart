@@ -125,8 +125,14 @@ void main() {
         await tester.tap(find.text('Next'));
         await tester.pump();
       }
-      await tester.tap(find.byKey(const ValueKey('cell-5-1')));
+      final turn = find.byKey(const ValueKey('cell-5-1'));
+      String? turnLabel() => tester.widget<Semantics>(turn).properties.label;
+      await tester.tap(turn);
       await tester.pump();
+      expect(turnLabel(), contains('Turn East'));
+      await tester.tap(turn);
+      await tester.pump();
+      expect(turnLabel(), contains('Turn South'));
       expect(find.text('Beat 0'), findsOneWidget);
       await awaitResult();
       await tester.pump(const Duration(milliseconds: 300));
@@ -193,9 +199,7 @@ void main() {
         await tester.pump();
       }
       expect(find.byTooltip('Normal'), findsOneWidget);
-      final turn = find.byKey(const ValueKey('cell-5-1'));
-      String? turnLabel() => tester.widget<Semantics>(turn).properties.label;
-      expect(turnLabel(), contains('Turn'));
+      expect(turnLabel(), contains('Turn South'));
       for (final label in ['Undo', 'Redo', 'Erase']) {
         final button = find.byWidgetPredicate(
           (w) => w is IconButton && w.tooltip == label,
@@ -225,6 +229,8 @@ void main() {
       expect(find.text('Place to start'), findsOneWidget);
       await tester.tap(turn);
       await tester.pump();
+      await tester.tap(turn);
+      await tester.pump();
       for (final (action, placed) in [
         ('Erase', false),
         ('Undo', true),
@@ -242,7 +248,7 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
-      // Send the bit south before it reaches the sink's column.
+      // Place a straight Turn before the sink's column.
       await tester.tap(find.byKey(const ValueKey('cell-2-1')));
       final deadline = DateTime.now().add(const Duration(seconds: 12));
       while (find.text('Run incomplete').evaluate().isEmpty &&

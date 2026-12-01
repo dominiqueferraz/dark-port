@@ -40,6 +40,7 @@ enum Part {
   const Part(this.code, this.label, this.rule, this.orientations);
   final String code, label, rule;
   final int orientations;
+  Piece get initialPiece => (part: this, direction: 0);
   static Part decode(String code) => values.firstWhere((p) => p.code == code);
 }
 
@@ -457,22 +458,6 @@ class MachineBeat {
       won: level.sinks.indexed.every((s) => counts[s.$1] == s.$2.wants.length),
     );
   }
-}
-
-/// First incoming direction at each visited cell, used to aim newly placed parts.
-Map<Cell, int> traceMachine(MachineLevel level, Layout parts) {
-  final trace = <Cell, int>{};
-  var state = MachineBeat.start(level);
-  for (var i = 0; i < 160 && state.bits.isNotEmpty && !state.won; i++) {
-    for (final bit in state.bits) {
-      final cell = bit.at + headings[bit.direction];
-      if (bit.life != 0 && level.contains(cell)) {
-        trace.putIfAbsent(cell, () => bit.direction);
-      }
-    }
-    state = state.next(level, parts);
-  }
-  return trace;
 }
 
 Layout decodeLayout(MachineLevel level, Map<String, dynamic> data) {

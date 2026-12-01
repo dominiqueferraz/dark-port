@@ -21,6 +21,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.tray,
     required this.counter,
     this.lessonTarget,
+    this.trayRegionKey,
     required this.coordinates,
     required this.tools,
   });
@@ -28,6 +29,7 @@ class PuzzleConsole extends StatelessWidget {
   final String title;
   final Widget? status;
   final math.Point<int>? lessonTarget;
+  final Key? trayRegionKey;
   final BoardCoordinates coordinates;
   final Widget Function(bool zoomed) board;
   final Widget awards, header, panel, tray, tools;
@@ -108,6 +110,7 @@ class PuzzleConsole extends StatelessWidget {
                               ),
                               const SizedBox(height: tabGap),
                               ConstrainedBox(
+                                key: trayRegionKey,
                                 // Fit the tray before allocating the brief's
                                 // scroll viewport. Reserve room for both on
                                 // short screens with enlarged lettering.

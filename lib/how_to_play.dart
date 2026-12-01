@@ -15,11 +15,11 @@ enum _Step {
   ),
   place(
     'Place a part',
-    'Tap an empty cell to place the selected part, or drag one from the tray. Edits restart the run. Tap the chevrons below the tray to change speed.',
+    'Tap an empty cell or drag from the tray. Parts start as shown in the tray. Edits restart the run. The chevrons change speed.',
   ),
   aim(
     'Aim the arrow',
-    'Tap a placed Turn to rotate it. Its front blocks bits. Drag parts to move them or double-tap to remove. Drag empty space to aim, or to pan when zoomed in.',
+    'Tap to rotate. Drag to move, or drop on the tray to remove. Drag from an empty cell to aim a new part or to pan when zoomed in.',
   ),
   collect(
     'Follow the bit',
@@ -149,7 +149,7 @@ class _HelpFigure extends CustomPainter {
         ),
         border,
       );
-      drawPiece(canvas, tray, 28, piece, sheet);
+      drawPiece(canvas, tray, 28, Part.turn.initialPiece, sheet);
       final target = Rect.fromCenter(center: turn, width: 26, height: 26);
       canvas.drawRect(target, border..color = sheet.approval);
       final guide = Path()

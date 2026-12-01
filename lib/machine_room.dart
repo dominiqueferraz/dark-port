@@ -67,12 +67,12 @@ class _MachineRoomState extends State<MachineRoom>
   late Layout parts;
   late MachineBeat beat;
   final activePulses = <MachineBeat, double>{};
-  late Map<Cell, int> route;
   late Part tool;
   late final bool startedOnEntry;
   late int pace, stars;
   late Ticker clock;
-  final boardTime = ValueNotifier(0.0), surface = GlobalKey();
+  final boardTime = ValueNotifier(0.0);
+  final surface = GlobalKey(), trayRegion = GlobalKey();
   Duration? previous;
   double beatStarted = 0, elapsed = 0;
   late double beatDuration;
@@ -95,6 +95,8 @@ class _MachineRoomState extends State<MachineRoom>
       level.id == 'bend' ? widget.lessons.bend : BendStep.finished;
   bool get guided => step != BendStep.finished;
   Cell get bend => math.Point(level.sinks.first.at.x, level.sources.first.at.y);
+  bool get bendNeedsRotation =>
+      step == BendStep.watch && parts[bend]?.direction != 1;
   bool get awaitingTutorialPlay => step == BendStep.watch && !clock.isActive;
   Cell? get target => switch (step) {
     BendStep.source => level.sources.first.at,
@@ -155,7 +157,6 @@ class _MachineRoomState extends State<MachineRoom>
   void restart() {
     activePulses.clear();
     beat = MachineBeat.start(level);
-    route = traceMachine(level, parts);
     beatStarted = 0;
     elapsed = 0;
     beatDuration = 1 / pace;
@@ -321,6 +322,7 @@ class _MachineRoomState extends State<MachineRoom>
   bool get canPlay =>
       parts.isNotEmpty &&
       (!guided || step == BendStep.watch) &&
+      !bendNeedsRotation &&
       (!clock.isActive || runEnded) &&
       !reportOpen;
 
@@ -360,7 +362,7 @@ class _MachineRoomState extends State<MachineRoom>
       }
       if (step == BendStep.watch) widget.lessons.seen.add('Data token');
       restart();
-      if (parts.isEmpty) {
+      if (parts.isEmpty || bendNeedsRotation) {
         clock.stop();
       } else if (!clock.isActive) {
         clock.start();
@@ -384,26 +386,6 @@ class _MachineRoomState extends State<MachineRoom>
     return level.contains(cell) ? cell : null;
   }
 
-  Piece aimed(Cell cell, Part part) {
-    final incoming = route[cell];
-    final direction =
-        incoming != null && (part == Part.turn || part == Part.copy)
-        ? (incoming + 1) % 4
-        : 0;
-    if (part == Part.copy) {
-      final choices = incoming == null
-          ? const [0, 1, 2, 3]
-          : [direction, (incoming + 3) % 4, incoming];
-      for (final heading in choices) {
-        final exit = cell + headings[heading];
-        if (level.passable(exit) || level.sinkIndex.containsKey(exit)) {
-          return (part: part, direction: heading);
-        }
-      }
-    }
-    return (part: part, direction: direction);
-  }
-
   bool available(Cell cell, Part part) =>
       (!guided || (step == BendStep.place && cell == bend)) &&
       level.allowsPart(cell) &&
@@ -412,14 +394,14 @@ class _MachineRoomState extends State<MachineRoom>
   void place(Cell c, Piece p) {
     if (!available(c, p.part)) return;
     if (guided) widget.lessons.seen.add('Turn');
-    edit({...parts, c: guided ? aimed(c, p.part) : p});
+    edit({...parts, c: p});
   }
 
   void tap(Cell c) {
     if (!canTap(c)) return;
     final p = parts[c];
     if (p == null) {
-      place(c, aimed(c, tool));
+      place(c, tool.initialPiece);
       return;
     }
     if (p.part.orientations > 1) {
@@ -433,7 +415,7 @@ class _MachineRoomState extends State<MachineRoom>
   void panStart(DragStartDetails d) {
     final c = globalCell(d.globalPosition);
     if (c == null ||
-        (guided && (step != BendStep.place || c != target)) ||
+        (guided && !canTap(c)) ||
         !level.allowsPart(c) ||
         (parts[c] == null && level.left(parts, tool) == 0)) {
       return;
@@ -456,7 +438,7 @@ class _MachineRoomState extends State<MachineRoom>
           from,
           !guided && tool.orientations == 4
               ? (part: tool, direction: direction)
-              : aimed(from, tool),
+              : tool.initialPiece,
         ),
       );
     } else {
@@ -465,7 +447,7 @@ class _MachineRoomState extends State<MachineRoom>
         () => preview =
             to != null &&
                 level.allowsPart(to) &&
-                (parts[to] == null || to == from)
+                (to == from || (!guided && parts[to] == null))
             ? (to, p)
             : null,
       );
@@ -487,15 +469,20 @@ class _MachineRoomState extends State<MachineRoom>
     final to = globalCell(d.globalPosition);
     cancel();
     if (moved == null) {
-      place(from, proposed?.$2 ?? aimed(from, tool));
+      place(from, proposed?.$2 ?? tool.initialPiece);
       return;
     }
-    if (to == from || to == level.tokenCell || parts.containsKey(to)) return;
-    final next = {...parts}..remove(from);
-    if (to != null && level.allowsPart(to)) {
-      next[to] = moved;
+    if (to == null) {
+      final tray = trayRegion.currentContext?.findRenderObject() as RenderBox?;
+      if (tray != null &&
+          (Offset.zero & tray.size).contains(
+            tray.globalToLocal(d.globalPosition),
+          )) {
+        erasePart(from);
+      }
+    } else if (!guided && level.allowsPart(to) && !parts.containsKey(to)) {
+      edit({...parts, to: moved}..remove(from));
     }
-    edit(next);
   }
 
   Widget board(bool zoomed) => LayoutBuilder(
@@ -507,7 +494,7 @@ class _MachineRoomState extends State<MachineRoom>
             level.stock.containsKey(details.data),
         onAcceptWithDetails: (details) {
           final cell = globalCell(details.offset);
-          if (cell != null) place(cell, aimed(cell, details.data));
+          if (cell != null) place(cell, details.data.initialPiece);
         },
         builder: (context, _, _) => Stack(
           key: surface,
@@ -570,6 +557,7 @@ class _MachineRoomState extends State<MachineRoom>
                 child: BendLesson(
                   step: step,
                   awaitingPlay: awaitingTutorialPlay,
+                  needsRotation: bendNeedsRotation,
                   onNext: switch (step) {
                     BendStep.source => () => advance(BendStep.sink, 'Source'),
                     BendStep.sink => () => advance(BendStep.place, 'Sink'),
@@ -622,7 +610,6 @@ class _MachineRoomState extends State<MachineRoom>
         behavior: HitTestBehavior.opaque,
         dragStartBehavior: DragStartBehavior.down,
         onTap: onTap,
-        onDoubleTap: removable ? () => erasePart(cell) : null,
         onPanStart: draggable ? panStart : null,
         onPanUpdate: draggable ? panUpdate : null,
         onPanEnd: draggable ? panEnd : null,
@@ -632,7 +619,9 @@ class _MachineRoomState extends State<MachineRoom>
   }
 
   bool canTap(Cell cell) {
-    if (guided) return step == BendStep.place && cell == bend;
+    if (guided) {
+      return cell == bend && (step == BendStep.place || step == BendStep.watch);
+    }
     final piece = parts[cell];
     return piece == null ? available(cell, tool) : piece.part.orientations > 1;
   }
@@ -669,7 +658,7 @@ class _MachineRoomState extends State<MachineRoom>
   Widget trayItem(BuildContext context, Part part) {
     final left = level.left(parts, part),
         symbol = PieceDrawing(
-          (part: part, direction: 0),
+          part.initialPiece,
           context.sheet,
           rating: level.equipmentRating(part.label)?.cells,
         );
@@ -740,7 +729,7 @@ class _MachineRoomState extends State<MachineRoom>
         final c = globalCell(details.globalPosition);
         setState(
           () => preview = c != null && available(c, part)
-              ? (c, aimed(c, part))
+              ? (c, part.initialPiece)
               : null,
         );
       },
@@ -806,6 +795,7 @@ class _MachineRoomState extends State<MachineRoom>
     return PuzzleConsole(
       key: ValueKey(attempt),
       lessonTarget: target,
+      trayRegionKey: trayRegion,
       coordinates: (size) {
         final grid = MachineGrid(size, level);
         return (

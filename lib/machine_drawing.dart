@@ -431,7 +431,7 @@ class EquipmentDrawing extends CustomPainter {
           canvas,
           c,
           u,
-          (part: part, direction: 0),
+          part.initialPiece,
           sheet,
           rating: level.equipmentRating(name)?.cells,
         );

@@ -167,7 +167,7 @@ Future<void> showPartsGuide(
                       else
                         Text(
                           context.t(
-                            'Drag a placed part to move it. Double-tap it during play to return it to the tray.',
+                            'Parts start as shown in the tray. Tap to rotate. Drag a part onto the tray to return it.',
                           ),
                         ),
                       _EquipmentList(names, level),
@@ -188,11 +188,12 @@ class BendLesson extends StatefulWidget {
     super.key,
     required this.step,
     required this.awaitingPlay,
+    required this.needsRotation,
     this.onNext,
     required this.child,
   });
   final BendStep step;
-  final bool awaitingPlay;
+  final bool awaitingPlay, needsRotation;
   final VoidCallback? onNext;
   final Widget child;
 
@@ -212,7 +213,8 @@ class _BendLessonState extends State<BendLesson> {
       BendStep.sink =>
         'Sink A has one slot marked 1. It fills when a 1 arrives.',
       BendStep.place =>
-        'Tap the outlined cell to place Turn. That starts the first beat.',
+        'Tap the outlined cell to place Turn with its arrow pointing right.',
+      BendStep.watch when widget.needsRotation => 'Tap Turn until its arrow points down toward A. Then the first beat starts.',
       BendStep.watch when widget.awaitingPlay =>
         'Tap Play below the tray to run the saved route.',
       BendStep.watch => 'Watch the 1 turn toward A. A bit collects the glowing token if it crosses its cell.',

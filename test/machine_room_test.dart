@@ -378,27 +378,38 @@ void main() {
       );
       await tester.tap(cell(parseCell('2,1')));
       expect(layout, isEmpty);
-      await tester.tap(cell(parseCell('5,1')));
+      final turn = cell(parseCell('5,1'));
+      await tester.tap(turn);
       await tester.pump();
+      expect(layout[parseCell('5,1')]?.direction, 0);
       expect(lessons.bend, BendStep.watch);
+      expect(editEnabled(tester, 'Play'), isFalse);
+      expect(
+        find.text(
+          'Tap Turn until its arrow points down toward A. Then the first beat starts.',
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Undo'));
       await tester.pump();
       expect(lessons.bend, BendStep.place);
       await tester.tap(find.byTooltip('Redo'));
       await tester.pump();
       expect(lessons.seen, {'Source', 'Sink', 'Turn', 'Data token'});
+      await tester.tap(turn);
+      await tester.pump();
+      expect(layout[parseCell('5,1')]?.direction, 1);
       await tester.pumpWidget(const SizedBox());
       await pumpRoom(tester, l, initial: layout, lessons: lessons);
       expect(find.text('Beat 0'), findsOneWidget);
       expect(editEnabled(tester, 'Play'), isTrue);
-      final turn = cell(parseCell('5,1'));
-      await tester.tap(turn);
-      await tester.pump(const Duration(milliseconds: 60));
-      await tester.tap(turn);
+      expect(
+        find.text('Tap Play below the tray to run the saved route.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Play'));
       await tester.pump();
-      expect(lessons.bend, BendStep.place);
-      await tester.tap(turn);
-      await tester.pump();
+      expect(lessons.bend, BendStep.watch);
       expect(find.text('Tutorial · 4 of 4'), findsOneWidget);
       for (var t = 0; t < 28; t++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -955,14 +966,10 @@ void main() {
         await tester.pump();
         await tester.tap(cell(c));
         await tester.pump();
-        expect(layout[c]?.part, p.part, reason: 'place at $c');
-        for (
-          var turn = 0;
-          layout[c]!.direction != p.direction && turn < 4;
-          turn++
-        ) {
+        expect(layout[c], (part: p.part, direction: 0), reason: 'place at $c');
+        for (var turn = 0; turn < p.direction; turn++) {
           await tester.tap(cell(c));
-          await tester.pump(const Duration(milliseconds: 350));
+          await tester.pump();
         }
         expect(layout[c], p);
       }
@@ -1048,7 +1055,10 @@ void main() {
       String? label() => tester.widget<Semantics>(token).properties.label;
       expect(label(), contains('Data token'));
       // Turn the source bit down the token's column. It misses the sink.
-      await tester.tap(cell(Cell(level.tokenCell.x, level.sources.first.at.y)));
+      final turn = cell(Cell(level.tokenCell.x, level.sources.first.at.y));
+      await tester.tap(turn);
+      await tester.pump();
+      await tester.tap(turn);
       await tester.pump();
       for (var i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -1062,10 +1072,10 @@ void main() {
       expect(label(), contains('Data token'));
     },
   );
-  testWidgets('double-tap erases just the touched part in one undoable edit', (
+  testWidgets('quick taps and a firm touch rotate; only a tray drop removes', (
     tester,
   ) async {
-    final a = parseCell('2,2'), b = parseCell('4,2');
+    final a = parseCell('0,2'), b = parseCell('4,2');
     final initial = {
       a: (part: Part.turn, direction: 2),
       b: (part: Part.turn, direction: 1),
@@ -1083,23 +1093,52 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
     await tester.tap(cell(a));
     await tester.pump();
-    expect(edits, [
-      {b: initial[b]},
-    ]);
+    expect(edits.map((layout) => layout[a]?.direction), [3, 0]);
+
+    final from = tester.getCenter(cell(a));
+    const pointer = 201;
+    await tester.sendEventToBinding(
+      PointerDownEvent(
+        pointer: pointer,
+        position: from,
+        pressure: 1,
+        pressureMax: 1,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.sendEventToBinding(
+      PointerUpEvent(pointer: pointer, position: from),
+    );
+    await tester.pump();
+    expect(edits.last[a]?.direction, 1);
+
+    await tester.dragFrom(
+      from,
+      tester.getCenter(cell(levels.first.sources.first.at)) - from,
+    );
+    await tester.pump();
+    await tester.dragFrom(from, Offset(-from.dx + 3, 0));
+    await tester.pump();
+    expect(edits, hasLength(3));
+
+    final beforeRemoval = edits.last;
+    final tray = tester.getCenter(find.byKey(const ValueKey('tray-T')));
+    await tester.dragFrom(from, tray - from);
+    await tester.pump();
+    expect(edits.last, {b: initial[b]});
     await tester.tap(find.byTooltip('Undo'));
     await tester.pump();
-    expect(edits.last, initial);
-    expect(history.canUndo, isFalse);
+    expect(edits.last, beforeRemoval);
     await tester.tap(find.byTooltip('Erase'));
     await tester.pump();
     expect(edits.last, isEmpty);
     expect(history.canRedo, isFalse);
     await tester.tap(find.byTooltip('Undo'));
     await tester.pump();
-    expect(edits.last, initial);
+    expect(edits.last, beforeRemoval);
     await tester.tap(cell(a));
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(edits.last[a], (part: Part.turn, direction: 3));
+    await tester.pump();
+    expect(edits.last[a], (part: Part.turn, direction: 2));
     await tester.tap(find.byTooltip('Erase'));
     await tester.pump();
     await tester.tap(find.byTooltip('Undo'));
@@ -1116,8 +1155,10 @@ void main() {
     expect(history.canUndo || history.canRedo, isFalse);
   });
 
-  for (final placement in ['tap', 'tray drag']) {
-    testWidgets('Copy finds an in-board branch on $placement', (tester) async {
+  for (final placement in ['tap', 'tray drag', 'aim drag']) {
+    testWidgets('Copy placement respects the orientation for $placement', (
+      tester,
+    ) async {
       final level = MachineLevel.fromJson({
         'group': 'Routing',
         'id': 'corner-copy',
@@ -1142,13 +1183,23 @@ void main() {
       );
       const corner = Cell(6, 4);
       final target = cell(corner);
-      if (placement == 'tap') {
-        await tester.tap(target);
-      } else {
-        final tray = tester.getCenter(find.byKey(const ValueKey('tray-C')));
-        await tester.dragFrom(tray, tester.getCenter(target) - tray);
+      switch (placement) {
+        case 'tap':
+          await tester.tap(target);
+        case 'tray drag':
+          final tray = tester.getCenter(find.byKey(const ValueKey('tray-C')));
+          await tester.dragFrom(tray, tester.getCenter(target) - tray);
+        case 'aim drag':
+          await tester.drag(target, const Offset(0, -40));
       }
       await tester.pump();
+      if (placement != 'aim drag') {
+        expect(layout[corner], (part: Part.copy, direction: 0));
+        for (var i = 0; i < 3; i++) {
+          await tester.tap(target);
+          await tester.pump();
+        }
+      }
       expect(layout[corner], (part: Part.copy, direction: 3));
       for (var frame = 0; frame < 20; frame++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -1289,15 +1340,13 @@ void main() {
     }
     await tester.tap(find.byTooltip('Reset'));
     await tester.pump();
-    await tester.tap(cell(parseCell('3,1')));
+    final firstTurn = cell(parseCell('3,1'));
+    await tester.tap(firstTurn);
+    await tester.pump();
+    await tester.tap(firstTurn);
     await tester.pump();
     await tester.tap(cell(parseCell('3,3')));
     await tester.pump();
-    // The incoming bit travels south. Two quarter turns swing the default westward exit east.
-    for (var n = 0; n < 2; n++) {
-      await tester.tap(cell(parseCell('3,3')));
-      await tester.pump(const Duration(milliseconds: 350));
-    }
     for (var n = 0; n < 30; n++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -1432,7 +1481,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(lastEdit, isEmpty);
-    await tester.tap(cell(parseCell('5,1')));
+    final turn = cell(parseCell('5,1'));
+    await tester.tap(turn);
+    await tester.pump();
+    await tester.tap(turn);
     await run();
     await tester.tap(find.text('Home'));
     await tester.pump();
@@ -1778,7 +1830,7 @@ void main() {
       checkMargins();
     },
   );
-  testWidgets('a zoomed board still lets a finger move and double-tap a part', (
+  testWidgets('a zoomed board still lets a finger move and rotate a part', (
     tester,
   ) async {
     final from = parseCell('3,2'), to = parseCell('4,2');
@@ -1799,8 +1851,8 @@ void main() {
     await tester.tap(destination);
     await tester.pump(const Duration(milliseconds: 60));
     await tester.tap(destination);
-    await tester.pump(const Duration(milliseconds: 60));
-    expect(edits.last, isEmpty);
+    await tester.pump();
+    expect(edits.last, {parseCell('4,1'): (part: Part.turn, direction: 3)});
   });
   testWidgets('Paper schematic renders the inline obstruction and its bypass', (
     tester,
