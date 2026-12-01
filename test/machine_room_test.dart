@@ -5,6 +5,7 @@ import 'package:dark_port/machine.dart';
 import 'package:dark_port/board_history.dart';
 import 'package:dark_port/machine_store.dart';
 import 'package:dark_port/machine_room.dart';
+import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/machine_drawing.dart';
 import 'package:dark_port/watercolour_art.dart';
@@ -172,30 +173,35 @@ void main() {
       expect(opened, levels.length - 1);
     },
   );
-  testWidgets(
-    'the watercolour cover keeps the station and Bend figure together',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(667, 375));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(fontFamily: 'DINish Condensed'),
-          home: TitleCover(
-            bend: levels.first,
-            onPlay: () {},
-            onHelp: () {},
-            onSettings: () {},
-          ),
-        ),
+  testWidgets('the station cover has three matching icon buttons', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(fontFamily: 'DINish Condensed'),
+        home: TitleCover(onPlay: () {}, onHelp: () {}, onSettings: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final (label, icon) in [
+      ('Play', Icons.play_arrow),
+      ('How to play', Icons.help_outline),
+      ('Settings', Icons.settings_outlined),
+    ]) {
+      final button = find.widgetWithText(OutlinedButton, label);
+      expect(button.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(of: button, matching: find.byIcon(icon)),
+        findsOneWidget,
       );
-      await tester.pumpAndSettle();
-      expect(find.text('Play').hitTestable(), findsOneWidget);
-      await expectLater(
-        find.byType(TitleCover),
-        matchesGoldenFile('goldens/machine/cover.png'),
-      );
-    },
-  );
+    }
+    await expectLater(
+      find.byType(TitleCover),
+      matchesGoldenFile('goldens/machine/cover.png'),
+    );
+  });
   testWidgets('the painted housings leave a full radio sheet readable', (
     tester,
   ) async {
@@ -325,7 +331,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await pumpRoom(tester, levels[4], lessons: lessons);
       expect(
-        find.text('A wall has diagonal stripes. It stops any bit that hits it.'),
+        find.text(
+          'A wall has diagonal stripes. It stops any bit that hits it.',
+        ),
         findsOneWidget,
       );
       expect(find.text(Part.turn.rule), findsNothing);
@@ -404,6 +412,18 @@ void main() {
         award: (v) => awards = v,
         edited: (v) => layout = v,
       );
+      final trayWidth = tester.getSize(find.byType(PartsTray)).width;
+      final firstTile = find.byKey(ValueKey('tray-${l.stock.keys.first.code}'));
+      final tileHeight = tester.getSize(firstTile).height;
+      for (final part in l.stock.keys) {
+        final tile = find.byKey(ValueKey('tray-${part.code}'));
+        final size = tester.getSize(tile);
+        expect(size.width, closeTo((trayWidth - 5) / 2, .01));
+        expect(size.height, tileHeight);
+      }
+      final help = tester.getRect(find.byTooltip('How to play'));
+      final guide = tester.getRect(find.byTooltip('Parts guide'));
+      expect(guide.left - help.right, closeTo(8, .01));
       final starsRect = tester.getRect(
         find.byKey(const ValueKey('puzzle-solution-stars')),
       );

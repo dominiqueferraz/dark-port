@@ -69,13 +69,26 @@ enum WatercolourArt {
     _ => throw ArgumentError.value(group, 'group'),
   };
 
+  // Deepen pooled pigment along the original brush edges at phone scale.
+  // Near-white paper highlights and the sprite's alpha stay intact.
+  // dart format off
+  static const _instrumentInk = ColorFilter.matrix([
+    1.70, -.10, -.10, 0, -127,
+    -.10, 1.70, -.10, 0, -127,
+    -.10, -.10, 1.70, 0, -127,
+       0,    0,    0, 1,    0,
+  ]);
+  // dart format on
+
   void paint(Canvas canvas, Offset center, double side) {
     final image = _image!;
     canvas.drawImageRect(
       image,
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
       Rect.fromCenter(center: center, width: side, height: side),
-      Paint()..filterQuality = FilterQuality.medium,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..colorFilter = this == wall ? null : _instrumentInk,
     );
   }
 

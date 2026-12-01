@@ -165,7 +165,6 @@ class _GameShellState extends State<GameShell> {
         );
       } else {
         page = TitleCover(
-          bend: levels.firstWhere((level) => level.id == 'bend'),
           onPlay: () => setState(() {
             lastOpened = null;
             group = null;

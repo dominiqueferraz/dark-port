@@ -579,51 +579,34 @@ class _MachineRoomState extends State<MachineRoom>
                     : tool == part
                     ? context.sheet.ink
                     : context.sheet.grid,
-                width: tool == part ? 1.4 : 1,
+                width: 1,
               ),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final icon = SizedBox.square(
-                  dimension: 23,
-                  child: CustomPaint(painter: symbol),
-                );
-                final name = Text(
-                  context.t(part.label),
-                  style: draftingLettering(15, spacing: .05),
-                );
-                final count = Text(
-                  '×$left',
-                  style: draftingLettering(
-                    13,
-                    color: context.sheet.faint,
-                    spacing: 0,
-                  ),
-                );
-                if (box.maxWidth < MediaQuery.textScalerOf(context).scale(80)) {
-                  return Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [icon, count],
-                      ),
-                      name,
-                    ],
-                  );
-                }
-                return Row(
-                  spacing: 3,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    icon,
-                    Expanded(child: name),
-                    count,
+                    SizedBox.square(
+                      dimension: 26,
+                      child: CustomPaint(painter: symbol),
+                    ),
+                    Text(
+                      '×$left',
+                      style: draftingLettering(
+                        13,
+                        color: context.sheet.faint,
+                        spacing: 0,
+                      ),
+                    ),
                   ],
-                );
-              },
+                ),
+                Text(context.t(part.label), style: PartsTray.labelStyle),
+              ],
             ),
           ),
         ),
@@ -811,6 +794,7 @@ class _MachineRoomState extends State<MachineRoom>
                 Icons.help_outline,
                 () => showMachineControls(context),
               ),
+              const SizedBox(width: 8),
               headerButton(
                 'Parts guide',
                 Icons.menu_book_outlined,

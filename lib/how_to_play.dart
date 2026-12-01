@@ -60,7 +60,7 @@ class _WalkthroughState extends State<_Walkthrough> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AspectRatio(
-            aspectRatio: 3.8,
+            aspectRatio: 320 / 100,
             child: CustomPaint(painter: _HelpFigure(step, context.sheet)),
           ),
           const SizedBox(height: 8),
@@ -110,7 +110,8 @@ class _HelpFigure extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
       ..color = sheet.grid;
-    canvas.drawRect(const Rect.fromLTWH(1, 1, 318, 82), border);
+    canvas.drawRect(const Rect.fromLTWH(1, 1, 318, 98), border);
+    canvas.translate(0, 7);
     final ink = Paint()..color = sheet.faint;
     final aimed = step.index >= _Step.aim.index;
     for (double x = 64; x < (aimed ? turn.dx : 308); x += 23) {
@@ -135,7 +136,7 @@ class _HelpFigure extends CustomPainter {
       const tray = Offset(118, 64);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromCenter(center: tray, width: 43, height: 29),
+          Rect.fromCenter(center: tray, width: 43, height: 36),
           const Radius.circular(3),
         ),
         border,
