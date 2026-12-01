@@ -66,14 +66,18 @@ void drawPiece(
     canvas.rotate(piece.direction * math.pi / 2);
     stroke([const Offset(-10, 10), const Offset(10, -10)]);
     stroke([const Offset(-8, 11), const Offset(11, -8)]);
-  } else if (piece.part == Part.repeater || piece.part == Part.invert) {
-    paintLettering(
-      canvas,
-      piece.part == Part.invert ? '¬' : 'R',
-      Offset.zero,
-      size: 22,
-      color: sheet.ink,
-    );
+  } else if (piece.part == Part.invert) {
+    paintLettering(canvas, 'NOT', Offset.zero, size: 16, color: sheet.ink);
+  } else if (piece.part == Part.repeater) {
+    // Leave the foreground square clear where it overlaps the rear one.
+    stroke([
+      const Offset(-4, 3),
+      const Offset(-9, 3),
+      const Offset(-9, -9),
+      const Offset(3, -9),
+      const Offset(3, -4),
+    ]);
+    canvas.drawRect(const Rect.fromLTWH(-4, -4, 13, 13), line);
   } else {
     canvas.rotate(piece.direction * math.pi / 2);
     stroke([

@@ -13,8 +13,8 @@ A source emits one bit per run. Each beat moves it one cell in its current direc
 | Turn | Sends the bit in the arrow direction. Its front face blocks incoming bits. |
 | Copy | Continues straight and sends a copy in the arrow direction. The front face blocks. A copy traveling in the same direction merges with the original. |
 | Mirror | Reflects from either side of one diagonal. Tap to switch diagonals. |
-| NOT | Inverts the bit value. |
-| Repeater | Restores the bit’s full travel distance on sheets with limited reach. |
+| NOT | The face reads **NOT**. It inverts the bit value. |
+| Repeater | Two overlapping squares mark the Repeater. It restores the bit’s full travel distance on sheets with limited reach. |
 | Antenna | Sends to every other antenna within the sheet’s center-to-center range. Each receiver emits at full reach along its arrow. Walls do not obstruct that hop. |
 
 Every committed edit restarts the run. When the last bit disappears, wait 0.9 seconds and send again. Slow, Normal and Fast run at two, three and five beats per second. Fill every sink to win. Each sheet has one collectible data token, drawn as a softly glowing green square. Its cell is reserved for the entire run. A bit picks it up by passing through it. It disappears for the rest of the run and returns when a new run starts. Completing a run with the token earns its star. A faint square outline marks the reserved cell after pickup. Dropping a deployed part there leaves it in its original position. The other bonus requires a winning route that leaves the token untouched and meets the sheet’s limit on deployed parts or elapsed beats. A single win can earn completion and one route star. Stars accumulate across solves. On completion, list the three conditions and fill every star the player has earned on this sheet across all solves. The × in the upper-right corner returns to the machine. Retry clears the arrangement and keeps earned stars. Home returns to the title. Next advances one sheet and is disabled on the last sheet.

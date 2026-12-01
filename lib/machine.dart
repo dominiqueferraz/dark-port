@@ -27,7 +27,7 @@ enum Part {
   repeater(
     'R',
     'Repeater',
-    'A Repeater restores the remaining reach of a bit.',
+    'The Repeater, marked with two overlapping squares, restores a bit’s full reach.',
     1,
   ),
   antenna(
