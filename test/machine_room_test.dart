@@ -800,8 +800,10 @@ void main() {
           FinishByBeat(:final limit) => 'Finish by beat $limit',
           RouteThrough(:final cell) =>
             'Route a bit through ${String.fromCharCode(65 + cell.x)}${cell.y + 1}',
-          PartBudget(:final part, :final limit) =>
-            '${part!.label} limit · $limit',
+          PartBudget(part: final part?, :final limit) =>
+            '${part.label} limit · $limit',
+          PartBudget(limit: 1) => 'Use at most one part',
+          PartBudget(:final limit) => 'Use at most $limit parts',
         }),
         findsOneWidget,
       );

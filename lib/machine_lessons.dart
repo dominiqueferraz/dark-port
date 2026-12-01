@@ -15,7 +15,7 @@ const tokenRule =
     'Route a bit through the glowing square to collect the token. Its cell stays reserved. Finish the sheet to earn the token star.';
 
 String equipmentRule(String name) => switch (name) {
-  'Source' => 'The source with the red lens sends its digit along the arrow once per run. It blocks incoming bits.',
+  'Source' => 'At the start of each run, every source sends the digit by its red lens along its arrow. Sources block incoming bits.',
   'Sink' => 'Read the sockets inside the amber rim from left to right. Each arriving bit stops there. The run ends when every sink is full.',
   'Data token' => tokenRule,
   'Wall' => 'A wall is a steel plate with diagonal ribs. It stops any bit that hits it.',

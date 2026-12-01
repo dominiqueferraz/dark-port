@@ -581,9 +581,9 @@
   {
     "id": "lap-counter",
     "title": "Lap Counter",
-    "goal": "Fill A with 1 1 1 1 1.",
+    "goal": "Fill A with 1 0 1 0 1.",
     "rows": [
-      ".......",
+      ".v.....",
       "..#....",
       ">.....A",
       ".......",
@@ -592,9 +592,9 @@
     "want": {
       "A": [
         1,
+        0,
         1,
-        1,
-        1,
+        0,
         1
       ]
     },
@@ -603,12 +603,16 @@
       "C": 2
     },
     "star": "2,3",
-    "tip": "A shorter lap brings the next bit back sooner.",
+    "tip": "Bring the two digits into the loop one beat apart.",
     "par": 4,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 22
-    }
+      "byBeat": 16
+    },
+    "vals": [
+      0,
+      1
+    ]
   },
   {
     "id": "twin-returns",
@@ -682,12 +686,12 @@
   {
     "id": "side-pocket",
     "title": "Side Pocket",
-    "goal": "Fill A with 1 1 1 1 and B with 1.",
+    "goal": "Fill A with 1 1 1 1 and B with 0.",
     "rows": [
       ".B.....",
       "...#...",
       ".A....<",
-      ".......",
+      ">......",
       "......."
     ],
     "want": {
@@ -698,7 +702,7 @@
         1
       ],
       "B": [
-        1
+        0
       ]
     },
     "stock": {
@@ -706,12 +710,16 @@
       "C": 3
     },
     "star": "4,1",
-    "tip": "Feed the side pocket before the main sink takes the bit.",
+    "tip": "Keep the 1 circulating while the 0 takes the side pocket.",
     "par": 6,
     "group": "Feedback",
     "challenge": {
       "byBeat": 17
-    }
+    },
+    "vals": [
+      1,
+      0
+    ]
   },
   {
     "id": "two-clocks",
@@ -977,9 +985,9 @@
   {
     "id": "charged-fork",
     "title": "Charged Fork",
-    "goal": "Fill A and B.",
+    "goal": "Fill A with 0 1 and B with 1.",
     "rows": [
-      "......A",
+      ">.....A",
       ".......",
       ">.....B",
       ".......",
@@ -987,6 +995,7 @@
     ],
     "want": {
       "A": [
+        0,
         1
       ],
       "B": [
@@ -1000,12 +1009,16 @@
       "T": 2
     },
     "star": "4,1",
-    "tip": "The two branches can share their first recharge.",
-    "par": 4,
+    "tip": "A needs the upper source first. Both paths can use the same Repeater.",
+    "par": 5,
     "group": "Reach",
     "challenge": {
       "via": "2,1"
-    }
+    },
+    "vals": [
+      0,
+      1
+    ]
   },
   {
     "id": "pulse-keeper",
@@ -1105,35 +1118,39 @@
   {
     "id": "mirror-well",
     "title": "Mirror Well",
-    "goal": "Fill A and B.",
+    "goal": "Fill A with 0 and B with 1.",
     "rows": [
-      "A.....B",
+      "....B..",
       ".......",
-      "..#....",
-      ".......",
-      ">......"
+      "..#...A",
+      ">......",
+      "....^.."
     ],
     "want": {
       "A": [
-        1
+        0
       ],
       "B": [
         1
       ]
     },
-    "reach": 6,
+    "reach": 4,
     "stock": {
       "C": 2,
       "M": 2,
       "R": 2
     },
-    "star": "2,1",
-    "tip": "A mirror turns a branch without restoring its charge.",
+    "star": "3,1",
+    "tip": "One diagonal can turn the crossing bits toward different sinks.",
     "par": 4,
     "group": "Reach",
     "challenge": {
-      "via": "2,0"
-    }
+      "maxParts": 3
+    },
+    "vals": [
+      1,
+      0
+    ]
   },
   {
     "id": "long-alternation",
