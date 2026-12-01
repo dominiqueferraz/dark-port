@@ -11,7 +11,7 @@ import 'watercolour_rules.dart';
 enum _Step {
   read(
     'Read the sheet',
-    'Place or change a part to start the run. Beat 1 marks the first move. The gear opens Settings.',
+    'Place or edit a part to start. Beat 1 marks the first move. The gear opens Settings. The picker shows In progress or Done.',
   ),
   place(
     'Place a part',
@@ -27,7 +27,7 @@ enum _Step {
   ),
   finish(
     'Fill the sink',
-    'Fill every sink’s slots in order to win. The token and the sheet challenge earn bonus stars on a win. Edit to try again.',
+    'Fill every sink in order to win. The token and sheet challenge earn bonus stars on a win. Tap Play to run a saved layout again.',
   );
 
   const _Step(this.title, this.body);

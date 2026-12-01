@@ -430,6 +430,25 @@ void main() {
       );
     },
   );
+  test('a started sheet stays played after a reset and reload', () {
+    final id = levels.first.id;
+    final part = decodeLayout(levels.first, {
+      '2,1': ['T', 1],
+    });
+    final progress = MachineProgress();
+    progress.recordLayout(id, {});
+    expect(progress.hasStarted(id), isFalse);
+    progress.recordLayout(id, part);
+    expect(progress.hasStarted(id), isTrue);
+    progress.recordLayout(id, {});
+    final restored = MachineProgress.read(progress.toJson(), levels);
+    expect(restored.layouts[id], isEmpty);
+    expect(restored.hasStarted(id), isTrue);
+    expect(restored.hasStarted(levels[1].id), isFalse);
+    restored.stars[levels[1].id] = 1;
+    expect(restored.hasStarted(levels[1].id), isTrue);
+    expect(MachineProgress().hasStarted(id), isFalse);
+  });
   test('saved sheets restore undo and redo independently of completion', () {
     final level = levels.first, id = level.id;
     final first = decodeLayout(level, {

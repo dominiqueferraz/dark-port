@@ -32,6 +32,7 @@ class MachineRoom extends StatefulWidget {
     required this.sheetNumber,
     required this.count,
     required this.initial,
+    this.previouslyStarted = false,
     required this.history,
     required this.stars,
     required this.pace,
@@ -51,6 +52,7 @@ class MachineRoom extends StatefulWidget {
   final int number, count, stars, pace;
   final String sheetNumber;
   final Layout initial;
+  final bool previouslyStarted;
   final BoardHistory<Layout> history;
   final ValueChanged<Layout> onLayout;
   final ValueChanged<int> onStars, onPace;
@@ -67,6 +69,7 @@ class _MachineRoomState extends State<MachineRoom>
   final activePulses = <MachineBeat, double>{};
   late Map<Cell, int> route;
   late Part tool;
+  late final bool startedOnEntry;
   late int pace, stars;
   late Ticker clock;
   final boardTime = ValueNotifier(0.0), surface = GlobalKey();
@@ -92,10 +95,10 @@ class _MachineRoomState extends State<MachineRoom>
       level.id == 'bend' ? widget.lessons.bend : BendStep.finished;
   bool get guided => step != BendStep.finished;
   Cell get bend => math.Point(level.sinks.first.at.x, level.sources.first.at.y);
-  bool get awaitingTutorialEdit => step == BendStep.watch && !clock.isActive;
+  bool get awaitingTutorialPlay => step == BendStep.watch && !clock.isActive;
   Cell? get target => switch (step) {
     BendStep.source => level.sources.first.at,
-    BendStep.watch => awaitingTutorialEdit ? bend : level.tokenCell,
+    BendStep.watch => awaitingTutorialPlay ? bend : level.tokenCell,
     BendStep.sink => level.sinks.first.at,
     BendStep.place => bend,
     _ => null,
@@ -128,6 +131,7 @@ class _MachineRoomState extends State<MachineRoom>
     parts = widget.initial;
     pace = widget.pace;
     stars = widget.stars;
+    startedOnEntry = widget.previouslyStarted;
     tool = level.stock.keys.first;
     restart();
     WidgetsBinding.instance.addPostFrameCallback((_) => introduce());
@@ -313,6 +317,19 @@ class _MachineRoomState extends State<MachineRoom>
   }
 
   bool get solving => !completed && !reportOpen;
+
+  bool get canPlay =>
+      parts.isNotEmpty &&
+      (!guided || step == BendStep.watch) &&
+      (!clock.isActive || runEnded) &&
+      !reportOpen;
+
+  void play() {
+    setState(() {
+      restart();
+      if (!clock.isActive) clock.start();
+    });
+  }
 
   void resetBoard() {
     attempt++;
@@ -552,7 +569,7 @@ class _MachineRoomState extends State<MachineRoom>
                 rect: geometry.rect(cell).deflate(1),
                 child: BendLesson(
                   step: step,
-                  awaitingEdit: awaitingTutorialEdit,
+                  awaitingPlay: awaitingTutorialPlay,
                   onNext: switch (step) {
                     BendStep.source => () => advance(BendStep.sink, 'Source'),
                     BendStep.sink => () => advance(BendStep.place, 'Sink'),
@@ -765,14 +782,12 @@ class _MachineRoomState extends State<MachineRoom>
       height: 1.2,
       fontFeatures: [FontFeature.tabularFigures()],
     );
-    final showStartHint =
-        !clock.isActive &&
-        !runEnded &&
-        step != BendStep.source &&
-        step != BendStep.sink;
-    final counterLabel = showStartHint
-        ? context.t(parts.isEmpty ? 'Place to start' : 'Edit to start')
+    final showPlaceHint =
+        parts.isEmpty && step != BendStep.source && step != BendStep.sink;
+    final counterLabel = showPlaceHint
+        ? context.t('Place to start')
         : context.t('Beat {n}', {'n': beatNumber});
+    final done = stars & 1 != 0;
     final (paceName, paceIcon) = switch (pace) {
       2 => ('Slow', SheetGlyph.slow),
       5 => ('Fast', SheetGlyph.fast),
@@ -922,6 +937,22 @@ class _MachineRoomState extends State<MachineRoom>
         },
       ),
       title: title,
+      status: done
+          ? const Align(
+              alignment: Alignment.centerRight,
+              child: SheetDoneBadge(fontSize: 13),
+            )
+          : startedOnEntry
+          ? Text(
+              context.t('In progress'),
+              textAlign: TextAlign.right,
+              style: draftingLettering(
+                13,
+                color: context.sheet.ink,
+                weight: FontWeight.w600,
+              ),
+            )
+          : null,
       panel: Padding(
         padding: const EdgeInsets.fromLTRB(10, 14, 10, 0),
         child: Column(
@@ -980,6 +1011,9 @@ class _MachineRoomState extends State<MachineRoom>
       tools: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          button('Play', SheetGlyph.play, canPlay ? play : null),
+          button(paceName, paceIcon, speed),
+          button('Reset', SheetGlyph.reset, resetBoard),
           button(
             'Undo',
             SheetGlyph.undo,
@@ -999,8 +1033,6 @@ class _MachineRoomState extends State<MachineRoom>
             SheetGlyph.erase,
             solving && parts.isNotEmpty ? () => edit({}) : null,
           ),
-          button('Reset', SheetGlyph.reset, resetBoard),
-          button(paceName, paceIcon, speed),
         ],
       ),
     );

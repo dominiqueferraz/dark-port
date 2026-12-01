@@ -118,13 +118,14 @@ class _GameShellState extends State<GameShell> {
           sheetNumber: levels.sheetNumber(i),
           count: levels.length,
           initial: progress.layouts[level.id] ?? {},
+          previouslyStarted: progress.hasStarted(level.id),
           history: progress.historyFor(level.id),
           stars: progress.stars[level.id] ?? 0,
           pace: progress.pace,
           lessons: progress.lessons,
           onLessonChanged: save,
           onLayout: (layout) {
-            progress.layouts[level.id] = layout;
+            progress.recordLayout(level.id, layout);
             save();
           },
           onStars: (marks) {

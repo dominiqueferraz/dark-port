@@ -13,6 +13,7 @@ enum SheetGlyph {
   redo,
   erase,
   reset,
+  play,
   slow,
   normal,
   fast,
@@ -157,6 +158,12 @@ class _SheetIconDrawing extends CustomPainter {
           ..moveTo(4.2, 9.3)
           ..cubicTo(6.9, 1.8, 17.7, 2.2, 20, 10)
           ..cubicTo(22.6, 19.6, 9.6, 24, 5.3, 16.5);
+      case SheetGlyph.play:
+        path
+          ..moveTo(7, 4.4)
+          ..lineTo(19.7, 12)
+          ..lineTo(7, 19.6)
+          ..close();
       case SheetGlyph.slow || SheetGlyph.normal || SheetGlyph.fast:
         final count = switch (glyph) {
           SheetGlyph.slow => 1,

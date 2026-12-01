@@ -7,10 +7,35 @@ import 'sheet_style.dart';
 import 'watercolour_art.dart';
 import 'watercolour_rules.dart';
 
+class SheetDoneBadge extends StatelessWidget {
+  const SheetDoneBadge({super.key, this.fontSize = 9});
+
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.sheet.approval;
+    final label = context.t('Done');
+    return Transform.rotate(
+      angle: -.10,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(border: Border.all(color: ink)),
+        child: Text(
+          label.toUpperCase(),
+          semanticsLabel: label,
+          style: draftingLettering(fontSize, color: ink, spacing: .7),
+        ),
+      ),
+    );
+  }
+}
+
 /// A painted index tab attached to its panel at the open base.
 class SheetSectionLabel extends StatelessWidget {
-  const SheetSectionLabel(this.label, {super.key});
+  const SheetSectionLabel(this.label, {super.key, this.trailing});
   final String label;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +52,11 @@ class SheetSectionLabel extends StatelessWidget {
         children: [
           SizedBox(width: 5, child: shoulder),
           ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: bounds.maxWidth - 17),
+            constraints: BoxConstraints(
+              maxWidth: trailing == null
+                  ? bounds.maxWidth - 17
+                  : bounds.maxWidth * .60,
+            ),
             child: DecoratedBox(
               position: DecorationPosition.foreground,
               decoration: BoxDecoration(
@@ -66,7 +95,21 @@ class SheetSectionLabel extends StatelessWidget {
               ),
             ),
           ),
-          Expanded(child: shoulder),
+          Expanded(
+            child: trailing == null
+                ? shoulder
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 0, 8, 4),
+                        child: trailing,
+                      ),
+                      shoulder,
+                    ],
+                  ),
+          ),
         ],
       ),
     );

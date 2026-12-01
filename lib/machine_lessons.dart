@@ -187,12 +187,12 @@ class BendLesson extends StatefulWidget {
   const BendLesson({
     super.key,
     required this.step,
-    required this.awaitingEdit,
+    required this.awaitingPlay,
     this.onNext,
     required this.child,
   });
   final BendStep step;
-  final bool awaitingEdit;
+  final bool awaitingPlay;
   final VoidCallback? onNext;
   final Widget child;
 
@@ -213,7 +213,8 @@ class _BendLessonState extends State<BendLesson> {
         'Sink A has one slot marked 1. It fills when a 1 arrives.',
       BendStep.place =>
         'Tap the outlined cell to place Turn. That starts the first beat.',
-      BendStep.watch when widget.awaitingEdit => 'Double-tap the outlined Turn to return it to the tray. Place it again to start the first beat.',
+      BendStep.watch when widget.awaitingPlay =>
+        'Tap Play below the tray to run the saved route.',
       BendStep.watch => 'Watch the 1 turn toward A. A bit collects the glowing token if it crosses its cell.',
       BendStep.finished => '',
     };

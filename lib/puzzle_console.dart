@@ -17,6 +17,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.header,
     required this.panel,
     required this.title,
+    this.status,
     required this.tray,
     required this.counter,
     this.lessonTarget,
@@ -25,6 +26,7 @@ class PuzzleConsole extends StatelessWidget {
   });
   final Widget counter;
   final String title;
+  final Widget? status;
   final math.Point<int>? lessonTarget;
   final BoardCoordinates coordinates;
   final Widget Function(bool zoomed) board;
@@ -48,7 +50,11 @@ class PuzzleConsole extends StatelessWidget {
               4 * consoleButtonSize.width,
               box.maxWidth - target - gap,
             );
-            final toolbarWidth = math.min(width, 5 * consoleButtonSize.width);
+            const toolCount = 6;
+            final toolbarWidth = math.min(
+              width,
+              toolCount * consoleButtonSize.width,
+            );
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -81,7 +87,10 @@ class PuzzleConsole extends StatelessWidget {
                                   key: const ValueKey('puzzle-brief-frame'),
                                   slivers: [
                                     SliverToBoxAdapter(
-                                      child: SheetSectionLabel(title),
+                                      child: SheetSectionLabel(
+                                        title,
+                                        trailing: status,
+                                      ),
                                     ),
                                     SliverFillRemaining(
                                       hasScrollBody: false,
@@ -147,7 +156,7 @@ class PuzzleConsole extends StatelessWidget {
                                   key: const ValueKey('edit-toolbar-frame'),
                                   painter: WatercolourRule(
                                     context.sheet.ink,
-                                    columns: 5,
+                                    columns: toolCount,
                                   ),
                                 ),
                               ),

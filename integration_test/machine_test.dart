@@ -71,8 +71,9 @@ void main() {
           expect(tester.widget<InkWell>(behind).onTap, isNull);
         } else {
           final bend = find.byKey(const ValueKey('open-bend'));
+          expect(find.byTooltip('Behind · In progress'), findsOneWidget);
           expect(
-            find.descendant(of: bend, matching: find.text('APPROVED')),
+            find.descendant(of: bend, matching: find.text('DONE')),
             findsOneWidget,
           );
           expect(
@@ -95,6 +96,8 @@ void main() {
 
       await launch(checkCover: true);
       expect(boardTheme(), SheetStyle.paperSheet);
+      expect(find.text('In progress'), findsNothing);
+      expect(find.text('DONE'), findsNothing);
       await tester.tap(find.byTooltip('Parts guide'));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Board'), findsOneWidget);
@@ -135,6 +138,7 @@ void main() {
       await tester.pumpAndSettle();
       final behind = find.byKey(const ValueKey('open-behind'));
       expect(behind.hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Behind · Start'), findsOneWidget);
       expect(find.text('ROUTING'), findsOneWidget);
       await tester.tap(find.byTooltip('Back to Endless Mode'));
       await tester.pumpAndSettle();
@@ -143,6 +147,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(behind);
       await tester.pump();
+      expect(find.text('In progress'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('cell-4-2')));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Reset'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Back to group'));
+      await tester.pumpAndSettle();
+      expect(find.text('In progress'), findsOneWidget);
+      await tester.tap(behind);
+      await tester.pumpAndSettle();
+      expect(find.text('In progress'), findsOneWidget);
+      expect(find.text('Place to start'), findsOneWidget);
       await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();
       expect(find.text('DARK PORT'), findsOneWidget);
@@ -154,6 +170,7 @@ void main() {
       }
       expect(find.text('1.1'), findsOneWidget);
       expect(boardTheme(), SheetStyle.watercolourOutline);
+      expect(find.text('DONE'), findsOneWidget);
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('SETTINGS'), findsOneWidget);
@@ -166,7 +183,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1.1'), findsOneWidget);
       expect(boardTheme(), SheetStyle.paperSheet);
-      expect(find.text('Edit to start'), findsOneWidget);
+      expect(find.text('Beat 0'), findsOneWidget);
       expect(find.text('All sinks filled'), findsNothing);
       for (final pace in ['Normal', 'Fast', 'Slow']) {
         final speed = find.byTooltip(pace);
@@ -188,7 +205,20 @@ void main() {
           label == 'Redo' ? isNull : isNotNull,
         );
       }
-      expect(find.text('Play'), findsNothing);
+      final play = find.byWidgetPredicate(
+        (w) => w is IconButton && w.tooltip == 'Play',
+      );
+      expect(tester.widget<IconButton>(play).onPressed, isNotNull);
+      await tester.tap(play);
+      await tester.pump();
+      expect(tester.widget<IconButton>(play).onPressed, isNull);
+      await awaitResult();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(turnLabel(), contains('Turn'));
+      expect(find.text('DONE'), findsOneWidget);
+      expect(tester.widget<IconButton>(play).onPressed, isNotNull);
       await tester.tap(find.byTooltip('Reset'));
       await tester.pump();
       expect(turnLabel(), contains('Empty'));
@@ -205,7 +235,7 @@ void main() {
         await tester.pump();
         expect(turnLabel(), placed ? contains('Turn') : contains('Empty'));
         expect(find.text(placed ? 'Beat 0' : 'Place to start'), findsOneWidget);
-        expect(find.text('Play'), findsNothing);
+        expect(tester.widget<IconButton>(play).onPressed, isNull);
       }
       await awaitResult();
       await tester.pump(const Duration(milliseconds: 300));

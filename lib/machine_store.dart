@@ -18,6 +18,16 @@ class MachineProgress {
   final layouts = <String, Layout>{};
   final _histories = <String, BoardHistory<Layout>>{};
 
+  bool hasStarted(String id) =>
+      layouts.containsKey(id) ||
+      (stars[id] ?? 0) & 1 != 0 ||
+      (id == 'bend' && lessons.bend != BendStep.source);
+
+  void recordLayout(String id, Layout layout) {
+    // Keep an empty layout after a played board is cleared or reset.
+    if (layout.isNotEmpty || layouts.containsKey(id)) layouts[id] = layout;
+  }
+
   BoardHistory<Layout> historyFor(String id) => _histories.putIfAbsent(id, () {
     final history = BoardHistory<Layout>();
     // Older saves kept only the current arrangement. The empty starting

@@ -63,6 +63,7 @@ void main() {
     Layout initial = const {},
     BoardHistory<Layout>? history,
     int stars = 0,
+    bool previouslyStarted = false,
     MachineLessons? lessons,
     VoidCallback? home,
     Size screen = const Size(667, 375),
@@ -113,6 +114,7 @@ void main() {
               : '1.1',
           count: levels.length,
           initial: initial,
+          previouslyStarted: previouslyStarted,
           history: history ?? BoardHistory<Layout>(),
           stars: stars,
           pace: 5,
@@ -163,6 +165,16 @@ void main() {
         ),
       );
 
+  bool editEnabled(WidgetTester tester, String label) =>
+      tester
+          .widget<IconButton>(
+            find.byWidgetPredicate(
+              (w) => w is IconButton && w.tooltip == label,
+            ),
+          )
+          .onPressed !=
+      null;
+
   testWidgets(
     'the sheet register stamps completed sheets and focuses the last sheet on return',
     (tester) async {
@@ -208,7 +220,8 @@ void main() {
       await show(selected);
       expect(find.text('ROUTING'), findsOneWidget);
       expect(find.text('2 of $routingCount complete'), findsOneWidget);
-      expect(find.text('APPROVED'), findsNWidgets(2));
+      expect(find.text('DONE'), findsNWidgets(2));
+      expect(find.byType(SheetDoneBadge), findsNWidgets(2));
       expect(find.text('1.3'), findsOneWidget);
       expect(find.byKey(const ValueKey('open-mix')), findsNothing);
       expect(
@@ -376,7 +389,8 @@ void main() {
       expect(lessons.seen, {'Source', 'Sink', 'Turn', 'Data token'});
       await tester.pumpWidget(const SizedBox());
       await pumpRoom(tester, l, initial: layout, lessons: lessons);
-      expect(find.text('Edit to start'), findsOneWidget);
+      expect(find.text('Beat 0'), findsOneWidget);
+      expect(editEnabled(tester, 'Play'), isTrue);
       final turn = cell(parseCell('5,1'));
       await tester.tap(turn);
       await tester.pump(const Duration(milliseconds: 60));
@@ -858,11 +872,14 @@ void main() {
         closeTo(zoom.center.dy, .01),
       );
       expect(divider.height, 26);
-      final actions = ['Undo', 'Redo', 'Erase', 'Reset', 'Fast'];
+      final actions = ['Play', 'Fast', 'Reset', 'Undo', 'Redo', 'Erase'];
       for (final (index, action) in actions.indexed) {
         expect(
           iconBounds(action).center.dx,
-          closeTo(divider.left + (index + .5) * divider.width / 5, 1),
+          closeTo(
+            divider.left + (index + .5) * divider.width / actions.length,
+            1,
+          ),
         );
         expect(divider.contains(iconBounds(action).center), isTrue);
         expect(
@@ -968,6 +985,28 @@ void main() {
         await captureSheet(tester, '$prefix-solved');
       }
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpRoom(
+        tester,
+        l,
+        stars: awards,
+        previouslyStarted: true,
+        sheet: SheetStyle.watercolourOutline,
+      );
+      final status = find.byType(SheetDoneBadge);
+      final title = find.widgetWithText(SheetSectionLabel, l.title);
+      expect(status.hitTestable(), findsOneWidget);
+      expect(
+        tester.getBottomLeft(status).dy,
+        lessThanOrEqualTo(tester.getBottomLeft(title).dy),
+      );
+      expect(
+        tester.getCenter(status).dx,
+        greaterThan(tester.getCenter(title).dx),
+      );
+      expect(find.text('Place to start'), findsOneWidget);
+      expect(editEnabled(tester, 'Play'), isFalse);
+      expect(tester.takeException(), isNull);
     });
   }
   testWidgets('the reserved token rejects tray, tap, aim and move gestures', (
@@ -1023,16 +1062,6 @@ void main() {
       expect(label(), contains('Data token'));
     },
   );
-  bool editEnabled(WidgetTester tester, String label) =>
-      tester
-          .widget<IconButton>(
-            find.byWidgetPredicate(
-              (w) => w is IconButton && w.tooltip == label,
-            ),
-          )
-          .onPressed !=
-      null;
-
   testWidgets('double-tap erases just the touched part in one undoable edit', (
     tester,
   ) async {
@@ -1182,12 +1211,12 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Edit to start'), findsOneWidget);
+      expect(find.text('Beat 0'), findsOneWidget);
       final counter = find.byKey(const ValueKey('beat-counter'));
       final counterStyle = tester.widget<Text>(counter).style;
       expect(counterStyle?.fontFamily, 'DINish Condensed');
       expect(counterStyle?.fontFeatures, [const FontFeature.tabularFigures()]);
-      expect(find.text('Play'), findsNothing);
+      expect(editEnabled(tester, 'Play'), isTrue);
       expect(editEnabled(tester, 'Undo'), isTrue);
       expect(editEnabled(tester, 'Redo'), isFalse);
       expect(editEnabled(tester, 'Erase'), isTrue);
@@ -1206,7 +1235,7 @@ void main() {
           await tester.tap(find.byTooltip('Reset'));
       }
       await tester.pump();
-      expect(find.text('Play'), findsNothing);
+      expect(editEnabled(tester, 'Play'), isFalse);
       for (var i = 0; i < 3; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -1472,7 +1501,14 @@ void main() {
       expect(tester.widget<SinkObjective>(find.byType(SinkObjective)).fills, [
         3,
       ]);
-      expect(find.text('Play'), findsNothing);
+      expect(editEnabled(tester, 'Play'), isTrue);
+      await tester.tap(find.byTooltip('Play'));
+      await tester.pump();
+      expect(find.text('Beat 0'), findsOneWidget);
+      expect(tester.widget<SinkObjective>(find.byType(SinkObjective)).fills, [
+        0,
+      ]);
+      expect(editEnabled(tester, 'Play'), isFalse);
       await tester.tap(find.byTooltip('Reset'));
       await tester.pump();
       expect(find.text('Place to start'), findsOneWidget);
@@ -1528,7 +1564,7 @@ void main() {
     await tester.tap(cell(parseCell('3,0')));
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Beat 0'), findsOneWidget);
-    expect(find.text('Play'), findsNothing);
+    expect(editEnabled(tester, 'Play'), isFalse);
   });
   testWidgets('both tray rows fit above the divider on a landscape phone', (
     tester,
@@ -1566,11 +1602,19 @@ void main() {
           tester,
           level,
           locale: locale,
+          previouslyStarted: true,
           screen: const Size(568, 320),
           scale: 1.5,
         );
         final strings = GameStrings.of(
           tester.element(find.byType(MachineRoom)),
+        );
+        final brief = find.byKey(const ValueKey('puzzle-brief-frame'));
+        final status = find.text(strings.translate('In progress'));
+        expect(status.hitTestable(), findsOneWidget);
+        expect(
+          tester.getCenter(status).dx,
+          greaterThan(tester.getCenter(brief).dx),
         );
         final prompt = find.text(strings.translate('Place to start'));
         final stars = find.byKey(const ValueKey('puzzle-solution-stars'));
@@ -1583,7 +1627,14 @@ void main() {
           tester.getRect(prompt).right,
           lessThan(tester.getRect(zoom).left),
         );
-        await tester.ensureVisible(find.text(expected));
+        await tester.scrollUntilVisible(
+          find.text(expected),
+          28,
+          scrollable: find.descendant(
+            of: brief,
+            matching: find.byType(Scrollable),
+          ),
+        );
         await tester.pump();
         expect(find.text(expected).hitTestable(), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('puzzle-solution-stars')));

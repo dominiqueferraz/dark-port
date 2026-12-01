@@ -250,16 +250,15 @@ class _SheetPickerState extends State<SheetPicker> {
     final sheet = context.sheet;
     final complete = marks & 1 != 0;
     final unlocked = widget.progress.isUnlocked(widget.levels, i);
-    final resume =
-        widget.progress.layouts[level.id]?.isNotEmpty == true ||
-        (level.id == 'bend' && widget.progress.lessons.bend != BendStep.source);
+    final inProgress =
+        unlocked && !complete && widget.progress.hasStarted(level.id);
     final status = context.t(
       !unlocked
           ? 'Locked'
           : complete
           ? 'Replay'
-          : resume
-          ? 'Resume'
+          : inProgress
+          ? 'In progress'
           : 'Start',
     );
     final title = context.t(level.title);
@@ -278,11 +277,12 @@ class _SheetPickerState extends State<SheetPicker> {
       open: open,
       current: current,
       complete: complete,
+      inProgress: inProgress,
       icon: !unlocked
           ? Icons.lock_outline
           : complete
           ? Icons.replay
-          : resume
+          : inProgress
           ? Icons.play_circle_outline
           : Icons.play_arrow,
       awards: Row(
@@ -314,6 +314,7 @@ class _SheetPickerState extends State<SheetPicker> {
     required VoidCallback? open,
     required bool current,
     required bool complete,
+    bool inProgress = false,
     required IconData icon,
     required Widget awards,
   }) {
@@ -399,22 +400,17 @@ class _SheetPickerState extends State<SheetPicker> {
                   ),
                 ),
                 if (complete)
-                  Transform.rotate(
-                    angle: -.10,
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: sheet.approval),
-                      ),
-                      child: Text(
-                        context.t('APPROVED'),
-                        style: draftingLettering(
-                          9,
-                          color: sheet.approval,
-                          spacing: .7,
-                        ),
-                      ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: SheetDoneBadge(),
+                  )
+                else if (inProgress)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      status,
+                      textAlign: TextAlign.center,
+                      style: draftingLettering(12),
                     ),
                   ),
               ],
