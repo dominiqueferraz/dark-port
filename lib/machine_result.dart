@@ -211,28 +211,32 @@ class SinkObjective extends StatelessWidget {
         WidgetSpan(
           alignment: PlaceholderAlignment.baseline,
           baseline: TextBaseline.alphabetic,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 21,
-                child: CustomPaint(
-                  painter: SinkDrawing(
-                    sinks[i],
-                    context.sheet,
-                    filled: fills[i],
+          // The separate label paragraph paints a pixel below the surrounding ink.
+          child: Transform.translate(
+            offset: const Offset(0, -1),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 21,
+                  child: CustomPaint(
+                    painter: SinkDrawing(
+                      sinks[i],
+                      context.sheet,
+                      filled: fills[i],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 2),
-              Flexible(
-                child: Text(
-                  names[i],
-                  style: style,
-                  textScaler: TextScaler.noScaling,
+                const SizedBox(width: 2),
+                Flexible(
+                  child: Text(
+                    names[i],
+                    style: style,
+                    textScaler: TextScaler.noScaling,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
