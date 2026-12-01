@@ -10,6 +10,7 @@ import 'board_history.dart';
 import 'board_viewport.dart';
 import 'watercolour_rules.dart';
 import 'watercolour_icons.dart';
+import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'game_audio.dart';
 import 'localization.dart';
@@ -82,6 +83,7 @@ class _MachineRoomState extends State<MachineRoom>
   MachineBeat? cycleStart;
   int cycleLength = 0, cycleWindow = 1;
   bool repeating = false;
+  int attempt = 0;
   Cell? origin;
   Offset? start;
   (Cell, Piece)? preview;
@@ -321,6 +323,7 @@ class _MachineRoomState extends State<MachineRoom>
       (clock.isActive || failureReported) && !completed && !reportOpen;
 
   void resetBoard() {
+    attempt++;
     widget.history.clear();
     tool = level.stock.keys.first;
     if (guided) widget.lessons.bend = BendStep.source;
@@ -777,6 +780,7 @@ class _MachineRoomState extends State<MachineRoom>
         );
     final title = context.t(level.title);
     return PuzzleConsole(
+      key: ValueKey(attempt),
       lessonTarget: target,
       coordinates: (size) {
         final grid = MachineGrid(size, level);
@@ -820,43 +824,19 @@ class _MachineRoomState extends State<MachineRoom>
       counter: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            tooltip: context.t('Reset'),
-            onPressed: resetBoard,
-            icon: const SheetIcon(SheetGlyph.reset),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 40, height: 34),
-          ),
-          if (!clock.isActive || runEnded)
-            TextButton.icon(
-              onPressed: () {
-                setState(() {
-                  restart();
-                  if (!clock.isActive) clock.start();
-                });
-              },
-              style: TextButton.styleFrom(
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-              ),
-              icon: const SheetIcon(SheetGlyph.play, size: 16),
-              label: Text(context.t('Play'), style: draftingLettering(14)),
-            )
-          else
-            TextButton(
-              onPressed: speed,
-              style: TextButton.styleFrom(
-                foregroundColor: context.sheet.faint,
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(horizontal: 7),
-              ),
-              child: Text(
-                context.t(paceName),
-                style: draftingLettering(14, spacing: .1),
-              ),
+          TextButton(
+            onPressed: speed,
+            style: TextButton.styleFrom(
+              foregroundColor: context.sheet.faint,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
             ),
+            child: Text(
+              context.t(paceName),
+              style: draftingLettering(14, spacing: .1),
+            ),
+          ),
           Flexible(
             child: Padding(
               padding: const EdgeInsets.only(right: 6),
@@ -882,7 +862,6 @@ class _MachineRoomState extends State<MachineRoom>
       ),
       header: LayoutBuilder(
         builder: (context, box) {
-          final brief = box.maxWidth < 180;
           final cellWidth = ((box.maxWidth - 64) / 4).clamp(26.0, 44.0);
           Widget headerButton(
             String label,
@@ -890,7 +869,7 @@ class _MachineRoomState extends State<MachineRoom>
             VoidCallback onPressed,
           ) => SizedBox(
             width: cellWidth,
-            height: brief ? 32 : 44,
+            height: consoleButtonSize.height,
             child: IconButton(
               padding: const EdgeInsets.symmetric(horizontal: 3),
               tooltip: context.t(label),
@@ -1027,6 +1006,7 @@ class _MachineRoomState extends State<MachineRoom>
             SheetGlyph.erase,
             solving && parts.isNotEmpty ? () => edit({}) : null,
           ),
+          button('Reset', SheetGlyph.reset, resetBoard),
         ],
       ),
     );

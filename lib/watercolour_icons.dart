@@ -2,19 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-enum SheetGlyph {
-  back,
-  home,
-  help,
-  book,
-  undo,
-  redo,
-  erase,
-  reset,
-  zoom,
-  fit,
-  play,
-}
+enum SheetGlyph { back, home, help, book, undo, redo, erase, reset, zoom, fit }
 
 /// Fine pen drawings for the puzzle controls. The button supplies the ink,
 /// including its disabled colour, and owns the tooltip and tap target.
@@ -159,12 +147,6 @@ class _SheetIconDrawing extends CustomPainter {
           ..moveTo(16, 20)
           ..lineTo(21, 20)
           ..lineTo(21, 15);
-      case SheetGlyph.play:
-        path
-          ..moveTo(7, 4)
-          ..lineTo(19, 12)
-          ..lineTo(7, 20)
-          ..close();
     }
     canvas.drawPath(path, pen);
     canvas.restore();

@@ -43,10 +43,8 @@ class PuzzleConsole extends StatelessWidget {
                 ? BoardViewport.draftingMargins.copyWith(left: 18)
                 : BoardViewport.draftingMargins;
             final target = safe.maxWidth * 2 / 3 + margins.horizontal;
-            final width = math.max(
-              narrow ? 132.0 : 165.0,
-              box.maxWidth - target - gap,
-            );
+            final toolbarWidth = 4 * consoleButtonSize.width;
+            final width = math.max(toolbarWidth, box.maxWidth - target - gap);
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -66,7 +64,7 @@ class PuzzleConsole extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 4),
+                      const SizedBox(height: BoardViewport.frameInset),
                       header,
                       const SizedBox(height: 16),
                       Expanded(
@@ -104,7 +102,7 @@ class PuzzleConsole extends StatelessWidget {
                                   maxHeight:
                                       available.maxHeight -
                                       math.min(
-                                        104.0,
+                                        100.0,
                                         available.maxHeight * .45,
                                       ),
                                 ),
@@ -136,7 +134,7 @@ class PuzzleConsole extends StatelessWidget {
                       ),
                       Center(
                         child: SizedBox(
-                          width: 132,
+                          width: toolbarWidth,
                           height: 44,
                           child: Stack(
                             fit: StackFit.expand,
@@ -148,7 +146,7 @@ class PuzzleConsole extends StatelessWidget {
                                   key: const ValueKey('edit-toolbar-frame'),
                                   painter: WatercolourRule(
                                     context.sheet.ink,
-                                    columns: 3,
+                                    columns: 4,
                                   ),
                                 ),
                               ),

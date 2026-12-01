@@ -27,6 +27,7 @@ class BoardViewport extends StatefulWidget {
   });
 
   // Paper drawing margins from the original drafting sheet.
+  static const frameInset = 1.4;
   static const draftingMargins = EdgeInsets.fromLTRB(24, 22, 6, 8);
   final EdgeInsets margins;
   final Widget Function(bool zoomed) board;
@@ -54,7 +55,7 @@ class BoardViewport extends StatefulWidget {
 }
 
 class _BoardViewportState extends State<BoardViewport> {
-  static const _controlHeight = 34.0;
+  static final _controlHeight = consoleButtonSize.height;
   static const _maxScale = 3.0;
   final _surface = GlobalKey();
   double _scale = 1;
@@ -150,34 +151,44 @@ class _BoardViewportState extends State<BoardViewport> {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      CustomPaint(painter: _BoardFrame(context.sheet, widget.margins)),
+      CustomPaint(
+        painter: _BoardFrame(
+          context.sheet,
+          widget.margins.copyWith(top: widget.margins.top + _controlHeight),
+        ),
+      ),
       Padding(
-        padding: widget.margins,
+        padding: widget.margins.copyWith(top: 0),
         child: Padding(
           key: const ValueKey('playing-area'),
-          padding: const EdgeInsets.all(1.4),
+          padding: const EdgeInsets.all(BoardViewport.frameInset),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
                 height: _controlHeight,
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 4, right: 47),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       widget.awards,
-                      Flexible(child: widget.counter),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: widget.counter,
+                        ),
+                      ),
+                      _zoomButton(context),
                     ],
                   ),
                 ),
               ),
+              SizedBox(height: widget.margins.top),
               Expanded(child: _playableSurface()),
             ],
           ),
         ),
       ),
-      Positioned(top: 2, right: 2, child: _zoomButton(context)),
     ],
   );
 
@@ -229,7 +240,7 @@ class _BoardViewportState extends State<BoardViewport> {
             ),
           ),
           Positioned(
-            top: -17 - _controlHeight,
+            top: -17,
             height: 14,
             left: 0,
             right: 0,

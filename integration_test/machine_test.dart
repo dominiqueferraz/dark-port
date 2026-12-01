@@ -140,7 +140,12 @@ void main() {
         );
         expect(tester.widget<IconButton>(button).onPressed, isNull);
       }
-      await tester.tap(find.text('Play'));
+      expect(find.text('Play'), findsNothing);
+      await tester.tap(find.byTooltip('Reset'));
+      await tester.pump();
+      expect(turnLabel(), contains('Empty'));
+      expect(find.text('Beat 0'), findsOneWidget);
+      await tester.tap(turn);
       await tester.pump();
       for (final (action, placed) in [
         ('Erase', false),

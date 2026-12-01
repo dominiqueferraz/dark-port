@@ -607,7 +607,6 @@ void main() {
     await pumpRoom(
       tester,
       level,
-      stars: 1,
       initial: {
         const Cell(1, 2): (part: Part.antenna, direction: 0),
         const Cell(4, 2): (part: Part.antenna, direction: 3),
@@ -615,7 +614,6 @@ void main() {
     );
     final pulse = find.byType(AntennaRangePulse);
     expect(pulse, findsNothing);
-    await tester.tap(find.text('Play'));
     await tester.pump();
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 80));
@@ -713,16 +711,26 @@ void main() {
         divider.top - tester.getRect(viewport).bottom,
         greaterThanOrEqualTo(8),
       );
-      expect(divider.width, lessThanOrEqualTo(132));
+      expect(divider.width, 176);
       expect(divider.height, 26);
-      expect(
-        iconBounds('Reset').center.dy,
-        closeTo(
-          tester.getCenter(find.byKey(const ValueKey('beat-counter'))).dy,
-          2,
-        ),
-      );
-      for (final action in ['Undo', 'Redo', 'Erase']) {
+      final boardRow = tester
+          .getCenter(find.byKey(const ValueKey('beat-counter')))
+          .dy;
+      for (final action in [
+        'Back to group',
+        'Home',
+        'How to play',
+        'Parts guide',
+        'Zoom in',
+      ]) {
+        expect(iconBounds(action).center.dy, closeTo(boardRow, 1));
+      }
+      final actions = ['Undo', 'Redo', 'Erase', 'Reset'];
+      for (final (index, action) in actions.indexed) {
+        expect(
+          iconBounds(action).center.dx,
+          closeTo(divider.left + (index + .5) * 44, 1),
+        );
         expect(divider.contains(iconBounds(action).center), isTrue);
         expect(
           tester.getSize(find.byTooltip(action)).height,
@@ -913,8 +921,13 @@ void main() {
     await tester.tap(find.byTooltip('Undo'));
     await tester.pump();
     expect(history.canUndo && history.canRedo, isTrue);
+    await tester.tap(find.byTooltip('Zoom in'));
+    await tester.pump();
+    expect(find.byTooltip('Fit board'), findsOneWidget);
     await tester.tap(find.byTooltip('Reset'));
     await tester.pump();
+    expect(find.byTooltip('Zoom in'), findsOneWidget);
+    expect(find.text('Beat 0'), findsOneWidget);
     expect(edits.last, isEmpty);
     expect(history.canUndo || history.canRedo, isFalse);
   });
@@ -958,7 +971,7 @@ void main() {
     expect(layout, isEmpty);
     await tester.pump(const Duration(milliseconds: 60));
   });
-  for (final action in ['Place', 'Rotate', 'Move', 'Remove', 'Reset', 'Play']) {
+  for (final action in ['Place', 'Rotate', 'Move', 'Remove', 'Reset']) {
     testWidgets('a completed sheet waits until $action to start beating', (
       tester,
     ) async {
@@ -975,7 +988,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('Beat 0'), findsOneWidget);
-      expect(find.text('Play'), findsOneWidget);
+      expect(find.text('Play'), findsNothing);
       for (final label in ['Undo', 'Redo', 'Erase']) {
         expect(editEnabled(tester, label), isFalse);
       }
@@ -991,8 +1004,6 @@ void main() {
             from,
             tester.getCenter(action == 'Move' ? spare : tray) - from,
           );
-        case 'Play':
-          await tester.tap(find.text('Play'));
         default:
           await tester.tap(find.byTooltip(action));
       }
@@ -1213,7 +1224,8 @@ void main() {
       expect(tester.widget<SinkObjective>(find.byType(SinkObjective)).fills, [
         3,
       ]);
-      await tester.tap(find.text('Play'));
+      expect(find.text('Play'), findsNothing);
+      await tester.tap(find.byTooltip('Reset'));
       await tester.pump();
       expect(find.text('Beat 0'), findsOneWidget);
       expect(tester.widget<SinkObjective>(find.byType(SinkObjective)).fills, [
@@ -1309,7 +1321,8 @@ void main() {
       final counter = tester.getRect(
         find.byKey(const ValueKey('beat-counter')),
       );
-      expect(area.width / (568 - 48), inInclusiveRange(.62, .68));
+      expect(area.width, greaterThan(280));
+      expect(tester.getSize(find.byTooltip('Reset')).width, 44);
       expect(area.contains(counter.topRight), isTrue);
       expect(area.contains(tester.getTopLeft(stars)), isTrue);
       expect(counter.center.dx, greaterThan(tester.getCenter(stars).dx));
@@ -1344,8 +1357,11 @@ void main() {
       await pumpRoom(tester, levels[2], edited: edits.add);
       final area = tester.getRect(find.byKey(const ValueKey('playing-area')));
       final zoom = tester.getRect(find.byTooltip('Zoom in'));
-      expect(zoom.top, lessThan(area.top));
-      expect(zoom.bottom, greaterThan(area.top));
+      expect(area.contains(zoom.center), isTrue);
+      expect(
+        zoom.bottom,
+        lessThanOrEqualTo(tester.getTopLeft(cell(parseCell('0,0'))).dy),
+      );
       final tile = cell(parseCell('3,2'));
       final column = find.byKey(const ValueKey('axis-column-3')),
           row = find.byKey(const ValueKey('axis-row-2'));
@@ -1366,7 +1382,14 @@ void main() {
       expect(lastRow + rowHeight / 2, closeTo(area.bottom, 2));
       void checkMargins() {
         expect(tester.getRect(row).right, lessThan(area.left));
-        expect(tester.getRect(column).bottom, lessThan(area.top));
+        expect(
+          tester.getRect(column).top,
+          greaterThanOrEqualTo(controls.bottom),
+        );
+        expect(
+          tester.getRect(column).bottom,
+          lessThan(firstRow - rowHeight / 2),
+        );
         expect(tester.widget<Text>(column).data, 'D');
         expect(tester.widget<Text>(row).data, '3');
         expect(tester.getCenter(row).dy, closeTo(tester.getCenter(tile).dy, 1));
@@ -1454,7 +1477,7 @@ void main() {
     final boardWidth = tester
         .getSize(find.byKey(const ValueKey('playing-area')))
         .width;
-    expect(boardWidth / width, closeTo(2 / 3, .02));
+    expect(boardWidth / width, inInclusiveRange(.62, 2 / 3));
     await expectLater(
       find.byType(MachineRoom),
       matchesGoldenFile('goldens/machine/in-line.png'),

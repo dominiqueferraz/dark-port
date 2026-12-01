@@ -1438,7 +1438,7 @@
   "Follow the bit": "Sigue el bit",
   "Cross the token to collect it. Its cell stays reserved. During play, Erase clears all parts in one undoable edit. Reset clears the board and history. Stars stay earned.": "Cruza la ficha para recogerla. Su casilla sigue reservada. Borrar recoge todas las piezas y se puede deshacer. Reiniciar borra el tablero y el historial. Conservas las estrellas.",
   "Fill the sink": "Llena el destino",
-  "The run stops when every sink is full. Earn a star and open the next sheet. Each bonus earns another star. Stars carry over. Solved sheets reopen paused. Edit or press Play to run again.": "Al llenar los destinos, la ejecución termina y se abre el siguiente plano. Ganas una estrella y otra por cada extra. Las conservas todas. Edita o pulsa Jugar para repetir.",
+  "Fill the sinks to stop the run and open the next sheet. Bonus stars carry over. On a solved sheet, edit to resume or use Reset to start fresh.": "Llena los destinos para terminar y abrir el siguiente plano. Las estrellas se conservan. Edita para continuar o pulsa Reiniciar.",
   "Feedback": "Realimentación",
   "Antennas": "Antenas",
   "Back to group": "Volver al grupo",
