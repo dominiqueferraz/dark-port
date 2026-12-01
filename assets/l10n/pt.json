@@ -1305,7 +1305,7 @@
   "Tap Test to check the case.": "Toque em Testar para conferir a caixa.",
   "A Copy sends a bit straight ahead and another out its arrow. Its front face blocks incoming bits.": "Um bit segue em frente e outro sai pela seta do copiador. A face frontal bloqueia os bits que chegam por ela.",
   "A Mirror reflects bits from either side of its diagonal.": "O espelho reflete os bits dos dois lados da diagonal.",
-  "The Repeater, marked with two overlapping squares, restores a bit’s full reach.": "O repetidor, marcado com dois quadrados sobrepostos, devolve ao bit seu alcance total.",
+  "The Repeater restores a bit’s full reach. Its symbol has two dots branching from one point.": "O repetidor devolve ao bit todo o seu alcance. Seu símbolo mostra dois pontos que se ramificam a partir de uma origem comum.",
   "A Turn can join two routes. A mirror can't.": "Duas rotas podem convergir em um desvio. No espelho, seguem separadas.",
   "A Turn points its output in one direction and blocks bits arriving head-on.": "O desvio conduz os bits na direção da seta e bloqueia os que chegam de frente.",
   "A mirror works on both faces.": "As duas faces do espelho refletem bits.",

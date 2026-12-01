@@ -76,22 +76,39 @@ void drawPiece(
     return;
   }
   WatercolourArt.housing(piece.part).paint(canvas, Offset.zero, 40);
-  // Keep the live schematic inside the glass and clear of the brass fittings.
-  canvas.scale(.82);
+  // These are the glass centres measured on the 40-unit painted sprites.
+  // The shadow, feet and terminals make the image bounds asymmetric.
+  final face = switch (piece.part) {
+    Part.turn => const Offset(1.5, .8),
+    Part.copy => const Offset(-.3, .4),
+    Part.invert => const Offset(1.15, -1.2),
+    Part.repeater => const Offset(-2.2, -2.85),
+    Part.antenna => const Offset(-2.55, -.85),
+    Part.mirror => Offset.zero, // Its glass is painted with the rim above.
+  };
+  canvas.translate(face.dx, face.dy);
+  canvas.scale(.72);
   if (piece.part == Part.invert) {
-    paintLettering(canvas, 'NOT', Offset.zero, size: 16, color: sheet.ink);
+    // Centre the visible capitals within the opening between the brass clips.
+    paintLettering(
+      canvas,
+      'NOT',
+      const Offset(0, -.9),
+      size: 14.5,
+      color: sheet.ink,
+    );
   } else if (piece.part == Part.repeater) {
-    // Leave the foreground square clear where it overlaps the rear one.
-    stroke([
-      const Offset(-4, 3),
-      const Offset(-9, 3),
-      const Offset(-9, -9),
-      const Offset(3, -9),
-      const Offset(3, -4),
-    ]);
-    canvas.drawRect(const Rect.fromLTWH(-4, -4, 13, 13), line);
+    const root = Offset(-7, 0), upper = Offset(6, -6), lower = Offset(6, 6);
+    stroke([upper, const Offset(-1, 0), root]);
+    stroke([const Offset(-1, 0), lower]);
+    final dots = Paint()..color = sheet.ink;
+    canvas.drawCircle(root, 2, dots);
+    canvas.drawCircle(upper, 3, dots);
+    canvas.drawCircle(lower, 3, dots);
   } else {
     canvas.rotate(piece.direction * math.pi / 2);
+    // The end stop extends beyond the arrowhead on Turn and Copy.
+    if (piece.part != Part.antenna) canvas.translate(-2, 0);
     stroke([
       Offset(piece.part == Part.antenna ? -1 : -8, 0),
       const Offset(8, 0),
@@ -130,11 +147,7 @@ void drawSource(Canvas canvas, Offset c, double u, Source s, SheetStyle sheet) {
   final d = Offset(heading.x.toDouble(), heading.y.toDouble()),
       normal = Offset(-d.dy, d.dx);
   final tip = c + d * u * .48;
-  final plate = Rect.fromCenter(center: c, width: u * .56, height: u * .60);
-  canvas.save();
-  canvas.clipRRect(RRect.fromRectAndRadius(plate, Radius.circular(u * .035)));
   WatercolourArt.source.paint(canvas, c, u * .60);
-  canvas.restore();
   canvas.drawLine(c + d * u * .29, tip, line);
   canvas.drawPath(
     Path()..addPolygon([
@@ -159,46 +172,45 @@ void drawSink(
   int filled = 0,
   bool refused = false,
 }) {
-  // An amber collecting ring surrounds the bit sockets, as in the prototype.
   final amber = sheet.alarmBeam;
-  final face = c + Offset(0, u * .055);
-  WatercolourArt.sink.paint(canvas, face, u * .94);
+  final socketCenter = c + Offset(0, u * .12);
+  // The inset oval is left of centre on the painted casting.
+  WatercolourArt.sink.paint(
+    canvas,
+    socketCenter + Offset(u * .055, -u * .013),
+    u,
+  );
   final fill = Paint();
-  final many = s.wants.length > 2;
+  final pitch = math.min(.245, .54 / s.wants.length) * u;
   for (var i = 0; i < s.wants.length; i++) {
-    final row = many ? i ~/ 2 : 0;
-    final count = many ? math.min(2, s.wants.length - row * 2) : s.wants.length;
-    final dx = ((many ? i % 2 : i) - (count - 1) / 2) * .265;
-    final p = face + Offset(dx, many ? (row - .5) * .27 : .025) * u;
-    final socket = s.wants.length == 1 ? .185 : .12;
+    final p = socketCenter + Offset((i - (s.wants.length - 1) / 2) * pitch, 0);
+    final socket = Rect.fromCenter(
+      center: p,
+      width: pitch * .82,
+      height: u * .205,
+    );
     final done = i < filled;
-    if (done) canvas.drawCircle(p, u * socket, fill..color = amber);
-    canvas.drawCircle(
-      p,
-      u * socket,
+    if (done) canvas.drawOval(socket, fill..color = amber);
+    canvas.drawOval(
+      socket,
       Paint()
         ..color = amber
-        ..strokeWidth = .9
+        ..strokeWidth = u * .014
         ..style = PaintingStyle.stroke,
     );
     paintLettering(
       canvas,
       '${s.wants[i]}',
       p,
-      size: u * (socket * 1.65),
+      size: u * .175,
       color: done ? sheet.paper : sheet.ink,
     );
   }
-  final label = c - Offset(0, u * .32);
-  canvas.drawRect(
-    Rect.fromCenter(center: label, width: u * .25, height: u * .24),
-    fill..color = sheet.paper,
-  );
   paintLettering(
     canvas,
     refused ? '×' : s.label,
-    label,
-    size: u * .30,
+    c - Offset(0, u * .31),
+    size: u * .245,
     color: refused ? sheet.stamp : amber,
   );
 }
@@ -410,6 +422,48 @@ class MachineDrawing extends CustomPainter {
       sheet != old.sheet;
 }
 
+// A rounded leading edge and a narrow tail give the wet ink a direction.
+final _inkDrop = Path()
+  ..moveTo(-1.38, -.10)
+  ..cubicTo(-.93, -.31, -.75, -.95, -.13, -.97)
+  ..cubicTo(.53, -1.05, 1.06, -.69, 1.02, -.05)
+  ..cubicTo(1.08, .55, .61, .94, .08, .89)
+  ..cubicTo(-.58, .96, -.70, .48, -1.04, .23)
+  ..quadraticBezierTo(-1.30, .11, -1.38, -.10)
+  ..close();
+
+void drawInkBit(
+  Canvas canvas,
+  Offset center,
+  double radius,
+  SheetStyle sheet, {
+  required int value,
+  int direction = 0,
+  double progress = 0,
+}) {
+  final pigment = value == 1 ? sheet.beam : sheet.ink;
+  final stretch = math.sin(math.pi * progress);
+  canvas.save();
+  canvas.translate(center.dx, center.dy);
+  canvas.rotate(direction * math.pi / 2);
+  canvas.scale(radius * (1 + .24 * stretch), radius * (1 - .12 * stretch));
+  final paint = Paint()..color = Color.lerp(sheet.paper, pigment, .36)!;
+  canvas.drawPath(_inkDrop, paint);
+  canvas.scale(.87);
+  canvas.drawPath(_inkDrop, paint..color = pigment);
+  canvas.drawOval(
+    const Rect.fromLTWH(.13, -.47, .63, .76),
+    paint..color = Color.lerp(pigment, sheet.ink, .22)!,
+  );
+  if (value == 0) {
+    canvas.drawOval(
+      const Rect.fromLTWH(-.42, -.48, .91, .90),
+      paint..color = sheet.paper,
+    );
+  }
+  canvas.restore();
+}
+
 /// Keep the lettering and equipment off the per-frame painting path.
 class MovingBits extends CustomPainter {
   MovingBits(this.level, this.beat, this.sheet, this.fraction, this.reduced)
@@ -422,7 +476,6 @@ class MovingBits extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final grid = MachineGrid(size, level), u = grid.unit;
-    final fill = Paint();
     if (!reduced && beat.pickedUpToken) {
       final t = fraction.value, center = grid.at(level.tokenCell);
       final ink = Paint()
@@ -458,16 +511,15 @@ class MovingBits extends CustomPainter {
       final fade = level.reach > 0
           ? (bit.life / level.reach).clamp(.4, 1)
           : 1.0;
-      final radius = u * .12 * fade;
-      canvas.drawCircle(p, radius + 1.5, fill..color = sheet.paper);
-      canvas.drawCircle(
+      drawInkBit(
+        canvas,
         p,
-        radius,
-        fill..color = bit.value == 1 ? sheet.beam : sheet.ink,
+        u * .14 * fade,
+        sheet,
+        value: bit.value,
+        direction: bit.direction,
+        progress: reduced ? 0 : fraction.value,
       );
-      if (bit.value == 0) {
-        canvas.drawCircle(p, radius * .55, fill..color = sheet.paper);
-      }
     }
   }
 

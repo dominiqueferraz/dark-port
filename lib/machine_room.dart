@@ -9,7 +9,6 @@ import 'board_history.dart';
 import 'board_viewport.dart';
 import 'drafting_theme.dart';
 import 'drafting_controls.dart';
-import 'watercolour_art.dart';
 import 'game_audio.dart';
 import 'localization.dart';
 import 'machine.dart';
@@ -675,7 +674,6 @@ class _MachineRoomState extends State<MachineRoom>
     );
     final title = context.t(level.title);
     return PuzzleConsole(
-      vignette: WatercolourArt.groupScene(level.group).vignette(),
       lessonTarget: target,
       coordinates: (size) {
         final grid = MachineGrid(size, level);
@@ -765,11 +763,13 @@ class _MachineRoomState extends State<MachineRoom>
             String label,
             IconData icon,
             VoidCallback onPressed,
+            Alignment alignment,
           ) => SizedBox(
             width: ((box.maxWidth - 32) / 4).clamp(0, 44),
             height: brief ? 32 : 44,
             child: IconButton(
-              padding: EdgeInsets.zero,
+              alignment: alignment,
+              padding: const EdgeInsets.symmetric(horizontal: 3),
               tooltip: context.t(label),
               onPressed: onPressed,
               icon: Icon(icon, size: 20),
@@ -777,8 +777,18 @@ class _MachineRoomState extends State<MachineRoom>
           );
           return Row(
             children: [
-              headerButton('Back to group', Icons.arrow_back, widget.onBack),
-              headerButton('Home', Icons.home_outlined, widget.onHome),
+              headerButton(
+                'Back to group',
+                Icons.arrow_back,
+                widget.onBack,
+                Alignment.centerRight,
+              ),
+              headerButton(
+                'Home',
+                Icons.home_outlined,
+                widget.onHome,
+                Alignment.centerLeft,
+              ),
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -796,8 +806,8 @@ class _MachineRoomState extends State<MachineRoom>
                 'How to play',
                 Icons.help_outline,
                 () => showMachineControls(context),
+                Alignment.centerRight,
               ),
-              const SizedBox(width: 8),
               headerButton(
                 'Parts guide',
                 Icons.menu_book_outlined,
@@ -811,6 +821,7 @@ class _MachineRoomState extends State<MachineRoom>
                     _ => <String>[],
                   },
                 }),
+                Alignment.centerLeft,
               ),
             ],
           );

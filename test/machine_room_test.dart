@@ -438,9 +438,26 @@ void main() {
         expect(size.width, closeTo((trayWidth - 5) / 2, .01));
         expect(size.height, tileHeight);
       }
-      final help = tester.getRect(find.byTooltip('How to play'));
-      final guide = tester.getRect(find.byTooltip('Parts guide'));
-      expect(guide.left - help.right, closeTo(8, .01));
+      final tray = find.byType(PartsTray);
+      final viewport = find.ancestor(
+        of: tray,
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(
+        tester.getSize(viewport).height,
+        lessThanOrEqualTo(tester.getSize(tray).height + .01),
+      );
+      Rect iconBounds(String tooltip) => tester.getRect(
+        find.descendant(
+          of: find.byTooltip(tooltip),
+          matching: find.byType(Icon),
+        ),
+      );
+      final back = iconBounds('Back to group'), home = iconBounds('Home');
+      final help = iconBounds('How to play'), guide = iconBounds('Parts guide');
+      expect(home.left - back.right, inInclusiveRange(0, 8));
+      expect(guide.left - help.right, inInclusiveRange(0, 8));
+      expect(help.left - home.right, greaterThan(24));
       final starsRect = tester.getRect(
         find.byKey(const ValueKey('puzzle-solution-stars')),
       );

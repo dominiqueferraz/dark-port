@@ -37,7 +37,9 @@ class PartsTray extends StatelessWidget {
           ),
           for (var i = 0; i < parts.length; i += twoColumns ? 2 : 1)
             Padding(
-              padding: const EdgeInsets.only(bottom: gap),
+              padding: EdgeInsets.only(
+                bottom: i + (twoColumns ? 2 : 1) < parts.length ? gap : 3,
+              ),
               child: Row(
                 spacing: gap,
                 children: [

@@ -164,7 +164,16 @@ class _HelpFigure extends CustomPainter {
       _Step.collect => token,
       _Step.finish => null,
     };
-    if (bit != null) canvas.drawCircle(bit, 4, ink..color = sheet.stamp);
+    if (bit != null) {
+      drawInkBit(
+        canvas,
+        bit,
+        4.5,
+        sheet,
+        value: 1,
+        direction: step == _Step.collect ? 1 : 0,
+      );
+    }
     if (step == _Step.collect) {
       canvas.drawRect(
         Rect.fromCenter(center: token, width: 12, height: 12),
