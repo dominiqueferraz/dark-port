@@ -5,6 +5,8 @@ import 'package:dark_port/localization.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/settings_screen.dart';
 import 'package:dark_port/sheet_style.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,6 +46,60 @@ void main() {
       controlX,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('About shows the running version and opens licenses', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+    await _tap(tester, find.text('About'));
+
+    final version = '$appBuildName ($appBuildNumber)';
+    expect(appBuildName, isNotNull);
+    expect(appBuildNumber, isNotNull);
+    expect(find.text('Version $version'), findsOneWidget);
+    expect(find.textContaining('Dark Port space station'), findsOneWidget);
+    LicenseRegistry.addLicense(() async* {
+      yield const LicenseEntryWithLineBreaks([
+        'audio_session',
+        'just_audio',
+      ], 'Shared notice');
+      yield const LicenseEntryWithLineBreaks([
+        'audio_session',
+      ], 'Second notice');
+      for (var index = 0; index < 15; index++) {
+        yield LicenseEntryWithLineBreaks([
+          'dependency_$index',
+        ], 'Notice $index');
+      }
+    });
+    addTearDown(LicenseRegistry.reset);
+    await tester.tap(find.text('Open-source licenses'));
+    await tester.pumpAndSettle();
+    final row = find.widgetWithText(ListTile, 'audio_session');
+    expect(tester.getSize(row).width, greaterThan(500));
+    expect(find.text('Shared notice'), findsNothing);
+    await _tap(tester, row);
+    expect(find.text('just_audio'), findsNothing);
+    expect(find.text('Shared notice'), findsOneWidget);
+    expect(find.text('Second notice'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Back'));
+    final lastPackage = find.text('just_audio');
+    await tester.scrollUntilVisible(lastPackage, 180);
+    await tester.pumpAndSettle();
+    final listPosition = tester.getTopLeft(lastPackage);
+    await tester.tap(lastPackage);
+    await tester.pumpAndSettle();
+    expect(find.text('Shared notice'), findsOneWidget);
+    expect(find.text('Second notice'), findsNothing);
+    await _tap(tester, find.byTooltip('Back'));
+    expect(tester.getTopLeft(lastPackage), listPosition);
+    await _tap(tester, find.byTooltip('Back'));
+    await _tap(tester, find.byTooltip('Close'));
+    expect(find.text('About'), findsOneWidget);
+    expect(find.text('Version $version'), findsNothing);
   });
 
   test('legacy symbol choices follow the sheet and restore standard parts', () {
