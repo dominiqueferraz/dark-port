@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
+import 'licenses_screen.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
@@ -15,6 +17,36 @@ class TitleCover extends StatelessWidget {
   });
 
   final VoidCallback onPlay, onHelp, onSettings;
+
+  void _showAbout(BuildContext context) {
+    final version = [
+      ?appBuildName,
+      if (appBuildNumber != null) '($appBuildNumber)',
+    ].join(' ');
+    showDialog<void>(
+      context: context,
+      builder: (context) => DraftingAlertDialog(
+        title: 'Dark Port',
+        caption: version.isEmpty
+            ? null
+            : context.t('Version {version}', {'version': version}),
+        content: Text(
+          context.t(
+            'An offline puzzle game aboard the Dark Port space station. Place and turn instruments to guide each bit to its destination.',
+          ),
+        ),
+        actions: [
+          DraftingDialogButton(
+            context.t('Open-source licenses'),
+            Icons.article_outlined,
+            () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const LicensesScreen()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +105,36 @@ class TitleCover extends StatelessWidget {
               ),
             ),
           ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Semantics(
+              link: true,
+              child: InkWell(
+                onTap: () => _showAbout(context),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: kMinInteractiveDimension,
+                    minHeight: kMinInteractiveDimension,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Align(
+                      alignment: const Alignment(0, -.5),
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Text(
+                        context.t('About'),
+                        style: draftingLettering(14, color: sheet.ink),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
     return DraftingScaffold(

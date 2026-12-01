@@ -1,10 +1,8 @@
-import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 import 'package:material_ui/material_ui.dart';
 
 import 'audio_settings.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
-import 'licenses_screen.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 
@@ -21,36 +19,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _resetting = false;
   bool? _resetSucceeded;
-
-  void _showAbout() {
-    final version = [
-      ?appBuildName,
-      if (appBuildNumber != null) '($appBuildNumber)',
-    ].join(' ');
-    showDialog<void>(
-      context: context,
-      builder: (context) => DraftingAlertDialog(
-        title: 'Dark Port',
-        caption: version.isEmpty
-            ? null
-            : context.t('Version {version}', {'version': version}),
-        content: Text(
-          context.t(
-            'An offline puzzle game aboard the Dark Port space station. Place and turn instruments to guide each bit to its destination.',
-          ),
-        ),
-        actions: [
-          DraftingDialogButton(
-            context.t('Open-source licenses'),
-            Icons.article_outlined,
-            () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const LicensesScreen()),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Future<void> _confirmReset() async {
     final confirm = await showDialog<bool>(
@@ -269,21 +237,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? null
                 : (sizes) => change(look.copyWith(textSize: sizes.single)),
           ),
-        ),
-      ),
-      _SettingsRow(
-        label: 'Dark Port',
-        control: OutlinedButton.icon(
-          onPressed: _showAbout,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: sheet.ink,
-            minimumSize: const Size(0, kMinInteractiveDimension),
-            side: border,
-            shape: const RoundedRectangleBorder(),
-            textStyle: draftingControlLettering,
-          ),
-          icon: const Icon(Icons.info_outline),
-          label: Text(context.t('About')),
         ),
       ),
     ];
