@@ -45,7 +45,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('ENDLESS MODE'), findsOneWidget);
         expect(
-          find.text(checkCover ? '0 of 16 complete' : '1 of 16 complete'),
+          find.text(checkCover ? '0 of 22 complete' : '1 of 22 complete'),
           findsOneWidget,
         );
         final lockedGroup = find.byKey(const ValueKey('group-Antennas'));

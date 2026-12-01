@@ -1446,5 +1446,18 @@
   "Complete {sheet} to unlock": "Completa {sheet} para desbloquearlo",
   "Level {n}": "Nivel {n}",
   "Endless Mode": "Modo sin fin",
-  "Back to Endless Mode": "Volver al modo sin fin"
+  "Back to Endless Mode": "Volver al modo sin fin",
+  "Exchange": "Intercambio",
+  "Return Feed": "Retorno",
+  "Last Charge": "Última carga",
+  "Shared Charge": "Carga compartida",
+  "Relay Bay": "Cámara de retransmisión",
+  "Paired Channels": "Canales emparejados",
+  "Fill A with one bit and B with eight.": "Llena A con un bit y B con ocho.",
+  "At the crossing, the two bits meet different faces of the same mirror.": "En el cruce, los bits llegan a caras distintas del mismo espejo.",
+  "Branch before A. Each lap must send another bit behind it to B.": "Divide el camino antes de A. En cada vuelta, envía otro bit por detrás de A hasta B.",
+  "Count four steps to the recharge and four more to the sink.": "Cuenta cuatro casillas hasta la recarga y otras cuatro hasta el destino.",
+  "Recharge before splitting so both branches can finish.": "Recarga el bit antes de dividirlo para que ambas ramas lleguen a su destino.",
+  "Point the first receiver at a second transmitter between the walls.": "Apunta el primer receptor hacia un segundo transmisor entre los muros.",
+  "Choose receiver positions that keep the two transmissions apart.": "Coloca los receptores de modo que las dos transmisiones queden separadas."
 }

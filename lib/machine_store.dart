@@ -28,15 +28,18 @@ class MachineProgress {
 
   // Bits 0, 1 and 2 record completion, the data token and the sheet challenge independently.
   final stars = <String, int>{};
+  final _previouslyUnlocked = <String>{};
   int pace = 3;
 
   bool isUnlocked(List<MachineLevel> levels, int index) =>
       index == 0 ||
+      _previouslyUnlocked.contains(levels[index].id) ||
       (stars[levels[index - 1].id] ?? 0) & 1 != 0 ||
       (stars[levels[index].id] ?? 0) & 1 != 0;
 
   Map<String, Object> toJson() => {
-    'version': 1,
+    'version': 2,
+    'previouslyUnlocked': _previouslyUnlocked.toList(),
     'pace': pace,
     'introduced': lessons.seen.toList(),
     'bendStep': lessons.bend.name,
@@ -51,7 +54,7 @@ class MachineProgress {
     Map<String, dynamic> data,
     List<MachineLevel> levels,
   ) {
-    if (data['version'] != 1) {
+    if (data['version'] != 1 && data['version'] != 2) {
       throw const FormatException('Unknown Machine save version');
     }
     final progress = MachineProgress();
@@ -92,6 +95,23 @@ class MachineProgress {
       if (introduced == null && marks is int && marks & 1 != 0) {
         progress.lessons.seen.addAll(level.equipment);
       }
+    }
+    if (data['version'] == 1) {
+      // These were adjacent before new sheets were appended to each group.
+      const oldBoundaries = {
+        'faces': 'again',
+        'alternate': 'reach',
+        'sustain': 'over',
+      };
+      for (final entry in oldBoundaries.entries) {
+        if ((progress.stars[entry.key] ?? 0) & 1 != 0) {
+          progress._previouslyUnlocked.add(entry.value);
+        }
+      }
+    } else {
+      progress._previouslyUnlocked.addAll(
+        (data['previouslyUnlocked'] as List? ?? []).whereType<String>(),
+      );
     }
     // Existing machines remain editable when upgrading a pre-lesson save.
     if ((progress.stars['bend'] ?? 0) & 1 != 0 ||

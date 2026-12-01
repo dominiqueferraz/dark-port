@@ -2,6 +2,9 @@ import 'package:dark_port/drafting_controls.dart';
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 
 import 'package:dark_port/localization.dart';
 import 'package:dark_port/machine.dart';
@@ -50,7 +53,7 @@ void main() {
     File('assets/machine/levels.json').readAsStringSync(),
   );
   final refs = jsonDecode(
-    File('test/fixtures/prototype-replays.json').readAsStringSync(),
+    File('test/fixtures/sheet-replays.json').readAsStringSync(),
   ) as List;
   Future<void> pumpRoom(
     WidgetTester tester,
@@ -161,9 +164,10 @@ void main() {
 
       await show(null);
       expect(find.text('ENDLESS MODE'), findsOneWidget);
-      expect(find.text('2 of 16 complete'), findsOneWidget);
+      expect(find.text('2 of ${levels.length} complete'), findsOneWidget);
       expect(find.byKey(const ValueKey('open-bend')), findsNothing);
-      expect(find.text(' 5 / 18'), findsOneWidget);
+      final routingCount = levels.where((l) => l.group == 'Routing').length;
+      expect(find.text(' 5 / ${routingCount * 3}'), findsOneWidget);
       final lockedGroup = find.byKey(const ValueKey('group-Antennas'));
       expect(tester.widget<InkWell>(lockedGroup).onTap, isNull);
       await expectLater(
@@ -174,7 +178,7 @@ void main() {
       expect(selected, 'Routing');
       await show(selected);
       expect(find.text('ROUTING'), findsOneWidget);
-      expect(find.text('2 of 6 complete'), findsOneWidget);
+      expect(find.text('2 of $routingCount complete'), findsOneWidget);
       expect(find.text('APPROVED'), findsNWidgets(2));
       expect(find.text('1.3'), findsOneWidget);
       expect(find.byKey(const ValueKey('open-mix')), findsNothing);
@@ -186,12 +190,12 @@ void main() {
         find.byType(SheetPicker),
         matchesGoldenFile('goldens/machine/sheets.png'),
       );
-      progress.stars['broadcast'] = 1;
+      progress.stars[levels[levels.length - 2].id] = 1;
       await show(null);
       await tester.tap(lockedGroup);
       expect(selected, 'Antennas');
       await show(selected, levels.length - 1);
-      expect(find.text('4.3'), findsOneWidget);
+      expect(find.text(levels.sheetNumber(levels.length - 1)), findsOneWidget);
       final last = find.byKey(ValueKey('open-${levels.last.id}'));
       await tester.tap(last.hitTestable());
       expect(opened, levels.length - 1);
@@ -543,7 +547,7 @@ void main() {
     },
   );
   test('radio copies ride the wavefront and exit each receiver on arrival', () {
-    final level = levels.last;
+    final level = levels.firstWhere((l) => l.id == 'mix');
     const origin = Cell(3, 2);
     const near = (at: Cell(5, 2), direction: 0, value: 1, life: -1);
     const far = (at: Cell(5, 4), direction: 0, value: 1, life: -1);
@@ -629,6 +633,26 @@ void main() {
     await tester.pump();
     expect(pulse, findsNothing);
   });
+  const captureDirectory = String.fromEnvironment('MACHINE_CAPTURE_DIR');
+  Future<void> captureSheet(WidgetTester tester, String name) async {
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(const ValueKey('sheet-capture')),
+    );
+    await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 2);
+      try {
+        final data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        final file = File('$captureDirectory/$name.png');
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        );
+      } finally {
+        image.dispose();
+      }
+    });
+  }
+
   for (final l in levels) {
     testWidgets('${l.title} opens and clears through the tray and grid', (
       tester,
@@ -641,6 +665,10 @@ void main() {
         award: (v) => awards = v,
         edited: (v) => layout = v,
       );
+      final prefix = '${levels.sheetNumber(levels.indexOf(l))}-${l.id}';
+      if (captureDirectory.isNotEmpty) {
+        await captureSheet(tester, '$prefix-opening');
+      }
       final titleTab = find.widgetWithText(SheetSectionLabel, l.title);
       expect(titleTab, findsOneWidget);
       final titleBounds = tester.getRect(titleTab);
@@ -812,6 +840,12 @@ void main() {
       expect(awards, 1);
       expect(find.text('All sinks filled'), findsOneWidget);
       expect(find.text('Next'), findsWidgets);
+      if (captureDirectory.isNotEmpty) {
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
+        await captureSheet(tester, '$prefix-solved');
+      }
       expect(tester.takeException(), isNull);
     });
   }
@@ -1285,9 +1319,10 @@ void main() {
   testWidgets('both tray rows fit above the divider on a landscape phone', (
     tester,
   ) async {
+    final level = levels.firstWhere((l) => l.id == 'mix');
     await pumpRoom(
       tester,
-      levels.last,
+      level,
       screen: const Size(932, 430),
       safe: const EdgeInsets.fromLTRB(40, 0, 40, 12),
     );
@@ -1297,7 +1332,7 @@ void main() {
         matching: find.byType(SingleChildScrollView),
       ),
     );
-    for (final part in levels.last.stock.keys) {
+    for (final part in level.stock.keys) {
       final tile = tester.getRect(find.byKey(ValueKey('tray-${part.code}')));
       expect(tile.top, greaterThanOrEqualTo(viewport.top));
       expect(tile.bottom + 3, lessThanOrEqualTo(viewport.bottom));
@@ -1306,9 +1341,10 @@ void main() {
   testWidgets(
     'the frame fills a short phone while tray tools and corner awards stay accessible',
     (tester) async {
+      final level = levels.firstWhere((l) => l.id == 'mix');
       await pumpRoom(
         tester,
-        levels.last,
+        level,
         screen: const Size(568, 320),
         safe: const EdgeInsets.fromLTRB(24, 0, 24, 15),
         scale: 1.5,
@@ -1334,7 +1370,7 @@ void main() {
       expect(tester.getCenter(stars), position);
       final trayTab = find.widgetWithText(SheetSectionLabel, 'Tray');
       final tabBounds = tester.getRect(trayTab);
-      for (final part in levels.last.stock.keys) {
+      for (final part in level.stock.keys) {
         final tile = find.byKey(ValueKey('tray-${part.code}'));
         await tester.ensureVisible(tile);
         await tester.pump();

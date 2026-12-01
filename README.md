@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an orbital space station. Route bits through its instruments in this offline landscape puzzle for iOS and Android. Choose **Play** to open **Endless Mode**, then select a group to see its sheets. The 16 sheets are grouped into **Routing**, **Feedback**, **Reach** and **Antennas**. Earning the completion star opens the next sheet, including the first sheet of the next group. Each source sends a single bit. Place and turn parts on the running board until every sink fills in the order shown.
+Dark Port is an orbital space station. Route bits through its instruments in this offline landscape puzzle for iOS and Android. Choose **Play** to open **Endless Mode**, then select a group to see its sheets. The 22 sheets are grouped into **Routing**, **Feedback**, **Reach** and **Antennas**. Earning the completion star opens the next sheet, including the first sheet of the next group. Each source sends a single bit. Place and turn parts on the running board until every sink fills in the order shown.
 
 Start with **Bend**. Tap the marked source and sink, select Turn in the tray, place it above A and tap the source to send the bit. A bubble points to each target while the beat counter waits at zero. The tutorial remembers your step if you leave. Later sheets introduce each unfamiliar piece of equipment when you first encounter it. Follow the moving ink drop to see where each bit travels. Drag a placed part to move it. Double-tap it during an attempt to return it to the tray. When zoomed in, drag empty space with one finger to scroll. Undo and Redo step through the current sheet’s saved edits during play. Erase returns all placed parts to the tray in one undoable edit. Reset starts a fresh attempt with empty history and keeps your stars. Tap the speed beside the beat counter to cycle between Normal, Fast and Slow.
 
@@ -24,6 +24,23 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `bin/test`. The suite replays both prototype solutions beat by beat and verifies a challenge solution for every sheet, solves all 16 boards through their controls and checks saves, settings, tray commands and the Paper/Schematic visual baseline.
+Run `flutter analyze` and `bin/test`. The suite replays the standard and token solutions beat by beat, verifies a separate challenge solution for every sheet, solves all 22 boards through their controls and checks saves, settings, tray commands and the Paper/Schematic visual baseline.
 
 Run `bin/test integration_test/machine_test.dart --flavor DarkPort -d <device-id>` on an iPhone simulator. For Android omit the flavor flag. The walkthrough opens Bend through Play, solves it, advances and verifies the saved machine after relaunch.
+
+## Tune a sheet
+
+From the checkout root, run the tuning harness with the Dart SDK bundled with Flutter. Use the sheet ID in the catalog.
+
+```sh
+dart tool/tune_levels.dart audit
+dart tool/tune_levels.dart replay return-feed challenge
+dart tool/tune_levels.dart tune return-feed standard
+dart tool/tune_levels.dart search exchange 1 1000
+```
+
+`audit` checks every empty board and the three winning routes against their published beats, awards, tray and standard part count. Add a sheet ID to check one board. `replay` prints the moving bits and sink counts beat by beat. Both `replay` and `tune` accept a named route (standard, token or challenge) or a path to a JSON arrangement. For example, `{"3,2":["M",1]}` places a mirror at D3 on Exchange. Edit the level JSON and rerun either command to try new walls, stock, token positions or targets.
+
+`tune` compares the starting layout with every legal single-piece edit, including moving and aiming a piece. `search` starts empty and enumerates placements in board order, up to the specified part and layout limits. Both commands print the quickest winning arrangement found for each objective and break ties by part count. A beat limit or layout budget appears in the report. The listed routes are verified examples within those bounds.
+
+To export opening and solved phone views for every sheet, run `bin/test test/machine_room_test.dart --plain-name 'opens and clears through the tray and grid' --dart-define=MACHINE_CAPTURE_DIR=build/level-audit`. Each pair of PNGs uses the sheet number and stable ID.

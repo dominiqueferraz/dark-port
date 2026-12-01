@@ -9,9 +9,20 @@ void main() {
   final levels = MachineLevel.catalog(
     File('assets/machine/levels.json').readAsStringSync(),
   );
-  const separateBonusRoutes = {'narrow', 'faces', 'mloop', 'broadcast'};
+  const separateBonusRoutes = {
+    'narrow',
+    'faces',
+    'mloop',
+    'broadcast',
+    'exchange',
+    'return-feed',
+    'last-charge',
+    'shared-charge',
+    'relay-bay',
+    'paired-channels',
+  };
   final references = jsonDecode(
-    File('test/fixtures/prototype-replays.json').readAsStringSync(),
+    File('test/fixtures/sheet-replays.json').readAsStringSync(),
   ) as List;
   test(
     'every registered sheet has a par and star replay in the original order',
@@ -23,16 +34,22 @@ void main() {
         'both',
         'narrow',
         'faces',
+        'exchange',
         'again',
         'mloop',
         'around',
         'opposite',
         'alternate',
+        'return-feed',
         'reach',
         'sustain',
+        'last-charge',
+        'shared-charge',
         'over',
         'broadcast',
         'mix',
+        'relay-bay',
+        'paired-channels',
       ]);
       expect(references.map((r) => (r['id'], r['reference'])), [
         for (final l in levels)
@@ -62,6 +79,23 @@ void main() {
       }
     },
   );
+  test('old group boundaries stay open across save and relaunch', () {
+    final upgraded = MachineProgress.read({
+      'version': 1,
+      'stars': {'faces': 1, 'alternate': 3, 'sustain': 5},
+    }, levels);
+    final fresh = MachineProgress()..stars.addAll(upgraded.stars);
+    for (final id in ['again', 'reach', 'over']) {
+      final i = levels.indexWhere((l) => l.id == id);
+      expect(upgraded.isUnlocked(levels, i), isTrue);
+      expect(
+        MachineProgress.read(upgraded.toJson(), levels).isUnlocked(levels, i),
+        isTrue,
+      );
+      expect(fresh.isUnlocked(levels, i), isFalse);
+      expect(upgraded.stars[id], isNull);
+    }
+  });
   test('only an incoming bit triggers an antenna pulse for that beat', () {
     final level = levels.firstWhere((l) => l.id == 'over');
     final source = level.sources.single;
