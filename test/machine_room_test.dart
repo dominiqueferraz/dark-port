@@ -759,6 +759,8 @@ void main() {
       expect(find.text('Collect the data token'), findsOneWidget);
       expect(
         find.text(switch (l.challenge) {
+          FillBefore(:final first, :final second) =>
+            'Fill ${l.sinks[first].label} before ${l.sinks[second].label}',
           FinishByBeat(:final limit) => 'Finish by beat $limit',
           RouteThrough(:final cell) =>
             'Route a bit through ${String.fromCharCode(65 + cell.x)}${cell.y + 1}',

@@ -69,6 +69,12 @@ class _EquipmentList extends StatelessWidget {
                         style: draftingLettering(15, weight: FontWeight.w600),
                       ),
                     Text(context.t(equipmentRule(name))),
+                    if (name == 'Sink' && level.challenge is FillBefore)
+                      Text(
+                        context.t(
+                          'For the fill-order star, the first sink must finish on an earlier beat.',
+                        ),
+                      ),
                   ],
                 ),
               ),

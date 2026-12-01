@@ -9,6 +9,7 @@ void main() {
   final levels = MachineLevel.catalog(
     File('assets/machine/levels.json').readAsStringSync(),
   );
+  const separateBonusRoutes = {'narrow', 'faces', 'mloop', 'broadcast'};
   final references = jsonDecode(
     File('test/fixtures/prototype-replays.json').readAsStringSync(),
   ) as List;
@@ -122,6 +123,36 @@ void main() {
       expect(progress.stars[l.id], 7);
     },
   );
+  test(
+    'revised Narrow Way restores legal parts and stars across undo and redo',
+    () {
+      final level = levels.firstWhere((l) => l.id == 'narrow');
+      final saved = {
+        '1,0': ['T', 0],
+        '5,0': ['T', 1],
+        '3,4': ['T', 0],
+      };
+      final progress = MachineProgress.read({
+        'version': 1,
+        'stars': {'narrow': 7},
+        'layouts': {'narrow': saved},
+        'histories': {
+          'narrow': {
+            'past': [saved],
+            'future': [saved],
+          },
+        },
+      }, levels);
+      final current = progress.layouts[level.id]!;
+      final history = progress.historyFor(level.id);
+      expect(progress.stars[level.id], 7);
+      expect(current.keys, [parseCell('3,4')]);
+      expect(history.toJson(encodeLayout), {
+        'past': [encodeLayout(current)],
+        'future': [encodeLayout(current)],
+      });
+    },
+  );
   for (final r in references) {
     test(
       '${r['id']} ${r['reference']} matches every recorded beat and token pickup',
@@ -163,6 +194,7 @@ void main() {
           expect(layout.length, l.par);
         } else {
           expect(beat.hasDataToken, isTrue);
+          if (separateBonusRoutes.contains(l.id)) expect(marks, 3);
         }
       },
     );
@@ -182,6 +214,9 @@ void main() {
       }
       expect(state.won, isTrue);
       expect(state.hasDataToken, route['token']);
+      if (separateBonusRoutes.contains(level.id)) {
+        expect(state.hasDataToken, isFalse);
+      }
       final beats = route['beats'] as int;
       expect(
         state.earnedStars(level, layout: layout, beat: beats),
@@ -198,9 +233,11 @@ void main() {
             state.earnedStars(level, layout: layout, beat: limit + 1) & 4,
             0,
           );
+        case FillBefore():
+          expect(state.routeGoalMet, isTrue);
         case RouteThrough(:final cell):
           expect(level.allowsPart(cell), isTrue);
-          expect(state.visitedVia, isTrue);
+          expect(state.routeGoalMet, isTrue);
         case PartBudget(:final part, :final limit):
           final normal = decodeLayout(level, base['parts']);
           expect(

@@ -109,9 +109,9 @@ A level ends on the beat the last slot fills. Its completion star opens the next
 |---|---|
 | **Finish** | Fill every sink |
 | **Data token** | A bit passes through the glowing square during that run. The token cell stays reserved for the whole sheet. |
-| **Sheet challenge** | Meet the single goal shown on the sheet. Current challenges ask for a faster finish, a route through a named cell, or fewer mirrors. |
+| **Sheet challenge** | Meet the single goal shown on the sheet. Current challenges ask for a faster finish, a route through a named cell, a particular sink to finish first, or fewer antennas. |
 
-Stars are permanent. A winning run can earn both optional stars. A beat target must improve on the standard solution and have a verified winning route. Reserve “Skip token” for a sheet whose usual solution necessarily collects it. The [sheet register](endless-level-register.md) compares the standard and challenge routes.
+Stars are permanent. A winning run can earn both optional stars. For a fill-order challenge, the first named sink must finish on an earlier beat than the second. A beat target must improve on the standard solution and have a verified winning route. Reserve “Skip token” for a sheet whose usual solution necessarily collects it. The [sheet register](endless-level-register.md) compares the standard and challenge routes.
 
 ## The moments to design for
 
@@ -147,7 +147,7 @@ Each of these comes from combining parts, with no new rule. A group should be bu
 | 12 | Reach | + Repeater | Bits fade |
 | 13 | Keep Going | Turn, Copy, Repeater | A loop that lasts |
 | 14 | Over the Wall | + Antenna | Cross a wall |
-| 15 | Broadcast | Antenna | One bit, three places |
+| 15 | Broadcast | Antenna, Copy, Turn | Divide a receiver’s output to serve three sinks with two receivers |
 | 16 | Standing By | Turn, Copy, NOT, Antenna | Everything together |
 
 It introduces six parts in sixteen levels to show the range quickly. **The release should go slower.**

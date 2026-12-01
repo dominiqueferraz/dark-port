@@ -1414,6 +1414,8 @@
   "Data token": "Ficha de dados",
   "Route a bit through {cell}": "Passe um bit por {cell}",
   "{part} limit · {n}": "{part} · máx. {n}",
+  "For the fill-order star, the first sink must finish on an earlier beat.": "Para ganhar a estrela de ordem de preenchimento, o primeiro destino precisa ficar cheio em um pulso anterior.",
+  "Fill {first} before {second}": "Preencha {first} antes de {second}",
   "Finish by beat {n}": "Termine até o pulso {n}",
   "Use at most one part": "Use no máximo uma peça",
   "Use at most {n} parts": "Use no máximo {n} peças",

@@ -56,8 +56,14 @@ Cell parseCell(String key) {
 
 sealed class SheetChallenge {
   const SheetChallenge();
-  static SheetChallenge read(Map<String, dynamic> data) =>
+  static SheetChallenge read(Map<String, dynamic> data, List<Sink> sinks) =>
       switch (data['challenge']) {
+        {'fillBefore': [final String first, final String second]}
+            when first != second =>
+          FillBefore(
+            sinks.indexWhere((s) => s.label == first),
+            sinks.indexWhere((s) => s.label == second),
+          ),
         {'byBeat': final int n} => FinishByBeat(n),
         {'via': final String xy} => RouteThrough(parseCell(xy)),
         {'maxParts': final int n, 'part': final String code} => PartBudget(
@@ -76,6 +82,15 @@ sealed class SheetChallenge {
 class FinishByBeat extends SheetChallenge {
   const FinishByBeat(this.limit);
   final int limit;
+}
+
+class FillBefore extends SheetChallenge {
+  FillBefore(this.first, this.second) {
+    if (first < 0 || second < 0) {
+      throw const FormatException('Unknown sink in fill order');
+    }
+  }
+  final int first, second;
 }
 
 class RouteThrough extends SheetChallenge {
@@ -97,7 +112,6 @@ class MachineLevel {
       goal = data['goal'],
       tip = data['tip'],
       par = data['par'],
-      challenge = SheetChallenge.read(data),
       tokenCell = parseCell(data['star']),
       reach = data['reach'] ?? -1,
       range = data['range'] ?? 4,
@@ -127,11 +141,12 @@ class MachineLevel {
         }
       }
     }
+    challenge = SheetChallenge.read(data, sinks);
   }
 
   final String id, title, group, goal, tip;
   final int par, reach, range;
-  final SheetChallenge challenge;
+  late final SheetChallenge challenge;
   final Cell tokenCell;
   final List<String> rows;
   final Map<Part, int> stock;
@@ -186,7 +201,7 @@ class MachineBeat {
     this.bits,
     this.fills, {
     this.hasDataToken = false,
-    this.visitedVia = false,
+    this.routeGoalMet = false,
     this.pickedUpToken = false,
     this.won = false,
     this.refused = const {},
@@ -201,7 +216,7 @@ class MachineBeat {
   final List<int> fills;
   final Set<Cell> refused, antennaHits;
   final Map<Bit, Set<Cell>> radioOrigins;
-  final bool hasDataToken, pickedUpToken, visitedVia, won;
+  final bool hasDataToken, pickedUpToken, routeGoalMet, won;
 
   int earnedStars(
     MachineLevel level, {
@@ -211,7 +226,7 @@ class MachineBeat {
     if (!won) return 0;
     final challenge = switch (level.challenge) {
       FinishByBeat(:final limit) => beat <= limit,
-      RouteThrough() => visitedVia,
+      RouteThrough() || FillBefore() => routeGoalMet,
       PartBudget(:final limit, :final part) =>
         (part == null
                 ? layout.length
@@ -230,7 +245,7 @@ class MachineBeat {
       RouteThrough(:final cell) => cell,
       _ => null,
     };
-    var collected = hasDataToken, routedVia = visitedVia;
+    var collected = hasDataToken, routedVia = false;
     void emit(
       Cell position,
       int heading,
@@ -318,7 +333,15 @@ class MachineBeat {
       out,
       counts,
       hasDataToken: collected,
-      visitedVia: routedVia || (via != null && out.any((b) => b.at == via)),
+      routeGoalMet:
+          routeGoalMet ||
+          switch (level.challenge) {
+            FillBefore(:final first, :final second) =>
+              counts[first] == level.sinks[first].wants.length &&
+                  counts[second] < level.sinks[second].wants.length,
+            RouteThrough() => routedVia || out.any((b) => b.at == via),
+            _ => false,
+          },
       pickedUpToken: collected && !hasDataToken,
       refused: refusals,
       antennaHits: antennaHits,

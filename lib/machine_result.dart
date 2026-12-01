@@ -20,6 +20,13 @@ List<(int, String)> optionalObjectives(
       RouteThrough(:final cell) => context.t('Route a bit through {cell}', {
         'cell': '${String.fromCharCode(65 + cell.x)}${cell.y + 1}',
       }),
+      FillBefore(:final first, :final second) => context.t(
+        'Fill {first} before {second}',
+        {
+          'first': level.sinks[first].label,
+          'second': level.sinks[second].label,
+        },
+      ),
       FinishByBeat(:final limit) => context.t('Finish by beat {n}', {
         'n': limit,
       }),

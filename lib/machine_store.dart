@@ -70,9 +70,9 @@ class MachineProgress {
         if (marks & 2 != 0) progress.lessons.seen.add('Data token');
       }
       Layout readLayout(Map<String, dynamic> saved) {
-        // Older layouts may have a part on the newly reserved token cell.
+        // A revised sheet can put its token or a wall on a formerly open cell.
         final compatible = Map.of(saved)
-          ..remove('${level.tokenCell.x},${level.tokenCell.y}');
+          ..removeWhere((cell, _) => !level.allowsPart(parseCell(cell)));
         return decodeLayout(level, compatible);
       }
 

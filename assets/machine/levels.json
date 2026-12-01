@@ -120,7 +120,7 @@
     "title": "Narrow Way",
     "goal": "Fill A.",
     "rows": [
-      ".......",
+      ".#.....",
       ".......",
       "A..v...",
       "..#.#..",
@@ -134,7 +134,7 @@
     "stock": {
       "T": 5
     },
-    "star": "2,1",
+    "star": "5,0",
     "tip": "",
     "par": 4,
     "group": "Routing",
@@ -169,7 +169,10 @@
     "par": 3,
     "group": "Routing",
     "challenge": {
-      "byBeat": 8
+      "fillBefore": [
+        "A",
+        "B"
+      ]
     }
   },
   {
@@ -230,8 +233,7 @@
     "par": 4,
     "group": "Feedback",
     "challenge": {
-      "maxParts": 1,
-      "part": "M"
+      "byBeat": 14
     }
   },
   {
@@ -447,17 +449,19 @@
         1
       ]
     },
-    "range": 4,
+    "range": 3,
     "stock": {
       "T": 2,
-      "A": 4
+      "A": 4,
+      "C": 1
     },
-    "star": "5,3",
+    "star": "4,3",
     "tip": "Antennas reach over walls.",
     "par": 4,
     "group": "Antennas",
     "challenge": {
-      "byBeat": 3
+      "maxParts": 3,
+      "part": "A"
     }
   },
   {
