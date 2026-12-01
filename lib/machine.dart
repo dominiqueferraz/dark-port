@@ -54,6 +54,41 @@ Cell parseCell(String key) {
   return Point(int.parse(xy[0]), int.parse(xy[1]));
 }
 
+sealed class SheetChallenge {
+  const SheetChallenge();
+  static SheetChallenge read(Map<String, dynamic> data) =>
+      switch (data['challenge']) {
+        {'byBeat': final int n} => FinishByBeat(n),
+        {'via': final String xy} => RouteThrough(parseCell(xy)),
+        {'maxParts': final int n, 'part': final String code} => PartBudget(
+          n,
+          Part.decode(code),
+        ),
+        {'maxParts': final int n} => PartBudget(n),
+        null =>
+          data['beatLimit'] == null
+              ? PartBudget(data['par'])
+              : FinishByBeat(data['beatLimit']),
+        _ => throw const FormatException('Unknown sheet challenge'),
+      };
+}
+
+class FinishByBeat extends SheetChallenge {
+  const FinishByBeat(this.limit);
+  final int limit;
+}
+
+class RouteThrough extends SheetChallenge {
+  const RouteThrough(this.cell);
+  final Cell cell;
+}
+
+class PartBudget extends SheetChallenge {
+  const PartBudget(this.limit, [this.part]);
+  final int limit;
+  final Part? part;
+}
+
 class MachineLevel {
   MachineLevel.fromJson(Map<String, dynamic> data)
     : id = data['id'],
@@ -62,7 +97,7 @@ class MachineLevel {
       goal = data['goal'],
       tip = data['tip'],
       par = data['par'],
-      beatLimit = data['beatLimit'],
+      challenge = SheetChallenge.read(data),
       tokenCell = parseCell(data['star']),
       reach = data['reach'] ?? -1,
       range = data['range'] ?? 4,
@@ -96,7 +131,7 @@ class MachineLevel {
 
   final String id, title, group, goal, tip;
   final int par, reach, range;
-  final int? beatLimit;
+  final SheetChallenge challenge;
   final Cell tokenCell;
   final List<String> rows;
   final Map<Part, int> stock;
@@ -151,6 +186,7 @@ class MachineBeat {
     this.bits,
     this.fills, {
     this.hasDataToken = false,
+    this.visitedVia = false,
     this.pickedUpToken = false,
     this.won = false,
     this.refused = const {},
@@ -165,16 +201,24 @@ class MachineBeat {
   final List<int> fills;
   final Set<Cell> refused, antennaHits;
   final Map<Bit, Set<Cell>> radioOrigins;
-  final bool hasDataToken, pickedUpToken, won;
+  final bool hasDataToken, pickedUpToken, visitedVia, won;
 
-  int earnedStars(MachineLevel level, {required int parts, required int beat}) {
+  int earnedStars(
+    MachineLevel level, {
+    required Layout layout,
+    required int beat,
+  }) {
     if (!won) return 0;
-    if (hasDataToken) return 3;
-    final withinLimit = switch (level.beatLimit) {
-      final limit? => beat <= limit,
-      null => parts <= level.par,
+    final challenge = switch (level.challenge) {
+      FinishByBeat(:final limit) => beat <= limit,
+      RouteThrough() => visitedVia,
+      PartBudget(:final limit, :final part) =>
+        (part == null
+                ? layout.length
+                : layout.values.where((piece) => piece.part == part).length) <=
+            limit,
     };
-    return withinLimit ? 5 : 1;
+    return 1 | (hasDataToken ? 2 : 0) | (challenge ? 4 : 0);
   }
 
   MachineBeat next(MachineLevel level, Layout layout) {
@@ -182,7 +226,11 @@ class MachineBeat {
     final antennaHits = <Cell>{};
     final radioOrigins = <Bit, Set<Cell>>{};
     final seen = <(Cell, int, int)>{};
-    var collected = hasDataToken;
+    final via = switch (level.challenge) {
+      RouteThrough(:final cell) => cell,
+      _ => null,
+    };
+    var collected = hasDataToken, routedVia = visitedVia;
     void emit(
       Cell position,
       int heading,
@@ -211,6 +259,7 @@ class MachineBeat {
       final at = bit.at + headings[bit.direction];
       if (bit.life == 0 || !level.contains(at)) continue;
       if (at == level.tokenCell) collected = true;
+      if (at == via) routedVia = true;
       final life = bit.life < 0 ? -1 : bit.life - 1;
       final sink = level.sinkIndex[at];
       if (sink != null) {
@@ -269,6 +318,7 @@ class MachineBeat {
       out,
       counts,
       hasDataToken: collected,
+      visitedVia: routedVia || (via != null && out.any((b) => b.at == via)),
       pickedUpToken: collected && !hasDataToken,
       refused: refusals,
       antennaHits: antennaHits,

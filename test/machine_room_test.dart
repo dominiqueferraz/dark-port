@@ -609,10 +609,12 @@ void main() {
       }
       expect(find.text('Collect the data token'), findsOneWidget);
       expect(
-        find.text(switch (l.beatLimit) {
-          final limit? => 'Skip token by beat $limit',
-          null when l.par == 1 => 'Skip token with one part',
-          null => 'Skip token · max ${l.par} parts',
+        find.text(switch (l.challenge) {
+          FinishByBeat(:final limit) => 'Finish by beat $limit',
+          RouteThrough(:final cell) =>
+            'Route a bit through ${String.fromCharCode(65 + cell.x)}${cell.y + 1}',
+          PartBudget(:final part, :final limit) =>
+            '${part!.label} limit · $limit',
         }),
         findsOneWidget,
       );
@@ -648,7 +650,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       await tester.pump();
-      expect(awards, 5);
+      expect(awards, 1);
       expect(find.text('All sinks filled'), findsOneWidget);
       expect(find.text('Next'), findsWidgets);
       expect(tester.takeException(), isNull);
@@ -826,14 +828,20 @@ void main() {
       isNull,
     );
   });
-  testWidgets('a win at par and a separate token win retain all three stars', (
+  testWidgets('a waypoint win and a later token win retain all three stars', (
     tester,
   ) async {
     final l = levels.first;
     var marks = 0;
-    await pumpRoom(tester, l, award: (n) => marks = n);
-    await tester.tap(cell(parseCell('5,1')));
-    await tester.pump();
+    await pumpRoom(
+      tester,
+      l,
+      award: (n) => marks = n,
+      initial: {
+        const Cell(6, 1): (part: Part.turn, direction: 1),
+        const Cell(6, 3): (part: Part.turn, direction: 2),
+      },
+    );
     for (var n = 0; n < 22; n++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -922,8 +930,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('All sinks filled'), findsOneWidget);
-      expect(dialogStars(true), findsNWidgets(2));
-      expect(dialogStars(false), findsOneWidget);
+      expect(dialogStars(true), findsOneWidget);
+      expect(dialogStars(false), findsNWidgets(2));
       await expectLater(
         find.byKey(const ValueKey('sheet-capture')),
         matchesGoldenFile('goldens/machine/completion.png'),
@@ -934,8 +942,8 @@ void main() {
       await tester.tap(corner);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(dialogStars(true), findsNWidgets(2));
-      expect(dialogStars(false), findsOneWidget);
+      expect(dialogStars(true), findsOneWidget);
+      expect(dialogStars(false), findsNWidgets(2));
     },
   );
   testWidgets('success actions retry the sheet and return home', (

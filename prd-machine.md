@@ -105,9 +105,9 @@ A level ends on the beat the last slot fills. Its completion star opens the next
 |---|---|
 | **Finish** | Fill every sink |
 | **Data token** | A bit passes through the glowing square during that run. The token cell stays reserved for the whole sheet. |
-| **Bypass** | Fill every sink while leaving the token untouched. Meet the sheet’s limit on placed parts or finish by its stated beat. |
+| **Sheet challenge** | Meet the single goal shown on the sheet. Current challenges ask for a faster finish, a route through a named cell, or fewer mirrors. |
 
-Stars are permanent. Earning both route stars takes two winning arrangements. The sheet register lists the bypass limit and a verified solution for each route.
+Stars are permanent. A winning run can earn both optional stars. A beat target must improve on the standard solution and have a verified winning route. Reserve “Skip token” for a sheet whose usual solution necessarily collects it. The [sheet register](endless-level-register.md) compares the standard and challenge routes.
 
 ## The moments to design for
 

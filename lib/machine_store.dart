@@ -26,7 +26,7 @@ class MachineProgress {
     return history;
   });
 
-  // Bits 0, 1 and 2 record completion, the data token and the bypass challenge independently.
+  // Bits 0, 1 and 2 record completion, the data token and the sheet challenge independently.
   final stars = <String, int>{};
   int pace = 3;
 

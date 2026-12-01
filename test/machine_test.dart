@@ -124,7 +124,7 @@ void main() {
   );
   for (final r in references) {
     test(
-      '${r['id']} ${r['reference']} matches every recorded beat and earns its route star',
+      '${r['id']} ${r['reference']} matches every recorded beat and token pickup',
       () {
         final l = levels.firstWhere((l) => l.id == r['id']);
         final layout = decodeLayout(l, r['parts']);
@@ -148,15 +148,18 @@ void main() {
         }
         expect(beat.won, isTrue);
         expect(pickups, beat.hasDataToken ? 1 : 0);
-        expect(
-          beat.earnedStars(
-            l,
-            parts: layout.length,
-            beat: (r['beats'] as List).length,
-          ),
-          r['reference'] == 'ref' ? 5 : 3,
+        final marks = beat.earnedStars(
+          l,
+          layout: layout,
+          beat: (r['beats'] as List).length,
         );
+        expect(marks & 3, r['reference'] == 'ref' ? 1 : 3);
         if (r['reference'] == 'ref') {
+          expect(
+            marks,
+            1,
+            reason: 'The standard solution must leave a distinct challenge.',
+          );
           expect(layout.length, l.par);
         } else {
           expect(beat.hasDataToken, isTrue);
@@ -164,20 +167,49 @@ void main() {
       },
     );
   }
-  test('missing the bypass limit still earns completion', () {
-    for (final level in levels) {
-      final beat = MachineBeat([], [], won: true);
+  final bonusRoutes = jsonDecode(
+    File('test/fixtures/bonus-routes.json').readAsStringSync(),
+  ) as Map;
+  for (final level in levels) {
+    test('${level.title} has a verified standalone bonus', () {
+      final route = bonusRoutes[level.id];
+      final layout = decodeLayout(level, route['parts']);
+      var state = MachineBeat.start(level);
+      expect(state.earnedStars(level, layout: layout, beat: 0), 0);
+      for (var n = 0; n < route['beats']; n++) {
+        expect(state.won, isFalse);
+        state = state.next(level, layout);
+      }
+      expect(state.won, isTrue);
+      expect(state.hasDataToken, route['token']);
+      final beats = route['beats'] as int;
       expect(
-        beat.earnedStars(
-          level,
-          parts: level.par + 1,
-          beat: (level.beatLimit ?? 0) + 1,
-        ),
-        1,
+        state.earnedStars(level, layout: layout, beat: beats),
+        route['token'] ? 7 : 5,
       );
-      expect(MachineBeat.start(level).earnedStars(level, parts: 0, beat: 0), 0);
-    }
-  });
+      final base = references.firstWhere(
+        (r) => r['id'] == level.id && r['reference'] == 'ref',
+      );
+      switch (level.challenge) {
+        case FinishByBeat(:final limit):
+          expect(beats, limit);
+          expect(limit, lessThan((base['beats'] as List).length));
+          expect(
+            state.earnedStars(level, layout: layout, beat: limit + 1) & 4,
+            0,
+          );
+        case RouteThrough(:final cell):
+          expect(level.allowsPart(cell), isTrue);
+          expect(state.visitedVia, isTrue);
+        case PartBudget(:final part, :final limit):
+          final normal = decodeLayout(level, base['parts']);
+          expect(
+            normal.values.where((p) => part == null || p.part == part).length,
+            greaterThan(limit),
+          );
+      }
+    });
+  }
   test('an empty layout never clears a prototype sheet', () {
     for (final l in levels) {
       var beat = MachineBeat.start(l);
