@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 
 import 'board_history.dart';
 import 'board_viewport.dart';
+import 'watercolour_rules.dart';
 import 'drafting_theme.dart';
 import 'drafting_controls.dart';
 import 'game_audio.dart';
@@ -817,80 +818,70 @@ class _MachineRoomState extends State<MachineRoom>
       header: LayoutBuilder(
         builder: (context, box) {
           final brief = box.maxWidth < 180;
+          final cellWidth = ((box.maxWidth - 64) / 4).clamp(26.0, 44.0);
           Widget headerButton(
             String label,
             IconData icon,
             VoidCallback onPressed,
-            Alignment alignment,
           ) => SizedBox(
-            width: ((box.maxWidth - 64) / 4).clamp(26, 44),
+            width: cellWidth,
             height: brief ? 32 : 44,
             child: IconButton(
-              alignment: alignment,
               padding: const EdgeInsets.symmetric(horizontal: 3),
               tooltip: context.t(label),
               onPressed: onPressed,
               icon: Icon(icon, size: 20),
             ),
           );
-          return Row(
-            children: [
-              headerButton(
-                'Back to group',
-                Icons.arrow_back,
-                widget.onBack,
-                Alignment.centerRight,
-              ),
-              headerButton(
-                'Home',
-                Icons.home_outlined,
-                widget.onHome,
-                Alignment.centerLeft,
-              ),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    context.t('Level {n}', {'n': widget.sheetNumber}),
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    style: draftingLettering(
-                      15,
-                      weight: FontWeight.w600,
-                      color: context.sheet.ink,
+          return WatercolourBar(
+            iconCellWidth: cellWidth,
+            child: Row(
+              children: [
+                headerButton('Back to group', Icons.arrow_back, widget.onBack),
+                headerButton('Home', Icons.home_outlined, widget.onHome),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      context.t('Level {n}', {'n': widget.sheetNumber}),
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: draftingLettering(
+                        15,
+                        weight: FontWeight.w600,
+                        color: context.sheet.ink,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              headerButton(
-                'How to play',
-                Icons.help_outline,
-                () => showMachineControls(context),
-                Alignment.centerRight,
-              ),
-              headerButton(
-                'Parts guide',
-                Icons.menu_book_outlined,
-                () => showPartsGuide(context, level, {
-                  ...widget.lessons.seen,
-                  ...switch (step) {
-                    BendStep.source => ['Source'],
-                    BendStep.sink => ['Sink'],
-                    BendStep.turn => ['Turn'],
-                    BendStep.watch => ['Data token'],
-                    _ => <String>[],
-                  },
-                }),
-                Alignment.centerLeft,
-              ),
-            ],
+                headerButton(
+                  'How to play',
+                  Icons.help_outline,
+                  () => showMachineControls(context),
+                ),
+                headerButton(
+                  'Parts guide',
+                  Icons.menu_book_outlined,
+                  () => showPartsGuide(context, level, {
+                    ...widget.lessons.seen,
+                    ...switch (step) {
+                      BendStep.source => ['Source'],
+                      BendStep.sink => ['Sink'],
+                      BendStep.turn => ['Turn'],
+                      BendStep.watch => ['Data token'],
+                      _ => <String>[],
+                    },
+                  }),
+                ),
+              ],
+            ),
           );
         },
       ),
       panel: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetSectionLabel(title, title: true),
+          SheetSectionLabel(title),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 14, 10, 0),
             child: Column(

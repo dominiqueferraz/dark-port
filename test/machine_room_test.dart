@@ -12,6 +12,7 @@ import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/machine_drawing.dart';
 import 'package:dark_port/watercolour_art.dart';
+import 'package:dark_port/watercolour_rules.dart';
 import 'package:dark_port/title_cover.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -576,12 +577,17 @@ void main() {
         findsOneWidget,
       );
       final trayWidth = tester.getSize(find.byType(PartsTray)).width;
+      final strips = find.byType(WatercolourBar);
+      expect(strips, findsNWidgets(2));
+      for (final strip in strips.evaluate()) {
+        expect(tester.getSize(find.byWidget(strip.widget)).width, trayWidth);
+      }
       final firstTile = find.byKey(ValueKey('tray-${l.stock.keys.first.code}'));
       final tileHeight = tester.getSize(firstTile).height;
       for (final part in l.stock.keys) {
         final tile = find.byKey(ValueKey('tray-${part.code}'));
         final size = tester.getSize(tile);
-        expect(size.width, closeTo((trayWidth - 5) / 2, .01));
+        expect(size.width, closeTo((trayWidth - 8 - 5) / 2, .01));
         expect(size.height, tileHeight);
       }
       final tray = find.byType(PartsTray);
@@ -601,14 +607,29 @@ void main() {
           matching: find.byType(Icon),
         ),
       );
+      final trayFrame = tester.getRect(
+        find.byKey(const ValueKey('tray-frame')),
+      );
+      final briefFrame = tester.getRect(
+        find.byKey(const ValueKey('puzzle-brief-frame')),
+      );
+      expect(briefFrame.bottom, lessThan(trayFrame.top));
+      expect(trayFrame.left, briefFrame.left);
+      expect(trayFrame.right, briefFrame.right);
+      for (final part in l.stock.keys) {
+        final tile = tester.getRect(find.byKey(ValueKey('tray-${part.code}')));
+        expect(tile.left, greaterThan(trayFrame.left));
+        expect(tile.right, lessThan(trayFrame.right));
+        expect(tile.bottom, lessThan(trayFrame.bottom));
+      }
       final divider = tester.getRect(
-        find.byKey(const ValueKey('edit-toolbar-divider')),
+        find.byKey(const ValueKey('edit-toolbar-frame')),
       );
       expect(
         divider.top - tester.getRect(viewport).bottom,
         greaterThanOrEqualTo(8),
       );
-      expect(divider.bottom, lessThan(iconBounds('Undo').top));
+      expect(divider.contains(iconBounds('Undo').center), isTrue);
       final back = iconBounds('Back to group'), home = iconBounds('Home');
       final help = iconBounds('How to play'), guide = iconBounds('Parts guide');
       expect(home.left - back.right, inInclusiveRange(0, 8));
@@ -1065,9 +1086,7 @@ void main() {
         safe: const EdgeInsets.fromLTRB(24, 0, 24, 15),
         scale: 1.5,
       );
-      final frame = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is DraftingSheetFrame,
-      );
+      final frame = find.byType(DraftingSheet);
       expect(tester.getRect(frame).top, 0);
       expect(tester.getRect(frame).bottom, 320);
       final stars = find.byKey(const ValueKey('puzzle-solution-stars'));

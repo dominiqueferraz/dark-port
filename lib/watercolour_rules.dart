@@ -1,0 +1,97 @@
+import 'dart:ui' as ui;
+
+import 'package:material_ui/material_ui.dart';
+
+import 'sheet_style.dart';
+import 'watercolour_art.dart';
+
+/// Translucent pigment with narrow dry patches where the paper shows through.
+class WatercolourRule extends CustomPainter {
+  const WatercolourRule(
+    this.ink, {
+    this.width = .7,
+    this.iconCellWidth,
+    this.radius = 0,
+    this.bottomOnly = false,
+  });
+
+  final Color ink;
+  final double radius;
+  final bool bottomOnly;
+  final double width;
+  final double? iconCellWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = (Offset.zero & size).deflate(width / 2);
+    if (bounds.isEmpty) return;
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..shader = ui.Gradient.linear(
+        Offset.zero,
+        const Offset(62, 33),
+        [
+          for (final opacity in [.69, .53, .3, .46, .64, .34, .60])
+            ink.withValues(alpha: opacity),
+        ],
+        const [0, .21, .27, .34, .65, .82, 1],
+        TileMode.mirror,
+      );
+    if (bottomOnly) {
+      canvas.drawLine(bounds.bottomLeft, bounds.bottomRight, pen);
+      return;
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bounds, Radius.circular(radius)),
+      pen,
+    );
+    if (iconCellWidth case final cell?) {
+      pen.strokeWidth = .55;
+      for (final x in [
+        cell,
+        2 * cell,
+        size.width - 2 * cell,
+        size.width - cell,
+      ]) {
+        canvas.drawLine(Offset(x, bounds.top), Offset(x, bounds.bottom), pen);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(WatercolourRule old) =>
+      ink != old.ink ||
+      width != old.width ||
+      radius != old.radius ||
+      bottomOnly != old.bottomOnly ||
+      iconCellWidth != old.iconCellWidth;
+}
+
+/// A ruled strip of painted paper with the lettering and controls in fresh ink.
+class WatercolourBar extends StatelessWidget {
+  const WatercolourBar({super.key, required this.child, this.iconCellWidth});
+
+  final Widget child;
+  final double? iconCellWidth;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: WatercolourRule(
+      context.sheet.ink,
+      iconCellWidth: iconCellWidth,
+      bottomOnly: iconCellWidth == null,
+    ),
+    child: Stack(
+      children: [
+        Positioned.fill(
+          child: Opacity(
+            opacity: iconCellWidth == null ? .32 : .10,
+            child: WatercolourArt.tabWash.illustration(fit: BoxFit.fill),
+          ),
+        ),
+        child,
+      ],
+    ),
+  );
+}

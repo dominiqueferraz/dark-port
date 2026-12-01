@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
+import 'watercolour_rules.dart';
 import 'sheet_style.dart';
 
 class PuzzleConsole extends StatelessWidget {
@@ -28,11 +29,12 @@ class PuzzleConsole extends StatelessWidget {
   Widget build(BuildContext context) => DraftingScaffold(
     child: LayoutBuilder(
       builder: (context, safe) => DraftingSheet(
+        frame: WatercolourRule(context.sheet.ink, width: .65),
         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
         child: LayoutBuilder(
           builder: (context, box) {
             final narrow = safe.maxWidth < 600;
-            final gap = narrow ? 7.0 : 10.0;
+            final gap = narrow ? 4.0 : 5.0;
             final margins = narrow
                 ? BoardViewport.draftingMargins.copyWith(left: 18)
                 : BoardViewport.draftingMargins;
@@ -61,15 +63,7 @@ class PuzzleConsole extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: 4),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: context.sheet.fineRule,
-                            width: .8,
-                          ),
-                        ),
-                        child: header,
-                      ),
+                      header,
                       const SizedBox(height: 16),
                       Expanded(
                         child: LayoutBuilder(
@@ -77,7 +71,14 @@ class PuzzleConsole extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Expanded(
-                                child: SingleChildScrollView(child: panel),
+                                child: CustomPaint(
+                                  key: const ValueKey('puzzle-brief-frame'),
+                                  foregroundPainter: WatercolourRule(
+                                    context.sheet.ink,
+                                    radius: 3,
+                                  ),
+                                  child: SingleChildScrollView(child: panel),
+                                ),
                               ),
                               const SizedBox(height: 8),
                               ConstrainedBox(
@@ -92,7 +93,14 @@ class PuzzleConsole extends StatelessWidget {
                                         available.maxHeight * .45,
                                       ),
                                 ),
-                                child: SingleChildScrollView(child: tray),
+                                child: CustomPaint(
+                                  key: const ValueKey('tray-frame'),
+                                  foregroundPainter: WatercolourRule(
+                                    context.sheet.ink,
+                                    radius: 3,
+                                  ),
+                                  child: SingleChildScrollView(child: tray),
+                                ),
                               ),
                             ],
                           ),
@@ -100,19 +108,14 @@ class PuzzleConsole extends StatelessWidget {
                       ),
                       Stack(
                         children: [
-                          tools,
-                          Positioned(
-                            left: 0,
-                            right: 0,
+                          Positioned.fill(
                             top: 8,
-                            child: IgnorePointer(
-                              child: Divider(
-                                key: const ValueKey('edit-toolbar-divider'),
-                                height: 1,
-                                color: context.sheet.fineRule,
-                              ),
+                            child: CustomPaint(
+                              key: const ValueKey('edit-toolbar-frame'),
+                              painter: WatercolourRule(context.sheet.ink),
                             ),
                           ),
+                          tools,
                         ],
                       ),
                     ],

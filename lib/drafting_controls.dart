@@ -6,16 +6,15 @@ import 'localization.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
 
-/// A painted index tab on a fine ink rule, shared by the brief and parts tray.
+/// The puzzle title on a painted index tab.
 class SheetSectionLabel extends StatelessWidget {
-  const SheetSectionLabel(this.label, {super.key, this.title = false});
+  const SheetSectionLabel(this.label, {super.key});
   final String label;
-  final bool title;
 
   @override
   Widget build(BuildContext context) {
     final ink = context.sheet.ink;
-    final edge = BorderSide(color: ink.withValues(alpha: .65), width: .8);
+    final edge = BorderSide(color: ink.withValues(alpha: .44), width: .6);
     return DecoratedBox(
       decoration: BoxDecoration(border: Border(bottom: edge)),
       child: Align(
@@ -39,13 +38,13 @@ class SheetSectionLabel extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 9),
                 child: Text(
-                  title ? label : label.toUpperCase(),
+                  label,
                   semanticsLabel: label,
                   style: draftingLettering(
-                    title ? 19 : 13,
+                    19,
                     color: ink,
-                    spacing: title ? .3 : 1,
-                    weight: title ? FontWeight.w600 : FontWeight.w400,
+                    spacing: .3,
+                    weight: FontWeight.w600,
                   ),
                 ),
               ),

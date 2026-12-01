@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_theme.dart';
-import 'drafting_controls.dart';
+import 'sheet_style.dart';
+import 'watercolour_rules.dart';
 import 'localization.dart';
 import 'machine.dart';
 
@@ -27,17 +28,37 @@ class PartsTray extends StatelessWidget {
       final widest = label.width;
       label.dispose();
       const gap = 5.0;
-      final twoColumns = (box.maxWidth - gap) / 2 >= widest + 12;
+      const inset = 4.0;
+      final twoColumns = (box.maxWidth - 2 * inset - gap) / 2 >= widest + 12;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 3),
-            child: SheetSectionLabel(context.t('Tray')),
+            child: WatercolourBar(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 2,
+                ),
+                child: Text(
+                  context.t('Tray').toUpperCase(),
+                  semanticsLabel: context.t('Tray'),
+                  style: draftingLettering(
+                    13,
+                    color: context.sheet.ink,
+                    spacing: 1,
+                    weight: FontWeight.w400,
+                  ),
+                ),
+              ),
+            ),
           ),
           for (var i = 0; i < parts.length; i += twoColumns ? 2 : 1)
             Padding(
               padding: EdgeInsets.only(
+                left: inset,
+                right: inset,
                 bottom: i + (twoColumns ? 2 : 1) < parts.length ? gap : 3,
               ),
               child: Row(

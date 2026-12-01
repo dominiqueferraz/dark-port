@@ -6,6 +6,7 @@ import 'localization.dart';
 import 'machine.dart';
 import 'machine_drawing.dart';
 import 'sheet_style.dart';
+import 'watercolour_rules.dart';
 
 enum _Step {
   read(
@@ -110,7 +111,12 @@ class _HelpFigure extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
       ..color = sheet.grid;
-    canvas.drawRect(const Rect.fromLTWH(1, 1, 318, 98), border);
+    final frame = WatercolourRule(sheet.ink);
+    frame.paint(canvas, const Size(320, 100));
+    canvas.save();
+    canvas.translate(4, 4);
+    frame.paint(canvas, const Size(312, 92));
+    canvas.restore();
     canvas.translate(0, 7);
     final aimed = step.index >= _Step.aim.index;
     if (aimed) {

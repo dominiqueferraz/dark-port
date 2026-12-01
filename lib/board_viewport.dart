@@ -7,6 +7,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
+import 'watercolour_rules.dart';
 
 typedef BoardCoordinates = ({List<double> columns, List<double> rows}) Function(
   Size size,
@@ -25,7 +26,7 @@ class BoardViewport extends StatefulWidget {
   });
 
   // Paper drawing margins from the original drafting sheet.
-  static const draftingMargins = EdgeInsets.fromLTRB(24, 22, 1, 8);
+  static const draftingMargins = EdgeInsets.fromLTRB(24, 22, 6, 8);
   final EdgeInsets margins;
   final Widget child, awards, counter;
   final Point<int>? lessonTarget;
@@ -147,31 +148,27 @@ class _BoardViewportState extends State<BoardViewport> {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
+      CustomPaint(painter: _BoardFrame(context.sheet, widget.margins)),
       Padding(
         padding: widget.margins,
-        child: DecoratedBox(
+        child: Padding(
           key: const ValueKey('playing-area'),
-          decoration: BoxDecoration(
-            border: Border.all(color: context.sheet.ink, width: 1.4),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(1.4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: _controlHeight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 4, right: 47),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [widget.awards, widget.counter],
-                    ),
+          padding: const EdgeInsets.all(1.4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: _controlHeight,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 4, right: 47),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [widget.awards, widget.counter],
                   ),
                 ),
-                Expanded(child: _playableSurface()),
-              ],
-            ),
+              ),
+              Expanded(child: _playableSurface()),
+            ],
           ),
         ),
       ),
@@ -274,6 +271,36 @@ class _BoardViewportState extends State<BoardViewport> {
       ),
     ),
   );
+}
+
+/// A strip of pale paper carries the coordinates between two separately inked rules.
+class _BoardFrame extends CustomPainter {
+  const _BoardFrame(this.sheet, this.margins);
+  final SheetStyle sheet;
+  final EdgeInsets margins;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outside = Offset.zero & size;
+    final field = margins.deflateRect(outside);
+    if (field.isEmpty) return;
+    canvas.drawPath(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(outside)
+        ..addRect(field),
+      Paint()..color = sheet.paper.withValues(alpha: .62),
+    );
+    WatercolourRule(sheet.ink, width: .85).paint(canvas, size);
+    canvas.save();
+    canvas.translate(field.left, field.top);
+    WatercolourRule(sheet.ink).paint(canvas, field.size);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BoardFrame old) =>
+      sheet != old.sheet || margins != old.margins;
 }
 
 class _BoardScale extends ScaleGestureRecognizer {

@@ -130,16 +130,18 @@ class DraftingSheet extends StatelessWidget {
     super.key,
     required this.child,
     this.contentPadding = DraftingSheetFrame.contentPadding,
+    this.frame,
   });
 
   final Widget child;
   final EdgeInsets contentPadding;
+  final CustomPainter? frame;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 8),
     child: CustomPaint(
-      painter: DraftingSheetFrame(context.sheet),
+      painter: frame ?? DraftingSheetFrame(context.sheet),
       child: SafeArea(
         left: false,
         right: false,
