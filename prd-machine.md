@@ -109,9 +109,11 @@ A level ends on the beat the last slot fills. Its completion star opens the next
 |---|---|
 | **Finish** | Fill every sink |
 | **Data token** | A bit passes through the glowing square during that run. The token cell stays reserved for the whole sheet. |
-| **Sheet challenge** | Meet the single goal shown on the sheet. Current challenges ask for a faster finish, a route through a named cell, a particular sink to finish first, or fewer antennas. |
+| **Sheet challenge** | Meet the stated routing, reception, reach, part budget or delivery timing goal during a win. |
 
-Stars are permanent. A winning run can earn both optional stars. For a fill-order challenge, the first named sink must finish on an earlier beat than the second. A beat target must improve on the standard solution and have a verified winning route. Reserve “Skip token” for a sheet whose usual solution necessarily collects it. The [sheet register](endless-level-register.md) compares the standard and challenge routes.
+The main objective names the receiving sinks and shows their ordered digits. A delivery timing star measures something the player can change with the route. A shorter feedback loop reduces the gaps between accepted bits. Extra delivery branches can fill two slots on the same beat. Separate paths can bring the last bit into two sinks together or determine which sink fills first. Measure reach after the bit enters the sink. A named broadcast square earns credit when its antenna sends a bit to another antenna within range.
+
+Stars are permanent. A winning run can earn both optional stars. Every sheet has a completion-only replay, a token replay and a separate challenge-only replay. The [sheet register](endless-level-register.md) lists their finishing beats for comparison.
 
 ## The moments to design for
 
@@ -210,11 +212,11 @@ None of these are tested. Add one at a time, in its own group or a side group.
 | Clears itself with no parts | Yes | Never | Never |
 | Every level asks for a decision the last one didn't | By review | Every level | Not yet |
 
-The last two levels, Broadcast and Standing By, use hand-made references, because the solver places only one receiving antenna. Extend it before group 6.
+The prototype solver could place only one receiving antenna, so Broadcast and Standing By used hand-made references. The current harness replays the authored reference paths across all 50 sheets.
 
-### Known weak levels
+### Findings from the 16-sheet prototype
 
-- **Same layout three times:** One Way In, Alternate and Keep Going all use a source facing a single sink.
+- One Way In, Alternate and Keep Going originally used the same straight source-to-sink layout. The current One Way In adds a separate delivery bend. Keep Going revisits the feedback shape after the Reach lessons so the player has to budget each lap.
 - **Too open:** One Way In has at least 120 machines at par.
 - **Bodies don’t change par** in Bend, Behind, Two Faces, One Way In, Keep Going and Over the Wall.
 - **Only one machine at par:** Bend and Over the Wall.

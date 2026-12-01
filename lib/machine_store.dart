@@ -38,7 +38,7 @@ class MachineProgress {
       (stars[levels[index].id] ?? 0) & 1 != 0;
 
   Map<String, Object> toJson() => {
-    'version': 3,
+    'version': 4,
     'previouslyUnlocked': _previouslyUnlocked.toList(),
     'pace': pace,
     'introduced': lessons.seen.toList(),
@@ -55,7 +55,7 @@ class MachineProgress {
     List<MachineLevel> levels,
   ) {
     final version = data['version'];
-    if (version != 1 && version != 2 && version != 3) {
+    if (version != 1 && version != 2 && version != 3 && version != 4) {
       throw const FormatException('Unknown Machine save version');
     }
     final progress = MachineProgress();
@@ -102,20 +102,45 @@ class MachineProgress {
     progress._previouslyUnlocked.addAll(
       (data['previouslyUnlocked'] as List? ?? []).whereType<String>(),
     );
-    // Preserve the group that the next sheet button opened in each catalog.
-    final formerBoundaries = switch (version) {
-      1 => const {'faces': 'again', 'alternate': 'reach', 'sustain': 'over'},
+    // Keep the next sheet a player had already opened in a former catalog.
+    final formerSuccessors = switch (version) {
+      1 => const {
+        'faces': 'again',
+        'alternate': 'reach',
+        'reach': 'sustain',
+        'sustain': 'over',
+        'broadcast': 'mix',
+      },
       2 => const {
         'exchange': 'again',
         'return-feed': 'reach',
+        'reach': 'sustain',
+        'sustain': 'last-charge',
+        'last-charge': 'shared-charge',
         'shared-charge': 'over',
+        'broadcast': 'mix',
+        'mix': 'relay-bay',
+      },
+      3 => const {
+        'phase-split': 'reach',
+        'reach': 'sustain',
+        'sustain': 'last-charge',
+        'last-charge': 'shared-charge',
+        'shared-charge': 'stepping-stones',
+        'stepping-stones': 'far-bank',
+        'broadcast': 'mix',
+        'mix': 'relay-bay',
+        'paired-channels': 'blind-landing',
       },
       _ => const <String, String>{},
     };
-    for (final entry in formerBoundaries.entries) {
+    for (final entry in formerSuccessors.entries) {
       if ((progress.stars[entry.key] ?? 0) & 1 != 0) {
         progress._previouslyUnlocked.add(entry.value);
       }
+    }
+    if (version != 4 && progress._previouslyUnlocked.contains('reach')) {
+      progress._previouslyUnlocked.add('last-charge');
     }
     // Existing machines remain editable when upgrading a pre-lesson save.
     if ((progress.stars['bend'] ?? 0) & 1 != 0 ||

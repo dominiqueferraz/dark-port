@@ -5,6 +5,7 @@ import 'drafting_theme.dart';
 import 'localization.dart';
 import 'machine.dart';
 import 'machine_drawing.dart';
+import 'machine_objectives.dart';
 import 'sheet_style.dart';
 
 enum ResultAction { retry, home, group, next }
@@ -12,35 +13,13 @@ enum ResultAction { retry, home, group, next }
 List<(int, String)> optionalObjectives(
   BuildContext context,
   MachineLevel level,
-) => [
-  (2, context.t('Collect the data token')),
-  (
-    4,
-    switch (level.challenge) {
-      RouteThrough(:final cell) => context.t('Route a bit through {cell}', {
-        'cell': '${String.fromCharCode(65 + cell.x)}${cell.y + 1}',
-      }),
-      FillBefore(:final first, :final second) => context.t(
-        'Fill {first} before {second}',
-        {
-          'first': level.sinks[first].label,
-          'second': level.sinks[second].label,
-        },
-      ),
-      FinishByBeat(:final limit) => context.t('Finish by beat {n}', {
-        'n': limit,
-      }),
-      PartBudget(:final limit, part: final part?) => context.t(
-        '{part} limit · {n}',
-        {'part': context.t(part.label), 'n': limit},
-      ),
-      PartBudget(limit: 1) => context.t('Use at most one part'),
-      PartBudget(:final limit) => context.t('Use at most {n} parts', {
-        'n': limit,
-      }),
-    },
-  ),
-];
+) {
+  final challenge = challengeObjective(level, translateTerm: context.t);
+  return [
+    (2, context.t('Collect the data token')),
+    (4, context.t(challenge.message, challenge.values)),
+  ];
+}
 
 enum MachineReport { stars, incomplete, complete }
 
@@ -125,7 +104,7 @@ class MachineResultDialog extends StatelessWidget {
                       ),
                       Expanded(
                         child: mask == 1
-                            ? SinkObjective(sinks: level.sinks, fills: fills)
+                            ? SinkObjective(level: level, fills: fills)
                             : Text(label),
                       ),
                     ],
@@ -170,39 +149,21 @@ class MachineResultDialog extends StatelessWidget {
 }
 
 class SinkObjective extends StatelessWidget {
-  const SinkObjective({super.key, required this.sinks, required this.fills});
-  final List<Sink> sinks;
+  const SinkObjective({super.key, required this.level, required this.fills});
+  final MachineLevel level;
   final List<int> fills;
 
   @override
   Widget build(BuildContext context) {
-    final sameCount = sinks.every(
-      (s) => s.wants.length == sinks.first.wants.length,
-    );
-    final each = sameCount && sinks.length > 1;
-    String withBits(String targets, int count) => context.t(
-      each
-          ? (count == 1
-                ? '{targets} with 1 bit each'
-                : '{targets} with {count} bits each')
-          : (count == 1
-                ? '{targets} with 1 bit'
-                : '{targets} with {count} bits'),
-      {'targets': targets, 'count': count},
-    );
-    final targets = [
-      for (final (i, sink) in sinks.indexed)
-        sameCount ? '{$i}' : withBits('{$i}', sink.wants.length),
-    ];
+    final sinks = level.sinks;
+    final targets = [for (final (i, _) in sinks.indexed) '{$i}'];
     final list = targets.length == 1
         ? targets.single
         : context.t('{items} and {last}', {
             'items': targets.take(targets.length - 1).join(', '),
             'last': targets.last,
           });
-    final phrase = context.t('Fill {targets}.', {
-      'targets': sameCount ? withBits(list, sinks.first.wants.length) : list,
-    });
+    final phrase = context.t(level.goal, {'targets': list});
     final style = draftingLettering(15, spacing: .1);
     final names = [
       for (final sink in sinks) context.t('sink {name}', {'name': sink.label}),

@@ -8,6 +8,7 @@ import 'drafting_theme.dart';
 import 'localization.dart';
 import 'machine.dart';
 import 'machine_drawing.dart';
+import 'machine_objectives.dart';
 import 'machine_store.dart';
 import 'sheet_style.dart';
 
@@ -69,12 +70,11 @@ class _EquipmentList extends StatelessWidget {
                         style: draftingLettering(15, weight: FontWeight.w600),
                       ),
                     Text(context.t(equipmentRule(name))),
-                    if (name == 'Sink' && level.challenge is FillBefore)
-                      Text(
-                        context.t(
-                          'For the fill-order star, the first sink must finish on an earlier beat.',
-                        ),
-                      ),
+                    if (sinkChallengeHelp(level.challenge) case final help?
+                        when name == 'Sink')
+                      Text(context.t(help)),
+                    if (name == 'Antenna' && level.challenge is TransmitFrom)
+                      Text(context.t(transmitChallengeHelp)),
                   ],
                 ),
               ),
@@ -195,12 +195,13 @@ class _BendLessonState extends State<BendLesson> {
   Widget build(BuildContext context) {
     final step = widget.step;
     final text = switch (step) {
-      BendStep.source => 'The 1 waits at the source. When the run starts, it follows the arrow.',
+      BendStep.source =>
+        'The 1 waits at the source. When the run starts, it follows the arrow.',
       BendStep.sink =>
         'Sink A has one slot marked 1. It fills when a 1 arrives.',
-      BendStep.place => 'Tap the outlined cell to place Turn. That starts the first beat.',
-      BendStep.watch when widget.awaitingEdit =>
-        'Double-tap the outlined Turn to return it to the tray. Place it again to start the first beat.',
+      BendStep.place =>
+        'Tap the outlined cell to place Turn. That starts the first beat.',
+      BendStep.watch when widget.awaitingEdit => 'Double-tap the outlined Turn to return it to the tray. Place it again to start the first beat.',
       BendStep.watch => 'Watch the 1 turn toward A. A bit collects the glowing token if it crosses its cell.',
       BendStep.finished => '',
     };

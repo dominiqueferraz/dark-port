@@ -5,29 +5,17 @@ import 'package:dark_port/machine.dart';
 import 'package:dark_port/machine_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../tool/tune_levels.dart' as tuning;
+
 void main() {
   final levels = MachineLevel.catalog(
     File('assets/machine/levels.json').readAsStringSync(),
   );
-  const combinedBonusReferences = {
-    'bend',
-    'behind',
-    'inline',
-    'both',
-    'again',
-    'around',
-    'opposite',
-    'alternate',
-    'reach',
-    'sustain',
-    'over',
-    'mix',
-  };
   final references = jsonDecode(
     File('test/fixtures/sheet-replays.json').readAsStringSync(),
   ) as List;
   test(
-    'every registered sheet has a par and star replay in the original order',
+    'every registered sheet has a par and star replay in teaching order',
     () {
       expect(levels.map((l) => l.id), [
         'bend',
@@ -54,11 +42,11 @@ void main() {
         'side-pocket',
         'two-clocks',
         'phase-split',
+        'last-charge',
+        'stepping-stones',
+        'shared-charge',
         'reach',
         'sustain',
-        'last-charge',
-        'shared-charge',
-        'stepping-stones',
         'far-bank',
         'charged-fork',
         'pulse-keeper',
@@ -69,9 +57,9 @@ void main() {
         'last-junction',
         'over',
         'broadcast',
-        'mix',
         'relay-bay',
         'paired-channels',
+        'mix',
         'blind-landing',
         'twin-masts',
         'air-circuit',
@@ -156,6 +144,25 @@ void main() {
       isFalse,
     );
   });
+  test('reordering keeps previously opened Reach and Antennas sheets', () {
+    final former = MachineProgress.read({
+      'version': 3,
+      'stars': {'phase-split': 1, 'last-charge': 1, 'broadcast': 1},
+    }, levels);
+    final reloaded = MachineProgress.read(former.toJson(), levels);
+    final fresh = MachineProgress()..stars.addAll(former.stars);
+    int index(String id) => levels.indexWhere((level) => level.id == id);
+    for (final id in ['reach', 'shared-charge', 'mix']) {
+      expect(reloaded.isUnlocked(levels, index(id)), isTrue, reason: id);
+      expect(fresh.isUnlocked(levels, index(id)), isFalse, reason: id);
+      expect(reloaded.stars[id], isNull, reason: id);
+    }
+    for (final id in ['last-charge', 'stepping-stones', 'relay-bay']) {
+      expect(fresh.isUnlocked(levels, index(id)), isTrue, reason: id);
+    }
+    expect(reloaded.stars, former.stars);
+  });
+
   test('only an incoming bit triggers an antenna pulse for that beat', () {
     final level = levels.firstWhere((l) => l.id == 'over');
     final source = level.sources.single;
@@ -273,74 +280,126 @@ void main() {
         }
         expect(beat.won, isTrue);
         expect(pickups, beat.hasDataToken ? 1 : 0);
-        final marks = beat.earnedStars(
-          l,
-          layout: layout,
-          beat: (r['beats'] as List).length,
+        final routeName = r['reference'] == 'ref' ? 'standard' : 'token';
+        expect(
+          beat.earnedStars(l, layout: layout),
+          tuning.storedRoute(l, routeName).stars,
         );
-        expect(marks & 3, r['reference'] == 'ref' ? 1 : 3);
-        if (r['reference'] == 'ref') {
-          expect(
-            marks,
-            1,
-            reason: 'The standard solution must leave a distinct challenge.',
-          );
-          expect(layout.length, l.par);
-        } else {
-          expect(beat.hasDataToken, isTrue);
-          if (!combinedBonusReferences.contains(l.id)) expect(marks, 3);
-        }
+        if (routeName == 'standard') expect(layout.length, l.par);
       },
     );
   }
-  final bonusRoutes = jsonDecode(
-    File('test/fixtures/bonus-routes.json').readAsStringSync(),
-  ) as Map;
   for (final level in levels) {
-    test('${level.title} has a verified standalone bonus', () {
-      final route = bonusRoutes[level.id];
-      final layout = decodeLayout(level, route['parts']);
-      var state = MachineBeat.start(level);
-      expect(state.earnedStars(level, layout: layout, beat: 0), 0);
-      for (var n = 0; n < route['beats']; n++) {
-        expect(state.won, isFalse);
-        state = state.next(level, layout);
-      }
-      expect(state.won, isTrue);
-      expect(state.hasDataToken, route['token']);
-      if (!combinedBonusReferences.contains(level.id)) {
-        expect(state.hasDataToken, isFalse);
-      }
-      final beats = route['beats'] as int;
-      expect(
-        state.earnedStars(level, layout: layout, beat: beats),
-        route['token'] ? 7 : 5,
-      );
-      final base = references.firstWhere(
-        (r) => r['id'] == level.id && r['reference'] == 'ref',
-      );
-      switch (level.challenge) {
-        case FinishByBeat(:final limit):
-          expect(beats, limit);
-          expect(limit, lessThan((base['beats'] as List).length));
-          expect(
-            state.earnedStars(level, layout: layout, beat: limit + 1) & 4,
-            0,
-          );
-        case FillBefore():
-          expect(state.routeGoalMet, isTrue);
-        case RouteThrough(:final cell):
-          expect(level.allowsPart(cell), isTrue);
-          expect(state.routeGoalMet, isTrue);
-        case PartBudget(:final part, :final limit):
-          final normal = decodeLayout(level, base['parts']);
-          expect(
-            normal.values.where((p) => part == null || p.part == part).length,
-            greaterThan(limit),
-          );
+    test('${level.title} awards completion and both independent bonuses', () {
+      tuning.checkObjectives(level);
+      for (final name in tuning.routeNames) {
+        final route = tuning.storedRoute(level, name);
+        final run = tuning.replay(
+          level,
+          route.layout,
+          trace: (_, state) {
+            if (!state.won) {
+              expect(state.earnedStars(level, layout: route.layout), 0);
+            }
+          },
+        );
+        expect(run.stop, tuning.Stop.won, reason: name);
+        expect(run.beats, route.beats, reason: name);
+        expect(run.stars, route.stars, reason: name);
       }
     });
   }
+
+  test(
+    'Return Feed fills two B slots on the same beat before awarding the bonus',
+    () {
+      final level = levels.singleWhere((level) => level.id == 'return-feed');
+      final route = tuning.storedRoute(level, 'challenge');
+      var state = MachineBeat.start(level);
+      for (var step = 0; step < route.beats; step++) {
+        state = state.next(level, route.layout);
+      }
+      expect(state.challengeDeliveries.map((delivery) => delivery.beat), [
+        8,
+        8,
+        12,
+        12,
+        16,
+        16,
+        20,
+        20,
+      ]);
+      expect(
+        state.challengeDeliveries.take(2).map((d) => d.direction).toSet(),
+        {0, 3},
+      );
+      expect(state.earnedStars(level, layout: route.layout), 5);
+    },
+  );
+
+  test('waiting for the first bit does not use up a feedback cadence', () {
+    final level = levels.singleWhere((level) => level.id == 'again');
+    final route = tuning.storedRoute(level, 'challenge');
+    var state = MachineBeat.start(level);
+    for (var step = 0; step < route.beats; step++) {
+      state = state.next(level, route.layout);
+    }
+    expect(state.challengeDeliveries.map((delivery) => delivery.beat), [
+      6,
+      10,
+      14,
+    ]);
+    expect(state.earnedStars(level, layout: route.layout), 5);
+  });
+
+  test('Night Watch needs its return, recharge and inverter on every reference route', () {
+    final level = levels.singleWhere((level) => level.id == 'night-watch');
+    for (final name in tuning.routeNames) {
+      final route = tuning.storedRoute(level, name);
+      final recharge = route.layout.entries
+          .singleWhere((entry) => entry.value.part == Part.repeater)
+          .key;
+      for (final cell in [const Cell(1, 2), recharge, const Cell(6, 4)]) {
+        expect(route.layout, contains(cell), reason: name);
+        final withoutPart = Map.of(route.layout)..remove(cell);
+        expect(
+          tuning.replay(level, withoutPart).stop,
+          isNot(tuning.Stop.won),
+          reason: '$name without the part at $cell',
+        );
+      }
+    }
+  });
+
+  test(
+    'Broken Span crosses each wall at a different row on all reference routes',
+    () {
+      final level = levels.singleWhere((level) => level.id == 'broken-span');
+      for (final name in tuning.routeNames) {
+        final route = tuning.storedRoute(level, name);
+        final rows = <int, Set<int>>{3: {}, 6: {}};
+        tuning.replay(
+          level,
+          route.layout,
+          trace: (_, state) {
+            for (final entry in state.radioOrigins.entries) {
+              for (final origin in entry.value) {
+                for (final wall in rows.keys) {
+                  if (origin.x < wall && entry.key.at.x > wall) {
+                    rows[wall]!.add(origin.y);
+                  }
+                }
+              }
+            }
+          },
+        );
+        expect(rows[3], hasLength(1), reason: name);
+        expect(rows[6], hasLength(1), reason: name);
+        expect(rows[3]!.intersection(rows[6]!), isEmpty, reason: name);
+      }
+    },
+  );
+
   test('an empty layout never clears a prototype sheet', () {
     for (final l in levels) {
       var beat = MachineBeat.start(l);

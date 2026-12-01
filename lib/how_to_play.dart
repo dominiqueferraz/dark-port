@@ -27,7 +27,7 @@ enum _Step {
   ),
   finish(
     'Fill the sink',
-    'Read each sink’s slots from left to right. Bits can enter from any side. Fill all sinks to finish. Edit a solved sheet to run again, or use Reset to start fresh.',
+    'Fill every sink’s slots in order to win. The token and the sheet challenge earn bonus stars on a win. Edit to try again.',
   );
 
   const _Step(this.title, this.body);

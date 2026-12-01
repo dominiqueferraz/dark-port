@@ -2,13 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dark_port/machine.dart';
+import 'package:dark_port/machine_objectives.dart';
 
 const usage = '''dart tool/tune_levels.dart audit [sheet-id]
 dart tool/tune_levels.dart replay <sheet-id> <standard|token|challenge|layout.json>
 dart tool/tune_levels.dart tune <sheet-id> <standard|token|challenge|layout.json>
 dart tool/tune_levels.dart search <sheet-id> <max-parts> <max-layouts>
 
-Replay prints the ordered bits and sink fills on every beat. Tune tries every
+Audit checks the objective text and exact stars awarded by the recorded routes.
+Replay prints ordered bits, sink fills and challenge evidence on every beat. Tune tries every
 legal one-piece addition, removal, move or rotation from the starting layout.
 Search enumerates row-major layouts in increasing part count up to the budget.
 Coordinates in layout files are zero-based "x,y" keys paired with [code, direction].''';
@@ -43,7 +45,7 @@ Run replay(
     return (
       stop: stop,
       beats: beat,
-      stars: state.earnedStars(level, layout: layout, beat: beat),
+      stars: state.earnedStars(level, layout: layout),
     );
   }
 }
@@ -53,13 +55,13 @@ typedef Route = ({Layout layout, int beats, int stars});
 const routeNames = ['standard', 'token', 'challenge'];
 
 Route storedRoute(MachineLevel level, String name) {
+  final bonus = bonusRoutes[level.id];
+  if (bonus == null) throw FormatException('Missing challenge route');
   if (name == 'challenge') {
-    final row = bonusRoutes[level.id];
-    if (row == null) throw FormatException('Missing challenge route');
     return (
-      layout: decodeLayout(level, row['parts']),
-      beats: row['beats'] as int,
-      stars: row['token'] == true ? 7 : 5,
+      layout: decodeLayout(level, bonus['parts']),
+      beats: bonus['beats'] as int,
+      stars: 5,
     );
   }
   final key = name == 'standard' ? 'ref' : 'starRef';
@@ -73,8 +75,72 @@ Route storedRoute(MachineLevel level, String name) {
   return (
     layout: decodeLayout(level, row['parts']),
     beats: (row['beats'] as List).length,
-    stars: name == 'standard' ? 1 : 3,
+    stars: name == 'standard'
+        ? 1
+        : bonus['tokenRouteAlsoEarnsChallenge'] == true
+        ? 7
+        : 3,
   );
+}
+
+String renderObjective(ObjectiveText objective) =>
+    objective.message.replaceAllMapped(RegExp(r'\{(\w+)\}'), (match) {
+      final value = objective.values[match[1]];
+      if (value == null) throw FormatException('Unknown field ${match[0]}');
+      return value.toString();
+    });
+
+String deliveryObjective(MachineLevel level) => renderObjective((
+  message: level.goal,
+  values: {
+    'targets': level.sinks
+        .map((sink) => '${sink.label} (${sink.wants.join(' → ')})')
+        .join(', '),
+  },
+));
+
+void checkObjectives(MachineLevel level) {
+  if (RegExp(r'\{targets\}').allMatches(level.goal).length != 1) {
+    throw FormatException('Delivery objective must show all sink targets once');
+  }
+  final challenge = level.challenge;
+  final valid = switch (challenge) {
+    RouteThrough(:final cell) => level.allowsPart(cell),
+    TransmitFrom(:final cell) =>
+      level.allowsPart(cell) && (level.stock[Part.antenna] ?? 0) >= 2,
+    PartBudget(:final limit, :final part) =>
+      limit >= 0 &&
+          limit <
+              (part == null
+                  ? level.stock.values.fold(0, (sum, count) => sum + count)
+                  : level.stock[part] ?? 0),
+    SpareReach(:final minimum) => minimum > 0 && minimum < level.reach,
+    TwoDeliverySides(:final sink) => level.sinks[sink].wants.length >= 2,
+    DeliveryGap(:final sink, :final limit) =>
+      limit >= 0 && level.sinks[sink].wants.length >= 2,
+    DeliverySide() || FillBefore() || FillTogether() => true,
+  };
+  if (!valid) throw FormatException('Challenge cannot change a winning route');
+  for (final messages in objectiveTranslations) {
+    for (final message in [
+      level.goal,
+      challengeObjective(level).message,
+      if (challenge case DeliverySide(:final direction))
+        arrivalPhrase(direction),
+      ?sinkChallengeHelp(challenge),
+      if (challenge is TransmitFrom) transmitChallengeHelp,
+    ]) {
+      final translation = messages[message];
+      Set<String?> fields(String value) =>
+          RegExp(r'\{\w+\}').allMatches(value).map((m) => m[0]).toSet();
+      if (translation is! String ||
+          translation.trim().isEmpty ||
+          !fields(message).containsAll(fields(translation)) ||
+          !fields(translation).containsAll(fields(message))) {
+        throw FormatException('Missing or invalid translation for "$message"');
+      }
+    }
+  }
 }
 
 void audit(MachineLevel level) {
@@ -92,6 +158,7 @@ void audit(MachineLevel level) {
       'Check board dimensions, source and sink digits, labels, and tray quantities',
     );
   }
+  checkObjectives(level);
   if (!level.passable(level.tokenCell) ||
       !headings.any(
         (d) =>
@@ -101,26 +168,37 @@ void audit(MachineLevel level) {
     throw StateError('Token needs an open passage');
   }
   final empty = replay(level, {});
-  if (empty.stop == Stop.won || empty.stop == Stop.limit) {
+  if (empty.stop == Stop.won || empty.stop == Stop.limit || empty.stars != 0) {
     throw StateError('Empty board ended with ${empty.stop.name}');
   }
   final results = <String>[];
   for (final name in routeNames) {
     final route = storedRoute(level, name), run = replay(level, route.layout);
-    final starsMatch = name == 'token'
-        ? run.stars & 3 == 3
-        : run.stars == route.stars;
-    if (!starsMatch ||
+    if (run.stop != Stop.won ||
+        run.stars != route.stars ||
         run.beats != route.beats ||
         (name == 'standard' && route.layout.length != level.par)) {
       throw StateError(
         '$name ${run.stop.name} at beat ${run.beats} with ${run.stars} star mask and ${route.layout.length} parts; expected beat ${route.beats}, star mask ${route.stars}${name == 'standard' ? ', par ${level.par}' : ''}',
       );
     }
-    results.add('$name ${run.beats}b/${route.layout.length}p');
+    results.add(
+      '$name ${run.beats}b/${route.layout.length}p ${awardNames(run.stars)}',
+    );
   }
-  stdout.writeln('${level.id.padRight(16)} ${results.join('   ')}');
+  stdout.writeln(level.id);
+  stdout.writeln('  ${deliveryObjective(level)}');
+  stdout.writeln('  Challenge: ${renderObjective(challengeObjective(level))}');
+  for (final result in results) {
+    stdout.writeln('  $result');
+  }
 }
+
+String awardNames(int stars) => [
+  if (stars & 1 != 0) 'finish',
+  if (stars & 2 != 0) 'token',
+  if (stars & 4 != 0) 'challenge',
+].join('+');
 
 Iterable<Layout> edits(MachineLevel level, Layout layout) sync* {
   for (final source in [null, ...layout.keys]) {
@@ -226,6 +304,11 @@ final sheetReplays = readJson('test/fixtures/sheet-replays.json') as List;
 final bonusRoutes =
     readJson('test/fixtures/bonus-routes.json') as Map<String, dynamic>;
 
+final objectiveTranslations = [
+  for (final language in ['es', 'pt'])
+    readJson('assets/l10n/$language.json') as Map<String, dynamic>,
+];
+
 void main(List<String> args) {
   if (args.contains('--help')) {
     stdout.writeln(usage);
@@ -290,10 +373,17 @@ void main(List<String> args) {
               stdout.writeln(
                 'beat $n   fills ${s.fills}   token ${s.hasDataToken}   bits ${s.bits}',
               );
+              for (final delivery in s.challengeDeliveries.where(
+                (d) => d.beat == n,
+              )) {
+                stdout.writeln(
+                  '  accepted from ${arrivalSides[delivery.direction]}, reach ${delivery.reach}',
+                );
+              }
             },
           );
           stdout.writeln(
-            '${run.stop.name} at beat ${run.beats}, star mask ${run.stars}',
+            '${run.stop.name} at beat ${run.beats}, awards ${awardNames(run.stars)}',
           );
           if (run.stop != Stop.won) exitCode = 1;
         }

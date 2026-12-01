@@ -13,6 +13,10 @@ import 'package:dark_port/board_history.dart';
 import 'package:dark_port/machine_store.dart';
 import 'package:dark_port/machine_room.dart';
 import 'package:dark_port/machine_result.dart';
+import 'package:dark_port/machine_objectives.dart';
+
+import '../tool/tune_levels.dart' show renderObjective, storedRoute;
+
 import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/machine_drawing.dart';
@@ -379,21 +383,22 @@ void main() {
     },
   );
 
-  testWidgets('an unfinished sheet waits for a placement before its first beat', (
-    tester,
-  ) async {
-    final level = levels[1];
-    await pumpRoom(tester, level);
-    await tester.tap(find.byKey(const ValueKey('tray-T')));
-    await tester.pump(const Duration(seconds: 2));
-    expect(find.text('Place to start'), findsOneWidget);
-    await tester.tap(cell(const Cell(4, 2)));
-    await tester.pump();
-    expect(find.text('Beat 0'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Beat 1'), findsOneWidget);
-  });
+  testWidgets(
+    'an unfinished sheet waits for a placement before its first beat',
+    (tester) async {
+      final level = levels[1];
+      await pumpRoom(tester, level);
+      await tester.tap(find.byKey(const ValueKey('tray-T')));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Place to start'), findsOneWidget);
+      await tester.tap(cell(const Cell(4, 2)));
+      await tester.pump();
+      expect(find.text('Beat 0'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Beat 1'), findsOneWidget);
+    },
+  );
   testWidgets(
     'first-use notes follow the equipment encountered across sheets',
     (tester) async {
@@ -666,14 +671,10 @@ void main() {
     tester,
   ) async {
     final level = levels.firstWhere((level) => level.id == 'over');
-    await startSavedRoute(
-      tester,
-      level,
-      {
-        const Cell(1, 2): (part: Part.antenna, direction: 0),
-        const Cell(4, 2): (part: Part.antenna, direction: 3),
-      },
-    );
+    await startSavedRoute(tester, level, {
+      const Cell(1, 2): (part: Part.antenna, direction: 0),
+      const Cell(4, 2): (part: Part.antenna, direction: 3),
+    });
     final pulse = find.byType(AntennaRangePulse);
     expect(pulse, findsNothing);
     await tester.pump();
@@ -767,10 +768,11 @@ void main() {
         matching: find.byType(SingleChildScrollView),
       );
       final trayBounds = tester.getRect(viewport);
-      for (final part in l.stock.keys) {
-        final tile = tester.getRect(find.byKey(ValueKey('tray-${part.code}')));
-        expect(tile.top, greaterThanOrEqualTo(trayBounds.top));
-        expect(tile.bottom + 3, lessThanOrEqualTo(trayBounds.bottom));
+      final trayScroll = tester.state<ScrollableState>(
+        find.descendant(of: viewport, matching: find.byType(Scrollable)),
+      );
+      if (l.stock.length <= 4) {
+        expect(trayScroll.position.maxScrollExtent, 0);
       }
       Rect iconBounds(String tooltip) => tester.getRect(
         find.descendant(
@@ -788,11 +790,18 @@ void main() {
       expect(trayFrame.left, briefFrame.left);
       expect(trayFrame.right, briefFrame.right);
       for (final part in l.stock.keys) {
-        final tile = tester.getRect(find.byKey(ValueKey('tray-${part.code}')));
+        final finder = find.byKey(ValueKey('tray-${part.code}'));
+        await tester.ensureVisible(finder);
+        await tester.pump();
+        final tile = tester.getRect(finder);
         expect(tile.left, greaterThan(trayFrame.left));
         expect(tile.right, lessThan(trayFrame.right));
-        expect(tile.bottom, lessThan(trayFrame.bottom));
+        expect(tile.top, greaterThanOrEqualTo(trayBounds.top - .01));
+        expect(tile.bottom, lessThanOrEqualTo(trayBounds.bottom + .01));
+        expect(finder.hitTestable(), findsOneWidget);
       }
+      trayScroll.position.jumpTo(0);
+      await tester.pump();
       final divider = tester.getRect(
         find.byKey(const ValueKey('edit-toolbar-frame')),
       );
@@ -852,27 +861,28 @@ void main() {
       }
       if (l.id == 'inline' || l.id == 'around' || l.id == 'broadcast') {
         final expected = switch (l.id) {
-          'inline' => 'Fill sink A and sink B with 1 bit each.',
-          'around' => 'Fill sink A with 1 bit and sink B with 2 bits.',
-          _ => 'Fill sink A, sink B and sink C with 1 bit each.',
+          'inline' => 'Feed sink A and sink B around the blocked line.',
+          'around' => 'Feed sink A and sink B from one source.',
+          _ => 'Broadcast one signal to sink A, sink B and sink C.',
         };
         expect(find.bySemanticsLabel(expected), findsOneWidget);
       }
-      expect(find.text('Collect the data token'), findsOneWidget);
+      final tokenGoal = find.text('Collect the data token');
+      final sheetChallenge = find.text(renderObjective(challengeObjective(l)));
+      expect(tokenGoal, findsOneWidget);
+      expect(sheetChallenge, findsOneWidget);
       expect(
-        find.text(switch (l.challenge) {
-          FillBefore(:final first, :final second) =>
-            'Fill ${l.sinks[first].label} before ${l.sinks[second].label}',
-          FinishByBeat(:final limit) => 'Finish by beat $limit',
-          RouteThrough(:final cell) =>
-            'Route a bit through ${String.fromCharCode(65 + cell.x)}${cell.y + 1}',
-          PartBudget(part: final part?, :final limit) =>
-            '${part.label} limit · $limit',
-          PartBudget(limit: 1) => 'Use at most one part',
-          PartBudget(:final limit) => 'Use at most $limit parts',
-        }),
-        findsOneWidget,
+        tester.getTopLeft(sheetChallenge).dy,
+        lessThan(tester.getTopLeft(tokenGoal).dy),
       );
+      await tester.ensureVisible(sheetChallenge);
+      await tester.pump();
+      expect(sheetChallenge.hitTestable(), findsOneWidget);
+      final briefScroll = tester.state<ScrollableState>(
+        find.ancestor(of: sheetChallenge, matching: find.byType(Scrollable)),
+      );
+      briefScroll.position.jumpTo(0);
+      await tester.pump();
       final row = refs.firstWhere(
         (r) => r['id'] == l.id && r['reference'] == 'ref',
       );
@@ -1040,7 +1050,7 @@ void main() {
         'group': 'Routing',
         'id': 'corner-copy',
         'title': 'Corner Copy',
-        'goal': 'Fill A.',
+        'goal': 'Fill {targets}.',
         'tip': '',
         'rows': ['.......', '.......', '.......', '......A', '>......'],
         'stock': {'C': 1},
@@ -1186,15 +1196,10 @@ void main() {
   ) async {
     final l = levels.first;
     var marks = 0;
-    await startSavedRoute(
-      tester,
-      l,
-      {
-        const Cell(6, 1): (part: Part.turn, direction: 1),
-        const Cell(6, 3): (part: Part.turn, direction: 2),
-      },
-      award: (n) => marks = n,
-    );
+    await startSavedRoute(tester, l, {
+      const Cell(6, 1): (part: Part.turn, direction: 1),
+      const Cell(6, 3): (part: Part.turn, direction: 2),
+    }, award: (n) => marks = n);
     for (var n = 0; n < 22; n++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -1223,6 +1228,28 @@ void main() {
     expect(dialogStars(false), findsNothing);
     expect(dialogStars(true), findsNWidgets(3));
   });
+  testWidgets('Night Watch awards the cadence star on its faster return', (
+    tester,
+  ) async {
+    final level = levels.last;
+    final route = storedRoute(level, 'challenge');
+    var marks = 0;
+    await startSavedRoute(tester, level, route.layout, award: (n) => marks = n);
+    for (var frame = 0; marks == 0 && frame <= route.beats * 13; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump();
+    expect(marks, 5);
+    expect(find.text('Beat 12'), findsOneWidget);
+    expect(dialogStars(true), findsNWidgets(2));
+    expect(dialogStars(false), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    if (captureDirectory.isNotEmpty) {
+      await captureSheet(tester, '4.13-night-watch-challenge');
+    }
+  });
+
   testWidgets('an incomplete edited machine reports the open sink once', (
     tester,
   ) async {
@@ -1361,11 +1388,7 @@ void main() {
       final route = refs.firstWhere(
         (r) => r['id'] == level.id && r['reference'] == 'ref',
       );
-      await startSavedRoute(
-        tester,
-        level,
-        decodeLayout(level, route['parts']),
-      );
+      await startSavedRoute(tester, level, decodeLayout(level, route['parts']));
       final counter = find.byKey(const ValueKey('beat-counter'));
       final counterStart = tester.getTopLeft(counter);
       final speed = tester.getRect(find.text('Fast'));
@@ -1405,7 +1428,7 @@ void main() {
       'group': 'Routing',
       'id': 'recirculate',
       'title': 'Loop',
-      'goal': 'Fill A.',
+      'goal': 'Fill {targets}.',
       'tip': '',
       'rows': ['>....', '.....', '....A'],
       'stock': {'T': 4},
@@ -1466,6 +1489,40 @@ void main() {
       expect(tile.bottom + 3, lessThanOrEqualTo(viewport.bottom));
     }
   });
+  for (final (locale, expected) in [
+    (const Locale('en'), 'Fill two slots at B on the same beat'),
+    (const Locale('pt', 'BR'), 'Preencha dois espaços de B no mesmo pulso'),
+    (const Locale('es'), 'Llena dos espacios de B en el mismo pulso'),
+  ]) {
+    testWidgets(
+      'the delivery challenge is reachable on a short phone in $locale',
+      (tester) async {
+        final level = levels.singleWhere((level) => level.id == 'return-feed');
+        await tester.runAsync(() => GameStrings.delegate.load(locale));
+        await pumpRoom(
+          tester,
+          level,
+          locale: locale,
+          screen: const Size(568, 320),
+          scale: 1.5,
+        );
+        await tester.ensureVisible(find.text(expected));
+        await tester.pump();
+        expect(find.text(expected).hitTestable(), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('puzzle-solution-stars')));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(Dialog),
+            matching: find.text(expected),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'the frame fills a short phone while tray tools and corner awards stay accessible',
     (tester) async {

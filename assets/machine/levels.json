@@ -2,7 +2,7 @@
   {
     "id": "bend",
     "title": "Bend",
-    "goal": "Fill A.",
+    "goal": "Fill {targets} with 1 bit.",
     "rows": [
       ".......",
       ">......",
@@ -29,7 +29,7 @@
   {
     "id": "behind",
     "title": "Behind",
-    "goal": "Fill A.",
+    "goal": "Route around the source to {targets}.",
     "rows": [
       ".......",
       ".......",
@@ -50,13 +50,14 @@
     "par": 3,
     "group": "Routing",
     "challenge": {
-      "byBeat": 7
+      "sink": "A",
+      "fromSide": "top"
     }
   },
   {
     "id": "inline",
     "title": "In Line",
-    "goal": "Fill A and B.",
+    "goal": "Feed {targets} around the blocked line.",
     "rows": [
       ".......",
       ".......",
@@ -81,13 +82,13 @@
     "par": 3,
     "group": "Routing",
     "challenge": {
-      "byBeat": 8
+      "via": "5,1"
     }
   },
   {
     "id": "both",
     "title": "Side by Side",
-    "goal": "Fill A and B.",
+    "goal": "Split the feed to {targets}.",
     "rows": [
       "AB.....",
       "...^...",
@@ -112,13 +113,13 @@
     "par": 4,
     "group": "Routing",
     "challenge": {
-      "byBeat": 6
+      "via": "1,1"
     }
   },
   {
     "id": "narrow",
     "title": "Narrow Way",
-    "goal": "Fill A.",
+    "goal": "Find a passage to {targets}.",
     "rows": [
       ".#.....",
       ".......",
@@ -139,13 +140,13 @@
     "par": 4,
     "group": "Routing",
     "challenge": {
-      "byBeat": 13
+      "via": "5,3"
     }
   },
   {
     "id": "faces",
     "title": "Two Faces",
-    "goal": "Fill A and B.",
+    "goal": "Serve both sides of the board at {targets}.",
     "rows": [
       "......A",
       ".......",
@@ -178,7 +179,7 @@
   {
     "id": "exchange",
     "title": "Exchange",
-    "goal": "Fill A with 1 and B with 0.",
+    "goal": "Send opposite digits to {targets}.",
     "rows": [
       "...v...",
       ".......",
@@ -213,7 +214,7 @@
   {
     "id": "forked-pier",
     "title": "Forked Pier",
-    "goal": "Fill A, B and C.",
+    "goal": "Branch around the walls to {targets}.",
     "rows": [
       "..A..#..",
       "........",
@@ -241,13 +242,13 @@
     "par": 7,
     "group": "Routing",
     "challenge": {
-      "byBeat": 9
+      "maxParts": 5
     }
   },
   {
     "id": "blind-corner",
     "title": "Blind Corner",
-    "goal": "Fill A and B.",
+    "goal": "Feed {targets} around the walls.",
     "rows": [
       "..#..B.",
       "....#..",
@@ -272,13 +273,13 @@
     "par": 4,
     "group": "Routing",
     "challenge": {
-      "byBeat": 9
+      "via": "4,3"
     }
   },
   {
     "id": "crosscurrent",
     "title": "Crosscurrent",
-    "goal": "Fill A with 1 and B with 0.",
+    "goal": "Send opposite digits to {targets}.",
     "rows": [
       "...v...",
       ".......",
@@ -315,7 +316,7 @@
   {
     "id": "three-berths",
     "title": "Three Berths",
-    "goal": "Fill A, B and C.",
+    "goal": "Split the feed to {targets}.",
     "rows": [
       ".......",
       ".A.B.C.",
@@ -352,7 +353,7 @@
   {
     "id": "scissor-gate",
     "title": "Scissor Gate",
-    "goal": "Fill A, B and C.",
+    "goal": "Feed {targets} through two passages.",
     "rows": [
       "..A..B..",
       ".......#",
@@ -380,13 +381,16 @@
     "par": 8,
     "group": "Routing",
     "challenge": {
-      "byBeat": 10
+      "fillTogether": [
+        "B",
+        "C"
+      ]
     }
   },
   {
     "id": "again",
     "title": "Again",
-    "goal": "Fill A with three bits.",
+    "goal": "Keep a single source feeding {targets}.",
     "rows": [
       "....#..",
       "....A..",
@@ -410,17 +414,18 @@
     "par": 5,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 14
+      "sink": "A",
+      "maxGap": 4
     }
   },
   {
     "id": "mloop",
     "title": "One Way In",
-    "goal": "Fill A with three bits.",
+    "goal": "Keep a loop feeding {targets} around the bend.",
     "rows": [
       ".......",
-      ".......",
-      ">.....A",
+      "......A",
+      ">......",
       ".......",
       "......."
     ],
@@ -432,22 +437,23 @@
       ]
     },
     "stock": {
-      "T": 2,
+      "T": 3,
       "M": 3,
       "C": 1
     },
     "star": "5,3",
-    "tip": "A Turn can join two routes. A mirror can't.",
-    "par": 4,
+    "tip": "The return circuit needs a corner that can reflect an incoming bit.",
+    "par": 5,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 14
+      "maxParts": 1,
+      "part": "M"
     }
   },
   {
     "id": "around",
     "title": "Around the Sink",
-    "goal": "Fill A with one bit and B with two.",
+    "goal": "Feed {targets} from one source.",
     "rows": [
       ".......",
       ".......",
@@ -473,13 +479,13 @@
     "par": 5,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 8
+      "via": "4,1"
     }
   },
   {
     "id": "opposite",
     "title": "Opposite",
-    "goal": "Fill A with 1 and B with 0.",
+    "goal": "Send opposite digits to {targets}.",
     "rows": [
       ".......",
       ".......",
@@ -505,13 +511,14 @@
     "par": 4,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 11
+      "sink": "A",
+      "fromSide": "top"
     }
   },
   {
     "id": "alternate",
     "title": "Alternate",
-    "goal": "Fill A with 1 0 1 0.",
+    "goal": "Send alternating digits to {targets}.",
     "rows": [
       ".......",
       ".......",
@@ -537,13 +544,14 @@
     "par": 5,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 24
+      "sink": "A",
+      "maxGap": 6
     }
   },
   {
     "id": "return-feed",
     "title": "Return Feed",
-    "goal": "Fill A with one bit and B with eight.",
+    "goal": "Use a direct feed and a return feed to fill {targets}.",
     "rows": [
       ".......",
       ".......",
@@ -575,13 +583,14 @@
     "par": 6,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 20
+      "sink": "B",
+      "pairGap": 0
     }
   },
   {
     "id": "lap-counter",
     "title": "Lap Counter",
-    "goal": "Fill A with 1 0 1 0 1.",
+    "goal": "Send alternating digits to {targets}.",
     "rows": [
       ".v.....",
       "..#....",
@@ -607,7 +616,8 @@
     "par": 4,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 16
+      "sink": "A",
+      "maxGap": 5
     },
     "vals": [
       0,
@@ -617,7 +627,7 @@
   {
     "id": "twin-returns",
     "title": "Twin Returns",
-    "goal": "Fill A with 1 1 1 and B with 1 1 1.",
+    "goal": "Repeat the feed to both {targets}.",
     "rows": [
       ".B.....",
       "....#..",
@@ -646,13 +656,14 @@
     "par": 7,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 15
+      "sink": "A",
+      "maxGap": 6
     }
   },
   {
     "id": "inside-out",
     "title": "Inside Out",
-    "goal": "Fill A with 0 1 0 1 0.",
+    "goal": "Send alternating digits to {targets}.",
     "rows": [
       ".......",
       ".......",
@@ -680,13 +691,14 @@
     "par": 6,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 26
+      "sink": "A",
+      "maxGap": 4
     }
   },
   {
     "id": "side-pocket",
     "title": "Side Pocket",
-    "goal": "Fill A with 1 1 1 1 and B with 0.",
+    "goal": "Repeat the 1 and send the 0 to fill {targets}.",
     "rows": [
       ".B.....",
       "...#...",
@@ -714,7 +726,8 @@
     "par": 6,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 17
+      "sink": "A",
+      "maxGap": 6
     },
     "vals": [
       1,
@@ -724,7 +737,7 @@
   {
     "id": "two-clocks",
     "title": "Two Clocks",
-    "goal": "Fill A with 1 1, B with 1 1 1 and C with 1 1.",
+    "goal": "Keep all three feeds running to {targets}.",
     "rows": [
       "......C",
       ".......",
@@ -756,13 +769,16 @@
     "par": 8,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 14
+      "fillTogether": [
+        "B",
+        "C"
+      ]
     }
   },
   {
     "id": "phase-split",
     "title": "Phase Split",
-    "goal": "Fill A with 1 0 1 and B with 0 1 0.",
+    "goal": "Feed {targets} opposite sequences.",
     "rows": [
       "A......",
       ".......",
@@ -793,79 +809,14 @@
     "par": 9,
     "group": "Feedback",
     "challenge": {
-      "byBeat": 16
-    }
-  },
-  {
-    "id": "reach",
-    "title": "Reach",
-    "goal": "Fill A and B.",
-    "rows": [
-      ".......",
-      ".......",
-      "A..^...",
-      "B......",
-      "......."
-    ],
-    "want": {
-      "A": [
-        1
-      ],
-      "B": [
-        1
-      ]
-    },
-    "reach": 5,
-    "stock": {
-      "T": 4,
-      "C": 1,
-      "R": 1
-    },
-    "star": "4,2",
-    "tip": "Bits fade after 5 cells. A repeater restores them.",
-    "par": 5,
-    "group": "Reach",
-    "challenge": {
-      "byBeat": 6
-    }
-  },
-  {
-    "id": "sustain",
-    "title": "Keep Going",
-    "goal": "Fill A with four bits.",
-    "rows": [
-      ".......",
-      ".......",
-      ">.....A",
-      ".......",
-      "......."
-    ],
-    "want": {
-      "A": [
-        1,
-        1,
-        1,
-        1
-      ]
-    },
-    "reach": 9,
-    "stock": {
-      "T": 3,
-      "C": 1,
-      "R": 1
-    },
-    "star": "5,3",
-    "tip": "Bits fade after 9 cells.",
-    "par": 5,
-    "group": "Reach",
-    "challenge": {
-      "via": "2,4"
+      "sink": "A",
+      "pairGap": 2
     }
   },
   {
     "id": "last-charge",
     "title": "Last Charge",
-    "goal": "Fill A.",
+    "goal": "Get a bit past the wall to {targets}.",
     "rows": [
       ".......",
       ".......",
@@ -892,42 +843,9 @@
     "reach": 4
   },
   {
-    "id": "shared-charge",
-    "title": "Shared Charge",
-    "goal": "Fill A and B.",
-    "rows": [
-      ".....B.",
-      ".......",
-      ">.....A",
-      ".......",
-      "......."
-    ],
-    "want": {
-      "A": [
-        1
-      ],
-      "B": [
-        1
-      ]
-    },
-    "stock": {
-      "C": 1,
-      "T": 1,
-      "R": 1
-    },
-    "star": "4,1",
-    "tip": "Recharge before splitting so both branches can finish.",
-    "par": 2,
-    "group": "Reach",
-    "challenge": {
-      "via": "3,1"
-    },
-    "reach": 5
-  },
-  {
     "id": "stepping-stones",
     "title": "Stepping Stones",
-    "goal": "Fill A.",
+    "goal": "Carry the bit across the gap to {targets}.",
     "rows": [
       "........",
       "....#...",
@@ -950,13 +868,115 @@
     "par": 2,
     "group": "Reach",
     "challenge": {
-      "via": "2,4"
+      "sink": "A",
+      "fromSide": "bottom"
+    }
+  },
+  {
+    "id": "shared-charge",
+    "title": "Branch Budget",
+    "goal": "Save reach for the longer branch to {targets}.",
+    "rows": [
+      ".B.....",
+      ".......",
+      ">.....A",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "C": 1,
+      "T": 1,
+      "R": 1
+    },
+    "star": "2,1",
+    "tip": "The short branch can reach its sink directly. Recharge the longer branch.",
+    "par": 2,
+    "group": "Reach",
+    "challenge": {
+      "sink": "A",
+      "minReach": 4
+    },
+    "reach": 5
+  },
+  {
+    "id": "reach",
+    "title": "Reach",
+    "goal": "Keep both branches in reach of {targets}.",
+    "rows": [
+      ".......",
+      ".......",
+      "A..^...",
+      "B......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "reach": 5,
+    "stock": {
+      "T": 4,
+      "C": 1,
+      "R": 1
+    },
+    "star": "4,2",
+    "tip": "Bits fade after 5 cells. A repeater restores them.",
+    "par": 5,
+    "group": "Reach",
+    "challenge": {
+      "via": "2,1"
+    }
+  },
+  {
+    "id": "sustain",
+    "title": "Keep Going",
+    "goal": "Keep the repeating signal in reach of {targets}.",
+    "rows": [
+      ".......",
+      ".......",
+      ">.....A",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "reach": 9,
+    "stock": {
+      "T": 3,
+      "C": 1,
+      "R": 1
+    },
+    "star": "5,3",
+    "tip": "Bits fade after 9 cells.",
+    "par": 5,
+    "group": "Reach",
+    "challenge": {
+      "sink": "A",
+      "minReach": 6
     }
   },
   {
     "id": "far-bank",
     "title": "Far Bank",
-    "goal": "Fill A.",
+    "goal": "Cross the barriers to reach {targets}.",
     "rows": [
       ".......A",
       ".....#..",
@@ -979,13 +999,14 @@
     "par": 6,
     "group": "Reach",
     "challenge": {
-      "byBeat": 9
+      "sink": "A",
+      "fromSide": "left"
     }
   },
   {
     "id": "charged-fork",
     "title": "Charged Fork",
-    "goal": "Fill A with 0 1 and B with 1.",
+    "goal": "Feed both digits to fill {targets}.",
     "rows": [
       ">.....A",
       ".......",
@@ -1023,7 +1044,7 @@
   {
     "id": "pulse-keeper",
     "title": "Pulse Keeper",
-    "goal": "Fill A with 1 1 1.",
+    "goal": "Keep the repeating signal in reach of {targets}.",
     "rows": [
       "A......",
       ".......",
@@ -1049,13 +1070,14 @@
     "par": 6,
     "group": "Reach",
     "challenge": {
-      "byBeat": 14
+      "sink": "A",
+      "pairGap": 0
     }
   },
   {
     "id": "cold-socket",
     "title": "Cold Socket",
-    "goal": "Fill A with 0.",
+    "goal": "Deliver a 0 within reach of {targets}.",
     "rows": [
       ".......",
       "..#....",
@@ -1079,13 +1101,14 @@
     "par": 2,
     "group": "Reach",
     "challenge": {
-      "via": "3,3"
+      "sink": "A",
+      "minReach": 1
     }
   },
   {
     "id": "shared-reserve",
     "title": "Shared Reserve",
-    "goal": "Fill A and B.",
+    "goal": "Feed {targets} around the walls.",
     "rows": [
       "......A",
       ".......",
@@ -1112,13 +1135,14 @@
     "par": 8,
     "group": "Reach",
     "challenge": {
-      "via": "5,4"
+      "sink": "B",
+      "fromSide": "left"
     }
   },
   {
     "id": "mirror-well",
     "title": "Mirror Well",
-    "goal": "Fill A with 0 and B with 1.",
+    "goal": "Send opposite digits to {targets}.",
     "rows": [
       "....B..",
       ".......",
@@ -1155,7 +1179,7 @@
   {
     "id": "long-alternation",
     "title": "Long Alternation",
-    "goal": "Fill A with 1 0 1 0.",
+    "goal": "Keep the alternating signal in reach of {targets}.",
     "rows": [
       ".......",
       ".......",
@@ -1183,13 +1207,14 @@
     "par": 7,
     "group": "Reach",
     "challenge": {
-      "byBeat": 21
+      "sink": "A",
+      "twoSides": true
     }
   },
   {
     "id": "last-junction",
     "title": "Last Junction",
-    "goal": "Fill A, B and C.",
+    "goal": "Keep all three branches in reach of {targets}.",
     "rows": [
       ".......A",
       "........",
@@ -1228,7 +1253,7 @@
   {
     "id": "over",
     "title": "Over the Wall",
-    "goal": "Fill A.",
+    "goal": "Carry the signal across the wall to {targets}.",
     "rows": [
       "...#...",
       "...#...",
@@ -1257,7 +1282,7 @@
   {
     "id": "broadcast",
     "title": "Broadcast",
-    "goal": "Fill A, B and C.",
+    "goal": "Broadcast one signal to {targets}.",
     "rows": [
       "...#..A",
       "...#...",
@@ -1292,9 +1317,78 @@
     }
   },
   {
+    "id": "relay-bay",
+    "title": "Relay Bay",
+    "goal": "Relay the signal across both walls to {targets}.",
+    "rows": [
+      "..#..#..",
+      "..#..#..",
+      ">.#..#.A",
+      "..#..#..",
+      "..#..#.."
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "stock": {
+      "A": 4,
+      "T": 1
+    },
+    "star": "6,3",
+    "tip": "Point the first receiver at a second transmitter between the walls.",
+    "par": 4,
+    "group": "Antennas",
+    "challenge": {
+      "sink": "A",
+      "fromSide": "top"
+    },
+    "range": 3
+  },
+  {
+    "id": "paired-channels",
+    "title": "Paired Channels",
+    "goal": "Send each digit across the wall to fill {targets}.",
+    "rows": [
+      ">..#...",
+      "...#..A",
+      "...#...",
+      "...#..B",
+      ">..#..."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        0
+      ]
+    },
+    "stock": {
+      "A": 4,
+      "T": 3
+    },
+    "star": "2,1",
+    "tip": "Choose receiver positions that keep the two transmissions apart.",
+    "par": 6,
+    "group": "Antennas",
+    "challenge": {
+      "fillTogether": [
+        "A",
+        "B"
+      ]
+    },
+    "vals": [
+      0,
+      1
+    ],
+    "range": 3
+  },
+  {
     "id": "mix",
     "title": "Standing By",
-    "goal": "Fill A with 1 1 and B with 0 0.",
+    "goal": "Broadcast opposite digits to {targets}.",
     "rows": [
       "....#..A",
       "....#...",
@@ -1324,78 +1418,14 @@
     "par": 8,
     "group": "Antennas",
     "challenge": {
-      "byBeat": 7
+      "sink": "A",
+      "maxGap": 2
     }
-  },
-  {
-    "id": "relay-bay",
-    "title": "Relay Bay",
-    "goal": "Fill A.",
-    "rows": [
-      "..#..#..",
-      "..#..#..",
-      ">.#..#.A",
-      "..#..#..",
-      "..#..#.."
-    ],
-    "want": {
-      "A": [
-        1
-      ]
-    },
-    "stock": {
-      "A": 4,
-      "T": 1
-    },
-    "star": "6,3",
-    "tip": "Point the first receiver at a second transmitter between the walls.",
-    "par": 4,
-    "group": "Antennas",
-    "challenge": {
-      "via": "7,1"
-    },
-    "range": 3
-  },
-  {
-    "id": "paired-channels",
-    "title": "Paired Channels",
-    "goal": "Fill A with 1 and B with 0.",
-    "rows": [
-      ">..#...",
-      "...#..A",
-      "...#...",
-      "...#..B",
-      ">..#..."
-    ],
-    "want": {
-      "A": [
-        1
-      ],
-      "B": [
-        0
-      ]
-    },
-    "stock": {
-      "A": 4,
-      "T": 3
-    },
-    "star": "2,1",
-    "tip": "Choose receiver positions that keep the two transmissions apart.",
-    "par": 6,
-    "group": "Antennas",
-    "challenge": {
-      "via": "5,4"
-    },
-    "vals": [
-      0,
-      1
-    ],
-    "range": 3
   },
   {
     "id": "blind-landing",
     "title": "Blind Landing",
-    "goal": "Fill A with 0.",
+    "goal": "Deliver a 0 on the far side at {targets}.",
     "rows": [
       "...#..A.",
       "...#....",
@@ -1419,13 +1449,13 @@
     "par": 4,
     "group": "Antennas",
     "challenge": {
-      "byBeat": 4
+      "maxParts": 3
     }
   },
   {
     "id": "twin-masts",
     "title": "Twin Masts",
-    "goal": "Fill A and B.",
+    "goal": "Share one broadcast between {targets}.",
     "rows": [
       "...#..A.",
       "...#....",
@@ -1452,13 +1482,13 @@
     "par": 4,
     "group": "Antennas",
     "challenge": {
-      "byBeat": 5
+      "transmitFrom": "1,2"
     }
   },
   {
     "id": "air-circuit",
     "title": "Air Circuit",
-    "goal": "Fill A with 1 1 1 1.",
+    "goal": "Keep the broadcast feeding {targets}.",
     "rows": [
       "A.#....",
       "..#....",
@@ -1485,13 +1515,14 @@
     "par": 7,
     "group": "Antennas",
     "challenge": {
-      "byBeat": 14
+      "sink": "A",
+      "pairGap": 2
     }
   },
   {
     "id": "battery-ferry",
     "title": "Battery Ferry",
-    "goal": "Fill A.",
+    "goal": "Keep the broadcast in reach of {targets}.",
     "rows": [
       "...#......",
       "...#......",
@@ -1516,13 +1547,14 @@
     "par": 3,
     "group": "Antennas",
     "challenge": {
-      "byBeat": 6
+      "sink": "A",
+      "minReach": 1
     }
   },
   {
     "id": "hidden-inlet",
     "title": "Hidden Inlet",
-    "goal": "Fill A with 1 and B with 0.",
+    "goal": "Broadcast opposite digits to {targets}.",
     "rows": [
       "...#...A",
       "...#....",
@@ -1550,13 +1582,13 @@
     "par": 7,
     "group": "Antennas",
     "challenge": {
-      "byBeat": 6
+      "maxParts": 6
     }
   },
   {
     "id": "echo-chamber",
     "title": "Echo Chamber",
-    "goal": "Fill A with 1 0 1.",
+    "goal": "Broadcast alternating digits to {targets}.",
     "rows": [
       "...#...",
       "...#...",
@@ -1583,19 +1615,20 @@
     "par": 9,
     "group": "Antennas",
     "challenge": {
-      "byBeat": 22
+      "sink": "A",
+      "pairGap": 6
     }
   },
   {
     "id": "broken-span",
     "title": "Broken Span",
-    "goal": "Fill A with 0.",
+    "goal": "Relay a 0 to {targets} across staggered exits.",
     "rows": [
-      "..#..#...",
-      "..#..#...",
-      ">.#..#..A",
-      "..#..#...",
-      "..#..#..."
+      "...#.##...",
+      "..##..#...",
+      ">..#.##..A",
+      "..##..#...",
+      "...#.##..."
     ],
     "want": {
       "A": [
@@ -1606,25 +1639,25 @@
     "stock": {
       "A": 4,
       "N": 1,
-      "T": 2
+      "T": 4
     },
     "star": "1,3",
-    "tip": "Use the middle bay to start a second radio hop.",
-    "par": 5,
+    "tip": "Each radio hop needs antennas on the same row. Turn the bit between the two hops.",
+    "par": 7,
     "group": "Antennas",
     "challenge": {
-      "via": "1,1"
+      "transmitFrom": "2,0"
     }
   },
   {
     "id": "night-watch",
     "title": "Night Watch",
-    "goal": "Fill A with 1 1 1 and B with 0 0 0.",
+    "goal": "Feed {targets} opposite bits.",
     "rows": [
       "....#...A",
-      "....#....",
+      "....#####",
       ">...#####",
-      "....#....",
+      "....#####",
       "....#...B"
     ],
     "want": {
@@ -1644,14 +1677,17 @@
       "T": 4,
       "C": 2,
       "A": 3,
-      "N": 1
+      "N": 1,
+      "R": 1
     },
-    "star": "6,1",
-    "tip": "Both rooms need repeated transmissions. Only one needs a zero.",
-    "par": 8,
+    "star": "1,1",
+    "tip": "Recharge the return before it fades. The receivers start at full reach and only the lower feed needs NOT.",
+    "par": 9,
     "group": "Antennas",
     "challenge": {
-      "byBeat": 12
-    }
+      "sink": "A",
+      "pairGap": 2
+    },
+    "reach": 6
   }
 ]

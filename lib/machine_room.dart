@@ -294,7 +294,7 @@ class _MachineRoomState extends State<MachineRoom>
         beatNumber++;
       });
       if (beat.won) {
-        stars |= beat.earnedStars(level, layout: parts, beat: beatNumber);
+        stars |= beat.earnedStars(level, layout: parts);
         completed = true;
         if (guided) widget.lessons.bend = BendStep.finished;
         widget.onStars(stars);
@@ -928,23 +928,17 @@ class _MachineRoomState extends State<MachineRoom>
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SinkObjective(sinks: level.sinks, fills: beat.fills),
+                SinkObjective(level: level, fills: beat.fills),
                 SizedBox(
-                  height: 22,
+                  height: 12,
                   child: CustomPaint(
                     painter: _DashedRule(context.sheet.fineRule),
                   ),
                 ),
-                Text(
-                  context.t('Optional'),
-                  style: draftingLettering(
-                    13,
-                    color: context.sheet.faint,
-                    weight: FontWeight.w600,
-                    spacing: .6,
-                  ),
-                ),
-                for (final (mask, label) in optionalObjectives(context, level))
+                for (final (mask, label) in optionalObjectives(
+                  context,
+                  level,
+                ).reversed)
                   Semantics(
                     checked: stars & mask != 0,
                     child: Row(

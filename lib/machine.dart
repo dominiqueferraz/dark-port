@@ -56,46 +56,98 @@ Cell parseCell(String key) {
 
 sealed class SheetChallenge {
   const SheetChallenge();
-  static SheetChallenge read(Map<String, dynamic> data, List<Sink> sinks) =>
-      switch (data['challenge']) {
-        {'fillBefore': [final String first, final String second]}
-            when first != second =>
-          FillBefore(
-            sinks.indexWhere((s) => s.label == first),
-            sinks.indexWhere((s) => s.label == second),
-          ),
-        {'byBeat': final int n} => FinishByBeat(n),
-        {'via': final String xy} => RouteThrough(parseCell(xy)),
-        {'maxParts': final int n, 'part': final String code} => PartBudget(
-          n,
-          Part.decode(code),
-        ),
-        {'maxParts': final int n} => PartBudget(n),
-        null =>
-          data['beatLimit'] == null
-              ? PartBudget(data['par'])
-              : FinishByBeat(data['beatLimit']),
-        _ => throw const FormatException('Unknown sheet challenge'),
-      };
+  static SheetChallenge read(Map<String, dynamic> data, List<Sink> sinks) {
+    int sinkIndex(String label) {
+      final index = sinks.indexWhere((sink) => sink.label == label);
+      if (index == -1) throw FormatException('Unknown sink $label');
+      return index;
+    }
+
+    return switch (data['challenge']) {
+      {'fillBefore': [final String first, final String second]}
+          when first != second =>
+        FillBefore(sinkIndex(first), sinkIndex(second)),
+      {'fillTogether': [final String first, final String second]}
+          when first != second =>
+        FillTogether(sinkIndex(first), sinkIndex(second)),
+      {'via': final String xy} => RouteThrough(parseCell(xy)),
+      {'transmitFrom': final String xy} => TransmitFrom(parseCell(xy)),
+      {'maxParts': final int n, 'part': final String code} => PartBudget(
+        n,
+        Part.decode(code),
+      ),
+      {'maxParts': final int n} => PartBudget(n),
+      {'sink': final String label, 'fromSide': final String side}
+          when arrivalSides.contains(side) =>
+        DeliverySide(sinkIndex(label), arrivalSides.indexOf(side)),
+      {'sink': final String label, 'twoSides': true} => TwoDeliverySides(
+        sinkIndex(label),
+      ),
+      {'sink': final String label, 'minReach': final int n} => SpareReach(
+        sinkIndex(label),
+        n,
+      ),
+      {'sink': final String label, 'maxGap': final int n} => DeliveryGap(
+        sinkIndex(label),
+        n,
+        every: true,
+      ),
+      {'sink': final String label, 'pairGap': final int n} => DeliveryGap(
+        sinkIndex(label),
+        n,
+        every: false,
+      ),
+      null => PartBudget(data['par']),
+      _ => throw const FormatException('Unknown sheet challenge'),
+    };
+  }
 }
 
-class FinishByBeat extends SheetChallenge {
-  const FinishByBeat(this.limit);
-  final int limit;
-}
+const arrivalSides = ['left', 'top', 'right', 'bottom'];
 
 class FillBefore extends SheetChallenge {
-  FillBefore(this.first, this.second) {
-    if (first < 0 || second < 0) {
-      throw const FormatException('Unknown sink in fill order');
-    }
-  }
+  const FillBefore(this.first, this.second);
+  final int first, second;
+}
+
+class FillTogether extends SheetChallenge {
+  const FillTogether(this.first, this.second);
   final int first, second;
 }
 
 class RouteThrough extends SheetChallenge {
   const RouteThrough(this.cell);
   final Cell cell;
+}
+
+class TransmitFrom extends SheetChallenge {
+  const TransmitFrom(this.cell);
+  final Cell cell;
+}
+
+sealed class DeliveryChallenge extends SheetChallenge {
+  const DeliveryChallenge(this.sink);
+  final int sink;
+}
+
+class DeliverySide extends DeliveryChallenge {
+  const DeliverySide(super.sink, this.direction);
+  final int direction;
+}
+
+class TwoDeliverySides extends DeliveryChallenge {
+  const TwoDeliverySides(super.sink);
+}
+
+class SpareReach extends DeliveryChallenge {
+  const SpareReach(super.sink, this.minimum);
+  final int minimum;
+}
+
+class DeliveryGap extends DeliveryChallenge {
+  const DeliveryGap(super.sink, this.limit, {required this.every});
+  final int limit;
+  final bool every;
 }
 
 class PartBudget extends SheetChallenge {
@@ -196,10 +248,14 @@ extension SheetRegister on List<MachineLevel> {
   }
 }
 
+typedef Delivery = ({int beat, int direction, int reach});
+
 class MachineBeat {
   MachineBeat(
     this.bits,
     this.fills, {
+    this._number = 0,
+    this.challengeDeliveries = const [],
     this.hasDataToken = false,
     this.routeGoalMet = false,
     this.pickedUpToken = false,
@@ -218,15 +274,32 @@ class MachineBeat {
   final Map<Bit, Set<Cell>> radioOrigins;
   final bool hasDataToken, pickedUpToken, routeGoalMet, won;
 
-  int earnedStars(
-    MachineLevel level, {
-    required Layout layout,
-    required int beat,
-  }) {
+  final int _number;
+  final List<Delivery> challengeDeliveries;
+
+  int earnedStars(MachineLevel level, {required Layout layout}) {
     if (!won) return 0;
     final challenge = switch (level.challenge) {
-      FinishByBeat(:final limit) => beat <= limit,
-      RouteThrough() || FillBefore() => routeGoalMet,
+      RouteThrough() ||
+      TransmitFrom() ||
+      FillBefore() ||
+      FillTogether() => routeGoalMet,
+      DeliverySide(:final direction) => challengeDeliveries.every(
+        (delivery) => delivery.direction == direction,
+      ),
+      TwoDeliverySides() =>
+        challengeDeliveries
+                .map((delivery) => delivery.direction)
+                .toSet()
+                .length >=
+            2,
+      SpareReach(:final minimum) => challengeDeliveries.every(
+        (delivery) => delivery.reach >= minimum,
+      ),
+      DeliveryGap(:final limit, :final every) => _deliveryGapMet(
+        limit,
+        every: every,
+      ),
       PartBudget(:final limit, :final part) =>
         (part == null
                 ? layout.length
@@ -234,6 +307,16 @@ class MachineBeat {
             limit,
     };
     return 1 | (hasDataToken ? 2 : 0) | (challenge ? 4 : 0);
+  }
+
+  bool _deliveryGapMet(int limit, {required bool every}) {
+    final gaps = [
+      for (var i = 1; i < challengeDeliveries.length; i++)
+        challengeDeliveries[i].beat - challengeDeliveries[i - 1].beat,
+    ];
+    return every
+        ? gaps.isNotEmpty && gaps.every((gap) => gap <= limit)
+        : gaps.any((gap) => gap <= limit);
   }
 
   MachineBeat next(MachineLevel level, Layout layout) {
@@ -245,6 +328,12 @@ class MachineBeat {
       RouteThrough(:final cell) => cell,
       _ => null,
     };
+    final deliverySink = switch (level.challenge) {
+      DeliveryChallenge(:final sink) => sink,
+      _ => null,
+    };
+    final deliveriesThisBeat = <Delivery>[];
+    final number = _number + 1;
     var collected = hasDataToken, routedVia = false;
     void emit(
       Cell position,
@@ -282,6 +371,13 @@ class MachineBeat {
         if (counts[sink] < wants.length) {
           if (wants[counts[sink]] == bit.value) {
             counts[sink]++;
+            if (sink == deliverySink) {
+              deliveriesThisBeat.add((
+                beat: number,
+                direction: bit.direction,
+                reach: life,
+              ));
+            }
           } else {
             refusals.add(at);
           }
@@ -332,6 +428,10 @@ class MachineBeat {
     return MachineBeat(
       out,
       counts,
+      number: number,
+      challengeDeliveries: deliveriesThisBeat.isEmpty
+          ? challengeDeliveries
+          : List.unmodifiable([...challengeDeliveries, ...deliveriesThisBeat]),
       hasDataToken: collected,
       routeGoalMet:
           routeGoalMet ||
@@ -339,7 +439,15 @@ class MachineBeat {
             FillBefore(:final first, :final second) =>
               counts[first] == level.sinks[first].wants.length &&
                   counts[second] < level.sinks[second].wants.length,
+            FillTogether(:final first, :final second) =>
+              fills[first] < level.sinks[first].wants.length &&
+                  fills[second] < level.sinks[second].wants.length &&
+                  counts[first] == level.sinks[first].wants.length &&
+                  counts[second] == level.sinks[second].wants.length,
             RouteThrough() => routedVia || out.any((b) => b.at == via),
+            TransmitFrom(:final cell) => radioOrigins.values.any(
+              (origins) => origins.contains(cell),
+            ),
             _ => false,
           },
       pickedUpToken: collected && !hasDataToken,
