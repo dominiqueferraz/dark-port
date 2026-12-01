@@ -413,11 +413,31 @@ void main() {
   testWidgets(
     'first-use notes follow the equipment encountered across sheets',
     (tester) async {
+      void expectAlignedSymbol(String name) {
+        final dialog = find.byType(Dialog);
+        final symbol = find.descendant(
+          of: dialog,
+          matching: find.byWidgetPredicate(
+            (widget) => switch (widget) {
+              CustomPaint(painter: EquipmentDrawing(name: final part)) =>
+                part == name,
+              _ => false,
+            },
+          ),
+        );
+        final title = find.descendant(of: dialog, matching: find.text(name));
+        expect(
+          tester.getCenter(symbol).dy,
+          closeTo(tester.getCenter(title).dy, .1),
+        );
+      }
+
       final lessons = MachineLessons();
       final l = levels[2];
       await pumpRoom(tester, l, lessons: lessons);
       expect(find.text('New on this sheet'), findsOneWidget);
       expect(find.text(Part.copy.rule), findsOneWidget);
+      expectAlignedSymbol('Copy');
       await tester.tap(find.byTooltip('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
@@ -442,6 +462,8 @@ void main() {
       expect(tester.getRect(find.byTooltip('Close')), closePosition);
       expect(find.text(Part.copy.rule), findsOneWidget);
       expect(find.text(Part.mirror.rule), findsNothing);
+      expectAlignedSymbol('Turn');
+      expectAlignedSymbol('Copy');
       await expectLater(
         find.byKey(const ValueKey('sheet-capture')),
         matchesGoldenFile('goldens/machine/parts-guide.png'),
@@ -453,13 +475,19 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
-      await pumpRoom(tester, levels[4], lessons: lessons);
+      await pumpRoom(
+        tester,
+        levels[4],
+        lessons: lessons,
+        sheet: SheetStyle.watercolourOutline,
+      );
       expect(
         find.text(
-          'A wall is a steel plate with diagonal ribs. It stops any bit that hits it.',
+          'A wall is a blue-grey square with diagonal lines. It stops any bit that hits it.',
         ),
         findsOneWidget,
       );
+      expectAlignedSymbol('Wall');
       expect(find.text(Part.turn.rule), findsNothing);
     },
   );

@@ -5,10 +5,13 @@ import 'package:dark_port/localization.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/settings_screen.dart';
 import 'package:dark_port/sheet_style.dart';
+import 'package:dark_port/watercolour_art.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUpAll(WatercolourArt.load);
+
   testWidgets('settings tabs share label and control lanes', (tester) async {
     await tester.binding.setSurfaceSize(const Size(667, 375));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -23,11 +26,8 @@ void main() {
     final controlX = tester.getTopLeft(dropdown).dx;
     expect(controlX, greaterThan(labelX));
     final textSize = find.byType(SegmentedButton<GameTextSize>);
-    final theme = find.byType(SegmentedButton<SheetStyle>);
     expect(tester.getTopLeft(textSize).dx, controlX);
-    expect(tester.getTopLeft(theme).dx, controlX);
     expect(tester.getSize(textSize).width, tester.getSize(dropdown).width);
-    expect(tester.getSize(theme).width, tester.getSize(dropdown).width);
     expect(find.byType(Slider).hitTestable(), findsNothing);
 
     await _tap(tester, find.text('Audio'));
@@ -47,6 +47,48 @@ void main() {
           .dx,
       controlX,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Themes shows both previews and marks the chosen card', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var choice = const SheetLookChoice();
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => SheetLook(
+          choice: choice,
+          onChanged: (next) => setState(() => choice = next),
+          child: MaterialApp(
+            home: SettingsScreen(onResetProgress: () async => true),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Paper'), findsNothing);
+    await _tap(tester, find.text('Themes'));
+    for (final style in SheetStyle.playerThemes) {
+      final card = find.widgetWithText(InkWell, style.name);
+      final preview = find.descendant(
+        of: card,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SheetBackground && widget.style == style,
+        ),
+      );
+      expect(tester.getSize(preview), const Size(152, 52));
+      expect(card.hitTestable(), findsOneWidget);
+    }
+    Finder selectedCard(String name) => find.descendant(
+      of: find.widgetWithText(InkWell, name),
+      matching: find.byIcon(Icons.radio_button_checked),
+    );
+    expect(selectedCard('Paper'), findsOneWidget);
+    await _tap(tester, find.text('Watercolour Outline'));
+    expect(choice.style, SheetStyle.watercolourOutline);
+    expect(selectedCard('Watercolour Outline'), findsOneWidget);
+    expect(selectedCard('Paper'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

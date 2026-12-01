@@ -24,9 +24,15 @@ void main() {
       final settings = SettingsStore(
         locate: () async => File('${dir.path}/settings.json'),
       );
-      final themeControl = find.byType(SegmentedButton<SheetStyle>);
-      Set<SheetStyle> selectedTheme() =>
-          tester.widget<SegmentedButton<SheetStyle>>(themeControl).selected;
+      Finder selectedTheme(SheetStyle theme) => find.descendant(
+        of: find.widgetWithText(InkWell, theme.name),
+        matching: find.byIcon(Icons.radio_button_checked),
+      );
+      Future<void> openThemes() async {
+        await tester.tap(find.text('Themes'));
+        await tester.pumpAndSettle();
+      }
+
       SheetStyle boardTheme() =>
           tester.element(find.byKey(const ValueKey('bend'))).sheet;
       Future<void> launch({bool checkCover = false}) async {
@@ -43,7 +49,8 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Settings'));
           await tester.pumpAndSettle();
-          expect(selectedTheme(), {SheetStyle.paperSheet});
+          await openThemes();
+          expect(selectedTheme(SheetStyle.paperSheet), findsOneWidget);
           await tester.tap(find.byTooltip('Back'));
           await tester.pumpAndSettle();
         }
@@ -96,9 +103,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
+      await openThemes();
       await tester.tap(find.text('Watercolour Outline'));
       await tester.pumpAndSettle();
-      expect(selectedTheme(), {SheetStyle.watercolourOutline});
+      expect(selectedTheme(SheetStyle.watercolourOutline), findsOneWidget);
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(boardTheme(), SheetStyle.watercolourOutline);
@@ -149,10 +157,11 @@ void main() {
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('SETTINGS'), findsOneWidget);
-      expect(selectedTheme(), {SheetStyle.watercolourOutline});
+      await openThemes();
+      expect(selectedTheme(SheetStyle.watercolourOutline), findsOneWidget);
       await tester.tap(find.text('Paper'));
       await tester.pumpAndSettle();
-      expect(selectedTheme(), {SheetStyle.paperSheet});
+      expect(selectedTheme(SheetStyle.paperSheet), findsOneWidget);
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.text('1.1'), findsOneWidget);

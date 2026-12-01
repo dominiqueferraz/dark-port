@@ -40,6 +40,7 @@ String? equipmentRatingLabel(
 
 class _EquipmentList extends StatelessWidget {
   const _EquipmentList(this.names, this.level);
+  static const symbolSize = 36.0;
   final Iterable<String> names;
   final MachineLevel level;
   @override
@@ -54,7 +55,7 @@ class _EquipmentList extends StatelessWidget {
             spacing: 10,
             children: [
               SizedBox.square(
-                dimension: 36,
+                dimension: symbolSize,
                 child: CustomPaint(
                   painter: EquipmentDrawing(name, level, context.sheet),
                 ),
@@ -63,9 +64,16 @@ class _EquipmentList extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      context.t(name),
-                      style: draftingLettering(18, weight: FontWeight.w600),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: symbolSize),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        heightFactor: 1,
+                        child: Text(
+                          context.t(name),
+                          style: draftingLettering(18, weight: FontWeight.w600),
+                        ),
+                      ),
                     ),
                     if (equipmentRatingLabel(context, level, name)
                         case final rating? when name != Part.antenna.label)

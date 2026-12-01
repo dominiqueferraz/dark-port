@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'audio_settings.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
+import 'machine.dart';
+import 'machine_drawing.dart';
 import 'sheet_style.dart';
 
 /// Player preferences and the local progress reset.
@@ -55,12 +59,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final look = SheetLook.of(context);
     final change = SheetLook.changerOf(context);
-    final tabs = [
-      ('General', _generalRows(context, look, change)),
-      ('Audio', _audioRows(context, look, change)),
-      if (widget.onResetProgress != null) ('Progress', [_progressRow(context)]),
-    ];
     final sheet = context.sheet;
+    Widget rows(String label, List<_SettingsRow> items) => ListView.separated(
+      key: PageStorageKey(label),
+      primary: false,
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      itemCount: items.length,
+      itemBuilder: (_, index) => items[index],
+      separatorBuilder: (_, _) =>
+          Divider(height: 13, thickness: .8, color: sheet.fineRule),
+    );
+    final tabs = [
+      ('General', rows('General', _generalRows(context, look, change))),
+      ('Themes', _ThemeChoices(look: look, onChanged: change)),
+      ('Audio', rows('Audio', _audioRows(context, look, change))),
+      if (widget.onResetProgress != null)
+        ('Progress', rows('Progress', [_progressRow(context)])),
+    ];
     return PopScope(
       canPop: !_resetting,
       child: DraftingScaffold(
@@ -104,21 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   Expanded(
                     child: TabBarView(
-                      children: [
-                        for (final (label, rows) in tabs)
-                          ListView.separated(
-                            key: PageStorageKey(label),
-                            primary: false,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            itemCount: rows.length,
-                            itemBuilder: (_, index) => rows[index],
-                            separatorBuilder: (_, _) => Divider(
-                              height: 13,
-                              thickness: .8,
-                              color: sheet.fineRule,
-                            ),
-                          ),
-                      ],
+                      children: [for (final (_, page) in tabs) page],
                     ),
                   ),
                 ],
@@ -139,16 +140,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final border = BorderSide(color: sheet.ink, width: .9);
     final width = BoxConstraints(
       maxWidth: MediaQuery.textScalerOf(context).scale(264),
-    );
-    final segmentStyle = SegmentedButton.styleFrom(
-      textStyle: draftingControlLettering,
-      foregroundColor: sheet.ink,
-      selectedForegroundColor: sheet.paper,
-      selectedBackgroundColor: sheet.ink,
-      disabledForegroundColor: sheet.faint,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      shape: const RoundedRectangleBorder(),
-      side: border,
     );
     return [
       _SettingsRow(
@@ -196,31 +187,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
       _SettingsRow(
-        label: context.t('Theme'),
-        control: ConstrainedBox(
-          constraints: width,
-          child: SegmentedButton<SheetStyle>(
-            expandedInsets: EdgeInsets.zero,
-            segments: [
-              for (final style in SheetStyle.playerThemes)
-                ButtonSegment(
-                  value: style,
-                  label: Text(
-                    context.t(style.name),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-            ],
-            selected: {look.style.playerTheme},
-            showSelectedIcon: false,
-            style: segmentStyle,
-            onSelectionChanged: change == null
-                ? null
-                : (themes) => change(look.copyWith(style: themes.single)),
-          ),
-        ),
-      ),
-      _SettingsRow(
         label: context.t('TEXT SIZE'),
         control: ConstrainedBox(
           constraints: width,
@@ -232,7 +198,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
             selected: {look.textSize},
             showSelectedIcon: false,
-            style: segmentStyle,
+            style: SegmentedButton.styleFrom(
+              textStyle: draftingControlLettering,
+              foregroundColor: sheet.ink,
+              selectedForegroundColor: sheet.paper,
+              selectedBackgroundColor: sheet.ink,
+              disabledForegroundColor: sheet.faint,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              shape: const RoundedRectangleBorder(),
+              side: border,
+            ),
             onSelectionChanged: change == null
                 ? null
                 : (sizes) => change(look.copyWith(textSize: sizes.single)),
@@ -339,6 +314,162 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ],
     ),
   );
+}
+
+class _ThemeChoices extends StatelessWidget {
+  const _ThemeChoices({required this.look, required this.onChanged});
+
+  final SheetLookChoice look;
+  final ValueChanged<SheetLookChoice>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    key: const PageStorageKey('Themes'),
+    primary: false,
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    children: [
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 476),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 12.0;
+              final minWidth = MediaQuery.textScalerOf(context).scale(172);
+              final twoAcross = constraints.maxWidth >= 2 * minWidth + gap;
+              final width = twoAcross
+                  ? (constraints.maxWidth - gap) / 2
+                  : constraints.maxWidth;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final theme in SheetStyle.playerThemes)
+                    SizedBox(
+                      width: width,
+                      child: _ThemeCard(
+                        theme: theme,
+                        selected: look.style.playerTheme == theme,
+                        onTap: onChanged == null
+                            ? null
+                            : () => onChanged!(look.copyWith(style: theme)),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _ThemeCard extends StatelessWidget {
+  const _ThemeCard({
+    required this.theme,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final SheetStyle theme;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final sheet = context.sheet;
+    return Semantics(
+      selected: selected,
+      child: Material(
+        color: sheet.paper,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(
+            color: selected ? sheet.ink : sheet.fineRule,
+            width: selected ? 1.5 : .8,
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              spacing: 8,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        selected
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        color: selected ? sheet.ink : sheet.faint,
+                        size: 16,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        context.t(theme.name),
+                        style: draftingControlLettering.copyWith(
+                          color: sheet.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(
+                  width: 152,
+                  height: 52,
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: theme.fineRule, width: .8),
+                    ),
+                    child: SheetBackground(
+                      style: theme,
+                      child: CustomPaint(painter: _ThemePreview(theme)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemePreview extends CustomPainter {
+  const _ThemePreview(this.sheet);
+
+  final SheetStyle sheet;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tile = Size(size.width / 3, size.height);
+    final unit = math.min(tile.width * .76, tile.height * .76);
+    drawFadedGrid(canvas, Offset.zero & size, tile, sheet.ink);
+    final row = Offset(0, size.height / 2);
+    drawSource(canvas, row + Offset(tile.width * .5, 0), unit, (
+      at: const Cell(0, 0),
+      direction: 0,
+      value: 1,
+    ), sheet);
+    drawPiece(canvas, row + Offset(tile.width * 1.5, 0), unit, (
+      part: Part.turn,
+      direction: 0,
+    ), sheet);
+    drawSink(canvas, row + Offset(tile.width * 2.5, 0), unit, (
+      at: const Cell(2, 0),
+      label: 'A',
+      wants: const [1],
+    ), sheet);
+  }
+
+  @override
+  bool shouldRepaint(_ThemePreview old) => sheet != old.sheet;
 }
 
 class _SettingsRow extends StatelessWidget {
