@@ -14,17 +14,24 @@ class SheetDoneBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = context.sheet.approval;
+    final sheet = context.sheet;
+    final ink = Color.lerp(sheet.approval, sheet.faint, .55)!;
     final label = context.t('Done');
     return Transform.rotate(
       angle: -.10,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(border: Border.all(color: ink)),
-        child: Text(
-          label.toUpperCase(),
-          semanticsLabel: label,
-          style: draftingLettering(fontSize, color: ink, spacing: .7),
+      child: CustomPaint(
+        foregroundPainter: WatercolourRule(ink),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+          child: Text(
+            label.toUpperCase(),
+            semanticsLabel: label,
+            style: draftingLettering(
+              fontSize,
+              color: ink.withValues(alpha: .90),
+              spacing: .7,
+            ),
+          ),
         ),
       ),
     );
