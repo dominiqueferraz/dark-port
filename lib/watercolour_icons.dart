@@ -2,7 +2,19 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-enum SheetGlyph { back, home, help, book, undo, redo, reset, zoom, fit, play }
+enum SheetGlyph {
+  back,
+  home,
+  help,
+  book,
+  undo,
+  redo,
+  erase,
+  reset,
+  zoom,
+  fit,
+  play,
+}
 
 /// Fine pen drawings for the puzzle controls. The button supplies the ink,
 /// including its disabled colour, and owns the tooltip and tap target.
@@ -97,19 +109,33 @@ class _SheetIconDrawing extends CustomPainter {
           canvas.scale(-1, 1);
         }
         path
-          ..moveTo(9.6, 4.9)
-          ..lineTo(3.8, 10.4)
-          ..lineTo(9.9, 15.4)
-          ..moveTo(4.5, 10.4)
-          ..cubicTo(14, 8.5, 19.8, 10.8, 20, 18.5);
+          ..moveTo(8.6, 4.7)
+          ..lineTo(3.7, 9.4)
+          ..lineTo(8.6, 14.1)
+          ..moveTo(4.4, 9.4)
+          ..lineTo(13.8, 9.4)
+          ..cubicTo(21.5, 9.4, 21.5, 19.2, 13.8, 19.2)
+          ..lineTo(10.5, 19.2);
+      case SheetGlyph.erase:
+        path
+          ..moveTo(3.4, 13)
+          ..lineTo(13.8, 2.6)
+          ..lineTo(21.2, 10)
+          ..lineTo(11.2, 20)
+          ..lineTo(9.8, 20)
+          ..close()
+          ..moveTo(7.8, 8.6)
+          ..lineTo(15.2, 16)
+          ..moveTo(10, 20)
+          ..lineTo(21, 20);
       case SheetGlyph.reset:
         path
-          ..moveTo(7.3, 5.2)
-          ..cubicTo(14.5, 0, 23.3, 7.5, 19.9, 15.7)
-          ..cubicTo(17, 22.9, 6.4, 22.1, 4.1, 15)
-          ..moveTo(7.9, 2)
-          ..lineTo(6.6, 5.9)
-          ..lineTo(11, 6.6);
+          ..moveTo(4, 4)
+          ..lineTo(4, 9.6)
+          ..lineTo(9.6, 9.6)
+          ..moveTo(4.2, 9.3)
+          ..cubicTo(6.9, 1.8, 17.7, 2.2, 20, 10)
+          ..cubicTo(22.6, 19.6, 9.6, 24, 5.3, 16.5);
       case SheetGlyph.zoom:
         path
           ..addOval(const Rect.fromLTWH(2.5, 2.5, 14, 14))

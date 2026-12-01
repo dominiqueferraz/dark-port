@@ -64,7 +64,7 @@ void main() {
           );
           expect(
             find.descendant(of: bend, matching: find.byIcon(Icons.star)),
-            findsNWidgets(2),
+            findsOneWidget,
           );
         }
         await tester.tap(find.byKey(const ValueKey('open-bend')));
@@ -134,11 +134,16 @@ void main() {
       final turn = find.byKey(const ValueKey('cell-5-1'));
       String? turnLabel() => tester.widget<Semantics>(turn).properties.label;
       expect(turnLabel(), contains('Turn'));
+      for (final label in ['Undo', 'Redo', 'Erase']) {
+        final button = find.byWidgetPredicate(
+          (w) => w is IconButton && w.tooltip == label,
+        );
+        expect(tester.widget<IconButton>(button).onPressed, isNull);
+      }
+      await tester.tap(find.text('Play'));
+      await tester.pump();
       for (final (action, placed) in [
-        ('Undo', false),
-        ('Reset', false),
-        ('Redo', true),
-        ('Reset', false),
+        ('Erase', false),
         ('Undo', true),
         ('Redo', false),
         ('Undo', true),

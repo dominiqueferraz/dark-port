@@ -25,7 +25,7 @@ Route bits through the instruments aboard the Dark Port orbital station. Place p
 
 1. **Place objects.** The player builds by putting parts on the board. There are no lines to draw.
 2. **Everything is in the way.** Sources, sinks and the player's own parts take up space.
-3. **Live editing.** New sheets run as you build after any tutorial prompts. Reopened completed sheets wait for a board edit or Play. Undo, Redo and Reset also start the beats.
+3. **Live editing.** New sheets run as you build after any tutorial prompts. Reopened completed sheets wait for a board edit or Play. Reset starts a fresh attempt and keeps earned stars. Undo, Redo and Erase are available during an active attempt.
 4. **Nothing to lose.** An incomplete run explains which sinks still need bits. Keep the layout and try again.
 5. **Few parts, many uses.** A new part must change what the old ones can do.
 
@@ -54,11 +54,15 @@ Route bits through the instruments aboard the Dark Port orbital station. Place p
 |---|---|---|
 | Drag from the tray | Places a part, aimed off the route | Yes |
 | Tap an empty cell | Places the chosen part | Yes |
-| Press an empty cell and drag | Places the chosen part pointing that way | Yes |
+| Drag from an empty cell at fit | Places the chosen part pointing that way | Yes |
 | Tap a part | Turns it | Yes |
+| Double-tap a placed part during play | Returns that part to the tray in one undoable edit | App |
+| Drag empty space while zoomed in | Scrolls the board | App |
 | Drag a part | Moves it. Off the board, or onto a body, removes it | Yes |
-| **Undo**, **Clear**, **Speed** | Slow 2, Normal 3, Fast 5 beats a second | Yes |
-| **Redo** | Repeats an undone change | Proposed |
+| **Undo**, **Redo** | Step through edits during play | App |
+| **Erase** | Returns all placed parts to stock in one undoable edit | App |
+| **Reset** | Starts with an empty board and history, preserving stars | App |
+| **Speed** | Slow 2, Normal 3, Fast 5 beats a second | Yes |
 
 ## Rules
 

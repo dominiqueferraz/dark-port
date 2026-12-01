@@ -13,6 +13,11 @@ class BoardHistory<T> {
   bool get canUndo => _past.isNotEmpty;
   bool get canRedo => _future.isNotEmpty;
 
+  void clear() {
+    _past.clear();
+    _future.clear();
+  }
+
   void record(T previous) {
     _past.add(previous);
     _future.clear();

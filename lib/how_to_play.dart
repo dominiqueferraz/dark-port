@@ -15,15 +15,15 @@ enum _Step {
   ),
   place(
     'Place a part',
-    'Select Turn in the tray and tap the empty cell where the bit should turn. You can also drag it there.',
+    'Tap Turn, then an empty cell, or drag it from the tray. Edits restart the run. Tap the speed beside the beat count to change it.',
   ),
   aim(
     'Aim the arrow',
-    'Tap Turn to aim at the sink. Head-on bits stop. Drag from an empty cell to aim a new part. Drag a part to move it or off the board to return it.',
+    'Tap Turn to rotate. Head-on bits stop. Drag a part to move it. Double-tap to remove it. Drag empty space to aim a new part, or to scroll when zoomed in.',
   ),
   collect(
     'Follow the bit',
-    'Edits restart the run. Tap the speed beside the beat count. Undo or redo edits. Reset returns parts to the tray. Cross the token to collect it. Its cell stays reserved.',
+    'Cross the token to collect it. Its cell stays reserved. During play, Erase clears all parts in one undoable edit. Reset clears the board and history. Stars stay earned.',
   ),
   finish(
     'Fill the sink',

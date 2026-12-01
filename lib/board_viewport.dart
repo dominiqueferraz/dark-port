@@ -18,7 +18,7 @@ typedef BoardCoordinates = ({List<double> columns, List<double> rows}) Function(
 class BoardViewport extends StatefulWidget {
   const BoardViewport({
     super.key,
-    required this.child,
+    required this.board,
     required this.awards,
     required this.counter,
     required this.coordinates,
@@ -29,7 +29,8 @@ class BoardViewport extends StatefulWidget {
   // Paper drawing margins from the original drafting sheet.
   static const draftingMargins = EdgeInsets.fromLTRB(24, 22, 6, 8);
   final EdgeInsets margins;
-  final Widget child, awards, counter;
+  final Widget Function(bool zoomed) board;
+  final Widget awards, counter;
   final Point<int>? lessonTarget;
   final BoardCoordinates coordinates;
 
@@ -208,7 +209,7 @@ class _BoardViewportState extends State<BoardViewport> {
                   transform: Matrix4.identity()
                     ..translateByDouble(offset.dx, offset.dy, 0, 1)
                     ..scaleByDouble(_scale, _scale, 1, 1),
-                  child: widget.child,
+                  child: widget.board(_scale > 1),
                 ),
               ),
             ),

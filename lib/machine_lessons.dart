@@ -134,8 +134,22 @@ Future<void> showPartsGuide(
               ),
               content: AnimatedBuilder(
                 animation: controller,
-                builder: (_, _) =>
-                    _EquipmentList(tabs[controller.index].$2, level),
+                builder: (_, _) {
+                  final (category, names) = tabs[controller.index];
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (category != 'Board')
+                        Text(
+                          context.t(
+                            'Drag a placed part to move it. Double-tap it during play to return it to the tray.',
+                          ),
+                        ),
+                      _EquipmentList(names, level),
+                    ],
+                  );
+                },
               ),
             );
           },

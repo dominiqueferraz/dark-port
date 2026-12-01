@@ -5,6 +5,7 @@ import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
+import 'watercolour_rules.dart';
 
 /// The puzzle title on a painted index tab.
 class SheetSectionLabel extends StatelessWidget {
@@ -14,43 +15,59 @@ class SheetSectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = context.sheet.ink;
-    final edge = BorderSide(color: ink.withValues(alpha: .44), width: .6);
-    return DecoratedBox(
-      decoration: BoxDecoration(border: Border(bottom: edge)),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Container(
-          margin: const EdgeInsetsDirectional.only(start: 4),
-          decoration: BoxDecoration(
-            color: context.sheet.paper,
-            border: Border.fromBorderSide(edge),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Opacity(
-                  opacity: .65,
-                  child: WatercolourArt.tabWash.illustration(fit: BoxFit.fill),
+    final edge = BorderSide(color: ink.withValues(alpha: .52), width: .7);
+    const corners = BorderRadius.vertical(top: Radius.circular(5));
+    final shoulder = SizedBox(
+      height: 1,
+      child: CustomPaint(painter: WatercolourRule(ink, bottomOnly: true)),
+    );
+    return LayoutBuilder(
+      builder: (context, bounds) => Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          SizedBox(width: 5, child: shoulder),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: bounds.maxWidth - 17),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: Border(left: edge, top: edge, right: edge),
+                borderRadius: corners,
+              ),
+              child: ClipRRect(
+                borderRadius: corners,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: .65,
+                        child: WatercolourArt.tabWash.illustration(
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 2,
+                        horizontal: 9,
+                      ),
+                      child: Text(
+                        label,
+                        style: draftingLettering(
+                          19,
+                          color: ink,
+                          spacing: .3,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 9),
-                child: Text(
-                  label,
-                  semanticsLabel: label,
-                  style: draftingLettering(
-                    19,
-                    color: ink,
-                    spacing: .3,
-                    weight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          Expanded(child: shoulder),
+        ],
       ),
     );
   }

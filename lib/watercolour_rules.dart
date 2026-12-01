@@ -14,12 +14,13 @@ class WatercolourRule extends CustomPainter {
     this.columns = 1,
     this.radius = 0,
     this.bottomOnly = false,
+    this.openTop = false,
   });
 
   final Color ink;
   final int columns;
   final double radius;
-  final bool bottomOnly;
+  final bool bottomOnly, openTop;
   final double width;
   final double? iconCellWidth;
 
@@ -44,6 +45,28 @@ class WatercolourRule extends CustomPainter {
       canvas.drawLine(bounds.bottomLeft, bounds.bottomRight, pen);
       return;
     }
+    if (openTop) {
+      final r = radius;
+      final path = Path()
+        ..moveTo(bounds.left, 0)
+        ..lineTo(bounds.left, bounds.bottom - r)
+        ..quadraticBezierTo(
+          bounds.left,
+          bounds.bottom,
+          bounds.left + r,
+          bounds.bottom,
+        )
+        ..lineTo(bounds.right - r, bounds.bottom)
+        ..quadraticBezierTo(
+          bounds.right,
+          bounds.bottom,
+          bounds.right,
+          bounds.bottom - r,
+        )
+        ..lineTo(bounds.right, 0);
+      canvas.drawPath(path, pen);
+      return;
+    }
     canvas.drawRRect(
       RRect.fromRectAndRadius(bounds, Radius.circular(radius)),
       pen,
@@ -65,6 +88,7 @@ class WatercolourRule extends CustomPainter {
       columns != old.columns ||
       radius != old.radius ||
       bottomOnly != old.bottomOnly ||
+      openTop != old.openTop ||
       iconCellWidth != old.iconCellWidth;
 }
 

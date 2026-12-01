@@ -15,6 +15,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.awards,
     required this.header,
     required this.panel,
+    required this.title,
     required this.tray,
     required this.counter,
     this.lessonTarget,
@@ -22,9 +23,11 @@ class PuzzleConsole extends StatelessWidget {
     required this.tools,
   });
   final Widget counter;
+  final String title;
   final math.Point<int>? lessonTarget;
   final BoardCoordinates coordinates;
-  final Widget board, awards, header, panel, tray, tools;
+  final Widget Function(bool zoomed) board;
+  final Widget awards, header, panel, tray, tools;
   @override
   Widget build(BuildContext context) => DraftingScaffold(
     child: LayoutBuilder(
@@ -53,7 +56,7 @@ class PuzzleConsole extends StatelessWidget {
                     counter: counter,
                     coordinates: coordinates,
                     lessonTarget: lessonTarget,
-                    child: board,
+                    board: board,
                   ),
                 ),
                 SizedBox(width: gap),
@@ -71,13 +74,24 @@ class PuzzleConsole extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Expanded(
-                                child: CustomPaint(
+                                child: CustomScrollView(
                                   key: const ValueKey('puzzle-brief-frame'),
-                                  foregroundPainter: WatercolourRule(
-                                    context.sheet.ink,
-                                    radius: 3,
-                                  ),
-                                  child: SingleChildScrollView(child: panel),
+                                  slivers: [
+                                    SliverToBoxAdapter(
+                                      child: SheetSectionLabel(title),
+                                    ),
+                                    SliverFillRemaining(
+                                      hasScrollBody: false,
+                                      child: CustomPaint(
+                                        foregroundPainter: WatercolourRule(
+                                          context.sheet.ink,
+                                          radius: 3,
+                                          openTop: true,
+                                        ),
+                                        child: panel,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(height: 8),

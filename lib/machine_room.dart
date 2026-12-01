@@ -4,13 +4,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import 'board_history.dart';
 import 'board_viewport.dart';
 import 'watercolour_rules.dart';
 import 'watercolour_icons.dart';
 import 'drafting_theme.dart';
-import 'drafting_controls.dart';
 import 'game_audio.dart';
 import 'localization.dart';
 import 'machine.dart';
@@ -314,7 +314,20 @@ class _MachineRoomState extends State<MachineRoom>
     }
   }
 
-  void resetBoard() => edit({}, remember: parts.isNotEmpty);
+  bool get solving => clock.isActive && !completed && !reportOpen;
+
+  void resetBoard() {
+    widget.history.clear();
+    tool = level.stock.keys.first;
+    if (guided) widget.lessons.bend = BendStep.source;
+    edit({}, remember: false);
+  }
+
+  void erasePart(Cell cell) {
+    if (solving && parts.containsKey(cell)) {
+      edit({...parts}..remove(cell));
+    }
+  }
 
   void edit(
     Layout next, {
@@ -467,7 +480,7 @@ class _MachineRoomState extends State<MachineRoom>
     edit(next);
   }
 
-  Widget board(BuildContext context) => LayoutBuilder(
+  Widget board(bool zoomed) => LayoutBuilder(
     builder: (context, box) {
       final geometry = MachineGrid(box.biggest, level);
       final reduced = MediaQuery.disableAnimationsOf(context);
@@ -478,109 +491,122 @@ class _MachineRoomState extends State<MachineRoom>
           final cell = globalCell(details.offset);
           if (cell != null) place(cell, aimed(cell, details.data));
         },
-        builder: (context, _, _) => GestureDetector(
+        builder: (context, _, _) => Stack(
           key: surface,
-          behavior: HitTestBehavior.opaque,
-          dragStartBehavior: DragStartBehavior.down,
-          onTapUp: (d) => tap(geometry.cell(d.localPosition)),
-          onPanStart: panStart,
-          onPanUpdate: panUpdate,
-          onPanEnd: panEnd,
-          onPanCancel: cancel,
-          child: Stack(
-            children: [
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: MachineGridDrawing(level, context.sheet.ink),
+                ),
+              ),
+            ),
+            for (final pulse in activePulses.entries)
               Positioned.fill(
+                key: ObjectKey(pulse.key),
+                child: RepaintBoundary(
+                  child: AntennaRangePulse(
+                    level: level,
+                    hits: pulse.key.antennaHits,
+                    time: boardTime,
+                    started: pulse.value,
+                    sheet: context.sheet,
+                    reduced: reduced,
+                  ),
+                ),
+              ),
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: MachineDrawing(
+                    level: level,
+                    parts: parts,
+                    beat: beat,
+                    sheet: context.sheet,
+                    preview: preview,
+                    hidden: origin,
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
                 child: RepaintBoundary(
                   child: CustomPaint(
-                    painter: MachineGridDrawing(level, context.sheet.ink),
-                  ),
-                ),
-              ),
-              for (final pulse in activePulses.entries)
-                Positioned.fill(
-                  key: ObjectKey(pulse.key),
-                  child: RepaintBoundary(
-                    child: AntennaRangePulse(
-                      level: level,
-                      hits: pulse.key.antennaHits,
-                      time: boardTime,
-                      started: pulse.value,
-                      sheet: context.sheet,
-                      reduced: reduced,
-                    ),
-                  ),
-                ),
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: MachineDrawing(
-                      level: level,
-                      parts: parts,
-                      beat: beat,
-                      sheet: context.sheet,
-                      preview: preview,
-                      hidden: origin,
+                    painter: MovingBits(
+                      level,
+                      beat,
+                      context.sheet,
+                      boardTime,
+                      beatStarted,
+                      beatDuration,
+                      reduced,
                     ),
                   ),
                 ),
               ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: MovingBits(
-                        level,
-                        beat,
-                        context.sheet,
-                        boardTime,
-                        beatStarted,
-                        beatDuration,
-                        reduced,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (target case final cell?)
-                Positioned.fromRect(
-                  rect: geometry.rect(cell).deflate(1),
-                  child: BendLesson(
-                    step: step,
-                    seen: widget.lessons.seen,
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: context.sheet.approval.withValues(alpha: .08),
-                          border: Border.all(
-                            color: context.sheet.approval,
-                            width: 1.8,
-                          ),
-                          borderRadius: BorderRadius.circular(5),
+            ),
+            if (target case final cell?)
+              Positioned.fromRect(
+                rect: geometry.rect(cell).deflate(1),
+                child: BendLesson(
+                  step: step,
+                  seen: widget.lessons.seen,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: context.sheet.approval.withValues(alpha: .08),
+                        border: Border.all(
+                          color: context.sheet.approval,
+                          width: 1.8,
                         ),
+                        borderRadius: BorderRadius.circular(5),
                       ),
                     ),
                   ),
                 ),
-              for (var y = 0; y < level.height; y++)
-                for (var x = 0; x < level.width; x++)
-                  Positioned.fromRect(
-                    rect: geometry.rect(math.Point(x, y)),
-                    child: Semantics(
-                      key: ValueKey('cell-$x-$y'),
-                      label: cellLabel(context, math.Point(x, y)),
-                      button: canTap(math.Point(x, y)),
-                      onTap: canTap(math.Point(x, y))
-                          ? () => tap(math.Point(x, y))
-                          : null,
-                      child: const Listener(behavior: HitTestBehavior.opaque),
-                    ),
-                  ),
-            ],
-          ),
+              ),
+            for (var y = 0; y < level.height; y++)
+              for (var x = 0; x < level.width; x++)
+                Positioned.fromRect(
+                  rect: geometry.rect(math.Point(x, y)),
+                  child: cellGestures(context, Cell(x, y), zoomed),
+                ),
+          ],
         ),
       );
     },
   );
+
+  Widget cellGestures(BuildContext context, Cell cell, bool zoomed) {
+    final placed = parts.containsKey(cell);
+    final draggable = placed || !zoomed;
+    final removable = solving && placed;
+    return Semantics(
+      key: ValueKey('cell-${cell.x}-${cell.y}'),
+      label: cellLabel(context, cell),
+      button: canTap(cell),
+      onTap: canTap(cell) ? () => tap(cell) : null,
+      customSemanticsActions: removable
+          ? {
+              CustomSemanticsAction(label: context.t('Remove part')): () =>
+                  erasePart(cell),
+            }
+          : null,
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        behavior: HitTestBehavior.opaque,
+        dragStartBehavior: DragStartBehavior.down,
+        onTap: canTap(cell) ? () => tap(cell) : null,
+        onDoubleTap: removable ? () => erasePart(cell) : null,
+        onPanStart: draggable ? panStart : null,
+        onPanUpdate: draggable ? panUpdate : null,
+        onPanEnd: draggable ? panEnd : null,
+        onPanCancel: draggable ? cancel : null,
+      ),
+    );
+  }
+
   bool canTap(Cell cell) => guided ? cell == target : level.allowsPart(cell);
 
   String cellLabel(BuildContext context, Cell c) {
@@ -754,7 +780,7 @@ class _MachineRoomState extends State<MachineRoom>
           ],
         );
       },
-      board: board(context),
+      board: board,
       awards: Semantics(
         label: context.t('Solution stars'),
         value: context.t('{n} of 3 earned', {
@@ -785,6 +811,13 @@ class _MachineRoomState extends State<MachineRoom>
       counter: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          IconButton(
+            tooltip: context.t('Reset'),
+            onPressed: resetBoard,
+            icon: const SheetIcon(SheetGlyph.reset),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 40, height: 34),
+          ),
           if (!clock.isActive)
             TextButton.icon(
               onPressed: () {
@@ -887,76 +920,64 @@ class _MachineRoomState extends State<MachineRoom>
           );
         },
       ),
-      panel: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetSectionLabel(title),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 14, 10, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      title: title,
+      panel: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 14, 10, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SinkObjective(sinks: level.sinks, fills: beat.fills),
-                    SizedBox(
-                      height: 22,
-                      child: CustomPaint(
-                        painter: _DashedRule(context.sheet.fineRule),
-                      ),
-                    ),
-                    Text(
-                      context.t('Optional'),
-                      style: draftingLettering(
-                        13,
-                        color: context.sheet.faint,
-                        weight: FontWeight.w600,
-                        spacing: .6,
-                      ),
-                    ),
-                    for (final (mask, label) in optionalObjectives(
-                      context,
-                      level,
-                    ))
-                      Semantics(
-                        checked: stars & mask != 0,
-                        child: Row(
-                          spacing: 4,
-                          children: [
-                            Icon(
-                              stars & mask != 0
-                                  ? Icons.star
-                                  : Icons.star_border,
-                              size: 13,
-                              color: stars & mask != 0
-                                  ? context.sheet.alarmBeam
-                                  : context.sheet.faint,
-                            ),
-                            Expanded(
-                              child: Text(
-                                label,
-                                style: draftingLettering(15, spacing: .1),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
+                SinkObjective(sinks: level.sinks, fills: beat.fills),
+                SizedBox(
+                  height: 22,
+                  child: CustomPaint(
+                    painter: _DashedRule(context.sheet.fineRule),
+                  ),
                 ),
-                if (completed && !reportOpen)
-                  TextButton(
-                    onPressed: widget.onNext,
-                    child: Text(
-                      context.t(
-                        widget.number == widget.count ? 'Finish' : 'Next',
-                      ),
+                Text(
+                  context.t('Optional'),
+                  style: draftingLettering(
+                    13,
+                    color: context.sheet.faint,
+                    weight: FontWeight.w600,
+                    spacing: .6,
+                  ),
+                ),
+                for (final (mask, label) in optionalObjectives(context, level))
+                  Semantics(
+                    checked: stars & mask != 0,
+                    child: Row(
+                      spacing: 4,
+                      children: [
+                        Icon(
+                          stars & mask != 0 ? Icons.star : Icons.star_border,
+                          size: 13,
+                          color: stars & mask != 0
+                              ? context.sheet.alarmBeam
+                              : context.sheet.faint,
+                        ),
+                        Expanded(
+                          child: Text(
+                            label,
+                            style: draftingLettering(15, spacing: .1),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],
             ),
-          ),
-        ],
+            if (completed && !reportOpen)
+              TextButton(
+                onPressed: widget.onNext,
+                child: Text(
+                  context.t(widget.number == widget.count ? 'Finish' : 'Next'),
+                ),
+              ),
+          ],
+        ),
       ),
       tray: PartsTray(
         parts: [for (final part in level.stock.keys) trayItem(context, part)],
@@ -967,18 +988,22 @@ class _MachineRoomState extends State<MachineRoom>
           button(
             'Undo',
             SheetGlyph.undo,
-            widget.history.canUndo
+            solving && widget.history.canUndo
                 ? () => edit(widget.history.undo(parts), remember: false)
                 : null,
           ),
           button(
             'Redo',
             SheetGlyph.redo,
-            widget.history.canRedo
+            solving && widget.history.canRedo
                 ? () => edit(widget.history.redo(parts), remember: false)
                 : null,
           ),
-          button('Reset', SheetGlyph.reset, resetBoard),
+          button(
+            'Erase',
+            SheetGlyph.erase,
+            solving && parts.isNotEmpty ? () => edit({}) : null,
+          ),
         ],
       ),
     );
