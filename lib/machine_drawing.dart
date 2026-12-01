@@ -1,7 +1,5 @@
-
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_theme.dart';
@@ -305,47 +303,33 @@ class EquipmentDrawing extends CustomPainter {
       old.name != name || old.level != level || old.sheet != sheet;
 }
 
-/// A radio wave travels one full range in two seconds, independently of bit speed.
-class AntennaRanges extends StatefulWidget {
-  const AntennaRanges({
+/// One pulse for the antennas struck on this beat, even if no receiver is in range.
+class AntennaRangePulse extends StatefulWidget {
+  const AntennaRangePulse({
     super.key,
     required this.level,
-    required this.cells,
-    required this.selected,
+    required this.hits,
     required this.sheet,
+    required this.duration,
     required this.reduced,
   });
   final MachineLevel level;
-  final List<Cell> cells;
-  final Cell? selected;
+  final Set<Cell> hits;
   final SheetStyle sheet;
+  final Duration duration;
   final bool reduced;
   @override
-  State<AntennaRanges> createState() => _AntennaRangesState();
+  State<AntennaRangePulse> createState() => _AntennaRangePulseState();
 }
 
-class _AntennaRangesState extends State<AntennaRanges>
+class _AntennaRangePulseState extends State<AntennaRangePulse>
     with SingleTickerProviderStateMixin {
   late final phase = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 2),
-  );
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.reduced) phase.repeat();
-  }
-
-  @override
-  void didUpdateWidget(AntennaRanges old) {
-    super.didUpdateWidget(old);
-    if (old.reduced == widget.reduced) return;
-    if (widget.reduced) {
-      phase.stop();
-    } else {
-      phase.repeat();
-    }
-  }
+    duration: widget.duration,
+    // Reduced motion uses the same lifetime for a stationary outline.
+    animationBehavior: AnimationBehavior.preserve,
+  )..forward();
 
   @override
   void dispose() {
@@ -355,77 +339,53 @@ class _AntennaRangesState extends State<AntennaRanges>
 
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(painter: _RadioWaves(widget, phase));
+      CustomPaint(painter: _RadioWave(widget, phase));
 }
 
-class _RadioWaves extends CustomPainter {
-  _RadioWaves(this.ranges, this.phase)
-    : super(repaint: ranges.reduced ? null : phase);
-  final AntennaRanges ranges;
+class _RadioWave extends CustomPainter {
+  _RadioWave(this.pulse, this.phase) : super(repaint: phase);
+  final AntennaRangePulse pulse;
   final Animation<double> phase;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final grid = MachineGrid(size, ranges.level);
-    final radius = ranges.level.range;
-    final color = ranges.sheet.stamp;
+    final t = phase.value;
+    if (t >= 1) return;
+    final grid = MachineGrid(size, pulse.level);
+    final radius =
+        pulse.level.range * (pulse.reduced ? 1 : Curves.easeOut.transform(t));
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+      ..strokeWidth = 1.4
+      ..color = pulse.sheet.stamp.withValues(
+        alpha: pulse.reduced ? .48 : .7 * (1 - t * t),
+      );
     canvas.save();
     canvas.clipRect(
       grid
-          .rect(const math.Point(0, 0))
+          .rect(const Cell(0, 0))
           .expandToInclude(
-            grid.rect(
-              math.Point(ranges.level.width - 1, ranges.level.height - 1),
-            ),
+            grid.rect(Cell(pulse.level.width - 1, pulse.level.height - 1)),
           ),
     );
-    for (final (i, cell) in ranges.cells.indexed) {
-      final center = grid.at(cell);
-      for (final other in ranges.cells.skip(i + 1)) {
-        if (cell.distanceTo(other) <= radius) {
-          canvas.drawLine(
-            center,
-            grid.at(other),
-            line..color = color.withValues(alpha: .55),
-          );
-        }
-      }
-      final boundary = Rect.fromCenter(
-        center: center,
-        width: 2 * radius * grid.tile.width,
-        height: 2 * radius * grid.tile.height,
+    for (final cell in pulse.hits) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: grid.at(cell),
+          width: 2 * radius * grid.tile.width,
+          height: 2 * radius * grid.tile.height,
+        ),
+        line,
       );
-      if (ranges.reduced ||
-          ranges.selected == cell ||
-          ranges.cells.length == 1) {
-        canvas.drawOval(boundary, line..color = color.withValues(alpha: .32));
-      }
-      if (!ranges.reduced) {
-        final t = phase.value;
-        final wave = Rect.lerp(
-          Rect.fromCenter(center: center, width: 0, height: 0),
-          boundary,
-          t,
-        )!;
-        canvas.drawOval(
-          wave,
-          line..color = color.withValues(alpha: .46 * math.sin(math.pi * t)),
-        );
-      }
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_RadioWaves old) =>
-      ranges.level != old.ranges.level ||
-      ranges.selected != old.ranges.selected ||
-      ranges.sheet != old.ranges.sheet ||
-      ranges.reduced != old.ranges.reduced ||
-      !listEquals(ranges.cells, old.ranges.cells);
+  bool shouldRepaint(_RadioWave old) =>
+      old.pulse.reduced != pulse.reduced ||
+      old.pulse.sheet != pulse.sheet ||
+      old.phase != phase;
 }
 
 class MachineDrawing extends CustomPainter {

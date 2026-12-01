@@ -61,6 +61,26 @@ void main() {
       }
     },
   );
+  test('only an incoming bit triggers an antenna pulse for that beat', () {
+    final level = levels.firstWhere((l) => l.id == 'over');
+    final source = level.sources.single;
+    final transmitter = source.at + headings[source.direction];
+    final receiver = transmitter + const Cell(3, 0);
+    final layout = {
+      transmitter: (part: Part.antenna, direction: 0),
+      receiver: (part: Part.antenna, direction: 3),
+    };
+    final start = MachineBeat.start(level);
+    expect(start.antennaHits, isEmpty);
+    final hit = start.next(level, layout);
+    expect(hit.antennaHits, {transmitter});
+    expect(hit.bits.single.at, receiver);
+    expect(hit.next(level, layout).antennaHits, isEmpty);
+    final isolated = start.next(level, {transmitter: layout[transmitter]!});
+    expect(isolated.bits, isEmpty);
+    expect(isolated.antennaHits, {transmitter});
+  });
+
   test('every token has clear space for routing parts on opposite sides', () {
     for (final l in levels) {
       final cell = l.tokenCell;

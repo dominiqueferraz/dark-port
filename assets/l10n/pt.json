@@ -1315,7 +1315,7 @@
   "Again": "Outra vez",
   "All sinks filled": "Destinos preenchidos",
   "Alternate": "Alternância",
-  "The ring expands to the antenna’s maximum range. Every other antenna within that range receives the bit and emits it at full reach in its arrow direction.": "O anel se expande até o alcance máximo da antena. Cada antena dentro desse alcance recebe o bit e o emite com alcance total na direção de sua seta.",
+  "When a bit hits an antenna, a ring briefly shows its maximum range. Every other antenna within that range receives the bit and emits it at full reach in its arrow direction.": "Quando um bit atinge uma antena, um anel mostra por um instante o alcance máximo dela. Cada antena dentro desse alcance recebe o bit e o emite com alcance total na direção de sua seta.",
   "An antenna sends bits to every antenna in range.": "Uma antena transmite para todas as outras ao seu alcance.",
   "Antenna range · {cells} cells": "Alcance da antena · {cells} casas",
   "Antennas reach over walls.": "O sinal das antenas atravessa muros.",

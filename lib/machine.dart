@@ -33,7 +33,7 @@ enum Part {
   antenna(
     'A',
     'Antenna',
-    'The ring expands to the antenna’s maximum range. Every other antenna within that range receives the bit and emits it at full reach in its arrow direction.',
+    'When a bit hits an antenna, a ring briefly shows its maximum range. Every other antenna within that range receives the bit and emits it at full reach in its arrow direction.',
     4,
   );
 
@@ -138,6 +138,7 @@ class MachineBeat {
     this.pickedUpToken = false,
     this.won = false,
     this.refused = const {},
+    this.antennaHits = const {},
   });
   factory MachineBeat.start(MachineLevel level) => MachineBeat([
     for (final s in level.sources)
@@ -145,7 +146,7 @@ class MachineBeat {
   ], List.filled(level.sinks.length, 0));
   final List<Bit> bits;
   final List<int> fills;
-  final Set<Cell> refused;
+  final Set<Cell> refused, antennaHits;
   final bool hasDataToken, pickedUpToken, won;
 
   int earnedStars(MachineLevel level, {required int parts, required int beat}) {
@@ -160,6 +161,7 @@ class MachineBeat {
 
   MachineBeat next(MachineLevel level, Layout layout) {
     final out = <Bit>[], counts = [...fills], refusals = <Cell>{};
+    final antennaHits = <Cell>{};
     final seen = <(Cell, int, int)>{};
     var collected = hasDataToken;
     void emit(Cell position, int heading, int value, int remaining) {
@@ -216,6 +218,7 @@ class MachineBeat {
         case Part.repeater:
           emit(at, bit.direction, bit.value, level.reach);
         case Part.antenna:
+          antennaHits.add(at);
           for (final entry in layout.entries) {
             if (entry.value.part == Part.antenna &&
                 entry.key != at &&
@@ -231,6 +234,7 @@ class MachineBeat {
       hasDataToken: collected,
       pickedUpToken: collected && !hasDataToken,
       refused: refusals,
+      antennaHits: antennaHits,
       won: level.sinks.indexed.every((s) => counts[s.$1] == s.$2.wants.length),
     );
   }

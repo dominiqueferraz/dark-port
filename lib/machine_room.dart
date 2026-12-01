@@ -78,7 +78,7 @@ class _MachineRoomState extends State<MachineRoom>
   MachineBeat? cycleStart;
   int cycleLength = 0, cycleWindow = 1;
   bool repeating = false;
-  Cell? origin, selectedAntenna;
+  Cell? origin;
   Offset? start;
   (Cell, Piece)? preview;
   BendStep get step =>
@@ -338,7 +338,6 @@ class _MachineRoomState extends State<MachineRoom>
       level.left(parts, part) > 0;
   void place(Cell c, Piece p) {
     if (!available(c, p.part)) return;
-    selectedAntenna = p.part == Part.antenna ? c : null;
     edit({...parts, c: guided ? aimed(c, p.part) : p});
   }
 
@@ -363,7 +362,6 @@ class _MachineRoomState extends State<MachineRoom>
       place(c, aimed(c, tool));
       return;
     }
-    selectedAntenna = p.part == Part.antenna ? c : null;
     if (p.part.orientations > 1) {
       edit({
         ...parts,
@@ -436,7 +434,6 @@ class _MachineRoomState extends State<MachineRoom>
     final next = {...parts}..remove(from);
     if (to != null && level.allowsPart(to)) {
       next[to] = moved;
-      selectedAntenna = moved.part == Part.antenna ? to : null;
     }
     edit(next);
   }
@@ -445,10 +442,6 @@ class _MachineRoomState extends State<MachineRoom>
     builder: (context, box) {
       final geometry = MachineGrid(box.biggest, level);
       final reduced = MediaQuery.disableAnimationsOf(context);
-      final aerials = [
-        for (final e in parts.entries)
-          if (e.value.part == Part.antenna && e.key != origin) e.key,
-      ];
       return DragTarget<Part>(
         onWillAcceptWithDetails: (details) =>
             level.stock.containsKey(details.data),
@@ -467,13 +460,16 @@ class _MachineRoomState extends State<MachineRoom>
           onPanCancel: cancel,
           child: Stack(
             children: [
-              if (aerials.isNotEmpty)
+              if (beat.antennaHits.isNotEmpty)
                 Positioned.fill(
                   child: RepaintBoundary(
-                    child: AntennaRanges(
+                    child: AntennaRangePulse(
+                      key: ObjectKey(beat),
                       level: level,
-                      cells: aerials,
-                      selected: selectedAntenna,
+                      hits: beat.antennaHits,
+                      duration: Duration(
+                        microseconds: Duration.microsecondsPerSecond ~/ pace,
+                      ),
                       sheet: context.sheet,
                       reduced: reduced,
                     ),
