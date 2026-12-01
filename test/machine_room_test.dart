@@ -1034,6 +1034,46 @@ void main() {
     expect(history.canUndo || history.canRedo, isFalse);
   });
 
+  for (final placement in ['tap', 'tray drag']) {
+    testWidgets('Copy finds an in-board branch on $placement', (tester) async {
+      final level = MachineLevel.fromJson({
+        'group': 'Routing',
+        'id': 'corner-copy',
+        'title': 'Corner Copy',
+        'goal': 'Fill A.',
+        'tip': '',
+        'rows': ['.......', '.......', '.......', '......A', '>......'],
+        'stock': {'C': 1},
+        'par': 1,
+        'star': '3,2',
+        'want': {
+          'A': [1],
+        },
+      });
+      Layout layout = {};
+      var stars = 0;
+      await pumpRoom(
+        tester,
+        level,
+        edited: (value) => layout = value,
+        award: (value) => stars = value,
+      );
+      const corner = Cell(6, 4);
+      final target = cell(corner);
+      if (placement == 'tap') {
+        await tester.tap(target);
+      } else {
+        final tray = tester.getCenter(find.byKey(const ValueKey('tray-C')));
+        await tester.dragFrom(tray, tester.getCenter(target) - tray);
+      }
+      await tester.pump();
+      expect(layout[corner], (part: Part.copy, direction: 3));
+      for (var frame = 0; frame < 20; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(stars & 1, 1);
+    });
+  }
   testWidgets('tray drag, move, removal, undo, redo, and clear restore stock', (
     tester,
   ) async {

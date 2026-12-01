@@ -14,7 +14,7 @@ enum Part {
   copy(
     'C',
     'Copy',
-    'A Copy sends a bit straight ahead and another out its arrow. Its front face blocks incoming bits.',
+    'A Copy sends a bit straight ahead and another out its arrow. Its front face blocks incoming bits. At the edge, keep the arrow pointed onto the board.',
     4,
   ),
   mirror(

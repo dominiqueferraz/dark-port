@@ -368,12 +368,22 @@ class _MachineRoomState extends State<MachineRoom>
 
   Piece aimed(Cell cell, Part part) {
     final incoming = route[cell];
-    return (
-      part: part,
-      direction: (incoming != null && (part == Part.turn || part == Part.copy))
-          ? (incoming + 1) % 4
-          : 0,
-    );
+    final direction =
+        incoming != null && (part == Part.turn || part == Part.copy)
+        ? (incoming + 1) % 4
+        : 0;
+    if (part == Part.copy) {
+      final choices = incoming == null
+          ? const [0, 1, 2, 3]
+          : [direction, (incoming + 3) % 4, incoming];
+      for (final heading in choices) {
+        final exit = cell + headings[heading];
+        if (level.passable(exit) || level.sinkIndex.containsKey(exit)) {
+          return (part: part, direction: heading);
+        }
+      }
+    }
+    return (part: part, direction: direction);
   }
 
   bool available(Cell cell, Part part) =>
