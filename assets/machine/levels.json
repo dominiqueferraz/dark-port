@@ -211,6 +211,179 @@
     ]
   },
   {
+    "id": "forked-pier",
+    "title": "Forked Pier",
+    "goal": "Fill A, B and C.",
+    "rows": [
+      "..A..#..",
+      "........",
+      ">...#..B",
+      "........",
+      ".....C.."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ],
+      "C": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "C": 3
+    },
+    "star": "1,3",
+    "tip": "One branch can serve the two berths beyond the wall.",
+    "par": 7,
+    "group": "Routing",
+    "challenge": {
+      "byBeat": 9
+    }
+  },
+  {
+    "id": "blind-corner",
+    "title": "Blind Corner",
+    "goal": "Fill A and B.",
+    "rows": [
+      "..#..B.",
+      "....#..",
+      "A..>...",
+      "...#...",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "C": 1,
+      "T": 3
+    },
+    "star": "5,3",
+    "tip": "A is behind the source. Leave a path back to it.",
+    "par": 4,
+    "group": "Routing",
+    "challenge": {
+      "byBeat": 9
+    }
+  },
+  {
+    "id": "crosscurrent",
+    "title": "Crosscurrent",
+    "goal": "Fill A with 1 and B with 0.",
+    "rows": [
+      "...v...",
+      ".......",
+      ">...#..",
+      "..B..A.",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        0
+      ]
+    },
+    "vals": [
+      1,
+      0
+    ],
+    "stock": {
+      "T": 5
+    },
+    "star": "3,2",
+    "tip": "Follow each source digit to its matching socket.",
+    "par": 3,
+    "group": "Routing",
+    "challenge": {
+      "fillBefore": [
+        "A",
+        "B"
+      ]
+    }
+  },
+  {
+    "id": "three-berths",
+    "title": "Three Berths",
+    "goal": "Fill A, B and C.",
+    "rows": [
+      ".......",
+      ".A.B.C.",
+      ".......",
+      ">......",
+      ".#....."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ],
+      "C": [
+        1
+      ]
+    },
+    "stock": {
+      "C": 3,
+      "T": 4
+    },
+    "star": "4,2",
+    "tip": "Keep a bit moving past each branch until the last berth.",
+    "par": 3,
+    "group": "Routing",
+    "challenge": {
+      "fillBefore": [
+        "B",
+        "A"
+      ]
+    }
+  },
+  {
+    "id": "scissor-gate",
+    "title": "Scissor Gate",
+    "goal": "Fill A, B and C.",
+    "rows": [
+      "..A..B..",
+      ".......#",
+      ".......C",
+      ">..#....",
+      "........"
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ],
+      "C": [
+        1
+      ]
+    },
+    "stock": {
+      "C": 4,
+      "T": 4
+    },
+    "star": "6,3",
+    "tip": "Leave a way around the gate for the two right-hand sinks.",
+    "par": 8,
+    "group": "Routing",
+    "challenge": {
+      "byBeat": 10
+    }
+  },
+  {
     "id": "again",
     "title": "Again",
     "goal": "Fill A with three bits.",
@@ -406,6 +579,216 @@
     }
   },
   {
+    "id": "lap-counter",
+    "title": "Lap Counter",
+    "goal": "Fill A with 1 1 1 1 1.",
+    "rows": [
+      ".......",
+      "..#....",
+      ">.....A",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "C": 2
+    },
+    "star": "2,3",
+    "tip": "A shorter lap brings the next bit back sooner.",
+    "par": 4,
+    "group": "Feedback",
+    "challenge": {
+      "byBeat": 22
+    }
+  },
+  {
+    "id": "twin-returns",
+    "title": "Twin Returns",
+    "goal": "Fill A with 1 1 1 and B with 1 1 1.",
+    "rows": [
+      ".B.....",
+      "....#..",
+      "......<",
+      ".......",
+      ".A....."
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1
+      ],
+      "B": [
+        1,
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 7,
+      "C": 3
+    },
+    "star": "3,4",
+    "tip": "Split each lap between the two sinks.",
+    "par": 7,
+    "group": "Feedback",
+    "challenge": {
+      "byBeat": 15
+    }
+  },
+  {
+    "id": "inside-out",
+    "title": "Inside Out",
+    "goal": "Fill A with 0 1 0 1 0.",
+    "rows": [
+      ".......",
+      ".......",
+      ">.....A",
+      ".....#.",
+      "......."
+    ],
+    "want": {
+      "A": [
+        0,
+        1,
+        0,
+        1,
+        0
+      ]
+    },
+    "stock": {
+      "T": 2,
+      "C": 2,
+      "M": 2,
+      "N": 2
+    },
+    "star": "4,1",
+    "tip": "Check which digit leaves the loop first.",
+    "par": 6,
+    "group": "Feedback",
+    "challenge": {
+      "byBeat": 26
+    }
+  },
+  {
+    "id": "side-pocket",
+    "title": "Side Pocket",
+    "goal": "Fill A with 1 1 1 1 and B with 1.",
+    "rows": [
+      ".B.....",
+      "...#...",
+      ".A....<",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 5,
+      "C": 3
+    },
+    "star": "4,1",
+    "tip": "Feed the side pocket before the main sink takes the bit.",
+    "par": 6,
+    "group": "Feedback",
+    "challenge": {
+      "byBeat": 17
+    }
+  },
+  {
+    "id": "two-clocks",
+    "title": "Two Clocks",
+    "goal": "Fill A with 1 1, B with 1 1 1 and C with 1 1.",
+    "rows": [
+      "......C",
+      ".......",
+      ">.....B",
+      ".......",
+      "......A"
+    ],
+    "want": {
+      "A": [
+        1,
+        1
+      ],
+      "B": [
+        1,
+        1,
+        1
+      ],
+      "C": [
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 6,
+      "C": 4
+    },
+    "star": "2,3",
+    "tip": "The outer sinks finish first. Keep feeding the middle one.",
+    "par": 8,
+    "group": "Feedback",
+    "challenge": {
+      "byBeat": 14
+    }
+  },
+  {
+    "id": "phase-split",
+    "title": "Phase Split",
+    "goal": "Fill A with 1 0 1 and B with 0 1 0.",
+    "rows": [
+      "A......",
+      ".......",
+      "......<",
+      "...#...",
+      "B......"
+    ],
+    "want": {
+      "A": [
+        1,
+        0,
+        1
+      ],
+      "B": [
+        0,
+        1,
+        0
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "C": 3,
+      "M": 2,
+      "N": 2
+    },
+    "star": "3,4",
+    "tip": "Each lap must supply opposite digits to the two sinks.",
+    "par": 9,
+    "group": "Feedback",
+    "challenge": {
+      "byBeat": 16
+    }
+  },
+  {
     "id": "reach",
     "title": "Reach",
     "goal": "Fill A and B.",
@@ -532,6 +915,298 @@
       "via": "3,1"
     },
     "reach": 5
+  },
+  {
+    "id": "stepping-stones",
+    "title": "Stepping Stones",
+    "goal": "Fill A.",
+    "rows": [
+      "........",
+      "....#...",
+      ">......A",
+      "....#...",
+      "........"
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "reach": 3,
+    "stock": {
+      "R": 3,
+      "T": 3
+    },
+    "star": "2,0",
+    "tip": "Count from the last recharge when you place the next Repeater.",
+    "par": 2,
+    "group": "Reach",
+    "challenge": {
+      "via": "2,4"
+    }
+  },
+  {
+    "id": "far-bank",
+    "title": "Far Bank",
+    "goal": "Fill A.",
+    "rows": [
+      ".......A",
+      ".....#..",
+      ">....#..",
+      "........",
+      "........"
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "reach": 4,
+    "stock": {
+      "T": 3,
+      "R": 3
+    },
+    "star": "4,3",
+    "tip": "Compare the distance around each end of the wall.",
+    "par": 6,
+    "group": "Reach",
+    "challenge": {
+      "byBeat": 9
+    }
+  },
+  {
+    "id": "charged-fork",
+    "title": "Charged Fork",
+    "goal": "Fill A and B.",
+    "rows": [
+      "......A",
+      ".......",
+      ">.....B",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "reach": 5,
+    "stock": {
+      "R": 2,
+      "C": 1,
+      "T": 2
+    },
+    "star": "4,1",
+    "tip": "The two branches can share their first recharge.",
+    "par": 4,
+    "group": "Reach",
+    "challenge": {
+      "via": "2,1"
+    }
+  },
+  {
+    "id": "pulse-keeper",
+    "title": "Pulse Keeper",
+    "goal": "Fill A with 1 1 1.",
+    "rows": [
+      "A......",
+      ".......",
+      "......<",
+      ".......",
+      ".....#."
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1
+      ]
+    },
+    "reach": 6,
+    "stock": {
+      "T": 5,
+      "C": 2,
+      "R": 1
+    },
+    "star": "4,1",
+    "tip": "Leave enough charge to finish the lap and reach A.",
+    "par": 6,
+    "group": "Reach",
+    "challenge": {
+      "byBeat": 14
+    }
+  },
+  {
+    "id": "cold-socket",
+    "title": "Cold Socket",
+    "goal": "Fill A with 0.",
+    "rows": [
+      ".......",
+      "..#....",
+      ">.....A",
+      ".......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        0
+      ]
+    },
+    "reach": 3,
+    "stock": {
+      "N": 1,
+      "R": 3,
+      "T": 3
+    },
+    "star": "2,4",
+    "tip": "Save a straight cell for NOT before the charge runs out.",
+    "par": 2,
+    "group": "Reach",
+    "challenge": {
+      "via": "3,3"
+    }
+  },
+  {
+    "id": "shared-reserve",
+    "title": "Shared Reserve",
+    "goal": "Fill A and B.",
+    "rows": [
+      "......A",
+      ".......",
+      ">...#..",
+      ".......",
+      "......B"
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "reach": 5,
+    "stock": {
+      "R": 3,
+      "C": 1,
+      "T": 5
+    },
+    "star": "3,1",
+    "tip": "Count each branch from the last shared recharge.",
+    "par": 8,
+    "group": "Reach",
+    "challenge": {
+      "via": "5,4"
+    }
+  },
+  {
+    "id": "mirror-well",
+    "title": "Mirror Well",
+    "goal": "Fill A and B.",
+    "rows": [
+      "A.....B",
+      ".......",
+      "..#....",
+      ".......",
+      ">......"
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "reach": 6,
+    "stock": {
+      "C": 2,
+      "M": 2,
+      "R": 2
+    },
+    "star": "2,1",
+    "tip": "A mirror turns a branch without restoring its charge.",
+    "par": 4,
+    "group": "Reach",
+    "challenge": {
+      "via": "2,0"
+    }
+  },
+  {
+    "id": "long-alternation",
+    "title": "Long Alternation",
+    "goal": "Fill A with 1 0 1 0.",
+    "rows": [
+      ".......",
+      ".......",
+      "......<",
+      "A......",
+      "......."
+    ],
+    "want": {
+      "A": [
+        1,
+        0,
+        1,
+        0
+      ]
+    },
+    "reach": 8,
+    "stock": {
+      "T": 6,
+      "C": 2,
+      "R": 1,
+      "N": 1
+    },
+    "star": "5,3",
+    "tip": "Each trip around the loop must recharge and change the digit.",
+    "par": 7,
+    "group": "Reach",
+    "challenge": {
+      "byBeat": 21
+    }
+  },
+  {
+    "id": "last-junction",
+    "title": "Last Junction",
+    "goal": "Fill A, B and C.",
+    "rows": [
+      ".......A",
+      "........",
+      ">....B..",
+      "....#...",
+      ".......C"
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ],
+      "C": [
+        1
+      ]
+    },
+    "reach": 5,
+    "stock": {
+      "R": 4,
+      "C": 2,
+      "T": 4
+    },
+    "star": "3,1",
+    "tip": "Branch toward A and C before B absorbs the bit.",
+    "par": 7,
+    "group": "Reach",
+    "challenge": {
+      "fillBefore": [
+        "A",
+        "C"
+      ]
+    }
   },
   {
     "id": "over",
@@ -699,5 +1374,267 @@
       1
     ],
     "range": 3
+  },
+  {
+    "id": "blind-landing",
+    "title": "Blind Landing",
+    "goal": "Fill A with 0.",
+    "rows": [
+      "...#..A.",
+      "...#....",
+      ">..#....",
+      "...#....",
+      "...#...."
+    ],
+    "want": {
+      "A": [
+        0
+      ]
+    },
+    "range": 3,
+    "stock": {
+      "A": 2,
+      "N": 1,
+      "T": 1
+    },
+    "star": "6,3",
+    "tip": "Leave room to invert the bit on its way to A.",
+    "par": 4,
+    "group": "Antennas",
+    "challenge": {
+      "byBeat": 4
+    }
+  },
+  {
+    "id": "twin-masts",
+    "title": "Twin Masts",
+    "goal": "Fill A and B.",
+    "rows": [
+      "...#..A.",
+      "...#....",
+      ">..#..B.",
+      "...#....",
+      "...#...."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "range": 3,
+    "stock": {
+      "A": 2,
+      "C": 2,
+      "T": 2
+    },
+    "star": "1,3",
+    "tip": "A single receiver can feed both masts.",
+    "par": 4,
+    "group": "Antennas",
+    "challenge": {
+      "byBeat": 5
+    }
+  },
+  {
+    "id": "air-circuit",
+    "title": "Air Circuit",
+    "goal": "Fill A with 1 1 1 1.",
+    "rows": [
+      "A.#....",
+      "..#....",
+      "..#...<",
+      "..#....",
+      "..#...."
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "range": 3,
+    "stock": {
+      "T": 5,
+      "C": 2,
+      "A": 2
+    },
+    "star": "0,3",
+    "tip": "Bring a copy back so the antenna transmits again.",
+    "par": 7,
+    "group": "Antennas",
+    "challenge": {
+      "byBeat": 14
+    }
+  },
+  {
+    "id": "battery-ferry",
+    "title": "Battery Ferry",
+    "goal": "Fill A.",
+    "rows": [
+      "...#......",
+      "...#......",
+      ">..#.....A",
+      "...#......",
+      "...#......"
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "reach": 3,
+    "range": 3,
+    "stock": {
+      "A": 2,
+      "R": 1,
+      "T": 1
+    },
+    "star": "5,3",
+    "tip": "Count the cells from the receiving antenna to the sink.",
+    "par": 3,
+    "group": "Antennas",
+    "challenge": {
+      "byBeat": 6
+    }
+  },
+  {
+    "id": "hidden-inlet",
+    "title": "Hidden Inlet",
+    "goal": "Fill A with 1 and B with 0.",
+    "rows": [
+      "...#...A",
+      "...#....",
+      ">..#....",
+      "...#..B.",
+      "...#...."
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        0
+      ]
+    },
+    "range": 3,
+    "stock": {
+      "A": 2,
+      "T": 3,
+      "C": 2,
+      "N": 1
+    },
+    "star": "6,2",
+    "tip": "Change only the digit headed for B.",
+    "par": 7,
+    "group": "Antennas",
+    "challenge": {
+      "byBeat": 6
+    }
+  },
+  {
+    "id": "echo-chamber",
+    "title": "Echo Chamber",
+    "goal": "Fill A with 1 0 1.",
+    "rows": [
+      "...#...",
+      "...#...",
+      "A..#..<",
+      "...#...",
+      "...#..."
+    ],
+    "want": {
+      "A": [
+        1,
+        0,
+        1
+      ]
+    },
+    "range": 3,
+    "stock": {
+      "T": 7,
+      "A": 2,
+      "C": 2,
+      "N": 1
+    },
+    "star": "2,1",
+    "tip": "A returning bit can turn a receiver into a transmitter.",
+    "par": 9,
+    "group": "Antennas",
+    "challenge": {
+      "byBeat": 22
+    }
+  },
+  {
+    "id": "broken-span",
+    "title": "Broken Span",
+    "goal": "Fill A with 0.",
+    "rows": [
+      "..#..#...",
+      "..#..#...",
+      ">.#..#..A",
+      "..#..#...",
+      "..#..#..."
+    ],
+    "want": {
+      "A": [
+        0
+      ]
+    },
+    "range": 2,
+    "stock": {
+      "A": 4,
+      "N": 1,
+      "T": 2
+    },
+    "star": "1,3",
+    "tip": "Use the middle bay to start a second radio hop.",
+    "par": 5,
+    "group": "Antennas",
+    "challenge": {
+      "via": "1,1"
+    }
+  },
+  {
+    "id": "night-watch",
+    "title": "Night Watch",
+    "goal": "Fill A with 1 1 1 and B with 0 0 0.",
+    "rows": [
+      "....#...A",
+      "....#....",
+      ">...#####",
+      "....#....",
+      "....#...B"
+    ],
+    "want": {
+      "A": [
+        1,
+        1,
+        1
+      ],
+      "B": [
+        0,
+        0,
+        0
+      ]
+    },
+    "range": 3,
+    "stock": {
+      "T": 4,
+      "C": 2,
+      "A": 3,
+      "N": 1
+    },
+    "star": "6,1",
+    "tip": "Both rooms need repeated transmissions. Only one needs a zero.",
+    "par": 8,
+    "group": "Antennas",
+    "challenge": {
+      "byBeat": 12
+    }
   }
 ]

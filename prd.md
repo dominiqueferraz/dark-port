@@ -2,7 +2,7 @@
 
 ## Current build
 
-Dark Port is an offline landscape puzzle for iPhone and Android. The title sheet pairs the orbital station watercolour with the DARK PORT wordmark and three matching icon buttons for Play, How to play and Settings. **Play** opens **Endless Mode**, with 22 authored sheets. Each card shows the group’s earned and available stars. Opening an unlocked group shows only its sheets, numbered by group and position (for example, 2.1). The four groups are Routing (7 sheets), Feedback (6), Reach (4) and Antennas (5). A group opens when its first sheet unlocks. Upgrading a 16-sheet save preserves access to the next group if its former prerequisite was complete. The first sheet is open, and the completion star on each sheet unlocks its immediate successor across group boundaries. Previously completed sheets remain available for replay. Home returns to the title and Back to group selects the current sheet’s group. Reopened completed sheets wait at beat zero. Editing the restored board starts the beats. Reset starts a fresh attempt. The [register](endless-level-register.md) records each sheet’s objective, tray, challenge and finishing beats for the standard and challenge routes.
+Dark Port is an offline landscape puzzle for iPhone and Android. The title sheet pairs the orbital station watercolour with the DARK PORT wordmark and three matching icon buttons for Play, How to play and Settings. **Play** opens **Endless Mode**, with 50 authored sheets. Each card shows the group’s earned and available stars. Opening an unlocked group shows only its sheets, numbered by group and position (for example, 2.1). The four groups are Routing (12 sheets), Feedback (12), Reach (13) and Antennas (13). A group opens when its first sheet unlocks. Upgrading a 16-sheet or 22-sheet save preserves access to the next group if its former prerequisite was complete. The first sheet is open, and the completion star on each sheet unlocks its immediate successor across group boundaries. Previously completed sheets remain available for replay. Home returns to the title and Back to group selects the current sheet’s group. Reopened completed sheets wait at beat zero. Editing the restored board starts the beats. Reset starts a fresh attempt. The [register](endless-level-register.md) records each sheet’s objective, tray, challenge and finishing beats for the standard and challenge routes.
 
 ## Rules
 
@@ -42,6 +42,8 @@ Each sheet introduces unfamiliar equipment, including sources, sinks and walls, 
 In groups with predecessors, sheets .1–.5 teach the defining mechanic. From .6 onward, record which earlier group and sheet taught each required callback and where it changes the solve. Where there is a shortcut, replay the longer and efficient routes, then award par for the measured saving.
 
 On 2.6, Return Feed recalls the inline sink from 1.3. A consumes anything arriving on the direct line to B. The branch before A feeds a loop that can reach B from behind. A second delivery branch, using another Copy from 1.3, cuts the verified 36-beat clear to 20 beats and earns the sheet challenge.
+
+The [sheet register](endless-level-register.md) identifies the earlier lesson and the decision it changes on each new sheet from slot .6 onward.
 
 ## Further development
 

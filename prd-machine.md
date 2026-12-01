@@ -2,7 +2,7 @@
 
 Draft 1 · 29 November 2026
 
-**Status.** This concept is the basis of the current 22-sheet Machine build. The [active PRD](prd.md) and [register](endless-level-register.md) describe the implemented game. The proposed teaching groups and full theme adaptation remain in the [redesign plan](machine-redesign-plan.md).
+**Status.** This concept is the basis of the current 50-sheet Machine build. The [active PRD](prd.md) and [register](endless-level-register.md) describe the implemented game. The proposed teaching groups and full theme adaptation remain in the [redesign plan](machine-redesign-plan.md).
 
 **How to read this.**
 

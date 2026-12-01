@@ -38,7 +38,7 @@ class MachineProgress {
       (stars[levels[index].id] ?? 0) & 1 != 0;
 
   Map<String, Object> toJson() => {
-    'version': 2,
+    'version': 3,
     'previouslyUnlocked': _previouslyUnlocked.toList(),
     'pace': pace,
     'introduced': lessons.seen.toList(),
@@ -54,7 +54,8 @@ class MachineProgress {
     Map<String, dynamic> data,
     List<MachineLevel> levels,
   ) {
-    if (data['version'] != 1 && data['version'] != 2) {
+    final version = data['version'];
+    if (version != 1 && version != 2 && version != 3) {
       throw const FormatException('Unknown Machine save version');
     }
     final progress = MachineProgress();
@@ -96,22 +97,23 @@ class MachineProgress {
         progress.lessons.seen.addAll(level.equipment);
       }
     }
-    if (data['version'] == 1) {
-      // These were adjacent before new sheets were appended to each group.
-      const oldBoundaries = {
-        'faces': 'again',
-        'alternate': 'reach',
-        'sustain': 'over',
-      };
-      for (final entry in oldBoundaries.entries) {
-        if ((progress.stars[entry.key] ?? 0) & 1 != 0) {
-          progress._previouslyUnlocked.add(entry.value);
-        }
+    progress._previouslyUnlocked.addAll(
+      (data['previouslyUnlocked'] as List? ?? []).whereType<String>(),
+    );
+    // Preserve the group that the next sheet button opened in each catalog.
+    final formerBoundaries = switch (version) {
+      1 => const {'faces': 'again', 'alternate': 'reach', 'sustain': 'over'},
+      2 => const {
+        'exchange': 'again',
+        'return-feed': 'reach',
+        'shared-charge': 'over',
+      },
+      _ => const <String, String>{},
+    };
+    for (final entry in formerBoundaries.entries) {
+      if ((progress.stars[entry.key] ?? 0) & 1 != 0) {
+        progress._previouslyUnlocked.add(entry.value);
       }
-    } else {
-      progress._previouslyUnlocked.addAll(
-        (data['previouslyUnlocked'] as List? ?? []).whereType<String>(),
-      );
     }
     // Existing machines remain editable when upgrading a pre-lesson save.
     if ((progress.stars['bend'] ?? 0) & 1 != 0 ||

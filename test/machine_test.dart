@@ -9,17 +9,19 @@ void main() {
   final levels = MachineLevel.catalog(
     File('assets/machine/levels.json').readAsStringSync(),
   );
-  const separateBonusRoutes = {
-    'narrow',
-    'faces',
-    'mloop',
-    'broadcast',
-    'exchange',
-    'return-feed',
-    'last-charge',
-    'shared-charge',
-    'relay-bay',
-    'paired-channels',
+  const combinedBonusReferences = {
+    'bend',
+    'behind',
+    'inline',
+    'both',
+    'again',
+    'around',
+    'opposite',
+    'alternate',
+    'reach',
+    'sustain',
+    'over',
+    'mix',
   };
   final references = jsonDecode(
     File('test/fixtures/sheet-replays.json').readAsStringSync(),
@@ -35,21 +37,49 @@ void main() {
         'narrow',
         'faces',
         'exchange',
+        'forked-pier',
+        'blind-corner',
+        'crosscurrent',
+        'three-berths',
+        'scissor-gate',
         'again',
         'mloop',
         'around',
         'opposite',
         'alternate',
         'return-feed',
+        'lap-counter',
+        'twin-returns',
+        'inside-out',
+        'side-pocket',
+        'two-clocks',
+        'phase-split',
         'reach',
         'sustain',
         'last-charge',
         'shared-charge',
+        'stepping-stones',
+        'far-bank',
+        'charged-fork',
+        'pulse-keeper',
+        'cold-socket',
+        'shared-reserve',
+        'mirror-well',
+        'long-alternation',
+        'last-junction',
         'over',
         'broadcast',
         'mix',
         'relay-bay',
         'paired-channels',
+        'blind-landing',
+        'twin-masts',
+        'air-circuit',
+        'battery-ferry',
+        'hidden-inlet',
+        'echo-chamber',
+        'broken-span',
+        'night-watch',
       ]);
       expect(references.map((r) => (r['id'], r['reference'])), [
         for (final l in levels)
@@ -95,6 +125,36 @@ void main() {
       expect(fresh.isUnlocked(levels, i), isFalse);
       expect(upgraded.stars[id], isNull);
     }
+  });
+  test('22-sheet saves keep earned group access after expansion', () {
+    final previous = {
+      'version': 2,
+      'stars': {'exchange': 1, 'return-feed': 5, 'shared-charge': 2},
+      'previouslyUnlocked': ['over'],
+    };
+    final upgraded = MachineProgress.read(previous, levels);
+    final restored = MachineProgress.read(upgraded.toJson(), levels);
+    for (final id in ['again', 'reach', 'over']) {
+      final index = levels.indexWhere((l) => l.id == id);
+      expect(restored.isUnlocked(levels, index), isTrue);
+      expect(restored.stars[id], isNull);
+    }
+    final partial = MachineProgress.read({
+      ...previous,
+      'previouslyUnlocked': [],
+    }, levels);
+    expect(
+      partial.isUnlocked(levels, levels.indexWhere((l) => l.id == 'over')),
+      isFalse,
+    );
+    final fresh = MachineProgress()..stars['exchange'] = 1;
+    expect(
+      MachineProgress.read(
+        fresh.toJson(),
+        levels,
+      ).isUnlocked(levels, levels.indexWhere((l) => l.id == 'again')),
+      isFalse,
+    );
   });
   test('only an incoming bit triggers an antenna pulse for that beat', () {
     final level = levels.firstWhere((l) => l.id == 'over');
@@ -228,7 +288,7 @@ void main() {
           expect(layout.length, l.par);
         } else {
           expect(beat.hasDataToken, isTrue);
-          if (separateBonusRoutes.contains(l.id)) expect(marks, 3);
+          if (!combinedBonusReferences.contains(l.id)) expect(marks, 3);
         }
       },
     );
@@ -248,7 +308,7 @@ void main() {
       }
       expect(state.won, isTrue);
       expect(state.hasDataToken, route['token']);
-      if (separateBonusRoutes.contains(level.id)) {
+      if (!combinedBonusReferences.contains(level.id)) {
         expect(state.hasDataToken, isFalse);
       }
       final beats = route['beats'] as int;

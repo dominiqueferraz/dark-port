@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an orbital space station. Route bits through its instruments in this offline landscape puzzle for iOS and Android. Choose **Play** to open **Endless Mode**, then select a group to see its sheets. The 22 sheets are grouped into **Routing**, **Feedback**, **Reach** and **Antennas**. Earning the completion star opens the next sheet, including the first sheet of the next group. Each source sends a single bit. Place and turn parts on the running board until every sink fills in the order shown.
+Dark Port is an orbital space station. Route bits through its instruments in this offline landscape puzzle for iOS and Android. Choose **Play** to open **Endless Mode**, then select a group to see its sheets. The 50 sheets are grouped into **Routing**, **Feedback**, **Reach** and **Antennas**. Earning the completion star opens the next sheet, including the first sheet of the next group. Each source sends a single bit. Place and turn parts on the running board until every sink fills in the order shown.
 
 Start with **Bend**. Tap the marked source and sink, select Turn in the tray, place it above A and tap the source to send the bit. A bubble points to each target while the beat counter waits at zero. The tutorial remembers your step if you leave. Later sheets introduce each unfamiliar piece of equipment when you first encounter it. Follow the moving ink drop to see where each bit travels. Drag a placed part to move it. Double-tap it during an attempt to return it to the tray. When zoomed in, drag empty space with one finger to scroll. Undo and Redo step through the current sheet’s saved edits during play. Erase returns all placed parts to the tray in one undoable edit. Reset starts a fresh attempt with empty history and keeps your stars. Tap the speed beside the beat counter to cycle between Normal, Fast and Slow.
 
@@ -24,7 +24,7 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `bin/test`. The suite replays the standard and token solutions beat by beat, verifies a separate challenge solution for every sheet, solves all 22 boards through their controls and checks saves, settings, tray commands and the Paper/Schematic visual baseline.
+Run `flutter analyze` and `bin/test`. The suite replays the standard and token solutions beat by beat, verifies a separate challenge solution for every sheet, solves all 50 boards through their controls and checks saves, settings, tray commands and the Paper/Schematic visual baseline.
 
 Run `bin/test integration_test/machine_test.dart --flavor DarkPort -d <device-id>` on an iPhone simulator. For Android omit the flavor flag. The walkthrough opens Bend through Play, solves it, advances and verifies the saved machine after relaunch.
 
