@@ -33,7 +33,7 @@ enum Part {
   antenna(
     'A',
     'Antenna',
-    'An Antenna sends to every other antenna in range. Each receiver emits at full reach in its arrow direction.',
+    'The ring expands to the antenna’s maximum range. Every other antenna within that range receives the bit and emits it at full reach in its arrow direction.',
     4,
   );
 

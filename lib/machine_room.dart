@@ -445,6 +445,10 @@ class _MachineRoomState extends State<MachineRoom>
     builder: (context, box) {
       final geometry = MachineGrid(box.biggest, level);
       final reduced = MediaQuery.disableAnimationsOf(context);
+      final aerials = [
+        for (final e in parts.entries)
+          if (e.value.part == Part.antenna && e.key != origin) e.key,
+      ];
       return DragTarget<Part>(
         onWillAcceptWithDetails: (details) =>
             level.stock.containsKey(details.data),
@@ -461,71 +465,84 @@ class _MachineRoomState extends State<MachineRoom>
           onPanUpdate: panUpdate,
           onPanEnd: panEnd,
           onPanCancel: cancel,
-          child: CustomPaint(
-            painter: MachineDrawing(
-              level: level,
-              parts: parts,
-              beat: beat,
-              sheet: context.sheet,
-              preview: preview,
-              hidden: origin,
-              antenna: selectedAntenna,
-            ),
-            child: Stack(
-              children: [
+          child: Stack(
+            children: [
+              if (aerials.isNotEmpty)
                 Positioned.fill(
-                  child: IgnorePointer(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: MovingBits(
-                          level,
-                          beat,
-                          context.sheet,
-                          fraction,
-                          reduced,
+                  child: RepaintBoundary(
+                    child: AntennaRanges(
+                      level: level,
+                      cells: aerials,
+                      selected: selectedAntenna,
+                      sheet: context.sheet,
+                      reduced: reduced,
+                    ),
+                  ),
+                ),
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: MachineDrawing(
+                      level: level,
+                      parts: parts,
+                      beat: beat,
+                      sheet: context.sheet,
+                      preview: preview,
+                      hidden: origin,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: MovingBits(
+                        level,
+                        beat,
+                        context.sheet,
+                        fraction,
+                        reduced,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (target case final cell?)
+                Positioned.fromRect(
+                  rect: geometry.rect(cell).deflate(1),
+                  child: BendLesson(
+                    step: step,
+                    seen: widget.lessons.seen,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: context.sheet.approval.withValues(alpha: .08),
+                          border: Border.all(
+                            color: context.sheet.approval,
+                            width: 1.8,
+                          ),
+                          borderRadius: BorderRadius.circular(5),
                         ),
                       ),
                     ),
                   ),
                 ),
-                if (target case final cell?)
+              for (var y = 0; y < level.height; y++)
+                for (var x = 0; x < level.width; x++)
                   Positioned.fromRect(
-                    rect: geometry.rect(cell).deflate(1),
-                    child: BendLesson(
-                      step: step,
-                      seen: widget.lessons.seen,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: context.sheet.approval.withValues(
-                              alpha: .08,
-                            ),
-                            border: Border.all(
-                              color: context.sheet.approval,
-                              width: 1.8,
-                            ),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                      ),
+                    rect: geometry.rect(math.Point(x, y)),
+                    child: Semantics(
+                      key: ValueKey('cell-$x-$y'),
+                      label: cellLabel(context, math.Point(x, y)),
+                      button: canTap(math.Point(x, y)),
+                      onTap: canTap(math.Point(x, y))
+                          ? () => tap(math.Point(x, y))
+                          : null,
+                      child: const Listener(behavior: HitTestBehavior.opaque),
                     ),
                   ),
-                for (var y = 0; y < level.height; y++)
-                  for (var x = 0; x < level.width; x++)
-                    Positioned.fromRect(
-                      rect: geometry.rect(math.Point(x, y)),
-                      child: Semantics(
-                        key: ValueKey('cell-$x-$y'),
-                        label: cellLabel(context, math.Point(x, y)),
-                        button: canTap(math.Point(x, y)),
-                        onTap: canTap(math.Point(x, y))
-                            ? () => tap(math.Point(x, y))
-                            : null,
-                        child: const Listener(behavior: HitTestBehavior.opaque),
-                      ),
-                    ),
-              ],
-            ),
+            ],
           ),
         ),
       );
@@ -764,7 +781,7 @@ class _MachineRoomState extends State<MachineRoom>
             VoidCallback onPressed,
             Alignment alignment,
           ) => SizedBox(
-            width: ((box.maxWidth - 32) / 4).clamp(0, 44),
+            width: ((box.maxWidth - 64) / 4).clamp(26, 44),
             height: brief ? 32 : 44,
             child: IconButton(
               alignment: alignment,
@@ -792,12 +809,14 @@ class _MachineRoomState extends State<MachineRoom>
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    box.maxWidth < 242
-                        ? widget.sheetNumber
-                        : '${context.t('SHEET')} ${widget.sheetNumber}',
+                    context.t('Level {n}', {'n': widget.sheetNumber}),
                     maxLines: 1,
                     textAlign: TextAlign.center,
-                    style: draftingLettering(13, color: context.sheet.faint),
+                    style: draftingLettering(
+                      15,
+                      weight: FontWeight.w600,
+                      color: context.sheet.ink,
+                    ),
                   ),
                 ),
               ),
@@ -829,30 +848,22 @@ class _MachineRoomState extends State<MachineRoom>
       panel: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetSectionLabel(context.t('Objective')),
+          SheetSectionLabel(title, title: true),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: draftingLettering(
-                    22,
-                    spacing: .6,
-                    weight: FontWeight.w500,
-                  ),
-                ),
-                Divider(
-                  height: 5,
-                  color: context.sheet.alarmBeam,
-                  thickness: .8,
-                ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SinkObjective(sinks: level.sinks, fills: beat.fills),
-                    const SizedBox(height: 3),
+                    SizedBox(
+                      height: 9,
+                      child: CustomPaint(
+                        painter: _DashedRule(context.sheet.fineRule),
+                      ),
+                    ),
                     Text(
                       context.t('Optional'),
                       style: draftingLettering(
@@ -943,4 +954,27 @@ class _MachineRoomState extends State<MachineRoom>
       ),
     );
   }
+}
+
+class _DashedRule extends CustomPainter {
+  const _DashedRule(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    final y = size.height / 2;
+    for (var x = 0.0; x < size.width; x += 7) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(math.min(x + 4, size.width), y),
+        ink,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRule old) => old.color != color;
 }

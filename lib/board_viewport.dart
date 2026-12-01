@@ -262,8 +262,9 @@ class _BoardViewportState extends State<BoardViewport> {
                   key: ValueKey('axis-${horizontal ? 'column' : 'row'}-$index'),
                   textScaler: TextScaler.noScaling,
                   style: draftingLettering(
-                    11,
-                    color: context.sheet.faint,
+                    12,
+                    weight: FontWeight.w600,
+                    color: context.sheet.ink,
                     spacing: 0,
                   ),
                 ),

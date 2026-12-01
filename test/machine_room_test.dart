@@ -1,3 +1,5 @@
+import 'package:dark_port/drafting_controls.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -428,6 +430,13 @@ void main() {
         l,
         award: (v) => awards = v,
         edited: (v) => layout = v,
+      );
+      final titleTab = find.widgetWithText(SheetSectionLabel, l.title);
+      expect(titleTab, findsOneWidget);
+      expect(find.text('Objective'), findsNothing);
+      expect(
+        find.text('Level ${levels.sheetNumber(levels.indexOf(l))}'),
+        findsOneWidget,
       );
       final trayWidth = tester.getSize(find.byType(PartsTray)).width;
       final firstTile = find.byKey(ValueKey('tray-${l.stock.keys.first.code}'));

@@ -8,8 +8,9 @@ import 'watercolour_art.dart';
 
 /// A painted index tab on a fine ink rule, shared by the brief and parts tray.
 class SheetSectionLabel extends StatelessWidget {
-  const SheetSectionLabel(this.label, {super.key});
+  const SheetSectionLabel(this.label, {super.key, this.title = false});
   final String label;
+  final bool title;
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +39,14 @@ class SheetSectionLabel extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 9),
                 child: Text(
-                  label.toUpperCase(),
+                  title ? label : label.toUpperCase(),
                   semanticsLabel: label,
-                  style: draftingLettering(13, color: ink, spacing: 1),
+                  style: draftingLettering(
+                    title ? 19 : 13,
+                    color: ink,
+                    spacing: title ? .3 : 1,
+                    weight: title ? FontWeight.w600 : FontWeight.w400,
+                  ),
                 ),
               ),
             ],

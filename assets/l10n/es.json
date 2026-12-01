@@ -1315,7 +1315,7 @@
   "Again": "Otra vez",
   "All sinks filled": "Destinos llenos",
   "Alternate": "Alternancia",
-  "An Antenna sends to every other antenna in range. Each receiver emits at full reach in its arrow direction.": "Una antena transmite a todas las demás a su alcance. Cada receptora emite el bit con alcance completo en la dirección de su flecha.",
+  "The ring expands to the antenna’s maximum range. Every other antenna within that range receives the bit and emits it at full reach in its arrow direction.": "El anillo se expande hasta el alcance máximo de la antena. Cada antena dentro de ese alcance recibe el bit y lo emite con alcance completo en la dirección de su flecha.",
   "An antenna sends bits to every antenna in range.": "Una antena transmite a todas las demás a su alcance.",
   "Antenna range · {cells} cells": "Alcance de antena · {cells} casillas",
   "Antennas reach over walls.": "La señal de las antenas atraviesa muros.",
@@ -1437,6 +1437,7 @@
   "Back to group": "Volver al grupo",
   "Group": "Grupo",
   "Complete {sheet} to unlock": "Completa {sheet} para desbloquearlo",
+  "Level {n}": "Nivel {n}",
   "Endless Mode": "Modo sin fin",
   "Back to Endless Mode": "Volver al modo sin fin"
 }
