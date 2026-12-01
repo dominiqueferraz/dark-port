@@ -310,13 +310,13 @@ class AntennaRangePulse extends StatefulWidget {
     required this.level,
     required this.hits,
     required this.sheet,
-    required this.duration,
+    required this.onFinished,
     required this.reduced,
   });
   final MachineLevel level;
   final Set<Cell> hits;
   final SheetStyle sheet;
-  final Duration duration;
+  final VoidCallback onFinished;
   final bool reduced;
   @override
   State<AntennaRangePulse> createState() => _AntennaRangePulseState();
@@ -326,10 +326,20 @@ class _AntennaRangePulseState extends State<AntennaRangePulse>
     with SingleTickerProviderStateMixin {
   late final phase = AnimationController(
     vsync: this,
-    duration: widget.duration,
-    // Reduced motion uses the same lifetime for a stationary outline.
+    duration: widget.reduced
+        ? const Duration(milliseconds: 350)
+        : const Duration(milliseconds: 1200),
+    // Keep the stationary reduced-motion cue visible for its brief lifetime.
     animationBehavior: AnimationBehavior.preserve,
-  )..forward();
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    phase.forward().then((_) {
+      if (mounted) widget.onFinished();
+    });
+  }
 
   @override
   void dispose() {
@@ -352,14 +362,25 @@ class _RadioWave extends CustomPainter {
     final t = phase.value;
     if (t >= 1) return;
     final grid = MachineGrid(size, pulse.level);
-    final radius =
-        pulse.level.range * (pulse.reduced ? 1 : Curves.easeOut.transform(t));
-    final line = Paint()
+    final reach = pulse.level.range * grid.tile.width;
+    final radius = pulse.reduced ? reach : reach * math.min(1.0, t / .85);
+    if (radius <= 0) return;
+    final ink = pulse.sheet.stamp;
+    final strength = pulse.reduced ? .6 : 1 - t * t;
+    final wash = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          ink.withValues(alpha: .62 * strength),
+          ink.withValues(alpha: .32 * strength),
+          ink.withValues(alpha: .10 * strength),
+          ink.withValues(alpha: 0),
+        ],
+        stops: const [0, .32, .72, 1],
+      ).createShader(Rect.fromCircle(center: Offset.zero, radius: radius));
+    final rim = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = pulse.sheet.stamp.withValues(
-        alpha: pulse.reduced ? .48 : .7 * (1 - t * t),
-      );
+      ..strokeWidth = 1.1
+      ..color = ink.withValues(alpha: .25 * strength);
     canvas.save();
     canvas.clipRect(
       grid
@@ -369,14 +390,13 @@ class _RadioWave extends CustomPainter {
           ),
     );
     for (final cell in pulse.hits) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: grid.at(cell),
-          width: 2 * radius * grid.tile.width,
-          height: 2 * radius * grid.tile.height,
-        ),
-        line,
-      );
+      final center = grid.at(cell);
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.scale(1.0, grid.tile.height / grid.tile.width);
+      canvas.drawCircle(Offset.zero, radius, wash);
+      canvas.drawCircle(Offset.zero, radius, rim);
+      canvas.restore();
     }
     canvas.restore();
   }

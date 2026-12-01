@@ -60,6 +60,7 @@ class _MachineRoomState extends State<MachineRoom>
   MachineLevel get level => widget.level;
   late Layout parts;
   late MachineBeat beat;
+  final activePulses = <MachineBeat>{};
   late Map<Cell, int> route;
   late Part tool;
   late int pace, stars;
@@ -149,6 +150,7 @@ class _MachineRoomState extends State<MachineRoom>
   }
 
   void restart() {
+    activePulses.clear();
     beat = MachineBeat.start(level);
     route = traceMachine(level, parts);
     elapsed = 0;
@@ -264,6 +266,7 @@ class _MachineRoomState extends State<MachineRoom>
       elapsed -= 1 / pace;
       setState(() {
         beat = beat.next(level, parts);
+        if (beat.antennaHits.isNotEmpty) activePulses.add(beat);
         beatNumber++;
       });
       if (beat.won && !completed) {
@@ -460,16 +463,15 @@ class _MachineRoomState extends State<MachineRoom>
           onPanCancel: cancel,
           child: Stack(
             children: [
-              if (beat.antennaHits.isNotEmpty)
+              for (final pulse in activePulses)
                 Positioned.fill(
+                  key: ObjectKey(pulse),
                   child: RepaintBoundary(
                     child: AntennaRangePulse(
-                      key: ObjectKey(beat),
                       level: level,
-                      hits: beat.antennaHits,
-                      duration: Duration(
-                        microseconds: Duration.microsecondsPerSecond ~/ pace,
-                      ),
+                      hits: pulse.antennaHits,
+                      onFinished: () =>
+                          setState(() => activePulses.remove(pulse)),
                       sheet: context.sheet,
                       reduced: reduced,
                     ),

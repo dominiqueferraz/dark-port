@@ -419,6 +419,37 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Beat 0'), findsOneWidget);
   });
+  testWidgets('an antenna pulse lasts across beats and expires after the hit', (
+    tester,
+  ) async {
+    final level = levels.firstWhere((level) => level.id == 'over');
+    await pumpRoom(
+      tester,
+      level,
+      stars: 1,
+      initial: {
+        const Cell(1, 2): (part: Part.antenna, direction: 0),
+        const Cell(4, 2): (part: Part.antenna, direction: 3),
+      },
+    );
+    final pulse = find.byType(AntennaRangePulse);
+    expect(pulse, findsNothing);
+    await tester.tap(find.text('Play'));
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 80));
+    }
+    expect(pulse, findsOneWidget);
+    for (var i = 0; i < 7; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(pulse, findsOneWidget);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump();
+    expect(pulse, findsNothing);
+  });
   for (final l in levels) {
     testWidgets('${l.title} opens and clears through the tray and grid', (
       tester,
