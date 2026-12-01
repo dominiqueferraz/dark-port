@@ -17,16 +17,16 @@ enum BoardCue {
   solved,
 }
 
-/// Owns the music loop and reusable cue players across all puzzle boards.
+/// Owns the group music and reusable cue players across all puzzle boards.
 class GameAudio extends StatefulWidget {
   const GameAudio({
     super.key,
-    required this.onBoard,
+    required this.boardGroup,
     required this.settings,
     required this.child,
   });
 
-  final bool onBoard;
+  final String? boardGroup;
   final AudioSettings settings;
   final Widget child;
 
@@ -44,12 +44,13 @@ class _GameAudioState extends State<GameAudio> {
   bool _focused = false;
   bool _interrupted = false;
   AudioPlayer? _music;
+  String? _loadedMusic;
   final _effects = <BoardCue, AudioPlayer>{};
   Future<void> _pending = Future.value();
 
   bool get _onBoard =>
       mounted &&
-      widget.onBoard &&
+      widget.boardGroup != null &&
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
   bool get _wantsAudio =>
@@ -66,13 +67,13 @@ class _GameAudioState extends State<GameAudio> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onStateChange: (_) => _enqueue(_sync));
-    if (widget.onBoard) _enqueue(_sync);
+    if (widget.boardGroup != null) _enqueue(_sync);
   }
 
   @override
   void didUpdateWidget(GameAudio oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.onBoard != oldWidget.onBoard ||
+    if (widget.boardGroup != oldWidget.boardGroup ||
         widget.settings != oldWidget.settings) {
       _enqueue(_sync);
     }
@@ -86,12 +87,27 @@ class _GameAudioState extends State<GameAudio> {
         .catchError(_report);
   }
 
+  String get _musicFile => switch (widget.boardGroup) {
+    'Feedback' => 'return_echo.m4a',
+    'Reach' => 'long_arc.m4a',
+    'Antennas' => 'carrier_dust_chorus.m4a',
+    _ => 'five_steps.m4a',
+  };
+
   Future<void> _sync() async {
+    final file = _musicFile;
     if (_musicGain > 0 && await _activate()) {
-      final music = _music ??= await _load('ambient.wav', loop: true);
-      if (_musicGain > 0) {
+      if (_loadedMusic != file) {
+        await _music?.dispose();
+        _music = null;
+        _loadedMusic = null;
+        _music = await _load(file, loop: true);
+        _loadedMusic = file;
+      }
+      final music = _music!;
+      if (_musicGain > 0 && _musicFile == file) {
         if (music.volume != _musicGain) await music.setVolume(_musicGain);
-        if (_musicGain > 0) _start(music);
+        if (_musicGain > 0 && _musicFile == file) _start(music);
       }
     }
     if (_musicGain == 0) await _music?.pause();

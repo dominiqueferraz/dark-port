@@ -199,7 +199,7 @@ class _GameShellState extends State<GameShell> {
           }
         },
         child: GameAudio(
-          onBoard: i != null && widget.audioEnabled,
+          boardGroup: i != null && widget.audioEnabled ? levels[i].group : null,
           settings: SheetLook.of(context).audio,
           child: page,
         ),

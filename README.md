@@ -10,6 +10,8 @@ Read the [Machine rules](prd.md), the [sheet register](endless-level-register.md
 
 Read the [teaching sequence](endless-level-register.md#teaching-sequence) to see how each sheet builds toward Night Watch. The finale uses a rechargeable return loop to keep sending opposite digits to two isolated galleries.
 
+Each puzzle group has its own score. Routing runs on a five-beat bass sequence. Feedback sets hollow drums and offbeat chords against their echoes. Reach is a slow duet of bowed voices with no fixed beat. In Antennas, nine radio calls fill the rests in a four-note harp tune. A few calls answer in pairs or triples. During the particle shower, each harp note sets off a spray of higher notes. Settings → Audio controls music and board effects separately.
+
 ## Play on iPhone
 
 Run `flutter pub get` and `flutter devices` from this directory. With an iPhone connected and Developer Mode enabled, sign in to the developer team in Xcode Settings → Accounts and run `flutter run --flavor DarkPort -d <device-id>`. The iOS bundle ID and Android application ID are both `group.kleinfour.games.darkport`.
