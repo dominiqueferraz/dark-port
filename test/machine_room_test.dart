@@ -654,11 +654,15 @@ void main() {
         findsOneWidget,
       );
       final trayWidth = tester.getSize(find.byType(PartsTray)).width;
-      final strips = find.byType(WatercolourBar);
-      expect(strips, findsNWidgets(2));
-      for (final strip in strips.evaluate()) {
-        expect(tester.getSize(find.byWidget(strip.widget)).width, trayWidth);
-      }
+      final navigationBar = find.byType(WatercolourBar);
+      final trayTab = find.widgetWithText(SheetSectionLabel, 'Tray');
+      expect(trayTab, findsOneWidget);
+      expect(tester.getSize(trayTab).width, trayWidth);
+      expect(
+        tester.getBottomLeft(trayTab).dy,
+        tester.getTopLeft(find.byType(PartsTray)).dy,
+      );
+      expect(tester.getSize(navigationBar).width, trayWidth);
       final firstTile = find.byKey(ValueKey('tray-${l.stock.keys.first.code}'));
       final tileHeight = tester.getSize(firstTile).height;
       for (final part in l.stock.keys) {
@@ -1255,11 +1259,14 @@ void main() {
       await tester.tap(find.byTooltip('Zoom in'));
       await tester.pump();
       expect(tester.getCenter(stars), position);
+      final trayTab = find.widgetWithText(SheetSectionLabel, 'Tray');
+      final tabBounds = tester.getRect(trayTab);
       for (final part in levels.last.stock.keys) {
         final tile = find.byKey(ValueKey('tray-${part.code}'));
         await tester.ensureVisible(tile);
         await tester.pump();
         expect(tile.hitTestable(), findsOneWidget);
+        expect(tester.getRect(trayTab), tabBounds);
         final viewport = tester.getRect(
           find.ancestor(of: tile, matching: find.byType(SingleChildScrollView)),
         );

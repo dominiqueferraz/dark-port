@@ -7,7 +7,7 @@ import 'sheet_style.dart';
 import 'watercolour_art.dart';
 import 'watercolour_rules.dart';
 
-/// The puzzle title on a painted index tab.
+/// A painted index tab attached to its panel at the open base.
 class SheetSectionLabel extends StatelessWidget {
   const SheetSectionLabel(this.label, {super.key});
   final String label;

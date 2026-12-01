@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
+import 'localization.dart';
 import 'watercolour_rules.dart';
 import 'sheet_style.dart';
 
@@ -107,13 +108,26 @@ class PuzzleConsole extends StatelessWidget {
                                         available.maxHeight * .45,
                                       ),
                                 ),
-                                child: CustomPaint(
+                                child: Column(
                                   key: const ValueKey('tray-frame'),
-                                  foregroundPainter: WatercolourRule(
-                                    context.sheet.ink,
-                                    radius: 3,
-                                  ),
-                                  child: SingleChildScrollView(child: tray),
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    SheetSectionLabel(context.t('Tray')),
+                                    Flexible(
+                                      child: CustomPaint(
+                                        foregroundPainter: WatercolourRule(
+                                          context.sheet.ink,
+                                          radius: 3,
+                                          openTop: true,
+                                        ),
+                                        child: SingleChildScrollView(
+                                          child: tray,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
