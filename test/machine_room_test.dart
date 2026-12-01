@@ -7,6 +7,7 @@ import 'package:dark_port/machine.dart';
 import 'package:dark_port/board_history.dart';
 import 'package:dark_port/machine_store.dart';
 import 'package:dark_port/machine_room.dart';
+import 'package:dark_port/machine_result.dart';
 import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/machine_drawing.dart';
@@ -563,6 +564,12 @@ void main() {
       );
       final titleTab = find.widgetWithText(SheetSectionLabel, l.title);
       expect(titleTab, findsOneWidget);
+      final titleBounds = tester.getRect(titleTab);
+      final bar = tester.getRect(find.byTooltip('Home'));
+      final objective = tester.getRect(find.byType(SinkObjective));
+      expect(titleBounds.top - bar.bottom, greaterThanOrEqualTo(16));
+      expect(objective.top - titleBounds.bottom, greaterThanOrEqualTo(14));
+      expect(objective.left - titleBounds.left, greaterThanOrEqualTo(10));
       expect(find.text('Objective'), findsNothing);
       expect(
         find.text('Level ${levels.sheetNumber(levels.indexOf(l))}'),

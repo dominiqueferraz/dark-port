@@ -101,7 +101,7 @@ void drawPiece(
     paintLettering(
       canvas,
       'NOT',
-      const Offset(0, -.9),
+      Offset.zero,
       size: 14.5,
       color: sheet.ink,
     );

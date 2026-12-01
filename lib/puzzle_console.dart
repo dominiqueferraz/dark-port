@@ -38,7 +38,7 @@ class PuzzleConsole extends StatelessWidget {
                 : BoardViewport.draftingMargins;
             final target = safe.maxWidth * 2 / 3 + margins.horizontal;
             final width = math.max(
-              narrow ? 132.0 : 152.0,
+              narrow ? 132.0 : 165.0,
               box.maxWidth - target - gap,
             );
             return Row(
@@ -70,21 +70,33 @@ class PuzzleConsole extends StatelessWidget {
                         ),
                         child: header,
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 16),
                       Expanded(
                         child: LayoutBuilder(
                           builder: (context, available) => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
-                                child: SingleChildScrollView(child: panel),
-                              ),
-                              const SizedBox(height: 3),
+                              // Give the brief its natural height while keeping at
+                              // least one tray row reachable on short phones.
                               ConstrainedBox(
                                 constraints: BoxConstraints(
-                                  maxHeight: available.maxHeight * .5,
+                                  maxHeight:
+                                      available.maxHeight -
+                                      math.min(80.0, available.maxHeight * .4),
                                 ),
-                                child: SingleChildScrollView(child: tray),
+                                child: SingleChildScrollView(child: panel),
+                              ),
+                              const SizedBox(height: 8),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.bottomCenter,
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxHeight: available.maxHeight * .5,
+                                    ),
+                                    child: SingleChildScrollView(child: tray),
+                                  ),
+                                ),
                               ),
                             ],
                           ),

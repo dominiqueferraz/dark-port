@@ -892,7 +892,7 @@ class _MachineRoomState extends State<MachineRoom>
         children: [
           SheetSectionLabel(title, title: true),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            padding: const EdgeInsets.fromLTRB(10, 14, 10, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -901,7 +901,7 @@ class _MachineRoomState extends State<MachineRoom>
                   children: [
                     SinkObjective(sinks: level.sinks, fills: beat.fills),
                     SizedBox(
-                      height: 9,
+                      height: 22,
                       child: CustomPaint(
                         painter: _DashedRule(context.sheet.fineRule),
                       ),
