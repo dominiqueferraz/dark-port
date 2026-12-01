@@ -24,8 +24,11 @@ void main() {
     final controlX = tester.getTopLeft(dropdown).dx;
     expect(controlX, greaterThan(labelX));
     final textSize = find.byType(SegmentedButton<GameTextSize>);
+    final theme = find.byType(SegmentedButton<SheetStyle>);
     expect(tester.getTopLeft(textSize).dx, controlX);
+    expect(tester.getTopLeft(theme).dx, controlX);
     expect(tester.getSize(textSize).width, tester.getSize(dropdown).width);
+    expect(tester.getSize(theme).width, tester.getSize(dropdown).width);
     expect(find.byType(Slider).hitTestable(), findsNothing);
 
     await _tap(tester, find.text('Audio'));

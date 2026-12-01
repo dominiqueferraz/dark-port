@@ -22,9 +22,24 @@ enum WatercolourArt {
   station,
   coolant,
   manipulator,
-  comms;
+  comms,
+  turnOutline('turn'),
+  copyOutline('copy'),
+  mirrorOutline('mirror'),
+  invertOutline('invert'),
+  repeaterOutline('repeater'),
+  antennaOutline('antenna'),
+  sourceOutline('source'),
+  sinkOutline('sink'),
+  tokenOutline('token'),
+  wallOutline('wall');
 
-  String get path => 'assets/watercolour/$name.webp';
+  const WatercolourArt([this._outline]);
+
+  final String? _outline;
+  String get path => _outline == null
+      ? 'assets/watercolour/$name.webp'
+      : 'assets/watercolour/outlines/$_outline.webp';
   static final _images = <WatercolourArt, ui.Image>{};
   ui.Image? get _image => _images[this];
   static Future<void>? _loading;
@@ -53,14 +68,15 @@ enum WatercolourArt {
     }
   }
 
-  static WatercolourArt housing(Part part) => switch (part) {
-    Part.turn => turn,
-    Part.copy => copy,
-    Part.mirror => mirror,
-    Part.invert => invert,
-    Part.repeater => repeater,
-    Part.antenna => antenna,
-  };
+  static WatercolourArt housing(Part part, {required bool outlined}) =>
+      switch (part) {
+        Part.turn => outlined ? turnOutline : turn,
+        Part.copy => outlined ? copyOutline : copy,
+        Part.mirror => outlined ? mirrorOutline : mirror,
+        Part.invert => outlined ? invertOutline : invert,
+        Part.repeater => outlined ? repeaterOutline : repeater,
+        Part.antenna => outlined ? antennaOutline : antenna,
+      };
 
   static WatercolourArt groupScene(String group) => switch (group) {
     'Routing' => station,
@@ -83,10 +99,19 @@ enum WatercolourArt {
 
   void paint(Canvas canvas, Offset center, double side) {
     final image = _image!;
+    final source = Size(image.width.toDouble(), image.height.toDouble());
+    final bounds = Size.square(side);
+    final destination = _outline == null
+        ? bounds
+        : applyBoxFit(BoxFit.contain, source, bounds).destination;
     canvas.drawImageRect(
       image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Rect.fromCenter(center: center, width: side, height: side),
+      Offset.zero & source,
+      Rect.fromCenter(
+        center: center,
+        width: destination.width,
+        height: destination.height,
+      ),
       Paint()
         ..filterQuality = FilterQuality.medium
         ..colorFilter = this == token ? _instrumentInk : null,

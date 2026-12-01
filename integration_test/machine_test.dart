@@ -24,6 +24,11 @@ void main() {
       final settings = SettingsStore(
         locate: () async => File('${dir.path}/settings.json'),
       );
+      final themeControl = find.byType(SegmentedButton<SheetStyle>);
+      Set<SheetStyle> selectedTheme() =>
+          tester.widget<SegmentedButton<SheetStyle>>(themeControl).selected;
+      SheetStyle boardTheme() =>
+          tester.element(find.byKey(const ValueKey('bend'))).sheet;
       Future<void> launch({bool checkCover = false}) async {
         await tester.pumpWidget(
           DarkPort(store: store, settings: settings, audioEnabled: false),
@@ -38,6 +43,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Settings'));
           await tester.pumpAndSettle();
+          expect(selectedTheme(), {SheetStyle.paperSheet});
           await tester.tap(find.byTooltip('Back'));
           await tester.pumpAndSettle();
         }
@@ -81,12 +87,21 @@ void main() {
       }
 
       await launch(checkCover: true);
+      expect(boardTheme(), SheetStyle.paperSheet);
       await tester.tap(find.byTooltip('Parts guide'));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Board'), findsOneWidget);
       expect(find.text('Routing'), findsNothing);
       await tester.tap(find.byTooltip('Close'));
       await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Watercolour Outline'));
+      await tester.pumpAndSettle();
+      expect(selectedTheme(), {SheetStyle.watercolourOutline});
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(boardTheme(), SheetStyle.watercolourOutline);
       await tester.tap(find.byTooltip('How to play'));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Read the sheet'), findsOneWidget);
@@ -130,12 +145,18 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('1.1'), findsOneWidget);
+      expect(boardTheme(), SheetStyle.watercolourOutline);
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('SETTINGS'), findsOneWidget);
+      expect(selectedTheme(), {SheetStyle.watercolourOutline});
+      await tester.tap(find.text('Paper'));
+      await tester.pumpAndSettle();
+      expect(selectedTheme(), {SheetStyle.paperSheet});
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.text('1.1'), findsOneWidget);
+      expect(boardTheme(), SheetStyle.paperSheet);
       expect(find.text('Edit to start'), findsOneWidget);
       expect(find.text('All sinks filled'), findsNothing);
       for (final pace in ['Normal', 'Fast', 'Slow']) {

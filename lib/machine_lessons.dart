@@ -15,7 +15,11 @@ import 'sheet_style.dart';
 const tokenRule =
     'Route a bit through the glowing square to collect the token. Its cell stays reserved. Finish the sheet to earn the token star.';
 
-String equipmentRule(String name) => switch (name) {
+String equipmentRule(String name, SheetStyle sheet) => switch (name) {
+  'Source' when sheet.outlinedParts => 'At the start of each run, every source sends the digit inside its red ring along the arrow. Sources block incoming bits.',
+  'Sink' when sheet.outlinedParts => 'Read the slots inside the amber outline from left to right. Each arriving bit stops there. The run ends when every sink is full.',
+  'Data token' when sheet.outlinedParts => 'Route a bit through the green diamond to collect the token. Its cell stays reserved. Finish the sheet to earn the token star.',
+  'Wall' when sheet.outlinedParts => 'A wall is a blue-grey square with diagonal lines. It stops any bit that hits it.',
   'Source' => 'At the start of each run, every source sends the digit by its red lens along its arrow. Sources block incoming bits.',
   'Sink' => 'Read the sockets inside the amber rim from left to right. Each arriving bit stops there. The run ends when every sink is full.',
   'Data token' => tokenRule,
@@ -69,7 +73,7 @@ class _EquipmentList extends StatelessWidget {
                         rating,
                         style: draftingLettering(15, weight: FontWeight.w600),
                       ),
-                    Text(context.t(equipmentRule(name))),
+                    Text(context.t(equipmentRule(name, context.sheet))),
                     if (sinkChallengeHelp(level.challenge) case final help?
                         when name == 'Sink')
                       Text(context.t(help)),

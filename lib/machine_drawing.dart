@@ -139,8 +139,10 @@ void drawPiece(
     ..strokeCap = StrokeCap.round;
   void stroke(List<Offset> points) =>
       canvas.drawPath(Path()..addPolygon(points, false), line);
+  final outlined = sheet.outlinedParts;
+  final angle = piece.direction * math.pi / 2;
   // Keep the painted light and cast shadow fixed while the working face turns.
-  if (piece.part == Part.mirror) {
+  if (piece.part == Part.mirror && !outlined) {
     const diameter = 40 * _housingFraction;
     final rim = Rect.fromCircle(center: Offset.zero, radius: diameter / 2);
     canvas.clipPath(Path()..addOval(rim));
@@ -154,28 +156,35 @@ void drawPiece(
     canvas.restore();
     return;
   }
-  // Bounds of each front plate in the 512-unit artwork coordinate space.
-  final face = switch (piece.part) {
-    Part.turn => const Rect.fromLTRB(93, 97, 417, 426),
-    Part.copy => const Rect.fromLTRB(106, 115, 405, 408),
-    Part.invert => const Rect.fromLTRB(103, 75, 435, 398),
-    Part.repeater => const Rect.fromLTWH(0, 0, 512, 512),
-    Part.antenna => const Rect.fromLTRB(49, 81, 395, 405),
-    Part.mirror => throw StateError('Mirror has a round bezel'),
-  };
-  WatercolourArt.housing(piece.part)
-      .paintPlate(canvas, Offset.zero, 40 * _housingFraction, face);
+  final art = WatercolourArt.housing(piece.part, outlined: outlined);
+  final rotatesOutline =
+      outlined && (piece.part == Part.turn || piece.part == Part.antenna);
+  if (outlined) {
+    if (rotatesOutline) canvas.rotate(angle);
+    art.paint(canvas, Offset.zero, 40 * .72);
+  } else {
+    // Bounds of each front plate in the 512-unit artwork coordinate space.
+    final face = switch (piece.part) {
+      Part.turn => const Rect.fromLTRB(93, 97, 417, 426),
+      Part.copy => const Rect.fromLTRB(106, 115, 405, 408),
+      Part.invert => const Rect.fromLTRB(103, 75, 435, 398),
+      Part.repeater => const Rect.fromLTWH(0, 0, 512, 512),
+      Part.antenna => const Rect.fromLTRB(49, 81, 395, 405),
+      Part.mirror => throw StateError('Mirror has a round bezel'),
+    };
+    art.paintPlate(canvas, Offset.zero, 40 * _housingFraction, face);
+  }
   canvas.scale(.72);
-  if (piece.part == Part.invert) {
-    // Centre the visible capitals within the opening between the brass clips.
-    paintLettering(
-      canvas,
-      'NOT',
-      Offset.zero,
-      size: 14.5,
-      color: sheet.ink,
-    );
+  if (piece.part == Part.mirror) {
+    canvas.rotate(angle);
+    canvas.drawLine(const Offset(-11, 11), const Offset(11, -11), line);
+  } else if (piece.part == Part.invert) {
+    paintLettering(canvas, 'NOT', Offset.zero, size: 14.5, color: sheet.ink);
   } else if (piece.part == Part.repeater) {
+    if (outlined) {
+      canvas.translate(-2, 0);
+      canvas.scale(.8);
+    }
     const root = Offset(-7, 0), upper = Offset(6, -6), lower = Offset(6, 6);
     stroke([upper, const Offset(-1, 0), root]);
     stroke([const Offset(-1, 0), lower]);
@@ -184,7 +193,7 @@ void drawPiece(
     canvas.drawCircle(upper, 3, dots);
     canvas.drawCircle(lower, 3, dots);
   } else {
-    canvas.rotate(piece.direction * math.pi / 2);
+    if (!rotatesOutline) canvas.rotate(angle);
     // The end stop extends beyond the arrowhead on Turn and Copy.
     if (piece.part != Part.antenna) canvas.translate(-2, 0);
     stroke([
@@ -222,7 +231,7 @@ void _drawCornerNumber(
   int rating,
   SheetStyle sheet,
 ) {
-  // Keep the number upright on the paper just outside the upper-right bezel.
+  // Keep the number upright just outside the part.
   paintLettering(
     canvas,
     '$rating',
@@ -250,8 +259,11 @@ void drawSource(
   final d = Offset(heading.x.toDouble(), heading.y.toDouble()),
       normal = Offset(-d.dy, d.dx);
   final tip = c + d * u * _sourceArrowTip;
-  WatercolourArt.source.paint(canvas, c, u * _housingFraction);
-  canvas.drawLine(c + d * u * (_housingFraction / 2), tip, line);
+  final outlined = sheet.outlinedParts;
+  final body = outlined ? WatercolourArt.sourceOutline : WatercolourArt.source;
+  final fraction = outlined ? .52 : _housingFraction;
+  body.paint(canvas, c, u * fraction);
+  canvas.drawLine(c + d * u * (fraction / 2), tip, line);
   canvas.drawPath(
     Path()..addPolygon([
       tip - d * u * .105 + normal * u * .09,
@@ -260,9 +272,13 @@ void drawSource(
     ], false),
     line,
   );
-  // Keep the indicator lens clear and the digit away from the output arrow.
-  final label =
-      c + (heading.x == 0 ? const Offset(1, 0) : const Offset(0, 1)) * u * .47;
+  // Paper puts the digit beside its indicator lens. The outline has room inside.
+  final label = outlined
+      ? c
+      : c +
+            (heading.x == 0 ? const Offset(1, 0) : const Offset(0, 1)) *
+                u *
+                .47;
   paintLettering(canvas, '${s.value}', label, size: u * .28, color: sheet.ink);
   if (rating != null) _drawCornerNumber(canvas, c, u, rating, sheet);
 }
@@ -277,13 +293,22 @@ void drawSink(
   bool refused = false,
 }) {
   final amber = sheet.alarmBeam;
-  WatercolourArt.sink.paintPlate(
-    canvas,
-    c,
-    u * _housingFraction,
-    const Rect.fromLTRB(21, 119, 434, 406),
-  );
-  final fill = Paint();
+  final outlined = sheet.outlinedParts;
+  if (outlined) {
+    WatercolourArt.sinkOutline.paint(canvas, c, u * .81);
+  } else {
+    WatercolourArt.sink.paintPlate(
+      canvas,
+      c,
+      u * _housingFraction,
+      const Rect.fromLTRB(21, 119, 434, 406),
+    );
+  }
+  final fill = Paint()..color = amber;
+  final rim = Paint()
+    ..color = amber
+    ..strokeWidth = u * (outlined ? .018 : .014)
+    ..style = PaintingStyle.stroke;
   final pitch = math.min(.245, .54 / s.wants.length) * u;
   for (var i = 0; i < s.wants.length; i++) {
     final p = c + Offset((i - (s.wants.length - 1) / 2) * pitch, 0);
@@ -293,14 +318,8 @@ void drawSink(
       height: u * .205,
     );
     final done = i < filled;
-    if (done) canvas.drawOval(socket, fill..color = amber);
-    canvas.drawOval(
-      socket,
-      Paint()
-        ..color = amber
-        ..strokeWidth = u * .014
-        ..style = PaintingStyle.stroke,
-    );
+    if (done) canvas.drawOval(socket, fill);
+    if (!done || !outlined) canvas.drawOval(socket, rim);
     paintLettering(
       canvas,
       '${s.wants[i]}',
@@ -312,7 +331,7 @@ void drawSink(
   paintLettering(
     canvas,
     refused ? '×' : s.label,
-    c - Offset(0, u * .47),
+    c - Offset(0, u * (outlined ? .33 : .47)),
     size: u * .245,
     color: refused ? sheet.stamp : amber,
   );
@@ -338,6 +357,10 @@ class SinkDrawing extends CustomPainter {
 }
 
 void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
+  if (sheet.outlinedParts) {
+    WatercolourArt.wallOutline.paint(canvas, c, u * .76);
+    return;
+  }
   WatercolourArt.wall.paintPlate(
     canvas,
     c,
@@ -352,6 +375,10 @@ void drawDataToken(
   double side,
   SheetStyle sheet,
 ) {
+  if (sheet.outlinedParts) {
+    WatercolourArt.tokenOutline.paint(canvas, center, side);
+    return;
+  }
   final square = Rect.fromCenter(center: center, width: side, height: side);
   final green = sheet.approval;
   canvas.drawRect(
@@ -753,7 +780,7 @@ class MovingBits extends CustomPainter {
         if (age < firstArrival) continue;
         t = (age - firstArrival) / (duration - firstArrival);
       }
-      // The source lens represents a waiting bit. Its first moving frame
+      // The source holds a waiting bit. Its first moving frame
       // leaves a paper gap beyond the arrowhead, including the drop's tail.
       if (fromSource && t == 0) continue;
       final start =

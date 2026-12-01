@@ -69,6 +69,7 @@ void main() {
     EdgeInsets safe = EdgeInsets.zero,
     double scale = 1,
     Locale? locale,
+    SheetStyle sheet = SheetStyle.paperSheet,
     ValueChanged<int>? award,
     ValueChanged<int>? onPace,
     ValueChanged<Layout>? edited,
@@ -93,10 +94,14 @@ void main() {
         ),
         builder: (context, child) => RepaintBoundary(
           key: const ValueKey('sheet-capture'),
-          child: MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(padding: safe, textScaler: TextScaler.linear(scale)),
-            child: child!,
+          child: SheetLook(
+            choice: SheetLookChoice(style: sheet),
+            child: MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(padding: safe, textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
           ),
         ),
         home: MachineRoom(
@@ -254,11 +259,13 @@ void main() {
       matchesGoldenFile('goldens/machine/cover.png'),
     );
   });
-  for (final (id, golden) in [
-    ('mix', 'standing-by'),
-    ('sustain', 'keep-going'),
+  for (final (id, golden, sheet) in [
+    ('mix', 'standing-by', SheetStyle.paperSheet),
+    ('sustain', 'keep-going', SheetStyle.paperSheet),
+    ('mix', 'standing-by-outline', SheetStyle.watercolourOutline),
+    ('sustain', 'keep-going-outline', SheetStyle.watercolourOutline),
   ]) {
-    testWidgets('painted parts on $golden match the board and tray artwork', (
+    testWidgets('parts on $golden match the board and tray artwork', (
       tester,
     ) async {
       final level = levels.firstWhere((level) => level.id == id);
@@ -270,6 +277,7 @@ void main() {
         level,
         stars: 3,
         initial: decodeLayout(level, ref['parts']),
+        sheet: sheet,
       );
       await expectLater(
         find.byKey(const ValueKey('sheet-capture')),
@@ -277,23 +285,28 @@ void main() {
       );
     });
   }
-  testWidgets('the mirror turns its painted glass inside the brass rim', (
-    tester,
-  ) async {
-    final level = levels.firstWhere((level) => level.id == 'faces');
-    final ref = refs.firstWhere(
-      (r) => r['id'] == level.id && r['reference'] == 'starRef',
-    );
-    final mirrors = decodeLayout(level, ref['parts']);
-    final target = mirrors.keys.first;
-    await pumpRoom(tester, level, initial: mirrors, stars: 1);
-    await tester.tap(find.byKey(ValueKey('cell-${target.x}-${target.y}')));
-    await tester.pump(const Duration(milliseconds: 350));
-    await expectLater(
-      find.byKey(const ValueKey('sheet-capture')),
-      matchesGoldenFile('goldens/machine/turned-mirror.png'),
-    );
-  });
+  for (final (golden, sheet) in [
+    ('turned-mirror', SheetStyle.paperSheet),
+    ('turned-mirror-outline', SheetStyle.watercolourOutline),
+  ]) {
+    testWidgets('the mirror changes diagonals on ${sheet.name}', (
+      tester,
+    ) async {
+      final level = levels.firstWhere((level) => level.id == 'faces');
+      final ref = refs.firstWhere(
+        (r) => r['id'] == level.id && r['reference'] == 'starRef',
+      );
+      final mirrors = decodeLayout(level, ref['parts']);
+      final target = mirrors.keys.first;
+      await pumpRoom(tester, level, initial: mirrors, stars: 1, sheet: sheet);
+      await tester.tap(find.byKey(ValueKey('cell-${target.x}-${target.y}')));
+      await tester.pump(const Duration(milliseconds: 350));
+      await expectLater(
+        find.byKey(const ValueKey('sheet-capture')),
+        matchesGoldenFile('goldens/machine/$golden.png'),
+      );
+    });
+  }
   Finder dialogSurface() => find.descendant(
     of: find.byType(Dialog),
     matching: find.byWidgetPredicate(

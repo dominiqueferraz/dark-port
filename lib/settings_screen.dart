@@ -172,6 +172,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final width = BoxConstraints(
       maxWidth: MediaQuery.textScalerOf(context).scale(264),
     );
+    final segmentStyle = SegmentedButton.styleFrom(
+      textStyle: draftingControlLettering,
+      foregroundColor: sheet.ink,
+      selectedForegroundColor: sheet.paper,
+      selectedBackgroundColor: sheet.ink,
+      disabledForegroundColor: sheet.faint,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      shape: const RoundedRectangleBorder(),
+      side: border,
+    );
     return [
       _SettingsRow(
         label: context.t('LANGUAGE'),
@@ -218,6 +228,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
       _SettingsRow(
+        label: context.t('Theme'),
+        control: ConstrainedBox(
+          constraints: width,
+          child: SegmentedButton<SheetStyle>(
+            expandedInsets: EdgeInsets.zero,
+            segments: [
+              for (final style in SheetStyle.playerThemes)
+                ButtonSegment(
+                  value: style,
+                  label: Text(
+                    context.t(style.name),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+            ],
+            selected: {look.style.playerTheme},
+            showSelectedIcon: false,
+            style: segmentStyle,
+            onSelectionChanged: change == null
+                ? null
+                : (themes) => change(look.copyWith(style: themes.single)),
+          ),
+        ),
+      ),
+      _SettingsRow(
         label: context.t('TEXT SIZE'),
         control: ConstrainedBox(
           constraints: width,
@@ -229,16 +264,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
             selected: {look.textSize},
             showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              textStyle: draftingControlLettering,
-              foregroundColor: sheet.ink,
-              selectedForegroundColor: sheet.paper,
-              selectedBackgroundColor: sheet.ink,
-              disabledForegroundColor: sheet.faint,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-              shape: const RoundedRectangleBorder(),
-              side: border,
-            ),
+            style: segmentStyle,
             onSelectionChanged: change == null
                 ? null
                 : (sizes) => change(look.copyWith(textSize: sizes.single)),

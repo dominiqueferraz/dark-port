@@ -58,8 +58,9 @@ class _DarkPortState extends State<DarkPort> {
 
   void _change(SheetLookChoice look) {
     _changed = true;
+    // Keep a legacy appearance preference when another setting changes.
     look = look.copyWith(
-      style: _look.style,
+      style: look.style == _look.style.playerTheme ? _look.style : look.style,
       standardSymbols: _look.standardSymbols,
     );
     setState(() => _look = look);
@@ -69,7 +70,7 @@ class _DarkPortState extends State<DarkPort> {
 
   @override
   Widget build(BuildContext context) {
-    const sheet = SheetStyle.paperSheet;
+    final sheet = _look.style.playerTheme;
     return SheetLook(
       choice: _look.copyWith(
         style: sheet,

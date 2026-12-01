@@ -140,7 +140,7 @@ class DraftingAlertDialog extends StatelessWidget {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          if (sheet == SheetStyle.paperSheet)
+          if (sheet.usesWatercolourPaper)
             Positioned.fill(
               child: IgnorePointer(
                 child: Opacity(
@@ -394,7 +394,7 @@ class ConsoleHeader extends StatelessWidget {
             children: [
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: sheet == SheetStyle.paperSheet
+                  color: sheet.usesWatercolourPaper
                       ? sheet.paper.withValues(alpha: .92)
                       : null,
                   border: Border.all(color: sheet.ink, width: .9),

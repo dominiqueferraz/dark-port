@@ -102,21 +102,32 @@ class SheetStyle {
     inkSoftness: .17,
   );
 
-  static const paperSheet = SheetStyle(
-    id: 'paper',
-    name: 'Paper',
-    paper: Color(0xfff8f1dd),
-    ink: Color(0xff18354a),
-    faint: Color(0xff526368),
-    grid: Color(0xffb7c5be),
-    beam: Color(0xffbd482e),
-    alarmBeam: Color(0xff895811),
-    stamp: Color(0xffb32e28),
-    approval: Color(0xff276339),
-    brightness: Brightness.light,
-    fineRule: Color(0xff788882),
-    surfaceAsset: 'assets/watercolour/paper.webp',
+  const SheetStyle._machinePaper(String id, String name)
+    : this(
+        id: id,
+        name: name,
+        paper: const Color(0xfff8f1dd),
+        ink: const Color(0xff18354a),
+        faint: const Color(0xff526368),
+        grid: const Color(0xffb7c5be),
+        beam: const Color(0xffbd482e),
+        alarmBeam: const Color(0xff895811),
+        stamp: const Color(0xffb32e28),
+        approval: const Color(0xff276339),
+        brightness: Brightness.light,
+        fineRule: const Color(0xff788882),
+        surfaceAsset: 'assets/watercolour/paper.webp',
+      );
+
+  static const paperSheet = SheetStyle._machinePaper('paper', 'Paper');
+  static const watercolourOutline = SheetStyle._machinePaper(
+    'watercolour-outline',
+    'Watercolour Outline',
   );
+
+  bool get outlinedParts => this == watercolourOutline;
+  bool get usesWatercolourPaper => this == paperSheet || outlinedParts;
+  SheetStyle get playerTheme => usesWatercolourPaper ? this : fallback;
 
   static const aged = SheetStyle(
     id: 'aged',
@@ -241,6 +252,7 @@ class SheetStyle {
     light,
     blueprint,
     paperSheet,
+    watercolourOutline,
     aged,
     glass,
     nightSurvey,
@@ -248,6 +260,7 @@ class SheetStyle {
     brass,
   ];
   static const fallback = paperSheet;
+  static const playerThemes = [paperSheet, watercolourOutline];
 
   static SheetStyle byId(String? id) =>
       all.firstWhere((style) => style.id == id, orElse: () => fallback);
@@ -430,7 +443,7 @@ class SheetBackground extends StatelessWidget {
       decoration: BoxDecoration(
         color: style.backdrop ?? style.paper,
         gradient: style.surfaceGradient,
-        image: surface == null || style == SheetStyle.paperSheet
+        image: surface == null || style.usesWatercolourPaper
             ? null
             : DecorationImage(
                 image: AssetImage(surface),
@@ -441,7 +454,7 @@ class SheetBackground extends StatelessWidget {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          if (style == SheetStyle.paperSheet)
+          if (style.usesWatercolourPaper)
             Positioned.fill(
               child: WatercolourArt.paper.illustration(fit: BoxFit.fill),
             ),
