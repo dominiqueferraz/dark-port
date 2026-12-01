@@ -22,6 +22,17 @@ String equipmentRule(String name) => switch (name) {
   _ => Part.values.firstWhere((part) => part.label == name).rule,
 };
 
+String? equipmentRatingLabel(
+  BuildContext context,
+  MachineLevel level,
+  String name,
+) {
+  final rating = level.equipmentRating(name);
+  return rating == null
+      ? null
+      : context.t(rating.label, {'cells': rating.cells});
+}
+
 class _EquipmentList extends StatelessWidget {
   const _EquipmentList(this.names, this.level);
   final Iterable<String> names;
@@ -51,6 +62,12 @@ class _EquipmentList extends StatelessWidget {
                       context.t(name),
                       style: draftingLettering(18, weight: FontWeight.w600),
                     ),
+                    if (equipmentRatingLabel(context, level, name)
+                        case final rating?)
+                      Text(
+                        rating,
+                        style: draftingLettering(15, weight: FontWeight.w600),
+                      ),
                     Text(context.t(equipmentRule(name))),
                   ],
                 ),

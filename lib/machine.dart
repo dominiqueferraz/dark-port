@@ -109,6 +109,22 @@ class MachineLevel {
     'Data token',
     for (final part in stock.keys) part.label,
   ];
+  ({int cells, String label})? equipmentRating(String name) => switch (name) {
+    'Antenna' when stock.containsKey(Part.antenna) => (
+      cells: range,
+      label: 'Antenna range · {cells} cells',
+    ),
+    'Source' when reach >= 0 => (
+      cells: reach,
+      label: 'Bit reach · {cells} cells',
+    ),
+    'Repeater' when reach >= 0 && stock.containsKey(Part.repeater) => (
+      cells: reach,
+      label: 'Bit reach · {cells} cells',
+    ),
+    _ => null,
+  };
+
   int get width => rows.first.length;
   int get height => rows.length;
   bool contains(Cell c) => c.x >= 0 && c.x < width && c.y >= 0 && c.y < height;

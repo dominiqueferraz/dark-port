@@ -580,29 +580,43 @@ class _MachineRoomState extends State<MachineRoom>
         loc = '${String.fromCharCode(65 + c.x)}${c.y + 1}';
     final tokenHere = c == level.tokenCell && !beat.hasDataToken;
     if (item != null) {
-      return '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}';
+      return [
+        '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}',
+        ?equipmentRatingLabel(context, level, item.part.label),
+      ].join(', ');
     }
     if (level.sinkIndex[c] case final i?) {
       return '$loc ${context.t('Sink {name}', {'name': mark})} · ${beat.fills[i]} / ${level.sinks[i].wants.length}';
     }
-    return '$loc ${context.t(mark == '#'
+    final name = mark == '#'
         ? 'Wall'
         : mark != '.'
         ? 'Source'
+        : tokenHere
+        ? 'Data token'
         : c == level.tokenCell
-        ? (tokenHere ? 'Data token' : 'Reserved cell')
-        : 'Empty')}';
+        ? 'Reserved cell'
+        : 'Empty';
+    return [
+      '$loc ${context.t(name)}',
+      ?equipmentRatingLabel(context, level, name),
+    ].join(', ');
   }
 
   Widget trayItem(BuildContext context, Part part) {
     final left = level.left(parts, part),
-        symbol = PieceDrawing((part: part, direction: 0), context.sheet);
+        symbol = PieceDrawing(
+          (part: part, direction: 0),
+          context.sheet,
+          rating: level.equipmentRating(part.label)?.cells,
+        );
+    final rating = equipmentRatingLabel(context, level, part.label);
     final tile = Tooltip(
       message: context.t(part.label),
       child: Semantics(
         button: true,
         selected: tool == part,
-        label: '${context.t(part.label)} ×$left',
+        label: ['${context.t(part.label)} ×$left', ?rating].join(', '),
         child: GestureDetector(
           key: ValueKey('tray-${part.code}'),
           behavior: HitTestBehavior.opaque,
@@ -930,20 +944,6 @@ class _MachineRoomState extends State<MachineRoom>
                       ),
                   ],
                 ),
-                if (level.reach > 0)
-                  Text(
-                    context.t('Bit reach · {cells} cells', {
-                      'cells': level.reach,
-                    }),
-                    style: draftingLettering(15, color: context.sheet.faint),
-                  ),
-                if (level.stock.containsKey(Part.antenna))
-                  Text(
-                    context.t('Antenna range · {cells} cells', {
-                      'cells': level.range,
-                    }),
-                    style: draftingLettering(15, color: context.sheet.faint),
-                  ),
                 if (completed && !reportOpen)
                   TextButton(
                     onPressed: widget.onNext,

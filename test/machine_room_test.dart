@@ -419,6 +419,38 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Beat 0'), findsOneWidget);
   });
+  testWidgets(
+    'equipment distances follow their parts from the board into the guide',
+    (tester) async {
+      for (final (id, stat) in [
+        ('reach', 'Bit reach · 5 cells'),
+        ('mix', 'Antenna range · 4 cells'),
+      ]) {
+        final level = levels.firstWhere((l) => l.id == id);
+        await pumpRoom(tester, level, stars: 1);
+        expect(find.text(stat), findsNothing);
+        final part = id == 'reach' ? Part.repeater : Part.antenna;
+        final symbol = find.descendant(
+          of: find.byKey(ValueKey('tray-${part.code}')),
+          matching: find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is PieceDrawing,
+          ),
+        );
+        expect(
+          (tester.widget<CustomPaint>(symbol).painter as PieceDrawing).rating,
+          id == 'reach' ? 5 : 4,
+        );
+        await tester.tap(find.byTooltip('Parts guide'));
+        await tester.pumpAndSettle(const Duration(milliseconds: 50));
+        expect(find.text(stat), id == 'reach' ? findsOneWidget : findsNothing);
+        await tester.tap(find.text('Signals'));
+        await tester.pumpAndSettle(const Duration(milliseconds: 50));
+        expect(find.text(stat), findsOneWidget);
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle(const Duration(milliseconds: 50));
+      }
+    },
+  );
   test('radio copies ride the wavefront and exit each receiver on arrival', () {
     final level = levels.last;
     const origin = Cell(3, 2);

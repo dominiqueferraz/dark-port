@@ -26,7 +26,8 @@ class MachineGrid {
 }
 
 class PieceDrawing extends CustomPainter {
-  const PieceDrawing(this.piece, this.sheet);
+  const PieceDrawing(this.piece, this.sheet, {this.rating});
+  final int? rating;
   final Piece piece;
   final SheetStyle sheet;
   @override
@@ -36,10 +37,11 @@ class PieceDrawing extends CustomPainter {
     size.shortestSide,
     piece,
     sheet,
+    rating: rating,
   );
   @override
   bool shouldRepaint(PieceDrawing old) =>
-      piece != old.piece || sheet != old.sheet;
+      piece != old.piece || sheet != old.sheet || rating != old.rating;
 }
 
 // Hardware faces occupy the same square. Lugs, shadows and labels extend
@@ -53,8 +55,9 @@ void drawPiece(
   Offset at,
   double unit,
   Piece piece,
-  SheetStyle sheet,
-) {
+  SheetStyle sheet, {
+  int? rating,
+}) {
   canvas.save();
   canvas.translate(at.dx, at.dy);
   canvas.scale(unit / 40);
@@ -139,9 +142,34 @@ void drawPiece(
     }
   }
   canvas.restore();
+  if (rating != null) _drawCornerNumber(canvas, at, unit, rating, sheet);
 }
 
-void drawSource(Canvas canvas, Offset c, double u, Source s, SheetStyle sheet) {
+void _drawCornerNumber(
+  Canvas canvas,
+  Offset c,
+  double u,
+  int rating,
+  SheetStyle sheet,
+) {
+  // Keep the number upright on the paper just outside the upper-right bezel.
+  paintLettering(
+    canvas,
+    '$rating',
+    c + Offset(u * .40, -u * .40),
+    size: math.max(9.0, u * .25),
+    color: sheet.ink,
+  );
+}
+
+void drawSource(
+  Canvas canvas,
+  Offset c,
+  double u,
+  Source s,
+  SheetStyle sheet, {
+  int? rating,
+}) {
   final line = Paint()
     ..color = sheet.ink
     ..style = PaintingStyle.stroke
@@ -166,6 +194,7 @@ void drawSource(Canvas canvas, Offset c, double u, Source s, SheetStyle sheet) {
   final label =
       c + (heading.x == 0 ? const Offset(1, 0) : const Offset(0, 1)) * u * .47;
   paintLettering(canvas, '${s.value}', label, size: u * .28, color: sheet.ink);
+  if (rating != null) _drawCornerNumber(canvas, c, u, rating, sheet);
 }
 
 void drawSink(
@@ -285,7 +314,14 @@ class EquipmentDrawing extends CustomPainter {
     final c = size.center(Offset.zero), u = size.shortestSide;
     switch (name) {
       case 'Source':
-        drawSource(canvas, c, u, level.sources.first, sheet);
+        drawSource(
+          canvas,
+          c,
+          u,
+          level.sources.first,
+          sheet,
+          rating: level.equipmentRating(name)?.cells,
+        );
       case 'Sink':
         drawSink(canvas, c, u, level.sinks.first, sheet);
       case 'Data token':
@@ -294,7 +330,14 @@ class EquipmentDrawing extends CustomPainter {
         drawWall(canvas, c, u, sheet);
       default:
         final part = Part.values.firstWhere((part) => part.label == name);
-        drawPiece(canvas, c, u, (part: part, direction: 0), sheet);
+        drawPiece(
+          canvas,
+          c,
+          u,
+          (part: part, direction: 0),
+          sheet,
+          rating: level.equipmentRating(name)?.cells,
+        );
     }
   }
 
@@ -446,7 +489,14 @@ class MachineDrawing extends CustomPainter {
       }
     }
     for (final s in level.sources) {
-      drawSource(canvas, grid.at(s.at), u, s, sheet);
+      drawSource(
+        canvas,
+        grid.at(s.at),
+        u,
+        s,
+        sheet,
+        rating: level.equipmentRating('Source')?.cells,
+      );
     }
     for (final (i, s) in level.sinks.indexed) {
       drawSink(
@@ -460,14 +510,30 @@ class MachineDrawing extends CustomPainter {
       );
     }
     for (final e in parts.entries) {
-      if (e.key != hidden) drawPiece(canvas, grid.at(e.key), u, e.value, sheet);
+      if (e.key != hidden) {
+        drawPiece(
+          canvas,
+          grid.at(e.key),
+          u,
+          e.value,
+          sheet,
+          rating: level.equipmentRating(e.value.part.label)?.cells,
+        );
+      }
     }
     if (preview case (final cell, final piece)) {
       canvas.drawRect(
         grid.rect(cell).deflate(1),
         Paint()..color = sheet.approval.withValues(alpha: .18),
       );
-      drawPiece(canvas, grid.at(cell), u, piece, sheet);
+      drawPiece(
+        canvas,
+        grid.at(cell),
+        u,
+        piece,
+        sheet,
+        rating: level.equipmentRating(piece.part.label)?.cells,
+      );
     }
     if (!beat.hasDataToken) {
       drawDataToken(
