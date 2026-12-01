@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +24,58 @@ class MachineGrid {
       origin + Offset((c.x + .5) * tile.width, (c.y + .5) * tile.height);
   Rect rect(Cell c) =>
       Rect.fromCenter(center: at(c), width: tile.width, height: tile.height);
+}
+
+/// A trace of dotted ruling at the placement boundaries, beneath all live ink.
+void drawFadedGrid(Canvas canvas, Rect bounds, Size tile, Color ink) {
+  if (tile.isEmpty || bounds.isEmpty) return;
+  const spacing = 3.2;
+  final dots = <Offset>[];
+  for (
+    var x = bounds.left + tile.width;
+    x < bounds.right - .01;
+    x += tile.width
+  ) {
+    for (var y = bounds.top; y < bounds.bottom; y += spacing) {
+      dots.add(Offset(x, y));
+    }
+  }
+  for (
+    var y = bounds.top + tile.height;
+    y < bounds.bottom - .01;
+    y += tile.height
+  ) {
+    for (var x = bounds.left; x < bounds.right; x += spacing) {
+      dots.add(Offset(x, y));
+    }
+  }
+  canvas.drawPoints(
+    PointMode.points,
+    dots,
+    Paint()
+      ..color = ink.withValues(alpha: .21)
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = .75,
+  );
+}
+
+class MachineGridDrawing extends CustomPainter {
+  const MachineGridDrawing(this.level, this.ink);
+  final MachineLevel level;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final grid = MachineGrid(size, level);
+    final bounds =
+        MachineGrid.origin &
+        Size(grid.tile.width * level.width, grid.tile.height * level.height);
+    drawFadedGrid(canvas, bounds, grid.tile, ink);
+  }
+
+  @override
+  bool shouldRepaint(MachineGridDrawing old) =>
+      level != old.level || ink != old.ink;
 }
 
 class PieceDrawing extends CustomPainter {

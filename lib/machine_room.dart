@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'board_history.dart';
 import 'board_viewport.dart';
 import 'watercolour_rules.dart';
+import 'watercolour_icons.dart';
 import 'drafting_theme.dart';
 import 'drafting_controls.dart';
 import 'game_audio.dart';
@@ -488,6 +489,13 @@ class _MachineRoomState extends State<MachineRoom>
           onPanCancel: cancel,
           child: Stack(
             children: [
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: MachineGridDrawing(level, context.sheet.ink),
+                  ),
+                ),
+              ),
               for (final pulse in activePulses.entries)
                 Positioned.fill(
                   key: ObjectKey(pulse.key),
@@ -723,14 +731,15 @@ class _MachineRoomState extends State<MachineRoom>
       5 => 'Fast',
       _ => 'Normal',
     };
-    Widget button(String key, IconData icon, VoidCallback? action) => Expanded(
-      child: IconButton(
-        tooltip: context.t(key),
-        padding: EdgeInsets.zero,
-        onPressed: action,
-        icon: Icon(icon, size: 20),
-      ),
-    );
+    Widget button(String key, SheetGlyph icon, VoidCallback? action) =>
+        Expanded(
+          child: IconButton(
+            tooltip: context.t(key),
+            padding: EdgeInsets.zero,
+            onPressed: action,
+            icon: SheetIcon(icon),
+          ),
+        );
     final title = context.t(level.title);
     return PuzzleConsole(
       lessonTarget: target,
@@ -788,7 +797,7 @@ class _MachineRoomState extends State<MachineRoom>
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
               ),
-              icon: const Icon(Icons.play_arrow, size: 16),
+              icon: const SheetIcon(SheetGlyph.play, size: 16),
               label: Text(context.t('Play'), style: draftingLettering(14)),
             )
           else
@@ -821,7 +830,7 @@ class _MachineRoomState extends State<MachineRoom>
           final cellWidth = ((box.maxWidth - 64) / 4).clamp(26.0, 44.0);
           Widget headerButton(
             String label,
-            IconData icon,
+            SheetGlyph icon,
             VoidCallback onPressed,
           ) => SizedBox(
             width: cellWidth,
@@ -830,15 +839,15 @@ class _MachineRoomState extends State<MachineRoom>
               padding: const EdgeInsets.symmetric(horizontal: 3),
               tooltip: context.t(label),
               onPressed: onPressed,
-              icon: Icon(icon, size: 20),
+              icon: SheetIcon(icon),
             ),
           );
           return WatercolourBar(
             iconCellWidth: cellWidth,
             child: Row(
               children: [
-                headerButton('Back to group', Icons.arrow_back, widget.onBack),
-                headerButton('Home', Icons.home_outlined, widget.onHome),
+                headerButton('Back to group', SheetGlyph.back, widget.onBack),
+                headerButton('Home', SheetGlyph.home, widget.onHome),
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -856,12 +865,12 @@ class _MachineRoomState extends State<MachineRoom>
                 ),
                 headerButton(
                   'How to play',
-                  Icons.help_outline,
+                  SheetGlyph.help,
                   () => showMachineControls(context),
                 ),
                 headerButton(
                   'Parts guide',
-                  Icons.menu_book_outlined,
+                  SheetGlyph.book,
                   () => showPartsGuide(context, level, {
                     ...widget.lessons.seen,
                     ...switch (step) {
@@ -953,22 +962,23 @@ class _MachineRoomState extends State<MachineRoom>
         parts: [for (final part in level.stock.keys) trayItem(context, part)],
       ),
       tools: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           button(
             'Undo',
-            Icons.undo,
+            SheetGlyph.undo,
             widget.history.canUndo
                 ? () => edit(widget.history.undo(parts), remember: false)
                 : null,
           ),
           button(
             'Redo',
-            Icons.redo,
+            SheetGlyph.redo,
             widget.history.canRedo
                 ? () => edit(widget.history.redo(parts), remember: false)
                 : null,
           ),
-          button('Reset', Icons.layers_clear_outlined, resetBoard),
+          button('Reset', SheetGlyph.reset, resetBoard),
         ],
       ),
     );

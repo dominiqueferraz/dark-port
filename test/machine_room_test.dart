@@ -13,6 +13,7 @@ import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/machine_drawing.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:dark_port/watercolour_rules.dart';
+import 'package:dark_port/watercolour_icons.dart';
 import 'package:dark_port/title_cover.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -604,7 +605,7 @@ void main() {
       Rect iconBounds(String tooltip) => tester.getRect(
         find.descendant(
           of: find.byTooltip(tooltip),
-          matching: find.byType(Icon),
+          matching: find.byType(SheetIcon),
         ),
       );
       final trayFrame = tester.getRect(
@@ -629,7 +630,22 @@ void main() {
         divider.top - tester.getRect(viewport).bottom,
         greaterThanOrEqualTo(8),
       );
-      expect(divider.contains(iconBounds('Undo').center), isTrue);
+      expect(divider.width, lessThanOrEqualTo(132));
+      expect(divider.height, 26);
+      for (final action in ['Undo', 'Redo', 'Reset']) {
+        expect(divider.contains(iconBounds(action).center), isTrue);
+        expect(
+          tester.getSize(find.byTooltip(action)).height,
+          greaterThanOrEqualTo(44),
+        );
+      }
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint && widget.painter is MachineGridDrawing,
+        ),
+        findsOneWidget,
+      );
       final back = iconBounds('Back to group'), home = iconBounds('Home');
       final help = iconBounds('How to play'), guide = iconBounds('Parts guide');
       expect(home.left - back.right, inInclusiveRange(0, 8));

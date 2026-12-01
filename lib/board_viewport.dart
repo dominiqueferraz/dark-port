@@ -8,6 +8,7 @@ import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 import 'watercolour_rules.dart';
+import 'watercolour_icons.dart';
 
 typedef BoardCoordinates = ({List<double> columns, List<double> rows}) Function(
   Size size,
@@ -137,7 +138,7 @@ class _BoardViewportState extends State<BoardViewport> {
         child: IconButton(
           color: context.sheet.ink,
           tooltip: context.t(fitted ? 'Zoom in' : 'Fit board'),
-          icon: Icon(fitted ? Icons.zoom_in : Icons.fit_screen),
+          icon: SheetIcon(fitted ? SheetGlyph.zoom : SheetGlyph.fit),
           onPressed: _toggleZoom,
         ),
       ),

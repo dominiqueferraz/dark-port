@@ -118,6 +118,12 @@ class _HelpFigure extends CustomPainter {
     frame.paint(canvas, const Size(312, 92));
     canvas.restore();
     canvas.translate(0, 7);
+    drawFadedGrid(
+      canvas,
+      const Rect.fromLTWH(4, 9, 312, 72),
+      const Size(62.4, 24),
+      sheet.ink,
+    );
     final aimed = step.index >= _Step.aim.index;
     if (aimed) {
       canvas.drawLine(turn, end, border..color = sheet.stamp);

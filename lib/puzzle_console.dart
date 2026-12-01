@@ -106,17 +106,28 @@ class PuzzleConsole extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Stack(
-                        children: [
-                          Positioned.fill(
-                            top: 8,
-                            child: CustomPaint(
-                              key: const ValueKey('edit-toolbar-frame'),
-                              painter: WatercolourRule(context.sheet.ink),
-                            ),
+                      Center(
+                        child: SizedBox(
+                          width: 132,
+                          height: 44,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Positioned.fill(
+                                top: 9,
+                                bottom: 9,
+                                child: CustomPaint(
+                                  key: const ValueKey('edit-toolbar-frame'),
+                                  painter: WatercolourRule(
+                                    context.sheet.ink,
+                                    columns: 3,
+                                  ),
+                                ),
+                              ),
+                              tools,
+                            ],
                           ),
-                          tools,
-                        ],
+                        ),
                       ),
                     ],
                   ),

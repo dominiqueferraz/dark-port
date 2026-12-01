@@ -11,11 +11,13 @@ class WatercolourRule extends CustomPainter {
     this.ink, {
     this.width = .7,
     this.iconCellWidth,
+    this.columns = 1,
     this.radius = 0,
     this.bottomOnly = false,
   });
 
   final Color ink;
+  final int columns;
   final double radius;
   final bool bottomOnly;
   final double width;
@@ -46,16 +48,13 @@ class WatercolourRule extends CustomPainter {
       RRect.fromRectAndRadius(bounds, Radius.circular(radius)),
       pen,
     );
-    if (iconCellWidth case final cell?) {
-      pen.strokeWidth = .55;
-      for (final x in [
-        cell,
-        2 * cell,
-        size.width - 2 * cell,
-        size.width - cell,
-      ]) {
-        canvas.drawLine(Offset(x, bounds.top), Offset(x, bounds.bottom), pen);
-      }
+    final dividers = switch (iconCellWidth) {
+      final cell? => [cell, 2 * cell, size.width - 2 * cell, size.width - cell],
+      null => [for (var i = 1; i < columns; i++) size.width * i / columns],
+    };
+    pen.strokeWidth = .55;
+    for (final x in dividers) {
+      canvas.drawLine(Offset(x, bounds.top), Offset(x, bounds.bottom), pen);
     }
   }
 
@@ -63,6 +62,7 @@ class WatercolourRule extends CustomPainter {
   bool shouldRepaint(WatercolourRule old) =>
       ink != old.ink ||
       width != old.width ||
+      columns != old.columns ||
       radius != old.radius ||
       bottomOnly != old.bottomOnly ||
       iconCellWidth != old.iconCellWidth;
