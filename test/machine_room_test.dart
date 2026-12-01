@@ -23,6 +23,9 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/drafting_theme.dart';
 
 Future<void> loadPuzzleFonts() async {
+  await (FontLoader('IBM Plex Mono')
+        ..addFont(rootBundle.load('assets/drafting/IBMPlexMono-Regular.ttf')))
+      .load();
   await (FontLoader('DINish Condensed')
         ..addFont(
           rootBundle.load('assets/drafting/DINishCondensed-Regular.ttf'),
@@ -1176,6 +1179,49 @@ void main() {
     await tester.pump();
     expect(wentHome, isTrue);
   });
+  testWidgets(
+    'Again holds its winning beat and keeps the beat controls steady',
+    (tester) async {
+      final level = levels.firstWhere((l) => l.id == 'again');
+      final route = refs.firstWhere(
+        (r) => r['id'] == level.id && r['reference'] == 'ref',
+      );
+      await pumpRoom(
+        tester,
+        level,
+        initial: decodeLayout(level, route['parts']),
+      );
+      final counter = find.byKey(const ValueKey('beat-counter'));
+      final counterStart = tester.getTopLeft(counter);
+      final speed = tester.getRect(find.text('Fast'));
+      for (var n = 1; n <= 22; n++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Beat $n'), findsOneWidget);
+        if (n < 22) {
+          expect(tester.getTopLeft(counter), counterStart);
+          expect(tester.getRect(find.text('Fast')), speed);
+        }
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('All sinks filled'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Beat 22'), findsOneWidget);
+      expect(tester.widget<SinkObjective>(find.byType(SinkObjective)).fills, [
+        3,
+      ]);
+      await tester.tap(find.text('Play'));
+      await tester.pump();
+      expect(find.text('Beat 0'), findsOneWidget);
+      expect(tester.widget<SinkObjective>(find.byType(SinkObjective)).fills, [
+        0,
+      ]);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Beat 1'), findsOneWidget);
+    },
+  );
   testWidgets('a live repeating route identifies the unfinished sink', (
     tester,
   ) async {
@@ -1209,6 +1255,18 @@ void main() {
       ),
       findsOneWidget,
     );
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    final counter = find.byKey(const ValueKey('beat-counter'));
+    final stopped = tester.widget<Text>(counter).data;
+    for (var t = 0; t < 10; t++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(tester.widget<Text>(counter).data, stopped);
+    await tester.tap(cell(parseCell('3,0')));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Beat 0'), findsOneWidget);
+    expect(find.text('Play'), findsNothing);
   });
   testWidgets('both tray rows fit above the divider on a landscape phone', (
     tester,

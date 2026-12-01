@@ -231,11 +231,13 @@ class _MachineRoomState extends State<MachineRoom>
       !draggingFromTray &&
       ModalRoute.isCurrentOf(context) == true;
 
+  bool get runEnded => completed || failureReported;
+
   void tick(Duration now) {
     final last = previous;
     previous = now;
     if (!active || last == null || (guided && !sending)) return;
-    if (!completed && (reportOpen || ModalRoute.isCurrentOf(context) != true)) {
+    if (!runEnded && (reportOpen || ModalRoute.isCurrentOf(context) != true)) {
       return;
     }
     final reduced = MediaQuery.disableAnimationsOf(context);
@@ -253,14 +255,15 @@ class _MachineRoomState extends State<MachineRoom>
         ),
       );
     }
-    if (pendingCompletion && canReport) {
-      pendingCompletion = false;
-      report(MachineReport.complete);
+    if (runEnded) {
+      if (pendingCompletion && canReport) {
+        pendingCompletion = false;
+        report(MachineReport.complete);
+      }
+      if (!pendingCompletion && activePulses.isEmpty) clock.stop();
+      return;
     }
-    if (!completed &&
-        !failureReported &&
-        parts.isNotEmpty &&
-        (exhaustedRuns >= 2 || repeating)) {
+    if (parts.isNotEmpty && (exhaustedRuns >= 2 || repeating)) {
       // Preserve the terminal sink readings until the current gesture finishes.
       if (canReport) {
         failureReported = true;
@@ -296,7 +299,7 @@ class _MachineRoomState extends State<MachineRoom>
         if (beat.antennaHits.isNotEmpty) activePulses[beat] = beatStarted;
         beatNumber++;
       });
-      if (beat.won && !completed) {
+      if (beat.won) {
         stars |= beat.earnedStars(level, layout: parts, beat: beatNumber);
         completed = true;
         if (guided) widget.lessons.bend = BendStep.finished;
@@ -314,7 +317,8 @@ class _MachineRoomState extends State<MachineRoom>
     }
   }
 
-  bool get solving => clock.isActive && !completed && !reportOpen;
+  bool get solving =>
+      (clock.isActive || failureReported) && !completed && !reportOpen;
 
   void resetBoard() {
     widget.history.clear();
@@ -752,6 +756,11 @@ class _MachineRoomState extends State<MachineRoom>
 
   @override
   Widget build(BuildContext context) {
+    const beatStyle = TextStyle(
+      fontFamily: 'IBM Plex Mono',
+      fontSize: 14,
+      height: 1.2,
+    );
     final paceName = switch (pace) {
       2 => 'Slow',
       5 => 'Fast',
@@ -818,11 +827,12 @@ class _MachineRoomState extends State<MachineRoom>
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 40, height: 34),
           ),
-          if (!clock.isActive)
+          if (!clock.isActive || runEnded)
             TextButton.icon(
               onPressed: () {
                 setState(() {
-                  clock.start();
+                  restart();
+                  if (!clock.isActive) clock.start();
                 });
               },
               style: TextButton.styleFrom(
@@ -847,12 +857,25 @@ class _MachineRoomState extends State<MachineRoom>
                 style: draftingLettering(14, spacing: .1),
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: Text(
-              context.t('Beat {n}', {'n': beatNumber}),
-              key: const ValueKey('beat-counter'),
-              style: draftingLettering(15, spacing: .4),
+          Flexible(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: IndexedStack(
+                  index: 1,
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    // Reserve the localized label and three monospaced digits.
+                    Text(context.t('Beat {n}', {'n': '888'}), style: beatStyle),
+                    Text(
+                      context.t('Beat {n}', {'n': beatNumber}),
+                      key: const ValueKey('beat-counter'),
+                      style: beatStyle,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

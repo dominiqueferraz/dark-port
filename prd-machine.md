@@ -222,7 +222,7 @@ The last two levels, Broadcast and Standing By, use hand-made references, becaus
 ## Feedback and recovery
 
 - **Prototype:** dots show every route, a refused bit ripples red at the sink, and the run repeats until it works.
-- **Implemented:** after two exhausted runs on an edited layout, or a repeating live loop, name the remaining digits in a sentence containing each unfinished sink’s schematic symbol. The upper-right × returns to editing.
+- **Implemented:** after two exhausted runs on an edited layout, or a repeating live loop, name the remaining digits in a sentence containing each unfinished sink’s schematic symbol. The upper-right × returns to editing with the reported beat and sink readings held. Winning also stops the simulation on the finishing beat. Play replays the arrangement.
 - **Hints (proposed):** first the sink to look at, then the part kind that matters, then one placed part.
 - Keep the player's last machine for each level. Reopening a level restores it. Completed levels open stopped and keep their earned stars.
 - A refused or stray bit is information. It never costs anything.

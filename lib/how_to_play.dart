@@ -27,7 +27,7 @@ enum _Step {
   ),
   finish(
     'Fill the sink',
-    'Fill every sink for a star and the next sheet. Each bonus earns a star on a winning run. Stars carry over between runs. Solved sheets reopen paused. Edit or press Play to start.',
+    'The run stops when every sink is full. Earn a star and open the next sheet. Each bonus earns another star. Stars carry over. Solved sheets reopen paused. Edit or press Play to run again.',
   );
 
   const _Step(this.title, this.body);

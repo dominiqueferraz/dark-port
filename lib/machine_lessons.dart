@@ -16,7 +16,7 @@ const tokenRule =
 
 String equipmentRule(String name) => switch (name) {
   'Source' => 'The source with the red lens sends its digit along the arrow once per run. It blocks incoming bits.',
-  'Sink' => 'Read the sockets inside the amber rim from left to right. The sink fills them in that order. Every bit stops there.',
+  'Sink' => 'Read the sockets inside the amber rim from left to right. Each arriving bit stops there. The run ends when every sink is full.',
   'Data token' => tokenRule,
   'Wall' => 'A wall is a steel plate with diagonal ribs. It stops any bit that hits it.',
   _ => Part.values.firstWhere((part) => part.label == name).rule,

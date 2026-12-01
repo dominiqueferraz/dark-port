@@ -165,7 +165,10 @@ class _BoardViewportState extends State<BoardViewport> {
                   padding: const EdgeInsets.only(left: 4, right: 47),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [widget.awards, widget.counter],
+                    children: [
+                      widget.awards,
+                      Flexible(child: widget.counter),
+                    ],
                   ),
                 ),
               ),
