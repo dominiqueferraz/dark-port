@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
+import 'watercolour_art.dart';
 
 class DraftingScaffold extends StatelessWidget {
   const DraftingScaffold({
@@ -67,66 +68,91 @@ class DraftingAlertDialog extends StatelessWidget {
           : const BoxConstraints(maxWidth: 390),
       backgroundColor: sheet.paper,
       shape: RoundedRectangleBorder(side: BorderSide(color: sheet.fineRule)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 8, 12, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (caption != null)
-                        Text(
-                          caption!,
-                          style: draftingLettering(
-                            13,
-                            color: sheet.faint,
-                            spacing: 1,
-                          ),
-                        ),
-                      Text(
-                        title,
-                        style: draftingLettering(24, weight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.t('Close'),
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, size: 19),
-                  style: IconButton.styleFrom(
-                    foregroundColor: sheet.ink,
-                    side: BorderSide(color: sheet.fineRule),
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.padded,
-                    shape: const RoundedRectangleBorder(),
-                  ),
-                ),
-              ],
-            ),
-            Divider(color: sheet.grid, height: 12),
-            ?tabs,
-            Flexible(
-              fit: fixedFrame ? FlexFit.tight : FlexFit.loose,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(right: 6, top: 3, bottom: 3),
-                child: DefaultTextStyle(
-                  style: draftingLettering(17, color: sheet.ink, spacing: .25),
-                  child: content,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          if (sheet == SheetStyle.paperSheet)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: .32,
+                  child: WatercolourArt.paper.illustration(fit: BoxFit.fill),
                 ),
               ),
             ),
-            if (actions.isNotEmpty) ...[
-              Divider(color: sheet.grid, height: 12),
-              Wrap(alignment: WrapAlignment.end, spacing: 7, children: actions),
-            ],
-          ],
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 12, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (caption != null)
+                            Text(
+                              caption!,
+                              style: draftingLettering(
+                                13,
+                                color: sheet.faint,
+                                spacing: 1,
+                              ),
+                            ),
+                          Text(
+                            title,
+                            style: draftingLettering(
+                              24,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.t('Close'),
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close, size: 19),
+                      style: IconButton.styleFrom(
+                        foregroundColor: sheet.ink,
+                        side: BorderSide(color: sheet.fineRule),
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        shape: const RoundedRectangleBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+                Divider(color: sheet.grid, height: 12),
+                ?tabs,
+                Flexible(
+                  fit: fixedFrame ? FlexFit.tight : FlexFit.loose,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(right: 6, top: 3, bottom: 3),
+                    child: DefaultTextStyle(
+                      style: draftingLettering(
+                        17,
+                        color: sheet.ink,
+                        spacing: .25,
+                      ),
+                      child: content,
+                    ),
+                  ),
+                ),
+                if (actions.isNotEmpty) ...[
+                  Divider(color: sheet.grid, height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 7,
+                    children: actions,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -298,6 +324,9 @@ class ConsoleHeader extends StatelessWidget {
             children: [
               DecoratedBox(
                 decoration: BoxDecoration(
+                  color: sheet == SheetStyle.paperSheet
+                      ? sheet.paper.withValues(alpha: .92)
+                      : null,
                   border: Border.all(color: sheet.ink, width: .9),
                 ),
                 child: SizedBox.fromSize(

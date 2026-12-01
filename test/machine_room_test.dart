@@ -7,6 +7,8 @@ import 'package:dark_port/machine_store.dart';
 import 'package:dark_port/machine_room.dart';
 import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/machine_drawing.dart';
+import 'package:dark_port/watercolour_art.dart';
+import 'package:dark_port/title_cover.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
@@ -30,7 +32,10 @@ Future<void> loadPuzzleFonts() async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(loadPuzzleFonts);
+  setUpAll(() async {
+    await loadPuzzleFonts();
+    await WatercolourArt.load();
+  });
   final levels = MachineLevel.catalog(
     File('assets/machine/levels.json').readAsStringSync(),
   );
@@ -167,6 +172,48 @@ void main() {
       expect(opened, levels.length - 1);
     },
   );
+  testWidgets(
+    'the watercolour cover keeps the station and Bend figure together',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(667, 375));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(fontFamily: 'DINish Condensed'),
+          home: TitleCover(
+            bend: levels.first,
+            onPlay: () {},
+            onHelp: () {},
+            onSettings: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Play').hitTestable(), findsOneWidget);
+      await expectLater(
+        find.byType(TitleCover),
+        matchesGoldenFile('goldens/machine/cover.png'),
+      );
+    },
+  );
+  testWidgets('the painted housings leave a full radio sheet readable', (
+    tester,
+  ) async {
+    final level = levels.last;
+    final ref = refs.firstWhere(
+      (r) => r['id'] == level.id && r['reference'] == 'starRef',
+    );
+    await pumpRoom(
+      tester,
+      level,
+      stars: 3,
+      initial: decodeLayout(level, ref['parts']),
+    );
+    await expectLater(
+      find.byKey(const ValueKey('sheet-capture')),
+      matchesGoldenFile('goldens/machine/standing-by.png'),
+    );
+  });
   Finder dialogSurface() => find.descendant(
     of: find.byType(Dialog),
     matching: find.byWidgetPredicate(
@@ -205,14 +252,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tray-T')));
       await tester.pump();
       expect(lessons.seen, {'Source', 'Sink', 'Turn'});
-      await tester.runAsync(
-        () => precacheImage(
-          AssetImage(SheetStyle.paperSheet.surfaceAsset!),
-          tester.element(find.byType(MachineRoom)),
-        ),
-      );
-      await tester.pump();
-
       await expectLater(
         find.byKey(const ValueKey('sheet-capture')),
         matchesGoldenFile('goldens/machine/tutorial.png'),
@@ -285,7 +324,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       await pumpRoom(tester, levels[4], lessons: lessons);
-      expect(find.text('A wall stops any bit that hits it.'), findsOneWidget);
+      expect(
+        find.text('A wall has diagonal stripes. It stops any bit that hits it.'),
+        findsOneWidget,
+      );
       expect(find.text(Part.turn.rule), findsNothing);
     },
   );

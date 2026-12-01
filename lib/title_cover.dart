@@ -8,6 +8,7 @@ import 'localization.dart';
 import 'machine.dart';
 import 'machine_drawing.dart';
 import 'sheet_style.dart';
+import 'watercolour_art.dart';
 
 class TitleCover extends StatelessWidget {
   const TitleCover({
@@ -29,13 +30,26 @@ class TitleCover extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         AspectRatio(
-          aspectRatio: 1.65,
-          child: CustomPaint(painter: _BendFigure(bend, sheet)),
+          aspectRatio: 2.05,
+          child: WatercolourArt.station.vignette(),
         ),
         const SizedBox(height: 6),
-        Text(
-          context.t('FIG. 1  BEND'),
-          style: draftingLettering(11, color: sheet.faint, spacing: 1.6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 142,
+              height: 76,
+              child: CustomPaint(painter: _BendFigure(bend, sheet)),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                context.t('FIG. 1  BEND'),
+                style: draftingLettering(11, color: sheet.faint, spacing: 1.6),
+              ),
+            ),
+          ],
         ),
       ],
     );

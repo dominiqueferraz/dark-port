@@ -11,6 +11,7 @@ import 'machine_store.dart';
 import 'settings_screen.dart';
 import 'sheet_picker.dart';
 import 'sheet_style.dart';
+import 'watercolour_art.dart';
 import 'title_cover.dart';
 
 class GameShell extends StatefulWidget {
@@ -43,6 +44,7 @@ class _GameShellState extends State<GameShell> {
     final levels = MachineLevel.catalog(
       await rootBundle.loadString('assets/machine/levels.json'),
     );
+    await WatercolourArt.load();
     progress = await widget.store.load(levels);
     return levels;
   }

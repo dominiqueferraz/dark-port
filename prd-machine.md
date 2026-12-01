@@ -12,7 +12,7 @@ Draft 1 · 29 November 2026
 
 ## Product
 
-Place parts on a small board to carry bits from sources to sinks. A new sheet runs as you build. Sources and sinks are solid, so the things you connect are also the things in your way.
+Route bits through the instruments aboard the Dark Port orbital station. Place parts on a small board to carry bits from sources to sinks. A new sheet runs as you build. Sources and sinks are solid, so the things you connect are also the things in your way.
 
 | | |
 |---|---|

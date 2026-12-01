@@ -15,11 +15,10 @@ const tokenRule =
     'Route a bit through the glowing square and fill every sink to earn the token star. Its cell stays reserved. For the other route star, leave the token glowing and meet the limit on the sheet.';
 
 String equipmentRule(String name) => switch (name) {
-  'Source' => 'A source sends its digit along the arrow once per run. It blocks incoming bits.',
-  'Sink' =>
-    'A sink takes the digits shown from left to right. Every bit stops there.',
+  'Source' => 'The blue-rimmed source sends its digit along the arrow once per run. It blocks incoming bits.',
+  'Sink' => 'Read the sockets inside the amber rim from left to right. The sink fills them in that order. Every bit stops there.',
   'Data token' => tokenRule,
-  'Wall' => 'A wall stops any bit that hits it.',
+  'Wall' => 'A wall has diagonal stripes. It stops any bit that hits it.',
   _ => Part.values.firstWhere((part) => part.label == name).rule,
 };
 
@@ -151,7 +150,7 @@ class _BendLessonState extends State<BendLesson> {
   Widget build(BuildContext context) {
     final step = widget.step, seen = widget.seen;
     final text = switch (step) {
-      BendStep.source => seen.contains('Source') ? 'Tap the marked source.' : 'Tap the source. It sends one bit along its arrow and blocks bits coming back.',
+      BendStep.source => seen.contains('Source') ? 'Tap the marked source.' : 'Tap the blue-rimmed source. It sends one bit along its arrow and blocks bits coming back.',
       BendStep.sink =>
         seen.contains('Sink')
             ? 'Tap sink A.'

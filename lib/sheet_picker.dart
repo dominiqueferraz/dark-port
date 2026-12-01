@@ -8,6 +8,7 @@ import 'localization.dart';
 import 'machine.dart';
 import 'machine_store.dart';
 import 'sheet_style.dart';
+import 'watercolour_art.dart';
 
 class SheetPicker extends StatefulWidget {
   const SheetPicker({
@@ -80,6 +81,13 @@ class _SheetPickerState extends State<SheetPicker> {
                 'total': visible.length,
               }),
               onBack: widget.onBack,
+              action: group == null
+                  ? null
+                  : SizedBox(
+                      width: 94,
+                      height: 46,
+                      child: WatercolourArt.groupScene(group).vignette(),
+                    ),
             ),
             const SizedBox(height: 12),
             Expanded(
@@ -89,8 +97,15 @@ class _SheetPickerState extends State<SheetPicker> {
                     1.0,
                     MediaQuery.textScalerOf(context).scale(13) / 13,
                   );
-                  final side = (box.maxHeight < 350 ? 68 : 84) * scale;
-                  final stride = 116 * scale, margin = 18 * scale;
+                  final side =
+                      (group == null
+                          ? 116
+                          : box.maxHeight < 350
+                          ? 68
+                          : 84) *
+                      scale;
+                  final stride = (group == null ? 148 : 116) * scale,
+                      margin = 18 * scale;
                   final height = math.max(box.maxHeight, side + 78 * scale);
                   final top = (height - side - 44 * scale) * .44;
                   return SingleChildScrollView(
@@ -194,6 +209,7 @@ class _SheetPickerState extends State<SheetPicker> {
       side: side,
       key: ValueKey('group-$name'),
       kind: 'GROUP',
+      scene: WatercolourArt.groupScene(name),
       title: context.t(name),
       number: '$number',
       status: context.t(unlocked ? 'Open' : 'Locked'),
@@ -289,6 +305,7 @@ class _SheetPickerState extends State<SheetPicker> {
     required double side,
     required Key key,
     required String kind,
+    WatercolourArt? scene,
     required String title,
     required String number,
     required String status,
@@ -336,7 +353,11 @@ class _SheetPickerState extends State<SheetPicker> {
                         children: [
                           Expanded(
                             child: Text(
-                              context.t(kind),
+                              scene == null
+                                  ? context.t(kind)
+                                  : context.t('GROUP {number}', {
+                                      'number': number,
+                                    }),
                               style: draftingLettering(
                                 9,
                                 color: sheet.faint,
@@ -352,15 +373,17 @@ class _SheetPickerState extends State<SheetPicker> {
                         ],
                       ),
                       Expanded(
-                        child: Center(
-                          child: Text(
-                            number,
-                            style: draftingLettering(
-                              24,
-                              color: complete ? sheet.stamp : sheet.ink,
+                        child:
+                            scene?.vignette() ??
+                            Center(
+                              child: Text(
+                                number,
+                                style: draftingLettering(
+                                  24,
+                                  color: complete ? sheet.stamp : sheet.ink,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
                       ),
                       awards,
                     ],

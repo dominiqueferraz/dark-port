@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'drafting_theme.dart';
 import 'machine.dart';
 import 'sheet_style.dart';
+import 'watercolour_art.dart';
 
 class MachineGrid {
   MachineGrid(Size size, MachineLevel level)
@@ -57,15 +58,10 @@ void drawPiece(
     ..strokeWidth = 2
     ..strokeJoin = StrokeJoin.round
     ..strokeCap = StrokeCap.round;
-  final paper = Paint()..color = sheet.paper;
   void stroke(List<Offset> points) =>
       canvas.drawPath(Path()..addPolygon(points, false), line);
-  final face = RRect.fromRectAndRadius(
-    const Rect.fromLTWH(-13, -13, 26, 26),
-    const Radius.circular(3),
-  );
-  canvas.drawRRect(face, paper);
-  canvas.drawRRect(face, line);
+  // Keep the painted light and cast shadow fixed while the working face turns.
+  WatercolourArt.housing(piece.part).paint(canvas, Offset.zero, 40);
   if (piece.part == Part.mirror) {
     canvas.rotate(piece.direction * math.pi / 2);
     stroke([const Offset(-10, 10), const Offset(10, -10)]);
@@ -80,7 +76,10 @@ void drawPiece(
     );
   } else {
     canvas.rotate(piece.direction * math.pi / 2);
-    stroke([const Offset(-8, 0), const Offset(8, 0)]);
+    stroke([
+      Offset(piece.part == Part.antenna ? -1 : -8, 0),
+      const Offset(8, 0),
+    ]);
     stroke([const Offset(4, -4), const Offset(8, 0), const Offset(4, 4)]);
     if (piece.part == Part.copy) {
       // The incoming bit continues straight across this axis from either side.
@@ -88,11 +87,11 @@ void drawPiece(
       canvas.drawCircle(const Offset(-4, 0), 2.4, Paint()..color = sheet.ink);
     }
     if (piece.part == Part.antenna) {
-      for (final radius in [6.0, 10.0]) {
+      for (final radius in [5.0, 9.0]) {
         canvas.drawArc(
-          Rect.fromCircle(center: const Offset(-5, 0), radius: radius),
-          2.45,
-          1.38,
+          Rect.fromCircle(center: const Offset(-11, 0), radius: radius),
+          -.91,
+          1.82,
           false,
           line,
         );
@@ -111,13 +110,11 @@ void drawSource(Canvas canvas, Offset c, double u, Source s, SheetStyle sheet) {
     ..strokeWidth = 1.5
     ..strokeJoin = StrokeJoin.round
     ..strokeCap = StrokeCap.round;
-  final fill = Paint();
   final heading = headings[s.direction];
   final d = Offset(heading.x.toDouble(), heading.y.toDouble()),
       normal = Offset(-d.dy, d.dx);
   final tip = c + d * u * .47;
-  canvas.drawCircle(c, u * .25, fill..color = sheet.paper);
-  canvas.drawCircle(c, u * .25, line);
+  WatercolourArt.source.paint(canvas, c, u * .70);
   canvas.drawLine(c + d * u * .25, tip, line);
   canvas.drawPath(
     Path()..addPolygon([
@@ -142,23 +139,8 @@ void drawSink(
   // An amber collecting ring surrounds the bit sockets, as in the prototype.
   final amber = sheet.alarmBeam;
   final face = c + Offset(0, u * .055);
-  final radius = u * .36;
-  final edge = Paint()
-    ..color = amber
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = (u * .035).clamp(1.2, 2.1);
-  final fill = Paint()
-    ..color = Color.alphaBlend(amber.withValues(alpha: .12), sheet.paper);
-  canvas.drawCircle(face, radius, fill);
-  canvas.drawCircle(face, radius, edge);
-  canvas.drawCircle(
-    face,
-    radius * .87,
-    Paint()
-      ..color = amber.withValues(alpha: .4)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .7,
-  );
+  WatercolourArt.sink.paint(canvas, face, u * .94);
+  final fill = Paint();
   final many = s.wants.length > 2;
   for (var i = 0; i < s.wants.length; i++) {
     final row = many ? i ~/ 2 : 0;
@@ -167,7 +149,7 @@ void drawSink(
     final p = face + Offset(dx, many ? (row - .5) * .27 : .025) * u;
     final socket = s.wants.length == 1 ? .185 : .12;
     final done = i < filled;
-    canvas.drawCircle(p, u * socket, fill..color = done ? amber : sheet.paper);
+    if (done) canvas.drawCircle(p, u * socket, fill..color = amber);
     canvas.drawCircle(
       p,
       u * socket,
@@ -218,18 +200,7 @@ class SinkDrawing extends CustomPainter {
 }
 
 void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
-  final face = Rect.fromCenter(center: c, width: u * .9, height: u * .9);
-  canvas.drawRect(face, Paint()..color = sheet.ink);
-  canvas.save();
-  canvas.clipRect(face);
-  for (double i = -u; i < u; i += u * .21) {
-    canvas.drawLine(
-      face.bottomLeft + Offset(i, 0),
-      face.topLeft + Offset(i + u, 0),
-      Paint()..color = sheet.paper,
-    );
-  }
-  canvas.restore();
+  WatercolourArt.wall.paint(canvas, c, u);
 }
 
 void drawDataToken(
@@ -246,10 +217,16 @@ void drawDataToken(
       ..color = green.withValues(alpha: .38)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, side * .18),
   );
-  canvas.drawRect(square, Paint()..color = green);
-  canvas.drawRect(
-    square.deflate(side * .11),
-    Paint()..color = Color.lerp(green, sheet.paper, .65)!,
+  WatercolourArt.token.paint(canvas, center, side * 1.25);
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      square.deflate(side * .045),
+      Radius.circular(side * .10),
+    ),
+    Paint()
+      ..color = green
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = side * .065,
   );
 }
 

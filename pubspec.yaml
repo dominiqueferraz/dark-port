@@ -66,6 +66,7 @@ flutter:
 
   assets:
     - assets/machine/levels.json
+    - assets/watercolour/
     - assets/audio/
     - assets/l10n/
     - assets/drafting/OFL.txt

@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'audio_settings.dart';
 import 'localization.dart';
 import 'part_symbols.dart';
+import 'watercolour_art.dart';
 
 /// The surface and inks used across the drawn screens.
 class SheetStyle {
@@ -104,17 +105,17 @@ class SheetStyle {
   static const paperSheet = SheetStyle(
     id: 'paper',
     name: 'Paper',
-    paper: Color(0xffebdec2),
-    ink: Color(0xff2b2f37),
-    faint: Color(0xff62594b),
-    grid: Color(0xffcdbb94),
-    beam: Color(0xffa03b27),
+    paper: Color(0xfff8f1dd),
+    ink: Color(0xff18354a),
+    faint: Color(0xff526368),
+    grid: Color(0xffb7c5be),
+    beam: Color(0xffbd482e),
     alarmBeam: Color(0xff895811),
     stamp: Color(0xffb32e28),
     approval: Color(0xff276339),
     brightness: Brightness.light,
-    fineRule: Color(0xff89847b),
-    surfaceAsset: 'assets/drafting/surfaces/paper.png',
+    fineRule: Color(0xff788882),
+    surfaceAsset: 'assets/watercolour/paper.webp',
   );
 
   static const aged = SheetStyle(
@@ -370,8 +371,7 @@ extension SheetLookContext on BuildContext {
     return look?.surface ?? look?.choice.style ?? SheetStyle.fallback;
   }
 
-  PartSymbols get symbols =>
-      SheetLook.of(this).symbols;
+  PartSymbols get symbols => SheetLook.of(this).symbols;
 }
 
 /// Saves preferences on the device, next to the game save.
@@ -430,7 +430,7 @@ class SheetBackground extends StatelessWidget {
       decoration: BoxDecoration(
         color: style.backdrop ?? style.paper,
         gradient: style.surfaceGradient,
-        image: surface == null
+        image: surface == null || style == SheetStyle.paperSheet
             ? null
             : DecorationImage(
                 image: AssetImage(surface),
@@ -441,6 +441,10 @@ class SheetBackground extends StatelessWidget {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
+          if (style == SheetStyle.paperSheet)
+            Positioned.fill(
+              child: WatercolourArt.paper.illustration(fit: BoxFit.fill),
+            ),
           if (style == SheetStyle.glass)
             const Positioned.fill(
               child: IgnorePointer(
