@@ -399,6 +399,15 @@ void main() {
       expect(resumed.stars[id], marks);
     }
   });
+  test('the former tray-selection lesson resumes at placement', () {
+    final progress = MachineProgress.read({
+      'version': 3,
+      'bendStep': 'turn',
+      'introduced': ['Source', 'Sink'],
+    }, levels);
+    expect(progress.lessons.bend, BendStep.place);
+    expect(progress.lessons.seen, {'Source', 'Sink'});
+  });
   test('older saved arrangements can undo to the start and redo back', () {
     final id = levels.first.id;
     final progress = MachineProgress.read({

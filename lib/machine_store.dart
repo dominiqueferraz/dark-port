@@ -6,7 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'board_history.dart';
 import 'machine.dart';
 
-enum BendStep { source, sink, turn, place, watch, finished }
+enum BendStep { source, sink, place, watch, finished }
 
 class MachineLessons {
   final seen = <String>{};
@@ -67,6 +67,8 @@ class MachineProgress {
     for (final step in BendStep.values) {
       if (step.name == data['bendStep']) progress.lessons.bend = step;
     }
+    // Turn was already selected at the old tray-selection step.
+    if (data['bendStep'] == 'turn') progress.lessons.bend = BendStep.place;
     for (final level in levels) {
       final marks = data['stars']?[level.id];
       if (marks is int) {
@@ -120,6 +122,9 @@ class MachineProgress {
         (data['bendStep'] == null &&
             (progress.layouts['bend']?.isNotEmpty ?? false))) {
       progress.lessons.bend = BendStep.finished;
+    }
+    if (progress.lessons.bend == BendStep.watch) {
+      progress.lessons.seen.add('Data token');
     }
     return progress;
   }

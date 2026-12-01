@@ -95,19 +95,19 @@ void main() {
       expect(find.text('Place a part'), findsOneWidget);
       await tester.tap(find.byTooltip('Close'));
       await tester.pump(const Duration(milliseconds: 350));
-      for (final action in ['cell-0-1', 'cell-5-3', 'tray-T']) {
-        await tester.tap(find.byKey(ValueKey(action)));
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.text('Next'));
         await tester.pump();
       }
       await tester.tap(find.byKey(const ValueKey('cell-5-1')));
       await tester.pump();
       expect(find.text('Beat 0'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('cell-0-1')));
       await awaitResult();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Next'));
       await tester.pump();
       expect(find.text('Behind'), findsOneWidget);
+      expect(find.text('Place to start'), findsOneWidget);
       await tester.tap(find.byTooltip('Back to group'));
       await tester.pumpAndSettle();
       final behind = find.byKey(const ValueKey('open-behind'));
@@ -129,7 +129,7 @@ void main() {
       for (var step = 0; step < 12; step++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.text('Edit to start'), findsOneWidget);
       expect(find.text('All sinks filled'), findsNothing);
       final turn = find.byKey(const ValueKey('cell-5-1'));
       String? turnLabel() => tester.widget<Semantics>(turn).properties.label;
@@ -138,13 +138,16 @@ void main() {
         final button = find.byWidgetPredicate(
           (w) => w is IconButton && w.tooltip == label,
         );
-        expect(tester.widget<IconButton>(button).onPressed, isNull);
+        expect(
+          tester.widget<IconButton>(button).onPressed,
+          label == 'Redo' ? isNull : isNotNull,
+        );
       }
       expect(find.text('Play'), findsNothing);
       await tester.tap(find.byTooltip('Reset'));
       await tester.pump();
       expect(turnLabel(), contains('Empty'));
-      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.text('Place to start'), findsOneWidget);
       await tester.tap(turn);
       await tester.pump();
       for (final (action, placed) in [
@@ -156,7 +159,7 @@ void main() {
         await tester.tap(find.byTooltip(action));
         await tester.pump();
         expect(turnLabel(), placed ? contains('Turn') : contains('Empty'));
-        expect(find.text('Beat 0'), findsOneWidget);
+        expect(find.text(placed ? 'Beat 0' : 'Place to start'), findsOneWidget);
         expect(find.text('Play'), findsNothing);
       }
       await awaitResult();

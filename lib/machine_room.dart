@@ -72,7 +72,7 @@ class _MachineRoomState extends State<MachineRoom>
   Duration? previous;
   double beatStarted = 0, elapsed = 0;
   late double beatDuration;
-  bool completed = false, sending = false, active = true;
+  bool completed = false, active = true;
   bool pendingCompletion = false,
       reportOpen = false,
       failureReported = false,
@@ -91,11 +91,12 @@ class _MachineRoomState extends State<MachineRoom>
       level.id == 'bend' ? widget.lessons.bend : BendStep.finished;
   bool get guided => step != BendStep.finished;
   Cell get bend => math.Point(level.sinks.first.at.x, level.sources.first.at.y);
+  bool get awaitingTutorialEdit => step == BendStep.watch && !clock.isActive;
   Cell? get target => switch (step) {
     BendStep.source => level.sources.first.at,
+    BendStep.watch => awaitingTutorialEdit ? bend : level.tokenCell,
     BendStep.sink => level.sinks.first.at,
     BendStep.place => bend,
-    BendStep.watch when !sending => level.sources.first.at,
     _ => null,
   };
 
@@ -119,13 +120,6 @@ class _MachineRoomState extends State<MachineRoom>
     widget.onLessonChanged();
   }
 
-  void selectPart(Part part) {
-    setState(() => tool = part);
-    if (step == BendStep.turn && part == Part.turn) {
-      advance(BendStep.place, 'Turn');
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -137,7 +131,6 @@ class _MachineRoomState extends State<MachineRoom>
     restart();
     WidgetsBinding.instance.addPostFrameCallback((_) => introduce());
     clock = createTicker(tick);
-    if (stars & 1 == 0) clock.start();
   }
 
   @override
@@ -161,7 +154,6 @@ class _MachineRoomState extends State<MachineRoom>
     beatStarted = 0;
     elapsed = 0;
     beatDuration = 1 / pace;
-    sending = false;
     beatNumber = 0;
     boardTime.value = 0;
     previous = null;
@@ -238,7 +230,7 @@ class _MachineRoomState extends State<MachineRoom>
   void tick(Duration now) {
     final last = previous;
     previous = now;
-    if (!active || last == null || (guided && !sending)) return;
+    if (!active || last == null || (guided && step != BendStep.watch)) return;
     if (!runEnded && (reportOpen || ModalRoute.isCurrentOf(context) != true)) {
       return;
     }
@@ -319,8 +311,7 @@ class _MachineRoomState extends State<MachineRoom>
     }
   }
 
-  bool get solving =>
-      (clock.isActive || failureReported) && !completed && !reportOpen;
+  bool get solving => !completed && !reportOpen;
 
   void resetBoard() {
     attempt++;
@@ -349,8 +340,13 @@ class _MachineRoomState extends State<MachineRoom>
             ? BendStep.watch
             : BendStep.place;
       }
+      if (step == BendStep.watch) widget.lessons.seen.add('Data token');
       restart();
-      if (!clock.isActive) clock.start();
+      if (parts.isEmpty) {
+        clock.stop();
+      } else if (!clock.isActive) {
+        clock.start();
+      }
     });
     widget.onLayout(parts);
     GameAudio.play(context, cue);
@@ -387,24 +383,11 @@ class _MachineRoomState extends State<MachineRoom>
       level.left(parts, part) > 0;
   void place(Cell c, Piece p) {
     if (!available(c, p.part)) return;
+    if (guided) widget.lessons.seen.add('Turn');
     edit({...parts, c: guided ? aimed(c, p.part) : p});
   }
 
   void tap(Cell c) {
-    if (step == BendStep.source && c == target) {
-      advance(BendStep.sink, 'Source');
-      return;
-    }
-    if (step == BendStep.sink && c == target) {
-      advance(BendStep.turn, 'Sink');
-      return;
-    }
-    if (step == BendStep.watch && !sending && c == target) {
-      setState(() => sending = true);
-      if (widget.lessons.seen.add('Data token')) widget.onLessonChanged();
-      previous = null;
-      return;
-    }
     if (!canTap(c)) return;
     final p = parts[c];
     if (p == null) {
@@ -558,7 +541,12 @@ class _MachineRoomState extends State<MachineRoom>
                 rect: geometry.rect(cell).deflate(1),
                 child: BendLesson(
                   step: step,
-                  seen: widget.lessons.seen,
+                  awaitingEdit: awaitingTutorialEdit,
+                  onNext: switch (step) {
+                    BendStep.source => () => advance(BendStep.sink, 'Source'),
+                    BendStep.sink => () => advance(BendStep.place, 'Sink'),
+                    _ => null,
+                  },
                   child: IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -589,11 +577,12 @@ class _MachineRoomState extends State<MachineRoom>
     final placed = parts.containsKey(cell);
     final draggable = placed || !zoomed;
     final removable = solving && placed;
+    final onTap = canTap(cell) ? () => tap(cell) : null;
     return Semantics(
       key: ValueKey('cell-${cell.x}-${cell.y}'),
       label: cellLabel(context, cell),
-      button: canTap(cell),
-      onTap: canTap(cell) ? () => tap(cell) : null,
+      button: onTap != null,
+      onTap: onTap,
       customSemanticsActions: removable
           ? {
               CustomSemanticsAction(label: context.t('Remove part')): () =>
@@ -604,7 +593,7 @@ class _MachineRoomState extends State<MachineRoom>
         excludeFromSemantics: true,
         behavior: HitTestBehavior.opaque,
         dragStartBehavior: DragStartBehavior.down,
-        onTap: canTap(cell) ? () => tap(cell) : null,
+        onTap: onTap,
         onDoubleTap: removable ? () => erasePart(cell) : null,
         onPanStart: draggable ? panStart : null,
         onPanUpdate: draggable ? panUpdate : null,
@@ -614,7 +603,11 @@ class _MachineRoomState extends State<MachineRoom>
     );
   }
 
-  bool canTap(Cell cell) => guided ? cell == target : level.allowsPart(cell);
+  bool canTap(Cell cell) {
+    if (guided) return step == BendStep.place && cell == bend;
+    final piece = parts[cell];
+    return piece == null ? available(cell, tool) : piece.part.orientations > 1;
+  }
 
   String cellLabel(BuildContext context, Cell c) {
     final item = parts[c],
@@ -662,7 +655,7 @@ class _MachineRoomState extends State<MachineRoom>
         child: GestureDetector(
           key: ValueKey('tray-${part.code}'),
           behavior: HitTestBehavior.opaque,
-          onTap: () => selectPart(part),
+          onTap: () => setState(() => tool = part),
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
@@ -671,11 +664,7 @@ class _MachineRoomState extends State<MachineRoom>
                   ? context.sheet.ink.withValues(alpha: .07)
                   : context.sheet.paper.withValues(alpha: .5),
               border: Border.all(
-                color: step == BendStep.turn
-                    ? context.sheet.approval
-                    : tool == part
-                    ? context.sheet.ink
-                    : context.sheet.grid,
+                color: tool == part ? context.sheet.ink : context.sheet.grid,
                 width: 1,
               ),
               borderRadius: BorderRadius.circular(4),
@@ -714,8 +703,10 @@ class _MachineRoomState extends State<MachineRoom>
       data: part,
       dragAnchorStrategy: pointerDragAnchorStrategy,
       onDragStarted: () {
-        selectPart(part);
-        setState(() => draggingFromTray = true);
+        setState(() {
+          tool = part;
+          draggingFromTray = true;
+        });
       },
       onDragUpdate: (details) {
         final c = globalCell(details.globalPosition);
@@ -735,9 +726,7 @@ class _MachineRoomState extends State<MachineRoom>
           child: CustomPaint(painter: symbol),
         ),
       ),
-      child: step == BendStep.turn
-          ? BendLesson(step: step, seen: widget.lessons.seen, child: tile)
-          : tile,
+      child: tile,
     );
   }
 
@@ -764,6 +753,13 @@ class _MachineRoomState extends State<MachineRoom>
       fontSize: 14,
       height: 1.2,
     );
+    final showStartHint = !clock.isActive &&
+        !runEnded &&
+        step != BendStep.source &&
+        step != BendStep.sink;
+    final counterLabel = showStartHint
+        ? context.t(parts.isEmpty ? 'Place to start' : 'Edit to start')
+        : context.t('Beat {n}', {'n': beatNumber});
     final paceName = switch (pace) {
       2 => 'Slow',
       5 => 'Fast',
@@ -842,16 +838,29 @@ class _MachineRoomState extends State<MachineRoom>
               padding: const EdgeInsets.only(right: 6),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: IndexedStack(
-                  index: 1,
+                child: Stack(
                   alignment: Alignment.centerLeft,
                   children: [
                     // Reserve the localized label and three monospaced digits.
-                    Text(context.t('Beat {n}', {'n': '888'}), style: beatStyle),
-                    Text(
-                      context.t('Beat {n}', {'n': beatNumber}),
-                      key: const ValueKey('beat-counter'),
-                      style: beatStyle,
+                    Opacity(
+                      opacity: 0,
+                      child: Text(
+                        context.t('Beat {n}', {'n': '888'}),
+                        style: beatStyle,
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          counterLabel,
+                          key: const ValueKey('beat-counter'),
+                          style: showStartHint
+                              ? draftingLettering(16, weight: FontWeight.w600)
+                              : beatStyle,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -911,7 +920,7 @@ class _MachineRoomState extends State<MachineRoom>
                     ...switch (step) {
                       BendStep.source => ['Source'],
                       BendStep.sink => ['Sink'],
-                      BendStep.turn => ['Turn'],
+                      BendStep.place => ['Turn'],
                       BendStep.watch => ['Data token'],
                       _ => <String>[],
                     },

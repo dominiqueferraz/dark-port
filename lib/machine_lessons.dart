@@ -169,11 +169,13 @@ class BendLesson extends StatefulWidget {
   const BendLesson({
     super.key,
     required this.step,
-    required this.seen,
+    required this.awaitingEdit,
+    this.onNext,
     required this.child,
   });
   final BendStep step;
-  final Set<String> seen;
+  final bool awaitingEdit;
+  final VoidCallback? onNext;
   final Widget child;
 
   @override
@@ -185,22 +187,24 @@ class _BendLessonState extends State<BendLesson> {
 
   @override
   Widget build(BuildContext context) {
-    final step = widget.step, seen = widget.seen;
+    final step = widget.step;
     final text = switch (step) {
-      BendStep.source => seen.contains('Source') ? 'Tap the marked source.' : 'Tap the source with the red lens. It sends one bit along its arrow and blocks bits coming back.',
+      BendStep.source => 'The 1 waits at the source. When the run starts, it follows the arrow.',
       BendStep.sink =>
-        seen.contains('Sink')
-            ? 'Tap sink A.'
-            : 'Tap sink A. Its slot asks for a 1. Every bit stops at a sink.',
-      BendStep.turn => seen.contains('Turn') ? 'Select Turn in the tray.' : 'Select Turn in the tray. Its arrow redirects the bit. Its front blocks bits coming head-on.',
-      BendStep.place => 'Tap the marked spot to turn the bit toward A.',
-      BendStep.watch => 'Tap the source to send the bit toward A. A bit that crosses the glowing square collects the data token.',
+        'Sink A has one slot marked 1. It fills when a 1 arrives.',
+      BendStep.place => 'Tap the outlined cell to place Turn. That starts the first beat.',
+      BendStep.watch when widget.awaitingEdit =>
+        'Double-tap the outlined Turn to return it to the tray. Place it again to start the first beat.',
+      BendStep.watch => 'Watch the 1 turn toward A. A bit collects the glowing token if it crosses its cell.',
       BendStep.finished => '',
     };
     return OverlayPortal.overlayChildLayoutBuilder(
       controller: portal,
       child: widget.child,
       overlayChildBuilder: (context, info) {
+        if (ModalRoute.isCurrentOf(this.context) != true) {
+          return const SizedBox.shrink();
+        }
         final anchor = MatrixUtils.transformRect(
           info.childPaintTransform,
           Offset.zero & info.childSize,
@@ -223,7 +227,7 @@ class _BendLessonState extends State<BendLesson> {
             ? bounds.right
             : math.min(bounds.right, surface.right - 6);
         final width = math.min(236.0, rightEdge - leftEdge);
-        final preferredLeft = step == BendStep.place
+        final preferredLeft = step == BendStep.place || step == BendStep.watch
             ? math.max(anchor.right - width, leftEdge + 86)
             : anchor.center.dx - width / 2;
         final left = preferredLeft
@@ -244,12 +248,15 @@ class _BendLessonState extends State<BendLesson> {
           width: width,
           top: above ? null : anchor.bottom + 2,
           bottom: above ? info.overlaySize.height - anchor.top + 2 : null,
-          child: IgnorePointer(
-            child: Semantics(
-              liveRegion: true,
-              child: CustomPaint(
-                painter: _BubbleDrawing(above, tip, context.sheet),
-                child: Padding(
+          child: Semantics(
+            liveRegion: true,
+            child: CustomPaint(
+              painter: _BubbleDrawing(above, tip, context.sheet),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: math.max(0, (above ? roomAbove : roomBelow) - 2),
+                ),
+                child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
                     12,
                     above ? 8 : 17,
@@ -261,7 +268,10 @@ class _BendLessonState extends State<BendLesson> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        context.t('Tutorial · {n} of 5', {'n': step.index + 1}),
+                        context.t('Tutorial · {n} of {total}', {
+                          'n': step.index + 1,
+                          'total': BendStep.finished.index,
+                        }),
                         style: draftingLettering(
                           13,
                           color: context.sheet.approval,
@@ -276,6 +286,11 @@ class _BendLessonState extends State<BendLesson> {
                           spacing: .15,
                         ),
                       ),
+                      if (widget.onNext != null)
+                        TextButton(
+                          onPressed: widget.onNext,
+                          child: Text(context.t('Next')),
+                        ),
                     ],
                   ),
                 ),

@@ -11,23 +11,23 @@ import 'watercolour_rules.dart';
 enum _Step {
   read(
     'Read the sheet',
-    'The source sends the digit by its red lens along the arrow, one cell per beat. Read the sink’s slots from left to right.',
+    'Every sheet waits for your first edit. Place a part, or change one on a saved board, to start the run. Beat 1 marks the first move.',
   ),
   place(
     'Place a part',
-    'Tap Turn, then an empty cell, or drag it from the tray. Edits restart the run. Tap the speed beside the beat count to change it.',
+    'On the board, tap an empty cell to place the selected part, or drag one from the tray. Edits restart the run at once. Tap the speed to change it.',
   ),
   aim(
     'Aim the arrow',
-    'Tap Turn to rotate. Head-on bits stop. Drag a part to move it. Double-tap to remove it. Drag empty space to aim a new part, or to scroll when zoomed in.',
+    'Tap a placed Turn to rotate it. Its front blocks bits. Drag parts to move them or double-tap to remove. Drag empty space to aim, or to pan when zoomed in.',
   ),
   collect(
     'Follow the bit',
-    'Cross the token to collect it. Its cell stays reserved. During play, Erase clears all parts in one undoable edit. Reset clears the board and history. Stars stay earned.',
+    'The bit collects the token as it passes. Its cell stays reserved. Erase removes all parts and can be undone. Reset clears the board and history. You keep your stars.',
   ),
   finish(
     'Fill the sink',
-    'Fill the sinks to stop the run and open the next sheet. Bonus stars carry over. On a solved sheet, edit to resume or use Reset to start fresh.',
+    'Read each sink’s slots from left to right. Bits can enter from any side. Fill all sinks to finish. Edit a solved sheet to run again, or use Reset to start fresh.',
   );
 
   const _Step(this.title, this.body);

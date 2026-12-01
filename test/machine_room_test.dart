@@ -126,6 +126,26 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> startSavedRoute(
+    WidgetTester tester,
+    MachineLevel level,
+    Layout layout, {
+    ValueChanged<int>? award,
+    ValueChanged<Layout>? edited,
+    VoidCallback? home,
+  }) async {
+    await pumpRoom(
+      tester,
+      level,
+      history: BoardHistory<Layout>(future: [layout]),
+      award: award,
+      edited: edited,
+      home: home,
+    );
+    await tester.tap(find.byTooltip('Redo'));
+    await tester.pump();
+  }
+
   ScrollableState helpScroll(WidgetTester tester) =>
       tester.state<ScrollableState>(
         find.descendant(
@@ -264,7 +284,7 @@ void main() {
     final target = mirrors.keys.first;
     await pumpRoom(tester, level, initial: mirrors, stars: 1);
     await tester.tap(find.byKey(ValueKey('cell-${target.x}-${target.y}')));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     await expectLater(
       find.byKey(const ValueKey('sheet-capture')),
       matchesGoldenFile('goldens/machine/turned-mirror.png'),
@@ -291,23 +311,37 @@ void main() {
       await pumpRoom(tester, l, lessons: lessons, edited: (v) => layout = v);
       await tester.tap(cell(parseCell('2,1')));
       expect(lessons.bend, BendStep.source);
+      expect(find.text('Beat 0'), findsOneWidget);
       expect(layout, isEmpty);
       await tester.tap(find.byTooltip('Zoom in'));
       await tester.pump();
       expect(find.byTooltip('Fit board'), findsOneWidget);
       await tester.tap(find.byTooltip('Fit board'));
       await tester.pump();
+      expect(
+        tester.widget<Semantics>(cell(l.sources.first.at)).properties.onTap,
+        isNull,
+      );
       await tester.tap(cell(l.sources.first.at));
+      await tester.pump();
+      expect(lessons.bend, BendStep.source);
+      await tester.tap(find.text('Next').hitTestable());
       await tester.pump();
       expect(lessons.bend, BendStep.sink);
       await tester.pumpWidget(const SizedBox());
       await pumpRoom(tester, l, lessons: lessons, edited: (v) => layout = v);
-      expect(find.text('Tutorial · 2 of 5'), findsOneWidget);
-      await tester.tap(cell(l.sinks.first.at));
+      expect(find.text('Tutorial · 2 of 4'), findsOneWidget);
+      expect(
+        tester.widget<Semantics>(cell(l.sinks.first.at)).properties.onTap,
+        isNull,
+      );
+      await tester.tap(find.text('Next').hitTestable());
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('tray-T')));
-      await tester.pump();
-      expect(lessons.seen, {'Source', 'Sink', 'Turn'});
+      expect(lessons.seen, {'Source', 'Sink'});
+      for (var n = 0; n < 5; n++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Place to start'), findsOneWidget);
       await expectLater(
         find.byKey(const ValueKey('sheet-capture')),
         matchesGoldenFile('goldens/machine/tutorial.png'),
@@ -322,12 +356,19 @@ void main() {
       expect(lessons.bend, BendStep.place);
       await tester.tap(find.byTooltip('Redo'));
       await tester.pump();
-      for (var t = 0; t < 30; t++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.text('Beat 0'), findsOneWidget);
-      await tester.tap(cell(l.sources.first.at));
+      expect(lessons.seen, {'Source', 'Sink', 'Turn', 'Data token'});
+      await tester.pumpWidget(const SizedBox());
+      await pumpRoom(tester, l, initial: layout, lessons: lessons);
+      expect(find.text('Edit to start'), findsOneWidget);
+      final turn = cell(parseCell('5,1'));
+      await tester.tap(turn);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tap(turn);
       await tester.pump();
+      expect(lessons.bend, BendStep.place);
+      await tester.tap(turn);
+      await tester.pump();
+      expect(find.text('Tutorial · 4 of 4'), findsOneWidget);
       for (var t = 0; t < 28; t++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -336,6 +377,21 @@ void main() {
     },
   );
 
+  testWidgets('an unfinished sheet waits for a placement before its first beat', (
+    tester,
+  ) async {
+    final level = levels[1];
+    await pumpRoom(tester, level);
+    await tester.tap(find.byKey(const ValueKey('tray-T')));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Place to start'), findsOneWidget);
+    await tester.tap(cell(const Cell(4, 2)));
+    await tester.pump();
+    expect(find.text('Beat 0'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Beat 1'), findsOneWidget);
+  });
   testWidgets(
     'first-use notes follow the equipment encountered across sheets',
     (tester) async {
@@ -608,10 +664,10 @@ void main() {
     tester,
   ) async {
     final level = levels.firstWhere((level) => level.id == 'over');
-    await pumpRoom(
+    await startSavedRoute(
       tester,
       level,
-      initial: {
+      {
         const Cell(1, 2): (part: Part.antenna, direction: 0),
         const Cell(4, 2): (part: Part.antenna, direction: 3),
       },
@@ -665,6 +721,10 @@ void main() {
         award: (v) => awards = v,
         edited: (v) => layout = v,
       );
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Place to start'), findsOneWidget);
       final prefix = '${levels.sheetNumber(levels.indexOf(l))}-${l.id}';
       if (captureDirectory.isNotEmpty) {
         await captureSheet(tester, '$prefix-opening');
@@ -963,7 +1023,7 @@ void main() {
     await tester.tap(find.byTooltip('Reset'));
     await tester.pump();
     expect(find.byTooltip('Zoom in'), findsOneWidget);
-    expect(find.text('Beat 0'), findsOneWidget);
+    expect(find.text('Place to start'), findsOneWidget);
     expect(edits.last, isEmpty);
     expect(history.canUndo || history.canRedo, isFalse);
   });
@@ -1008,7 +1068,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
   });
   for (final action in ['Place', 'Rotate', 'Move', 'Remove', 'Reset']) {
-    testWidgets('a completed sheet waits until $action to start beating', (
+    testWidgets('a reopened sheet handles $action as its first board change', (
       tester,
     ) async {
       final level = levels.first;
@@ -1023,32 +1083,32 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.text('Edit to start'), findsOneWidget);
       expect(find.text('Play'), findsNothing);
-      for (final label in ['Undo', 'Redo', 'Erase']) {
-        expect(editEnabled(tester, label), isFalse);
-      }
+      expect(editEnabled(tester, 'Undo'), isTrue);
+      expect(editEnabled(tester, 'Redo'), isFalse);
+      expect(editEnabled(tester, 'Erase'), isTrue);
       final spare = cell(parseCell('2,1'));
       switch (action) {
         case 'Place':
           await tester.tap(spare);
         case 'Rotate':
           await tester.tap(cell(at));
+          await tester.pump(const Duration(milliseconds: 350));
         case 'Move' || 'Remove':
           final from = tester.getCenter(cell(at));
-          await tester.dragFrom(
-            from,
-            tester.getCenter(action == 'Move' ? spare : tray) - from,
-          );
-        default:
-          await tester.tap(find.byTooltip(action));
+          final to = action == 'Move' ? spare : tray;
+          await tester.dragFrom(from, tester.getCenter(to) - from);
+        case 'Reset':
+          await tester.tap(find.byTooltip('Reset'));
       }
       await tester.pump();
       expect(find.text('Play'), findsNothing);
       for (var i = 0; i < 3; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Beat 1'), findsOneWidget);
+      final empty = action == 'Remove' || action == 'Reset';
+      expect(find.text(empty ? 'Place to start' : 'Beat 1'), findsOneWidget);
     });
   }
   testWidgets('canceling a tray drag preserves stock and history', (
@@ -1080,14 +1140,14 @@ void main() {
   ) async {
     final l = levels.first;
     var marks = 0;
-    await pumpRoom(
+    await startSavedRoute(
       tester,
       l,
-      award: (n) => marks = n,
-      initial: {
+      {
         const Cell(6, 1): (part: Part.turn, direction: 1),
         const Cell(6, 3): (part: Part.turn, direction: 2),
       },
+      award: (n) => marks = n,
     );
     for (var n = 0; n < 22; n++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -1165,7 +1225,7 @@ void main() {
           ref = refs.firstWhere(
             (r) => r['id'] == l.id && r['reference'] == 'ref',
           );
-      await pumpRoom(tester, l, initial: decodeLayout(l, ref['parts']));
+      await startSavedRoute(tester, l, decodeLayout(l, ref['parts']));
       final corner = find.byKey(const ValueKey('puzzle-solution-stars'));
       final fit = find.byTooltip('Zoom in');
       expect(tester.getCenter(corner).dx, lessThan(tester.getCenter(fit).dx));
@@ -1203,10 +1263,10 @@ void main() {
     final winning = decodeLayout(l, refs.first['parts']);
     Layout lastEdit = winning;
     var wentHome = false;
-    await pumpRoom(
+    await startSavedRoute(
       tester,
       l,
-      initial: winning,
+      winning,
       edited: (value) => lastEdit = value,
       home: () => wentHome = true,
     );
@@ -1235,10 +1295,10 @@ void main() {
       final route = refs.firstWhere(
         (r) => r['id'] == level.id && r['reference'] == 'ref',
       );
-      await pumpRoom(
+      await startSavedRoute(
         tester,
         level,
-        initial: decodeLayout(level, route['parts']),
+        decodeLayout(level, route['parts']),
       );
       final counter = find.byKey(const ValueKey('beat-counter'));
       final counterStart = tester.getTopLeft(counter);
@@ -1263,13 +1323,13 @@ void main() {
       expect(find.text('Play'), findsNothing);
       await tester.tap(find.byTooltip('Reset'));
       await tester.pump();
-      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.text('Place to start'), findsOneWidget);
       expect(tester.widget<SinkObjective>(find.byType(SinkObjective)).fills, [
         0,
       ]);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Beat 1'), findsOneWidget);
+      expect(find.text('Place to start'), findsOneWidget);
     },
   );
   testWidgets('a live repeating route identifies the unfinished sink', (
@@ -1295,7 +1355,7 @@ void main() {
       '3,2': ['T', 2],
       '1,2': ['T', 3],
     });
-    await pumpRoom(tester, l, initial: loop);
+    await startSavedRoute(tester, l, loop);
     for (var t = 0; t < 100; t++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
