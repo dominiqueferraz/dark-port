@@ -41,6 +41,7 @@ class MachineRoom extends StatefulWidget {
     required this.onStars,
     required this.onPace,
     required this.onBack,
+    required this.onSettings,
     required this.onNext,
     required this.onHome,
   });
@@ -53,7 +54,7 @@ class MachineRoom extends StatefulWidget {
   final BoardHistory<Layout> history;
   final ValueChanged<Layout> onLayout;
   final ValueChanged<int> onStars, onPace;
-  final VoidCallback onBack, onNext, onHome;
+  final VoidCallback onBack, onSettings, onNext, onHome;
   @override
   State<MachineRoom> createState() => _MachineRoomState();
 }
@@ -759,9 +760,10 @@ class _MachineRoomState extends State<MachineRoom>
   @override
   Widget build(BuildContext context) {
     const beatStyle = TextStyle(
-      fontFamily: 'IBM Plex Mono',
+      fontFamily: 'DINish Condensed',
       fontSize: 14,
       height: 1.2,
+      fontFeatures: [FontFeature.tabularFigures()],
     );
     final showStartHint =
         !clock.isActive &&
@@ -771,10 +773,10 @@ class _MachineRoomState extends State<MachineRoom>
     final counterLabel = showStartHint
         ? context.t(parts.isEmpty ? 'Place to start' : 'Edit to start')
         : context.t('Beat {n}', {'n': beatNumber});
-    final paceName = switch (pace) {
-      2 => 'Slow',
-      5 => 'Fast',
-      _ => 'Normal',
+    final (paceName, paceIcon) = switch (pace) {
+      2 => ('Slow', SheetGlyph.slow),
+      5 => ('Fast', SheetGlyph.fast),
+      _ => ('Normal', SheetGlyph.normal),
     };
     Widget button(String key, SheetGlyph icon, VoidCallback? action) =>
         Expanded(
@@ -829,11 +831,11 @@ class _MachineRoomState extends State<MachineRoom>
         ),
       ),
       counter: Padding(
-        padding: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Stack(
           alignment: Alignment.centerLeft,
           children: [
-            // Reserve the localized label and three monospaced digits.
+            // Reserve the localized label and three fixed-width digits.
             Opacity(
               opacity: 0,
               child: Text(
@@ -841,25 +843,20 @@ class _MachineRoomState extends State<MachineRoom>
                 style: beatStyle,
               ),
             ),
-            Positioned.fill(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  counterLabel,
-                  key: const ValueKey('beat-counter'),
-                  style: showStartHint
-                      ? draftingLettering(16, weight: FontWeight.w600)
-                      : beatStyle,
-                ),
-              ),
+            Text(
+              counterLabel,
+              key: const ValueKey('beat-counter'),
+              style: beatStyle,
             ),
           ],
         ),
       ),
       header: LayoutBuilder(
         builder: (context, box) {
-          final cellWidth = ((box.maxWidth - 64) / 4).clamp(26.0, 44.0);
+          final cellWidth = math.min(
+            (box.maxWidth - 38) / 5,
+            consoleButtonSize.width,
+          );
           Widget headerButton(
             String label,
             SheetGlyph icon,
@@ -884,7 +881,7 @@ class _MachineRoomState extends State<MachineRoom>
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      context.t('Level {n}', {'n': widget.sheetNumber}),
+                      widget.sheetNumber,
                       maxLines: 1,
                       textAlign: TextAlign.center,
                       style: draftingLettering(
@@ -913,6 +910,11 @@ class _MachineRoomState extends State<MachineRoom>
                       _ => <String>[],
                     },
                   }),
+                ),
+                headerButton(
+                  'Settings',
+                  SheetGlyph.settings,
+                  widget.onSettings,
                 ),
               ],
             ),
@@ -998,19 +1000,7 @@ class _MachineRoomState extends State<MachineRoom>
             solving && parts.isNotEmpty ? () => edit({}) : null,
           ),
           button('Reset', SheetGlyph.reset, resetBoard),
-          Expanded(
-            child: TextButton(
-              onPressed: speed,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                foregroundColor: context.sheet.ink,
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(context.t(paceName), style: draftingLettering(15)),
-              ),
-            ),
-          ),
+          button(paceName, paceIcon, speed),
         ],
       ),
     );

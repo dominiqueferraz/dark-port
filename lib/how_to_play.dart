@@ -11,11 +11,11 @@ import 'watercolour_rules.dart';
 enum _Step {
   read(
     'Read the sheet',
-    'Every sheet waits for your first edit. Place a part, or change one on a saved board, to start the run. Beat 1 marks the first move.',
+    'Place or change a part to start the run. Beat 1 marks the first move. The gear opens Settings.',
   ),
   place(
     'Place a part',
-    'On the board, tap an empty cell to place the selected part, or drag one from the tray. Edits restart the run at once. Tap the speed below the tray to change it.',
+    'Tap an empty cell to place the selected part, or drag one from the tray. Edits restart the run. Tap the chevrons below the tray to change speed.',
   ),
   aim(
     'Aim the arrow',

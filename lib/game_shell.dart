@@ -72,7 +72,14 @@ class _GameShellState extends State<GameShell> {
     } catch (_) {
       return false;
     }
-    if (mounted) setState(() => progress = fresh);
+    if (mounted) {
+      setState(() {
+        progress = fresh;
+        index = lastOpened = null;
+        group = null;
+        picker = false;
+      });
+    }
     return true;
   }
 
@@ -129,6 +136,7 @@ class _GameShellState extends State<GameShell> {
             save();
           },
           onBack: () => setState(() => index = null),
+          onSettings: settings,
           onHome: () => setState(() {
             index = null;
             picker = false;

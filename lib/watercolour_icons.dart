@@ -1,8 +1,24 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-enum SheetGlyph { back, home, help, book, undo, redo, erase, reset, zoom, fit }
+enum SheetGlyph {
+  back,
+  home,
+  help,
+  book,
+  settings,
+  undo,
+  redo,
+  erase,
+  reset,
+  slow,
+  normal,
+  fast,
+  zoom,
+  fit,
+}
 
 /// Fine pen drawings for the puzzle controls. The button supplies the ink,
 /// including its disabled colour, and owns the tooltip and tap target.
@@ -91,6 +107,23 @@ class _SheetIconDrawing extends CustomPainter {
           ..lineTo(21.2, 5.2)
           ..quadraticBezierTo(17, 3.8, 12, 6.5)
           ..lineTo(12, 20);
+      case SheetGlyph.settings:
+        const center = Offset(12, 12);
+        const toothAngle = math.pi / 4;
+        path
+          ..addPolygon([
+            for (var tooth = 0; tooth < 8; tooth++)
+              for (final (angle, radius) in const [
+                (-.39, 7.3),
+                (-.27, 7.3),
+                (-.19, 9.4),
+                (.19, 9.4),
+                (.27, 7.3),
+              ])
+                center +
+                    Offset.fromDirection(tooth * toothAngle + angle, radius),
+          ], true)
+          ..addOval(Rect.fromCircle(center: center, radius: 3.2));
       case SheetGlyph.undo || SheetGlyph.redo:
         if (glyph == SheetGlyph.redo) {
           canvas.translate(24, 0);
@@ -124,6 +157,19 @@ class _SheetIconDrawing extends CustomPainter {
           ..moveTo(4.2, 9.3)
           ..cubicTo(6.9, 1.8, 17.7, 2.2, 20, 10)
           ..cubicTo(22.6, 19.6, 9.6, 24, 5.3, 16.5);
+      case SheetGlyph.slow || SheetGlyph.normal || SheetGlyph.fast:
+        final count = switch (glyph) {
+          SheetGlyph.slow => 1,
+          SheetGlyph.normal => 2,
+          _ => 3,
+        };
+        for (var i = 0; i < count; i++) {
+          final left = 9.5 + (i - (count - 1) / 2) * 7;
+          path
+            ..moveTo(left, 6)
+            ..lineTo(left + 5, 12)
+            ..lineTo(left, 18);
+        }
       case SheetGlyph.zoom:
         path
           ..addOval(const Rect.fromLTWH(2.5, 2.5, 14, 14))

@@ -70,13 +70,9 @@ flutter:
     - assets/audio/
     - assets/l10n/
     - assets/drafting/OFL.txt
-    - assets/drafting/IBMPlexMono-OFL.txt
     - assets/drafting/surfaces/paper.png
 
   fonts:
-    - family: IBM Plex Mono
-      fonts:
-        - asset: assets/drafting/IBMPlexMono-Regular.ttf
     - family: DINish Condensed
       fonts:
         - asset: assets/drafting/DINishCondensed-Regular.ttf

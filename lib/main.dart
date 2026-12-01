@@ -15,9 +15,6 @@ void main() {
     yield LicenseEntryWithLineBreaks(const [
       'DINish Condensed',
     ], await rootBundle.loadString('assets/drafting/OFL.txt'));
-    yield LicenseEntryWithLineBreaks(const [
-      'IBM Plex Mono',
-    ], await rootBundle.loadString('assets/drafting/IBMPlexMono-OFL.txt'));
   });
   runApp(const DarkPort());
 }

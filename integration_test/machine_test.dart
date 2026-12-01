@@ -129,8 +129,23 @@ void main() {
       for (var step = 0; step < 12; step++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
+      expect(find.text('1.1'), findsOneWidget);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('SETTINGS'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('1.1'), findsOneWidget);
       expect(find.text('Edit to start'), findsOneWidget);
       expect(find.text('All sinks filled'), findsNothing);
+      for (final pace in ['Normal', 'Fast', 'Slow']) {
+        final speed = find.byTooltip(pace);
+        expect(speed, findsOneWidget);
+        expect(find.text(pace), findsNothing);
+        await tester.tap(speed);
+        await tester.pump();
+      }
+      expect(find.byTooltip('Normal'), findsOneWidget);
       final turn = find.byKey(const ValueKey('cell-5-1'));
       String? turnLabel() => tester.widget<Semantics>(turn).properties.label;
       expect(turnLabel(), contains('Turn'));
@@ -193,6 +208,26 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byTooltip('Undo'));
       await tester.pump();
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Progress'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset progress'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Reset progress'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Progress reset.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('DARK PORT'), findsOneWidget);
+      await tester.tap(find.text('Play'));
+      await tester.pumpAndSettle();
+      expect(find.text('0 of 50 complete'), findsOneWidget);
     },
   );
 }

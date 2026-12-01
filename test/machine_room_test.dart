@@ -31,9 +31,6 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/drafting_theme.dart';
 
 Future<void> loadPuzzleFonts() async {
-  await (FontLoader('IBM Plex Mono')
-        ..addFont(rootBundle.load('assets/drafting/IBMPlexMono-Regular.ttf')))
-      .load();
   await (FontLoader('DINish Condensed')
         ..addFont(
           rootBundle.load('assets/drafting/DINishCondensed-Regular.ttf'),
@@ -124,6 +121,7 @@ void main() {
           onLayout: edited ?? (_) {},
           onStars: award ?? (_) {},
           onBack: () {},
+          onSettings: () {},
           onNext: () {},
           onHome: home ?? () {},
         ),
@@ -740,12 +738,13 @@ void main() {
       expect(objective.top - titleBounds.bottom, greaterThanOrEqualTo(14));
       expect(objective.left - titleBounds.left, greaterThanOrEqualTo(10));
       expect(find.text('Objective'), findsNothing);
-      expect(
-        find.text('Level ${levels.sheetNumber(levels.indexOf(l))}'),
-        findsOneWidget,
-      );
       final trayWidth = tester.getSize(find.byType(PartsTray)).width;
       final navigationBar = find.byType(WatercolourBar);
+      final number = find.descendant(
+        of: navigationBar,
+        matching: find.text(levels.sheetNumber(levels.indexOf(l))),
+      );
+      expect(number, findsOneWidget);
       final trayTab = find.widgetWithText(SheetSectionLabel, 'Tray');
       expect(trayTab, findsOneWidget);
       expect(tester.getSize(trayTab).width, trayWidth);
@@ -818,8 +817,7 @@ void main() {
         closeTo(zoom.center.dy, .01),
       );
       expect(divider.height, 26);
-      expect(divider.contains(tester.getCenter(find.text('Fast'))), isTrue);
-      final actions = ['Undo', 'Redo', 'Erase', 'Reset'];
+      final actions = ['Undo', 'Redo', 'Erase', 'Reset', 'Fast'];
       for (final (index, action) in actions.indexed) {
         expect(
           iconBounds(action).center.dx,
@@ -843,9 +841,13 @@ void main() {
       );
       final back = iconBounds('Back to group'), home = iconBounds('Home');
       final help = iconBounds('How to play'), guide = iconBounds('Parts guide');
+      final settings = iconBounds('Settings');
       expect(home.left - back.right, inInclusiveRange(0, 8));
       expect(guide.left - help.right, inInclusiveRange(0, 8));
-      expect(help.left - home.right, greaterThan(24));
+      expect(settings.left - guide.right, inInclusiveRange(0, 8));
+      expect(tester.getRect(number).left, greaterThan(home.right));
+      expect(tester.getRect(number).right, lessThan(help.left));
+      expect(find.byTooltip('Settings').hitTestable(), findsOneWidget);
       final starsRect = tester.getRect(
         find.byKey(const ValueKey('puzzle-solution-stars')),
       );
@@ -1140,6 +1142,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('Edit to start'), findsOneWidget);
+      final counter = find.byKey(const ValueKey('beat-counter'));
+      final counterStyle = tester.widget<Text>(counter).style;
+      expect(counterStyle?.fontFamily, 'DINish Condensed');
+      expect(counterStyle?.fontFeatures, [const FontFeature.tabularFigures()]);
       expect(find.text('Play'), findsNothing);
       expect(editEnabled(tester, 'Undo'), isTrue);
       expect(editEnabled(tester, 'Redo'), isFalse);
@@ -1165,6 +1171,7 @@ void main() {
       }
       final empty = action == 'Remove' || action == 'Reset';
       expect(find.text(empty ? 'Place to start' : 'Beat 1'), findsOneWidget);
+      expect(tester.widget<Text>(counter).style, counterStyle);
     });
   }
   testWidgets('canceling a tray drag preserves stock and history', (
@@ -1370,14 +1377,23 @@ void main() {
       find.byKey(const ValueKey('edit-toolbar-frame')),
     );
     final tile = tester.getRect(cell(Cell(0, 0)));
-    for (final name in ['Fast', 'Slow', 'Normal']) {
-      final speed = find.text(name);
+    for (final (name, glyph) in [
+      ('Fast', SheetGlyph.fast),
+      ('Slow', SheetGlyph.slow),
+      ('Normal', SheetGlyph.normal),
+    ]) {
+      final speed = find.byTooltip(name);
+      expect(find.text(name), findsNothing);
+      final icon = tester.widget<SheetIcon>(
+        find.descendant(of: speed, matching: find.byType(SheetIcon)),
+      );
+      expect(icon.glyph, glyph);
       expect(toolbar.contains(tester.getCenter(speed)), isTrue);
       await tester.tap(speed);
       await tester.pump();
       expect(tester.getRect(cell(Cell(0, 0))), tile);
     }
-    expect(find.text('Fast'), findsOneWidget);
+    expect(find.byTooltip('Fast'), findsOneWidget);
     expect(paces, [2, 3, 5]);
   });
 
@@ -1391,14 +1407,20 @@ void main() {
       await startSavedRoute(tester, level, decodeLayout(level, route['parts']));
       final counter = find.byKey(const ValueKey('beat-counter'));
       final counterStart = tester.getTopLeft(counter);
-      final speed = tester.getRect(find.text('Fast'));
+      final speed = tester.getRect(find.byTooltip('Fast'));
+      double? twoDigitWidth;
       for (var n = 1; n <= 22; n++) {
         await tester.pump(const Duration(milliseconds: 100));
         await tester.pump(const Duration(milliseconds: 100));
         expect(find.text('Beat $n'), findsOneWidget);
+        if (n >= 10) {
+          final width = tester.getSize(counter).width;
+          twoDigitWidth ??= width;
+          expect(width, closeTo(twoDigitWidth, .01));
+        }
         if (n < 22) {
           expect(tester.getTopLeft(counter), counterStart);
-          expect(tester.getRect(find.text('Fast')), speed);
+          expect(tester.getRect(find.byTooltip('Fast')), speed);
         }
       }
       await tester.pump(const Duration(milliseconds: 300));
@@ -1505,6 +1527,20 @@ void main() {
           locale: locale,
           screen: const Size(568, 320),
           scale: 1.5,
+        );
+        final strings = GameStrings.of(
+          tester.element(find.byType(MachineRoom)),
+        );
+        final prompt = find.text(strings.translate('Place to start'));
+        final stars = find.byKey(const ValueKey('puzzle-solution-stars'));
+        final zoom = find.byTooltip(strings.translate('Zoom in'));
+        expect(
+          tester.getRect(prompt).left,
+          greaterThan(tester.getRect(stars).right),
+        );
+        expect(
+          tester.getRect(prompt).right,
+          lessThan(tester.getRect(zoom).left),
         );
         await tester.ensureVisible(find.text(expected));
         await tester.pump();

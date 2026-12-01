@@ -72,7 +72,13 @@ class WatercolourRule extends CustomPainter {
       pen,
     );
     final dividers = switch (iconCellWidth) {
-      final cell? => [cell, 2 * cell, size.width - 2 * cell, size.width - cell],
+      final cell? => [
+        cell,
+        2 * cell,
+        size.width - 3 * cell,
+        size.width - 2 * cell,
+        size.width - cell,
+      ],
       null => [for (var i = 1; i < columns; i++) size.width * i / columns],
     };
     pen.strokeWidth = .55;
