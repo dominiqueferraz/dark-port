@@ -75,6 +75,9 @@ void main() {
     final hit = start.next(level, layout);
     expect(hit.antennaHits, {transmitter});
     expect(hit.bits.single.at, receiver);
+    expect(hit.radioOrigins, {
+      hit.bits.single: {transmitter},
+    });
     expect(hit.next(level, layout).antennaHits, isEmpty);
     final isolated = start.next(level, {transmitter: layout[transmitter]!});
     expect(isolated.bits, isEmpty);

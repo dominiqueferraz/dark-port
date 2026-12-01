@@ -60,14 +60,15 @@ class _MachineRoomState extends State<MachineRoom>
   MachineLevel get level => widget.level;
   late Layout parts;
   late MachineBeat beat;
-  final activePulses = <MachineBeat>{};
+  final activePulses = <MachineBeat, double>{};
   late Map<Cell, int> route;
   late Part tool;
   late int pace, stars;
   late Ticker clock;
-  final fraction = ValueNotifier(0.0), surface = GlobalKey();
+  final boardTime = ValueNotifier(0.0), surface = GlobalKey();
   Duration? previous;
-  double elapsed = 0;
+  double beatStarted = 0, elapsed = 0;
+  late double beatDuration;
   bool completed = false, sending = false, active = true;
   bool pendingCompletion = false,
       reportOpen = false,
@@ -145,7 +146,7 @@ class _MachineRoomState extends State<MachineRoom>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     clock.dispose();
-    fraction.dispose();
+    boardTime.dispose();
     super.dispose();
   }
 
@@ -153,10 +154,12 @@ class _MachineRoomState extends State<MachineRoom>
     activePulses.clear();
     beat = MachineBeat.start(level);
     route = traceMachine(level, parts);
+    beatStarted = 0;
     elapsed = 0;
+    beatDuration = 1 / pace;
     sending = false;
     beatNumber = 0;
-    fraction.value = 0;
+    boardTime.value = 0;
     previous = null;
     completed = false;
     pendingCompletion = false;
@@ -233,6 +236,21 @@ class _MachineRoomState extends State<MachineRoom>
     if (!completed && (reportOpen || ModalRoute.isCurrentOf(context) != true)) {
       return;
     }
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    elapsed += math.min(.10, (now - last).inMicroseconds / 1000000);
+    boardTime.value = beatStarted + elapsed;
+    final nowSeconds = boardTime.value;
+    final lifetime = reduced
+        ? RadioTiming.reducedLifetime
+        : RadioTiming.lifetime;
+    if (activePulses.isNotEmpty &&
+        nowSeconds - activePulses.values.first >= lifetime) {
+      setState(
+        () => activePulses.removeWhere(
+          (_, start) => nowSeconds - start >= lifetime,
+        ),
+      );
+    }
     if (pendingCompletion && canReport) {
       pendingCompletion = false;
       report(MachineReport.complete);
@@ -249,24 +267,31 @@ class _MachineRoomState extends State<MachineRoom>
       return;
     }
 
-    elapsed += math.min(.10, (now - last).inMicroseconds / 1000000);
     if (beat.bits.isEmpty) {
       if (elapsed >= .9) {
         setState(() {
           beat = MachineBeat.start(level);
           beatNumber = 0;
           resetCycle();
+          beatStarted = nowSeconds;
           elapsed = 0;
-          fraction.value = 0;
+          beatDuration = 1 / pace;
         });
       }
       return;
     }
-    if (elapsed >= 1 / pace) {
-      elapsed -= 1 / pace;
+    if (elapsed >= beatDuration) {
+      elapsed -= beatDuration;
       setState(() {
         beat = beat.next(level, parts);
-        if (beat.antennaHits.isNotEmpty) activePulses.add(beat);
+        beatStarted += beatDuration;
+        beatDuration = RadioTiming.beatDuration(
+          beat,
+          level.range,
+          pace,
+          reduced,
+        );
+        if (beat.antennaHits.isNotEmpty) activePulses[beat] = beatStarted;
         beatNumber++;
       });
       if (beat.won && !completed) {
@@ -285,7 +310,6 @@ class _MachineRoomState extends State<MachineRoom>
       if (!beat.won && beat.bits.isNotEmpty) observeCycle();
       if (beat.refused.isNotEmpty) GameAudio.play(context, BoardCue.reject);
     }
-    fraction.value = (elapsed * pace).clamp(0, 1);
   }
 
   void resetBoard() => edit({}, remember: parts.isNotEmpty);
@@ -463,15 +487,15 @@ class _MachineRoomState extends State<MachineRoom>
           onPanCancel: cancel,
           child: Stack(
             children: [
-              for (final pulse in activePulses)
+              for (final pulse in activePulses.entries)
                 Positioned.fill(
-                  key: ObjectKey(pulse),
+                  key: ObjectKey(pulse.key),
                   child: RepaintBoundary(
                     child: AntennaRangePulse(
                       level: level,
-                      hits: pulse.antennaHits,
-                      onFinished: () =>
-                          setState(() => activePulses.remove(pulse)),
+                      hits: pulse.key.antennaHits,
+                      time: boardTime,
+                      started: pulse.value,
                       sheet: context.sheet,
                       reduced: reduced,
                     ),
@@ -499,7 +523,9 @@ class _MachineRoomState extends State<MachineRoom>
                         level,
                         beat,
                         context.sheet,
-                        fraction,
+                        boardTime,
+                        beatStarted,
+                        beatDuration,
                         reduced,
                       ),
                     ),
@@ -666,7 +692,11 @@ class _MachineRoomState extends State<MachineRoom>
         3 => 5,
         _ => 2,
       };
-      elapsed = 0;
+      if (beat.radioOrigins.isEmpty) {
+        beatStarted = boardTime.value;
+        elapsed = 0;
+        beatDuration = 1 / pace;
+      }
     });
     widget.onPace(pace);
   }

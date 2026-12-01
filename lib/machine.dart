@@ -33,7 +33,7 @@ enum Part {
   antenna(
     'A',
     'Antenna',
-    'When a bit hits an antenna, a pulse spreads to its maximum range, fading outward from the centre. Every other antenna within that range receives the bit and emits it at full reach in its arrow direction.',
+    'When a bit hits an antenna, a pulse spreads to its maximum range, fading outward from the centre. The bit travels with the pulse to each antenna in range, then leaves along its arrow at full reach.',
     4,
   );
 
@@ -139,6 +139,7 @@ class MachineBeat {
     this.won = false,
     this.refused = const {},
     this.antennaHits = const {},
+    this.radioOrigins = const {},
   });
   factory MachineBeat.start(MachineLevel level) => MachineBeat([
     for (final s in level.sources)
@@ -147,6 +148,7 @@ class MachineBeat {
   final List<Bit> bits;
   final List<int> fills;
   final Set<Cell> refused, antennaHits;
+  final Map<Bit, Set<Cell>> radioOrigins;
   final bool hasDataToken, pickedUpToken, won;
 
   int earnedStars(MachineLevel level, {required int parts, required int beat}) {
@@ -162,17 +164,30 @@ class MachineBeat {
   MachineBeat next(MachineLevel level, Layout layout) {
     final out = <Bit>[], counts = [...fills], refusals = <Cell>{};
     final antennaHits = <Cell>{};
+    final radioOrigins = <Bit, Set<Cell>>{};
     final seen = <(Cell, int, int)>{};
     var collected = hasDataToken;
-    void emit(Cell position, int heading, int value, int remaining) {
-      if (!seen.add((position, heading, value))) return;
-      if (out.length < 80) {
-        out.add((
-          at: position,
-          direction: heading,
-          value: value,
-          life: remaining,
-        ));
+    void emit(
+      Cell position,
+      int heading,
+      int value,
+      int remaining, {
+      Cell? transmitter,
+    }) {
+      final key = (position, heading, value);
+      final bit = (
+        at: position,
+        direction: heading,
+        value: value,
+        life: remaining,
+      );
+      if (!seen.contains(key)) {
+        if (out.length >= 80) return;
+        seen.add(key);
+        out.add(bit);
+      }
+      if (transmitter != null) {
+        (radioOrigins[bit] ??= {}).add(transmitter);
       }
     }
 
@@ -223,7 +238,13 @@ class MachineBeat {
             if (entry.value.part == Part.antenna &&
                 entry.key != at &&
                 entry.key.distanceTo(at) <= level.range) {
-              emit(entry.key, entry.value.direction, bit.value, level.reach);
+              emit(
+                entry.key,
+                entry.value.direction,
+                bit.value,
+                level.reach,
+                transmitter: at,
+              );
             }
           }
       }
@@ -235,6 +256,7 @@ class MachineBeat {
       pickedUpToken: collected && !hasDataToken,
       refused: refusals,
       antennaHits: antennaHits,
+      radioOrigins: radioOrigins,
       won: level.sinks.indexed.every((s) => counts[s.$1] == s.$2.wants.length),
     );
   }

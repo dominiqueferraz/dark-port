@@ -419,6 +419,64 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Beat 0'), findsOneWidget);
   });
+  test('radio copies ride the wavefront and exit each receiver on arrival', () {
+    final level = levels.last;
+    const origin = Cell(3, 2);
+    const near = (at: Cell(5, 2), direction: 0, value: 1, life: -1);
+    const far = (at: Cell(5, 4), direction: 0, value: 1, life: -1);
+    final beat = MachineBeat(
+      [near, far],
+      [],
+      radioOrigins: {
+        near: {origin},
+        far: {origin},
+      },
+    );
+    final duration = RadioTiming.beatDuration(beat, level.range, 3, false);
+    const size = Size(836, 300); // Deliberately non-square board cells.
+    final grid = MachineGrid(size, level);
+    final now = ValueNotifier(0.0);
+    addTearDown(now.dispose);
+    final bits = MovingBits(
+      level,
+      beat,
+      SheetStyle.paperSheet,
+      now,
+      0,
+      duration,
+      false,
+    );
+    List<Offset> centresAt(double age) {
+      now.value = age;
+      final canvas = TestRecordingCanvas();
+      bits.paint(canvas, size);
+      return [
+        for (final call in canvas.invocations.map((e) => e.invocation))
+          if (call.memberName == #translate &&
+              call.positionalArguments.any((v) => v != 0))
+            Offset(
+              call.positionalArguments[0] as double,
+              call.positionalArguments[1] as double,
+            ),
+      ];
+    }
+
+    final nearArrival = RadioTiming.arrival(origin, near.at, level.range);
+    final farArrival = RadioTiming.arrival(origin, far.at, level.range);
+    final first = centresAt(nearArrival);
+    expect(first.first, offsetMoreOrLessEquals(grid.at(near.at)));
+    final diagonal = grid.at(far.at) - grid.at(origin);
+    expect(
+      first.last,
+      offsetMoreOrLessEquals(
+        grid.at(origin) + diagonal * (nearArrival / farArrival),
+      ),
+    );
+    final second = centresAt(farArrival);
+    expect(second.first.dx, greaterThan(grid.at(near.at).dx));
+    expect(second.last, offsetMoreOrLessEquals(grid.at(far.at)));
+    expect(duration - farArrival, closeTo(1 / 3, 1e-9));
+  });
   testWidgets('an antenna pulse lasts across beats and expires after the hit', (
     tester,
   ) async {
@@ -545,9 +603,15 @@ void main() {
         }
         expect(layout[c], p);
       }
-      for (var t = 0; t <= (row['beats'] as List).length * 3 + 2; t++) {
+      // A radio beat includes the visible hop to the furthest receiver.
+      final maxSteps =
+          (row['beats'] as List).length *
+              (l.stock.containsKey(Part.antenna) ? 13 : 3) +
+          2;
+      for (var t = 0; awards == 0 && t <= maxSteps; t++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
+      await tester.pump();
       expect(awards, 5);
       expect(find.text('All sinks filled'), findsOneWidget);
       expect(find.text('Next'), findsWidgets);

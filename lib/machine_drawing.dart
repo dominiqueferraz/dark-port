@@ -303,67 +303,77 @@ class EquipmentDrawing extends CustomPainter {
       old.name != name || old.level != level || old.sheet != sheet;
 }
 
-/// One pulse for the antennas struck on this beat, even if no receiver is in range.
-class AntennaRangePulse extends StatefulWidget {
+/// Radio distances are in board cells. Both the pigment and the moving bit use
+/// this speed, including diagonal hops on non-square screen cells.
+abstract final class RadioTiming {
+  static const lifetime = 1.2;
+  static const fullRangeTravel = lifetime * .85;
+  static const reducedLifetime = .35;
+
+  static double radiusInCells(double age, int range) =>
+      range * (age / fullRangeTravel).clamp(0.0, 1.0);
+
+  static double arrival(Cell from, Cell to, int range) =>
+      from.distanceTo(to) * fullRangeTravel / range;
+
+  static double beatDuration(
+    MachineBeat beat,
+    int range,
+    int pace,
+    bool reduced,
+  ) {
+    var lastArrival = 0.0;
+    if (!reduced) {
+      for (final entry in beat.radioOrigins.entries) {
+        for (final from in entry.value) {
+          lastArrival = math.max(
+            lastArrival,
+            arrival(from, entry.key.at, range),
+          );
+        }
+      }
+    }
+    return lastArrival + 1 / pace;
+  }
+}
+
+class AntennaRangePulse extends StatelessWidget {
   const AntennaRangePulse({
     super.key,
     required this.level,
     required this.hits,
     required this.sheet,
-    required this.onFinished,
+    required this.time,
+    required this.started,
     required this.reduced,
   });
   final MachineLevel level;
   final Set<Cell> hits;
   final SheetStyle sheet;
-  final VoidCallback onFinished;
+  final ValueNotifier<double> time;
+  final double started;
   final bool reduced;
-  @override
-  State<AntennaRangePulse> createState() => _AntennaRangePulseState();
-}
-
-class _AntennaRangePulseState extends State<AntennaRangePulse>
-    with SingleTickerProviderStateMixin {
-  late final phase = AnimationController(
-    vsync: this,
-    duration: widget.reduced
-        ? const Duration(milliseconds: 350)
-        : const Duration(milliseconds: 1200),
-    // Keep the stationary reduced-motion cue visible for its brief lifetime.
-    animationBehavior: AnimationBehavior.preserve,
-  );
 
   @override
-  void initState() {
-    super.initState();
-    phase.forward().then((_) {
-      if (mounted) widget.onFinished();
-    });
-  }
-
-  @override
-  void dispose() {
-    phase.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _RadioWave(widget, phase));
+  Widget build(BuildContext context) => CustomPaint(painter: _RadioWave(this));
 }
 
 class _RadioWave extends CustomPainter {
-  _RadioWave(this.pulse, this.phase) : super(repaint: phase);
+  _RadioWave(this.pulse) : super(repaint: pulse.time);
   final AntennaRangePulse pulse;
-  final Animation<double> phase;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = phase.value;
+    final age = pulse.time.value - pulse.started;
+    final t =
+        age /
+        (pulse.reduced ? RadioTiming.reducedLifetime : RadioTiming.lifetime);
     if (t >= 1) return;
     final grid = MachineGrid(size, pulse.level);
-    final reach = pulse.level.range * grid.tile.width;
-    final radius = pulse.reduced ? reach : reach * math.min(1.0, t / .85);
+    final range = pulse.level.range;
+    final radius =
+        grid.tile.width *
+        (pulse.reduced ? range : RadioTiming.radiusInCells(age, range));
     if (radius <= 0) return;
     final ink = pulse.sheet.stamp;
     final strength = pulse.reduced ? .6 : 1 - t * t;
@@ -405,7 +415,8 @@ class _RadioWave extends CustomPainter {
   bool shouldRepaint(_RadioWave old) =>
       old.pulse.reduced != pulse.reduced ||
       old.pulse.sheet != pulse.sheet ||
-      old.phase != phase;
+      old.pulse.started != pulse.started ||
+      old.pulse.time != pulse.time;
 }
 
 class MachineDrawing extends CustomPainter {
@@ -535,18 +546,28 @@ void drawInkBit(
 
 /// Keep the lettering and equipment off the per-frame painting path.
 class MovingBits extends CustomPainter {
-  MovingBits(this.level, this.beat, this.sheet, this.fraction, this.reduced)
-    : super(repaint: reduced ? null : fraction);
+  MovingBits(
+    this.level,
+    this.beat,
+    this.sheet,
+    this.time,
+    this.started,
+    this.duration,
+    this.reduced,
+  ) : super(repaint: reduced ? null : time);
   final MachineLevel level;
   final MachineBeat beat;
   final SheetStyle sheet;
-  final ValueNotifier<double> fraction;
+  final ValueNotifier<double> time;
+  final double started, duration;
   final bool reduced;
   @override
   void paint(Canvas canvas, Size size) {
     final grid = MachineGrid(size, level), u = grid.unit;
+    final age = (time.value - started).clamp(0.0, duration);
+    final progress = reduced ? 0.0 : age / duration;
     if (!reduced && beat.pickedUpToken) {
-      final t = fraction.value, center = grid.at(level.tokenCell);
+      final t = progress, center = grid.at(level.tokenCell);
       final ink = Paint()
         ..color = sheet.approval.withValues(alpha: 1 - t)
         ..strokeWidth = 1.6
@@ -567,7 +588,35 @@ class MovingBits extends CustomPainter {
     for (final bit in beat.bits) {
       final h = headings[bit.direction];
       final fromSource = '>v<^'.contains(level.rows[bit.at.y][bit.at.x]);
-      final t = reduced ? 0.0 : fraction.value;
+      var t = progress;
+      final origins = beat.radioOrigins[bit];
+      if (!reduced && origins != null) {
+        var firstArrival = double.infinity;
+        for (final from in origins) {
+          final arrival = RadioTiming.arrival(from, bit.at, level.range);
+          firstArrival = math.min(firstArrival, arrival);
+          if (age >= arrival) continue;
+          final start = grid.at(from), delta = grid.at(bit.at) - start;
+          final crossing =
+              RadioTiming.radiusInCells(age, level.range) /
+              from.distanceTo(bit.at);
+          final p = start + delta * crossing;
+          canvas.save();
+          canvas.translate(p.dx, p.dy);
+          canvas.rotate(delta.direction);
+          drawInkBit(
+            canvas,
+            Offset.zero,
+            u * .14,
+            sheet,
+            value: bit.value,
+            progress: crossing,
+          );
+          canvas.restore();
+        }
+        if (age < firstArrival) continue;
+        t = (age - firstArrival) / (duration - firstArrival);
+      }
       // The source lens represents a waiting bit. Its first moving frame
       // leaves a paper gap beyond the arrowhead, including the drop's tail.
       if (fromSource && t == 0) continue;
