@@ -1391,7 +1391,7 @@
   "Wall": "Muro",
   "The source with the red lens sends its digit along the arrow once per run. It blocks incoming bits.": "A fonte com a lente vermelha envia seu dígito na direção da seta uma vez por envio. Ela bloqueia os bits que chegam.",
   "Read the sockets inside the amber rim from left to right. The sink fills them in that order. Every bit stops there.": "Leia da esquerda para a direita os encaixes dentro do aro âmbar. O destino os preenche nessa ordem. Todo bit para ali.",
-  "A wall is a riveted steel plate with diagonal ribs. It stops any bit that hits it.": "O muro é uma placa de aço com rebites e reforços diagonais. Ele bloqueia qualquer bit que o atinja.",
+  "A wall is a steel plate with diagonal ribs. It stops any bit that hits it.": "O muro é uma placa de aço com reforços diagonais. Ele bloqueia qualquer bit que o atinja.",
   "New on this sheet": "Novidades nesta prancha",
   "Tap the marked source.": "Toque na fonte marcada.",
   "Tap the source with the red lens. It sends one bit along its arrow and blocks bits coming back.": "Toque na fonte com a lente vermelha. Ela envia um bit na direção da seta e bloqueia os bits que voltam.",

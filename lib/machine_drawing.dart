@@ -44,7 +44,7 @@ class PieceDrawing extends CustomPainter {
       piece != old.piece || sheet != old.sheet || rating != old.rating;
 }
 
-// Hardware faces occupy the same square. Lugs, shadows and labels extend
+// Hardware faces occupy the same square. Shadows and labels may extend
 // outside it without shifting the instrument away from its cell centre.
 const _housingFraction = .69;
 const _sourceArrowTip = .51;
@@ -77,7 +77,7 @@ void drawPiece(
     WatercolourArt.mirror.paint(canvas, Offset.zero, diameter);
     if (piece.direction.isOdd) {
       // Turn the painted glass and diagonal inside the fixed brass bezel.
-      canvas.clipPath(Path()..addOval(rim.deflate(3.6)));
+      canvas.clipPath(Path()..addOval(rim.deflate(2.4)));
       canvas.rotate(math.pi / 2);
       WatercolourArt.mirror.paint(canvas, Offset.zero, diameter);
     }
@@ -86,10 +86,10 @@ void drawPiece(
   }
   // Bounds of each front plate in the 512-unit artwork coordinate space.
   final face = switch (piece.part) {
-    Part.turn => const Rect.fromLTRB(101, 94, 452, 432),
-    Part.copy => const Rect.fromLTRB(98, 112, 401, 409),
-    Part.invert => const Rect.fromLTRB(110, 77, 435, 397),
-    Part.repeater => const Rect.fromLTRB(73, 71, 385, 367),
+    Part.turn => const Rect.fromLTRB(93, 97, 417, 426),
+    Part.copy => const Rect.fromLTRB(106, 115, 405, 408),
+    Part.invert => const Rect.fromLTRB(103, 75, 435, 398),
+    Part.repeater => const Rect.fromLTWH(0, 0, 512, 512),
     Part.antenna => const Rect.fromLTRB(49, 81, 395, 405),
     Part.mirror => throw StateError('Mirror has a round bezel'),
   };
@@ -272,7 +272,7 @@ void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
     canvas,
     c,
     u * _housingFraction,
-    const Rect.fromLTRB(13, 15, 495, 490),
+    const Rect.fromLTRB(15, 15, 495, 491),
   );
 }
 

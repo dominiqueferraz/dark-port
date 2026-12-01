@@ -204,24 +204,29 @@ void main() {
       matchesGoldenFile('goldens/machine/cover.png'),
     );
   });
-  testWidgets('the painted housings leave a full radio sheet readable', (
-    tester,
-  ) async {
-    final level = levels.last;
-    final ref = refs.firstWhere(
-      (r) => r['id'] == level.id && r['reference'] == 'starRef',
-    );
-    await pumpRoom(
+  for (final (id, golden) in [
+    ('mix', 'standing-by'),
+    ('sustain', 'keep-going'),
+  ]) {
+    testWidgets('painted parts on $golden match the board and tray artwork', (
       tester,
-      level,
-      stars: 3,
-      initial: decodeLayout(level, ref['parts']),
-    );
-    await expectLater(
-      find.byKey(const ValueKey('sheet-capture')),
-      matchesGoldenFile('goldens/machine/standing-by.png'),
-    );
-  });
+    ) async {
+      final level = levels.firstWhere((level) => level.id == id);
+      final ref = refs.firstWhere(
+        (r) => r['id'] == id && r['reference'] == 'starRef',
+      );
+      await pumpRoom(
+        tester,
+        level,
+        stars: 3,
+        initial: decodeLayout(level, ref['parts']),
+      );
+      await expectLater(
+        find.byKey(const ValueKey('sheet-capture')),
+        matchesGoldenFile('goldens/machine/$golden.png'),
+      );
+    });
+  }
   testWidgets('the mirror turns its painted glass inside the brass rim', (
     tester,
   ) async {
@@ -351,7 +356,7 @@ void main() {
       await pumpRoom(tester, levels[4], lessons: lessons);
       expect(
         find.text(
-          'A wall is a riveted steel plate with diagonal ribs. It stops any bit that hits it.',
+          'A wall is a steel plate with diagonal ribs. It stops any bit that hits it.',
         ),
         findsOneWidget,
       );
