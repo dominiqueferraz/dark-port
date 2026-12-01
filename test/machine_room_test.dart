@@ -420,11 +420,12 @@ void main() {
     expect(find.text('Beat 0'), findsOneWidget);
   });
   testWidgets(
-    'equipment distances follow their parts from the board into the guide',
+    'the guide explains antenna range and lists the current bit reach',
     (tester) async {
       for (final (id, stat) in [
         ('reach', 'Bit reach · 5 cells'),
         ('mix', 'Antenna range · 4 cells'),
+        ('over', 'Antenna range · 3 cells'),
       ]) {
         final level = levels.firstWhere((l) => l.id == id);
         await pumpRoom(tester, level, stars: 1);
@@ -438,14 +439,17 @@ void main() {
         );
         expect(
           (tester.widget<CustomPaint>(symbol).painter as PieceDrawing).rating,
-          id == 'reach' ? 5 : 4,
+          id == 'reach' ? 5 : level.range,
         );
         await tester.tap(find.byTooltip('Parts guide'));
         await tester.pumpAndSettle(const Duration(milliseconds: 50));
         expect(find.text(stat), id == 'reach' ? findsOneWidget : findsNothing);
         await tester.tap(find.text('Signals'));
         await tester.pumpAndSettle(const Duration(milliseconds: 50));
-        expect(find.text(stat), findsOneWidget);
+        expect(find.text(stat), id == 'reach' ? findsOneWidget : findsNothing);
+        if (part == Part.antenna) {
+          expect(find.text(Part.antenna.rule), findsOneWidget);
+        }
         await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle(const Duration(milliseconds: 50));
       }

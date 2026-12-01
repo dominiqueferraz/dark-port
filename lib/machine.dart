@@ -33,7 +33,7 @@ enum Part {
   antenna(
     'A',
     'Antenna',
-    'When a bit hits an antenna, a pulse spreads to its maximum range, fading outward from the centre. The bit travels with the pulse to each antenna in range, then leaves along its arrow at full reach.',
+    'The corner number shows the antenna’s range in cells, measured in a straight line from centre to centre. When a bit hits the antenna, every other antenna within range receives a copy, even through walls. Each copy leaves at full reach in the direction of the receiver’s arrow.',
     4,
   );
 

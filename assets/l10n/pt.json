@@ -1315,7 +1315,7 @@
   "Again": "Outra vez",
   "All sinks filled": "Destinos preenchidos",
   "Alternate": "Alternância",
-  "When a bit hits an antenna, a pulse spreads to its maximum range, fading outward from the centre. The bit travels with the pulse to each antenna in range, then leaves along its arrow at full reach.": "Quando um bit atinge uma antena, um pulso se expande até o alcance máximo dela e perde intensidade do centro até a borda. O bit acompanha o pulso até cada antena ao alcance e sai na direção da seta dela, com alcance total.",
+  "The corner number shows the antenna’s range in cells, measured in a straight line from centre to centre. When a bit hits the antenna, every other antenna within range receives a copy, even through walls. Each copy leaves at full reach in the direction of the receiver’s arrow.": "O número no canto indica o alcance da antena em casas, medido em linha reta de centro a centro. Quando um bit atinge a antena, todas as outras antenas ao alcance recebem uma cópia, mesmo através de muros. Cada cópia sai com alcance total na direção da seta da antena receptora.",
   "An antenna sends bits to every antenna in range.": "Uma antena transmite para todas as outras ao seu alcance.",
   "Antenna range · {cells} cells": "Alcance da antena · {cells} casas",
   "Antennas reach over walls.": "O sinal das antenas atravessa muros.",

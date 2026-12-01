@@ -63,7 +63,7 @@ class _EquipmentList extends StatelessWidget {
                       style: draftingLettering(18, weight: FontWeight.w600),
                     ),
                     if (equipmentRatingLabel(context, level, name)
-                        case final rating?)
+                        case final rating? when name != Part.antenna.label)
                       Text(
                         rating,
                         style: draftingLettering(15, weight: FontWeight.w600),
