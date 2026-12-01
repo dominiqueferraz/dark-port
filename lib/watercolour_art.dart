@@ -8,6 +8,7 @@ import 'machine.dart';
 /// Individual offline paintings. Board, tray and guide share each decoded sprite.
 enum WatercolourArt {
   paper,
+  tabWash,
   turn,
   copy,
   mirror,
@@ -88,7 +89,7 @@ enum WatercolourArt {
       Rect.fromCenter(center: center, width: side, height: side),
       Paint()
         ..filterQuality = FilterQuality.medium
-        ..colorFilter = this == wall ? null : _instrumentInk,
+        ..colorFilter = this == token ? _instrumentInk : null,
     );
   }
 

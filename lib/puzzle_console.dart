@@ -14,6 +14,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.awards,
     required this.header,
     required this.panel,
+    required this.vignette,
     required this.tray,
     required this.counter,
     this.lessonTarget,
@@ -23,7 +24,7 @@ class PuzzleConsole extends StatelessWidget {
   final Widget counter;
   final math.Point<int>? lessonTarget;
   final BoardCoordinates coordinates;
-  final Widget board, awards, header, panel, tray, tools;
+  final Widget board, awards, header, panel, vignette, tray, tools;
   @override
   Widget build(BuildContext context) => DraftingScaffold(
     child: LayoutBuilder(
@@ -60,17 +61,59 @@ class PuzzleConsole extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(
-                        height: width < 180
-                            ? 4
-                            : BoardViewport.draftingMargins.top,
+                      const SizedBox(height: 4),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: context.sheet.fineRule,
+                            width: .8,
+                          ),
+                        ),
+                        child: header,
                       ),
-                      header,
+                      const SizedBox(height: 3),
                       Expanded(
                         flex: 9,
-                        child: SingleChildScrollView(child: panel),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: context.sheet.fineRule,
+                              width: .8,
+                            ),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: CustomScrollView(
+                            slivers: [
+                              SliverToBoxAdapter(child: panel),
+                              SliverLayoutBuilder(
+                                builder: (context, box) {
+                                  final spare =
+                                      box.viewportMainAxisExtent -
+                                      box.precedingScrollExtent;
+                                  return SliverToBoxAdapter(
+                                    child: spare < 32
+                                        ? const SizedBox.shrink()
+                                        : SizedBox(
+                                            height: math.min(spare, 100),
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    6,
+                                                    3,
+                                                    6,
+                                                    3,
+                                                  ),
+                                              child: vignette,
+                                            ),
+                                          ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      Divider(height: 1, color: context.sheet.fineRule),
+                      const SizedBox(height: 3),
                       Expanded(
                         flex: 4,
                         child: SingleChildScrollView(child: tray),

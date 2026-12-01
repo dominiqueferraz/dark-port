@@ -10,7 +10,7 @@ import 'sheet_style.dart';
 enum _Step {
   read(
     'Read the sheet',
-    'The source sends the digit inside its circle in the direction of its arrow. Each beat moves the bit one cell. The slots inside a sink show which digits it needs, from left to right.',
+    'The source sends the digit beside its red lens in the direction of its arrow. Each beat moves the bit one cell. The slots inside a sink show which digits it needs, from left to right.',
   ),
   place(
     'Place a part',

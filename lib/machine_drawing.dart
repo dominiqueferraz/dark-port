@@ -61,12 +61,24 @@ void drawPiece(
   void stroke(List<Offset> points) =>
       canvas.drawPath(Path()..addPolygon(points, false), line);
   // Keep the painted light and cast shadow fixed while the working face turns.
-  WatercolourArt.housing(piece.part).paint(canvas, Offset.zero, 40);
   if (piece.part == Part.mirror) {
-    canvas.rotate(piece.direction * math.pi / 2);
-    stroke([const Offset(-10, 10), const Offset(10, -10)]);
-    stroke([const Offset(-8, 11), const Offset(11, -8)]);
-  } else if (piece.part == Part.invert) {
+    const diameter = 33.0;
+    final rim = Rect.fromCircle(center: Offset.zero, radius: diameter / 2);
+    canvas.clipPath(Path()..addOval(rim));
+    WatercolourArt.mirror.paint(canvas, Offset.zero, diameter);
+    if (piece.direction.isOdd) {
+      // Turn the painted glass and diagonal inside the fixed brass bezel.
+      canvas.clipPath(Path()..addOval(rim.deflate(3.6)));
+      canvas.rotate(math.pi / 2);
+      WatercolourArt.mirror.paint(canvas, Offset.zero, diameter);
+    }
+    canvas.restore();
+    return;
+  }
+  WatercolourArt.housing(piece.part).paint(canvas, Offset.zero, 40);
+  // Keep the live schematic inside the glass and clear of the brass fittings.
+  canvas.scale(.82);
+  if (piece.part == Part.invert) {
     paintLettering(canvas, 'NOT', Offset.zero, size: 16, color: sheet.ink);
   } else if (piece.part == Part.repeater) {
     // Leave the foreground square clear where it overlaps the rear one.
@@ -117,9 +129,13 @@ void drawSource(Canvas canvas, Offset c, double u, Source s, SheetStyle sheet) {
   final heading = headings[s.direction];
   final d = Offset(heading.x.toDouble(), heading.y.toDouble()),
       normal = Offset(-d.dy, d.dx);
-  final tip = c + d * u * .47;
-  WatercolourArt.source.paint(canvas, c, u * .70);
-  canvas.drawLine(c + d * u * .25, tip, line);
+  final tip = c + d * u * .48;
+  final plate = Rect.fromCenter(center: c, width: u * .56, height: u * .60);
+  canvas.save();
+  canvas.clipRRect(RRect.fromRectAndRadius(plate, Radius.circular(u * .035)));
+  WatercolourArt.source.paint(canvas, c, u * .60);
+  canvas.restore();
+  canvas.drawLine(c + d * u * .29, tip, line);
   canvas.drawPath(
     Path()..addPolygon([
       tip - d * u * .105 + normal * u * .09,
@@ -128,7 +144,10 @@ void drawSource(Canvas canvas, Offset c, double u, Source s, SheetStyle sheet) {
     ], false),
     line,
   );
-  paintLettering(canvas, '${s.value}', c, size: u * .35, color: sheet.ink);
+  // Keep the indicator lens clear and the digit away from the output arrow.
+  final label =
+      c + (heading.x == 0 ? const Offset(1, 0) : const Offset(0, 1)) * u * .435;
+  paintLettering(canvas, '${s.value}', label, size: u * .28, color: sheet.ink);
 }
 
 void drawSink(

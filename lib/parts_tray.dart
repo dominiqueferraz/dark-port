@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_theme.dart';
+import 'drafting_controls.dart';
 import 'localization.dart';
 import 'machine.dart';
 
@@ -31,11 +32,8 @@ class PartsTray extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(
-              context.t('Tray'),
-              style: draftingLettering(16, weight: FontWeight.w600),
-            ),
+            padding: const EdgeInsets.only(bottom: 3),
+            child: SheetSectionLabel(context.t('Tray')),
           ),
           for (var i = 0; i < parts.length; i += twoColumns ? 2 : 1)
             Padding(

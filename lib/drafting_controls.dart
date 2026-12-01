@@ -6,6 +6,51 @@ import 'localization.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
 
+/// A painted index tab on a fine ink rule, shared by the brief and parts tray.
+class SheetSectionLabel extends StatelessWidget {
+  const SheetSectionLabel(this.label, {super.key});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.sheet.ink;
+    final edge = BorderSide(color: ink.withValues(alpha: .65), width: .8);
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: edge)),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Container(
+          margin: const EdgeInsetsDirectional.only(start: 4),
+          decoration: BoxDecoration(
+            color: context.sheet.paper,
+            border: Border.fromBorderSide(edge),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Opacity(
+                  opacity: .65,
+                  child: WatercolourArt.tabWash.illustration(fit: BoxFit.fill),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 9),
+                child: Text(
+                  label.toUpperCase(),
+                  semanticsLabel: label,
+                  style: draftingLettering(13, color: ink, spacing: 1),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class DraftingScaffold extends StatelessWidget {
   const DraftingScaffold({
     super.key,

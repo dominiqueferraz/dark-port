@@ -8,6 +8,8 @@ import 'package:flutter/scheduler.dart';
 import 'board_history.dart';
 import 'board_viewport.dart';
 import 'drafting_theme.dart';
+import 'drafting_controls.dart';
+import 'watercolour_art.dart';
 import 'game_audio.dart';
 import 'localization.dart';
 import 'machine.dart';
@@ -673,6 +675,7 @@ class _MachineRoomState extends State<MachineRoom>
     );
     final title = context.t(level.title);
     return PuzzleConsole(
+      vignette: WatercolourArt.groupScene(level.group).vignette(),
       lessonTarget: target,
       coordinates: (size) {
         final grid = MachineGrid(size, level);
@@ -780,7 +783,7 @@ class _MachineRoomState extends State<MachineRoom>
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    brief
+                    box.maxWidth < 242
                         ? widget.sheetNumber
                         : '${context.t('SHEET')} ${widget.sheetNumber}',
                     maxLines: 1,
@@ -816,91 +819,67 @@ class _MachineRoomState extends State<MachineRoom>
       panel: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Divider(height: 1, color: context.sheet.grid),
+          SheetSectionLabel(context.t('Objective')),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
                   style: draftingLettering(
-                    25,
-                    spacing: .3,
-                    weight: FontWeight.w600,
+                    22,
+                    spacing: .6,
+                    weight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 5),
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Color.alphaBlend(
-                      context.sheet.alarmBeam.withValues(alpha: .08),
-                      context.sheet.paper,
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: context.sheet.alarmBeam,
-                        width: 1.2,
+                Divider(
+                  height: 5,
+                  color: context.sheet.alarmBeam,
+                  thickness: .8,
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SinkObjective(sinks: level.sinks, fills: beat.fills),
+                    const SizedBox(height: 3),
+                    Text(
+                      context.t('Optional'),
+                      style: draftingLettering(
+                        13,
+                        color: context.sheet.faint,
+                        weight: FontWeight.w600,
+                        spacing: .6,
                       ),
                     ),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        context.t('Objective'),
-                        style: draftingLettering(
-                          13,
-                          color: context.sheet.alarmBeam,
-                          weight: FontWeight.w600,
-                          spacing: .85,
+                    for (final (mask, label) in optionalObjectives(
+                      context,
+                      level,
+                    ))
+                      Semantics(
+                        checked: stars & mask != 0,
+                        child: Row(
+                          spacing: 4,
+                          children: [
+                            Icon(
+                              stars & mask != 0
+                                  ? Icons.star
+                                  : Icons.star_border,
+                              size: 13,
+                              color: stars & mask != 0
+                                  ? context.sheet.alarmBeam
+                                  : context.sheet.faint,
+                            ),
+                            Expanded(
+                              child: Text(
+                                label,
+                                style: draftingLettering(15, spacing: .1),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      SinkObjective(sinks: level.sinks, fills: beat.fills),
-                      const SizedBox(height: 5),
-                      Text(
-                        context.t('Optional'),
-                        style: draftingLettering(
-                          13,
-                          color: context.sheet.faint,
-                          weight: FontWeight.w600,
-                          spacing: .6,
-                        ),
-                      ),
-                      for (final (mask, label) in optionalObjectives(
-                        context,
-                        level,
-                      ))
-                        Semantics(
-                          checked: stars & mask != 0,
-                          child: Row(
-                            spacing: 4,
-                            children: [
-                              Icon(
-                                stars & mask != 0
-                                    ? Icons.star
-                                    : Icons.star_border,
-                                size: 13,
-                                color: stars & mask != 0
-                                    ? context.sheet.approval
-                                    : context.sheet.faint,
-                              ),
-                              Expanded(
-                                child: Text(
-                                  label,
-                                  style: draftingLettering(15, spacing: .1),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
                 if (level.reach > 0)
                   Text(

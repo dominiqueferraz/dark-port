@@ -220,6 +220,23 @@ void main() {
       matchesGoldenFile('goldens/machine/standing-by.png'),
     );
   });
+  testWidgets('the mirror turns its painted glass inside the brass rim', (
+    tester,
+  ) async {
+    final level = levels.firstWhere((level) => level.id == 'faces');
+    final ref = refs.firstWhere(
+      (r) => r['id'] == level.id && r['reference'] == 'starRef',
+    );
+    final mirrors = decodeLayout(level, ref['parts']);
+    final target = mirrors.keys.first;
+    await pumpRoom(tester, level, initial: mirrors, stars: 1);
+    await tester.tap(find.byKey(ValueKey('cell-${target.x}-${target.y}')));
+    await tester.pump();
+    await expectLater(
+      find.byKey(const ValueKey('sheet-capture')),
+      matchesGoldenFile('goldens/machine/turned-mirror.png'),
+    );
+  });
   Finder dialogSurface() => find.descendant(
     of: find.byType(Dialog),
     matching: find.byWidgetPredicate(
