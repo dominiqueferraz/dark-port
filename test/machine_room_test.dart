@@ -3,6 +3,7 @@ import 'package:dark_port/drafting_controls.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dark_port/localization.dart';
 import 'package:dark_port/machine.dart';
 import 'package:dark_port/board_history.dart';
 import 'package:dark_port/machine_store.dart';
@@ -59,6 +60,7 @@ void main() {
     Size screen = const Size(667, 375),
     EdgeInsets safe = EdgeInsets.zero,
     double scale = 1,
+    Locale? locale,
     ValueChanged<int>? award,
     ValueChanged<Layout>? edited,
   }) async {
@@ -66,6 +68,12 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
+        locale: locale,
+        supportedLocales: GameLanguage.supportedLocales,
+        localizationsDelegates: const [
+          GameStrings.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         theme: ThemeData(
           fontFamily: 'DINish Condensed',
           colorScheme: ColorScheme.fromSeed(
@@ -111,6 +119,14 @@ void main() {
     );
     await tester.pump();
   }
+
+  ScrollableState helpScroll(WidgetTester tester) =>
+      tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.byType(Scrollable),
+        ),
+      );
 
   testWidgets(
     'the sheet register stamps completed sheets and focuses the last sheet on return',
@@ -406,6 +422,7 @@ void main() {
       expect(tester.getRect(find.text('Back')), backPosition);
       expect(tester.getRect(find.text('Next')), nextPosition);
       expect(find.text(title), findsOneWidget);
+      expect(helpScroll(tester).position.maxScrollExtent, 0, reason: title);
       expect(find.text('Step ${i + 1} of 5'), findsOneWidget);
       if (i == 1) {
         await tester.pump(const Duration(milliseconds: 350));
@@ -427,6 +444,65 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Beat 0'), findsOneWidget);
   });
+  for (final locale in [const Locale('pt', 'BR'), const Locale('es')]) {
+    testWidgets('all five help steps fit at standard text size in $locale', (
+      tester,
+    ) async {
+      await tester.runAsync(() => GameStrings.delegate.load(locale));
+      await pumpRoom(tester, levels.first, locale: locale);
+      final strings = GameStrings.of(tester.element(find.byType(MachineRoom)));
+      await tester.tap(find.byTooltip(strings.translate('How to play')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      for (var step = 1; step <= 5; step++) {
+        expect(
+          helpScroll(tester).position.maxScrollExtent,
+          0,
+          reason: 'Step $step',
+        );
+        if (step < 5) {
+          await tester.tap(find.text(strings.translate('Next')));
+          await tester.pump();
+        }
+      }
+    });
+  }
+  testWidgets(
+    'scrolling a long help step starts the next and previous steps at the top',
+    (tester) async {
+      await pumpRoom(
+        tester,
+        levels.first,
+        screen: const Size(568, 320),
+        scale: 1.8,
+      );
+      await tester.tap(find.byTooltip('How to play'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      final next = find.text('Next');
+      final back = find.text('Back');
+      final nextPosition = tester.getRect(next);
+      final closePosition = tester.getRect(find.byTooltip('Close'));
+      for (final button in [next, back]) {
+        final scroll = helpScroll(tester);
+        expect(scroll.position.maxScrollExtent, greaterThan(0));
+        await tester.drag(
+          find.descendant(
+            of: find.byType(Dialog),
+            matching: find.byType(Scrollable),
+          ),
+          const Offset(0, -600),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(scroll.position.pixels, greaterThan(0));
+        expect(tester.getRect(next), nextPosition);
+        expect(tester.getRect(find.byTooltip('Close')), closePosition);
+        await tester.tap(button);
+        await tester.pump();
+        expect(helpScroll(tester).position.pixels, 0);
+      }
+    },
+  );
   testWidgets(
     'the guide explains antenna range and lists the current bit reach',
     (tester) async {

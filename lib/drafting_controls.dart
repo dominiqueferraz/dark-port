@@ -99,6 +99,7 @@ class DraftingAlertDialog extends StatelessWidget {
     this.actions = const [],
     this.tabs,
     this.fixedFrame = false,
+    this.scrollKey,
   });
 
   final String title;
@@ -106,6 +107,7 @@ class DraftingAlertDialog extends StatelessWidget {
   final Widget content;
   final Widget? tabs;
   final bool fixedFrame;
+  final Key? scrollKey;
   final List<Widget> actions;
 
   @override
@@ -180,6 +182,7 @@ class DraftingAlertDialog extends StatelessWidget {
                 Flexible(
                   fit: fixedFrame ? FlexFit.tight : FlexFit.loose,
                   child: SingleChildScrollView(
+                    key: scrollKey,
                     padding: const EdgeInsets.only(right: 6, top: 3, bottom: 3),
                     child: DefaultTextStyle(
                       style: draftingLettering(

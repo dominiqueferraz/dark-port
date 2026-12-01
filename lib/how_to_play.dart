@@ -11,23 +11,23 @@ import 'watercolour_rules.dart';
 enum _Step {
   read(
     'Read the sheet',
-    'The source sends the digit beside its red lens in the direction of its arrow. Each beat moves the bit one cell. The slots inside a sink show which digits it needs, from left to right.',
+    'The source sends the digit by its red lens along the arrow, one cell per beat. Read the sink’s slots from left to right.',
   ),
   place(
     'Place a part',
-    'Select Turn in the tray and tap an empty cell, or drag it there. Place it where the bit needs to change direction.',
+    'Select Turn in the tray and tap the empty cell where the bit should turn. You can also drag it there.',
   ),
   aim(
     'Aim the arrow',
-    'Tap a placed Turn to rotate its arrow toward the sink. A bit arriving head-on stops. You can also drag from an empty cell to aim a new part. Move a placed part by dragging it, or drag it off the board to return it to the tray.',
+    'Tap Turn to aim at the sink. Head-on bits stop. Drag from an empty cell to aim a new part. Drag a part to move it or off the board to return it.',
   ),
   collect(
     'Follow the bit',
-    'Each edit restarts a running sheet. Watch the beat counter and tap the speed beside it to cycle through the three speeds. Undo and Redo step through saved edits. Reset returns the parts to the tray. A bit collects the glowing token by crossing its square. That cell stays reserved.',
+    'Edits restart the run. Tap the speed beside the beat count. Undo or redo edits. Reset returns parts to the tray. Cross the token to collect it. Its cell stays reserved.',
   ),
   finish(
     'Fill the sink',
-    'Fill every sink to earn the first star and open the next sheet. Each optional goal earns its own star on a winning run. You can earn both together or on different runs. Your stars stay earned. A completed sheet reopens stopped. Edit the board or press Play to start the beats.',
+    'Fill every sink for a star and the next sheet. Each bonus earns a star on a winning run. Stars carry over between runs. Solved sheets reopen paused. Edit or press Play to start.',
   );
 
   const _Step(this.title, this.body);
@@ -50,13 +50,13 @@ class _WalkthroughState extends State<_Walkthrough> {
     final step = _Step.values[index];
     return DraftingAlertDialog(
       fixedFrame: true,
+      scrollKey: ValueKey(step),
       title: context.t('How to play'),
       caption: context.t('Step {n} of {total}', {
         'n': index + 1,
         'total': _Step.values.length,
       }),
       content: Column(
-        key: ValueKey(step),
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -70,7 +70,7 @@ class _WalkthroughState extends State<_Walkthrough> {
             style: draftingLettering(19, weight: FontWeight.w600),
           ),
           const SizedBox(height: 3),
-          Text(context.t(step.body)),
+          Text(context.t(step.body), style: const TextStyle(fontSize: 16)),
         ],
       ),
       actions: [
