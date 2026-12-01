@@ -1,7 +1,8 @@
 // Dark Port ambient music
 // Render cycles 0–8 at 48 kHz in Strudel with Multi Channel Orbits off.
-// Keep seconds 12–24 as assets/audio/ambient.wav. The first phrase lets the
-// pad's release settle before the point where the shipped audio loops.
+// The first phrase lets the pad's release settle before the shipped loop.
+// Trim to seconds 12–24 and apply the in-game mix gain:
+// ffmpeg -i strudel.wav -ss 12 -t 12 -af volume=9dB -c:a pcm_s16le assets/audio/ambient.wav
 
 setcpm(20)
 $: note("<[d3,a3] [d3,g3] [c3,g3] [d3,a3]>")

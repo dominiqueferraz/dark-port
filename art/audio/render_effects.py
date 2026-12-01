@@ -8,6 +8,7 @@ from pathlib import Path
 
 
 SAMPLE_RATE = 48000
+CUE_GAIN_DB = 8
 OUTPUT = Path(__file__).resolve().parents[2] / "assets" / "audio"
 
 
@@ -32,7 +33,7 @@ def render(name, strikes, peak):
                 gain * (tone + noise_gain * contact) * attack * release
             )
 
-    scale = 32767 * peak / max(map(abs, samples))
+    scale = 32767 * peak * 10 ** (CUE_GAIN_DB / 20) / max(map(abs, samples))
     with wave.open(str(OUTPUT / f"{name}.wav"), "wb") as audio:
         audio.setparams((1, 2, SAMPLE_RATE, 0, "NONE", "not compressed"))
         audio.writeframes(struct.pack(f"<{len(samples)}h", *(round(x * scale) for x in samples)))
