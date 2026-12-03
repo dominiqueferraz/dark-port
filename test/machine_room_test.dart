@@ -203,6 +203,11 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      Finder starsOn(String card, IconData icon) => find.descendant(
+        of: find.byKey(ValueKey(card)),
+        matching: find.byIcon(icon),
+      );
+
       await show(null);
       expect(find.text('ENDLESS MODE'), findsOneWidget);
       expect(find.text('2 of ${levels.length} complete'), findsOneWidget);
@@ -211,6 +216,8 @@ void main() {
       expect(find.text(' 5 / ${routingCount * 3}'), findsOneWidget);
       final lockedGroup = find.byKey(const ValueKey('group-Antennas'));
       expect(tester.widget<InkWell>(lockedGroup).onTap, isNull);
+      expect(starsOn('group-Routing', Icons.star_border), findsOneWidget);
+      expect(starsOn('group-Antennas', Icons.star_border), findsOneWidget);
       await expectLater(
         find.byType(SheetPicker),
         matchesGoldenFile('goldens/machine/groups.png'),
@@ -223,6 +230,10 @@ void main() {
       expect(find.text('DONE'), findsNWidgets(2));
       expect(find.byType(SheetDoneBadge), findsNWidgets(2));
       expect(find.text('1.3'), findsOneWidget);
+      expect(starsOn('open-bend', Icons.star), findsNWidgets(2));
+      expect(starsOn('open-bend', Icons.star_border), findsOneWidget);
+      expect(starsOn('open-behind', Icons.star), findsNWidgets(3));
+      expect(starsOn('open-faces', Icons.star_border), findsNWidgets(3));
       expect(find.byKey(const ValueKey('open-mix')), findsNothing);
       expect(
         tester.widget<InkWell>(find.byKey(const ValueKey('open-faces'))).onTap,
@@ -241,6 +252,20 @@ void main() {
       final last = find.byKey(ValueKey('open-${levels.last.id}'));
       await tester.tap(last.hitTestable());
       expect(opened, levels.length - 1);
+
+      for (final level in levels.where((level) => level.group == 'Routing')) {
+        progress.stars[level.id] = 7;
+      }
+      progress.stars['bend'] = 5;
+      await show(null);
+      expect(
+        find.text(' ${routingCount * 3 - 1} / ${routingCount * 3}'),
+        findsOneWidget,
+      );
+      expect(starsOn('group-Routing', Icons.star_border), findsOneWidget);
+      progress.stars['bend'] = 7;
+      await show(null);
+      expect(starsOn('group-Routing', Icons.star), findsOneWidget);
     },
   );
   testWidgets('the station cover has three matching icon buttons', (

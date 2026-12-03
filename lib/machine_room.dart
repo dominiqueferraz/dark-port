@@ -828,7 +828,7 @@ class _MachineRoomState extends State<MachineRoom>
             children: [
               for (final mask in [1, 2, 4])
                 Icon(
-                  stars & mask != 0 ? Icons.star : Icons.star_border,
+                  solutionStarIcon(earned: stars & mask != 0),
                   size: 17,
                 ),
             ],
@@ -968,7 +968,7 @@ class _MachineRoomState extends State<MachineRoom>
                       spacing: 4,
                       children: [
                         Icon(
-                          stars & mask != 0 ? Icons.star : Icons.star_border,
+                          solutionStarIcon(earned: stars & mask != 0),
                           size: 13,
                           color: stars & mask != 0
                               ? context.sheet.alarmBeam

@@ -227,7 +227,11 @@ class _SheetPickerState extends State<SheetPicker> {
       awards: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.star, size: 13, color: context.sheet.stamp),
+          Icon(
+            solutionStarIcon(earned: earned == total),
+            size: 13,
+            color: earned == total ? context.sheet.stamp : context.sheet.faint,
+          ),
           Text(' $earned / $total', style: draftingLettering(12)),
         ],
       ),
@@ -291,7 +295,7 @@ class _SheetPickerState extends State<SheetPicker> {
         children: [
           for (final bit in [1, 2, 4])
             Icon(
-              marks & bit != 0 ? Icons.star : Icons.star_border,
+              solutionStarIcon(earned: marks & bit != 0),
               size: 14,
               color: marks & bit != 0 ? sheet.stamp : sheet.faint,
             ),

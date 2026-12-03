@@ -27,7 +27,7 @@ enum _Step {
   ),
   finish(
     'Fill the sink',
-    'Fill every sink in order to win. The token and sheet challenge earn bonus stars on a win. Tap Play to run a saved layout again.',
+    'Fill the sinks in order to win. The token and challenge earn bonus stars. Earn them all to fill the group star. Play reruns your saved layout.',
   );
 
   const _Step(this.title, this.body);

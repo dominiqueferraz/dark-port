@@ -96,7 +96,7 @@ class MachineResultDialog extends StatelessWidget {
                     spacing: 10,
                     children: [
                       Icon(
-                        marks & mask != 0 ? Icons.star : Icons.star_border,
+                        solutionStarIcon(earned: marks & mask != 0),
                         size: 20,
                         color: marks & mask != 0
                             ? context.sheet.approval
