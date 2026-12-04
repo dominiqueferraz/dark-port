@@ -693,8 +693,8 @@ class _MachineRoomState extends State<MachineRoom>
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => tool = part),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+            constraints: const BoxConstraints(minHeight: PartsTray.tileHeight),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
             decoration: BoxDecoration(
               color: tool == part
                   ? context.sheet.ink.withValues(alpha: .07)
@@ -705,29 +705,34 @@ class _MachineRoomState extends State<MachineRoom>
               ),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    SizedBox.square(
-                      dimension: 26,
-                      child: CustomPaint(painter: symbol),
-                    ),
-                    Text(
-                      '×$left',
-                      style: draftingLettering(
-                        13,
-                        color: context.sheet.faint,
-                        spacing: 0,
-                      ),
-                    ),
-                  ],
+                SizedBox.square(
+                  dimension: PartsTray.glyphSize,
+                  child: CustomPaint(painter: symbol),
                 ),
-                Text(context.t(part.label), style: PartsTray.labelStyle),
+                const SizedBox(width: 1),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.t(part.label),
+                          style: PartsTray.labelStyle,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        '×$left',
+                        style: PartsTray.countStyle.copyWith(
+                          color: context.sheet.faint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -805,23 +810,7 @@ class _MachineRoomState extends State<MachineRoom>
             icon: SheetIcon(icon),
           ),
         );
-    Widget objectiveRow(int mask, String label) => Semantics(
-      checked: stars & mask != 0,
-      button: true,
-      child: InkWell(
-        key: ValueKey('objective-star-$mask'),
-        onTap: () => report(MachineReport.stars),
-        child: Row(
-          spacing: 4,
-          children: [
-            SolutionStar(earned: stars & mask != 0, size: 13),
-            Expanded(
-              child: Text(label, style: draftingLettering(15, spacing: .1)),
-            ),
-          ],
-        ),
-      ),
-    );
+    const doneBadge = SheetDoneBadge(fontSize: 13);
     final lessonCell = target;
     final title = context.t(level.title);
     return PuzzleConsole(
@@ -943,9 +932,28 @@ class _MachineRoomState extends State<MachineRoom>
               ),
             )
           : done
-          ? const Align(
+          ? Align(
               alignment: Alignment.centerRight,
-              child: SheetDoneBadge(fontSize: 13),
+              child: completed
+                  ? Tooltip(
+                      message: context.t(
+                        widget.number == widget.count ? 'Finish' : 'Next',
+                      ),
+                      child: InkWell(
+                        onTap: widget.onNext,
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              doneBadge,
+                              Icon(Icons.chevron_right, size: 14),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : doneBadge,
             )
           : startedOnEntry
           ? Text(
@@ -959,35 +967,16 @@ class _MachineRoomState extends State<MachineRoom>
             )
           : null,
       panel: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 14, 10, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SinkObjective(level: level, fills: beat.fills),
-                SizedBox(
-                  height: 12,
-                  child: CustomPaint(
-                    painter: _DashedRule(context.sheet.fineRule),
-                  ),
-                ),
-                for (final (mask, label) in awardObjectives(context, level))
-                  objectiveRow(mask, label),
-              ],
-            ),
-            if (completed && !reportOpen)
-              TextButton(
-                onPressed: widget.onNext,
-                child: Text(
-                  context.t(widget.number == widget.count ? 'Finish' : 'Next'),
-                ),
-              ),
-          ],
+        padding: const EdgeInsets.fromLTRB(7, 6, 7, 4),
+        child: MachineBrief(
+          level: level,
+          fills: beat.fills,
+          marks: stars,
+          onStars: () => report(MachineReport.stars),
         ),
       ),
       tray: PartsTray(
+        stock: level.stock,
         parts: [for (final part in level.stock.keys) trayItem(context, part)],
       ),
       tools: [
@@ -1016,27 +1005,4 @@ class _MachineRoomState extends State<MachineRoom>
       ],
     );
   }
-}
-
-class _DashedRule extends CustomPainter {
-  const _DashedRule(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final ink = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    final y = size.height / 2;
-    for (var x = 0.0; x < size.width; x += 7) {
-      canvas.drawLine(
-        Offset(x, y),
-        Offset(math.min(x + 4, size.width), y),
-        ink,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedRule old) => old.color != color;
 }

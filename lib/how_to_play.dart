@@ -27,7 +27,7 @@ enum _Step {
   ),
   finish(
     'Fill the sink',
-    'Fill the sinks in order to win. The token and challenge earn bonus stars. Earn them all to fill the group star. Play reruns your saved layout.',
+    'Fill each sink in the order shown. Tap the stars beside the readings for the token and challenge conditions. Earn all stars to fill the group star. Play reruns your saved layout.',
   );
 
   const _Step(this.title, this.body);

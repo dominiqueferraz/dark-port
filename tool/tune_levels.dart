@@ -123,6 +123,8 @@ void checkObjectives(MachineLevel level) {
   for (final messages in objectiveTranslations) {
     for (final message in [
       level.goal,
+      if (level.brief != level.goal) level.brief,
+      ...level.sinkRoles.values,
       challengeObjective(level).message,
       if (challenge case DeliverySide(:final direction))
         arrivalPhrase(direction),

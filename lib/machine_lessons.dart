@@ -175,7 +175,7 @@ Future<void> showPartsGuide(
                       if (category == 'Board')
                         Text(
                           context.t(
-                            'Tap a star below the objective to review awards. Earned stars are red. Speed and Zoom are below the tray.',
+                            'Tap the stars beside the sink readings to review awards. Earned stars are red. Speed and Zoom are below the tray.',
                           ),
                         )
                       else

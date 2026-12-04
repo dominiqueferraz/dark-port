@@ -212,6 +212,8 @@ class MachineLevel {
       title = data['title'],
       group = data['group'],
       goal = data['goal'],
+      brief = data['brief'] ?? data['goal'],
+      sinkRoles = Map<String, String>.from(data['sinkRoles'] ?? {}),
       tip = data['tip'],
       par = data['par'],
       tokenCell = parseCell(data['star']),
@@ -246,7 +248,8 @@ class MachineLevel {
     challenge = SheetChallenge.read(data, sinks);
   }
 
-  final String id, title, group, goal, tip;
+  final String id, title, group, goal, brief, tip;
+  final Map<String, String> sinkRoles;
   final int par, reach, range;
   late final SheetChallenge challenge;
   final Cell tokenCell;

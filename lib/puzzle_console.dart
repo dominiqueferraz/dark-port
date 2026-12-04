@@ -38,10 +38,10 @@ class PuzzleConsole extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, safe) => DraftingSheet(
         frame: WatercolourRule(context.sheet.ink, width: .65),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
         child: LayoutBuilder(
           builder: (context, box) {
-            const tabGap = 9.0;
+            const tabGap = 5.0;
             final narrow = safe.maxWidth < 600;
             final gap = narrow ? 4.0 : 5.0;
             final margins = narrow
@@ -49,7 +49,7 @@ class PuzzleConsole extends StatelessWidget {
                 : BoardViewport.draftingMargins;
             final target = safe.maxWidth * 2 / 3 + margins.horizontal;
             final width = math.max(
-              4 * consoleButtonSize.width,
+              narrow ? 4 * consoleButtonSize.width : 198.0,
               box.maxWidth - target - gap,
             );
             final toolCount = tools.length + 1;
@@ -81,19 +81,28 @@ class PuzzleConsole extends StatelessWidget {
                             builder: (context, available) => Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Expanded(
-                                  child: CustomScrollView(
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight: math.max(
+                                      available.maxHeight * .42,
+                                      available.maxHeight -
+                                          tabGap -
+                                          MediaQuery.textScalerOf(context)
+                                              .scale(23) -
+                                          44,
+                                    ),
+                                  ),
+                                  child: SingleChildScrollView(
                                     key: const ValueKey('puzzle-brief-frame'),
-                                    slivers: [
-                                      SliverToBoxAdapter(
-                                        child: SheetSectionLabel(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        SheetSectionLabel(
                                           title,
                                           trailing: status,
                                         ),
-                                      ),
-                                      SliverFillRemaining(
-                                        hasScrollBody: false,
-                                        child: CustomPaint(
+                                        CustomPaint(
                                           foregroundPainter: WatercolourRule(
                                             context.sheet.ink,
                                             radius: 3,
@@ -101,27 +110,15 @@ class PuzzleConsole extends StatelessWidget {
                                           ),
                                           child: panel,
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: tabGap),
-                                ConstrainedBox(
+                                Expanded(
                                   key: trayRegionKey,
-                                  // Fit the tray before allocating the brief's
-                                  // scroll viewport. Reserve room for both on
-                                  // short screens with enlarged lettering.
-                                  constraints: BoxConstraints(
-                                    maxHeight:
-                                        available.maxHeight -
-                                        math.min(
-                                          88.0,
-                                          available.maxHeight * .40,
-                                        ),
-                                  ),
                                   child: Column(
                                     key: const ValueKey('tray-frame'),
-                                    mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
@@ -153,8 +150,8 @@ class PuzzleConsole extends StatelessWidget {
                               fit: StackFit.expand,
                               children: [
                                 Positioned.fill(
-                                  top: tabGap,
-                                  bottom: tabGap,
+                                  top: 9,
+                                  bottom: 9,
                                   child: CustomPaint(
                                     key: const ValueKey('edit-toolbar-frame'),
                                     painter: WatercolourRule(

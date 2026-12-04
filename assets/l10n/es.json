@@ -1492,14 +1492,14 @@
   "Read the sheet": "Lee el plano",
   "Place or edit a part to start. Beat 1 appears beside the title after the first move. The gear opens Settings. The picker shows In progress or Done.": "Coloca o modifica una pieza para empezar. El pulso 1 aparece junto al título tras el primer movimiento. El engranaje abre Ajustes. El selector indica En curso o Completado.",
   "Place a part": "Coloca una pieza",
-  "Tap a star below the objective to review awards. Earned stars are red. Speed and Zoom are below the tray.": "Toca una estrella bajo el objetivo para ver los premios. Las estrellas ganadas son rojas. La velocidad y el zoom están bajo la bandeja.",
+  "Tap the stars beside the sink readings to review awards. Earned stars are red. Speed and Zoom are below the tray.": "Toca las estrellas junto a las lecturas de los destinos para ver los premios. Las estrellas ganadas son rojas. La velocidad y el zoom están bajo la bandeja.",
   "Tap an empty cell or drag from the tray. Parts start as shown. Edits restart the run. Below the tray, use the chevrons for speed and the magnifier for zoom.": "Toca una casilla libre o arrastra la pieza sin girarla. Cada cambio reinicia el envío. Bajo la bandeja, usa las flechas para la velocidad y la lupa para el zoom.",
   "Aim the arrow": "Orienta la flecha",
   "Tap a part to rotate it. Drag it to another cell to move it, or back to the tray to remove it. Drag an empty cell to aim a part or pan when zoomed in.": "Toca la pieza para girarla. Arrástrala a otra casilla para moverla o a la bandeja para quitarla. Arrastra desde una casilla vacía para orientar la pieza o desplazarte con zoom.",
   "Follow the bit": "Sigue el bit",
   "The bit picks up the token. Its cell stays reserved. Erase returns all parts to the tray. Undo brings them back. Reset also clears the edit history. You keep your stars.": "El bit recoge la ficha. Su casilla sigue reservada. Borrar devuelve todas las piezas a la bandeja. Deshacer las recupera. Reiniciar también borra el historial. Conservas tus estrellas.",
   "Fill the sink": "Llena el destino",
-  "Fill the sinks in order to win. The token and challenge earn bonus stars. Earn them all to fill the group star. Play reruns your saved layout.": "Llena los destinos en orden. La ficha y el reto dan estrellas al ganar. Consíguelas todas para llenar la estrella del grupo. Jugar repite la ruta guardada.",
+  "Fill each sink in the order shown. Tap the stars beside the readings for the token and challenge conditions. Earn all stars to fill the group star. Play reruns your saved layout.": "Llena los destinos en orden. Toca las estrellas para ver los premios de la ficha y del reto. Gánalas todas para completar el grupo. Jugar repite tu ruta.",
   "Feedback": "Realimentación",
   "Antennas": "Antenas",
   "Back to group": "Volver al grupo",
@@ -1669,5 +1669,8 @@
   "Keep both branches feeding {targets}.": "Mantén ambas ramas alimentando {targets}.",
   "Send two low results to {targets}.": "Envía dos ceros a {targets}.",
   "Send both comparisons to {targets} in order.": "Envía ambas comparaciones a {targets} en orden.",
-  "Deliver the sum and carry to {targets}, respectively.": "Entrega la suma y el acarreo a {targets}, respectivamente."
+  "Deliver the sum and carry to {targets}, respectively.": "Entrega la suma y el acarreo a {targets}, respectivamente.",
+  "Add the two source bits.": "Suma los dos bits de origen.",
+  "Sum": "Suma",
+  "Carry": "Acarreo"
 }

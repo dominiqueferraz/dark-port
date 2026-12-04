@@ -144,6 +144,11 @@ void main() {
       await tester.tap(find.text('Next'));
       await tester.pump();
       expect(find.text('Behind'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('solution-stars')));
+      await tester.pumpAndSettle();
+      expect(find.text('Complete the objective'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       await tester.tap(find.byTooltip('Back to group'));
       await tester.pumpAndSettle();
