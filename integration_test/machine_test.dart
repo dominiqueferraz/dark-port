@@ -126,7 +126,7 @@ void main() {
       expect(find.text('Place a part'), findsOneWidget);
       await tester.tap(find.byTooltip('Close'));
       await tester.pump(const Duration(milliseconds: 350));
-      for (var i = 0; i < 2; i++) {
+      for (var i = 0; i < 3; i++) {
         await tester.tap(find.text('Next'));
         await tester.pump();
       }
@@ -135,6 +135,8 @@ void main() {
       await tester.tap(turn);
       await tester.pump();
       expect(turnLabel(), contains('Turn East'));
+      await tester.tap(find.text('Next'));
+      await tester.pump();
       await tester.tap(turn);
       await tester.pump();
       expect(turnLabel(), contains('Turn South'));

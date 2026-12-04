@@ -94,13 +94,14 @@ class _MachineRoomState extends State<MachineRoom>
   BendStep get step =>
       level.id == 'bend' ? widget.lessons.bend : BendStep.finished;
   bool get guided => step != BendStep.finished;
+  bool tipDismissed = false;
+  bool get tipOpen => guided && !tipDismissed;
   Cell get bend => math.Point(level.sinks.first.at.x, level.sources.first.at.y);
   bool get bendNeedsRotation =>
       step == BendStep.watch && parts[bend]?.direction != 1;
-  bool get awaitingTutorialPlay => step == BendStep.watch && !clock.isActive;
   Cell? get target => switch (step) {
     BendStep.source => level.sources.first.at,
-    BendStep.watch => awaitingTutorialPlay ? bend : level.tokenCell,
+    BendStep.watch => clock.isActive ? level.tokenCell : bend,
     BendStep.sink => level.sinks.first.at,
     BendStep.place => bend,
     _ => null,
@@ -319,9 +320,10 @@ class _MachineRoomState extends State<MachineRoom>
     }
   }
 
-  bool get solving => !completed && !reportOpen;
+  bool get solving => !tipOpen && !completed && !reportOpen;
 
   bool get canPlay =>
+      !tipOpen &&
       parts.isNotEmpty &&
       (!guided || step == BendStep.watch) &&
       !bendNeedsRotation &&
@@ -339,7 +341,10 @@ class _MachineRoomState extends State<MachineRoom>
     attempt++;
     widget.history.clear();
     tool = level.stock.keys.first;
-    if (guided) widget.lessons.bend = BendStep.source;
+    if (guided) {
+      widget.lessons.bend = BendStep.source;
+      tipDismissed = false;
+    }
     edit({}, remember: false);
   }
 
@@ -358,13 +363,15 @@ class _MachineRoomState extends State<MachineRoom>
     setState(() {
       parts = next;
       if (step == BendStep.place || step == BendStep.watch) {
-        widget.lessons.bend = parts.containsKey(bend)
+        final nextStep = parts.containsKey(bend)
             ? BendStep.watch
             : BendStep.place;
+        if (nextStep != step) tipDismissed = false;
+        widget.lessons.bend = nextStep;
       }
       if (step == BendStep.watch) widget.lessons.seen.add('Data token');
       restart();
-      if (parts.isEmpty || bendNeedsRotation) {
+      if (tipOpen || parts.isEmpty || bendNeedsRotation) {
         clock.stop();
       } else if (!clock.isActive) {
         clock.start();
@@ -389,6 +396,7 @@ class _MachineRoomState extends State<MachineRoom>
   }
 
   bool available(Cell cell, Part part) =>
+      !tipOpen &&
       (!guided || (step == BendStep.place && cell == bend)) &&
       level.allowsPart(cell) &&
       parts[cell] == null &&
@@ -493,7 +501,7 @@ class _MachineRoomState extends State<MachineRoom>
       final reduced = MediaQuery.disableAnimationsOf(context);
       return DragTarget<Part>(
         onWillAcceptWithDetails: (details) =>
-            level.stock.containsKey(details.data),
+            !tipOpen && level.stock.containsKey(details.data),
         onAcceptWithDetails: (details) {
           final cell = globalCell(details.offset);
           if (cell != null) place(cell, details.data.initialPiece);
@@ -558,11 +566,11 @@ class _MachineRoomState extends State<MachineRoom>
                 rect: geometry.rect(cell).deflate(1),
                 child: BendLesson(
                   step: step,
-                  awaitingPlay: awaitingTutorialPlay,
                   needsRotation: bendNeedsRotation,
                   onNext: switch (step) {
                     BendStep.source => () => advance(BendStep.sink, 'Source'),
                     BendStep.sink => () => advance(BendStep.place, 'Sink'),
+                    _ when tipOpen => () => setState(() => tipDismissed = true),
                     _ => null,
                   },
                   child: IgnorePointer(
@@ -593,7 +601,7 @@ class _MachineRoomState extends State<MachineRoom>
 
   Widget cellGestures(BuildContext context, Cell cell, bool zoomed) {
     final placed = parts.containsKey(cell);
-    final draggable = placed || !zoomed;
+    final draggable = !tipOpen && (placed || !zoomed);
     final removable = solving && placed;
     final onTap = canTap(cell) ? () => tap(cell) : null;
     return Semantics(
@@ -621,6 +629,7 @@ class _MachineRoomState extends State<MachineRoom>
   }
 
   bool canTap(Cell cell) {
+    if (tipOpen) return false;
     if (guided) {
       return cell == bend && (step == BendStep.place || step == BendStep.watch);
     }
@@ -691,7 +700,7 @@ class _MachineRoomState extends State<MachineRoom>
         child: GestureDetector(
           key: ValueKey('tray-${part.code}'),
           behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => tool = part),
+          onTap: tipOpen ? null : () => setState(() => tool = part),
           child: Container(
             constraints: const BoxConstraints(minHeight: PartsTray.tileHeight),
             padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -739,7 +748,7 @@ class _MachineRoomState extends State<MachineRoom>
         ),
       ),
     );
-    if (left == 0) return tile;
+    if (tipOpen || left == 0) return tile;
     return Draggable<Part>(
       data: part,
       dragAnchorStrategy: pointerDragAnchorStrategy,
@@ -981,8 +990,8 @@ class _MachineRoomState extends State<MachineRoom>
       ),
       tools: [
         button('Play', SheetGlyph.play, canPlay ? play : null),
-        button(paceName, paceIcon, speed),
-        button('Reset', SheetGlyph.reset, resetBoard),
+        button(paceName, paceIcon, tipOpen ? null : speed),
+        button('Reset', SheetGlyph.reset, tipOpen ? null : resetBoard),
         button(
           'Undo',
           SheetGlyph.undo,

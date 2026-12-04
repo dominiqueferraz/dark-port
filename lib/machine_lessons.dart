@@ -201,13 +201,12 @@ class BendLesson extends StatefulWidget {
   const BendLesson({
     super.key,
     required this.step,
-    required this.awaitingPlay,
     required this.needsRotation,
     this.onNext,
     required this.child,
   });
   final BendStep step;
-  final bool awaitingPlay, needsRotation;
+  final bool needsRotation;
   final VoidCallback? onNext;
   final Widget child;
 
@@ -228,17 +227,16 @@ class _BendLessonState extends State<BendLesson> {
         'Sink A has one slot marked 1. It fills when a 1 arrives.',
       BendStep.place =>
         'Tap the outlined cell to place Turn with its arrow pointing right.',
-      BendStep.watch when widget.needsRotation => 'Tap Turn until its arrow points down toward A. Then the first beat starts.',
-      BendStep.watch when widget.awaitingPlay =>
-        'Tap Play below the tray to run the saved route.',
-      BendStep.watch => 'Watch the 1 turn toward A. A bit collects the glowing token if it crosses its cell.',
+      BendStep.watch when widget.needsRotation => 'Tap Turn until it points down toward A to start. A bit collects the token if it crosses its cell.',
+      BendStep.watch => 'Tap Play below the tray to start. A bit collects the token if it crosses its cell.',
       BendStep.finished => '',
     };
     return OverlayPortal.overlayChildLayoutBuilder(
       controller: portal,
       child: widget.child,
       overlayChildBuilder: (context, info) {
-        if (ModalRoute.isCurrentOf(this.context) != true) {
+        if (widget.onNext == null ||
+            ModalRoute.isCurrentOf(this.context) != true) {
           return const SizedBox.shrink();
         }
         final anchor = MatrixUtils.transformRect(
@@ -262,20 +260,13 @@ class _BendLessonState extends State<BendLesson> {
         final rightEdge = surface == null
             ? bounds.right
             : math.min(bounds.right, surface.right - 6);
-        final width = math.min(236.0, rightEdge - leftEdge);
-        final preferredLeft = step == BendStep.place || step == BendStep.watch
-            ? math.max(anchor.right - width, leftEdge + 86)
-            : anchor.center.dx - width / 2;
-        final left = preferredLeft
+        final width = math.min(280.0, rightEdge - leftEdge);
+        final left = (anchor.center.dx - width / 2)
             .clamp(leftEdge, math.max(leftEdge, rightEdge - width))
             .toDouble();
-        final topClearance = surface == null ? bounds.top : surface.top + 35;
-        final roomAbove = anchor.top - topClearance;
+        final roomAbove = anchor.top - bounds.top;
         final roomBelow = bounds.bottom - anchor.bottom;
-        final above =
-            roomAbove > roomBelow ||
-            (step == BendStep.place &&
-                roomAbove >= MediaQuery.textScalerOf(context).scale(85));
+        final above = roomAbove > roomBelow;
         final tip = (anchor.center.dx - left)
             .clamp(12.0, width - 12)
             .toDouble();
@@ -292,41 +283,62 @@ class _BendLessonState extends State<BendLesson> {
                 constraints: BoxConstraints(
                   maxHeight: math.max(0, (above ? roomAbove : roomBelow) - 2),
                 ),
-                child: SingleChildScrollView(
+                child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                    12,
-                    above ? 8 : 17,
-                    12,
-                    above ? 17 : 8,
+                    14,
+                    above ? 10 : 19,
+                    14,
+                    above ? 19 : 10,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        context.t('Tutorial · {n} of {total}', {
-                          'n': step.index + 1,
-                          'total': BendStep.finished.index,
-                        }),
-                        style: draftingLettering(
-                          13,
-                          color: context.sheet.approval,
-                          weight: FontWeight.w600,
+                      Flexible(
+                        child: SingleChildScrollView(
+                          key: ValueKey(step),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.t('Tutorial · {n} of {total}', {
+                                  'n': step.index + 1,
+                                  'total': BendStep.finished.index,
+                                }),
+                                style: draftingLettering(
+                                  13,
+                                  color: context.sheet.approval,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                context.t(text),
+                                style: draftingLettering(
+                                  17,
+                                  color: context.sheet.ink,
+                                  spacing: .15,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      Text(
-                        context.t(text),
-                        style: draftingLettering(
-                          17,
-                          color: context.sheet.ink,
-                          spacing: .15,
-                        ),
-                      ),
-                      if (widget.onNext != null)
-                        TextButton(
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: OutlinedButton(
                           onPressed: widget.onNext,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: context.sheet.ink,
+                            side: BorderSide(color: context.sheet.approval),
+                            minimumSize: const Size(64, 44),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            textStyle: draftingControlLettering,
+                          ),
                           child: Text(context.t('Next')),
                         ),
+                      ),
                     ],
                   ),
                 ),

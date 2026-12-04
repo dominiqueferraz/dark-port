@@ -11,7 +11,7 @@ import 'watercolour_rules.dart';
 enum _Step {
   read(
     'Read the sheet',
-    'Place or edit a part to start. Beat 1 appears beside the title after the first move. The gear opens Settings. The picker shows In progress or Done.',
+    'Next closes each tutorial tip. Place or edit a part to start. Beat 1 marks the first move. The gear opens Settings. The picker shows In progress or Done.',
   ),
   place(
     'Place a part',

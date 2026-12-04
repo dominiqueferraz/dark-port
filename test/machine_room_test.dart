@@ -407,6 +407,20 @@ void main() {
       await tester.tap(cell(parseCell('2,1')));
       expect(layout, isEmpty);
       final turn = cell(parseCell('5,1'));
+      final next = find.widgetWithText(OutlinedButton, 'Next').hitTestable();
+      await tester.tap(turn);
+      await tester.dragFrom(
+        tester.getCenter(find.byKey(const ValueKey('tray-T'))),
+        tester.getCenter(turn) -
+            tester.getCenter(find.byKey(const ValueKey('tray-T'))),
+      );
+      await tester.pump();
+      expect(layout, isEmpty);
+      expect(editEnabled(tester, 'Reset'), isFalse);
+      await tester.tap(next);
+      await tester.pump();
+      expect(find.text('Next'), findsNothing);
+      expect(layout, isEmpty);
       await tester.tap(turn);
       await tester.pump();
       expect(layout[parseCell('5,1')]?.direction, 0);
@@ -414,31 +428,48 @@ void main() {
       expect(editEnabled(tester, 'Play'), isFalse);
       expect(
         find.text(
-          'Tap Turn until its arrow points down toward A. Then the first beat starts.',
+          'Tap Turn until it points down toward A to start. A bit collects the token if it crosses its cell.',
         ),
         findsOneWidget,
       );
+      await tester.tap(turn);
+      await tester.pump(const Duration(seconds: 2));
+      expect(layout[parseCell('5,1')]?.direction, 0);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
+      expect(editEnabled(tester, 'Undo'), isFalse);
+      await tester.tap(next);
+      await tester.pump();
       await tester.tap(find.byTooltip('Undo'));
       await tester.pump();
       expect(lessons.bend, BendStep.place);
+      await tester.tap(next);
+      await tester.pump();
       await tester.tap(find.byTooltip('Redo'));
       await tester.pump();
       expect(lessons.seen, {'Source', 'Sink', 'Turn', 'Data token'});
+      await tester.tap(next);
+      await tester.pump();
       await tester.tap(turn);
       await tester.pump();
       expect(layout[parseCell('5,1')]?.direction, 1);
       await tester.pumpWidget(const SizedBox());
       await pumpRoom(tester, l, initial: layout, lessons: lessons);
       expect(find.text('Beat 0'), findsNothing);
-      expect(editEnabled(tester, 'Play'), isTrue);
+      expect(editEnabled(tester, 'Play'), isFalse);
       expect(
-        find.text('Tap Play below the tray to run the saved route.'),
+        find.text(
+          'Tap Play below the tray to start. A bit collects the token if it crosses its cell.',
+        ),
         findsOneWidget,
       );
+      await tester.tap(next);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
+      expect(editEnabled(tester, 'Play'), isTrue);
       await tester.tap(find.byTooltip('Play'));
       await tester.pump();
       expect(lessons.bend, BendStep.watch);
-      expect(find.text('Tutorial · 4 of 4'), findsOneWidget);
+      expect(find.text('Tutorial · 4 of 4'), findsNothing);
       for (var t = 0; t < 28; t++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -446,6 +477,37 @@ void main() {
       expect(lessons.bend, BendStep.finished);
     },
   );
+
+  testWidgets('Next stays reachable above and below the cell with large text', (
+    tester,
+  ) async {
+    const locale = Locale('pt', 'BR');
+    await tester.runAsync(() => GameStrings.delegate.load(locale));
+    await pumpRoom(
+      tester,
+      levels.first,
+      lessons: MachineLessons(),
+      screen: const Size(568, 320),
+      scale: 1.8,
+      locale: locale,
+      sheet: SheetStyle.watercolourOutline,
+    );
+    final strings = GameStrings.of(tester.element(find.byType(MachineRoom)));
+    final next = find.widgetWithText(OutlinedButton, strings.translate('Next'));
+    for (final step in [BendStep.source, BendStep.sink, BendStep.place]) {
+      final scroll = find.byKey(ValueKey(step));
+      final button = tester.getRect(next);
+      expect(button.height, greaterThanOrEqualTo(44));
+      expect(button.top, greaterThan(tester.getRect(scroll).bottom));
+      expect(next.hitTestable(), findsOneWidget);
+      await tester.drag(scroll, const Offset(0, -60));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(next), button);
+      await tester.tap(next);
+      await tester.pump();
+    }
+    expect(next, findsNothing);
+  });
 
   testWidgets(
     'an unfinished sheet waits for a placement before its first beat',
