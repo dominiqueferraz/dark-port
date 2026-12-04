@@ -161,7 +161,7 @@ Future<void> showPartsGuide(
                       if (category == 'Board')
                         Text(
                           context.t(
-                            'Hollow stars mark awards still to earn. Tap the stars on the board to review awards. Tap the speed below the tray to change it.',
+                            'Tap a star below the objective to review awards. Earned stars are red. Speed and Zoom are below the tray.',
                           ),
                         )
                       else

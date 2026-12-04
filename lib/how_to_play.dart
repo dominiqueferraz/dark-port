@@ -11,19 +11,19 @@ import 'watercolour_rules.dart';
 enum _Step {
   read(
     'Read the sheet',
-    'Place or edit a part to start. Beat 1 marks the first move. The gear opens Settings. The picker shows In progress or Done.',
+    'Place or edit a part to start. Beat 1 appears beside the title after the first move. The gear opens Settings. The picker shows In progress or Done.',
   ),
   place(
     'Place a part',
-    'Tap an empty cell or drag from the tray. Parts start as shown in the tray. Edits restart the run. The chevrons change speed.',
+    'Tap an empty cell or drag from the tray. Parts start as shown. Edits restart the run. Below the tray, use the chevrons for speed and the magnifier for zoom.',
   ),
   aim(
     'Aim the arrow',
-    'Tap to rotate. Drag to move, or drop on the tray to remove. Drag from an empty cell to aim a new part or to pan when zoomed in.',
+    'Tap a part to rotate it. Drag it to another cell to move it, or back to the tray to remove it. Drag an empty cell to aim a part or pan when zoomed in.',
   ),
   collect(
     'Follow the bit',
-    'The bit collects the token as it passes. Its cell stays reserved. Erase removes all parts and can be undone. Reset clears the board and history. You keep your stars.',
+    'The bit picks up the token. Its cell stays reserved. Erase returns all parts to the tray. Undo brings them back. Reset also clears the edit history. You keep your stars.',
   ),
   finish(
     'Fill the sink',
@@ -128,17 +128,17 @@ class _HelpFigure extends CustomPainter {
     if (aimed) {
       canvas.drawLine(turn, end, border..color = sheet.stamp);
     }
-    drawSource(canvas, start, 38, source, sheet);
+    drawSource(canvas, start, sheet.outlinedParts ? 32 : 38, source, sheet);
     drawSink(
       canvas,
       end,
-      33,
+      sheet.outlinedParts ? 32 : 33,
       sink,
       sheet,
       filled: step == _Step.finish ? 1 : 0,
     );
     if (step.index < _Step.collect.index) {
-      drawDataToken(canvas, token, 10, sheet);
+      drawDataToken(canvas, token, sheet.outlinedParts ? 32 : 20, sheet);
     }
     if (step == _Step.place) {
       const tray = Offset(118, 64);
@@ -149,7 +149,13 @@ class _HelpFigure extends CustomPainter {
         ),
         border,
       );
-      drawPiece(canvas, tray, 28, Part.turn.initialPiece, sheet);
+      drawPiece(
+        canvas,
+        tray,
+        sheet.outlinedParts ? 32 : 28,
+        Part.turn.initialPiece,
+        sheet,
+      );
       final target = Rect.fromCenter(center: turn, width: 26, height: 26);
       canvas.drawRect(target, border..color = sheet.approval);
       final guide = Path()
@@ -165,7 +171,9 @@ class _HelpFigure extends CustomPainter {
         border,
       );
     }
-    if (aimed) drawPiece(canvas, turn, 34, piece, sheet);
+    if (aimed) {
+      drawPiece(canvas, turn, sheet.outlinedParts ? 32 : 34, piece, sheet);
+    }
     final bit = switch (step) {
       _Step.read || _Step.place => const Offset(86, 21),
       _Step.aim => const Offset(194, 21),

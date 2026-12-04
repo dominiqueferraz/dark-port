@@ -13,7 +13,7 @@ Audit checks the objective text and exact stars awarded by the recorded routes.
 Replay prints ordered bits, sink fills and challenge evidence on every beat. Tune tries every
 legal one-piece addition, removal, move or rotation from the starting layout.
 Search enumerates row-major layouts in increasing part count up to the budget.
-Coordinates in layout files are zero-based "x,y" keys paired with [code, direction].''';
+Layout keys are "x,y" paired with [code, direction]. A1 is "0,0" and A0 is "0,-1".''';
 
 enum Stop { won, exhausted, loop, limit }
 
@@ -207,7 +207,7 @@ Iterable<Layout> edits(MachineLevel level, Layout layout) sync* {
     if (removed != null) yield remaining;
     final kinds = removed == null ? level.stock.keys : [removed.part];
     for (final part in kinds.where((p) => level.left(remaining, p) > 0)) {
-      for (var y = 0; y < level.height; y++) {
+      for (var y = MachineLevel.firstRow; y <= level.lastRow; y++) {
         for (var x = 0; x < level.width; x++) {
           final at = Cell(x, y);
           if (!level.allowsPart(at) || remaining.containsKey(at)) continue;
@@ -226,7 +226,7 @@ Iterable<Layout> edits(MachineLevel level, Layout layout) sync* {
 
 Iterable<Layout> arrangements(MachineLevel level, int maxParts) sync* {
   final cells = [
-    for (var y = 0; y < level.height; y++)
+    for (var y = MachineLevel.firstRow; y <= level.lastRow; y++)
       for (var x = 0; x < level.width; x++)
         if (level.allowsPart(Cell(x, y))) Cell(x, y),
   ];

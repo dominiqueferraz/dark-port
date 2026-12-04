@@ -366,7 +366,7 @@ void main() {
       await pumpRoom(tester, l, lessons: lessons, edited: (v) => layout = v);
       await tester.tap(cell(parseCell('2,1')));
       expect(lessons.bend, BendStep.source);
-      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.text('Beat 0'), findsNothing);
       expect(layout, isEmpty);
       await tester.tap(find.byTooltip('Zoom in'));
       await tester.pump();
@@ -396,7 +396,7 @@ void main() {
       for (var n = 0; n < 5; n++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Place to start'), findsOneWidget);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       await expectLater(
         find.byKey(const ValueKey('sheet-capture')),
         matchesGoldenFile('goldens/machine/tutorial.png'),
@@ -426,7 +426,7 @@ void main() {
       expect(layout[parseCell('5,1')]?.direction, 1);
       await tester.pumpWidget(const SizedBox());
       await pumpRoom(tester, l, initial: layout, lessons: lessons);
-      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.text('Beat 0'), findsNothing);
       expect(editEnabled(tester, 'Play'), isTrue);
       expect(
         find.text('Tap Play below the tray to run the saved route.'),
@@ -451,7 +451,7 @@ void main() {
       await pumpRoom(tester, level);
       await tester.tap(find.byKey(const ValueKey('tray-T')));
       await tester.pump(const Duration(seconds: 2));
-      expect(find.text('Place to start'), findsOneWidget);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       await tester.tap(cell(const Cell(4, 2)));
       await tester.pump();
       expect(find.text('Beat 0'), findsOneWidget);
@@ -601,7 +601,7 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('Beat 0'), findsOneWidget);
+    expect(find.text('Beat 0'), findsNothing);
   });
   for (final locale in [const Locale('pt', 'BR'), const Locale('es')]) {
     testWidgets('all five help steps fit at standard text size in $locale', (
@@ -816,7 +816,7 @@ void main() {
       for (var frame = 0; frame < 5; frame++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Place to start'), findsOneWidget);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       final prefix = '${levels.sheetNumber(levels.indexOf(l))}-${l.id}';
       if (captureDirectory.isNotEmpty) {
         await captureSheet(tester, '$prefix-opening');
@@ -902,13 +902,22 @@ void main() {
       final area = tester.getRect(find.byKey(const ValueKey('playing-area')));
       final zoom = tester.getRect(find.byTooltip('Zoom in'));
       expect(bar.top, closeTo(area.top, .01));
-      expect(zoom.top - area.top, closeTo(area.right - zoom.right, .01));
-      expect(
-        tester.getCenter(find.byKey(const ValueKey('beat-counter'))).dy,
-        closeTo(zoom.center.dy, .01),
-      );
+      expect(area.overlaps(zoom), isFalse);
+      for (var x = 0; x < l.width; x++) {
+        final at = Cell(x, MachineLevel.firstRow);
+        expect(l.allowsPart(at), isTrue);
+        expect(cell(at).hitTestable(), findsOneWidget);
+      }
       expect(divider.height, 26);
-      final actions = ['Play', 'Fast', 'Reset', 'Undo', 'Redo', 'Erase'];
+      final actions = [
+        'Play',
+        'Fast',
+        'Reset',
+        'Undo',
+        'Redo',
+        'Erase',
+        'Zoom in',
+      ];
       for (final (index, action) in actions.indexed) {
         expect(
           iconBounds(action).center.dx,
@@ -943,15 +952,28 @@ void main() {
       expect(tester.getRect(number).right, lessThan(help.left));
       expect(find.byTooltip('Settings').hitTestable(), findsOneWidget);
       final starsRect = tester.getRect(
-        find.byKey(const ValueKey('puzzle-solution-stars')),
+        find.byKey(const ValueKey('objective-star-1')),
       );
       final first = cell(Cell(0, 0));
-      final last = cell(Cell(l.width - 1, l.height - 1));
+      final last = cell(Cell(l.width - 1, l.lastRow));
       expect(tester.getRect(first).left, closeTo(area.left, 2));
       expect(tester.getRect(last).right, closeTo(area.right, 2));
       expect(tester.getRect(last).bottom, closeTo(area.bottom, 2));
-      expect(starsRect.topLeft.dx, greaterThan(area.left));
-      expect(starsRect.top, closeTo(zoom.top, .01));
+      expect(starsRect.left, greaterThan(area.right));
+      expect(starsRect.top, greaterThan(objective.bottom));
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('objective-star-1')),
+          matching: find.text('Complete the objective'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        starsRect.bottom,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const ValueKey('objective-star-4'))).dy,
+        ),
+      );
       for (var x = 0; x < l.width; x++) {
         expect(cell(Cell(x, 0)).hitTestable(), findsOneWidget);
       }
@@ -1036,9 +1058,62 @@ void main() {
         tester.getCenter(status).dx,
         greaterThan(tester.getCenter(title).dx),
       );
-      expect(find.text('Place to start'), findsOneWidget);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       expect(editEnabled(tester, 'Play'), isFalse);
       expect(tester.takeException(), isNull);
+    });
+  }
+  for (final sheet in SheetStyle.playerThemes) {
+    testWidgets('the former control strip accepts parts on ${sheet.name}', (
+      tester,
+    ) async {
+      final level = levels.first;
+      Layout layout = {};
+      await pumpRoom(
+        tester,
+        level,
+        sheet: sheet,
+        stars: 1,
+        edited: (value) => layout = value,
+      );
+      final title = find.widgetWithText(SheetSectionLabel, level.title);
+      expect(
+        find.descendant(of: title, matching: find.byType(SheetDoneBadge)),
+        findsOneWidget,
+      );
+      final brief = find.byKey(const ValueKey('puzzle-brief-frame'));
+      final earned = find.descendant(
+        of: brief,
+        matching: find.byIcon(Icons.star),
+      );
+      expect(tester.widget<Icon>(earned).color, sheet.stamp);
+      expect(
+        find.descendant(of: brief, matching: find.byIcon(Icons.star_border)),
+        findsNWidgets(2),
+      );
+      const first = Cell(0, MachineLevel.firstRow);
+      final last = Cell(level.width - 1, MachineLevel.firstRow);
+      await tester.tap(cell(first));
+      await tester.pump();
+      expect(
+        find.descendant(of: title, matching: find.text('Beat 0')),
+        findsOneWidget,
+      );
+      expect(find.byType(SheetDoneBadge), findsNothing);
+      expect(layout[first], Part.turn.initialPiece);
+      final from = tester.getCenter(cell(first));
+      await tester.dragFrom(from, tester.getCenter(cell(last)) - from);
+      await tester.pump();
+      expect(layout, {last: Part.turn.initialPiece});
+      expect(decodeLayout(level, encodeLayout(layout)), layout);
+      expect(level.allowsPart(last), isTrue);
+      final fromLast = tester.getCenter(cell(last));
+      await tester.dragFrom(
+        fromLast,
+        tester.getCenter(find.byTooltip('Zoom in')) - fromLast,
+      );
+      await tester.pump();
+      expect(layout, {last: Part.turn.initialPiece});
     });
   }
   testWidgets('the reserved token rejects tray, tap, aim and move gestures', (
@@ -1175,7 +1250,7 @@ void main() {
     await tester.tap(find.byTooltip('Reset'));
     await tester.pump();
     expect(find.byTooltip('Zoom in'), findsOneWidget);
-    expect(find.text('Place to start'), findsOneWidget);
+    expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
     expect(edits.last, isEmpty);
     expect(history.canUndo || history.canRedo, isFalse);
   });
@@ -1287,11 +1362,9 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Beat 0'), findsOneWidget);
       final counter = find.byKey(const ValueKey('beat-counter'));
-      final counterStyle = tester.widget<Text>(counter).style;
-      expect(counterStyle?.fontFamily, 'DINish Condensed');
-      expect(counterStyle?.fontFeatures, [const FontFeature.tabularFigures()]);
+      expect(counter, findsNothing);
+      expect(find.byType(SheetDoneBadge), findsOneWidget);
       expect(editEnabled(tester, 'Play'), isTrue);
       expect(editEnabled(tester, 'Undo'), isTrue);
       expect(editEnabled(tester, 'Redo'), isFalse);
@@ -1316,8 +1389,16 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       final empty = action == 'Remove' || action == 'Reset';
-      expect(find.text(empty ? 'Place to start' : 'Beat 1'), findsOneWidget);
-      expect(tester.widget<Text>(counter).style, counterStyle);
+      if (empty) {
+        expect(counter, findsNothing);
+        expect(find.byType(SheetDoneBadge), findsOneWidget);
+      } else {
+        expect(find.text('Beat 1'), findsOneWidget);
+        expect(find.byType(SheetDoneBadge), findsNothing);
+        final style = tester.widget<Text>(counter).style!;
+        expect(style.fontFamily, 'DINish Condensed');
+        expect(style.fontFeatures, [const FontFeature.tabularFigures()]);
+      }
     });
   }
   testWidgets('canceling a tray drag preserves stock and history', (
@@ -1391,7 +1472,7 @@ void main() {
     }
     await tester.pump();
     expect(marks, 5);
-    expect(find.text('Beat 12'), findsOneWidget);
+    expect(find.byType(SheetDoneBadge), findsOneWidget);
     expect(dialogStars(true), findsNWidgets(2));
     expect(dialogStars(false), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
@@ -1443,20 +1524,26 @@ void main() {
     expect(find.byTooltip('Undo'), findsOneWidget);
   });
   testWidgets(
-    'the corner stars and completion show independent award conditions',
+    'the info panel and completion show independent award conditions',
     (tester) async {
       final l = levels[2],
           ref = refs.firstWhere(
             (r) => r['id'] == l.id && r['reference'] == 'ref',
           );
       await startSavedRoute(tester, l, decodeLayout(l, ref['parts']));
-      final corner = find.byKey(const ValueKey('puzzle-solution-stars'));
-      final fit = find.byTooltip('Zoom in');
-      expect(tester.getCenter(corner).dx, lessThan(tester.getCenter(fit).dx));
-      await tester.tap(corner);
+      final goal = find.byKey(const ValueKey('objective-star-1'));
+      await tester.ensureVisible(goal);
+      await tester.tap(goal);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(dialogStars(false), findsNWidgets(3));
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Complete the objective'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -1473,7 +1560,7 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(corner);
+      await tester.tap(goal);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(dialogStars(true), findsOneWidget);
@@ -1559,6 +1646,10 @@ void main() {
       for (var n = 1; n <= 22; n++) {
         await tester.pump(const Duration(milliseconds: 100));
         await tester.pump(const Duration(milliseconds: 100));
+        if (n == 22) {
+          expect(counter, findsNothing);
+          continue;
+        }
         expect(find.text('Beat $n'), findsOneWidget);
         if (n >= 10) {
           final width = tester.getSize(counter).width;
@@ -1574,7 +1665,7 @@ void main() {
       expect(find.text('All sinks filled'), findsOneWidget);
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
-      expect(find.text('Beat 22'), findsOneWidget);
+      expect(find.byType(SheetDoneBadge), findsOneWidget);
       expect(tester.widget<SinkObjective>(find.byType(SinkObjective)).fills, [
         3,
       ]);
@@ -1588,13 +1679,13 @@ void main() {
       expect(editEnabled(tester, 'Play'), isFalse);
       await tester.tap(find.byTooltip('Reset'));
       await tester.pump();
-      expect(find.text('Place to start'), findsOneWidget);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       expect(tester.widget<SinkObjective>(find.byType(SinkObjective)).fills, [
         0,
       ]);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Place to start'), findsOneWidget);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
     },
   );
   testWidgets('a live repeating route identifies the unfinished sink', (
@@ -1633,11 +1724,11 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     final counter = find.byKey(const ValueKey('beat-counter'));
-    final stopped = tester.widget<Text>(counter).data;
+    expect(counter, findsNothing);
     for (var t = 0; t < 10; t++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(tester.widget<Text>(counter).data, stopped);
+    expect(counter, findsNothing);
     await tester.tap(cell(parseCell('3,0')));
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Beat 0'), findsOneWidget);
@@ -1693,17 +1784,7 @@ void main() {
           tester.getCenter(status).dx,
           greaterThan(tester.getCenter(brief).dx),
         );
-        final prompt = find.text(strings.translate('Place to start'));
-        final stars = find.byKey(const ValueKey('puzzle-solution-stars'));
-        final zoom = find.byTooltip(strings.translate('Zoom in'));
-        expect(
-          tester.getRect(prompt).left,
-          greaterThan(tester.getRect(stars).right),
-        );
-        expect(
-          tester.getRect(prompt).right,
-          lessThan(tester.getRect(zoom).left),
-        );
+        expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
         await tester.scrollUntilVisible(
           find.text(expected),
           28,
@@ -1714,7 +1795,7 @@ void main() {
         );
         await tester.pump();
         expect(find.text(expected).hitTestable(), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('puzzle-solution-stars')));
+        await tester.tap(find.text(expected));
         await tester.pumpAndSettle();
         expect(
           find.descendant(
@@ -1729,7 +1810,7 @@ void main() {
   }
 
   testWidgets(
-    'the frame fills a short phone while tray tools and corner awards stay accessible',
+    'the frame fills a short phone while tray tools and panel awards stay accessible',
     (tester) async {
       final level = levels.firstWhere((l) => l.id == 'mix');
       await pumpRoom(
@@ -1742,16 +1823,12 @@ void main() {
       final frame = find.byType(DraftingSheet);
       expect(tester.getRect(frame).top, 0);
       expect(tester.getRect(frame).bottom, 320);
-      final stars = find.byKey(const ValueKey('puzzle-solution-stars'));
+      final stars = find.byKey(const ValueKey('objective-star-1'));
       final area = tester.getRect(find.byKey(const ValueKey('playing-area')));
-      final counter = tester.getRect(
-        find.byKey(const ValueKey('beat-counter')),
-      );
       expect(area.width, greaterThan(280));
       expect(find.byTooltip('Reset').hitTestable(), findsOneWidget);
-      expect(area.contains(counter.topRight), isTrue);
-      expect(area.contains(tester.getTopLeft(stars)), isTrue);
-      expect(counter.center.dx, greaterThan(tester.getCenter(stars).dx));
+      expect(tester.getRect(stars).left, greaterThan(area.right));
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       expect(find.byIcon(Icons.expand_less), findsNothing);
       expect(find.byIcon(Icons.expand_more), findsNothing);
       final position = tester.getCenter(stars);
@@ -1783,25 +1860,18 @@ void main() {
       await pumpRoom(tester, levels[2], edited: edits.add);
       final area = tester.getRect(find.byKey(const ValueKey('playing-area')));
       final zoom = tester.getRect(find.byTooltip('Zoom in'));
-      expect(area.contains(zoom.center), isTrue);
-      expect(
-        zoom.bottom,
-        lessThan(tester.getCenter(cell(parseCell('0,0'))).dy),
-      );
+      expect(area.overlaps(zoom), isFalse);
       final tile = cell(parseCell('3,2'));
       final column = find.byKey(const ValueKey('axis-column-3')),
-          row = find.byKey(const ValueKey('axis-row-2'));
+          row = find.byKey(const ValueKey('axis-row-3'));
       final firstRow = tester
           .getCenter(find.byKey(const ValueKey('axis-row-0')))
           .dy;
       final lastRow = tester
-          .getCenter(find.byKey(const ValueKey('axis-row-4')))
+          .getCenter(find.byKey(const ValueKey('axis-row-5')))
           .dy;
       final rowHeight = tester.getSize(tile).height;
-      final controls = tester.getRect(
-        find.byKey(const ValueKey('puzzle-solution-stars')),
-      );
-      expect(firstRow, greaterThan(controls.bottom));
+      expect(firstRow - rowHeight / 2, closeTo(area.top, 2));
       expect(lastRow + rowHeight / 2, closeTo(area.bottom, 2));
       void checkMargins() {
         expect(tester.getRect(row).right, lessThan(area.left));
@@ -1823,6 +1893,7 @@ void main() {
       final width = tester.getRect(tile).width;
       await tester.tap(find.byTooltip('Zoom in'));
       await tester.pump();
+      expect(tester.getRect(find.byTooltip('Fit board')), zoom);
       expect(tester.getRect(tile).width, closeTo(width * 2, .1));
       checkMargins();
       final beforePan = tester.getCenter(tile);

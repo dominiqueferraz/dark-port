@@ -3,42 +3,24 @@ import 'dart:ui' show PointMode;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'board_viewport.dart';
 import 'drafting_theme.dart';
 import 'machine.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
 
 class MachineGrid {
-  factory MachineGrid(Size size, MachineLevel level) {
-    final width = size.width / level.width;
-    final height = size.height / level.height;
-    // The first row shares the board with the fixed corner controls. Use
-    // the space above its artwork before adding any clearance of our own.
-    final unit = _unit(Size(width, height));
-    final firstCenter = BoardViewport.controlsBottom + unit * .62;
-    final inset = ((firstCenter - height / 2) / (1 - .5 / level.height)).clamp(
-      0.0,
-      size.height / 2,
-    );
-    return MachineGrid._(
-      Offset(0, inset),
-      Size(width, (size.height - inset) / level.height),
-    );
-  }
-
-  const MachineGrid._(this.origin, this.tile);
-  final Offset origin;
+  MachineGrid(Size size, MachineLevel level)
+    : tile = Size(size.width / level.width, size.height / level.height);
   final Size tile;
-
-  static double _unit(Size tile) => math.min(tile.shortestSide * .80, 56.0);
-  double get unit => _unit(tile);
-  Cell cell(Offset p) => math.Point(
-    ((p.dx - origin.dx) / tile.width).floor(),
-    ((p.dy - origin.dy) / tile.height).floor(),
+  double get unit => math.min(tile.shortestSide * .80, 56.0);
+  Cell cell(Offset p) => Cell(
+    (p.dx / tile.width).floor(),
+    (p.dy / tile.height).floor() + MachineLevel.firstRow,
   );
-  Offset at(Cell c) =>
-      origin + Offset((c.x + .5) * tile.width, (c.y + .5) * tile.height);
+  Offset at(Cell c) => Offset(
+    (c.x + .5) * tile.width,
+    (c.y - MachineLevel.firstRow + .5) * tile.height,
+  );
   Rect rect(Cell c) =>
       Rect.fromCenter(center: at(c), width: tile.width, height: tile.height);
 }
@@ -70,9 +52,9 @@ void drawFadedGrid(Canvas canvas, Rect bounds, Size tile, Color ink) {
     PointMode.points,
     dots,
     Paint()
-      ..color = ink.withValues(alpha: .21)
+      ..color = ink.withValues(alpha: .28)
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = .75,
+      ..strokeWidth = .9,
   );
 }
 
@@ -84,10 +66,7 @@ class MachineGridDrawing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final grid = MachineGrid(size, level);
-    final bounds =
-        grid.origin &
-        Size(grid.tile.width * level.width, grid.tile.height * level.height);
-    drawFadedGrid(canvas, bounds, grid.tile, ink);
+    drawFadedGrid(canvas, Offset.zero & size, grid.tile, ink);
   }
 
   @override
@@ -161,7 +140,7 @@ void drawPiece(
       outlined && (piece.part == Part.turn || piece.part == Part.antenna);
   if (outlined) {
     if (rotatesOutline) canvas.rotate(angle);
-    art.paint(canvas, Offset.zero, 40 * .72);
+    art.paint(canvas, Offset.zero, 40 * _housingFraction);
   } else {
     // Bounds of each front plate in the 512-unit artwork coordinate space.
     final face = switch (piece.part) {
@@ -261,7 +240,7 @@ void drawSource(
   final tip = c + d * u * _sourceArrowTip;
   final outlined = sheet.outlinedParts;
   final body = outlined ? WatercolourArt.sourceOutline : WatercolourArt.source;
-  final fraction = outlined ? .52 : _housingFraction;
+  const fraction = _housingFraction;
   body.paint(canvas, c, u * fraction);
   canvas.drawLine(c + d * u * (fraction / 2), tip, line);
   canvas.drawPath(
@@ -295,7 +274,7 @@ void drawSink(
   final amber = sheet.alarmBeam;
   final outlined = sheet.outlinedParts;
   if (outlined) {
-    WatercolourArt.sinkOutline.paint(canvas, c, u * .81);
+    WatercolourArt.sinkOutline.paint(canvas, c, u * _housingFraction);
   } else {
     WatercolourArt.sink.paintPlate(
       canvas,
@@ -331,7 +310,7 @@ void drawSink(
   paintLettering(
     canvas,
     refused ? '×' : s.label,
-    c - Offset(0, u * (outlined ? .33 : .47)),
+    c - Offset(0, u * .47),
     size: u * .245,
     color: refused ? sheet.stamp : amber,
   );
@@ -358,7 +337,7 @@ class SinkDrawing extends CustomPainter {
 
 void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
   if (sheet.outlinedParts) {
-    WatercolourArt.wallOutline.paint(canvas, c, u * .76);
+    WatercolourArt.wallOutline.paint(canvas, c, u * _housingFraction);
     return;
   }
   WatercolourArt.wall.paintPlate(
@@ -372,9 +351,10 @@ void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
 void drawDataToken(
   Canvas canvas,
   Offset center,
-  double side,
+  double unit,
   SheetStyle sheet,
 ) {
+  final side = unit * (sheet.outlinedParts ? _housingFraction : _tokenFraction);
   if (sheet.outlinedParts) {
     WatercolourArt.tokenOutline.paint(canvas, center, side);
     return;
@@ -422,7 +402,7 @@ class EquipmentDrawing extends CustomPainter {
       case 'Sink':
         drawSink(canvas, c, u, level.sinks.first, sheet);
       case 'Data token':
-        drawDataToken(canvas, c, u * _tokenFraction, sheet);
+        drawDataToken(canvas, c, u, sheet);
       case 'Wall':
         drawWall(canvas, c, u, sheet);
       default:
@@ -534,9 +514,9 @@ class _RadioWave extends CustomPainter {
     canvas.save();
     canvas.clipRect(
       grid
-          .rect(const Cell(0, 0))
+          .rect(const Cell(0, MachineLevel.firstRow))
           .expandToInclude(
-            grid.rect(Cell(pulse.level.width - 1, pulse.level.height - 1)),
+            grid.rect(Cell(pulse.level.width - 1, pulse.level.lastRow)),
           ),
     );
     for (final cell in pulse.hits) {
@@ -578,7 +558,7 @@ class MachineDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final grid = MachineGrid(size, level), u = grid.unit;
     if (u <= 0) return;
-    for (var y = 0; y < level.height; y++) {
+    for (var y = 0; y <= level.lastRow; y++) {
       for (var x = 0; x < level.width; x++) {
         if (level.rows[y][x] == '#') {
           drawWall(canvas, grid.at(math.Point(x, y)), u, sheet);
@@ -633,17 +613,14 @@ class MachineDrawing extends CustomPainter {
       );
     }
     if (!beat.hasDataToken) {
-      drawDataToken(
-        canvas,
-        grid.at(level.tokenCell),
-        u * _tokenFraction,
-        sheet,
-      );
+      drawDataToken(canvas, grid.at(level.tokenCell), u, sheet);
     } else {
+      final side =
+          u * (sheet.outlinedParts ? _housingFraction : _tokenFraction);
       final socket = Rect.fromCenter(
         center: grid.at(level.tokenCell),
-        width: u * _tokenFraction,
-        height: u * _tokenFraction,
+        width: side,
+        height: side,
       );
       canvas.drawRect(
         socket,
@@ -750,7 +727,7 @@ class MovingBits extends CustomPainter {
     }
     for (final bit in beat.bits) {
       final h = headings[bit.direction];
-      final fromSource = '>v<^'.contains(level.rows[bit.at.y][bit.at.x]);
+      final fromSource = '>v<^'.contains(level.markAt(bit.at));
       var t = progress;
       final origins = beat.radioOrigins[bit];
       if (!reduced && origins != null) {

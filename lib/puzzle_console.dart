@@ -13,26 +13,26 @@ class PuzzleConsole extends StatelessWidget {
   const PuzzleConsole({
     super.key,
     required this.board,
-    required this.awards,
     required this.header,
     required this.panel,
     required this.title,
     this.status,
     required this.tray,
-    required this.counter,
     this.lessonTarget,
     this.trayRegionKey,
     required this.coordinates,
+    required this.coordinatesFirstRow,
     required this.tools,
   });
-  final Widget counter;
   final String title;
   final Widget? status;
   final math.Point<int>? lessonTarget;
   final Key? trayRegionKey;
   final BoardCoordinates coordinates;
+  final int coordinatesFirstRow;
   final Widget Function(bool zoomed) board;
-  final Widget awards, header, panel, tray, tools;
+  final Widget header, panel, tray;
+  final List<Widget> tools;
   @override
   Widget build(BuildContext context) => DraftingScaffold(
     child: LayoutBuilder(
@@ -52,126 +52,134 @@ class PuzzleConsole extends StatelessWidget {
               4 * consoleButtonSize.width,
               box.maxWidth - target - gap,
             );
-            const toolCount = 6;
+            final toolCount = tools.length + 1;
             final toolbarWidth = math.min(
               width,
               toolCount * consoleButtonSize.width,
             );
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: BoardViewport(
-                    margins: margins,
-                    awards: awards,
-                    counter: counter,
-                    coordinates: coordinates,
-                    lessonTarget: lessonTarget,
-                    board: board,
-                  ),
-                ),
-                SizedBox(width: gap),
-                SizedBox(
-                  width: width,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(height: margins.top),
-                      header,
-                      const SizedBox(height: tabGap),
-                      Expanded(
-                        child: LayoutBuilder(
-                          builder: (context, available) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: CustomScrollView(
-                                  key: const ValueKey('puzzle-brief-frame'),
-                                  slivers: [
-                                    SliverToBoxAdapter(
-                                      child: SheetSectionLabel(
-                                        title,
-                                        trailing: status,
-                                      ),
-                                    ),
-                                    SliverFillRemaining(
-                                      hasScrollBody: false,
-                                      child: CustomPaint(
-                                        foregroundPainter: WatercolourRule(
-                                          context.sheet.ink,
-                                          radius: 3,
-                                          openTop: true,
+            return BoardViewport(
+              margins: margins,
+              coordinates: coordinates,
+              coordinatesFirstRow: coordinatesFirstRow,
+              lessonTarget: lessonTarget,
+              board: board,
+              layout: (viewport, zoomButton) => Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: viewport),
+                  SizedBox(width: gap),
+                  SizedBox(
+                    width: width,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(height: margins.top),
+                        header,
+                        const SizedBox(height: tabGap),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, available) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: CustomScrollView(
+                                    key: const ValueKey('puzzle-brief-frame'),
+                                    slivers: [
+                                      SliverToBoxAdapter(
+                                        child: SheetSectionLabel(
+                                          title,
+                                          trailing: status,
                                         ),
-                                        child: panel,
                                       ),
+                                      SliverFillRemaining(
+                                        hasScrollBody: false,
+                                        child: CustomPaint(
+                                          foregroundPainter: WatercolourRule(
+                                            context.sheet.ink,
+                                            radius: 3,
+                                            openTop: true,
+                                          ),
+                                          child: panel,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: tabGap),
+                                ConstrainedBox(
+                                  key: trayRegionKey,
+                                  // Fit the tray before allocating the brief's
+                                  // scroll viewport. Reserve room for both on
+                                  // short screens with enlarged lettering.
+                                  constraints: BoxConstraints(
+                                    maxHeight:
+                                        available.maxHeight -
+                                        math.min(
+                                          88.0,
+                                          available.maxHeight * .40,
+                                        ),
+                                  ),
+                                  child: Column(
+                                    key: const ValueKey('tray-frame'),
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      SheetSectionLabel(context.t('Tray')),
+                                      Flexible(
+                                        child: CustomPaint(
+                                          foregroundPainter: WatercolourRule(
+                                            context.sheet.ink,
+                                            radius: 3,
+                                            openTop: true,
+                                          ),
+                                          child: SingleChildScrollView(
+                                            child: tray,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Center(
+                          child: SizedBox(
+                            width: toolbarWidth,
+                            height: 44,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Positioned.fill(
+                                  top: tabGap,
+                                  bottom: tabGap,
+                                  child: CustomPaint(
+                                    key: const ValueKey('edit-toolbar-frame'),
+                                    painter: WatercolourRule(
+                                      context.sheet.ink,
+                                      columns: toolCount,
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: tabGap),
-                              ConstrainedBox(
-                                key: trayRegionKey,
-                                // Fit the tray before allocating the brief's
-                                // scroll viewport. Reserve room for both on
-                                // short screens with enlarged lettering.
-                                constraints: BoxConstraints(
-                                  maxHeight:
-                                      available.maxHeight -
-                                      math.min(88.0, available.maxHeight * .40),
-                                ),
-                                child: Column(
-                                  key: const ValueKey('tray-frame'),
-                                  mainAxisSize: MainAxisSize.min,
+                                Row(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    SheetSectionLabel(context.t('Tray')),
-                                    Flexible(
-                                      child: CustomPaint(
-                                        foregroundPainter: WatercolourRule(
-                                          context.sheet.ink,
-                                          radius: 3,
-                                          openTop: true,
-                                        ),
-                                        child: SingleChildScrollView(
-                                          child: tray,
-                                        ),
-                                      ),
-                                    ),
+                                    ...tools,
+                                    Expanded(child: zoomButton),
                                   ],
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      Center(
-                        child: SizedBox(
-                          width: toolbarWidth,
-                          height: 44,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Positioned.fill(
-                                top: tabGap,
-                                bottom: tabGap,
-                                child: CustomPaint(
-                                  key: const ValueKey('edit-toolbar-frame'),
-                                  painter: WatercolourRule(
-                                    context.sheet.ink,
-                                    columns: toolCount,
-                                  ),
-                                ),
-                              ),
-                              tools,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           },
         ),

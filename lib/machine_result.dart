@@ -10,14 +10,12 @@ import 'sheet_style.dart';
 
 enum ResultAction { retry, home, group, next }
 
-List<(int, String)> optionalObjectives(
-  BuildContext context,
-  MachineLevel level,
-) {
+List<(int, String)> awardObjectives(BuildContext context, MachineLevel level) {
   final challenge = challengeObjective(level, translateTerm: context.t);
   return [
-    (2, context.t('Collect the data token')),
+    (1, context.t('Complete the objective')),
     (4, context.t(challenge.message, challenge.values)),
+    (2, context.t('Collect the data token')),
   ];
 }
 
@@ -83,11 +81,10 @@ class MachineResultDialog extends StatelessWidget {
             for (final (i, sink) in level.sinks.indexed)
               if (fills[i] < sink.wants.length)
                 failure(context, sink, fills[i]),
-          if (report != MachineReport.incomplete)
-            for (final (mask, label) in [
-              (1, ''),
-              ...optionalObjectives(context, level),
-            ])
+          if (report != MachineReport.incomplete) ...[
+            SinkObjective(level: level, fills: fills),
+            const SizedBox(height: 6),
+            for (final (mask, label) in awardObjectives(context, level))
               Semantics(
                 checked: marks & mask != 0,
                 child: Padding(
@@ -95,22 +92,13 @@ class MachineResultDialog extends StatelessWidget {
                   child: Row(
                     spacing: 10,
                     children: [
-                      Icon(
-                        solutionStarIcon(earned: marks & mask != 0),
-                        size: 20,
-                        color: marks & mask != 0
-                            ? context.sheet.approval
-                            : context.sheet.faint,
-                      ),
-                      Expanded(
-                        child: mask == 1
-                            ? SinkObjective(level: level, fills: fills)
-                            : Text(label),
-                      ),
+                      SolutionStar(earned: marks & mask != 0, size: 20),
+                      Expanded(child: Text(label)),
                     ],
                   ),
                 ),
               ),
+          ],
         ],
       ),
     );

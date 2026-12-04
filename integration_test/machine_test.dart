@@ -139,7 +139,7 @@ void main() {
       await tester.tap(find.text('Next'));
       await tester.pump();
       expect(find.text('Behind'), findsOneWidget);
-      expect(find.text('Place to start'), findsOneWidget);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       await tester.tap(find.byTooltip('Back to group'));
       await tester.pumpAndSettle();
       final behind = find.byKey(const ValueKey('open-behind'));
@@ -154,8 +154,19 @@ void main() {
       await tester.tap(behind);
       await tester.pump();
       expect(find.text('In progress'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('cell-4-2')));
+      final corner = find.byKey(const ValueKey('cell-6--1'));
+      final cornerBounds = tester.getRect(corner);
+      await tester.tap(find.byTooltip('Zoom in'));
       await tester.pump();
+      await tester.tap(find.byTooltip('Fit board'));
+      await tester.pump();
+      expect(tester.getRect(corner), cornerBounds);
+      await tester.tap(corner);
+      await tester.pump();
+      expect(
+        tester.widget<Semantics>(corner).properties.label,
+        contains('Turn East'),
+      );
       await tester.tap(find.byTooltip('Reset'));
       await tester.pump();
       await tester.tap(find.byTooltip('Back to group'));
@@ -164,7 +175,7 @@ void main() {
       await tester.tap(behind);
       await tester.pumpAndSettle();
       expect(find.text('In progress'), findsOneWidget);
-      expect(find.text('Place to start'), findsOneWidget);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();
       expect(find.text('DARK PORT'), findsOneWidget);
@@ -189,7 +200,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1.1'), findsOneWidget);
       expect(boardTheme(), SheetStyle.paperSheet);
-      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.text('Beat 0'), findsNothing);
       expect(find.text('All sinks filled'), findsNothing);
       for (final pace in ['Normal', 'Fast', 'Slow']) {
         final speed = find.byTooltip(pace);
@@ -226,7 +237,7 @@ void main() {
       await tester.tap(find.byTooltip('Reset'));
       await tester.pump();
       expect(turnLabel(), contains('Empty'));
-      expect(find.text('Place to start'), findsOneWidget);
+      expect(find.byKey(const ValueKey('beat-counter')), findsNothing);
       await tester.tap(turn);
       await tester.pump();
       await tester.tap(turn);
@@ -240,7 +251,7 @@ void main() {
         await tester.tap(find.byTooltip(action));
         await tester.pump();
         expect(turnLabel(), placed ? contains('Turn') : contains('Empty'));
-        expect(find.text(placed ? 'Beat 0' : 'Place to start'), findsOneWidget);
+        expect(find.text('Beat 0'), placed ? findsOneWidget : findsNothing);
         expect(tester.widget<IconButton>(play).onPressed, isNull);
       }
       await awaitResult();

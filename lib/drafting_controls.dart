@@ -7,8 +7,18 @@ import 'sheet_style.dart';
 import 'watercolour_art.dart';
 import 'watercolour_rules.dart';
 
-IconData solutionStarIcon({required bool earned}) =>
-    earned ? Icons.star : Icons.star_border;
+class SolutionStar extends StatelessWidget {
+  const SolutionStar({super.key, required this.earned, required this.size});
+  final bool earned;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    earned ? Icons.star : Icons.star_border,
+    size: size,
+    color: earned ? context.sheet.stamp : context.sheet.faint,
+  );
+}
 
 class SheetDoneBadge extends StatelessWidget {
   const SheetDoneBadge({super.key, this.fontSize = 9});

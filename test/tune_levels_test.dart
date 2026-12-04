@@ -14,7 +14,9 @@ void main() {
     final level = levels.singleWhere((l) => l.id == 'exchange');
     final candidates = tuning.arrangements(level, 1).toList();
     final emptyCells =
-        level.rows.join().split('').where((c) => c == '.').length - 1;
+        level.rows.join().split('').where((c) => c == '.').length -
+        1 +
+        level.width; // All of row 0 is open.
     expect(
       candidates,
       hasLength(

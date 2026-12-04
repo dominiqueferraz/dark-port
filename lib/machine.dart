@@ -174,7 +174,7 @@ class MachineLevel {
           Part.decode(e.key): e.value as int,
       } {
     final values = data['vals'] as List? ?? [];
-    for (var y = 0; y < height; y++) {
+    for (var y = 0; y < rows.length; y++) {
       for (var x = 0; x < width; x++) {
         final mark = rows[y][x],
             at = Point(x, y),
@@ -229,9 +229,15 @@ class MachineLevel {
   };
 
   int get width => rows.first.length;
-  int get height => rows.length;
-  bool contains(Cell c) => c.x >= 0 && c.x < width && c.y >= 0 && c.y < height;
-  bool passable(Cell c) => contains(c) && rows[c.y][c.x] == '.';
+  // Row zero on the ruler reclaims the former control strip. Authored cells
+  // keep their coordinates in saved layouts, undo history and sheet goals.
+  static const firstRow = -1;
+  int get lastRow => rows.length - 1;
+  int get height => rows.length + 1;
+  String markAt(Cell c) => c.y == firstRow ? '.' : rows[c.y][c.x];
+  bool contains(Cell c) =>
+      c.x >= 0 && c.x < width && c.y >= firstRow && c.y <= lastRow;
+  bool passable(Cell c) => contains(c) && markAt(c) == '.';
   bool allowsPart(Cell c) => c != tokenCell && passable(c);
   int left(Layout layout, Part part) =>
       (stock[part] ?? 0) - layout.values.where((p) => p.part == part).length;

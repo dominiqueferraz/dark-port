@@ -3,7 +3,6 @@ import 'dart:math' show Point;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
@@ -19,23 +18,22 @@ class BoardViewport extends StatefulWidget {
   const BoardViewport({
     super.key,
     required this.board,
-    required this.awards,
-    required this.counter,
+    required this.layout,
     required this.coordinates,
+    required this.coordinatesFirstRow,
     this.lessonTarget,
     this.margins = draftingMargins,
   });
 
   // Paper drawing margins from the original drafting sheet.
   static const frameInset = 1.4;
-  static const controlInset = 4.0;
-  static double get controlsBottom => controlInset + consoleButtonSize.height;
   static const draftingMargins = EdgeInsets.fromLTRB(24, 22, 6, 8);
   final EdgeInsets margins;
+  final Widget Function(Widget viewport, Widget zoomButton) layout;
   final Widget Function(bool zoomed) board;
-  final Widget awards, counter;
   final Point<int>? lessonTarget;
   final BoardCoordinates coordinates;
+  final int coordinatesFirstRow;
 
   static Rect? surfaceBounds(BuildContext boardContext) {
     final box = boardContext
@@ -118,12 +116,8 @@ class _BoardViewportState extends State<BoardViewport> {
     final axes = widget.coordinates(box.size);
     final point =
         Offset(axes.columns[target.x], axes.rows[target.y]) * _scale + _offset;
-    final visible = EdgeInsets.fromLTRB(
-      24,
-      BoardViewport.controlsBottom + 12,
-      24,
-      24,
-    ).deflateRect(Offset.zero & box.size);
+    final visible = const EdgeInsets.all(24)
+        .deflateRect(Offset.zero & box.size);
     if (!visible.contains(point)) {
       _move(box.size, _scale, point, box.size.center(Offset.zero));
     }
@@ -137,65 +131,28 @@ class _BoardViewportState extends State<BoardViewport> {
     _revealLessonTarget();
   }
 
-  Widget _zoomButton(BuildContext context) {
-    final fitted = _scale == 1;
-    return SizedBox.fromSize(
-      size: consoleButtonSize,
-      child: Material(
-        color: context.sheet.paper,
-        shape: CircleBorder(side: BorderSide(color: context.sheet.fineRule)),
-        child: IconButton(
-          color: context.sheet.ink,
-          tooltip: context.t(fitted ? 'Zoom in' : 'Fit board'),
-          icon: SheetIcon(fitted ? SheetGlyph.zoom : SheetGlyph.fit),
-          onPressed: _toggleZoom,
-        ),
-      ),
-    );
-  }
-
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      CustomPaint(painter: _BoardFrame(context.sheet, widget.margins)),
-      Padding(
-        padding: widget.margins,
-        child: Padding(
-          key: const ValueKey('playing-area'),
-          padding: const EdgeInsets.all(BoardViewport.frameInset),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _playableSurface(),
-              Positioned(
-                top: BoardViewport.controlInset,
-                left: BoardViewport.controlInset,
-                right: BoardViewport.controlInset,
-                height: consoleButtonSize.height,
-                child: Row(
-                  children: [
-                    widget.awards,
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: IgnorePointer(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: widget.counter,
-                          ),
-                        ),
-                      ),
-                    ),
-                    _zoomButton(context),
-                  ],
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) => widget.layout(
+    Stack(
+      fit: StackFit.expand,
+      children: [
+        CustomPaint(painter: _BoardFrame(context.sheet, widget.margins)),
+        Padding(
+          padding: widget.margins,
+          child: Padding(
+            key: const ValueKey('playing-area'),
+            padding: const EdgeInsets.all(BoardViewport.frameInset),
+            child: _playableSurface(),
           ),
         ),
-      ),
-    ],
+      ],
+    ),
+    IconButton(
+      tooltip: context.t(_scale == 1 ? 'Zoom in' : 'Fit board'),
+      padding: EdgeInsets.zero,
+      icon: SheetIcon(_scale == 1 ? SheetGlyph.zoom : SheetGlyph.fit),
+      onPressed: _toggleZoom,
+    ),
   );
 
   Widget _playableSurface() => LayoutBuilder(
@@ -277,7 +234,9 @@ class _BoardViewportState extends State<BoardViewport> {
               height: 14,
               child: Center(
                 child: Text(
-                  horizontal ? String.fromCharCode(65 + index) : '${index + 1}',
+                  horizontal
+                      ? String.fromCharCode(65 + index)
+                      : '${index + widget.coordinatesFirstRow}',
                   key: ValueKey('axis-${horizontal ? 'column' : 'row'}-$index'),
                   textScaler: TextScaler.noScaling,
                   style: draftingLettering(

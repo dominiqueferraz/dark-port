@@ -577,7 +577,7 @@ class _MachineRoomState extends State<MachineRoom>
                   ),
                 ),
               ),
-            for (var y = 0; y < level.height; y++)
+            for (var y = MachineLevel.firstRow; y <= level.lastRow; y++)
               for (var x = 0; x < level.width; x++)
                 Positioned.fromRect(
                   rect: geometry.rect(math.Point(x, y)),
@@ -628,7 +628,7 @@ class _MachineRoomState extends State<MachineRoom>
 
   String cellLabel(BuildContext context, Cell c) {
     final item = parts[c],
-        mark = level.rows[c.y][c.x],
+        mark = level.markAt(c),
         loc = '${String.fromCharCode(65 + c.x)}${c.y + 1}';
     final tokenHere = c == level.tokenCell && !beat.hasDataToken;
     if (item != null) {
@@ -771,11 +771,6 @@ class _MachineRoomState extends State<MachineRoom>
       height: 1.2,
       fontFeatures: [FontFeature.tabularFigures()],
     );
-    final showPlaceHint =
-        parts.isEmpty && step != BendStep.source && step != BendStep.sink;
-    final counterLabel = showPlaceHint
-        ? context.t('Place to start')
-        : context.t('Beat {n}', {'n': beatNumber});
     final done = stars & 1 != 0;
     final (paceName, paceIcon) = switch (pace) {
       2 => ('Slow', SheetGlyph.slow),
@@ -791,10 +786,31 @@ class _MachineRoomState extends State<MachineRoom>
             icon: SheetIcon(icon),
           ),
         );
+    Widget objectiveRow(int mask, String label) => Semantics(
+      checked: stars & mask != 0,
+      button: true,
+      child: InkWell(
+        key: ValueKey('objective-star-$mask'),
+        onTap: () => report(MachineReport.stars),
+        child: Row(
+          spacing: 4,
+          children: [
+            SolutionStar(earned: stars & mask != 0, size: 13),
+            Expanded(
+              child: Text(label, style: draftingLettering(15, spacing: .1)),
+            ),
+          ],
+        ),
+      ),
+    );
+    final lessonCell = target;
     final title = context.t(level.title);
     return PuzzleConsole(
       key: ValueKey(attempt),
-      lessonTarget: target,
+      lessonTarget: lessonCell == null
+          ? null
+          : lessonCell - const Cell(0, MachineLevel.firstRow),
+      coordinatesFirstRow: MachineLevel.firstRow + 1,
       trayRegionKey: trayRegion,
       coordinates: (size) {
         final grid = MachineGrid(size, level);
@@ -803,59 +819,12 @@ class _MachineRoomState extends State<MachineRoom>
             for (var x = 0; x < level.width; x++) grid.at(math.Point(x, 0)).dx,
           ],
           rows: [
-            for (var y = 0; y < level.height; y++) grid.at(math.Point(0, y)).dy,
+            for (var y = MachineLevel.firstRow; y <= level.lastRow; y++)
+              grid.at(math.Point(0, y)).dy,
           ],
         );
       },
       board: board,
-      awards: Semantics(
-        label: context.t('Solution stars'),
-        value: context.t('{n} of 3 earned', {
-          'n': [1, 2, 4].where((mask) => stars & mask != 0).length,
-        }),
-        button: true,
-        child: TextButton(
-          onPressed: () => report(MachineReport.stars),
-          key: const ValueKey('puzzle-solution-stars'),
-          style: TextButton.styleFrom(
-            foregroundColor: context.sheet.stamp,
-            minimumSize: const Size(84, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 7),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              for (final mask in [1, 2, 4])
-                Icon(
-                  solutionStarIcon(earned: stars & mask != 0),
-                  size: 17,
-                ),
-            ],
-          ),
-        ),
-      ),
-      counter: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Stack(
-          alignment: Alignment.centerLeft,
-          children: [
-            // Reserve the localized label and three fixed-width digits.
-            Opacity(
-              opacity: 0,
-              child: Text(
-                context.t('Beat {n}', {'n': '888'}),
-                style: beatStyle,
-              ),
-            ),
-            Text(
-              counterLabel,
-              key: const ValueKey('beat-counter'),
-              style: beatStyle,
-            ),
-          ],
-        ),
-      ),
       header: LayoutBuilder(
         builder: (context, box) {
           final cellWidth = math.min(
@@ -927,7 +896,34 @@ class _MachineRoomState extends State<MachineRoom>
         },
       ),
       title: title,
-      status: done
+      status: clock.isActive && !runEnded
+          ? Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    Visibility(
+                      visible: false,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: Text(
+                        context.t('Beat {n}', {'n': '888'}),
+                        style: beatStyle,
+                      ),
+                    ),
+                    Text(
+                      context.t('Beat {n}', {'n': beatNumber}),
+                      key: const ValueKey('beat-counter'),
+                      style: beatStyle,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : done
           ? const Align(
               alignment: Alignment.centerRight,
               child: SheetDoneBadge(fontSize: 13),
@@ -958,31 +954,8 @@ class _MachineRoomState extends State<MachineRoom>
                     painter: _DashedRule(context.sheet.fineRule),
                   ),
                 ),
-                for (final (mask, label) in optionalObjectives(
-                  context,
-                  level,
-                ).reversed)
-                  Semantics(
-                    checked: stars & mask != 0,
-                    child: Row(
-                      spacing: 4,
-                      children: [
-                        Icon(
-                          solutionStarIcon(earned: stars & mask != 0),
-                          size: 13,
-                          color: stars & mask != 0
-                              ? context.sheet.alarmBeam
-                              : context.sheet.faint,
-                        ),
-                        Expanded(
-                          child: Text(
-                            label,
-                            style: draftingLettering(15, spacing: .1),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                for (final (mask, label) in awardObjectives(context, level))
+                  objectiveRow(mask, label),
               ],
             ),
             if (completed && !reportOpen)
@@ -998,33 +971,30 @@ class _MachineRoomState extends State<MachineRoom>
       tray: PartsTray(
         parts: [for (final part in level.stock.keys) trayItem(context, part)],
       ),
-      tools: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          button('Play', SheetGlyph.play, canPlay ? play : null),
-          button(paceName, paceIcon, speed),
-          button('Reset', SheetGlyph.reset, resetBoard),
-          button(
-            'Undo',
-            SheetGlyph.undo,
-            solving && widget.history.canUndo
-                ? () => edit(widget.history.undo(parts), remember: false)
-                : null,
-          ),
-          button(
-            'Redo',
-            SheetGlyph.redo,
-            solving && widget.history.canRedo
-                ? () => edit(widget.history.redo(parts), remember: false)
-                : null,
-          ),
-          button(
-            'Erase',
-            SheetGlyph.erase,
-            solving && parts.isNotEmpty ? () => edit({}) : null,
-          ),
-        ],
-      ),
+      tools: [
+        button('Play', SheetGlyph.play, canPlay ? play : null),
+        button(paceName, paceIcon, speed),
+        button('Reset', SheetGlyph.reset, resetBoard),
+        button(
+          'Undo',
+          SheetGlyph.undo,
+          solving && widget.history.canUndo
+              ? () => edit(widget.history.undo(parts), remember: false)
+              : null,
+        ),
+        button(
+          'Redo',
+          SheetGlyph.redo,
+          solving && widget.history.canRedo
+              ? () => edit(widget.history.redo(parts), remember: false)
+              : null,
+        ),
+        button(
+          'Erase',
+          SheetGlyph.erase,
+          solving && parts.isNotEmpty ? () => edit({}) : null,
+        ),
+      ],
     );
   }
 }

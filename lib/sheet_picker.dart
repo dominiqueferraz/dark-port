@@ -227,11 +227,7 @@ class _SheetPickerState extends State<SheetPicker> {
       awards: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            solutionStarIcon(earned: earned == total),
-            size: 13,
-            color: earned == total ? context.sheet.stamp : context.sheet.faint,
-          ),
+          SolutionStar(earned: earned == total, size: 13),
           Text(' $earned / $total', style: draftingLettering(12)),
         ],
       ),
@@ -251,7 +247,6 @@ class _SheetPickerState extends State<SheetPicker> {
     int marks,
     bool current,
   ) {
-    final sheet = context.sheet;
     final complete = marks & 1 != 0;
     final unlocked = widget.progress.isUnlocked(widget.levels, i);
     final inProgress =
@@ -294,11 +289,7 @@ class _SheetPickerState extends State<SheetPicker> {
         spacing: 2,
         children: [
           for (final bit in [1, 2, 4])
-            Icon(
-              solutionStarIcon(earned: marks & bit != 0),
-              size: 14,
-              color: marks & bit != 0 ? sheet.stamp : sheet.faint,
-            ),
+            SolutionStar(earned: marks & bit != 0, size: 14),
         ],
       ),
     );

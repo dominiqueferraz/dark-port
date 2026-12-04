@@ -100,18 +100,10 @@ enum WatercolourArt {
   void paint(Canvas canvas, Offset center, double side) {
     final image = _image!;
     final source = Size(image.width.toDouble(), image.height.toDouble());
-    final bounds = Size.square(side);
-    final destination = _outline == null
-        ? bounds
-        : applyBoxFit(BoxFit.contain, source, bounds).destination;
     canvas.drawImageRect(
       image,
       Offset.zero & source,
-      Rect.fromCenter(
-        center: center,
-        width: destination.width,
-        height: destination.height,
-      ),
+      Rect.fromCenter(center: center, width: side, height: side),
       Paint()
         ..filterQuality = FilterQuality.medium
         ..colorFilter = this == token ? _instrumentInk : null,
