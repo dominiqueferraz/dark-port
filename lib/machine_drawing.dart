@@ -106,6 +106,8 @@ void drawPiece(
   Piece piece,
   SheetStyle sheet, {
   int? rating,
+  int? held,
+  int? sideInput,
 }) {
   canvas.save();
   canvas.translate(at.dx, at.dy);
@@ -145,16 +147,67 @@ void drawPiece(
     // Bounds of each front plate in the 512-unit artwork coordinate space.
     final face = switch (piece.part) {
       Part.turn => const Rect.fromLTRB(93, 97, 417, 426),
-      Part.copy => const Rect.fromLTRB(106, 115, 405, 408),
+
       Part.invert => const Rect.fromLTRB(103, 75, 435, 398),
       Part.repeater => const Rect.fromLTWH(0, 0, 512, 512),
       Part.antenna => const Rect.fromLTRB(49, 81, 395, 405),
       Part.mirror => throw StateError('Mirror has a round bezel'),
+      _ => const Rect.fromLTRB(106, 115, 405, 408),
     };
     art.paintPlate(canvas, Offset.zero, 40 * _housingFraction, face);
   }
   canvas.scale(.72);
-  if (piece.part == Part.mirror) {
+  if (piece.part == Part.register ||
+      piece.part == Part.buffer ||
+      piece.part == Part.toggle ||
+      piece.part == Part.sorter ||
+      piece.part.gate != null) {
+    canvas.save();
+    canvas.rotate(angle);
+    if (piece.part != Part.buffer) {
+      // Inputs end in open sockets. Arrowheads mark the active output faces.
+      canvas.drawCircle(const Offset(-17, 0), 2.2, line);
+      if (piece.part == Part.toggle && held == null) line.strokeWidth = 3.8;
+      stroke([const Offset(14, 0), const Offset(21, 0)]);
+      stroke([const Offset(18, -3), const Offset(21, 0), const Offset(18, 3)]);
+      line.strokeWidth = 2;
+      if (piece.part == Part.register || piece.part.gate != null) {
+        canvas.drawCircle(const Offset(0, -17), 2.2, line);
+      } else {
+        if (piece.part == Part.toggle && held != null) line.strokeWidth = 3.8;
+        stroke([const Offset(0, 14), const Offset(0, 21)]);
+        stroke([
+          const Offset(-3, 18),
+          const Offset(0, 21),
+          const Offset(3, 18),
+        ]);
+      }
+    }
+    canvas.restore();
+    final face = switch (piece.part) {
+      Part.register => 'REG',
+      Part.buffer => 'BUF',
+      Part.toggle => 'ALT',
+      Part.sorter => '0/1',
+      _ => piece.part.label,
+    };
+    paintLettering(canvas, face, Offset.zero, size: 12, color: sheet.ink);
+    final reading = switch (piece.part) {
+      _ when piece.part.gate != null && (held != null || sideInput != null) =>
+        '${held ?? "·"}|${sideInput ?? "·"}',
+      Part.toggle => null,
+      _ => held?.toString(),
+    };
+    if (reading != null) {
+      paintLettering(
+        canvas,
+        reading,
+        piece.part.gate != null ? const Offset(0, 24) : const Offset(19, -21),
+        size: 13,
+        color: sheet.ink,
+      );
+    }
+  } else if (piece.part == Part.mirror) {
     canvas.rotate(angle);
     canvas.drawLine(const Offset(-11, 11), const Offset(11, -11), line);
   } else if (piece.part == Part.invert) {
@@ -595,6 +648,8 @@ class MachineDrawing extends CustomPainter {
           e.value,
           sheet,
           rating: level.equipmentRating(e.value.part.label)?.cells,
+          held: beat.memory[e.key],
+          sideInput: beat.sideInputs[e.key],
         );
       }
     }

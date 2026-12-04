@@ -44,57 +44,69 @@ class _EquipmentList extends StatelessWidget {
   final Iterable<String> names;
   final MachineLevel level;
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (final name in names)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
-            children: [
-              SizedBox.square(
-                dimension: symbolSize,
-                child: CustomPaint(
-                  painter: EquipmentDrawing(name, level, context.sheet),
+  Widget build(BuildContext context) {
+    final gateNames = Part.values
+        .where((part) => part.gate != null)
+        .map((part) => part.label);
+    final firstGate = names.where(gateNames.contains).firstOrNull;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final name in names)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
+              children: [
+                SizedBox.square(
+                  dimension: symbolSize,
+                  child: CustomPaint(
+                    painter: EquipmentDrawing(name, level, context.sheet),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: symbolSize),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        heightFactor: 1,
-                        child: Text(
-                          context.t(name),
-                          style: draftingLettering(18, weight: FontWeight.w600),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: symbolSize,
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          heightFactor: 1,
+                          child: Text(
+                            context.t(name),
+                            style: draftingLettering(
+                              18,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    if (equipmentRatingLabel(context, level, name)
-                        case final rating? when name != Part.antenna.label)
-                      Text(
-                        rating,
-                        style: draftingLettering(15, weight: FontWeight.w600),
-                      ),
-                    Text(context.t(equipmentRule(name, context.sheet))),
-                    if (sinkChallengeHelp(level.challenge) case final help?
-                        when name == 'Sink')
-                      Text(context.t(help)),
-                    if (name == 'Antenna' && level.challenge is TransmitFrom)
-                      Text(context.t(transmitChallengeHelp)),
-                  ],
+                      if (equipmentRatingLabel(context, level, name)
+                          case final rating? when name != Part.antenna.label)
+                        Text(
+                          rating,
+                          style: draftingLettering(15, weight: FontWeight.w600),
+                        ),
+                      Text(context.t(equipmentRule(name, context.sheet))),
+                      if (name == firstGate) Text(context.t(gatePorts)),
+                      if (sinkChallengeHelp(level.challenge) case final help?
+                          when name == 'Sink')
+                        Text(context.t(help)),
+                      if (name == 'Antenna' && level.challenge is TransmitFrom)
+                        Text(context.t(transmitChallengeHelp)),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 Future<void> showNewEquipment(
@@ -116,8 +128,10 @@ Future<void> showPartsGuide(
 ) {
   const categories = {
     'Board': ['Source', 'Sink', 'Wall', 'Data token'],
-    'Routing': ['Turn', 'Copy', 'Mirror'],
+    'Routing': ['Turn', 'Copy', 'Mirror', 'Toggle', 'Sorter'],
+    'Memory': ['Register', 'Buffer'],
     'Signals': ['NOT', 'Repeater', 'Antenna'],
+    'Logic': ['AND', 'OR', 'XOR'],
   };
   final tabs = [
     for (final category in categories.entries)

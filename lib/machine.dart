@@ -4,6 +4,21 @@ import 'dart:math';
 typedef Cell = Point<int>;
 const headings = [Point(1, 0), Point(0, 1), Point(-1, 0), Point(0, -1)];
 
+enum Gate {
+  and,
+  or,
+  xor;
+
+  int combine(int a, int b) => switch (this) {
+    and => a & b,
+    or => a | b,
+    xor => a ^ b,
+  };
+}
+
+const gatePorts =
+    'Feed the back and side ports. Each holds its first digit until both are ready. The result leaves along the arrow and both ports empty.';
+
 enum Part {
   turn(
     'T',
@@ -35,9 +50,43 @@ enum Part {
     'Antenna',
     'The corner number shows the antenna’s range in cells, measured in a straight line from centre to centre. When a bit hits the antenna, every other antenna within range receives a copy, even through walls. Each copy leaves at full reach in the direction of the receiver’s arrow.',
     4,
+  ),
+  register(
+    'G',
+    'Register',
+    'Write a digit through the side port. Each bit entering the back reads a copy along the arrow. A write on the same beat happens first. An empty Register stays silent.',
+    4,
+  ),
+  buffer(
+    'B',
+    'Buffer',
+    'The first arrival fills the Buffer. Each later arrival takes its place and sends the previous digit on in the arriving direction.',
+    1,
+  ),
+  toggle(
+    'L',
+    'Toggle',
+    'Feed the back port. The first bit goes straight, the second turns right, then the two exits alternate. Rotate to aim both exits.',
+    4,
+  ),
+  sorter(
+    'S',
+    'Sorter',
+    'Feed the back port. A 0 goes straight and a 1 turns right. Rotate to aim both exits.',
+    4,
+  ),
+  and('D', 'AND', 'AND sends 1 only for two ones.', 4, Gate.and),
+  or('O', 'OR', 'OR sends 1 when either or both digits are 1.', 4, Gate.or),
+  xor(
+    'X',
+    'XOR',
+    'XOR sends 1 for different digits and 0 for a match.',
+    4,
+    Gate.xor,
   );
 
-  const Part(this.code, this.label, this.rule, this.orientations);
+  const Part(this.code, this.label, this.rule, this.orientations, [this.gate]);
+  final Gate? gate;
   final String code, label, rule;
   final int orientations;
   Piece get initialPiece => (part: this, direction: 0);
@@ -270,6 +319,8 @@ class MachineBeat {
     this.refused = const {},
     this.antennaHits = const {},
     this.radioOrigins = const {},
+    this.memory = const {},
+    this.sideInputs = const {},
   });
   factory MachineBeat.start(MachineLevel level) => MachineBeat([
     for (final s in level.sources)
@@ -277,6 +328,9 @@ class MachineBeat {
   ], List.filled(level.sinks.length, 0));
   final List<Bit> bits;
   final List<int> fills;
+  // Register and Buffer digits, Toggle phase, and the back input of a binary gate.
+  final Map<Cell, int> memory, sideInputs;
+  String get cycleKey => '$bits|$fills|$memory|$sideInputs';
   final Set<Cell> refused, antennaHits;
   final Map<Bit, Set<Cell>> radioOrigins;
   final bool hasDataToken, pickedUpToken, routeGoalMet, won;
@@ -366,6 +420,20 @@ class MachineBeat {
       }
     }
 
+    final memory = {...this.memory}, sideInputs = {...this.sideInputs};
+    final pairs = <Cell>{};
+    final inputReach = <Cell, int>{};
+    // Sample writes before any reads on this beat, even when their sources
+    // occur in the opposite order in the sheet.
+    for (final bit in bits) {
+      if (bit.life == 0) continue;
+      final at = bit.at + headings[bit.direction];
+      final piece = layout[at];
+      if (piece?.part == Part.register &&
+          bit.direction == (piece!.direction + 1) % 4) {
+        memory[at] = bit.value;
+      }
+    }
     for (final bit in bits) {
       final at = bit.at + headings[bit.direction];
       if (bit.life == 0 || !level.contains(at)) continue;
@@ -415,6 +483,55 @@ class MachineBeat {
           emit(at, bit.direction, 1 - bit.value, life);
         case Part.repeater:
           emit(at, bit.direction, bit.value, level.reach);
+        case Part.register:
+          if (bit.direction == d && memory.containsKey(at)) {
+            emit(at, d, memory[at]!, life);
+          }
+        case Part.buffer:
+          final previous = memory[at];
+          memory[at] = bit.value;
+          if (previous != null) emit(at, bit.direction, previous, life);
+        case Part.toggle:
+        case Part.sorter:
+          if (bit.direction != d) continue;
+          final sideways = piece.part == Part.sorter
+              ? bit.value == 1
+              : memory.containsKey(at);
+          if (piece.part == Part.toggle) {
+            if (sideways) {
+              memory.remove(at);
+            } else {
+              memory[at] = 1;
+            }
+          }
+          emit(at, sideways ? (d + 1) % 4 : d, bit.value, life);
+        case Part.and:
+        case Part.or:
+        case Part.xor:
+          final inputs = bit.direction == d
+              ? memory
+              : bit.direction == (d + 1) % 4
+              ? sideInputs
+              : null;
+          if (inputs == null || inputs.containsKey(at)) continue;
+          inputs[at] = bit.value;
+          final firstLife = inputReach[at];
+          inputReach[at] = life;
+          if (memory.containsKey(at) && sideInputs.containsKey(at)) {
+            pairs.add(at);
+            final result = piece.part.gate!.combine(
+              memory[at]!,
+              sideInputs[at]!,
+            );
+            // The completing pulse supplies reach. Simultaneous inputs use
+            // the shorter reach regardless of which source was visited first.
+            emit(
+              at,
+              d,
+              result,
+              firstLife == null ? life : min(firstLife, life),
+            );
+          }
         case Part.antenna:
           antennaHits.add(at);
           for (final entry in layout.entries) {
@@ -432,10 +549,16 @@ class MachineBeat {
           }
       }
     }
+    for (final at in pairs) {
+      memory.remove(at);
+      sideInputs.remove(at);
+    }
     return MachineBeat(
       out,
       counts,
       number: number,
+      memory: memory,
+      sideInputs: sideInputs,
       challengeDeliveries: deliveriesThisBeat.isEmpty
           ? challengeDeliveries
           : List.unmodifiable([...challengeDeliveries, ...deliveriesThisBeat]),

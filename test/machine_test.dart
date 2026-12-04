@@ -68,6 +68,28 @@ void main() {
         'echo-chamber',
         'broken-span',
         'night-watch',
+        'first-read',
+        'read-again',
+        'one-behind',
+        'shift-change',
+        'readback',
+        'reserve-line',
+        'archive-broadcast',
+        'taking-turns',
+        'third-arrival',
+        'marked-exits',
+        'same-exit',
+        'second-switch',
+        'dispatch-window',
+        'alternating-current',
+        'permission',
+        'either-high',
+        'difference',
+        'parity-line',
+        'gate-choice',
+        'two-stages',
+        'held-comparison',
+        'sum-and-carry',
       ]);
       expect(references.map((r) => (r['id'], r['reference'])), [
         for (final l in levels)
@@ -84,6 +106,9 @@ void main() {
         'Feedback',
         'Reach',
         'Antennas',
+        'Memory',
+        'Switching',
+        'Logic',
       ]);
       for (var i = 0; i < levels.length; i++) {
         for (var j = 0; j < levels.length; j++) {
@@ -350,6 +375,85 @@ void main() {
       14,
     ]);
     expect(state.earnedStars(level, layout: route.layout), 5);
+  });
+
+  test('new sheets cannot be cleared with one legacy routing part', () {
+    final original = {
+      Part.turn,
+      Part.copy,
+      Part.mirror,
+      Part.invert,
+      Part.repeater,
+      Part.antenna,
+    };
+    for (final level in levels.where(
+      (l) => ['Memory', 'Switching', 'Logic'].contains(l.group),
+    )) {
+      for (final layout in tuning.arrangements(level, 1)) {
+        if (layout.values.every((piece) => original.contains(piece.part))) {
+          expect(
+            tuning.replay(level, layout).stop,
+            isNot(tuning.Stop.won),
+            reason: level.id,
+          );
+        }
+      }
+    }
+  });
+
+  test('later sheets require the taught callback in each recorded route', () {
+    const requiredParts = {
+      'reserve-line': [Part.register, Part.repeater],
+      'archive-broadcast': [Part.register, Part.antenna],
+      'dispatch-window': [Part.buffer, Part.sorter],
+      'alternating-current': [Part.copy, Part.toggle],
+      'two-stages': [Part.or, Part.antenna, Part.xor],
+      'held-comparison': [Part.register, Part.xor],
+      'sum-and-carry': [Part.copy, Part.xor],
+    };
+    for (final entry in requiredParts.entries) {
+      final level = levels.singleWhere((l) => l.id == entry.key);
+      for (final name in tuning.routeNames) {
+        final route = tuning.storedRoute(level, name);
+        for (final part in entry.value) {
+          final without = Map.of(route.layout)
+            ..removeWhere((_, piece) => piece.part == part);
+          expect(
+            tuning.replay(level, without).stop,
+            isNot(tuning.Stop.won),
+            reason: '${level.id} $name without ${part.label}',
+          );
+        }
+      }
+    }
+  });
+
+  test('the wired and wireless half adders compute all four operand pairs', () {
+    final raw =
+        (jsonDecode(
+              File('assets/machine/levels.json').readAsStringSync(),
+            ) as List).singleWhere((l) => l['id'] == 'sum-and-carry')
+            as Map<String, dynamic>;
+    for (final a in [0, 1]) {
+      for (final b in [0, 1]) {
+        final level = MachineLevel.fromJson({
+          ...raw,
+          'vals': [a, b],
+          'want': {
+            'A': [(a + b) % 2],
+            'B': [(a + b) ~/ 2],
+          },
+        });
+        for (final name in tuning.routeNames) {
+          final route = tuning.storedRoute(level, name);
+          expect(
+            tuning.replay(level, route.layout).stop,
+            tuning.Stop.won,
+            reason: '$name with $a + $b',
+          );
+        }
+      }
+    }
   });
 
   test('Night Watch needs its return, recharge and inverter on every reference route', () {

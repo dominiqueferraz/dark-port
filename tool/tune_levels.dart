@@ -33,8 +33,7 @@ Run replay(
       stop = Stop.won;
     } else if (state.bits.isEmpty) {
       stop = Stop.exhausted;
-    } else if (!seen.add('${state.bits}|${state.fills}')) {
-      // The ordered bits (including reach) and sink fills determine the next beat.
+    } else if (!seen.add(state.cycleKey)) {
       stop = Stop.loop;
     } else if (beat >= 512) {
       stop = Stop.limit;

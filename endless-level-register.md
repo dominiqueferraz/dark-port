@@ -1,6 +1,6 @@
 # Machine sheet register
 
-Choose **Play** to see the four groups in Endless Mode. Each completion opens the next sheet, including across group boundaries. A winning run can also earn a star for collecting the token and a star for its sheet challenge. Each sheet has a completion-only route, a token route and a challenge-only route. The token routes for Side by Side, One Way In, Alternate and Paired Channels also earn the challenge star.
+Choose **Play** to see the seven groups in Endless Mode. Each completion opens the next sheet, including across group boundaries. A winning run can also earn a star for collecting the token and a star for its sheet challenge. Each sheet has a completion-only route, a token route and a challenge-only route. The token routes for Side by Side, One Way In, Alternate and Paired Channels also earn the challenge star.
 
 The last three columns show the verified finishes in simulation beats. A timing star measures the timing of accepted deliveries, such as how soon another bit arrives after the previous one.
 
@@ -56,6 +56,28 @@ The last three columns show the verified finishes in simulation beats. A timing 
 | 4.11 · Echo Chamber | Broadcast alternating digits to A (1 → 0 → 1). | 7 Turn, 2 Antenna, 2 Copy, 1 NOT | Deliver two bits to A at most 6 beats apart | 28 | 24 | 22 |
 | 4.12 · Broken Span | Relay a 0 to A (0) across staggered exits. | 4 Antenna, 1 NOT, 4 Turn | Broadcast from C1 | 7 | 9 | 9 |
 | 4.13 · Night Watch | Feed A (1 → 1 → 1), B (0 → 0 → 0) opposite bits. | 4 Turn, 2 Copy, 3 Antenna, 1 NOT, 1 Repeater | Deliver two bits to A at most 2 beats apart | 18 | 18 | 12 |
+| 5.1 · First Read | Deliver the stored digits to A (1). | 1 Register, 1 Repeater | Keep 2+ cells of reach at A | 7 | 7 | 7 |
+| 5.2 · Read Again | Deliver the stored digits to A (1 → 1). | 4 Turn, 1 Register | Route a bit through B4 | 8 | 10 | 9 |
+| 5.3 · One Behind | Deliver the stored digits to A (1). | 1 Buffer, 1 Repeater | Keep 2+ cells of reach at A | 7 | 7 | 7 |
+| 5.4 · Shift Change | Deliver the two released digits to B (0), A (1). | 4 Turn, 1 Buffer | Feed A from the top | 8 | 9 | 9 |
+| 5.5 · Readback | Deliver the stored digits to A (0 → 1). | 4 Turn, 1 Register, 1 Buffer | Route a bit through B4 | 9 | 12 | 10 |
+| 5.6 · Reserve Line | Deliver the stored digits to A (1 → 1). | 4 Turn, 1 Register, 1 Repeater | Feed A from the top | 10 | 12 | 12 |
+| 5.7 · Archive Broadcast | Send the stored zero twice to A (0 → 0), B (0 → 0). | 4 Turn, 1 Register, 3 Antenna | Route a bit through B4 | 8 | 11 | 9 |
+| 6.1 · Taking Turns | Distribute the arriving bits to A (1), B (1). | 1 Toggle, 4 Turn | Feed A from the bottom | 9 | 11 | 9 |
+| 6.2 · Third Arrival | Distribute the arriving bits to A (1 → 1), B (1). | 4 Turn, 1 Toggle | Route a bit through B4 | 8 | 10 | 9 |
+| 6.3 · Marked Exits | Distribute the arriving bits to B (1), A (0). | 1 Sorter, 4 Turn | Route a bit through G3 | 8 | 10 | 10 |
+| 6.4 · Same Exit | Distribute the arriving bits to B (1), A (0 → 0). | 4 Turn, 1 Sorter | Route a bit through G3 | 9 | 11 | 9 |
+| 6.5 · Second Switch | Distribute the arriving bits to A (0), B (0), C (1). | 4 Turn, 1 Toggle, 1 Sorter | Feed A from the bottom | 10 | 10 | 10 |
+| 6.6 · Dispatch Window | Distribute the arriving bits to B (1 → 1), A (0). | 4 Turn, 1 Buffer, 1 Sorter | Deliver two bits to B at most one beat apart | 11 | 13 | 10 |
+| 6.7 · Alternating Current | Keep both branches feeding A (1 → 1), B (1 → 1). | 5 Turn, 1 Copy, 1 Toggle, 1 Mirror | Deliver two bits to A at most 8 beats apart | 33 | 37 | 21 |
+| 7.1 · Permission | Deliver the gate results to A (0). | 1 AND, 1 Repeater | Keep 2+ cells of reach at A | 7 | 7 | 7 |
+| 7.2 · Either High | Deliver the gate results to A (1). | 1 OR, 1 Repeater | Keep 2+ cells of reach at A | 7 | 7 | 7 |
+| 7.3 · Difference | Deliver the gate results to A (0). | 1 XOR, 3 Turn | Feed A from the left | 7 | 9 | 9 |
+| 7.4 · Parity Line | Deliver the gate results to A (0). | 1 XOR, 2 Repeater, 3 Turn | Feed A from the top | 10 | 12 | 12 |
+| 7.5 · Gate Choice | Send two low results to A (0 → 0). | 5 Turn, 1 AND, 1 OR | Feed A from the bottom | 9 | 11 | 11 |
+| 7.6 · Two Stages | Deliver the gate results to A (0). | 1 OR, 2 Antenna, 1 XOR, 4 Turn | Feed A from the right | 9 | 13 | 11 |
+| 7.7 · Held Comparison | Send both comparisons to A (0 → 1) in order. | 6 Turn, 1 Register, 1 XOR | Route a bit through B6 | 11 | 13 | 13 |
+| 7.8 · Sum and Carry | Deliver the sum and carry to A (0), B (1), respectively. | 2 Copy, 9 Turn, 1 AND, 1 XOR, 2 Antenna | Use at most 8 parts | 22 | 22 | 10 |
 
 On **Narrow Way**, the five-Turn token route takes the top passage through F1 and returns before the wall at B1. The 13-beat challenge crosses F4 on the inside of the bend. On **Two Faces**, the token route fills both sinks on beat 8. For the challenge, the right-hand source feeds A on beat 6 and the left-hand source feeds B on beat 10.
 
@@ -139,6 +161,18 @@ The descriptions below follow the standard and challenge replays. Every group cl
 | 4.12 · Broken Span | Cross each wall on a different row. Route the bit around a corner between hops and invert on the last shore. |
 | 4.13 · Night Watch | Keep a limited-reach return alive, broadcast to two isolated galleries, and invert only the lower feed. A second tap on the same return shortens the gap between broadcasts. |
 
+### Memory
+
+First Read gives two possible write sites and one read pulse. Read Again needs two copies from one write. One Behind introduces replacement on arrival. Shift Change releases the older digit towards two different sinks. Readback primes a Buffer ahead of two Register reads. Reserve Line adds limited reach, and Archive Broadcast sends both reads to two galleries.
+
+### Switching
+
+Taking Turns splits two arrivals at one inlet. Third Arrival returns to the first exit. Marked Exits routes by digit, and Same Exit keeps successive equal digits together. Second Switch sorts just one alternating branch. Dispatch Window sorts Buffer releases. Alternating Current feeds a Toggle from a self-sustaining loop.
+
+### Logic
+
+Permission, Either High and Difference each introduce one truth rule on a single gate. Parity Line makes the XOR wait for a long input. Gate Choice has two unequal input pairs for which AND and OR give different answers. Two Stages compares a remote OR result, Held Comparison compares two samples to a stored reference, and Sum and Carry sends both operands to two different gates.
+
 ## Earlier-group callbacks
 
 | Sheet | Earlier lesson and where it affects the solve |
@@ -167,3 +201,10 @@ The descriptions below follow the standard and challenge replays. Every group cl
 | 4.13 · Night Watch | Split before the transmitter as in 1.3 In Line. Use 2.1 Again to recirculate the bit, 3.5 Keep Going to recharge it on every lap, and 2.4 Opposite to invert the lower feed. An extra return tap at C4 cuts the finish from 18 beats to 12. |
 
 The [catalog](assets/machine/levels.json) defines the boards and goals. The [standard and token routes](test/fixtures/sheet-replays.json) record the two reference solutions for every sheet beat by beat. The [challenge routes](test/fixtures/bonus-routes.json) record a winning arrangement for every sheet challenge. The [engine checks](test/machine_test.dart) replay all three and verify their awards. Run `dart tool/tune_levels.dart audit` to report them sheet by sheet.
+| 5.6 · Reserve Line | 3.1 Last Charge teaches where a bit fades. Recharge the read line so that both stored copies reach A. |
+| 5.7 · Archive Broadcast | 4.2 Broadcast teaches fan-out. Transmit both reads to two receivers beyond the wall. |
+| 6.6 · Dispatch Window | 5.4 Shift Change teaches replacement. Prime the Buffer so the Sorter sees the required number of high digits. Change the clock path to bring the two high deliveries closer together. |
+| 6.7 · Alternating Current | 2.1 Again supplies a return loop. Tap each lap before the Toggle to serve both sinks twice. A Mirror from 1.6 Two Faces closes a smaller return on the challenge route and cuts the finish from 33 beats to 21. |
+| 7.6 · Two Stages | 4.1 Over the Wall supplies the radio link. The first gate emits on the near side and the receiver feeds one input of the second gate. |
+| 7.7 · Held Comparison | 5.2 Read Again supplies two copies of one reference. Keep the two sample arrivals far enough apart for XOR to clear its inputs. |
+| 7.8 · Sum and Carry | 1.3 In Line supplies a Copy on each operand. Branch both into XOR and AND. The 4.1 Over the Wall radio link replaces the long carry feed, saving two parts and twelve beats. |

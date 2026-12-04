@@ -71,18 +71,18 @@ enum WatercolourArt {
   static WatercolourArt housing(Part part, {required bool outlined}) =>
       switch (part) {
         Part.turn => outlined ? turnOutline : turn,
-        Part.copy => outlined ? copyOutline : copy,
         Part.mirror => outlined ? mirrorOutline : mirror,
         Part.invert => outlined ? invertOutline : invert,
         Part.repeater => outlined ? repeaterOutline : repeater,
         Part.antenna => outlined ? antennaOutline : antenna,
+        _ => outlined ? copyOutline : copy,
       };
 
   static WatercolourArt groupScene(String group) => switch (group) {
-    'Routing' => station,
-    'Feedback' => coolant,
+    'Routing' || 'Switching' => station,
+    'Feedback' || 'Memory' => coolant,
     'Reach' => manipulator,
-    'Antennas' => comms,
+    'Antennas' || 'Logic' => comms,
     _ => throw ArgumentError.value(group, 'group'),
   };
 

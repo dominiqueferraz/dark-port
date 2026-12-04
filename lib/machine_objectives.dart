@@ -50,6 +50,10 @@ ObjectiveText challengeObjective(
       message: 'Fill two slots at {sink} on the same beat',
       values: {'sink': sink(target)},
     ),
+    DeliveryGap(sink: final target, limit: 1) => (
+      message: 'Deliver two bits to {sink} at most one beat apart',
+      values: {'sink': sink(target)},
+    ),
     DeliveryGap(sink: final target, :final limit) => (
       message: 'Deliver two bits to {sink} at most {n} beats apart',
       values: {'sink': sink(target), 'n': limit},

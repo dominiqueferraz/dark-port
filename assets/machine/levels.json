@@ -1689,5 +1689,834 @@
       "pairGap": 2
     },
     "reach": 6
+  },
+  {
+    "id": "first-read",
+    "title": "First Read",
+    "group": "Memory",
+    "goal": "Deliver the stored digits to {targets}.",
+    "tip": "A read uses the last digit written through the side port, even if both signals arrive together.",
+    "rows": [
+      "..v..v..",
+      "........",
+      ">......A",
+      "........",
+      "........"
+    ],
+    "vals": [
+      1,
+      1,
+      0
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "stock": {
+      "G": 1,
+      "R": 1
+    },
+    "star": "2,3",
+    "par": 1,
+    "reach": 7,
+    "challenge": {
+      "sink": "A",
+      "minReach": 2
+    }
+  },
+  {
+    "id": "read-again",
+    "title": "Read Again",
+    "group": "Memory",
+    "goal": "Deliver the stored digits to {targets}.",
+    "tip": "Two read pulses can use a single write.",
+    "rows": [
+      "....v...",
+      "........",
+      ">......A",
+      "........",
+      "........",
+      "..^....."
+    ],
+    "vals": [
+      1,
+      0,
+      0
+    ],
+    "want": {
+      "A": [
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "G": 1
+    },
+    "star": "6,3",
+    "par": 2,
+    "challenge": {
+      "via": "1,3"
+    }
+  },
+  {
+    "id": "one-behind",
+    "title": "One Behind",
+    "group": "Memory",
+    "goal": "Deliver the stored digits to {targets}.",
+    "tip": "The earlier arrival stays in the Buffer until the crossing pulse carries it on.",
+    "rows": [
+      "........",
+      "........",
+      "A......<",
+      "........",
+      "..^.^..."
+    ],
+    "vals": [
+      0,
+      1,
+      1
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "stock": {
+      "B": 1,
+      "R": 1
+    },
+    "star": "4,1",
+    "par": 1,
+    "reach": 7,
+    "challenge": {
+      "sink": "A",
+      "minReach": 2
+    }
+  },
+  {
+    "id": "shift-change",
+    "title": "Shift Change",
+    "group": "Memory",
+    "goal": "Deliver the two released digits to {targets}.",
+    "tip": "Two releases need three arrivals. Follow the digit left in the Buffer after each one.",
+    "rows": [
+      "...B....",
+      "........",
+      "A......<",
+      "........",
+      ".......<",
+      "...^...."
+    ],
+    "vals": [
+      0,
+      1,
+      1
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        0
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "B": 1
+    },
+    "star": "1,3",
+    "par": 2,
+    "challenge": {
+      "sink": "A",
+      "fromSide": "top"
+    }
+  },
+  {
+    "id": "readback",
+    "title": "Readback",
+    "group": "Memory",
+    "goal": "Deliver the stored digits to {targets}.",
+    "tip": "Prime the Buffer before reading the same Register twice.",
+    "rows": [
+      "....v.v..",
+      ".........",
+      ">.......A",
+      ".........",
+      ".........",
+      "..^......"
+    ],
+    "vals": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "want": {
+      "A": [
+        0,
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "G": 1,
+      "B": 1
+    },
+    "star": "1,1",
+    "par": 3,
+    "challenge": {
+      "via": "1,3"
+    }
+  },
+  {
+    "id": "reserve-line",
+    "title": "Reserve Line",
+    "group": "Memory",
+    "goal": "Deliver the stored digits to {targets}.",
+    "tip": "Both reads need enough reach to carry the stored digit to the far socket.",
+    "rows": [
+      ".......v..",
+      "..........",
+      "..........",
+      "A........<",
+      "..........",
+      ".....^...."
+    ],
+    "vals": [
+      0,
+      0,
+      1
+    ],
+    "want": {
+      "A": [
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "G": 1,
+      "R": 1
+    },
+    "star": "2,4",
+    "par": 3,
+    "reach": 6,
+    "challenge": {
+      "sink": "A",
+      "fromSide": "top"
+    }
+  },
+  {
+    "id": "archive-broadcast",
+    "title": "Archive Broadcast",
+    "group": "Memory",
+    "goal": "Send the stored zero twice to {targets}.",
+    "tip": "Read the stored zero twice and broadcast both copies into the sealed galleries.",
+    "rows": [
+      "....v.#..A",
+      "......####",
+      ">.....####",
+      "......####",
+      "......#..B",
+      "..^...####"
+    ],
+    "vals": [
+      0,
+      1,
+      1
+    ],
+    "want": {
+      "A": [
+        0,
+        0
+      ],
+      "B": [
+        0,
+        0
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "G": 1,
+      "A": 3
+    },
+    "star": "1,1",
+    "par": 5,
+    "range": 4,
+    "challenge": {
+      "via": "1,3"
+    }
+  },
+  {
+    "id": "taking-turns",
+    "title": "Taking Turns",
+    "group": "Switching",
+    "goal": "Distribute the arriving bits to {targets}.",
+    "tip": "The first pulse takes the straight exit. The next takes the right-hand exit.",
+    "rows": [
+      "...#####",
+      "...#....",
+      ">......A",
+      "...#....",
+      "...#....",
+      "..^#.B.."
+    ],
+    "vals": [
+      1,
+      1
+    ],
+    "want": {
+      "A": [
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "L": 1,
+      "T": 4
+    },
+    "star": "6,4",
+    "par": 2,
+    "challenge": {
+      "sink": "A",
+      "fromSide": "bottom"
+    }
+  },
+  {
+    "id": "third-arrival",
+    "title": "Third Arrival",
+    "group": "Switching",
+    "goal": "Distribute the arriving bits to {targets}.",
+    "tip": "The third arrival uses the same exit as the first.",
+    "rows": [
+      "...#####",
+      "..v#....",
+      ">......A",
+      "...#....",
+      "...#....",
+      "..^#.B.."
+    ],
+    "vals": [
+      1,
+      1,
+      1
+    ],
+    "want": {
+      "A": [
+        1,
+        1
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "L": 1
+    },
+    "star": "6,4",
+    "par": 2,
+    "challenge": {
+      "via": "1,3"
+    }
+  },
+  {
+    "id": "marked-exits",
+    "title": "Marked Exits",
+    "group": "Switching",
+    "goal": "Distribute the arriving bits to {targets}.",
+    "tip": "Route the mixed feed through one inlet. Read each digit to predict its exit.",
+    "rows": [
+      "..B.#v..",
+      "....#...",
+      "....#...",
+      "A......<",
+      "....#...",
+      "#####..."
+    ],
+    "vals": [
+      0,
+      1
+    ],
+    "want": {
+      "A": [
+        0
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "S": 1,
+      "T": 4
+    },
+    "star": "1,1",
+    "par": 2,
+    "challenge": {
+      "via": "6,2"
+    }
+  },
+  {
+    "id": "same-exit",
+    "title": "Same Exit",
+    "group": "Switching",
+    "goal": "Distribute the arriving bits to {targets}.",
+    "tip": "Two equal digits in succession leave a Sorter by the same exit.",
+    "rows": [
+      "..B.#v..",
+      "....#...",
+      "....#...",
+      "A......<",
+      "....#^..",
+      "#####..."
+    ],
+    "vals": [
+      1,
+      0,
+      0
+    ],
+    "want": {
+      "A": [
+        0,
+        0
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "S": 1
+    },
+    "star": "1,2",
+    "par": 2,
+    "challenge": {
+      "via": "6,2"
+    }
+  },
+  {
+    "id": "second-switch",
+    "title": "Second Switch",
+    "group": "Switching",
+    "goal": "Distribute the arriving bits to {targets}.",
+    "tip": "Alternate first. Sort the digits sent down the straight branch.",
+    "rows": [
+      "..v.......",
+      "..........",
+      ">........A",
+      "..........",
+      "..........",
+      "..^..B.C.."
+    ],
+    "vals": [
+      1,
+      0,
+      0
+    ],
+    "want": {
+      "A": [
+        0
+      ],
+      "B": [
+        0
+      ],
+      "C": [
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "L": 1,
+      "S": 1
+    },
+    "star": "3,1",
+    "par": 3,
+    "challenge": {
+      "sink": "A",
+      "fromSide": "bottom"
+    }
+  },
+  {
+    "id": "dispatch-window",
+    "title": "Dispatch Window",
+    "group": "Switching",
+    "goal": "Distribute the arriving bits to {targets}.",
+    "tip": "Prime the Buffer with a high digit. Sort its three releases before the last low digit stays behind.",
+    "rows": [
+      "..B....v..",
+      "..........",
+      "..........",
+      "A........<",
+      ".......^..",
+      ".....^...."
+    ],
+    "vals": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "want": {
+      "A": [
+        0
+      ],
+      "B": [
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 4,
+      "B": 1,
+      "S": 1
+    },
+    "star": "1,1",
+    "par": 3,
+    "challenge": {
+      "sink": "B",
+      "pairGap": 1
+    }
+  },
+  {
+    "id": "alternating-current",
+    "title": "Alternating Current",
+    "group": "Switching",
+    "goal": "Keep both branches feeding {targets}.",
+    "tip": "Split each lap before it returns. The Toggle sends successive copies to opposite sinks.",
+    "rows": [
+      ".........",
+      ".........",
+      ">.......A",
+      ".........",
+      ".........",
+      "......B.."
+    ],
+    "vals": [
+      1
+    ],
+    "want": {
+      "A": [
+        1,
+        1
+      ],
+      "B": [
+        1,
+        1
+      ]
+    },
+    "stock": {
+      "T": 5,
+      "C": 1,
+      "L": 1,
+      "M": 1
+    },
+    "star": "1,3",
+    "par": 5,
+    "challenge": {
+      "sink": "A",
+      "pairGap": 8
+    }
+  },
+  {
+    "id": "permission",
+    "title": "Permission",
+    "group": "Logic",
+    "goal": "Deliver the gate results to {targets}.",
+    "tip": "A low digit on the side input keeps AND low when its back input is high.",
+    "rows": [
+      "..v..v..",
+      "........",
+      ">......A",
+      "........",
+      "........"
+    ],
+    "vals": [
+      0,
+      0,
+      1
+    ],
+    "want": {
+      "A": [
+        0
+      ]
+    },
+    "stock": {
+      "D": 1,
+      "R": 1
+    },
+    "star": "2,3",
+    "par": 1,
+    "reach": 7,
+    "challenge": {
+      "sink": "A",
+      "minReach": 2
+    }
+  },
+  {
+    "id": "either-high",
+    "title": "Either High",
+    "group": "Logic",
+    "goal": "Deliver the gate results to {targets}.",
+    "tip": "A single high input is enough for OR, even when it arrives first.",
+    "rows": [
+      "........",
+      "........",
+      "A......<",
+      "........",
+      "..^..^.."
+    ],
+    "vals": [
+      0,
+      1,
+      1
+    ],
+    "want": {
+      "A": [
+        1
+      ]
+    },
+    "stock": {
+      "O": 1,
+      "R": 1
+    },
+    "star": "2,1",
+    "par": 1,
+    "reach": 7,
+    "challenge": {
+      "sink": "A",
+      "minReach": 2
+    }
+  },
+  {
+    "id": "difference",
+    "title": "Difference",
+    "group": "Logic",
+    "goal": "Deliver the gate results to {targets}.",
+    "tip": "Equal inputs clear the output. XOR waits when one input arrives early.",
+    "rows": [
+      "..v..",
+      ".....",
+      ".....",
+      ".....",
+      "....<",
+      ".....",
+      ".....",
+      "..A.."
+    ],
+    "vals": [
+      1,
+      1
+    ],
+    "want": {
+      "A": [
+        0
+      ]
+    },
+    "stock": {
+      "X": 1,
+      "T": 3
+    },
+    "star": "3,6",
+    "par": 1,
+    "challenge": {
+      "sink": "A",
+      "fromSide": "left"
+    }
+  },
+  {
+    "id": "parity-line",
+    "title": "Parity Line",
+    "group": "Logic",
+    "goal": "Deliver the gate results to {targets}.",
+    "tip": "The gate holds an early digit while the other pulse crosses the long input line.",
+    "rows": [
+      "...........",
+      "...........",
+      "A.........<",
+      "...........",
+      "....^......"
+    ],
+    "vals": [
+      1,
+      1
+    ],
+    "want": {
+      "A": [
+        0
+      ]
+    },
+    "stock": {
+      "X": 1,
+      "R": 2,
+      "T": 3
+    },
+    "star": "1,3",
+    "par": 2,
+    "reach": 6,
+    "challenge": {
+      "sink": "A",
+      "fromSide": "top"
+    }
+  },
+  {
+    "id": "gate-choice",
+    "title": "Gate Choice",
+    "group": "Logic",
+    "goal": "Send two low results to {targets}.",
+    "tip": "Both input pairs contain one high digit. Choose the gate that keeps both outputs low.",
+    "rows": [
+      "....v...",
+      "........",
+      ">.......",
+      "........",
+      ">......A",
+      "........",
+      "........",
+      "..^....."
+    ],
+    "vals": [
+      0,
+      1,
+      1,
+      0
+    ],
+    "want": {
+      "A": [
+        0,
+        0
+      ]
+    },
+    "stock": {
+      "T": 5,
+      "D": 1,
+      "O": 1
+    },
+    "star": "6,3",
+    "par": 3,
+    "challenge": {
+      "sink": "A",
+      "fromSide": "bottom"
+    }
+  },
+  {
+    "id": "two-stages",
+    "title": "Two Stages",
+    "group": "Logic",
+    "goal": "Deliver the gate results to {targets}.",
+    "tip": "Send the OR result across the bulkhead before comparing it with the local digit.",
+    "rows": [
+      "...v.#..v..",
+      ".....#.....",
+      ">....#.....",
+      ".....#.....",
+      ".....#...A."
+    ],
+    "vals": [
+      1,
+      1,
+      0
+    ],
+    "want": {
+      "A": [
+        0
+      ]
+    },
+    "stock": {
+      "O": 1,
+      "A": 2,
+      "X": 1,
+      "T": 4
+    },
+    "star": "8,3",
+    "par": 5,
+    "range": 3,
+    "challenge": {
+      "sink": "A",
+      "fromSide": "right"
+    }
+  },
+  {
+    "id": "held-comparison",
+    "title": "Held Comparison",
+    "group": "Logic",
+    "goal": "Send both comparisons to {targets} in order.",
+    "tip": "Read one stored reference twice and compare it against two arriving samples.",
+    "rows": [
+      ".......v..",
+      "..........",
+      "..........",
+      "A........<",
+      "...<.^....",
+      ".........<"
+    ],
+    "vals": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "want": {
+      "A": [
+        0,
+        1
+      ]
+    },
+    "stock": {
+      "T": 6,
+      "G": 1,
+      "X": 1
+    },
+    "star": "8,2",
+    "par": 5,
+    "challenge": {
+      "via": "1,5"
+    }
+  },
+  {
+    "id": "sum-and-carry",
+    "title": "Sum and Carry",
+    "group": "Logic",
+    "goal": "Deliver the sum and carry to {targets}, respectively.",
+    "tip": "Give each gate both operands. XOR produces the sum digit and AND produces the carry.",
+    "rows": [
+      "...v......",
+      "..........",
+      "..........",
+      ">.......A.",
+      "..........",
+      "........B.",
+      "..........",
+      ".........."
+    ],
+    "vals": [
+      1,
+      1
+    ],
+    "want": {
+      "A": [
+        0
+      ],
+      "B": [
+        1
+      ]
+    },
+    "stock": {
+      "C": 2,
+      "T": 9,
+      "D": 1,
+      "X": 1,
+      "A": 2
+    },
+    "star": "5,2",
+    "par": 10,
+    "range": 4,
+    "challenge": {
+      "maxParts": 8
+    }
   }
 ]

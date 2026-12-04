@@ -88,9 +88,9 @@ class _GameAudioState extends State<GameAudio> {
   }
 
   String get _musicFile => switch (widget.boardGroup) {
-    'Feedback' => 'return_echo.m4a',
-    'Reach' => 'long_arc.m4a',
-    'Antennas' => 'carrier_dust_chorus.m4a',
+    'Feedback' || 'Switching' => 'return_echo.m4a',
+    'Reach' || 'Memory' => 'long_arc.m4a',
+    'Antennas' || 'Logic' => 'carrier_dust_chorus.m4a',
     _ => 'five_steps.m4a',
   };
 

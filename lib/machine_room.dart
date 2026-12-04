@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
@@ -186,7 +186,9 @@ class _MachineRoomState extends State<MachineRoom>
     cycleLength++;
     repeating =
         listEquals(start.bits, beat.bits) &&
-        listEquals(start.fills, beat.fills);
+        listEquals(start.fills, beat.fills) &&
+        mapEquals(start.memory, beat.memory) &&
+        mapEquals(start.sideInputs, beat.sideInputs);
     if (cycleLength == cycleWindow) {
       cycleStart = beat;
       cycleWindow *= 2;
@@ -635,6 +637,23 @@ class _MachineRoomState extends State<MachineRoom>
       return [
         '$loc ${context.t(item.part.label)} ${context.t(['East', 'South', 'West', 'North'][item.direction])}',
         ?equipmentRatingLabel(context, level, item.part.label),
+        if (item.part == Part.register || item.part == Part.buffer)
+          if (beat.memory[c] case final digit?)
+            context.t('Stored digit {digit}', {'digit': digit})
+          else
+            context.t('Empty'),
+        if (item.part == Part.toggle)
+          context.t(
+            beat.memory.containsKey(c)
+                ? 'Next exit turns right'
+                : 'Next exit goes straight',
+          ),
+        if (item.part.gate != null) ...[
+          if (beat.memory[c] case final digit?)
+            context.t('Back input {digit}', {'digit': digit}),
+          if (beat.sideInputs[c] case final digit?)
+            context.t('Side input {digit}', {'digit': digit}),
+        ],
       ].join(', ');
     }
     if (level.sinkIndex[c] case final i?) {

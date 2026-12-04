@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:dark_port/main.dart';
+import 'package:dark_port/machine.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:dark_port/machine_store.dart';
 import 'package:dark_port/machine_drawing.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -12,10 +14,22 @@ import 'support/landscape.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  Future<void> awaitResult(WidgetTester tester) async {
+    final result = find.text('All sinks filled'),
+        deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (result.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+      await tester.pump(const Duration(milliseconds: 80));
+    }
+    expect(result, findsOneWidget);
+  }
+
   testWidgets(
     'Play opens the prototype sheets and a saved Bend survives relaunch',
     (tester) async {
       await useLandscape(tester);
+      final sheetCount = MachineLevel.catalog(
+        await rootBundle.loadString('assets/machine/levels.json'),
+      ).length;
       final dir = await Directory.systemTemp.createTemp('machine-walkthrough');
       addTearDown(() => dir.delete(recursive: true));
       final store = MachineStore(
@@ -58,7 +72,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('ENDLESS MODE'), findsOneWidget);
         expect(
-          find.text(checkCover ? '0 of 50 complete' : '1 of 50 complete'),
+          find.text('${checkCover ? 0 : 1} of $sheetCount complete'),
           findsOneWidget,
         );
         final lockedGroup = find.byKey(const ValueKey('group-Antennas'));
@@ -83,15 +97,6 @@ void main() {
         }
         await tester.tap(find.byKey(const ValueKey('open-bend')));
         await tester.pump();
-      }
-
-      Future<void> awaitResult() async {
-        final result = find.text('All sinks filled'),
-            deadline = DateTime.now().add(const Duration(seconds: 10));
-        while (result.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
-          await tester.pump(const Duration(milliseconds: 80));
-        }
-        expect(result, findsOneWidget);
       }
 
       await launch(checkCover: true);
@@ -134,7 +139,7 @@ void main() {
       await tester.pump();
       expect(turnLabel(), contains('Turn South'));
       expect(find.text('Beat 0'), findsOneWidget);
-      await awaitResult();
+      await awaitResult(tester);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Next'));
       await tester.pump();
@@ -227,7 +232,7 @@ void main() {
       await tester.tap(play);
       await tester.pump();
       expect(tester.widget<IconButton>(play).onPressed, isNull);
-      await awaitResult();
+      await awaitResult(tester);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
@@ -254,7 +259,7 @@ void main() {
         expect(find.text('Beat 0'), placed ? findsOneWidget : findsNothing);
         expect(tester.widget<IconButton>(play).onPressed, isNull);
       }
-      await awaitResult();
+      await awaitResult(tester);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Retry'));
       await tester.pump();
@@ -304,7 +309,60 @@ void main() {
       expect(find.text('DARK PORT'), findsOneWidget);
       await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
-      expect(find.text('0 of 50 complete'), findsOneWidget);
+      expect(find.text('0 of $sheetCount complete'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'a completed Antennas save opens Memory and a Register reads its first digit',
+    (tester) async {
+      await useLandscape(tester);
+      final dir = await Directory.systemTemp.createTemp('machine-first-read');
+      addTearDown(() => dir.delete(recursive: true));
+      final store = MachineStore(
+        locate: () async => File('${dir.path}/machine.json'),
+      );
+      final catalog = MachineLevel.catalog(
+        await rootBundle.loadString('assets/machine/levels.json'),
+      );
+      final progress = MachineProgress()..pace = 5;
+      for (final sheet in catalog.takeWhile(
+        (sheet) => sheet.group != 'Memory',
+      )) {
+        progress.stars[sheet.id] = 1;
+        progress.lessons.seen.addAll(sheet.equipment);
+      }
+      progress.lessons.bend = BendStep.finished;
+      await store.write(progress);
+      await tester.pumpWidget(
+        DarkPort(
+          store: store,
+          settings: SettingsStore(
+            locate: () async => File('${dir.path}/settings.json'),
+          ),
+          audioEnabled: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Play'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('group-Memory')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('open-first-read')));
+      await tester.pumpAndSettle();
+      expect(find.text(Part.register.rule), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cell-2-2')));
+      await awaitResult(tester);
+      final saved = await store.load(catalog);
+      expect(saved.stars['first-read'], 1);
+      expect(
+        saved.isUnlocked(
+          catalog,
+          catalog.indexWhere((sheet) => sheet.id == 'read-again'),
+        ),
+        isTrue,
+      );
     },
   );
 }

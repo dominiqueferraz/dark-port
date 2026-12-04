@@ -2,7 +2,7 @@
 
 Draft 1 · 29 November 2026
 
-**Status.** This concept is the basis of the current 50-sheet Machine build. The [active PRD](prd.md) and [register](endless-level-register.md) describe the implemented game. The proposed teaching groups and full theme adaptation remain in the [redesign plan](machine-redesign-plan.md).
+**Status.** This concept is the basis of the current 72-sheet Machine build. The [active PRD](prd.md) and [register](endless-level-register.md) describe the implemented game. The proposed teaching groups and full theme adaptation remain in the [redesign plan](machine-redesign-plan.md).
 
 **How to read this.**
 
@@ -179,7 +179,7 @@ That is 104 levels. Ship groups 1 to 6 first if 7 and 8 need more time.
 
 ### Later parts
 
-None of these are tested. Add one at a time, in its own group or a side group.
+The table records the original proposals. Buffer, Toggle, AND and XOR now have playable lessons alongside Register, Sorter and OR in the active catalog.
 
 | Part | Proposed rule | Dark Port part it draws on |
 |---|---|---|
@@ -212,7 +212,7 @@ None of these are tested. Add one at a time, in its own group or a side group.
 | Clears itself with no parts | Yes | Never | Never |
 | Every level asks for a decision the last one didn't | By review | Every level | Not yet |
 
-The prototype solver could place only one receiving antenna, so Broadcast and Standing By used hand-made references. The current harness replays the authored reference paths across all 50 sheets.
+The prototype solver could place only one receiving antenna, so Broadcast and Standing By used hand-made references. The current harness replays the authored reference paths across all 72 sheets.
 
 ### Findings from the 16-sheet prototype
 

@@ -243,15 +243,18 @@ void main() {
         find.byType(SheetPicker),
         matchesGoldenFile('goldens/machine/sheets.png'),
       );
-      progress.stars[levels[levels.length - 2].id] = 1;
+      final antennasEnd = levels.lastIndexWhere(
+        (level) => level.group == 'Antennas',
+      );
+      progress.stars[levels[antennasEnd - 1].id] = 1;
       await show(null);
       await tester.tap(lockedGroup);
       expect(selected, 'Antennas');
-      await show(selected, levels.length - 1);
-      expect(find.text(levels.sheetNumber(levels.length - 1)), findsOneWidget);
-      final last = find.byKey(ValueKey('open-${levels.last.id}'));
+      await show(selected, antennasEnd);
+      expect(find.text(levels.sheetNumber(antennasEnd)), findsOneWidget);
+      final last = find.byKey(ValueKey('open-${levels[antennasEnd].id}'));
       await tester.tap(last.hitTestable());
-      expect(opened, levels.length - 1);
+      expect(opened, antennasEnd);
 
       for (final level in levels.where((level) => level.group == 'Routing')) {
         progress.stars[level.id] = 7;
@@ -541,6 +544,37 @@ void main() {
       expect(find.text(Part.turn.rule), findsNothing);
     },
   );
+
+  for (final style in [SheetStyle.paperSheet, SheetStyle.watercolourOutline]) {
+    testWidgets('storage, switching and logic guide entries on ${style.name}', (
+      tester,
+    ) async {
+      final level = levels.singleWhere((level) => level.id == 'sum-and-carry');
+      final lessons = MachineLessons()..bend = BendStep.finished;
+      for (final sheet in levels) {
+        lessons.seen.addAll(sheet.equipment);
+      }
+      await pumpRoom(tester, level, lessons: lessons, sheet: style);
+      await tester.tap(find.byTooltip('Parts guide'));
+      await tester.pumpAndSettle();
+      for (final (tab, parts) in [
+        ('Memory', [Part.register, Part.buffer]),
+        ('Routing', [Part.toggle, Part.sorter]),
+        ('Logic', [Part.and, Part.or, Part.xor]),
+      ]) {
+        final tabLabel = find.widgetWithText(Tab, tab);
+        await tester.ensureVisible(tabLabel);
+        await tester.tap(tabLabel);
+        await tester.pumpAndSettle();
+        for (final part in parts) {
+          final rule = find.text(part.rule);
+          await tester.ensureVisible(rule);
+          expect(rule.hitTestable(), findsOneWidget);
+        }
+        if (tab == 'Logic') expect(find.text(gatePorts), findsOneWidget);
+      }
+    });
+  }
 
   testWidgets('the play-screen help illustrates the route one step at a time', (
     tester,
@@ -1463,7 +1497,7 @@ void main() {
   testWidgets('Night Watch awards the cadence star on its faster return', (
     tester,
   ) async {
-    final level = levels.last;
+    final level = levels.singleWhere((level) => level.id == 'night-watch');
     final route = storedRoute(level, 'challenge');
     var marks = 0;
     await startSavedRoute(tester, level, route.layout, award: (n) => marks = n);
