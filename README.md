@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an orbital space station. Route bits through its instruments in this offline landscape puzzle for iOS and Android. Choose **Play** to open **Endless Mode**, then select a group to see its sheets. The 72 sheets are grouped into **Routing**, **Feedback**, **Reach**, **Antennas**, **Memory**, **Switching** and **Logic**. Earning the completion star opens the next sheet, including the first sheet of the next group. Each source sends a single bit. Place and turn parts on the running board until every sink fills in the order shown.
+Dark Port is an orbital space station. Route bits through its instruments in this offline landscape puzzle for iOS and Android. Choose **Play** to open **Endless Mode**, then select a group to see its sheets. The 90 sheets are grouped into **Routing**, **Feedback**, **Reach**, **Antennas**, **Memory**, **Switching**, **Logic**, **Control**, **Timing** and **Streams**. Earning the completion star opens the next sheet, including the first sheet of the next group. Each source sends a single bit. Place and turn parts on the running board until every sink fills in the order shown.
 
 Start with **Bend**. Tap Next to advance each tip. After closing the placement tip, tap the outlined cell above A to place Turn. Close the rotation tip, then tap Turn to point down and start the first beat. Watch the bit reach the sink. An empty board waits for a placement. On a saved board, tap Play or change a part to start. Reset and Retry also wait for the first placement. The tutorial remembers your step if you leave. Later sheets introduce each unfamiliar piece of equipment when you first encounter it. Follow the moving ink drop to see where each bit travels. Tap an empty cell or drag from the tray to place a part in its tray orientation. Tap a placed part to rotate it, or drag it to move it. Drag it back to the tray during an attempt to return it to stock. When zoomed in, drag empty space with one finger to scroll. Undo and Redo step through the current sheet’s saved edits. Erase returns all placed parts to the tray in one undoable edit. Reset starts a fresh attempt with empty history and keeps your stars. Tap the chevrons below the tray to cycle through the speeds. Slow shows `>`, Normal shows `>>` and Fast shows `>>>`.
 
@@ -8,9 +8,9 @@ Read the objective under the sheet tab. Each sink has a row of required digits t
 
 Read the [Machine rules](prd.md), the [sheet register](endless-level-register.md) and the [redesign plan](machine-redesign-plan.md). How to play on the title screen and the question mark beside the Parts guide open the same five illustrated steps. The guide groups equipment you have discovered into Board, Routing, Memory, Signals and Logic tabs, with the symbol and rule for each item.
 
-Read the [teaching sequence](endless-level-register.md#teaching-sequence) for all seven groups. After Night Watch, Memory introduces Register and Buffer, Switching adds Toggle and Sorter, and Logic teaches AND, OR and XOR. The final sheet wires a half adder with a sum output and a carry output.
+Read the [teaching sequence](endless-level-register.md#teaching-sequence) for all ten groups. After Night Watch, Memory introduces Register and Buffer, Switching adds Toggle and Sorter, and Logic teaches AND, OR and XOR. Logic ends with a half adder. Control uses Relay and Edge Detector to select pulses. Timing pairs Delay with the Coincidence Gate to align arrivals. Streams uses the Queue to interleave two feeds.
 
-Each puzzle group shares a score across its sheets. Routing runs on a five-beat bass sequence. Feedback sets hollow drums and offbeat chords against their echoes. Reach is a slow duet of bowed voices with no fixed beat. In Antennas, nine radio calls fill the rests in a four-note harp tune. A few calls answer in pairs or triples. During the particle shower, each harp note sets off a spray of higher notes. Memory reprises Reach, Switching reprises Feedback and Logic reprises Antennas. Settings → Audio controls music and board effects separately.
+Each puzzle group shares a score across its sheets. Routing runs on a five-beat bass sequence. Feedback sets hollow drums and offbeat chords against their echoes. Reach is a slow duet of bowed voices with no fixed beat. In Antennas, nine radio calls fill the rests in a four-note harp tune. A few calls answer in pairs or triples. During the particle shower, each harp note sets off a spray of higher notes. Control reprises Routing, Memory and Streams reprise Reach, Switching and Timing reprise Feedback, and Logic reprises Antennas. Settings → Audio controls music and board effects separately.
 
 ## Play on iPhone
 
@@ -28,9 +28,9 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `bin/test`. The suite replays the standard and token solutions beat by beat, checks exact star awards on the three winning routes for every sheet, solves all 72 boards through their controls and checks saves, settings, tray commands and the Paper/Schematic visual baseline.
+Run `flutter analyze` and `bin/test`. The suite replays the standard and token solutions beat by beat, checks exact star awards on the three winning routes for every sheet, solves all 90 boards through their controls and checks saves, settings, tray commands and the Paper/Schematic visual baseline.
 
-Run `bin/test integration_test/machine_test.dart --flavor DarkPort -d <device-id>` on an iPhone simulator. For Android omit the flavor flag. The walkthrough opens Bend through Play, solves it, advances and verifies the saved machine after relaunch.
+Run `bin/test integration_test/machine_test.dart --flavor DarkPort -d <device-id>` on an iPhone simulator. For Android omit the flavor flag. The walkthrough opens Bend through Play, solves it, advances and verifies the saved machine after relaunch. Two saved-game scenarios open Memory and Streams and solve their first sheets with Register and Queue.
 
 ## Tune a sheet
 

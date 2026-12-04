@@ -90,6 +90,24 @@ void main() {
         'two-stages',
         'held-comparison',
         'sum-and-carry',
+        'first-clearance',
+        'cutoff',
+        'wake-pulse',
+        'second-rise',
+        'held-open',
+        'traffic-control',
+        'same-beat',
+        'one-beat-early',
+        'before-the-fork',
+        'back-to-back',
+        'round-the-block',
+        'transfer-window',
+        'rear-first',
+        'waiting-room',
+        'missing-partner',
+        'arrival-order',
+        'nested-streams',
+        'harbour-dispatch',
       ]);
       expect(references.map((r) => (r['id'], r['reference'])), [
         for (final l in levels)
@@ -109,6 +127,9 @@ void main() {
         'Memory',
         'Switching',
         'Logic',
+        'Control',
+        'Timing',
+        'Streams',
       ]);
       for (var i = 0; i < levels.length; i++) {
         for (var j = 0; j < levels.length; j++) {
@@ -377,26 +398,32 @@ void main() {
     expect(state.earnedStars(level, layout: route.layout), 5);
   });
 
-  test('new sheets cannot be cleared with one legacy routing part', () {
-    final original = {
-      Part.turn,
-      Part.copy,
-      Part.mirror,
-      Part.invert,
-      Part.repeater,
-      Part.antenna,
-    };
-    for (final level in levels.where(
-      (l) => ['Memory', 'Switching', 'Logic'].contains(l.group),
-    )) {
-      for (final layout in tuning.arrangements(level, 1)) {
-        if (layout.values.every((piece) => original.contains(piece.part))) {
-          expect(
-            tuning.replay(level, layout).stop,
-            isNot(tuning.Stop.won),
-            reason: level.id,
-          );
+  test('new sheets resist a one-part bypass with earlier equipment', () {
+    final seen = <Part>{};
+    for (final group in levels.groups) {
+      final sheets = levels.where((sheet) => sheet.group == group);
+      if ([
+        'Memory',
+        'Switching',
+        'Logic',
+        'Control',
+        'Timing',
+        'Streams',
+      ].contains(group)) {
+        for (final level in sheets) {
+          for (final layout in tuning.arrangements(level, 1)) {
+            if (layout.values.every((piece) => seen.contains(piece.part))) {
+              expect(
+                tuning.replay(level, layout).stop,
+                isNot(tuning.Stop.won),
+                reason: level.id,
+              );
+            }
+          }
         }
+      }
+      for (final sheet in sheets) {
+        seen.addAll(sheet.stock.keys);
       }
     }
   });
@@ -410,6 +437,9 @@ void main() {
       'two-stages': [Part.or, Part.antenna, Part.xor],
       'held-comparison': [Part.register, Part.xor],
       'sum-and-carry': [Part.copy, Part.xor],
+      'traffic-control': [Part.relay, Part.sorter, Part.xor],
+      'transfer-window': [Part.coincidence, Part.delay, Part.copy],
+      'harbour-dispatch': [Part.queue, Part.invert],
     };
     for (final entry in requiredParts.entries) {
       final level = levels.singleWhere((l) => l.id == entry.key);

@@ -620,9 +620,10 @@ void main() {
       await tester.tap(find.byTooltip('Parts guide'));
       await tester.pumpAndSettle();
       for (final (tab, parts) in [
-        ('Memory', [Part.register, Part.buffer]),
+        ('Memory', [Part.register, Part.buffer, Part.queue]),
         ('Routing', [Part.toggle, Part.sorter]),
-        ('Logic', [Part.and, Part.or, Part.xor]),
+        ('Logic', [Part.and, Part.or, Part.xor, Part.coincidence]),
+        ('Signals', [Part.relay, Part.edgeDetector, Part.delay]),
       ]) {
         final tabLabel = find.widgetWithText(Tab, tab);
         await tester.ensureVisible(tabLabel);
@@ -942,10 +943,27 @@ void main() {
       expect(tester.getSize(navigationBar).width, trayWidth);
       final firstTile = find.byKey(ValueKey('tray-${l.stock.keys.first.code}'));
       final tileHeight = tester.getSize(firstTile).height;
+      final halfTray = (trayWidth - 8) / 2;
+      final fitsTwoColumns = l.stock.entries.every((entry) {
+        final tile = find.byKey(ValueKey('tray-${entry.key.code}'));
+        double textWidth(String label) => tester
+            .renderObject<RenderBox>(
+              find.descendant(of: tile, matching: find.text(label)),
+            )
+            .getMaxIntrinsicWidth(double.infinity);
+        return PartsTray.glyphSize +
+                9 +
+                (textWidth(entry.key.label) + textWidth('×${entry.value}'))
+                    .ceil() <=
+            halfTray;
+      });
       for (final part in l.stock.keys) {
         final tile = find.byKey(ValueKey('tray-${part.code}'));
         final size = tester.getSize(tile);
-        expect(size.width, closeTo((trayWidth - 6 - 2) / 2, .01));
+        expect(
+          size.width,
+          closeTo(fitsTwoColumns ? halfTray : trayWidth - 6, .01),
+        );
         expect(size.height, 34);
         expect(size.height, tileHeight);
         final name = tester.getRect(
@@ -977,7 +995,7 @@ void main() {
       final trayScroll = tester.state<ScrollableState>(
         find.descendant(of: viewport, matching: find.byType(Scrollable)),
       );
-      if (l.stock.length <= 4) {
+      if (l.stock.length <= (fitsTwoColumns ? 4 : 2)) {
         expect(trayScroll.position.maxScrollExtent, 0);
       }
       Rect iconBounds(String tooltip) => tester.getRect(

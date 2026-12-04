@@ -108,6 +108,8 @@ void drawPiece(
   int? rating,
   int? held,
   int? sideInput,
+  String? backDigits,
+  String? sideDigits,
 }) {
   canvas.save();
   canvas.translate(at.dx, at.dy);
@@ -157,23 +159,38 @@ void drawPiece(
     art.paintPlate(canvas, Offset.zero, 40 * _housingFraction, face);
   }
   canvas.scale(.72);
-  if (piece.part == Part.register ||
-      piece.part == Part.buffer ||
-      piece.part == Part.toggle ||
-      piece.part == Part.sorter ||
-      piece.part.gate != null) {
+  final portedFace = switch (piece.part) {
+    Part.register => 'REG',
+    Part.buffer => 'BUF',
+    Part.toggle => 'ALT',
+    Part.sorter => '0/1',
+    Part.relay || Part.edgeDetector => '',
+    Part.coincidence => 'SYNC',
+    Part.delay => '+1',
+    Part.queue => 'FIFO',
+    Part.and || Part.or || Part.xor => piece.part.label,
+    _ => null,
+  };
+  if (portedFace != null) {
     canvas.save();
     canvas.rotate(angle);
     if (piece.part != Part.buffer) {
       // Inputs end in open sockets. Arrowheads mark the active output faces.
+      if (piece.part == Part.queue && held == null) line.strokeWidth = 3.8;
       canvas.drawCircle(const Offset(-17, 0), 2.2, line);
+      line.strokeWidth = 2;
       if (piece.part == Part.toggle && held == null) line.strokeWidth = 3.8;
       stroke([const Offset(14, 0), const Offset(21, 0)]);
       stroke([const Offset(18, -3), const Offset(21, 0), const Offset(18, 3)]);
       line.strokeWidth = 2;
-      if (piece.part == Part.register || piece.part.gate != null) {
+      if (piece.part == Part.register ||
+          piece.part == Part.relay ||
+          piece.part == Part.coincidence ||
+          piece.part == Part.queue ||
+          piece.part.gate != null) {
+        if (piece.part == Part.queue && held != null) line.strokeWidth = 3.8;
         canvas.drawCircle(const Offset(0, -17), 2.2, line);
-      } else {
+      } else if (piece.part == Part.toggle || piece.part == Part.sorter) {
         if (piece.part == Part.toggle && held != null) line.strokeWidth = 3.8;
         stroke([const Offset(0, 14), const Offset(0, 21)]);
         stroke([
@@ -183,21 +200,48 @@ void drawPiece(
         ]);
       }
     }
+    line.strokeWidth = 2;
+    if (piece.part == Part.relay) {
+      const hinge = Offset(-8, 3), contact = Offset(8, 3);
+      canvas.drawCircle(hinge, 2, line);
+      canvas.drawCircle(contact, 2, line);
+      canvas.drawLine(hinge, held == 1 ? contact : const Offset(6, -5), line);
+    }
     canvas.restore();
-    final face = switch (piece.part) {
-      Part.register => 'REG',
-      Part.buffer => 'BUF',
-      Part.toggle => 'ALT',
-      Part.sorter => '0/1',
-      _ => piece.part.label,
-    };
-    paintLettering(canvas, face, Offset.zero, size: 12, color: sheet.ink);
+    if (piece.part == Part.edgeDetector) {
+      stroke([
+        const Offset(-10, 5),
+        const Offset(-2, 5),
+        const Offset(-2, -5),
+        const Offset(10, -5),
+      ]);
+    } else if (portedFace.isNotEmpty) {
+      paintLettering(
+        canvas,
+        portedFace,
+        Offset.zero,
+        size: 12,
+        color: sheet.ink,
+      );
+    }
     final reading = switch (piece.part) {
       _ when piece.part.gate != null && (held != null || sideInput != null) =>
         '${held ?? "·"}|${sideInput ?? "·"}',
-      Part.toggle => null,
+      Part.delay => backDigits,
+      Part.edgeDetector => '${held ?? 0}',
+      Part.queue || Part.toggle || Part.relay => null,
       _ => held?.toString(),
     };
+    if (piece.part == Part.queue &&
+        (backDigits != null || sideDigits != null)) {
+      paintLettering(
+        canvas,
+        '${backDigits ?? "·"}|${sideDigits ?? "·"}',
+        const Offset(0, 24),
+        size: 10,
+        color: sheet.ink,
+      );
+    }
     if (reading != null) {
       paintLettering(
         canvas,
@@ -650,6 +694,10 @@ class MachineDrawing extends CustomPainter {
           rating: level.equipmentRating(e.value.part.label)?.cells,
           held: beat.memory[e.key],
           sideInput: beat.sideInputs[e.key],
+          backDigits: e.value.part == Part.delay
+              ? beat.delayedDigits(e.key)
+              : beat.queueDigits(e.key, side: false),
+          sideDigits: beat.queueDigits(e.key, side: true),
         );
       }
     }

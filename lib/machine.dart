@@ -83,6 +83,36 @@ enum Part {
     'XOR sends 1 for different digits and 0 for a match.',
     4,
     Gate.xor,
+  ),
+  relay(
+    'Y',
+    'Relay',
+    'A side 1 opens the Relay and a side 0 closes it. Rear bits pass straight through while open. It starts closed and reads the side first on each beat.',
+    4,
+  ),
+  edgeDetector(
+    'E',
+    'Edge Detector',
+    'Feed the back port. It starts at 0 and sends a 1 only when the digit changes from 0 to 1.',
+    4,
+  ),
+  delay(
+    'H',
+    'Delay',
+    'Each rear arrival waits one extra beat, then continues along the arrow with its remaining reach. The next bit can enter while the previous one leaves.',
+    4,
+  ),
+  coincidence(
+    'K',
+    'Coincidence Gate',
+    'Feed the back and side on the same beat to send a 1. A lone arrival expires at the end of that beat.',
+    4,
+  ),
+  queue(
+    'Q',
+    'Queue',
+    'Feed the back and side ports. The Queue releases one digit per beat, alternating ports from the back first. It waits for the expected port. Each port holds four digits in arrival order and drops arrivals when full.',
+    4,
   );
 
   const Part(this.code, this.label, this.rule, this.orientations, [this.gate]);
@@ -324,6 +354,8 @@ class MachineBeat {
     this.radioOrigins = const {},
     this.memory = const {},
     this.sideInputs = const {},
+    this.delayed = const [],
+    this.queues = const {},
   });
   factory MachineBeat.start(MachineLevel level) => MachineBeat([
     for (final s in level.sources)
@@ -331,9 +363,29 @@ class MachineBeat {
   ], List.filled(level.sinks.length, 0));
   final List<Bit> bits;
   final List<int> fills;
-  // Register and Buffer digits, Toggle phase, and the back input of a binary gate.
+  // Register, Buffer, Relay and Edge Detector state, Toggle and Queue phases,
+  // and the rear input of a binary gate.
   final Map<Cell, int> memory, sideInputs;
-  String get cycleKey => '$bits|$fills|$memory|$sideInputs';
+  // Delayed bits are ready to leave on the next beat. Queued bits keep
+  // their own reach while waiting for the other inlet's turn.
+  final List<Bit> delayed;
+  final Map<({Cell at, bool side}), List<Bit>> queues;
+
+  String? queueDigits(Cell at, {required bool side}) =>
+      queues[(at: at, side: side)]?.map((bit) => bit.value).join();
+  String? delayedDigits(Cell at) {
+    final digits = delayed
+        .where((bit) => bit.at == at)
+        .map((bit) => bit.value)
+        .join();
+    return digits.isEmpty ? null : digits;
+  }
+
+  bool get hasActivity =>
+      bits.isNotEmpty ||
+      delayed.isNotEmpty ||
+      queues.keys.any((port) => port.side == memory.containsKey(port.at));
+  String get cycleKey => '$bits|$fills|$memory|$sideInputs|$delayed|$queues';
   final Set<Cell> refused, antennaHits;
   final Map<Bit, Set<Cell>> radioOrigins;
   final bool hasDataToken, pickedUpToken, routeGoalMet, won;
@@ -424,6 +476,15 @@ class MachineBeat {
     }
 
     final memory = {...this.memory}, sideInputs = {...this.sideInputs};
+    final delayed = <Bit>[];
+    final queues = {
+      for (final e in this.queues.entries) e.key: [...e.value],
+    };
+    final queueCells = {for (final port in queues.keys) port.at};
+    final coincidenceBack = <Cell, int>{}, coincidenceSide = <Cell, int>{};
+    for (final bit in this.delayed) {
+      emit(bit.at, bit.direction, bit.value, bit.life);
+    }
     final pairs = <Cell>{};
     final inputReach = <Cell, int>{};
     // Sample writes before any reads on this beat, even when their sources
@@ -432,8 +493,9 @@ class MachineBeat {
       if (bit.life == 0) continue;
       final at = bit.at + headings[bit.direction];
       final piece = layout[at];
-      if (piece?.part == Part.register &&
-          bit.direction == (piece!.direction + 1) % 4) {
+      if (piece != null &&
+          (piece.part == Part.register || piece.part == Part.relay) &&
+          bit.direction == (piece.direction + 1) % 4) {
         memory[at] = bit.value;
       }
     }
@@ -490,6 +552,31 @@ class MachineBeat {
           if (bit.direction == d && memory.containsKey(at)) {
             emit(at, d, memory[at]!, life);
           }
+        case Part.relay:
+          if (bit.direction == d && memory[at] == 1) {
+            emit(at, d, bit.value, life);
+          }
+        case Part.edgeDetector:
+          if (bit.direction != d) continue;
+          if (bit.value == 1 && memory[at] != 1) emit(at, d, 1, life);
+          memory[at] = bit.value;
+        case Part.delay:
+          if (bit.direction == d) {
+            delayed.add((at: at, direction: d, value: bit.value, life: life));
+          }
+        case Part.coincidence:
+          if (bit.direction == d) coincidenceBack.putIfAbsent(at, () => life);
+          if (bit.direction == (d + 1) % 4) {
+            coincidenceSide.putIfAbsent(at, () => life);
+          }
+        case Part.queue:
+          final side = bit.direction == (d + 1) % 4;
+          if (!side && bit.direction != d) continue;
+          final inlet = queues[(at: at, side: side)] ??= [];
+          if (inlet.length < 4) {
+            inlet.add((at: at, direction: d, value: bit.value, life: life));
+          }
+          queueCells.add(at);
         case Part.buffer:
           final previous = memory[at];
           memory[at] = bit.value;
@@ -552,6 +639,25 @@ class MachineBeat {
           }
       }
     }
+    for (final entry in coincidenceBack.entries) {
+      final at = entry.key, sideLife = coincidenceSide[at];
+      if (sideLife != null) {
+        emit(at, layout[at]!.direction, 1, min(entry.value, sideLife));
+      }
+    }
+    for (final at in queueCells) {
+      final port = (at: at, side: memory.containsKey(at));
+      final inlet = queues[port];
+      if (inlet == null) continue;
+      final released = inlet.removeAt(0);
+      if (inlet.isEmpty) queues.remove(port);
+      emit(at, released.direction, released.value, released.life);
+      if (port.side) {
+        memory.remove(at);
+      } else {
+        memory[at] = 1;
+      }
+    }
     for (final at in pairs) {
       memory.remove(at);
       sideInputs.remove(at);
@@ -560,6 +666,8 @@ class MachineBeat {
       out,
       counts,
       number: number,
+      delayed: delayed,
+      queues: queues,
       memory: memory,
       sideInputs: sideInputs,
       challengeDeliveries: deliveriesThisBeat.isEmpty

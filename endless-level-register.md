@@ -1,6 +1,6 @@
 # Machine sheet register
 
-Choose **Play** to see the seven groups in Endless Mode. Each completion opens the next sheet, including across group boundaries. A winning run can also earn a star for collecting the token and a star for its sheet challenge. Each sheet has a completion-only route, a token route and a challenge-only route. The token routes for Side by Side, One Way In, Alternate and Paired Channels also earn the challenge star.
+Choose **Play** to see the ten groups in Endless Mode. Each completion opens the next sheet, including across group boundaries. A winning run can also earn a star for collecting the token and a star for its sheet challenge. Each sheet has a completion-only route, a token route and a challenge-only route. The token routes for Side by Side, One Way In, Alternate and Paired Channels also earn the challenge star.
 
 The last three columns show the verified finishes in simulation beats. A timing star measures the timing of accepted deliveries, such as how soon another bit arrives after the previous one.
 
@@ -78,6 +78,24 @@ The last three columns show the verified finishes in simulation beats. A timing 
 | 7.6 · Two Stages | Deliver the gate results to A (0). | 1 OR, 2 Antenna, 1 XOR, 4 Turn | Feed A from the right | 9 | 13 | 11 |
 | 7.7 · Held Comparison | Send both comparisons to A (0 → 1) in order. | 6 Turn, 1 Register, 1 XOR | Route a bit through B6 | 11 | 13 | 13 |
 | 7.8 · Sum and Carry | Deliver the sum and carry to A (0), B (1), respectively. | 2 Copy, 9 Turn, 1 AND, 1 XOR, 2 Antenna | Use at most 8 parts | 22 | 22 | 10 |
+| 8.1 · First Clearance | Open the Relay in time to split the feed to A (1), B (0). | 1 Relay, 1 Toggle, 2 Turn | Feed B from the right | 10 | 10 | 12 |
+| 8.2 · Cutoff | Close the Relay to preserve the digit for A (0). | 1 Relay, 1 Buffer, 4 Turn | Route a bit through I5 | 16 | 16 | 16 |
+| 8.3 · Wake Pulse | Detect the first rising edge and feed A (1), B (1). | 1 Edge Detector, 1 XOR, 3 Turn, 1 Copy | Route a bit through I4 | 15 | 15 | 15 |
+| 8.4 · Second Rise | Separate the two rising edges for A (1), B (0 → 1). | 1 Edge Detector, 1 Toggle, 7 Turn | Route a bit through J7 | 13 | 13 | 15 |
+| 8.5 · Held Open | Hold the Relay open long enough to serve B (0), A (1). | 1 Relay, 1 Edge Detector, 1 Toggle, 3 Turn | Route a bit through B3 | 10 | 10 | 12 |
+| 8.6 · Traffic Control | Deliver the sorted 0 and the comparison result to B (0), A (0), respectively. | 1 Relay, 1 Sorter, 1 XOR, 6 Turn, 2 Antenna | Use at most 8 parts | 20 | 22 | 11 |
+| 9.1 · Same Beat | Make two zeros arrive together to feed A (1). | 1 Coincidence Gate, 1 Repeater | Keep 2+ cells of reach at A | 7 | 7 | 7 |
+| 9.2 · One Beat Early | Hold the earlier input for one beat to feed A (1). | 1 Coincidence Gate, 1 Delay, 3 Turn | Feed A from the top | 7 | 9 | 9 |
+| 9.3 · Before the Fork | Match both clocks to feed A (1), B (1). | 2 Coincidence Gate, 2 Delay, 1 Copy, 3 Turn | Fill A and B on the same beat | 8 | 8 | 8 |
+| 9.4 · Back to Back | Match two successive pairs to feed A (1 → 1). | 1 Coincidence Gate, 1 Delay, 5 Turn, 1 Toggle | Feed A from two sides | 8 | 12 | 10 |
+| 9.5 · Round the Block | Reunite two copies of one pulse to feed A (1). | 1 Coincidence Gate, 2 Delay, 1 Copy, 4 Turn | Route a bit through D6 | 10 | 10 | 12 |
+| 9.6 · Transfer Window | Keep the synchronized pulse feeding A (1 → 1), B (1 → 1 → 1). | 1 Coincidence Gate, 1 Delay, 3 Copy, 3 Turn | Deliver two bits to B at most 2 beats apart | 35 | 41 | 25 |
+| 10.1 · Rear First | Deliver the rear digit first at A (1 → 0). | 1 Queue, 3 Turn | Feed A from the top | 7 | 11 | 9 |
+| 10.2 · Waiting Room | Hold the early digit and fill A (0 → 1). | 1 Queue, 3 Turn, 1 Repeater | Keep 3+ cells of reach at A | 9 | 13 | 9 |
+| 10.3 · Missing Partner | Interleave the missing partner at A (0 → 0 → 1). | 1 Queue, 4 Turn | Keep gaps at A to 1 beat or less | 15 | 13 | 10 |
+| 10.4 · Arrival Order | Weave the two pairs into A (0 → 1 → 1 → 0). | 1 Queue, 5 Turn | Feed A from the bottom | 12 | 16 | 14 |
+| 10.5 · Nested Streams | Send the merged sequence to A (1 → 0 → 1), B (1 → 0 → 1). | 2 Queue, 1 Copy, 2 Turn | Fill A and B on the same beat | 14 | 14 | 12 |
+| 10.6 · Harbour Dispatch | Send the ordered dispatch across the wall to A (1 → 0). | 1 Queue, 1 NOT, 3 Turn, 2 Antenna | Use at most 4 parts | 17 | 15 | 6 |
 
 On **Narrow Way**, the five-Turn token route takes the top passage through F1 and returns before the wall at B1. The 13-beat challenge crosses F4 on the inside of the bend. On **Two Faces**, the token route fills both sinks on beat 8. For the challenge, the right-hand source feeds A on beat 6 and the left-hand source feeds B on beat 10.
 
@@ -173,6 +191,32 @@ Taking Turns splits two arrivals at one inlet. Third Arrival returns to the firs
 
 Permission, Either High and Difference each introduce one truth rule on a single gate. Parity Line makes the XOR wait for a long input. Gate Choice has two unequal input pairs for which AND and OR give different answers. Two Stages compares a remote OR result, Held Comparison compares two samples to a stored reference, and Sum and Carry sends both operands to two different gates.
 
+### Control
+
+| Sheet | Decision that advances the group |
+| --- | --- |
+| 8.1 · First Clearance | Keep the first 0 away from the Toggle. A side pulse opens the Relay just as the first wanted bit arrives. |
+| 8.2 · Cutoff | Open the Relay to write a 0 into the Buffer, then close it before a 1 can overwrite that digit. A separate pulse releases the saved 0. |
+| 8.3 · Wake Pulse | Keep the leading 0 out of the XOR input. The first rising edge supplies its 1 operand, and Copy sends the result to both sinks. |
+| 8.4 · Second Rise | Three successive 1s generate one pulse. A 0 rearms the detector so a later 1 can pulse the Toggle again after B has received its separate 0. |
+| 8.5 · Held Open | Put the detector on the control lead. The rising edge opens the Relay. The falling edge stays inside the detector so the later data bit can pass. |
+| 8.6 · Traffic Control | Use the Sorter to separate an opening pulse from B’s delivery. The Relay keeps the early 0 out of XOR. Compare the two accepted ones, reaching XOR’s rear port by wire or radio. |
+
+### Timing
+
+Same Beat opens with two zero inputs. Place the Coincidence Gate where their paths cross on the same beat to produce a one. One Beat Early puts a Delay on the shorter input. Before the Fork rewards delaying the shared line before it branches to two gates. Back to Back puts two consecutive pulses through the same Delay and matches them to consecutive arrivals on the other input. Round the Block splits a single zero around a wall and reunites the two copies. Taking the longer passage costs two beats on one branch and requires two Delays on the other. Transfer Window uses a single coincidence to start a loop. An extra Copy on the return serves B twice in one lap.
+
+### Streams
+
+| Sheet | Decision that advances the group |
+| --- | --- |
+| 10.1 · Rear First | Bring a 1 and a 0 to the Queue together. The rear inlet supplies the first digit and the next beat releases the side digit. |
+| 10.2 · Waiting Room | Rotate the Queue to face west. The early side digit waits two beats for the rear input. A Repeater can refresh both departing digits. |
+| 10.3 · Missing Partner | Two rear arrivals line up. Choose where to bend the side feed to release the second rear digit. A direct side feed makes all three deliveries consecutive. |
+| 10.4 · Arrival Order | Merge four sources into two lines. Each line brings two different digits to its inlet. Preserve each pair’s order while alternating between lines. |
+| 10.5 · Nested Streams | Feed a two-digit stream to the rear of a second Queue. Insert a zero between its two ones, then split that three-digit result to both sinks. |
+| 10.6 · Harbour Dispatch | Invert one input, interleave both digits and carry the complete sequence across a wall. The radio link shortens both deliveries. |
+
 ## Earlier-group callbacks
 
 | Sheet | Earlier lesson and where it affects the solve |
@@ -208,3 +252,6 @@ The [catalog](assets/machine/levels.json) defines the boards and goals. The [sta
 | 7.6 · Two Stages | 4.1 Over the Wall supplies the radio link. The first gate emits on the near side and the receiver feeds one input of the second gate. |
 | 7.7 · Held Comparison | 5.2 Read Again supplies two copies of one reference. Keep the two sample arrivals far enough apart for XOR to clear its inputs. |
 | 7.8 · Sum and Carry | 1.3 In Line supplies a Copy on each operand. Branch both into XOR and AND. The 4.1 Over the Wall radio link replaces the long carry feed, saving two parts and twelve beats. |
+| 8.6 · Traffic Control | 6.3 Marked Exits sends the control 1 sideways into the Relay and the 0 straight toward B. The first data bit stops before the Relay opens, leaving the later 1 for XOR from 7.3 Difference. A second 1 reaches its rear port by going around the wall. Replacing the three turns on that route with the radio hop from 4.1 Over the Wall cuts nine parts to eight and the finish from 20 beats to 11. |
+| 9.6 · Transfer Window | 2.1 Again teaches the return loop. Delay the upper zero so both reach the Coincidence Gate together, then circulate the resulting 1. Take one copy for A and another for B on each lap. B fills on beat 35. Recall the extra branch from 2.6 Return Feed and place a third Copy at F5. B now accepts its first two digits on beats 15 and 17 and its last on beat 25. |
+| 10.6 · Harbour Dispatch | 2.4 Opposite supplies branch inversion. Invert the side feed before the Queue to make a 0 while preserving the rear 1. On the standard route three Turns carry the merged stream over the wall in 17 beats. The antenna pair from 4.1 Over the Wall replaces those turns to win with four parts in 6 beats. |

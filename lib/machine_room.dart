@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
@@ -185,11 +184,7 @@ class _MachineRoomState extends State<MachineRoom>
     final start = cycleStart;
     if (start == null || repeating || failureReported || parts.isEmpty) return;
     cycleLength++;
-    repeating =
-        listEquals(start.bits, beat.bits) &&
-        listEquals(start.fills, beat.fills) &&
-        mapEquals(start.memory, beat.memory) &&
-        mapEquals(start.sideInputs, beat.sideInputs);
+    repeating = start.cycleKey == beat.cycleKey;
     if (cycleLength == cycleWindow) {
       cycleStart = beat;
       cycleWindow *= 2;
@@ -275,7 +270,7 @@ class _MachineRoomState extends State<MachineRoom>
       return;
     }
 
-    if (beat.bits.isEmpty) {
+    if (!beat.hasActivity) {
       if (elapsed >= .9) {
         setState(() {
           beat = MachineBeat.start(level);
@@ -314,8 +309,8 @@ class _MachineRoomState extends State<MachineRoom>
           pendingCompletion = true;
         }
       }
-      if (beat.bits.isEmpty && !beat.won) exhaustedRuns++;
-      if (!beat.won && beat.bits.isNotEmpty) observeCycle();
+      if (!beat.hasActivity && !beat.won) exhaustedRuns++;
+      if (!beat.won && beat.hasActivity) observeCycle();
       if (beat.refused.isNotEmpty) GameAudio.play(context, BoardCue.reject);
     }
   }
@@ -657,6 +652,28 @@ class _MachineRoomState extends State<MachineRoom>
                 ? 'Next exit turns right'
                 : 'Next exit goes straight',
           ),
+        if (item.part == Part.relay)
+          context.t(beat.memory[c] == 1 ? 'Relay open' : 'Relay closed'),
+        if (item.part == Part.edgeDetector)
+          context.t('Previous digit {digit}', {'digit': beat.memory[c] ?? 0}),
+        if (item.part == Part.delay)
+          if (beat.delayedDigits(c) case final digits?)
+            context.t('Waiting digits {digits}', {
+              'digits': digits.split('').join(', '),
+            }),
+        if (item.part == Part.queue) ...[
+          context.t(
+            beat.memory.containsKey(c) ? 'Next from side' : 'Next from back',
+          ),
+          if (beat.queueDigits(c, side: false) case final digits?)
+            context.t('Back queue {digits}', {
+              'digits': digits.split('').join(', '),
+            }),
+          if (beat.queueDigits(c, side: true) case final digits?)
+            context.t('Side queue {digits}', {
+              'digits': digits.split('').join(', '),
+            }),
+        ],
         if (item.part.gate != null) ...[
           if (beat.memory[c] case final digit?)
             context.t('Back input {digit}', {'digit': digit}),

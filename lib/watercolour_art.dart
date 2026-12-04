@@ -79,9 +79,9 @@ enum WatercolourArt {
       };
 
   static WatercolourArt groupScene(String group) => switch (group) {
-    'Routing' || 'Switching' => station,
-    'Feedback' || 'Memory' => coolant,
-    'Reach' => manipulator,
+    'Routing' || 'Switching' || 'Control' => station,
+    'Feedback' || 'Memory' || 'Streams' => coolant,
+    'Reach' || 'Timing' => manipulator,
     'Antennas' || 'Logic' => comms,
     _ => throw ArgumentError.value(group, 'group'),
   };

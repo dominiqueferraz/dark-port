@@ -31,7 +31,7 @@ Run replay(
     final Stop stop;
     if (state.won) {
       stop = Stop.won;
-    } else if (state.bits.isEmpty) {
+    } else if (!state.hasActivity) {
       stop = Stop.exhausted;
     } else if (!seen.add(state.cycleKey)) {
       stop = Stop.loop;

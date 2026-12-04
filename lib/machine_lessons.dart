@@ -129,9 +129,16 @@ Future<void> showPartsGuide(
   const categories = {
     'Board': ['Source', 'Sink', 'Wall', 'Data token'],
     'Routing': ['Turn', 'Copy', 'Mirror', 'Toggle', 'Sorter'],
-    'Memory': ['Register', 'Buffer'],
-    'Signals': ['NOT', 'Repeater', 'Antenna'],
-    'Logic': ['AND', 'OR', 'XOR'],
+    'Memory': ['Register', 'Buffer', 'Queue'],
+    'Signals': [
+      'NOT',
+      'Repeater',
+      'Antenna',
+      'Relay',
+      'Edge Detector',
+      'Delay',
+    ],
+    'Logic': ['AND', 'OR', 'XOR', 'Coincidence Gate'],
   };
   final tabs = [
     for (final category in categories.entries)

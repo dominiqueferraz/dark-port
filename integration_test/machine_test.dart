@@ -319,57 +319,62 @@ void main() {
       expect(find.text('0 of $sheetCount complete'), findsOneWidget);
     },
   );
-  testWidgets(
-    'a completed Antennas save opens Memory and a Register reads its first digit',
-    (tester) async {
-      await useLandscape(tester);
-      final dir = await Directory.systemTemp.createTemp('machine-first-read');
-      addTearDown(() => dir.delete(recursive: true));
-      final store = MachineStore(
-        locate: () async => File('${dir.path}/machine.json'),
-      );
-      final catalog = MachineLevel.catalog(
-        await rootBundle.loadString('assets/machine/levels.json'),
-      );
-      final progress = MachineProgress()..pace = 5;
-      for (final sheet in catalog.takeWhile(
-        (sheet) => sheet.group != 'Memory',
-      )) {
-        progress.stars[sheet.id] = 1;
-        progress.lessons.seen.addAll(sheet.equipment);
-      }
-      progress.lessons.bend = BendStep.finished;
-      await store.write(progress);
-      await tester.pumpWidget(
-        DarkPort(
-          store: store,
-          settings: SettingsStore(
-            locate: () async => File('${dir.path}/settings.json'),
+  for (final (group, first, part, cell, next) in [
+    ('Memory', 'first-read', Part.register, 'cell-2-2', 'read-again'),
+    ('Streams', 'rear-first', Part.queue, 'cell-3-2', 'waiting-room'),
+  ]) {
+    testWidgets(
+      'a saved game opens $group and clears its first sheet with ${part.label}',
+      (tester) async {
+        await useLandscape(tester);
+        final dir = await Directory.systemTemp.createTemp('machine-$first');
+        addTearDown(() => dir.delete(recursive: true));
+        final store = MachineStore(
+          locate: () async => File('${dir.path}/machine.json'),
+        );
+        final catalog = MachineLevel.catalog(
+          await rootBundle.loadString('assets/machine/levels.json'),
+        );
+        final progress = MachineProgress()..pace = 5;
+        for (final sheet in catalog.takeWhile(
+          (sheet) => sheet.group != group,
+        )) {
+          progress.stars[sheet.id] = 1;
+          progress.lessons.seen.addAll(sheet.equipment);
+        }
+        progress.lessons.bend = BendStep.finished;
+        await store.write(progress);
+        await tester.pumpWidget(
+          DarkPort(
+            store: store,
+            settings: SettingsStore(
+              locate: () async => File('${dir.path}/settings.json'),
+            ),
+            audioEnabled: false,
           ),
-          audioEnabled: false,
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Play'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('group-Memory')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('open-first-read')));
-      await tester.pumpAndSettle();
-      expect(find.text(Part.register.rule), findsOneWidget);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('cell-2-2')));
-      await awaitResult(tester);
-      final saved = await store.load(catalog);
-      expect(saved.stars['first-read'], 1);
-      expect(
-        saved.isUnlocked(
-          catalog,
-          catalog.indexWhere((sheet) => sheet.id == 'read-again'),
-        ),
-        isTrue,
-      );
-    },
-  );
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Play'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('group-$group')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('open-$first')));
+        await tester.pumpAndSettle();
+        expect(find.text(part.rule), findsOneWidget);
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey(cell)));
+        await awaitResult(tester);
+        final saved = await store.load(catalog);
+        expect(saved.stars[first], 1);
+        expect(
+          saved.isUnlocked(
+            catalog,
+            catalog.indexWhere((sheet) => sheet.id == next),
+          ),
+          isTrue,
+        );
+      },
+    );
+  }
 }
