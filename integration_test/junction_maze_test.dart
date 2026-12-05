@@ -44,16 +44,33 @@ void main() {
     }
 
     await capture('opening');
-    await tester.tap(find.byKey(const ValueKey('aim-I4')));
+    await tester.tap(find.byKey(const ValueKey('aim-I8')));
     await tester.pump();
     await tester.tap(find.byTooltip('Play'));
-    final deadline = DateTime.now().add(const Duration(seconds: 15));
-    final success = find.text('Dock B accepted the 0.');
-    while (success.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
-      await tester.pump(const Duration(milliseconds: 100));
+    Future<void> waitFor(Finder target) async {
+      final deadline = DateTime.now().add(const Duration(seconds: 25));
+      while (target.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+      expect(target, findsOneWidget);
     }
-    expect(success, findsOneWidget);
+
+    await waitFor(find.byTooltip('Release'));
+    expect(find.text('Beat 66'), findsOneWidget);
     await capture('dock');
+    await tester.tap(find.byKey(const ValueKey('aim-I4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mount-D9')));
+    await tester.pumpAndSettle();
+    await capture('transfer');
+    await tester.tap(find.byTooltip('Release'));
+    await waitFor(
+      find.text(
+        'Archived. The returning bit recovered the token after Dock B.',
+      ),
+    );
+    expect(find.text('Beat 123'), findsOneWidget);
+    await capture('archive');
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Play'));

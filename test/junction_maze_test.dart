@@ -1,133 +1,203 @@
 import 'package:dark_port/junction_maze.dart';
-import 'package:dark_port/machine.dart' show headings;
+import 'package:dark_port/machine.dart' show Cell, headings;
 import 'package:dark_port/title_cover.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+void finishLeg(JunctionMaze run) {
+  while (!run.inDock && run.ending == null && run.beat < 500) {
+    final next = run.position + headings[run.direction],
+        before = run.arrows[next];
+    run.step();
+    if (before != null) {
+      expect(run.direction, before);
+      expect(run.arrows[next], (before + 1) % 4);
+    }
+  }
+  expect(run.ending != null || run.inDock, isTrue);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
-  test('every rail is joined at both ends', () {
+  test('every rail joins at both ends and every socket has four exits', () {
     for (final entry in JunctionMaze.rails.entries) {
       for (final exit in entry.value) {
-        final next = entry.key + headings[exit];
-        expect(JunctionMaze.rails[next], contains((exit + 2) % 4));
+        expect(
+          JunctionMaze.rails[entry.key + headings[exit]],
+          contains((exit + 2) % 4),
+        );
       }
+    }
+    for (final c in [...JunctionMaze.controls, ...JunctionMaze.mounts]) {
+      expect(JunctionMaze.rails[c], hasLength(4));
     }
   });
 
-  test('all 64 setups terminate, and both wins require a junction revisit', () {
-    final counts = <MazeEnding, int>{};
-    for (var top = 0; top < 4; top++) {
-      for (var middle = 0; middle < 4; middle++) {
-        for (var bottom = 0; bottom < 4; bottom++) {
-          final run = JunctionMaze([top, middle, bottom]);
-          while (run.ending == null && run.beat < 100) {
-            final next = run.position + headings[run.direction];
-            final before = run.arrows[next];
-            run.step();
-            if (before != null) {
-              expect(run.direction, before);
-              expect(run.arrows[next], (before + 1) % 4);
-            }
-          }
-          final ending = run.ending;
-          expect(ending, isNotNull, reason: '$top $middle $bottom');
-          counts.update(ending!, (n) => n + 1, ifAbsent: () => 1);
-          if (ending.won) {
-            final visits = run.trail.where(run.arrows.containsKey).toList();
-            expect(visits.length, greaterThan(visits.toSet().length));
-          }
+  test('replay every setup, every transfer and releasing without a move', () {
+    final first = <MazeEnding?, int>{}, second = <MazeEnding, int>{};
+    for (var i = 0; i < 64; i++) {
+      final run = JunctionMaze([i ~/ 16, (i ~/ 4) % 4, i % 4]);
+      finishLeg(run);
+      first.update(run.ending, (n) => n + 1, ifAbsent: () => 1);
+      if (!run.inDock) continue;
+      final saved = run.checkpoint!;
+      final choices = <({Cell from, Cell to})?>[
+        null,
+        for (final from in JunctionMaze.controls)
+          for (final to in JunctionMaze.mounts) (from: from, to: to),
+      ];
+      for (final choice in choices) {
+        run.retryTransfer();
+        expect(run.beat, saved.beat);
+        expect(run.arrows, saved.arrows);
+        expect(run.position, JunctionMaze.dock);
+        expect(run.hasToken, saved.token);
+        if (choice != null) run.moveJunction(choice.from, choice.to);
+        run.release();
+        finishLeg(run);
+        expect(run.inDock, isFalse);
+        final end = run.ending!;
+        second.update(end, (n) => n + 1, ifAbsent: () => 1);
+        if (end.won) {
+          expect(choice, isNotNull);
+          expect(run.trail.skip(saved.beat), contains(choice!.to));
+          expect(run.digit, 1);
+          expect(run.hasToken, isTrue);
         }
       }
     }
-    expect(counts[MazeEnding.archived], 2);
-    expect(counts[MazeEnding.docked], 4);
-    expect(counts[MazeEnding.backfeed], 9);
-    expect(counts[MazeEnding.drain], 19);
-    expect(counts[MazeEnding.wrongDock], 15);
-    expect(counts[MazeEnding.wrongArchive], 6);
-    expect(counts[MazeEnding.missingToken], 9);
+    expect(first, {null: 21, MazeEnding.locked: 24, MazeEnding.drain: 19});
+    expect(second, {
+      MazeEnding.escorted: 1,
+      MazeEnding.recovered: 2,
+      MazeEnding.drain: 102,
+      MazeEnding.wrongArchive: 36,
+      MazeEnding.missingToken: 3,
+      MazeEnding.backfeed: 3,
+    });
   });
 
-  test('the shorter and longer approaches deliver the correct cargo', () {
-    for (final (setup, ending, beats) in [
-      ([3, 0, 3], MazeEnding.docked, 38),
-      ([3, 3, 2], MazeEnding.docked, 88),
-      ([1, 1, 0], MazeEnding.archived, 75),
-      ([0, 3, 0], MazeEnding.archived, 89),
+  test('one live junction moves at the dock and stays put after release', () {
+    final run = JunctionMaze([2, 0, 2]);
+    final from = JunctionMaze.controls.first, to = JunctionMaze.mounts.last;
+    run.moveJunction(from, to);
+    expect(run.transfer, isNull);
+    finishLeg(run);
+    expect(run.beat, 66);
+    expect(run.hasToken, isFalse);
+    expect(run.arrows[from], 3);
+    run.step();
+    expect(run.beat, 66);
+    run.moveJunction(JunctionMaze.controls.last, JunctionMaze.mounts.first);
+    run.moveJunction(from, to);
+    expect(run.arrows.containsKey(JunctionMaze.mounts.first), isFalse);
+    expect(run.arrows.containsKey(JunctionMaze.controls.last), isTrue);
+    expect(run.arrows[to], 3);
+    expect(run.arrows.containsKey(from), isFalse);
+    run.release();
+    run.moveJunction(from, JunctionMaze.mounts.first);
+    expect(run.transfer, (from: from, to: to));
+    finishLeg(run);
+    expect(run.ending, MazeEnding.recovered);
+    expect(run.beat, 123);
+
+    // A move carrying the launch orientation instead takes a different route.
+    run.retryTransfer();
+    run.moveJunction(from, to);
+    run.arrows[to] = 2;
+    run.release();
+    finishLeg(run);
+    expect(run.ending, MazeEnding.recovered);
+    expect(run.beat, 135);
+  });
+
+  test('two distinct ways to return with the token', () {
+    for (final (setup, part, socket, checkpoint, ending, beats) in [
+      ([1, 3, 2], 0, 1, 70, MazeEnding.recovered, 127),
+      ([0, 3, 1], 2, 0, 84, MazeEnding.escorted, 199),
     ]) {
-      final machine = JunctionMaze(setup);
-      for (var i = 0; i < beats; i++) {
-        machine.step();
-      }
-      expect(machine.ending, ending);
-      expect(machine.digit, ending == MazeEnding.docked ? 0 : 1);
-      if (ending == MazeEnding.archived) expect(machine.hasToken, isTrue);
-      machine.step();
-      expect(machine.beat, beats);
+      final run = JunctionMaze(setup);
+      finishLeg(run);
+      expect(run.beat, checkpoint);
+      expect(run.checkpoint!.token, ending == MazeEnding.escorted);
+      run.moveJunction(
+        JunctionMaze.controls[part],
+        JunctionMaze.mounts[socket],
+      );
+      run.release();
+      finishLeg(run);
+      expect(run.ending, ending);
+      expect(run.beat, beats);
     }
   });
 
-  testWidgets('separate title entry, controls, both wins and retry', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(667, 375));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    var campaignOpened = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: TitleCover(
-          onPlay: () {
-            campaignOpened = true;
-          },
-          onHelp: () {},
-          onSettings: () {},
+  testWidgets(
+    'locked archive, dock, retry, transfer and archive through the console',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(667, 375));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var campaign = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TitleCover(
+            onPlay: () {
+              campaign = true;
+            },
+            onHelp: () {},
+            onSettings: () {},
+          ),
         ),
-      ),
-    );
-    Future<void> tap(Finder f) async {
-      await tester.ensureVisible(f);
-      await tester.tap(f);
-      await tester.pumpAndSettle();
-    }
+      );
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
 
-    Future<void> finish() async {
-      await tap(find.byTooltip('Play'));
-      await tester.pump(const Duration(seconds: 20));
-      await tester.pump();
-    }
+      Future<void> play(String label) async {
+        await tap(find.byTooltip(label));
+        await tester.pump(const Duration(seconds: 60));
+        await tester.pump();
+      }
 
-    final prototype = find.text('Maze prototype');
-    await tap(prototype);
-    await tap(find.byTooltip('Parts guide'));
-    expect(find.text('Rotating junction'), findsOneWidget);
-    await tap(find.byTooltip('Close'));
-    await tap(find.byTooltip('Step'));
-    expect(find.text('Beat 1'), findsOneWidget);
-    await tap(find.byTooltip('Rewind'));
-    await finish();
-    expect(find.text(MazeEnding.wrongDock.message), findsOneWidget);
-    await tap(find.byKey(const ValueKey('aim-I4')));
-    await finish();
-    expect(find.text(MazeEnding.docked.message), findsOneWidget);
-    expect(find.text('Beat 38'), findsOneWidget);
-    // Take the outer return for the token, then double back to A.
-    for (var i = 0; i < 2; i++) {
+      await tap(find.text('Maze prototype'));
+      await tap(find.byTooltip('Parts guide'));
+      expect(find.text('Rotating junction'), findsOneWidget);
+      await tap(find.byTooltip('Close'));
+      await play('Play');
+      expect(find.text(MazeEnding.locked.message), findsOneWidget);
+      await tap(find.byTooltip('Rewind'));
+      await tap(find.byKey(const ValueKey('aim-I8')));
+      await play('Play');
+      expect(find.text('Beat 66'), findsOneWidget);
+      await play('Release');
+      expect(find.text(MazeEnding.wrongArchive.message), findsOneWidget);
+      await tap(find.byTooltip('Retry transfer'));
+      expect(find.text('Beat 66'), findsOneWidget);
       await tap(find.byKey(const ValueKey('aim-I4')));
-    }
-    await tap(find.byKey(const ValueKey('aim-I6')));
-    await tap(find.byKey(const ValueKey('aim-I8')));
-    await finish();
-    expect(find.text(MazeEnding.archived.message), findsOneWidget);
-    expect(find.text('Beat 75'), findsOneWidget);
-    expect(find.textContaining('✓ '), findsNWidgets(2));
-    await tap(find.byTooltip('Back'));
-    expect(prototype, findsOneWidget);
-    expect(campaignOpened, isFalse);
-    await tap(find.text('Play'));
-    expect(campaignOpened, isTrue);
-    expect(tester.takeException(), isNull);
-  });
+      await tap(find.byKey(const ValueKey('mount-D9')));
+      expect(find.text('I4 moved to D9. Release the bit.'), findsOneWidget);
+      await tap(find.byTooltip('Step'));
+      expect(find.text('Beat 67'), findsOneWidget);
+      await play('Play');
+      expect(find.text(MazeEnding.recovered.message), findsOneWidget);
+      expect(find.text('Beat 123'), findsOneWidget);
+      await tap(find.byTooltip('Retry transfer'));
+      await tester.dragFrom(
+        tester.getCenter(find.byKey(const ValueKey('aim-I4'))),
+        tester.getCenter(find.bySemanticsLabel('Socket D9')) -
+            tester.getCenter(find.byKey(const ValueKey('aim-I4'))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('I4 moved to D9. Release the bit.'), findsOneWidget);
+      await tap(find.byTooltip('Rewind'));
+      expect(find.text('Beat 0'), findsOneWidget);
+      await tap(find.byTooltip('Back'));
+      await tap(find.text('Play'));
+      expect(campaign, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

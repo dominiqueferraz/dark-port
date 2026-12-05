@@ -8,11 +8,11 @@ Eight of the first 50 sheets have two sources. In Feedback, Lap Counter and Side
 
 ## Maze prototype
 
-Choose **Maze prototype** on the title screen to open **Switchback**. This standalone sheet has its own rails, five rotating junctions and two destinations. Prototype runs and exit checks last for the current visit. Endless progression and saves are independent.
+Choose **Maze prototype** on the title screen to open **Switchback**, a standalone two-stage sheet. Launch a 1 from the west. Dock B must accept a 0 before the archive shutter opens. B holds the bit and its cargo until the player releases it back down the same spur. A then needs a 1 carrying the token. There are two successful deliveries: escort the token through B, or recover it on the return journey. The prototype is independent of Endless progression and saves.
 
-Launch one 1 from the west. Rails carry it around bends. Each junction sends it along its current arrow and immediately advances clockwise, including on a return from the same corridor. Set the initial arrows of the three ringed junctions using the board or tray. The two unringed junctions always start east. Play, Pause and Step follow the live run. Rewind restores the chosen starting arrows and clears the trail. Changing an arrow also rewinds.
+The inner rectangular loop crosses the outward and return rails. Empty crossings carry the bit straight. Seven rotating junctions send the bit along their arrow, then turn clockwise. Three ringed junctions can be aimed before launch. NOT flips the digit on every pass. The source and waste chute consume the bit, and the shutter refuses early arrivals at A.
 
-Dock B accepts a 0. NOT flips the digit on every pass. Archive A accepts a 1 carrying the outer return’s data token. Either delivery wins. The source, waste chute or a refused delivery ends the run at the point of failure. The Parts guide explains these rules on the sheet.
+At B the clock stops and the live headings stay on the board and in the tray. Tap a ringed junction and a square socket, or drag the junction there. Its current heading travels with it. The vacated crossing carries the bit straight. The dock allows one relocation; choosing again replaces that move. Release or Step sends the same 0 back onto the changed rails. The previous leg’s trail stays faintly visible. After a return attempt, Retry transfer restores the docked bit, token and original dock-time headings. Rewind returns to the chosen launch setup.
 
 ## Rules
 
