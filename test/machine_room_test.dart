@@ -271,7 +271,7 @@ void main() {
       expect(starsOn('group-Routing', Icons.star), findsOneWidget);
     },
   );
-  testWidgets('the station cover has three matching icon buttons', (
+  testWidgets('the station cover has four matching icon buttons', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(667, 375));
@@ -285,6 +285,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final (label, icon) in [
       ('Play', Icons.play_arrow),
+      ('Maze prototype', Icons.rotate_right),
       ('How to play', Icons.help_outline),
       ('Settings', Icons.settings_outlined),
     ]) {

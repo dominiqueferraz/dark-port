@@ -1,0 +1,63 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:dark_port/main.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/landscape.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('open the maze from home and return to an untouched campaign', (
+    tester,
+  ) async {
+    await useLandscape(tester);
+    final boundary = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundary,
+        child: const DarkPort(audioEnabled: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Maze prototype'));
+    await tester.pumpAndSettle();
+    expect(find.text('Switchback'), findsOneWidget);
+    Future<void> capture(String name) async {
+      if (!const bool.fromEnvironment('CAPTURE_JUNCTION_MAZE')) return;
+      final box =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await box.toImage(pixelRatio: 2);
+      try {
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        await File(
+          '${Directory.systemTemp.path}/switchback-$name.png',
+        ).writeAsBytes(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+        );
+      } finally {
+        image.dispose();
+      }
+    }
+
+    await capture('opening');
+    await tester.tap(find.byKey(const ValueKey('aim-I4')));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Play'));
+    final deadline = DateTime.now().add(const Duration(seconds: 15));
+    final success = find.text('Dock B accepted the 0.');
+    while (success.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(success, findsOneWidget);
+    await capture('dock');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Play'));
+    await tester.pumpAndSettle();
+    expect(find.text('ENDLESS MODE'), findsOneWidget);
+  });
+}

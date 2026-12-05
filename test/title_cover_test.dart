@@ -28,7 +28,7 @@ void main() {
       await tester.ensureVisible(target);
       await tester.pumpAndSettle();
       final bounds = tester.getRect(target);
-      expect(find.byType(OutlinedButton), findsNWidgets(3));
+      expect(find.byType(OutlinedButton), findsNWidgets(4));
       expect(bounds.shortestSide, greaterThanOrEqualTo(48));
       expect(bounds.top, greaterThan(tester.getRect(settings).bottom));
       expect(bounds.right, tester.getRect(settings).right);

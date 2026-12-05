@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'licenses_screen.dart';
+import 'junction_maze_room.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
@@ -71,6 +72,13 @@ class TitleCover extends StatelessWidget {
         const SizedBox(height: 22),
         for (final (label, icon, action) in [
           ('Play', Icons.play_arrow, onPlay),
+          (
+            'Maze prototype',
+            Icons.rotate_right,
+            () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const JunctionMazeRoom()),
+            ),
+          ),
           ('How to play', Icons.help_outline, onHelp),
           ('Settings', Icons.settings_outlined, onSettings),
         ])
