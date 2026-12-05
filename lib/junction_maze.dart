@@ -1,40 +1,45 @@
 import 'machine.dart' show Cell, headings;
 
-/// An empty crossing carries the bit straight. A junction chooses the exit,
-/// then turns clockwise, even if it just sent the bit back the way it came.
+/// A bit follows the passages until it reaches a device or a blind alley.
 class JunctionMaze {
   static const width = 14, height = 10;
-  static const source = Cell(0, 4), archive = Cell(1, 6), dock = Cell(11, 5);
+  static const source = Cell(0, 1), archive = Cell(1, 6), dock = Cell(11, 5);
   static const drain = Cell(7, 5), inverter = Cell(6, 1), token = Cell(12, 8);
   static const controls = [Cell(8, 4), Cell(8, 6), Cell(8, 8)];
-  static const mounts = [Cell(2, 8), Cell(3, 9)];
-  static const _plan = [
-    '   ┌──┐       ',
-    '   │  └─┐     ',
-    '  ┌┼────┼─┐   ',
-    '╶─┼┼────┼─┼──┐',
-    '  ││   ╷│ │╷ │',
-    ' ╷││ ┌┐└┼─┼┘ │',
-    ' │││ ││ │ │  │',
-    ' └┼┼─┘└─┼─┼──┘',
-    '  └┼────┼─┘   ',
-    '   └────┘     ',
+  static const mounts = [Cell(2, 8), Cell(3, 9), Cell(9, 6)];
+  // Cell interiors are at odd row and column indices. The intervening bands
+  // describe both the visible walls and the openings the bit can traverse.
+  static const floorPlan = [
+    '#############################',
+    '#.....#.......#.....#.....#.#',
+    '#####.#.#.#.#.#####.#...#.#.#',
+    '#.....#.#.#.#.....#.#...#...#',
+    '#.#####.#########.#.###.#.###',
+    '#...#.................#.#...#',
+    '###.#...#########.###.#.###.#',
+    '#.#.....................#.#.#',
+    '#.###.#.#########.#.#.###.#.#',
+    '#.....#.#.....#.#.#.#.#.#...#',
+    '#.###.#.#.#####.#.#.#.#.###.#',
+    '#.#.#.#.#.#...#.........#.#.#',
+    '###.#.#.#.#.#.#...#.#.###.#.#',
+    '#...#.#.....#.....#.#.#...#.#',
+    '#.###.#.###.#.###.###.###.#.#',
+    '#...........#...............#',
+    '###.#...#########.###.#.#####',
+    '#...#.................#.....#',
+    '###.###.#########.#.###.#.#.#',
+    '#.....#...........#...#.#.#.#',
+    '#############################',
   ];
-  static const _exits = {
-    '╶': [0],
-    '╷': [1],
-    '─': [0, 2],
-    '│': [1, 3],
-    '┌': [0, 1],
-    '┐': [1, 2],
-    '└': [0, 3],
-    '┘': [2, 3],
-    '┼': [0, 1, 2, 3],
-  };
-  static final rails = {
-    for (final (y, row) in _plan.indexed)
-      for (var x = 0; x < row.length; x++)
-        if (row[x] != ' ') Cell(x, y + 1): _exits[row[x]]!,
+  static final passages = {
+    for (var y = 1; y <= height; y++)
+      for (var x = 0; x < width; x++)
+        if (floorPlan[2 * y - 1][2 * x + 1] == '.')
+          Cell(x, y): [
+            for (final (d, step) in headings.indexed)
+              if (floorPlan[2 * y - 1 + step.y][2 * x + 1 + step.x] == '.') d,
+          ],
   };
 
   JunctionMaze(List<int> setup)
@@ -126,9 +131,16 @@ class JunctionMaze {
     } else {
       if (next == token) hasToken = true;
       if (next == inverter) digit = 1 - digit;
-      final exits = rails[next]!;
-      if (exits.length == 2) {
-        direction = exits.singleWhere((exit) => exit != enteredFrom);
+      final exits = passages[next]!;
+      if (!exits.contains(direction)) {
+        final right = (direction + 1) % 4, left = (direction + 3) % 4;
+        if (exits.contains(right)) {
+          direction = right;
+        } else if (exits.contains(left)) {
+          direction = left;
+        } else {
+          ending = MazeEnding.blindAlley;
+        }
       }
     }
   }
@@ -144,6 +156,7 @@ enum MazeEnding {
     'Archive A received an empty carrier. Collect the token on the outer return.',
   ),
   wrongArchive('The data arrived as a 0. Archive A needs a 1.'),
+  blindAlley('The bit is trapped in a blind alley.'),
   drain('The bit went down the waste chute.'),
   backfeed('The bit returned to the source and was lost.');
 

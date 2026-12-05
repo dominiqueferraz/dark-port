@@ -167,7 +167,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         caption: context.t('Rotating junction'),
         content: Text(
           context.t(
-            'Set the ringed junctions before launch. Each junction sends the bit along its arrow, then turns clockwise. An empty crossing goes straight. NOT flips the digit. Dock B holds a 0 and unlocks A. While docked, tap or drag one ringed junction to a square socket. It keeps its current arrow and leaves a straight crossing behind. Release sends the same bit back along the dock spur. Bring A a 1 with the token. Retry transfer restores the docked board. Rewind starts over.',
+            'Set the ringed junctions before launch. Each junction sends the bit along its arrow, then turns clockwise. At a fork the bit goes straight if it can, then tries right, then left. A blind alley stops it. NOT flips the digit. Dock B holds a 0 and unlocks A. While docked, tap or drag one ringed junction to a square socket. It keeps its current arrow and leaves a straight crossing behind. Release sends the same bit back along the dock spur. Bring A a 1 with the token. Retry transfer restores the docked board. Rewind starts over.',
           ),
         ),
       ),
@@ -423,47 +423,48 @@ class _MazeDrawing extends CustomPainter {
     final u = cell.shortestSide;
     Offset center(Cell c) =>
         Offset((c.x + .5) * cell.width, (c.y - .5) * cell.height);
-    final track = Path();
-    for (final entry in JunctionMaze.rails.entries) {
-      final p = center(entry.key);
-      for (final d in entry.value.where((d) => d < 2)) {
-        final next = center(entry.key + headings[d]);
-        track.moveTo(p.dx, p.dy);
-        track.lineTo(next.dx, next.dy);
+    // Odd bands are walkable cell interiors. Even bands are the walls between
+    // them. Draw the masonry itself so adjoining passages share a single wall.
+    final halfWall = u * .075;
+    double edge(int band, double pitch) =>
+        (band ~/ 2) * pitch + (band.isOdd ? halfWall : -halfWall);
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawColor(sheet.paper, BlendMode.srcOver);
+    final masonry = Path();
+    for (final (y, row) in JunctionMaze.floorPlan.indexed) {
+      final top = edge(y, cell.height), bottom = edge(y + 1, cell.height);
+      var x = 0;
+      while (x < row.length) {
+        if (row[x] == '.') {
+          x++;
+          continue;
+        }
+        final start = x;
+        while (x < row.length && row[x] == '#') {
+          x++;
+        }
+        masonry.addRect(
+          Rect.fromLTRB(
+            edge(start, cell.width),
+            top,
+            edge(x, cell.width),
+            bottom,
+          ),
+        );
       }
     }
+    final wallPaint = Paint()..isAntiAlias = false;
+    canvas.drawPath(
+      masonry.shift(Offset(u * .045, u * .055)),
+      wallPaint..color = sheet.grid,
+    );
+    canvas.drawPath(masonry, wallPaint..color = sheet.ink);
+    canvas.restore();
     final brush = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    canvas.drawColor(sheet.grid.withValues(alpha: .32), BlendMode.srcOver);
-    canvas.drawPath(
-      track,
-      brush
-        ..color = sheet.faint
-        ..strokeWidth = u * .61,
-    );
-    canvas.drawPath(
-      track,
-      brush
-        ..color = sheet.paper
-        ..strokeWidth = u * .53,
-    );
-    // Sleeves distinguish straight-through crossings from bidirectional bends.
-    for (final e in JunctionMaze.rails.entries) {
-      if (e.value.length != 4 || run.arrows.containsKey(e.key)) continue;
-      final p = center(e.key);
-      for (final sign in [-1, 1]) {
-        final offset = Offset(0, u * .265 * sign);
-        canvas.drawLine(
-          p + offset - Offset(u * .29, 0),
-          p + offset + Offset(u * .29, 0),
-          brush
-            ..color = sheet.faint
-            ..strokeWidth = u * .035,
-        );
-      }
-    }
     final dockBeat = run.checkpoint?.beat;
     void trace(Iterable<Cell> cells, Color color) {
       canvas.drawPath(
@@ -480,30 +481,39 @@ class _MazeDrawing extends CustomPainter {
       trace(run.trail.take(dockBeat + 1), sheet.faint.withValues(alpha: .48));
       trace(run.trail.skip(dockBeat), sheet.beam.withValues(alpha: .86));
     }
-    drawSource(canvas, center(JunctionMaze.source), u, (
-      at: JunctionMaze.source,
-      direction: 0,
-      value: 1,
-    ), sheet);
+    drawSource(
+      canvas,
+      center(JunctionMaze.source) - Offset(0, u * .025),
+      u * .80,
+      (at: JunctionMaze.source, direction: 0, value: 1),
+      sheet,
+    );
     for (final (c, id, digit, filled) in [
       (JunctionMaze.archive, 'A', 1, run.ending?.won == true),
       (JunctionMaze.dock, 'B', 0, run.checkpoint != null),
     ]) {
       drawSink(
         canvas,
-        center(c),
-        u,
+        center(c) + Offset(0, u * .055),
+        u * .80,
         (at: c, label: id, wants: [digit]),
         sheet,
         filled: filled ? 1 : 0,
       );
     }
-    // Archive shutter is on its approach rail and retracts when B accepts a 0.
+    // Archive shutter is across its entrance and retracts when B accepts a 0.
     final gate = center(JunctionMaze.archive) + Offset(0, cell.height * .48);
     for (final sign in [-1.0, 1.0]) {
       canvas.drawLine(
-        gate + Offset(sign * u * .29, 0),
-        gate + Offset(sign * u * (dockBeat == null ? 0 : .23), 0),
+        gate + Offset(sign * (cell.width / 2 - halfWall), 0),
+        gate +
+            Offset(
+              sign *
+                  (dockBeat == null
+                      ? 0.0
+                      : cell.width / 2 - halfWall - u * .08),
+              0,
+            ),
         brush
           ..color = dockBeat == null ? sheet.stamp : sheet.approval
           ..strokeWidth = u * .085,

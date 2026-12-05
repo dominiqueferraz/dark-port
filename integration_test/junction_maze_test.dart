@@ -56,7 +56,7 @@ void main() {
     }
 
     await waitFor(find.byTooltip('Release'));
-    expect(find.text('Beat 66'), findsOneWidget);
+    expect(find.text('Beat 73'), findsOneWidget);
     await capture('dock');
     await tester.tap(find.byKey(const ValueKey('aim-I4')));
     await tester.pumpAndSettle();
@@ -69,7 +69,7 @@ void main() {
         'Archived. The returning bit recovered the token after Dock B.',
       ),
     );
-    expect(find.text('Beat 123'), findsOneWidget);
+    expect(find.text('Beat 140'), findsOneWidget);
     await capture('archive');
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
