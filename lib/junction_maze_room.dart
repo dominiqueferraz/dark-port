@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -6,30 +7,23 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
 import 'localization.dart';
-import 'machine.dart';
-import 'machine_drawing.dart';
+import 'machine.dart' show Cell, headings;
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
 
 class JunctionMazeRoom extends StatefulWidget {
   const JunctionMazeRoom({super.key});
-
   @override
   State<JunctionMazeRoom> createState() => _JunctionMazeRoomState();
 }
 
-const _arrows = ['→', '↓', '←', '↑'];
-const _names = ['East', 'South', 'West', 'North'];
-String _label(Cell c) => '${String.fromCharCode(65 + c.x)}${c.y}';
-
 class _JunctionMazeRoomState extends State<JunctionMazeRoom>
-    with WidgetsBindingObserver {
-  final setup = [2, 0, 1];
-  late var run = JunctionMaze(setup);
-  Cell? selected;
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  String launchSocket = 'Y';
+  late var run = JunctionMaze(socket: launchSocket);
+  late final angle = AnimationController.unbounded(vsync: this);
   Timer? clock;
   bool get playing => clock != null;
-
   @override
   void initState() {
     super.initState();
@@ -40,6 +34,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     stop();
+    angle.dispose();
     super.dispose();
   }
 
@@ -53,8 +48,27 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     if (state != AppLifecycleState.resumed && playing) setState(stop);
   }
 
+  void rewind() {
+    stop();
+    run = JunctionMaze(socket: launchSocket);
+    angle.value = 0;
+  }
+
   void advance() {
+    if (angle.isAnimating) return;
+    final before = run.turns;
     run.step();
+    if (before != run.turns) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        angle.value = run.turns.toDouble();
+      } else {
+        angle.animateTo(
+          run.turns.toDouble(),
+          duration: const Duration(milliseconds: 360),
+          curve: Curves.easeInOut,
+        );
+      }
+    }
     if (run.ending != null || run.inDock) stop();
   }
 
@@ -63,160 +77,95 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       stop();
       return;
     }
-    if (run.ending != null && run.checkpoint != null) {
-      run.retryTransfer();
-      selected = null;
-      return;
+    if (run.ending != null) {
+      if (run.checkpoint != null) {
+        run.retry();
+        angle.value = run.turns.toDouble();
+        return;
+      }
+      rewind();
     }
-    if (run.ending != null) run = JunctionMaze(setup);
     if (run.inDock) run.release();
-    clock = Timer.periodic(
-      const Duration(milliseconds: 190),
-      (_) => setState(advance),
-    );
     advance();
-  });
-
-  bool get canAim => run.beat == 0 || run.inDock;
-
-  void choose(Cell source) => setState(() {
-    if (run.inDock) {
-      selected = selected == source ? null : source;
-    } else if (run.beat == 0) {
-      final i = JunctionMaze.controls.indexOf(source);
-      setup[i] = (setup[i] + 1) % 4;
-      run = JunctionMaze(setup);
-    }
-  });
-
-  void place(Cell from, Cell to) => setState(() {
-    run.moveJunction(from, to);
-    selected = null;
-  });
-
-  void rewind() => setState(() {
-    stop();
-    selected = null;
-    run = JunctionMaze(setup);
-  });
-
-  Widget sourceButton(Cell c, Widget child) {
-    if (!run.inDock) return child;
-    final heading = run.checkpoint!.arrows[c]!;
-    return Draggable<Cell>(
-      data: c,
-      feedback: Material(
-        shape: const CircleBorder(),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Text(_arrows[heading]),
-        ),
-      ),
-      child: child,
-    );
-  }
-
-  Widget mountTarget(Cell to, Widget child) => DragTarget<Cell>(
-    onWillAcceptWithDetails: (d) =>
-        run.inDock && JunctionMaze.controls.contains(d.data),
-    onAcceptWithDetails: (d) => place(d.data, to),
-    builder: (context, candidates, rejected) => ColoredBox(
-      color: candidates.isEmpty
-          ? Colors.transparent
-          : context.sheet.approval.withValues(alpha: .3),
-      child: child,
-    ),
-  );
-
-  String get prompt {
-    if (run.inDock) {
-      if (selected case final c?) {
-        return context.t('Move {cell} to a square socket.', {
-          'cell': _label(c),
-        });
-      }
-      if (run.transfer case final move?) {
-        return context.t('{from} moved to {to}. Release the bit.', {
-          'from': _label(move.from),
-          'to': _label(move.to),
-        });
-      }
-      return context.t(
-        'Dock holding 0. Move one ringed junction, then release.',
+    if (run.ending == null && !run.inDock) {
+      clock = Timer.periodic(
+        const Duration(milliseconds: 115),
+        (_) => setState(advance),
       );
     }
-    if (run.beat == 0) {
-      return context.t(
-        'Set the rings, then play. Each visit turns the arrow clockwise.',
-      );
-    }
-    return context.t(
-      run.hasToken
-          ? 'Bit {digit} · carrying token'
-          : 'Bit {digit} · empty carrier',
-      {'digit': run.digit},
-    );
-  }
-
+  });
+  void select(String name) => setState(() {
+    if (run.beat == 0) launchSocket = name;
+    run.patch(name);
+  });
   void guide() {
     if (playing) setState(stop);
     showDialog<void>(
       context: context,
       builder: (_) => DraftingAlertDialog(
         title: context.t('Parts guide'),
-        caption: context.t('Rotating junction'),
-        content: Text(
-          context.t(
-            'Set the ringed junctions before launch. Each junction sends the bit along its arrow, then turns clockwise. At a fork the bit goes straight if it can, then tries right, then left. A blind alley stops it. NOT flips the digit. Dock B holds a 0 and unlocks A. While docked, tap or drag one ringed junction to a square socket. It keeps its current arrow and leaves a straight crossing behind. Release sends the same bit back along the dock spur. Bring A a 1 with the token. Retry transfer restores the docked board. Rewind starts over.',
+        caption: context.t('Fiber turntable'),
+        content: SingleChildScrollView(
+          child: Text(
+            context.t(
+              'Bends guide the pulse. At a crossing it stays on its own strand. The arrow on each inline reader marks its input direction. NOT flips the bit. T loads the token on a 1. Patch X, Y or Z to the turntable. A matching 1 clocks the entire plate one quarter-turn and continues unchanged. A 0 or a pulse going the other way passes through. B holds a matching 0 and opens A. While B holds the pulse, move the clock input to another socket. Release continues forward. A takes a 1 carrying the token.',
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget tool(String label, IconData icon, VoidCallback? onPressed) => Expanded(
+  Widget tool(String name, IconData icon, VoidCallback? action) => Expanded(
     child: IconButton(
       padding: EdgeInsets.zero,
-      tooltip: context.t(label),
+      tooltip: context.t(name),
+      onPressed: action,
       icon: Icon(icon),
-      onPressed: onPressed,
     ),
   );
-
-  Widget objective(String message, bool met) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      if (met)
-        Icon(
-          Icons.check,
-          size: 17,
-          color: context.sheet.approval,
-          semanticLabel: context.t('Done'),
-        ),
-      Expanded(child: Text(context.t(message))),
-    ],
-  );
-
   @override
   Widget build(BuildContext context) {
     final end = run.ending;
+    final status = end != null
+        ? context.t(end.message)
+        : run.inDock
+        ? context.t('B holds 0. Patch the clock, then release forward.')
+        : run.beat == 0
+        ? context.t('Patch the turntable to a socket that will see a 1.')
+        : run.clockInput != null
+        ? context.t(
+            run.clockInput == 1
+                ? '{socket} read 1. Turning to {angle}°.'
+                : '{socket} read 0. Holding at {angle}°.',
+            {'socket': run.socket, 'angle': (run.turns % 4) * 90},
+          )
+        : context.t(
+            run.token
+                ? 'Bit {digit} · carrying token'
+                : 'Bit {digit} · empty carrier',
+            {'digit': run.digit},
+          );
     return PuzzleConsole(
-      coordinates: (s) => (
-        columns: List.generate(
-          JunctionMaze.width,
-          (i) => (i + .5) * s.width / JunctionMaze.width,
-        ),
-        rows: List.generate(
-          JunctionMaze.height,
-          (i) => (i + .5) * s.height / JunctionMaze.height,
-        ),
-      ),
-      coordinatesFirstRow: 1,
       title: context.t('Switchback'),
       status: Text(
         context.t('Beat {n}', {'n': run.beat}),
         style: draftingLettering(13),
       ),
+      coordinatesFirstRow: 1,
+      coordinates: (s) {
+        final g = _FiberGrid(s);
+        return (
+          columns: List.generate(
+            JunctionMaze.width,
+            (i) => g.center(Cell(i, 0)).dx,
+          ),
+          rows: List.generate(
+            JunctionMaze.height,
+            (i) => g.center(Cell(0, i)).dy,
+          ),
+        );
+      },
       header: Row(
         children: [
           IconButton(
@@ -236,55 +185,25 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       ),
       board: (_) => LayoutBuilder(
         builder: (context, box) {
-          final w = box.maxWidth / JunctionMaze.width,
-              h = box.maxHeight / JunctionMaze.height;
+          final grid = _FiberGrid(box.biggest);
           return Stack(
             fit: StackFit.expand,
             children: [
-              CustomPaint(painter: _MazeDrawing(run, context.sheet, selected)),
-              for (final c in JunctionMaze.controls)
-                if (canAim && run.transfer?.from != c)
-                  Positioned(
-                    left: c.x * w,
-                    top: (c.y - 1) * h,
-                    width: w,
-                    height: h,
-                    child: sourceButton(
-                      c,
-                      Semantics(
-                        button: true,
-                        label: context.t('Set junction {cell}', {
-                          'cell': _label(c),
-                        }),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => choose(c),
-                        ),
-                      ),
+              CustomPaint(painter: _FiberDrawing(run, angle, context.sheet)),
+              for (final d in JunctionMaze.devices)
+                if (d.socket != null && run.canPatch)
+                  Positioned.fromRect(
+                    rect: Rect.fromCenter(
+                      center: grid.center(d.at),
+                      width: grid.pitch * 1.4,
+                      height: grid.pitch * 1.4,
                     ),
-                  ),
-              if (run.inDock)
-                for (final dest in JunctionMaze.mounts)
-                  Positioned(
-                    left: dest.x * w,
-                    top: (dest.y - 1) * h,
-                    width: w,
-                    height: h,
-                    child: mountTarget(
-                      dest,
-                      Semantics(
-                        button: true,
-                        label: context.t('Socket {cell}', {
-                          'cell': _label(dest),
-                        }),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: selected != null
-                              ? () => place(selected!, dest)
-                              : run.transfer?.to == dest
-                              ? () => choose(run.transfer!.from)
-                              : null,
-                        ),
+                    child: Semantics(
+                      button: true,
+                      label: context.t('Socket {cell}', {'cell': d.socket!}),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => select(d.socket!),
                       ),
                     ),
                   ),
@@ -297,17 +216,21 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            objective(switch (run.checkpoint?.token) {
-              true => 'B received a 0 with the token',
-              false => 'B received a 0 without the token',
-              null => '1 · Dock a 0 at B',
-            }, run.checkpoint != null),
-            objective('2 · Archive a 1 with the token at A', end?.won == true),
+            Text(
+              context.t(
+                run.checkpoint == null
+                    ? '1 · Dock a 0 at B'
+                    : run.checkpoint!.token
+                    ? 'B received a 0 with the token'
+                    : 'B received a 0 without the token',
+              ),
+            ),
+            Text(context.t('2 · Archive a 1 with the token at A')),
             const SizedBox(height: 4),
             Semantics(
               liveRegion: run.inDock || end != null,
               child: Text(
-                end == null ? prompt : context.t(end.message),
+                status,
                 style: TextStyle(
                   color: end == null
                       ? null
@@ -321,51 +244,27 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ),
       ),
       tray: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           children: [
-            if (selected != null && run.inDock) ...[
-              IconButton(
-                onPressed: () => setState(() => selected = null),
-                tooltip: context.t('Cancel'),
-                icon: const Icon(Icons.close),
+            Text('CLK 1', style: draftingLettering(14)),
+            for (final s in JunctionMaze.sockets)
+              Expanded(
+                child: Semantics(
+                  selected: run.socket == s,
+                  child: TextButton(
+                    key: ValueKey('patch-$s'),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      backgroundColor: run.socket == s
+                          ? context.sheet.approval.withValues(alpha: .17)
+                          : null,
+                    ),
+                    onPressed: run.canPatch ? () => select(s) : null,
+                    child: Text(s),
+                  ),
+                ),
               ),
-              for (final dest in JunctionMaze.mounts)
-                Expanded(
-                  child: mountTarget(
-                    dest,
-                    TextButton(
-                      key: ValueKey('mount-${_label(dest)}'),
-                      onPressed: () => place(selected!, dest),
-                      child: Text(_label(dest)),
-                    ),
-                  ),
-                ),
-            ] else
-              for (final (i, c) in JunctionMaze.controls.indexed)
-                Expanded(
-                  child: sourceButton(
-                    c,
-                    TextButton(
-                      key: ValueKey('aim-${_label(c)}'),
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                      onPressed: canAim ? () => choose(c) : null,
-                      child: Builder(
-                        builder: (context) {
-                          final place = run.transfer?.from == c
-                              ? run.transfer!.to
-                              : c;
-                          final heading = run.arrows[place] ?? setup[i];
-                          return Text(
-                            '${_label(place)} ${_arrows[heading]}',
-                            semanticsLabel:
-                                '${_label(place)}, ${context.t(_names[heading])}',
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
           ],
         ),
       ),
@@ -383,12 +282,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               : end != null
               ? Icons.replay
               : Icons.play_arrow,
-          selected == null ? play : null,
+          play,
         ),
         tool(
           'Step',
           Icons.skip_next,
-          end != null || selected != null
+          end != null
               ? null
               : () => setState(() {
                   stop();
@@ -396,192 +295,250 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   advance();
                 }),
         ),
-        tool('Rewind', Icons.fast_rewind, run.beat == 0 ? null : rewind),
+        tool(
+          'Rewind',
+          Icons.fast_rewind,
+          run.beat == 0 ? null : () => setState(rewind),
+        ),
       ],
     );
   }
 }
 
-class _MazeDrawing extends CustomPainter {
-  _MazeDrawing(this.run, this.sheet, this.selected)
-    : beat = run.beat,
-      transfer = run.transfer,
-      inDock = run.inDock;
-  final Cell? selected;
-  final ({Cell from, Cell to})? transfer;
-  final bool inDock;
-  final JunctionMaze run;
-  final int beat;
-  final SheetStyle sheet;
+class _FiberGrid {
+  _FiberGrid(this.size)
+    : pitch = math.min(
+        size.width / JunctionMaze.width,
+        size.height / JunctionMaze.height,
+      );
+  final Size size;
+  final double pitch;
+  Offset center(Cell c) => Offset(
+    (size.width - pitch * JunctionMaze.width) / 2 + (c.x + .5) * pitch,
+    (size.height - pitch * JunctionMaze.height) / 2 + (c.y + .5) * pitch,
+  );
+}
 
+class _FiberDrawing extends CustomPainter {
+  _FiberDrawing(this.run, this.angle, this.sheet)
+    : beat = run.beat,
+      socket = run.socket,
+      held = run.inDock,
+      super(repaint: angle);
+  final JunctionMaze run;
+  final Animation<double> angle;
+  final SheetStyle sheet;
+  final int beat;
+  final String socket;
+  final bool held;
   @override
   void paint(Canvas canvas, Size size) {
-    final cell = Size(
-      size.width / JunctionMaze.width,
-      size.height / JunctionMaze.height,
-    );
-    final u = cell.shortestSide;
-    Offset center(Cell c) =>
-        Offset((c.x + .5) * cell.width, (c.y - .5) * cell.height);
-    // Odd bands are walkable cell interiors. Even bands are the walls between
-    // them. Draw the masonry itself so adjoining passages share a single wall.
-    final halfWall = u * .075;
-    double edge(int band, double pitch) =>
-        (band ~/ 2) * pitch + (band.isOdd ? halfWall : -halfWall);
+    final grid = _FiberGrid(size), u = grid.pitch;
+    // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     canvas.drawColor(sheet.paper, BlendMode.srcOver);
-    final masonry = Path();
-    for (final (y, row) in JunctionMaze.floorPlan.indexed) {
-      final top = edge(y, cell.height), bottom = edge(y + 1, cell.height);
-      var x = 0;
-      while (x < row.length) {
-        if (row[x] == '.') {
-          x++;
-          continue;
-        }
-        final start = x;
-        while (x < row.length && row[x] == '#') {
-          x++;
-        }
-        masonry.addRect(
-          Rect.fromLTRB(
-            edge(start, cell.width),
-            top,
-            edge(x, cell.width),
-            bottom,
-          ),
-        );
-      }
-    }
-    final wallPaint = Paint()..isAntiAlias = false;
-    canvas.drawPath(
-      masonry.shift(Offset(u * .045, u * .055)),
-      wallPaint..color = sheet.grid,
+    canvas.translate(
+      grid.center(const Cell(0, 0)).dx,
+      grid.center(const Cell(0, 0)).dy,
     );
-    canvas.drawPath(masonry, wallPaint..color = sheet.ink);
-    canvas.restore();
-    final brush = Paint()
-      ..style = PaintingStyle.stroke
+    canvas.scale(u);
+    const plateInk = Color(0xff24545a),
+        jacket = Color(0xff245456),
+        glass = Color(0xffc0f0dc),
+        copper = Color(0xffdcac68);
+    final pen = Paint()
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final dockBeat = run.checkpoint?.beat;
-    void trace(Iterable<Cell> cells, Color color) {
+    Offset point(Cell p) => Offset(p.x.toDouble(), p.y.toDouble());
+    Offset vec(int d) => point(headings[d]);
+    Path lanePath(Cell p, FiberLane lane) {
+      final c = point(p);
+      final start = lane.a < 0 ? c : c + vec(lane.a) * .502;
+      final finish = lane.b < 0 ? c : c + vec(lane.b) * .502;
+      return Path()
+        ..moveTo(start.dx, start.dy)
+        ..quadraticBezierTo(c.dx, c.dy, finish.dx, finish.dy);
+    }
+
+    void fibers(FiberMap map, bool moving) {
+      final strands = Path();
+      for (final e in map.entries) {
+        for (final lane in e.value) {
+          strands.addPath(lanePath(e.key, lane), Offset.zero);
+        }
+      }
+      void coat(Path p, Color c, double width) => canvas.drawPath(
+        p,
+        pen
+          ..style = PaintingStyle.stroke
+          ..color = c
+          ..strokeWidth = width,
+      );
+      coat(strands, moving ? const Color(0xff122f34) : jacket, .23);
+      coat(strands, moving ? glass : const Color(0xff8ad6c2), .10);
+      for (final e in map.entries.where((e) => e.value.length > 1)) {
+        canvas.save();
+        canvas.clipRect(
+          Rect.fromCenter(center: point(e.key), width: .7, height: .7),
+        );
+        final bridge = lanePath(e.key, e.value.last);
+        coat(bridge, moving ? plateInk : sheet.paper, .39);
+        coat(bridge, moving ? const Color(0xff122f34) : jacket, .23);
+        coat(bridge, moving ? glass : const Color(0xff8ad6c2), .10);
+        canvas.restore();
+      }
+    }
+
+    fibers(JunctionMaze.outside, false);
+    final middle = point(JunctionMaze.origin) + const Offset(3, 3);
+    canvas.save();
+    canvas.translate(middle.dx, middle.dy);
+    canvas.rotate(angle.value * math.pi / 2);
+    canvas.translate(-3, -3);
+    final plateRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-.49, -.49, 6.98, 6.98),
+      const Radius.circular(.23),
+    );
+    canvas.drawRRect(
+      plateRect,
+      pen
+        ..style = PaintingStyle.fill
+        ..color = plateInk,
+    );
+    canvas.drawRRect(
+      plateRect,
+      pen
+        ..style = PaintingStyle.stroke
+        ..color = copper
+        ..strokeWidth = .065,
+    );
+    // Brass ferrules identify the eight places where a moving strand mates
+    // with the stationary fiber. They rotate with the cassette.
+    for (final e in JunctionMaze.plate.entries) {
+      for (final lane in e.value) {
+        for (final d in [lane.a, lane.b]) {
+          if (JunctionMaze.onPlate(e.key + headings[d] + JunctionMaze.origin)) {
+            continue;
+          }
+          final v = vec(d),
+              start = point(e.key) + v * .22,
+              end = point(e.key) + v * .47;
+          canvas.drawLine(
+            start,
+            end,
+            pen
+              ..color = copper
+              ..strokeCap = StrokeCap.butt
+              ..strokeWidth = .36,
+          );
+        }
+      }
+    }
+    pen.strokeCap = StrokeCap.round;
+    fibers(JunctionMaze.plate, true);
+    canvas.drawPath(
+      Path()
+        ..moveTo(-.24, -.22)
+        ..lineTo(.45, -.22)
+        ..lineTo(-.24, .46)
+        ..close(),
+      pen
+        ..style = PaintingStyle.fill
+        ..color = copper,
+    );
+    canvas.restore();
+    void lettering(String text, Offset c, double size, Color ink) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.scale(1 / u);
+      paintLettering(canvas, text, Offset.zero, size: size * u, color: ink);
+      canvas.restore();
+    }
+
+    void device(
+      Cell cell,
+      int direction,
+      String label,
+      Color fill,
+      Color ink, {
+      bool active = false,
+    }) {
+      final c = point(cell);
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: c, width: .91, height: .70),
+        const Radius.circular(.15),
+      );
+      canvas.drawRRect(
+        rect,
+        pen
+          ..style = PaintingStyle.fill
+          ..color = fill,
+      );
+      canvas.drawRRect(
+        rect,
+        pen
+          ..style = PaintingStyle.stroke
+          ..color = ink
+          ..strokeWidth = active ? .085 : .045,
+      );
+      lettering(label, c, .46, ink);
+      final v = vec(direction), n = Offset(-v.dy, v.dx), tip = c + v * .75;
       canvas.drawPath(
-        Path()..addPolygon(cells.map(center).toList(), false),
-        brush
-          ..color = color
-          ..strokeWidth = u * .09,
+        Path()
+          ..moveTo(tip.dx, tip.dy)
+          ..lineTo((tip - v * .25 + n * .16).dx, (tip - v * .25 + n * .16).dy)
+          ..lineTo((tip - v * .25 - n * .16).dx, (tip - v * .25 - n * .16).dy)
+          ..close(),
+        pen
+          ..color = ink
+          ..style = PaintingStyle.fill,
       );
     }
 
-    if (dockBeat == null) {
-      trace(run.trail, sheet.beam.withValues(alpha: .72));
-    } else {
-      trace(run.trail.take(dockBeat + 1), sheet.faint.withValues(alpha: .48));
-      trace(run.trail.skip(dockBeat), sheet.beam.withValues(alpha: .86));
-    }
-    drawSource(
-      canvas,
-      center(JunctionMaze.source) - Offset(0, u * .025),
-      u * .80,
-      (at: JunctionMaze.source, direction: 0, value: 1),
-      sheet,
-    );
-    for (final (c, id, digit, filled) in [
-      (JunctionMaze.archive, 'A', 1, run.ending?.won == true),
-      (JunctionMaze.dock, 'B', 0, run.checkpoint != null),
-    ]) {
-      drawSink(
-        canvas,
-        center(c) + Offset(0, u * .055),
-        u * .80,
-        (at: c, label: id, wants: [digit]),
-        sheet,
-        filled: filled ? 1 : 0,
+    device(JunctionMaze.source, 0, '1', sheet.paper, sheet.ink);
+    for (final d in JunctionMaze.devices) {
+      final active = d.socket == run.socket;
+      final label = switch (d.part) {
+        FiberPart.clock => d.socket!,
+        FiberPart.invert => 'NOT',
+        FiberPart.dock => 'B0',
+        FiberPart.archive => 'A1',
+        FiberPart.token => 'T1',
+      };
+      device(
+        d.at,
+        d.heading,
+        label,
+        active ? copper : sheet.paper,
+        active ? const Color(0xff4b3016) : sheet.ink,
+        active: active,
       );
     }
-    // Archive shutter is across its entrance and retracts when B accepts a 0.
-    final gate = center(JunctionMaze.archive) + Offset(0, cell.height * .48);
-    for (final sign in [-1.0, 1.0]) {
-      canvas.drawLine(
-        gate + Offset(sign * (cell.width / 2 - halfWall), 0),
-        gate +
-            Offset(
-              sign *
-                  (dockBeat == null
-                      ? 0.0
-                      : cell.width / 2 - halfWall - u * .08),
-              0,
-            ),
-        brush
-          ..color = dockBeat == null ? sheet.stamp : sheet.approval
-          ..strokeWidth = u * .085,
+    final c = point(run.position);
+    if (run.beat > 0) {
+      final shift = JunctionMaze.receivers.containsKey(run.position)
+          ? vec(run.heading) * .35
+          : Offset.zero;
+      final pos = c + shift;
+      canvas.drawCircle(
+        pos,
+        .245,
+        pen
+          ..style = PaintingStyle.fill
+          ..color = sheet.paper,
       );
+      canvas.drawCircle(pos, .2, pen..color = sheet.beam);
+      lettering('${run.digit}', pos, .32, sheet.paper);
     }
-    for (final mount in JunctionMaze.mounts) {
-      canvas.drawRect(
-        Rect.fromCenter(center: center(mount), width: u * .84, height: u * .84),
-        brush
-          ..color = run.inDock ? sheet.approval : sheet.faint
-          ..strokeWidth = u * (selected != null ? .075 : .04),
-      );
-    }
-    final drain = center(JunctionMaze.drain);
-    canvas.drawCircle(drain, u * .28, Paint()..color = sheet.stamp);
-    paintLettering(canvas, '×', drain, size: u * .42, color: sheet.paper);
-    drawPiece(canvas, center(JunctionMaze.inverter), u, (
-      part: Part.invert,
-      direction: 0,
-    ), sheet);
-    if (!run.hasToken) {
-      drawDataToken(canvas, center(JunctionMaze.token), u, sheet);
-    }
-    for (final entry in run.arrows.entries) {
-      final p = center(entry.key);
-      if (JunctionMaze.controls.contains(entry.key) ||
-          transfer?.to == entry.key) {
-        canvas.drawCircle(
-          p,
-          u * .44,
-          brush
-            ..color = sheet.approval
-            ..strokeWidth = u * (selected == entry.key ? .11 : .045),
-        );
-      }
-      drawPiece(canvas, p, u * .94, (
-        part: Part.turn,
-        direction: entry.value,
-      ), sheet);
-    }
-    if (beat > 0) {
-      var p = center(run.position);
-      // Show the bit at the exit just taken, clear of the arrow for the next visit.
-      if (run.arrows.containsKey(run.position)) {
-        final d = headings[run.direction];
-        p += Offset(d.x.toDouble(), d.y.toDouble()) * u * .37;
-      } else if (run.ending != null || run.inDock) {
-        // Keep the destination and its acceptance slot visible underneath.
-        p += Offset(u * .28, u * .29);
-      }
-      canvas.drawCircle(p, u * .22, Paint()..color = sheet.paper);
-      canvas.drawCircle(p, u * .185, Paint()..color = sheet.beam);
-      paintLettering(
-        canvas,
-        '${run.digit}',
-        p,
-        size: u * .30,
-        color: sheet.paper,
-      );
-    }
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_MazeDrawing old) =>
+  bool shouldRepaint(_FiberDrawing old) =>
       old.run != run ||
       old.beat != beat ||
-      old.sheet != sheet ||
-      old.selected != selected ||
-      old.transfer != transfer ||
-      old.inDock != inDock;
+      old.socket != socket ||
+      old.held != held ||
+      old.sheet != sheet;
 }

@@ -44,7 +44,7 @@ void main() {
     }
 
     await capture('opening');
-    await tester.tap(find.byKey(const ValueKey('aim-I8')));
+    await tester.tap(find.byKey(const ValueKey('patch-X')));
     await tester.pump();
     await tester.tap(find.byTooltip('Play'));
     Future<void> waitFor(Finder target) async {
@@ -56,11 +56,9 @@ void main() {
     }
 
     await waitFor(find.byTooltip('Release'));
-    expect(find.text('Beat 73'), findsOneWidget);
+    expect(find.text('Beat 87'), findsOneWidget);
     await capture('dock');
-    await tester.tap(find.byKey(const ValueKey('aim-I4')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('mount-D9')));
+    await tester.tap(find.byKey(const ValueKey('patch-Y')));
     await tester.pumpAndSettle();
     await capture('transfer');
     await tester.tap(find.byTooltip('Release'));
@@ -69,7 +67,7 @@ void main() {
         'Archived. The returning bit recovered the token after Dock B.',
       ),
     );
-    expect(find.text('Beat 140'), findsOneWidget);
+    expect(find.text('Beat 197'), findsOneWidget);
     await capture('archive');
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
