@@ -23,7 +23,7 @@ class HowToPlay extends StatelessWidget {
       'Board': [
         const HelpEntry(
           title: 'Source',
-          description: 'A single source sends a 1. On numbered sheets the brief shows the launch digit for each source.',
+          description: 'The source sends a 1.',
         ),
         HelpEntry(
           title: 'Fibers and crossings',
@@ -83,28 +83,21 @@ class HowToPlay extends StatelessWidget {
         ),
       ],
       'Parts': [
-        const MazePartRules(BuildTool.values, inserts: true, dispatches: true),
+        MazePartRules(
+          {for (final puzzle in puzzleSet.sheets) ...puzzle.stock.keys},
+          outerSockets: true,
+          rotating: true,
+          paired: true,
+        ),
       ],
       'Terminals': const [
         HelpEntry(
           title: 'R1 · Receiver',
-          description: 'On a single-source sheet R1 needs a 1. On numbered sheets R1 receives the digit shown for S1.',
-        ),
-        HelpEntry(
-          title: 'R0 · Receiver',
-          description: 'Lights on an aligned 0. If the sheet has a dock, it must first register a 0.',
-        ),
-        HelpEntry(
-          title: 'B0 · Dock',
-          description: 'Registers the first 0 arriving in the marked direction and unlocks the archive. The bit continues along the fiber.',
+          description: 'R1 lights when a 1 arrives in the marked direction.',
         ),
         HelpEntry(
           title: 'T1 · Token',
           description: 'Loads the token onto a 1 arriving in the marked direction. The bit carries it onward.',
-        ),
-        HelpEntry(
-          title: 'A1 · Archive',
-          description: 'Accepts a 1 carrying the token in the marked direction once the dock has registered a 0.',
         ),
       ],
     };

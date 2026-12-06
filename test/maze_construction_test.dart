@@ -122,25 +122,7 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
 }
 
 void main() {
-  test('Switchback uses both strands of the west crossing before and after the turn', () {
-    final run = assemble(15, routes[15]!.last);
-    final crossing = const Cell(5, 16);
-    final passes = <(int, int, int)>[];
-    while (run.ending == null && run.beat < 1000) {
-      final incoming = run.heading;
-      run.step();
-      if (run.position == crossing) {
-        expect(run.heading, incoming);
-        passes.add((run.beat, incoming, run.turns));
-      }
-    }
-    expect(passes, [(53, 1, 0), (73, 2, 0), (139, 0, 1), (159, 3, 1)]);
-    expect(run.ending, MazeEnding.recovered);
-    expect(run.beat, 208);
-  });
-
-  test('most of the field carries pathways', () {
-    var dense = 0;
+  test('the tracks on every sheet are reachable from its source', () {
     for (final s in puzzleSet.sheets) {
       final cells = {
         ...s.outside.keys,
@@ -172,14 +154,7 @@ void main() {
         isEmpty,
         reason: 'Disconnected tracks on ${s.number}',
       );
-      final fraction = cells.length / (s.width * s.height);
-      // The two introductory sheets leave space around the return tracks.
-      if (!s.number.startsWith('1.0')) {
-        expect(fraction, greaterThan(.70), reason: s.title);
-      }
-      if (fraction >= .80) dense++;
     }
-    expect(dense, greaterThanOrEqualTo(18));
   });
 
   for (final sheet in puzzleSet.sheets) {
@@ -222,11 +197,7 @@ void main() {
             }
             expect(
               through.length,
-              sheet.slot == 21
-                  ? equals(i == 0 && turn == 3 ? 0 : 2)
-                  : sheet.slot == 0
-                  ? equals(2)
-                  : greaterThanOrEqualTo(4),
+              sheet.slot == 2 && i == 0 && turn == 3 ? 0 : 2,
               reason: '${sheet.title} plate $i at $turn quarter turns',
             );
           }
@@ -261,14 +232,14 @@ void main() {
           ...route.junctions.map((j) => j.$1),
           ...fittedCrossings,
         ];
-        if (sheet.slot > 0) expect(choices.length, greaterThanOrEqualTo(2));
+        if (sheet.slot == 2) expect(choices.length, greaterThanOrEqualTo(2));
         expect(
           paths.add(trace.join('/')),
           isTrue,
           reason: 'Duplicate itinerary on ${sheet.title}',
         );
         // Starting from a win, send the pulse down a different physical branch.
-        if (sheet.slot == 0) {
+        if (sheet.slot == 1) {
           final miss = JunctionMaze(sheet: sheet);
           for (var i = 0; i < 3; i++) {
             expect(miss.fit(const Cell(9, 3), BuildTool.elbow), isTrue);

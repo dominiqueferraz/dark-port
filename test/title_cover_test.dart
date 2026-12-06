@@ -64,9 +64,7 @@ void main() {
           await tester.ensureVisible(target);
           await _tap(tester, target);
         }
-        final title = find.text(
-          'A1 · ${locale.languageCode == 'pt' ? 'Arquivo' : 'Archivo'}',
-        );
+        final title = find.text('T1 · Ficha');
         final lastPage = find.byKey(const PageStorageKey('Terminals'));
         await tester.scrollUntilVisible(
           title.hitTestable(),

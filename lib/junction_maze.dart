@@ -144,7 +144,6 @@ class MazePlate {
 class MazeSheet {
   MazeSheet({
     required this.slot,
-    String? number,
     required this.progressId,
     required this.title,
     required this.objective,
@@ -165,10 +164,9 @@ class MazeSheet {
     this.junctions = const {},
     this.outsideSockets = const {},
     this.dispatches = const [],
-  }) : number = number ?? '1.$slot';
-  // Catalog identity is independent of the displayed order and sheet number.
+  });
   final int slot;
-  final String number;
+  String get number => '1.$slot';
   // Completion follows this layout when its displayed slot changes.
   final String progressId;
   final String title, objective;
@@ -227,9 +225,6 @@ class MazeSheet {
 
   static MazeSheet atSlot(int slot) =>
       puzzleSet.sheets.firstWhere((sheet) => sheet.slot == slot);
-  static MazeSheet get firstLight => atSlot(1);
-  static MazeSheet get underpass => atSlot(2);
-  static MazeSheet get switchback => atSlot(15);
 
   static bool _inside(Cell p, int side) =>
       p.x >= 0 && p.x < side && p.y >= 0 && p.y < side;
@@ -259,7 +254,7 @@ class MazeSheet {
 
 class JunctionMaze {
   JunctionMaze({MazeSheet? sheet})
-    : build = MazeBuild(sheet ?? MazeSheet.switchback);
+    : build = MazeBuild(sheet ?? puzzleSet.sheets.first);
   JunctionMaze.fromBuild(MazeBuild launch) : build = launch.copy();
   final MazeBuild build;
   MazeSheet get sheet => build.sheet;

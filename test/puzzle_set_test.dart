@@ -17,24 +17,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
 
-  test('the set runs from 1.0 to 1.20 in order', () {
-    expect(puzzleSet.sheets.map((sheet) => sheet.number), [
-      '1.0',
-      '1.0b',
-      for (var i = 1; i <= 20; i++) '1.$i',
+  test('Group 1 numbers both mazes and preserves their completion IDs', () {
+    expect(puzzleSet.sheets.map((s) => (s.number, s.title, s.progressId)), [
+      ('1.1', 'Second Pass', 'second-pass'),
+      ('1.2', 'Return Crossing', 'return-crossing'),
     ]);
-  });
-
-  test('completion follows the authored sheet when slots change', () {
-    final ids = {for (final s in puzzleSet.sheets) s.progressId: s.title};
-    expect(ids.length, 22);
-    expect(ids['return-crossing'], 'Return Crossing');
-    expect(ids['second-pass'], 'Second Pass');
-    expect(ids['1.2'], 'Underpass');
-    expect(ids['1.8'], 'Switchback');
-    expect(ids['1.20'], 'Return passage');
-    expect(puzzleSet.sheets.last.progressId, 'night');
-    expect(cellLabel(const Cell(28, 4)), 'AC5');
+    expect(routes.keys, puzzleSet.sheets.map((s) => s.slot));
   });
 
   for (final entry in routes.entries) {
@@ -47,20 +35,9 @@ void main() {
           final clocks = play(run);
           expect(run.ending!.won, isTrue);
           expect(run.beat, actions.beats);
-          if (slot == 0) {
+          if (slot == 1) {
             expect(clocks, [(0, 1), (0, 1)]);
             expect(run.token, i == 1);
-          }
-          if (slot == 10) expect(clocks, [(0, 0), (0, 1)]);
-          if (slot == 17) expect(clocks, [(0, 1), (1, 1), (0, 1)]);
-          if (slot == 7 || slot == 8) expect(run.dockReceipt!.token, i == 1);
-          if (slot == 16) expect(run.dockReceipt!.token, i == 0);
-          if (run.sheet.dispatches.isNotEmpty) {
-            expect(
-              run.litSinks.toList(),
-              run.sheet.dispatches.map((d) => d.sink),
-            );
-            expect(run.ending, MazeEnding.allLit);
           }
 
           final edit = JunctionMaze.fromBuild(run.build);
@@ -82,7 +59,7 @@ void main() {
   }
 
   test('Return Crossing has two routes with interchangeable clock mounts', () {
-    final sheet = MazeSheet.atSlot(21);
+    final sheet = MazeSheet.atSlot(2);
     final empty = JunctionMaze(sheet: sheet);
     final sites = [
       for (final entry in sheet.outside.entries)
@@ -152,7 +129,7 @@ void main() {
   });
 
   test('a misplaced Return Crossing clock lets the bit run to the gap', () {
-    final run = assemble(21, routes[21]!.first);
+    final run = assemble(2, routes[2]!.first);
     // Move the departure CLK onto the upright below the left crossing.
     expect(run.dropFitting(const Cell(6, 2), const Cell(8, 7)), isTrue);
     expect(run.fittedToolAt(const Cell(8, 7)), BuildTool.clock);
@@ -167,7 +144,7 @@ void main() {
   test(
     'moving a crossing keeps its pairing and removing it restores stock',
     () {
-      final run = JunctionMaze(sheet: MazeSheet.atSlot(21));
+      final run = JunctionMaze(sheet: MazeSheet.atSlot(2));
       const left = Cell(8, 6), right = Cell(12, 6);
       expect(run.turnJunction(left), isFalse);
       expect(run.fit(left, BuildTool.junction), isTrue);
@@ -183,14 +160,14 @@ void main() {
   );
 
   test('Second Pass requires a working clock on both laps', () {
-    for (final route in routes[0]!) {
+    for (final route in routes[1]!) {
       final clock = route.fits.last.$2;
-      final reversed = assemble(0, route);
+      final reversed = assemble(1, route);
       expect(reversed.fit(clock, BuildTool.clock), isTrue);
       expect(play(reversed), isEmpty);
       expect(reversed.ending, MazeEnding.openEnd);
 
-      final once = assemble(0, route);
+      final once = assemble(1, route);
       while (once.turns == 0 && once.ending == null) {
         once.step();
       }
@@ -204,7 +181,7 @@ void main() {
   test(
     'moving the last fitting carries its orientation and obeys clip mounts',
     () {
-      final run = assemble(0, routes[0]!.first);
+      final run = assemble(1, routes[1]!.first);
       const elbow = Cell(9, 3), otherSocket = Cell(7, 0);
       final lane = run.lanesAt(elbow);
       expect(run.dropFitting(elbow, elbow), isFalse);
@@ -231,7 +208,7 @@ void main() {
   );
 
   test('clocked routes need their turns to reconnect', () {
-    for (final slot in [0, 5, 6, 9, 11, 12, 17, 20]) {
+    for (final slot in routes.keys) {
       for (final route in routes[slot]!) {
         final run = assemble(slot, route);
         var intercepted = false;
@@ -403,26 +380,6 @@ void main() {
     }
   });
 
-  test('R0 needs the correct digit and the dock receipt', () {
-    final build = routes[4]!.first;
-    final reversed = assemble(4, build);
-    reversed.fit(build.fits.last.$2, BuildTool.invert);
-    play(reversed);
-    expect(reversed.ending, MazeEnding.wrongReceiver);
-
-    final late = assemble(4, build);
-    late.dropFitting(build.fits.last.$2, null);
-    final dock = late.sheet.fixtures.singleWhere(
-      (r) => r.part == FiberPart.dock,
-    );
-    final afterDock = dock.at + headings[dock.heading];
-    late.fit(afterDock, BuildTool.invert);
-    late.fit(afterDock, BuildTool.invert);
-    play(late);
-    expect(late.digit, 0);
-    expect(late.ending, MazeEnding.missingReceipt);
-  });
-
   test('all sixteen orientation pairs preserve both plates’ local lanes', () {
     for (final sheet in puzzleSet.sheets.where(
       (sheet) => sheet.plates.length == 2 && sheet.rotors.isEmpty,
@@ -461,78 +418,6 @@ void main() {
           }
         }
       }
-    }
-  });
-
-  test('a delivery to the wrong sink preserves only earlier receipts', () {
-    final run = assemble(19, routes[19]!.last);
-    run.turnRotor(1);
-    play(run);
-    expect(run.ending, MazeEnding.wrongSink);
-    expect(run.sourceIndex, 1);
-    expect(run.litSinks, {run.sheet.dispatches.first.sink});
-    final edit = JunctionMaze.fromBuild(run.build);
-    expect(edit.litSinks, isEmpty);
-    expect(edit.sourceIndex, 0);
-    expect(edit.position, edit.sheet.dispatches.first.source);
-    expect(edit.rotations, [0, 0, 0, ...run.build.rotorTurns]);
-  });
-
-  test('Loop exchange requires the return clock in every launch pairing', () {
-    final mount = routes[18]!.first.fits
-        .singleWhere((f) => f.$1 == BuildTool.clock)
-        .$2;
-    for (final actions in routes[18]!) {
-      final run = assemble(18, actions);
-      for (var mask = 0; mask < 8; mask++) {
-        for (var clock = 0; clock < 3; clock++) {
-          final edit = JunctionMaze.fromBuild(run.build);
-          edit.dropFitting(mount, null);
-          for (var n = 0; n < clock; n++) {
-            edit.fit(mount, BuildTool.clock);
-          }
-          for (var j = 0; j < 3; j++) {
-            if (mask & (1 << j) == 0) edit.turnRotor(j);
-          }
-          final readings = play(edit);
-          final win = clock == 1 && mask == 7;
-          expect(edit.ending!.won, win);
-          if (win) expect(readings, [(4, 1), (4, 1)]);
-        }
-      }
-    }
-  });
-
-  test('every initial insert changes a delivery on Night shift', () {
-    for (var i = 0; i < 4; i++) {
-      final run = assemble(20, routes[20]!.first);
-      run.turnRotor(i);
-      play(run);
-      expect(run.ending!.won, isFalse, reason: 'Insert $i');
-    }
-    final run = assemble(20, routes[20]!.first);
-    final visits = <(int, Cell), int>{};
-    while (run.ending == null) {
-      run.step();
-      final key = (run.sourceIndex, run.position);
-      visits[key] = (visits[key] ?? 0) + 1;
-      expect(run.turnRotor(0), isFalse);
-      if (run.litSinks.length < 4) expect(run.ending, isNull);
-    }
-    expect(
-      visits.entries.where((e) => e.key.$1 == 3).map((e) => e.value),
-      contains(3),
-    );
-    expect(run.rotations.take(3), [0, 0, 0]);
-  });
-
-  test('a 0 on the last West pass leaves home out of reach', () {
-    for (final actions in routes[17]!) {
-      final run = assemble(17, actions);
-      expect(run.dropFitting(actions.fits.last.$2, null), isTrue);
-      expect(play(run), containsAllInOrder([(0, 1), (1, 1), (0, 0)]));
-      expect(run.ending!.won, isFalse);
-      expect(run.rotations, [1, 1]);
     }
   });
 

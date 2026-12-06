@@ -139,7 +139,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Puzzle Set'), findsOneWidget);
       expect(find.text('Group 1'), findsOneWidget);
-      expect(find.text('1.0'), findsOneWidget);
+      expect(find.byType(ListTile), findsNWidgets(2));
+      expect(find.text('1.1'), findsOneWidget);
+      expect(find.text('1.2'), findsOneWidget);
       await capture('puzzle-set');
       Future<void> fit(String tool, int x, int y, int count) async {
         final choice = find.byKey(ValueKey('tool-$tool'));
@@ -174,61 +176,57 @@ void main() {
         await tap(await revealSheet(sheet.title));
         expect(find.text(sheet.number), findsOneWidget);
         await capture('sheet-${sheet.number}-opening');
-        if ([0, 21, 1, 2, 3, 15, 17, 18, 20].contains(sheet.slot)) {
-          final route = sheet.slot == 15
-              ? routes[15]![2]
-              : routes[sheet.slot]!.first;
-          for (final (tool, cell, taps) in route.fits) {
-            await fit(tool.name, cell.x, cell.y, taps);
-          }
-          for (final (cell, taps) in route.junctions) {
-            for (var i = 0; i < taps; i++) {
-              await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
-            }
-          }
-          for (final (i, turns) in route.inserts.indexed) {
-            for (var n = 0; n < turns; n++) {
-              await tap(
-                find.byKey(ValueKey('rotor-${String.fromCharCode(65 + i)}')),
-              );
-            }
-          }
-          if (sheet.slot == 0) {
-            final (tool, at, taps) = route.fits.last;
-            final fitted = find.byKey(ValueKey('fit-${at.x}-${at.y}'));
-            final panel = tester.getRect(
-              find.byKey(const ValueKey('puzzle-info')),
-            );
-            await tester.drag(fitted, panel.center - tester.getCenter(fitted));
-            await tester.pumpAndSettle();
-            expect(find.byKey(ValueKey('tool-${tool.name}')), findsOneWidget);
-            await fit(tool.name, at.x, at.y, taps);
-          }
-          await capture('sheet-${sheet.number}-built');
-          if (sheet.slot == 15) {
-            await tester.tap(find.byTooltip('Board zoom'));
-            await tester.pumpAndSettle();
-            await tap(
-              find.byWidgetPredicate(
-                (w) => w is CheckedPopupMenuItem<double> && w.value == 4,
-              ),
-            );
-            await capture('sheet-${sheet.number}-zoom');
-            await tap(find.byTooltip('Board zoom'));
-            await tap(
-              find.byWidgetPredicate(
-                (w) => w is CheckedPopupMenuItem<double> && w.value == 1,
-              ),
-            );
-            await capture('sheet-${sheet.number}-refit');
-          }
-          await tester.tap(find.byTooltip('Play'));
-          await waitForBoardResult(route.ending.message);
-          expect(find.text('Beat ${route.beats}'), findsOneWidget);
-          await capture('sheet-${sheet.number}-solved');
-          await tap(find.byTooltip('Edit launch build'));
-          expect(find.text('Beat 0'), findsOneWidget);
+        final route = routes[sheet.slot]!.first;
+        for (final (tool, cell, taps) in route.fits) {
+          await fit(tool.name, cell.x, cell.y, taps);
         }
+        for (final (cell, taps) in route.junctions) {
+          for (var i = 0; i < taps; i++) {
+            await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
+          }
+        }
+        for (final (i, turns) in route.inserts.indexed) {
+          for (var n = 0; n < turns; n++) {
+            await tap(
+              find.byKey(ValueKey('rotor-${String.fromCharCode(65 + i)}')),
+            );
+          }
+        }
+        if (sheet.slot == 1) {
+          final (tool, at, taps) = route.fits.last;
+          final fitted = find.byKey(ValueKey('fit-${at.x}-${at.y}'));
+          final panel = tester.getRect(
+            find.byKey(const ValueKey('puzzle-info')),
+          );
+          await tester.drag(fitted, panel.center - tester.getCenter(fitted));
+          await tester.pumpAndSettle();
+          expect(find.byKey(ValueKey('tool-${tool.name}')), findsOneWidget);
+          await fit(tool.name, at.x, at.y, taps);
+        }
+        await capture('sheet-${sheet.number}-built');
+        if (sheet.slot == 2) {
+          await tester.tap(find.byTooltip('Board zoom'));
+          await tester.pumpAndSettle();
+          await tap(
+            find.byWidgetPredicate(
+              (w) => w is CheckedPopupMenuItem<double> && w.value == 4,
+            ),
+          );
+          await capture('sheet-${sheet.number}-zoom');
+          await tap(find.byTooltip('Board zoom'));
+          await tap(
+            find.byWidgetPredicate(
+              (w) => w is CheckedPopupMenuItem<double> && w.value == 1,
+            ),
+          );
+          await capture('sheet-${sheet.number}-refit');
+        }
+        await tester.tap(find.byTooltip('Play'));
+        await waitForBoardResult(route.ending.message);
+        expect(find.text('Beat ${route.beats}'), findsOneWidget);
+        await capture('sheet-${sheet.number}-solved');
+        await tap(find.byTooltip('Edit launch build'));
+        expect(find.text('Beat 0'), findsOneWidget);
         await tap(find.byTooltip('Back to group'));
       }
       await tap(find.byTooltip('Return to title'));
@@ -237,24 +235,12 @@ void main() {
     await tester.tap(find.text('Play'));
     await tester.pumpAndSettle();
     expect(find.text('Puzzle Set'), findsOneWidget);
-    await revealSheet('First light');
     for (final sheet in puzzleSet.sheets) {
       final row = await revealSheet(sheet.title);
-      if ([
-        'second-pass',
-        'return-crossing',
-        '1.1',
-        '1.2',
-        '1.8',
-        '1.20',
-        'exchange',
-        'night',
-      ].contains(sheet.progressId)) {
-        expect(
-          find.descendant(of: row, matching: find.text('DONE')),
-          findsOneWidget,
-        );
-      }
+      expect(
+        find.descendant(of: row, matching: find.text('DONE')),
+        findsOneWidget,
+      );
       expect(find.text(sheet.number), findsOneWidget);
       expect(find.text(sheet.title), findsOneWidget);
     }

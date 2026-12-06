@@ -43,37 +43,8 @@ void main() {
       }
     },
   );
-  test('Switchback retains its open construction grid, inventory and four return pairs', () {
-    final run = JunctionMaze();
-    final sheet = run.sheet;
-    expect(sheet.title, 'Switchback');
-    final sockets = sheet.sockets.map((p) => sheet.origin + p).toList();
-    expect(sockets.length, greaterThanOrEqualTo(13));
-    for (final p in sockets.take(7)) {
-      expect(run.fit(p, BuildTool.elbow), isTrue);
-    }
-    expect(run.fit(sockets[7], BuildTool.elbow), isFalse);
-    expect(run.dropFitting(sockets.first, null), isTrue);
-    expect(run.fit(sockets[7], BuildTool.elbow), isTrue);
-    expect(run.fit(sockets[7], BuildTool.straight), isTrue);
-    expect(run.build.remaining(BuildTool.elbow), 1);
-    final layout = MazeBoardLayout(sheet);
-    expect(layout.rimOpenings.length, 8);
-    for (var turn = 0; turn < 4; turn++) {
-      run.turns = turn;
-      for (final local in sheet.fixedPlate.keys) {
-        final world = run.worldCell(local);
-        expect(run.localCell(world), local);
-        expect(
-          layout.point(world) - layout.plateOrigin,
-          layout.localPoint(world - sheet.origin),
-        );
-      }
-    }
-  });
-
   testWidgets('drag fitted pieces between sockets or off the line', (t) async {
-    final sheet = MazeSheet.atSlot(0);
+    final sheet = MazeSheet.atSlot(1);
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
     Finder target(int x, int y) => find.byKey(ValueKey('fit-$x-$y'));
     final straight = find.byKey(const ValueKey('tool-straight'));
@@ -113,15 +84,15 @@ void main() {
   });
 
   testWidgets(
-    'a board can be zoomed at a junction, panned, edited and fitted',
+    'a board can be zoomed at a socket, panned, edited and fitted',
     (t) async {
-      final sheet = MazeSheet.switchback;
+      final sheet = MazeSheet.atSlot(2);
       await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
       final board = find.byKey(const ValueKey('playing-area'));
       final center = t.getCenter(board);
       final points = [
-        for (final p in sheet.junctions.keys)
-          find.byKey(ValueKey('junction-${p.x}-${p.y}')),
+        for (final p in sheet.outsideSockets)
+          find.byKey(ValueKey('fit-${p.x}-${p.y}')),
       ];
       points.sort(
         (a, b) => (t.getCenter(a) - center).distance.compareTo(
@@ -177,7 +148,7 @@ void main() {
   ) async {
     await t.binding.setSurfaceSize(const Size(950, 430));
     addTearDown(() => t.binding.setSurfaceSize(null));
-    final sheet = MazeSheet.atSlot(21);
+    final sheet = MazeSheet.atSlot(2);
     await t.pumpWidget(
       MaterialApp(
         builder: (context, child) => MediaQuery(
@@ -341,7 +312,8 @@ void main() {
     (t) async {
       await t.binding.setSurfaceSize(const Size(667, 375));
       addTearDown(() => t.binding.setSurfaceSize(null));
-      final store = _MemoryMazeStore();
+      final store = _MemoryMazeStore()
+        ..completed = {'1.1', '1.2', 'return-crossing'};
       await t.runAsync(() async {
         await t.pumpWidget(
           MaterialApp(
@@ -377,8 +349,22 @@ void main() {
 
       await tap(find.text('Play'));
       expect(find.text('Puzzle Set'), findsOneWidget);
-      await t.scrollUntilVisible(find.text('Switchback'), 180);
-      await tap(find.text('Switchback'));
+      expect(find.byType(ListTile), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Return Crossing'),
+          matching: find.text('DONE'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Second Pass'),
+          matching: find.text('DONE'),
+        ),
+        findsNothing,
+      );
+      await tap(find.text('Second Pass'));
       await tap(find.byTooltip('Parts guide'));
       expect(find.textContaining(BuildTool.clock.rule), findsOneWidget);
       await tap(find.byTooltip('Close'));
@@ -386,7 +372,7 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await until(find.byTooltip('Edit launch build'));
       await tap(find.byTooltip('Edit launch build'));
-      final route = routes[15]![2];
+      final route = routes[1]!.first;
       for (final (tool, cell, taps) in route.fits) {
         await fit(tool.name, cell.x, cell.y, taps);
       }
@@ -395,14 +381,15 @@ void main() {
           await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
         }
       }
-      final inverterCell = route.fits
-          .firstWhere((a) => a.$1 == BuildTool.invert)
+      final clockCell = route.fits
+          .firstWhere((a) => a.$1 == BuildTool.clock)
           .$2;
       final fitting = find.byKey(
-        ValueKey('fit-${inverterCell.x}-${inverterCell.y}'),
+        ValueKey('fit-${clockCell.x}-${clockCell.y}'),
       );
       await t.tap(find.byTooltip('Play'));
-      await until(find.text('B received a 0 without the token'));
+      await t.pump();
+      expect(find.text('Beat 1'), findsOneWidget);
       expect(find.byType(TrayPartFace), findsNothing);
       await t.tap(find.byTooltip('Pause'));
       await t.pumpAndSettle();
@@ -413,23 +400,23 @@ void main() {
       await until(mark);
       expect(
         t.widget<Semantics>(mark).properties.label,
-        MazeEnding.recovered.message,
+        MazeEnding.lit.message,
       );
-      expect(find.text(MazeEnding.recovered.message), findsNothing);
+      expect(find.text(MazeEnding.lit.message), findsNothing);
       await tap(find.byTooltip('Edit launch build'));
       expect(find.text('Beat 0'), findsOneWidget);
-      final inverter = find.byKey(const ValueKey('tool-invert'));
-      expect(inverter, findsNothing);
+      final clock = find.byKey(const ValueKey('tool-clock'));
+      expect(clock, findsNothing);
       final panel = t.getRect(find.byKey(const ValueKey('puzzle-info')));
       await t.drag(fitting, panel.center - t.getCenter(fitting));
       await t.pumpAndSettle();
       expect(
-        find.descendant(of: inverter, matching: find.text('×1')),
+        find.descendant(of: clock, matching: find.text('×1')),
         findsOneWidget,
       );
       await tap(find.byTooltip('Home'));
       await tap(find.text('Play'));
-      expect(store.completed, {'1.8'});
+      expect(store.completed, containsAll(['second-pass', 'return-crossing']));
       expect(find.text('Puzzle Set'), findsOneWidget);
     },
   );
