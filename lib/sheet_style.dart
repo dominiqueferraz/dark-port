@@ -106,43 +106,41 @@ class SheetStyle {
     : this(
         id: id,
         name: name,
-        paper: const Color(0xfff8f1dd),
-        ink: const Color(0xff18354a),
-        faint: const Color(0xff526368),
-        grid: const Color(0xffb7c5be),
+        paper: const Color(0xfffffefb),
+        ink: const Color(0xff35332f),
+        faint: const Color(0xff66625d),
+        grid: const Color(0xffd3d0cb),
         beam: const Color(0xffbd482e),
         alarmBeam: const Color(0xff895811),
         stamp: const Color(0xffb32e28),
         approval: const Color(0xff276339),
         brightness: Brightness.light,
-        fineRule: const Color(0xff788882),
+        fineRule: const Color(0xffa39e96),
         surfaceAsset: 'assets/watercolour/paper.webp',
       );
 
   static const paperSheet = SheetStyle._machinePaper('paper', 'Watercolour');
   // The jacket, optical core and ferrules match the Switchback prototype.
+  static const mazeIvory = Color(0xfff8f1dd);
+  static const mazeInk = Color(0xff18354a);
   static const fiberJacket = Color(0xff245456);
-  static const fiberPanel = Color(0xffd9e9e3);
+  static const fiberPlate = Color(0xff24545a);
+  static const fiberPanel = Color(0xfff4f4f2);
   static const fiberCore = Color(0xffc0f0dc);
   static const fiberCopper = Color(0xffdcac68);
   static const fiberConsole = SheetStyle(
     id: 'fiber-console',
     name: 'Fiber Console',
-    paper: Color(0xffeff5f0),
-    ink: Color(0xff1b4044),
-    faint: Color(0xff486462),
-    grid: Color(0xff9bb4ad),
+    paper: Color(0xffffffff),
+    ink: Color(0xff282927),
+    faint: Color(0xff61625f),
+    grid: Color(0xffcfceca),
     beam: Color(0xff146761),
     alarmBeam: Color(0xff88551f),
     stamp: Color(0xffa44536),
     approval: Color(0xff317044),
     brightness: Brightness.light,
-    fineRule: Color(0xff6e928a),
-    surfaceGradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xfff6f8f1), Color(0xffe6eeea), Color(0xffd9e7df)],
-    ),
+    fineRule: Color(0xffa6a7a2),
   );
 
   bool get usesFiberConsole => this == fiberConsole;
@@ -479,7 +477,7 @@ class SheetBackground extends StatelessWidget {
             Positioned.fill(
               child: WatercolourArt.paper.illustration(fit: BoxFit.fill),
             ),
-          if (style == SheetStyle.glass || style.usesFiberConsole)
+          if (style == SheetStyle.glass)
             const Positioned.fill(
               child: IgnorePointer(
                 child: RepaintBoundary(

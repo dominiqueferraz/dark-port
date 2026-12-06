@@ -143,7 +143,7 @@ void drawPiece(
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.3
-        ..color = SheetStyle.fiberJacket,
+        ..color = sheet.ink,
     );
   } else {
     if (rotatesHousing) canvas.rotate(angle);

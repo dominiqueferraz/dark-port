@@ -128,13 +128,7 @@ class TitleCover extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      icon,
-                      size: 20,
-                      color: sheet.usesFiberConsole
-                          ? SheetStyle.fiberJacket
-                          : null,
-                    ),
+                    Icon(icon, size: 20, color: sheet.ink),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(

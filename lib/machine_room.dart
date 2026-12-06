@@ -841,23 +841,9 @@ class _MachineRoomState extends State<MachineRoom>
     final title = context.t(level.title);
     return PuzzleConsole(
       key: ValueKey(attempt),
-      lessonTarget: lessonCell == null
-          ? null
-          : lessonCell - const Cell(0, MachineLevel.firstRow),
-      coordinatesFirstRow: MachineLevel.firstRow + 1,
+      lessonTarget: lessonCell,
       trayRegionKey: trayRegion,
-      coordinates: (size) {
-        final grid = MachineGrid(size, level);
-        return (
-          columns: [
-            for (var x = 0; x < level.width; x++) grid.at(math.Point(x, 0)).dx,
-          ],
-          rows: [
-            for (var y = MachineLevel.firstRow; y <= level.lastRow; y++)
-              grid.at(math.Point(0, y)).dy,
-          ],
-        );
-      },
+      cellCenter: (size, cell) => MachineGrid(size, level).at(cell),
       board: board,
       header: LayoutBuilder(
         builder: (context, box) {
@@ -985,11 +971,7 @@ class _MachineRoomState extends State<MachineRoom>
           ? Text(
               context.t('In progress'),
               textAlign: TextAlign.right,
-              style: draftingLettering(
-                13,
-                color: context.sheet.ink,
-                weight: FontWeight.w600,
-              ),
+              style: draftingLettering(13, weight: FontWeight.w600),
             )
           : null,
       panel: Padding(
@@ -1002,7 +984,7 @@ class _MachineRoomState extends State<MachineRoom>
         ),
       ),
       tray: PartsTray(
-        stock: level.stock,
+        stock: {for (final e in level.stock.entries) e.key.label: e.value},
         parts: [for (final part in level.stock.keys) trayItem(context, part)],
       ),
       tools: [

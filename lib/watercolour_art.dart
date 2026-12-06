@@ -231,8 +231,17 @@ enum WatercolourArt {
     child: CustomPaint(painter: _StationIllustration(_image!, etched)),
   );
 
-  Widget illustration({BoxFit fit = BoxFit.contain}) =>
-      RawImage(image: _image, fit: fit, filterQuality: FilterQuality.medium);
+  Widget illustration({BoxFit fit = BoxFit.contain}) => RawImage(
+    image: _image,
+    fit: fit,
+    filterQuality: FilterQuality.medium,
+    color: switch (this) {
+      paper => const Color(0xffd7d4cf),
+      tabWash => const Color(0xffbfbcb6),
+      _ => null,
+    },
+    colorBlendMode: BlendMode.screen,
+  );
 }
 
 class _StationIllustration extends CustomPainter {
@@ -254,19 +263,19 @@ class _StationIllustration extends CustomPainter {
             ? const ColorFilter.matrix([
                 .19,
                 .59,
-                .08,
-                0,
-                35,
-                .16,
-                .48,
                 .07,
                 0,
-                73,
-                .16,
-                .49,
+                38,
+                .19,
+                .59,
                 .07,
                 0,
-                70,
+                38,
+                .19,
+                .59,
+                .07,
+                0,
+                38,
                 0,
                 0,
                 0,

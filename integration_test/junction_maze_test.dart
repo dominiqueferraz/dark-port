@@ -79,6 +79,24 @@ void main() {
         expect(target, findsOneWidget);
       }
 
+      void checkProgress() {
+        final rail = tester.widget<DecoratedBox>(
+          find.byKey(const ValueKey('puzzle-info')),
+        );
+        final railColor = (rail.decoration as BoxDecoration).color!;
+        expect(railColor.computeLuminance(), greaterThan(.95));
+        final board = tester.widget<Scaffold>(find.byType(Scaffold).last);
+        expect(board.backgroundColor!.computeLuminance(), greaterThan(.7));
+        expect(find.text('Group 1'), findsOneWidget);
+        for (final name in ['maze-group', 'maze-stars']) {
+          final control = tester.widget<Semantics>(find.byKey(ValueKey(name)));
+          expect(control.properties.enabled, isFalse);
+          expect(control.properties.onTap, isNull);
+        }
+        expect(find.byIcon(Icons.star_border), findsNWidgets(3));
+      }
+
+      checkProgress();
       expect(find.text('1.1'), findsOneWidget);
       expect(find.byKey(const ValueKey('tool-clock')), findsNothing);
       await capture('first-light-opening');
@@ -106,6 +124,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Switchback'));
       await tester.pumpAndSettle();
+      checkProgress();
       await capture('opening');
       await tester.tap(find.byTooltip('Parts guide'));
       await tester.pumpAndSettle();

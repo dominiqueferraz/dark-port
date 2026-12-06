@@ -1386,6 +1386,8 @@
   "Select a tray part and tap the board, or drag the part into place. Drag from an empty cell to aim. Tap a placed part to rotate, or drag it away to remove it.": "Selecione uma peça e toque em uma casa, ou arraste a peça até o tabuleiro. Arraste a partir de uma casa vazia para apontar a peça. Toque em uma peça para girar ou arraste-a para fora para remover.",
   "The circle points in the source direction. Each open cradle shows the bits its sink needs. Tap the corner stars to review your awards.": "A seta no círculo indica a direção da fonte. Cada destino mostra os bits de que precisa nos espaços abertos. Toque nas estrelas no canto para rever suas conquistas.",
   "Run incomplete": "Envio incompleto",
+  "The info panel shows the goal and current beat. Group navigation and star awards are disabled in the maze prototype.": "O painel de informações mostra o objetivo e o pulso atual. A navegação por grupos e a conquista de estrelas estão desativadas no protótipo do labirinto.",
+  "Group {n}": "Grupo {n}",
   "Solution stars": "Estrelas da solução",
   "The bits are circulating without filling another slot.": "Os bits estão circulando sem preencher mais espaços.",
   "The last bit stopped before every sink was full.": "O último bit parou antes de preencher todos os destinos.",

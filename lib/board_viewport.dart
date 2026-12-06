@@ -3,16 +3,8 @@ import 'dart:math' show Point;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'drafting_controls.dart';
-import 'drafting_theme.dart';
 import 'localization.dart';
-import 'sheet_style.dart';
-import 'watercolour_rules.dart';
 import 'watercolour_icons.dart';
-
-typedef BoardCoordinates = ({List<double> columns, List<double> rows}) Function(
-  Size size,
-);
 
 /// Gives a board a camera while keeping its layout and hit testing in board coordinates.
 class BoardViewport extends StatefulWidget {
@@ -20,21 +12,14 @@ class BoardViewport extends StatefulWidget {
     super.key,
     required this.board,
     required this.layout,
-    required this.coordinates,
-    required this.coordinatesFirstRow,
+    this.cellCenter,
     this.lessonTarget,
-    this.margins = draftingMargins,
   });
 
-  // Paper drawing margins from the original drafting sheet.
-  static const frameInset = 1.4;
-  static const draftingMargins = EdgeInsets.fromLTRB(24, 22, 6, 8);
-  final EdgeInsets margins;
   final Widget Function(Widget viewport, Widget zoomButton) layout;
   final Widget Function(bool zoomed) board;
   final Point<int>? lessonTarget;
-  final BoardCoordinates coordinates;
-  final int coordinatesFirstRow;
+  final Offset Function(Size, Point<int>)? cellCenter;
 
   static Rect? surfaceBounds(BuildContext boardContext) {
     final box = boardContext
@@ -113,10 +98,9 @@ class _BoardViewportState extends State<BoardViewport> {
     if (!mounted || _scale == 1) return;
     final target = widget.lessonTarget;
     final box = _surface.currentContext?.findRenderObject();
-    if (target == null || box is! RenderBox) return;
-    final axes = widget.coordinates(box.size);
-    final point =
-        Offset(axes.columns[target.x], axes.rows[target.y]) * _scale + _offset;
+    final center = widget.cellCenter;
+    if (target == null || center == null || box is! RenderBox) return;
+    final point = center(box.size, target) * _scale + _offset;
     final visible = const EdgeInsets.all(24)
         .deflateRect(Offset.zero & box.size);
     if (!visible.contains(point)) {
@@ -134,161 +118,48 @@ class _BoardViewportState extends State<BoardViewport> {
 
   @override
   Widget build(BuildContext context) => widget.layout(
-    Stack(
-      fit: StackFit.expand,
-      children: [
-        CustomPaint(painter: _BoardFrame(context.sheet, widget.margins)),
-        Padding(
-          padding: widget.margins,
-          child: Padding(
-            key: const ValueKey('playing-area'),
-            padding: const EdgeInsets.all(BoardViewport.frameInset),
-            child: _playableSurface(),
-          ),
-        ),
-      ],
+    KeyedSubtree(
+      key: const ValueKey('playing-area'),
+      child: _playableSurface(),
     ),
-    context.sheet.usesFiberConsole
-        ? consoleButton(
-            tooltip: context.t(_scale == 1 ? 'Zoom in' : 'Fit board'),
-            icon: SheetIcon(_scale == 1 ? SheetGlyph.zoom : SheetGlyph.fit),
-            onPressed: _toggleZoom,
-          )
-        : IconButton(
-            padding: EdgeInsets.zero,
-            tooltip: context.t(_scale == 1 ? 'Zoom in' : 'Fit board'),
-            icon: SheetIcon(_scale == 1 ? SheetGlyph.zoom : SheetGlyph.fit),
-            onPressed: _toggleZoom,
-          ),
+    IconButton(
+      padding: EdgeInsets.zero,
+      tooltip: context.t(_scale == 1 ? 'Zoom in' : 'Fit board'),
+      icon: SheetIcon(_scale == 1 ? SheetGlyph.zoom : SheetGlyph.fit),
+      onPressed: _toggleZoom,
+    ),
   );
 
   Widget _playableSurface() => LayoutBuilder(
     builder: (context, constraints) {
       final size = constraints.biggest;
       final offset = _boundedOffset(size, _scale, _offset);
-      final coordinates = widget.coordinates(size);
-      return Stack(
-        clipBehavior: Clip.none,
-        fit: StackFit.expand,
-        children: [
-          ClipRect(
-            key: _surface,
-            child: Listener(
-              onPointerSignal: (signal) => _scroll(size, signal),
-              child: RawGestureDetector(
-                behavior: HitTestBehavior.opaque,
-                gestures: {
-                  _BoardScale:
-                      GestureRecognizerFactoryWithHandlers<_BoardScale>(
-                        _BoardScale.new,
-                        (recognizer) {
-                          recognizer.onStart = (_) =>
-                              _gestureStartScale = _scale;
-                          recognizer.onUpdate = (details) =>
-                              _update(size, details);
-                        },
-                      ),
+      return ClipRect(
+        key: _surface,
+        child: Listener(
+          onPointerSignal: (signal) => _scroll(size, signal),
+          child: RawGestureDetector(
+            behavior: HitTestBehavior.opaque,
+            gestures: {
+              _BoardScale: GestureRecognizerFactoryWithHandlers<_BoardScale>(
+                _BoardScale.new,
+                (recognizer) {
+                  recognizer.onStart = (_) => _gestureStartScale = _scale;
+                  recognizer.onUpdate = (details) => _update(size, details);
                 },
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..translateByDouble(offset.dx, offset.dy, 0, 1)
-                    ..scaleByDouble(_scale, _scale, 1, 1),
-                  child: widget.board(_scale > 1),
-                ),
               ),
+            },
+            child: Transform(
+              transform: Matrix4.identity()
+                ..translateByDouble(offset.dx, offset.dy, 0, 1)
+                ..scaleByDouble(_scale, _scale, 1, 1),
+              child: widget.board(_scale > 1),
             ),
           ),
-          Positioned(
-            left: -17,
-            width: 14,
-            top: 0,
-            bottom: 0,
-            child: _ruler(
-              coordinates.rows,
-              horizontal: false,
-              offset: offset.dy,
-            ),
-          ),
-          Positioned(
-            top: -17,
-            height: 14,
-            left: 0,
-            right: 0,
-            child: _ruler(
-              coordinates.columns,
-              horizontal: true,
-              offset: offset.dx,
-            ),
-          ),
-        ],
+        ),
       );
     },
   );
-
-  Widget _ruler(
-    List<double> centers, {
-    required bool horizontal,
-    required double offset,
-  }) => ExcludeSemantics(
-    child: ClipRect(
-      child: Stack(
-        children: [
-          for (final (index, value) in centers.indexed)
-            Positioned(
-              left: horizontal ? value * _scale + offset - 7 : 0,
-              top: horizontal ? 0 : value * _scale + offset - 7,
-              width: 14,
-              height: 14,
-              child: Center(
-                child: Text(
-                  horizontal
-                      ? String.fromCharCode(65 + index)
-                      : '${index + widget.coordinatesFirstRow}',
-                  key: ValueKey('axis-${horizontal ? 'column' : 'row'}-$index'),
-                  textScaler: TextScaler.noScaling,
-                  style: draftingLettering(
-                    12,
-                    weight: FontWeight.w600,
-                    color: context.sheet.ink,
-                    spacing: 0,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// A strip of pale paper carries the coordinates between two separately inked rules.
-class _BoardFrame extends CustomPainter {
-  const _BoardFrame(this.sheet, this.margins);
-  final SheetStyle sheet;
-  final EdgeInsets margins;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final outside = Offset.zero & size;
-    final field = margins.deflateRect(outside);
-    if (field.isEmpty) return;
-    canvas.drawPath(
-      Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(outside)
-        ..addRect(field),
-      Paint()..color = sheet.paper.withValues(alpha: .62),
-    );
-    SheetRule(sheet, width: .85).paint(canvas, size);
-    canvas.save();
-    canvas.translate(field.left, field.top);
-    SheetRule(sheet).paint(canvas, field.size);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_BoardFrame old) =>
-      sheet != old.sheet || margins != old.margins;
 }
 
 class _BoardScale extends ScaleGestureRecognizer {

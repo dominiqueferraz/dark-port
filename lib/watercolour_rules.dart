@@ -128,7 +128,7 @@ class WatercolourBar extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xfff5f9f5), SheetStyle.fiberPanel],
+                      colors: [Colors.white, SheetStyle.fiberPanel],
                     ),
                   ),
                 )

@@ -2,12 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'drafting_theme.dart';
 import 'localization.dart';
-import 'machine.dart';
 
 /// Keep the same inventory slots across sheets, including single-part lessons.
 class PartsTray extends StatelessWidget {
   const PartsTray({super.key, required this.stock, required this.parts});
-  final Map<Part, int> stock;
+  final Map<String, int?> stock;
   final List<Widget> parts;
   static const tileHeight = 34.0;
   static const glyphSize = 26.0;
@@ -31,8 +30,9 @@ class PartsTray extends StatelessWidget {
       final twoColumns = stock.entries.every((entry) {
         measure.text = TextSpan(
           children: [
-            TextSpan(text: context.t(entry.key.label), style: labelStyle),
-            TextSpan(text: '×${entry.value}', style: countStyle),
+            TextSpan(text: context.t(entry.key), style: labelStyle),
+            if (entry.value != null)
+              TextSpan(text: '×${entry.value}', style: countStyle),
           ],
         );
         measure.layout();

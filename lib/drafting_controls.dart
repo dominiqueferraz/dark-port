@@ -59,110 +59,53 @@ class SheetSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = context.sheet.ink;
-    if (context.sheet.usesFiberConsole) {
-      return DecoratedBox(
-        decoration: const BoxDecoration(
-          color: SheetStyle.fiberPanel,
-          border: Border(
-            left: BorderSide(color: SheetStyle.fiberJacket, width: 3),
-          ),
+    final sheet = context.sheet;
+    final fiber = sheet.usesFiberConsole;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: fiber
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: SheetStyle.fiberPanel,
+                    border: Border(
+                      left: BorderSide(color: sheet.faint, width: 2),
+                    ),
+                  ),
+                )
+              : Opacity(
+                  opacity: .55,
+                  child: WatercolourArt.tabWash.illustration(fit: BoxFit.fill),
+                ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: draftingLettering(
-                    17,
-                    color: ink,
-                    spacing: .8,
-                    weight: FontWeight.w600,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          child: LayoutBuilder(
+            builder: (context, bounds) => Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: draftingLettering(
+                      18,
+                      color: sheet.ink,
+                      spacing: .5,
+                      weight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              ?trailing,
-            ],
+                if (trailing != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: bounds.maxWidth * .45,
+                    ),
+                    child: trailing!,
+                  ),
+              ],
+            ),
           ),
         ),
-      );
-    }
-    final edge = BorderSide(color: ink.withValues(alpha: .52), width: .7);
-    const corners = BorderRadius.vertical(top: Radius.circular(5));
-    final shoulder = SizedBox(
-      height: 1,
-      child: CustomPaint(
-        painter: SheetRule(context.sheet, tint: ink, bottomOnly: true),
-      ),
-    );
-    return LayoutBuilder(
-      builder: (context, bounds) => Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          SizedBox(width: 5, child: shoulder),
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: trailing == null
-                  ? bounds.maxWidth - 17
-                  : bounds.maxWidth * .60,
-            ),
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                border: Border(left: edge, top: edge, right: edge),
-                borderRadius: corners,
-              ),
-              child: ClipRRect(
-                borderRadius: corners,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Opacity(
-                        opacity: .65,
-                        child: WatercolourArt.tabWash.illustration(
-                          fit: BoxFit.fill,
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 2,
-                        horizontal: 9,
-                      ),
-                      child: Text(
-                        label,
-                        style: draftingLettering(
-                          19,
-                          color: ink,
-                          spacing: .3,
-                          weight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: trailing == null
-                ? shoulder
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 0, 8, 4),
-                        child: trailing,
-                      ),
-                      shoulder,
-                    ],
-                  ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -232,11 +175,7 @@ class DraftingAlertDialog extends StatelessWidget {
       backgroundColor: sheet.paper,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(sheet.usesFiberConsole ? 8 : 0),
-        side: BorderSide(
-          color: sheet.usesFiberConsole
-              ? SheetStyle.fiberCopper
-              : sheet.fineRule,
-        ),
+        side: BorderSide(color: sheet.fineRule),
       ),
       child: Stack(
         fit: StackFit.passthrough,

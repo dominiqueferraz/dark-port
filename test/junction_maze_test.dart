@@ -303,7 +303,13 @@ void main() {
       await until(find.text(MazeEnding.recovered.message));
       await tap(find.byTooltip('Edit launch build'));
       expect(find.text('Beat 0'), findsOneWidget);
-      expect(find.text('NOT ×0'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('tool-invert')),
+          matching: find.text('×0'),
+        ),
+        findsOneWidget,
+      );
       await tap(find.byTooltip('Back'));
       await tap(find.text('Play'));
       expect(campaign, isTrue);

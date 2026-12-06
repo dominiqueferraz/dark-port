@@ -1,4 +1,3 @@
-import 'package:dark_port/board_viewport.dart';
 import 'package:dark_port/drafting_controls.dart';
 
 import 'dart:convert';
@@ -28,7 +27,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/drafting_theme.dart';
 
 Future<void> loadPuzzleFonts() async {
   await (FontLoader('DINish Condensed')
@@ -1075,16 +1073,22 @@ void main() {
               widget is CustomPaint && widget.painter is MachineGridDrawing,
         ),
       );
-      expect(
-        surface,
-        rectMoreOrLessEquals(area.deflate(BoardViewport.frameInset)),
-      );
+      expect(surface, rectMoreOrLessEquals(area));
       final back = iconBounds('Back to group'), home = iconBounds('Home');
       final help = iconBounds('How to play'), guide = iconBounds('Parts guide');
       final settings = iconBounds('Settings');
-      expect(home.left - back.right, inInclusiveRange(0, 13));
-      expect(guide.left - help.right, inInclusiveRange(0, 13));
-      expect(settings.left - guide.right, inInclusiveRange(0, 13));
+      expect(
+        home.left - back.right,
+        inInclusiveRange(0, consoleButtonSize.width - back.width),
+      );
+      expect(
+        guide.left - help.right,
+        inInclusiveRange(0, consoleButtonSize.width - back.width),
+      );
+      expect(
+        settings.left - guide.right,
+        inInclusiveRange(0, consoleButtonSize.width - back.width),
+      );
       expect(tester.getRect(number).left, greaterThan(home.right));
       expect(tester.getRect(number).right, lessThan(help.left));
       expect(find.byTooltip('Settings').hitTestable(), findsOneWidget);
@@ -1967,7 +1971,7 @@ void main() {
   }
 
   testWidgets(
-    'the frame fills a short phone while tray tools and panel awards stay accessible',
+    'the info panel fills a short phone while tray tools and panel awards stay accessible',
     (tester) async {
       final level = levels.firstWhere((l) => l.id == 'mix');
       await pumpRoom(
@@ -1977,7 +1981,7 @@ void main() {
         safe: const EdgeInsets.fromLTRB(24, 0, 24, 15),
         scale: 1.5,
       );
-      final frame = find.byType(DraftingSheet);
+      final frame = find.byKey(const ValueKey('puzzle-info'));
       expect(tester.getRect(frame).top, 0);
       expect(tester.getRect(frame).bottom, 320);
       final stars = find.byKey(const ValueKey('solution-stars'));
@@ -2011,7 +2015,7 @@ void main() {
     },
   );
   testWidgets(
-    'outside coordinates track the cells through zoom, pinch, pan and fit',
+    'the unframed board fills the play area through zoom, pinch, pan and fit',
     (tester) async {
       final edits = <Layout>[];
       await pumpRoom(tester, levels[2], edited: edits.add);
@@ -2019,40 +2023,16 @@ void main() {
       final zoom = tester.getRect(find.byTooltip('Zoom in'));
       expect(area.overlaps(zoom), isFalse);
       final tile = cell(parseCell('3,2'));
-      final column = find.byKey(const ValueKey('axis-column-3')),
-          row = find.byKey(const ValueKey('axis-row-3'));
-      final firstRow = tester
-          .getCenter(find.byKey(const ValueKey('axis-row-0')))
-          .dy;
-      final lastRow = tester
-          .getCenter(find.byKey(const ValueKey('axis-row-5')))
-          .dy;
-      final rowHeight = tester.getSize(tile).height;
-      expect(firstRow - rowHeight / 2, closeTo(area.top, 2));
-      expect(lastRow + rowHeight / 2, closeTo(area.bottom, 2));
-      void checkMargins() {
-        expect(tester.getRect(row).right, lessThan(area.left));
-        expect(tester.getRect(column).bottom, lessThan(area.top));
-        expect(
-          tester.getRect(column).bottom,
-          lessThan(firstRow - rowHeight / 2),
-        );
-        expect(tester.widget<Text>(column).data, 'D');
-        expect(tester.widget<Text>(row).data, '3');
-        expect(tester.getCenter(row).dy, closeTo(tester.getCenter(tile).dy, 1));
-        expect(
-          tester.getCenter(column).dx,
-          closeTo(tester.getCenter(tile).dx, 1),
-        );
-      }
-
-      checkMargins();
+      final initial = tester.getRect(tile);
+      final info = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
+      expect(area.right, closeTo(info.left, .01));
+      expect(area.topLeft, Offset.zero);
+      expect(area.height, tester.getSize(find.byType(MachineRoom)).height);
       final width = tester.getRect(tile).width;
       await tester.tap(find.byTooltip('Zoom in'));
       await tester.pump();
       expect(tester.getRect(find.byTooltip('Fit board')), zoom);
       expect(tester.getRect(tile).width, closeTo(width * 2, .1));
-      checkMargins();
       final beforePan = tester.getCenter(tile);
       await tester.dragFrom(
         tester.getCenter(cell(parseCell('2,2'))),
@@ -2061,7 +2041,6 @@ void main() {
       await tester.pump();
       expect((tester.getCenter(tile) - beforePan).distance, greaterThan(8));
       expect(edits, isEmpty);
-      checkMargins();
       final middle = tester.getCenter(tile);
       final first = await tester.startGesture(middle - const Offset(30, 0));
       final second = await tester.startGesture(middle + const Offset(30, 0));
@@ -2074,13 +2053,11 @@ void main() {
       await second.moveBy(const Offset(-15, 8));
       await tester.pump();
       expect((tester.getCenter(tile) - pinched).distance, greaterThan(5));
-      checkMargins();
       await first.up();
       await second.up();
       await tester.tap(find.byTooltip('Fit board'));
       await tester.pump();
-      expect(tester.getRect(tile).width, closeTo(width, .1));
-      checkMargins();
+      expect(tester.getRect(tile), rectMoreOrLessEquals(initial));
     },
   );
   testWidgets('a zoomed board still lets a finger move and rotate a part', (

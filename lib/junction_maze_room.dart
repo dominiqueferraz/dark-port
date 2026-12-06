@@ -9,6 +9,7 @@ import 'drafting_theme.dart';
 import 'junction_maze.dart';
 import 'localization.dart';
 import 'machine.dart' show Cell, headings;
+import 'parts_tray.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
@@ -135,6 +136,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 [
                   context.t(widget.sheet.guide),
                   context.t(
+                    'The info panel shows the goal and current beat. Group navigation and star awards are disabled in the maze prototype.',
+                  ),
+                  context.t(
                     context.sheet.usesFiberConsole
                         ? 'Mint cores mark fixed fibers. A copper jacket marks each fiber you fit.'
                         : 'Teal strokes mark fixed fibers. Each fiber you fit leaves an ochre stroke.',
@@ -148,13 +152,55 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     );
   }
 
+  Widget _trayTile(BuildContext context, BuildTool tool) {
+    final sheet = context.sheet;
+    final chosen = selected == tool;
+    return Semantics(
+      selected: chosen,
+      child: TextButton(
+        key: ValueKey('tool-${tool.name}'),
+        onPressed: run.canBuild ? () => setState(() => selected = tool) : null,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, PartsTray.tileHeight),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          foregroundColor: sheet.ink,
+          backgroundColor: chosen ? sheet.ink.withValues(alpha: .065) : null,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(4),
+            side: BorderSide(color: chosen ? sheet.ink : sheet.grid),
+          ),
+        ),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: PartsTray.glyphSize,
+              child: Center(child: _MazeToolIcon(tool)),
+            ),
+            const SizedBox(width: 1),
+            Expanded(
+              child: Text(context.t(tool.label), style: PartsTray.labelStyle),
+            ),
+            if (tool != BuildTool.lift)
+              Text(
+                '×${run.build.remaining(tool)}',
+                style: PartsTray.countStyle,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget tool(String name, IconData icon, VoidCallback? action) => Expanded(
-    child: consoleButton(
+    child: IconButton(
       tooltip: context.t(name),
+      padding: EdgeInsets.zero,
       onPressed: action,
-      icon: Icon(icon),
+      icon: Icon(icon, size: 20),
     ),
   );
+
   @override
   Widget build(BuildContext context) {
     final end = run.ending;
@@ -187,25 +233,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             {'digit': run.digit},
           );
     return PuzzleConsole(
+      boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
       status: Text(
         context.t('Beat {n}', {'n': run.beat}),
         style: draftingLettering(13),
       ),
-      coordinatesFirstRow: 1,
-      coordinates: (s) {
-        final g = _FiberGrid(s, widget.sheet);
-        return (
-          columns: List.generate(
-            widget.sheet.width,
-            (i) => g.center(Cell(i, 0)).dx,
-          ),
-          rows: List.generate(
-            widget.sheet.height,
-            (i) => g.center(Cell(0, i)).dy,
-          ),
-        );
-      },
       header: WatercolourBar(
         child: Row(
           children: [
@@ -273,6 +306,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _MazeProgress(group: widget.sheet.number.split('.').first),
+            const SizedBox(height: 6),
             if (widget.sheet.simpleReceiver)
               Text(context.t('Join the gaps to light receiver R1.'))
             else ...[
@@ -287,14 +322,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               ),
               Text(context.t('2 · Archive a 1 with the token at A')),
             ],
-            const SizedBox(height: 4),
+            Divider(height: 10, thickness: .7, color: context.sheet.grid),
             Semantics(
               liveRegion: end != null,
               child: Text(
                 status,
                 style: TextStyle(
                   color: end == null
-                      ? null
+                      ? context.sheet.faint
                       : end.won
                       ? context.sheet.approval
                       : context.sheet.stamp,
@@ -304,58 +339,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           ],
         ),
       ),
-      tray: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Wrap(
-          alignment: WrapAlignment.start,
-          children: [
-            for (final tool in [...widget.sheet.stock.keys, BuildTool.lift])
-              Semantics(
-                selected: tool == selected,
-                child: TextButton(
-                  key: ValueKey('tool-${tool.name}'),
-                  onPressed: run.canBuild
-                      ? () => setState(() => selected = tool)
-                      : null,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(46, 36),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: const EdgeInsets.symmetric(horizontal: 7),
-                    shape: context.sheet.usesFiberConsole
-                        ? RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                            side: BorderSide(
-                              color: tool == selected
-                                  ? SheetStyle.fiberCopper
-                                  : context.sheet.grid,
-                            ),
-                          )
-                        : null,
-                    backgroundColor: tool == selected
-                        ? context.sheet.approval.withValues(alpha: .18)
-                        : null,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _MazeToolIcon(tool),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(switch (tool) {
-                          BuildTool.straight ||
-                          BuildTool.elbow ||
-                          BuildTool.invert ||
-                          BuildTool.clock =>
-                            '${context.t(tool.label)} ×${run.build.remaining(tool)}',
-                          _ => context.t(tool.label),
-                        }),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
+      tray: PartsTray(
+        stock: {
+          for (final e in widget.sheet.stock.entries) e.key.label: e.value,
+          BuildTool.lift.label: null,
+        },
+        parts: [
+          for (final tool in [...widget.sheet.stock.keys, BuildTool.lift])
+            _trayTile(context, tool),
+        ],
       ),
       tools: [
         tool(
@@ -385,6 +377,53 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           'Rewind',
           Icons.fast_rewind,
           run.beat == 0 ? null : () => setState(rewind),
+        ),
+      ],
+    );
+  }
+}
+
+class _MazeProgress extends StatelessWidget {
+  const _MazeProgress({required this.group});
+  final String group;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.sheet.faint;
+    final label = context.t('Group {n}', {'n': group});
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            key: const ValueKey('maze-group'),
+            label: label,
+            button: true,
+            enabled: false,
+            excludeSemantics: true,
+            child: Row(
+              children: [
+                Icon(Icons.layers_outlined, color: ink, size: 15),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(label, style: draftingLettering(13, color: ink)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Semantics(
+          key: const ValueKey('maze-stars'),
+          label: context.t('Solution stars'),
+          button: true,
+          enabled: false,
+          excludeSemantics: true,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                const SolutionStar(earned: false, size: 16),
+            ],
+          ),
         ),
       ],
     );
@@ -461,7 +500,7 @@ class _ToolDrawing extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeWidth = .075
-        ..color = sheet.ink;
+        ..color = sheet.usesFiberConsole ? const Color(0xff4b3016) : sheet.ink;
       canvas.drawPath(
         Path()
           ..moveTo(-.16, 0)
@@ -519,20 +558,15 @@ class _FiberDrawing extends CustomPainter {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     final painted = sheet.usesWatercolourPaper;
-    // The console surrounds the original ivory instrument bed. Paper carries
-    // its own pigment, strokes and plate finish on the same geometry.
-    final field = painted ? sheet : SheetStyle.paperSheet;
-    canvas.drawColor(field.paper, BlendMode.srcOver);
-    if (painted) WatercolourArt.paintPaperGrain(canvas, Offset.zero & size);
+    const field = SheetStyle.paperSheet;
+    if (!painted) canvas.drawColor(SheetStyle.mazeIvory, BlendMode.srcOver);
 
     canvas.translate(
       grid.center(const Cell(0, 0)).dx,
       grid.center(const Cell(0, 0)).dy,
     );
     canvas.scale(u);
-    final plateInk = painted
-        ? const Color(0xffc5d9ce)
-        : const Color(0xffcee1d8);
+    final plateInk = painted ? const Color(0xffc5d9ce) : SheetStyle.fiberPlate;
     final copper = painted ? const Color(0xff99582f) : SheetStyle.fiberCopper;
     const jacket = SheetStyle.fiberJacket, glass = SheetStyle.fiberCore;
     final pen = Paint()
@@ -591,7 +625,7 @@ class _FiberDrawing extends CustomPainter {
         if (painted) {
           WatercolourArt.turn.paint(canvas, point(e.key), .61);
         }
-        coat(bridge, moving ? plateInk : field.paper, .39);
+        coat(bridge, moving ? plateInk : SheetStyle.mazeIvory, .39);
         drawStrands((e.key, e.value.last), bridge);
         canvas.restore();
       }
@@ -640,7 +674,7 @@ class _FiberDrawing extends CustomPainter {
         pen
           ..style = PaintingStyle.stroke
           ..strokeWidth = board.hasPlate ? .035 : .055
-          ..color = (board.hasPlate ? copper : field.ink).withValues(
+          ..color = (board.hasPlate ? copper : SheetStyle.mazeInk).withValues(
             alpha: run.canBuild ? .66 : .22,
           ),
       );
@@ -740,7 +774,7 @@ class _FiberDrawing extends CustomPainter {
         };
         face = art.faceIn(face);
         final backing = Paint()
-          ..color = fill == field.approval ? fill : field.paper;
+          ..color = fill == field.approval ? fill : SheetStyle.mazeIvory;
         if (art == WatercolourArt.token) {
           canvas.drawPath(
             Path()..addPolygon([
@@ -806,7 +840,7 @@ class _FiberDrawing extends CustomPainter {
             .17,
             pen
               ..style = PaintingStyle.fill
-              ..color = field.paper,
+              ..color = SheetStyle.mazeIvory,
           );
           canvas.drawCircle(
             point(p),
@@ -819,7 +853,7 @@ class _FiberDrawing extends CustomPainter {
         }
       }
     }
-    device(board.source, 0, '1', field.paper, field.ink);
+    device(board.source, 0, '1', SheetStyle.mazeIvory, SheetStyle.mazeInk);
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       final active = run.build.readers.containsKey(d.at);
       final label = switch (d.part) {
@@ -839,12 +873,12 @@ class _FiberDrawing extends CustomPainter {
             ? field.approval
             : active
             ? copper
-            : field.paper,
+            : SheetStyle.mazeIvory,
         lit
-            ? field.paper
+            ? SheetStyle.mazeIvory
             : active && !painted
             ? const Color(0xff4b3016)
-            : field.ink,
+            : SheetStyle.mazeInk,
         active: active,
         terminal: d.part == FiberPart.receiver,
       );
@@ -871,10 +905,10 @@ class _FiberDrawing extends CustomPainter {
         .245,
         pen
           ..style = PaintingStyle.fill
-          ..color = field.paper,
+          ..color = SheetStyle.mazeIvory,
       );
       canvas.drawCircle(pos, .2, pen..color = field.beam);
-      lettering('${run.digit}', pos, .32, field.paper);
+      lettering('${run.digit}', pos, .32, SheetStyle.mazeIvory);
     }
     canvas.restore();
   }
