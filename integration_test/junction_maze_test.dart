@@ -31,6 +31,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     Size? referenceCellSize;
+    final traySizes = <BuildTool, Size>{};
     for (final theme in ['Watercolour', 'Fiber Console']) {
       Future<void> capture(String name) async {
         if (!const bool.fromEnvironment('CAPTURE_JUNCTION_MAZE')) return;
@@ -312,6 +313,18 @@ void main() {
         find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
         findsNothing,
       );
+      for (final tool in MazeSheet.switchback.stock.keys) {
+        final button = find.byKey(ValueKey('tool-${tool.name}'));
+        final frame = tester.getRect(
+          find.ancestor(of: button, matching: find.byType(SingleChildScrollView)),
+        );
+        final tile = tester.getRect(button);
+        expect(frame.inflate(.01).contains(tile.topLeft), isTrue);
+        expect(frame.inflate(.01).contains(tile.bottomRight), isTrue);
+        final size = tile.size;
+        expect(size, traySizes.putIfAbsent(tool, () => size));
+        expect(size.height, greaterThanOrEqualTo(PartsTray.tileHeight));
+      }
       await capture('opening');
       await tester.tap(find.byTooltip('Maze help'));
       await tester.pumpAndSettle();

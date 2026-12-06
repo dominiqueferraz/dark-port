@@ -7,6 +7,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'watercolour_icons.dart';
 import 'localization.dart';
+import 'parts_tray.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
 import 'watercolour_rules.dart';
@@ -253,10 +254,12 @@ class PuzzleConsole extends StatelessWidget {
                     constraints: BoxConstraints(
                       maxHeight: math.max(
                         available.maxHeight * .42,
+                        // Reserve the tray heading, insets and one full touch target.
                         available.maxHeight -
                             gap -
-                            MediaQuery.textScalerOf(context).scale(25) -
-                            (context.sheet.usesWatercolourPaper ? 52 : 44),
+                            MediaQuery.textScalerOf(context).scale(21) -
+                            20 -
+                            PartsTray.tileHeight,
                       ),
                     ),
                     child: SingleChildScrollView(

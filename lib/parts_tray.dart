@@ -11,7 +11,7 @@ class PartsTray extends StatelessWidget {
   const PartsTray({super.key, required this.stock, required this.parts});
   final Map<String, int?> stock;
   final List<Widget> parts;
-  static const tileHeight = 34.0;
+  static const tileHeight = 44.0;
   static const glyphSize = 26.0;
   static final countStyle = draftingLettering(
     13,
@@ -63,7 +63,8 @@ class PartsTray extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 2),
-          if (parts.isEmpty) const SizedBox(height: tileHeight),
+          // Keep a shallow drop target when the last tile leaves the tray.
+          if (parts.isEmpty) const SizedBox(height: 34),
           for (var i = 0; i < parts.length; i += columns)
             Padding(
               padding: EdgeInsets.only(

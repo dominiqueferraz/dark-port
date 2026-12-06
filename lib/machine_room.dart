@@ -721,9 +721,7 @@ class _MachineRoomState extends State<MachineRoom>
             ? () => showTrayEquipment(context, level, part)
             : null,
         child: Container(
-          constraints: BoxConstraints(
-            minHeight: compact ? 44 : PartsTray.tileHeight,
-          ),
+          constraints: const BoxConstraints(minHeight: PartsTray.tileHeight),
           padding: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
             color: tipOpen

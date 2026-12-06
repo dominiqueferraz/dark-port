@@ -228,7 +228,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         key: ValueKey('tool-${tool.name}'),
         onPressed: () => setState(() => selected = tool),
         style: TextButton.styleFrom(
-          minimumSize: Size(0, compact ? 44 : PartsTray.tileHeight),
+          minimumSize: const Size(0, PartsTray.tileHeight),
+          visualDensity: VisualDensity.standard,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           padding: const EdgeInsets.symmetric(horizontal: 3),
           foregroundColor: sheet.ink,
@@ -240,7 +241,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ),
         child: TrayPartFace(
           enabled: true,
-          symbol: Center(child: _MazeToolIcon(tool)),
+          symbol: Center(child: _MazeToolIcon(tool, size: PartsTray.glyphSize)),
           name: tool.label,
           count: count,
         ),
@@ -403,7 +404,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         },
       ),
       panel: Padding(
-        padding: const EdgeInsets.fromLTRB(7, 6, 7, 4),
+        padding: const EdgeInsets.fromLTRB(7, 1, 7, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -502,14 +503,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 }
 
 class _MazeToolIcon extends StatelessWidget {
-  const _MazeToolIcon(this.tool);
+  const _MazeToolIcon(this.tool, {this.size = 20});
   final BuildTool tool;
+  final double size;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox.square(
-      dimension: 20,
+      dimension: size,
       child: tool == BuildTool.lift
-          ? const Center(child: Icon(Icons.unarchive_outlined, size: 20))
+          ? Center(child: Icon(Icons.unarchive_outlined, size: size))
           : CustomPaint(painter: _ToolDrawing(tool, context.sheet)),
     ),
   );
@@ -560,7 +562,7 @@ class _ToolDrawing extends CustomPainter {
         art.paintIn(canvas, slot);
       } else {
         canvas.drawRRect(
-          RRect.fromRectAndRadius(slot, const Radius.circular(.12)),
+          RRect.fromRectAndRadius(art.faceIn(slot), const Radius.circular(.12)),
           Paint()..color = SheetStyle.fittingInk,
         );
       }

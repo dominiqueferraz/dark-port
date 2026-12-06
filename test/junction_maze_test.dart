@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/junction_maze_room.dart';
+import 'package:dark_port/puzzle_brief.dart';
+import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/machine.dart' show Cell, headings;
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/parts_tray.dart';
@@ -437,6 +440,79 @@ void main() {
     expect(r.fit(const Cell(8, 2), BuildTool.lift), isTrue);
     expect(r.fit(const Cell(3, 5), BuildTool.invert), isTrue);
   });
+  testWidgets(
+    'short landscape fits the maze and keeps every tray part and reading reachable',
+    (t) async {
+      await t.binding.setSurfaceSize(const Size(568, 320));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final tileSizes = <(MazeSheet, BuildTool), Size>{};
+      for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
+        for (final sheet in MazeSheet.all) {
+          await t.pumpWidget(
+            MaterialApp(
+              home: SheetLook(
+                choice: SheetLookChoice(style: style),
+                child: JunctionMazeRoom(key: ValueKey(sheet), sheet: sheet),
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          final board = t.getRect(find.byKey(const ValueKey('playing-area')));
+          final info = t.getRect(find.byKey(const ValueKey('puzzle-info')));
+          final layout = MazeBoardLayout(sheet);
+          final socket = sheet.sockets.first + sheet.origin;
+          final pitch = t
+              .getSize(find.byKey(ValueKey('fit-${socket.x}-${socket.y}')))
+              .width;
+          for (final cell in sheet.outside.keys) {
+            final center =
+                board.center +
+                (layout.point(cell) - layout.field.center) * pitch;
+            final margin = .8 * pitch;
+            expect(
+              board.deflate(margin).contains(center),
+              isTrue,
+              reason: '${sheet.title} $cell',
+            );
+          }
+          Future<void> checkVisible(Finder child) async {
+            await t.ensureVisible(child);
+            await t.pumpAndSettle();
+            final content = t.getRect(child);
+            final viewport = t.getRect(
+              find.ancestor(
+                of: child,
+                matching: find.byType(SingleChildScrollView),
+              ),
+            );
+            expect(viewport.inflate(.01).contains(content.topLeft), isTrue);
+            expect(
+              viewport.inflate(.01).contains(content.bottomRight),
+              isTrue,
+              reason: '${sheet.title} ${style.name}: $content in $viewport',
+            );
+            expect(info.contains(content.center), isTrue);
+          }
+
+          await t.tap(find.byKey(ValueKey('fit-${socket.x}-${socket.y}')));
+          await t.pumpAndSettle();
+          for (final tool in [...sheet.stock.keys, BuildTool.lift]) {
+            final tile = find.byKey(ValueKey('tool-${tool.name}'));
+            await checkVisible(tile);
+            final size = t.getSize(tile);
+            expect(size.height, greaterThanOrEqualTo(PartsTray.tileHeight));
+            final previous = tileSizes.putIfAbsent((sheet, tool), () => size);
+            expect(size, previous);
+          }
+          final digits = find.byType(PuzzleDigitSocket);
+          for (var i = 0; i < digits.evaluate().length; i++) {
+            await checkVisible(digits.at(i));
+          }
+          expect(t.takeException(), isNull);
+        }
+      }
+    },
+  );
   testWidgets(
     'construct, test an open joint, edit and deliver through the console',
     (t) async {

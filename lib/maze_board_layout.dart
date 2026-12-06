@@ -49,22 +49,14 @@ class MazeBoardLayout {
     return center + Offset(side(local.x) * spacing, side(local.y) * spacing);
   }
 
-  late final Rect field = sheet.outside.keys
-      .fold<Rect>(
-        rim.outerRect.shift(plateOrigin).inflate(.17),
-        (area, cell) => area.expandToInclude(
-          Rect.fromCircle(
-            center: point(cell),
-            radius: sheet.rotates ? .30 : .65,
-          ),
-        ),
-      )
-      .expandToInclude(
-        Rect.fromCircle(
-          center: point(sheet.source),
-          radius: sheet.rotates ? .51 : .80,
-        ),
-      );
+  // Allow for tap targets, directional arrows and the travelling digit beside
+  // the outermost fiber, including a clip fitted after the board is laid out.
+  late final Rect field = sheet.outside.keys.followedBy([sheet.source]).fold(
+    rim.outerRect.shift(plateOrigin).inflate(.17),
+    (area, cell) => area.expandToInclude(
+      Rect.fromCircle(center: point(cell), radius: .84),
+    ),
+  );
 
   /// Break the outline on either side of each entering or leaving fiber.
   late final List<Rect> rimOpenings = [
