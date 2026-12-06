@@ -97,7 +97,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void advance() {
     if (angles.any((a) => a.isAnimating)) {
       if (!run.canBuild) return;
-      // Play and Step accept the chosen settings even during the last tap's turn.
+      // Play accepts the chosen settings even during the last tap's turn.
       for (final (i, angle) in angles.indexed) {
         angle.value = run.rotations[i].toDouble();
       }
@@ -441,34 +441,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       titleAccent: SheetStyle.fiberPlate,
       boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
-      status: Tooltip(
-        message: context.t('Step'),
-        child: TextButton(
-          onPressed: end == null
-              ? () => setState(() {
-                  stop();
-                  advance();
-                })
-              : null,
-          style: TextButton.styleFrom(
-            minimumSize: const Size(44, 32),
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            foregroundColor: accent,
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  context.t('Beat {n}', {'n': run.beat}),
-                  style: draftingLettering(13),
-                ),
-                const Icon(Icons.skip_next, size: 16),
-              ],
-            ),
-          ),
+      status: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          context.t('Beat {n}', {'n': run.beat}),
+          style: draftingLettering(13, color: accent),
         ),
       ),
       header: PuzzleNavigation(

@@ -590,6 +590,9 @@ void main() {
                 await t.pump();
               }
             }
+            await t.tap(find.text('Beat 0'));
+            await t.pump();
+            expect(find.text('Beat 0'), findsOneWidget);
             await t.tap(find.byTooltip('Play'));
             await t.pump();
             expect(find.text('Beat 1'), findsOneWidget);

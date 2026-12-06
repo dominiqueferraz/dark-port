@@ -74,10 +74,6 @@ class HowToPlay extends StatelessWidget {
           description: 'Play runs the pulse. Pause holds it in place. The tray stays empty during a run, including while paused.',
         ),
         const HelpEntry(
-          title: 'Step',
-          description: 'Tap the beat counter to advance one cell and pause.',
-        ),
-        const HelpEntry(
           title: 'Rewind',
           description: 'Rewind restores the launch layout and remaining stock. After a run, Edit launch build does the same.',
         ),

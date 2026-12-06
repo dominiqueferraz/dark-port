@@ -8,7 +8,7 @@ Group 1 has **22 playable sheets**. After the introductions at 1.0 and 1.0b, she
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
-The player finishes building before launch. Play runs it, Step follows one beat, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, directional NOTs and directional CLKs. Sources, crossings, dock B, token station T and archive A are fixed features of the sheet. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
+The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, directional NOTs and directional CLKs. Sources, crossings, dock B, token station T and archive A are fixed features of the sheet. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
 
 ## Maze construction rules
 
@@ -82,7 +82,7 @@ The opening, single-plate and transfer sheets have automated launch-to-result re
 
 For an unaided player session, ask players to trace the crossing, predict the bit at B and point to the receiving port before the first turn. Watch what they change after Rewind.
 
-**Prototype later parts one teaching pair at a time.** Validate branch and join geometry before introducing stored bits. Show register contents, gear direction and shutter phase in Step and restore them on Rewind. For Group 6, resolve both pulse arrivals on the same beat using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Include waiting pulses, clock phase and register contents in loop detection when those features arrive.
+**Prototype later parts one teaching pair at a time.** Validate branch and join geometry before introducing stored bits. Show register contents, gear direction and shutter phase while paused and restore them on Rewind. For Group 6, resolve both pulse arrivals on the same beat using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Include waiting pulses, clock phase and register contents in loop detection when those features arrive.
 
 For future sheets, sketch two winning builds and a near miss before fixing the layout. Replay each launch through the player controls and record the next rim connection after a decisive turn. Keep the PRD, Parts guide and lesson text current.
 
