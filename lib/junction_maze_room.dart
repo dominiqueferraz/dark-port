@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
+import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
@@ -38,6 +40,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   late var run = JunctionMaze(sheet: widget.sheet);
   late final layout = MazeBoardLayout(widget.sheet);
   late BuildTool selected = widget.sheet.initialTool;
+  final boardKey = GlobalKey();
+  Cell? dragging;
   int revision = 0;
   final paintedFibers = <Object, ui.Picture>{};
   late final angles = [
@@ -166,47 +170,89 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       clock = Timer.periodic(beatDuration, (_) => setState(advance));
     }
   });
-  bool get hasFittings =>
-      run.build.tiles.isNotEmpty || run.build.readers.isNotEmpty;
-
   void fit(Cell cell, BuildTool tool) => setState(() {
     final fitted = run.fittedToolAt(cell);
-    final removed = tool == BuildTool.lift ? fitted : null;
     if (run.fit(cell, tool)) {
-      GameAudio.play(
-        context,
-        tool == BuildTool.lift
-            ? BoardCue.disconnect
-            : fitted == tool
-            ? BoardCue.turn
-            : BoardCue.place,
-      );
-      if (!hasFittings && removed != null) selected = removed;
+      GameAudio.play(context, fitted == tool ? BoardCue.turn : BoardCue.place);
       revision++;
     }
   });
+
+  void drop(Cell from, Cell? to) => setState(() {
+    final tool = run.fittedToolAt(from);
+    dragging = null;
+    if (tool == null || !run.dropFitting(from, to)) return;
+    final moved = to != null && run.fittedToolAt(to) == tool;
+    GameAudio.play(context, moved ? BoardCue.place : BoardCue.disconnect);
+    if (!moved && run.build.remaining(selected) == 0) selected = tool;
+    revision++;
+  });
+
+  Cell? cellAtDrop(Offset global) {
+    final board = boardKey.currentContext!;
+    if (!BoardViewport.containsPointer(board, global)) return null;
+    final box = board.findRenderObject()! as RenderBox;
+    final point = box.globalToLocal(global);
+    final grid = _FiberGrid(box.size, layout);
+    for (var y = 0; y < widget.sheet.height; y++) {
+      for (var x = 0; x < widget.sheet.width; x++) {
+        final cell = Cell(x, y);
+        if (grid.bounds(cell).contains(point)) return cell;
+      }
+    }
+    return null;
+  }
+
   Widget _fitTarget(_FiberGrid grid, Cell cell) {
     final fitted = run.fittedToolAt(cell);
     final tool = run.canFit(cell, selected) ? selected : fitted!;
+    final target = Semantics(
+      button: true,
+      label: context.t('Fit {part} at {cell}', {
+        'part': context.t(tool.label),
+        'cell': cellLabel(cell),
+      }),
+      customSemanticsActions: fitted == null
+          ? null
+          : {
+              CustomSemanticsAction(label: context.t('Return to tray')): () =>
+                  drop(cell, null),
+            },
+      child: GestureDetector(
+        key: ValueKey('fit-${cell.x}-${cell.y}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => fit(cell, tool),
+        onLongPress: fitted == null ? null : () => fit(cell, fitted),
+      ),
+    );
     return Positioned.fromRect(
-      rect: Rect.fromCenter(
-        center: grid.center(cell),
-        width: grid.pitch,
-        height: grid.pitch,
-      ),
-      child: Semantics(
-        button: true,
-        label: context.t('Fit {part} at {cell}', {
-          'part': context.t(tool.label),
-          'cell': cellLabel(cell),
-        }),
-        child: GestureDetector(
-          key: ValueKey('fit-${cell.x}-${cell.y}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => fit(cell, tool),
-          onLongPress: fitted == null ? null : () => fit(cell, fitted),
-        ),
-      ),
+      key: ValueKey(cell),
+      rect: grid.bounds(cell),
+      child: fitted == null
+          ? target
+          : Draggable<Cell>(
+              data: cell,
+              maxSimultaneousDrags: dragging == null ? 1 : 0,
+              dragAnchorStrategy: pointerDragAnchorStrategy,
+              feedback: FractionalTranslation(
+                translation: const Offset(-.5, -.5),
+                child: RotatedBox(
+                  quarterTurns:
+                      run.build.readers[cell]?.heading ??
+                      run.build.tiles[widget.sheet.socketAt(cell)]!.single.a,
+                  child: MazeToolIcon(
+                    fitted,
+                    size: math.max(28, grid.pitch),
+                    style: context.sheet,
+                  ),
+                ),
+              ),
+              onDragStarted: () => setState(() => dragging = cell),
+              onDragEnd: (_) {
+                if (dragging == cell) setState(() => dragging = null);
+              },
+              child: target,
+            ),
     );
   }
 
@@ -270,7 +316,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final sheet = context.sheet;
     final chosen = selected == tool;
     final compact = sheet.usesWatercolourPaper;
-    final count = tool == BuildTool.lift ? null : run.build.remaining(tool);
+    final count = run.build.remaining(tool);
     final accent = compact ? sheet.ink : SheetStyle.fittingInk;
     final button = Semantics(
       selected: chosen,
@@ -376,7 +422,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       digits: [digit],
       filled: complete ? 1 : 0,
     );
-    return PuzzleConsole(
+    final console = PuzzleConsole(
       titleAccent: SheetStyle.fiberPlate,
       boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
@@ -425,7 +471,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 {
                   ...widget.sheet.stock.keys,
                   if (widget.sheet.has(FiberPart.clock)) BuildTool.clock,
-                  BuildTool.lift,
                 },
                 junctions: widget.sheet.junctions.isNotEmpty,
                 outerSockets: widget.sheet.outsideSockets.isNotEmpty,
@@ -447,6 +492,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         builder: (context, box) {
           final grid = _FiberGrid(box.biggest, layout);
           return Stack(
+            key: boardKey,
             fit: StackFit.expand,
             children: [
               CustomPaint(
@@ -459,6 +505,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   currentStrand,
                   context.sheet,
                   selected,
+                  dragging,
                   revision,
                   paintedFibers,
                 ),
@@ -581,14 +628,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       tray: PartsTray(
         stock: {
           for (final e in widget.sheet.stock.entries) e.key.label: e.value,
-          BuildTool.lift.label: null,
         },
         parts: [
-          if (run.canBuild) ...[
+          if (run.canBuild)
             for (final tool in widget.sheet.stock.keys)
               if (run.build.remaining(tool) > 0) _trayTile(context, tool),
-            if (hasFittings) _trayTile(context, BuildTool.lift),
-          ],
         ],
       ),
       tools: puzzleTools(
@@ -609,9 +653,17 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         color: sheet.usesFiberConsole ? SheetStyle.fiberPlate : null,
       ),
     );
+    return DragTarget<Cell>(
+      onAcceptWithDetails: (details) =>
+          drop(details.data, cellAtDrop(details.offset)),
+      builder: (_, _, _) =>
+          IgnorePointer(ignoring: dragging != null, child: console),
+    );
   }
 }
 
+const moveFittingRule =
+    'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const clockTargetRule =
     'W, M and E mark the west, middle and east plates. Each clock turns the plate or insert with the matching letter.';
 
@@ -660,6 +712,10 @@ class MazePartRules extends StatelessWidget {
         ),
       if (paired)
         const HelpEntry(title: 'Clock targets', description: clockTargetRule),
+      const HelpEntry(
+        title: 'Move or remove a part',
+        description: moveFittingRule,
+      ),
       for (final tool in tools)
         HelpEntry(
           title: tool.label,
@@ -679,9 +735,7 @@ class MazeToolIcon extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox.square(
       dimension: size,
-      child: tool == BuildTool.lift
-          ? Center(child: Icon(Icons.unarchive_outlined, size: size))
-          : CustomPaint(painter: _ToolDrawing(tool, style ?? context.sheet)),
+      child: CustomPaint(painter: _ToolDrawing(tool, style ?? context.sheet)),
     ),
   );
 }
@@ -813,6 +867,8 @@ class _FiberGrid {
   Offset project(Offset point) =>
       size.center(Offset.zero) + (point - layout.field.center) * pitch;
   Offset center(Cell c) => project(layout.point(c));
+  Rect bounds(Cell c) =>
+      Rect.fromCenter(center: center(c), width: pitch, height: pitch);
 }
 
 class _MazeResultMark extends StatelessWidget {
@@ -886,6 +942,7 @@ class _FiberDrawing extends CustomPainter {
     this.currentStrand,
     this.sheet,
     this.selected,
+    this.dragging,
     this.revision,
     this.paintedFibers,
   ) : beat = run.beat,
@@ -900,6 +957,7 @@ class _FiberDrawing extends CustomPainter {
   final int beat;
   final Map<Object, ui.Picture> paintedFibers;
   final BuildTool selected;
+  final Cell? dragging;
   final int revision;
   final Cell? openJoint;
   @override
@@ -1135,6 +1193,10 @@ class _FiberDrawing extends CustomPainter {
     void drawFitted(int index, Path Function(Cell, FiberLane) lanePath) {
       for (final e in run.build.tiles.entries) {
         if (e.key.plate != index) continue;
+        final cell = index < 0
+            ? e.key.local
+            : board.plates[index].origin + e.key.local;
+        if (cell == dragging && !run.build.readers.containsKey(cell)) continue;
         final lane = e.value.single;
         final path = lanePath(e.key.local, lane);
         shadow(path);
@@ -1448,6 +1510,7 @@ class _FiberDrawing extends CustomPainter {
     }
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       final active = run.build.readers.containsKey(d.at);
+      if (active && d.at == dragging) continue;
       final lit = switch (d.part) {
         FiberPart.receiver ||
         FiberPart.zeroReceiver => run.litSinks.contains(d.at),
@@ -1549,6 +1612,7 @@ class _FiberDrawing extends CustomPainter {
       old.beat != beat ||
       old.openJoint != openJoint ||
       old.selected != selected ||
+      old.dragging != dragging ||
       old.revision != revision ||
       old.sheet != sheet;
 }

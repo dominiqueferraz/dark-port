@@ -59,8 +59,7 @@ enum BuildTool {
   straight('Straight'),
   elbow('Elbow'),
   clock('CLK'),
-  invert('NOT'),
-  lift('Lift');
+  invert('NOT');
 
   const BuildTool(this.label);
   final String label;
@@ -69,7 +68,6 @@ enum BuildTool {
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
     clock => 'A bit following the arrow turns the marked plate or insert 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
-    lift => 'Tap a fitted piece or clip to return it to the tray.',
   };
 
   FiberPart? get part => switch (this) {
@@ -343,9 +341,6 @@ class JunctionMaze {
   bool get canBuild => beat == 0 && ending == null;
   bool canFit(Cell p, BuildTool tool) {
     if (!canBuild) return false;
-    if (tool == BuildTool.lift) {
-      return fittedToolAt(p) != null;
-    }
     if (tool == BuildTool.straight || tool == BuildTool.elbow) {
       final socket = sheet.socketAt(p);
       return socket != null &&
@@ -385,10 +380,7 @@ class JunctionMaze {
   bool fit(Cell p, BuildTool tool) {
     if (!canFit(p, tool)) return false;
     final socket = sheet.socketAt(p);
-    if (tool == BuildTool.lift) {
-      build.tiles.remove(socket);
-      build.readers.remove(p);
-    } else if (tool == BuildTool.straight || tool == BuildTool.elbow) {
+    if (tool == BuildTool.straight || tool == BuildTool.elbow) {
       final old = build.tiles[socket]?.single;
       final direction = build.toolAt(socket) == tool ? (old!.a + 1) % 4 : 0;
       build.tiles[socket!] = [
@@ -402,6 +394,24 @@ class JunctionMaze {
       final lane = _mountLane(p)!;
       final heading = old == null ? lane.a % 2 : (old.heading + 2) % 4;
       build.readers[p] = FiberReceiver(p, heading, part);
+    }
+    return true;
+  }
+
+  /// A valid drop moves the installed fitting. Any other destination returns it
+  /// to inventory. Dropping on its original cell preserves its orientation.
+  bool dropFitting(Cell from, Cell? to) {
+    final tool = fittedToolAt(from);
+    if (!canBuild || tool == null || from == to) return false;
+    final clip = build.readers.remove(from);
+    final tile = clip == null ? build.tiles.remove(sheet.socketAt(from)) : null;
+    if (to == null || !canFit(to, tool)) return true;
+    if (clip != null) {
+      final axis = _mountLane(to)!.a % 2;
+      final heading = axis + (clip.heading >= 2 ? 2 : 0);
+      build.readers[to] = FiberReceiver(to, heading, clip.part);
+    } else {
+      build.tiles[sheet.socketAt(to)!] = tile!;
     }
     return true;
   }

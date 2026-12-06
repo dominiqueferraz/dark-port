@@ -69,7 +69,7 @@ void main() {
           expect(edit.litSinks, isEmpty);
           expect(edit.token, isFalse);
           expect(edit.dockReceipt, isNull);
-          expect(edit.fit(actions.fits.first.$2, BuildTool.lift), isTrue);
+          expect(edit.dropFitting(actions.fits.first.$2, null), isTrue);
           play(edit);
           expect(edit.ending, MazeEnding.openEnd);
           expect(edit.build.junctionSettings, run.build.junctionSettings);
@@ -96,6 +96,35 @@ void main() {
       expect(once.ending, MazeEnding.orbit);
     }
   });
+
+  test(
+    'moving the last fitting carries its orientation and obeys clip mounts',
+    () {
+      final run = assemble(0, routes[0]!.first);
+      const elbow = Cell(9, 3), otherSocket = Cell(7, 0);
+      final lane = run.lanesAt(elbow);
+      expect(run.dropFitting(elbow, elbow), isFalse);
+      expect(run.dropFitting(elbow, otherSocket), isTrue);
+      expect(run.lanesAt(elbow), isNull);
+      expect(run.lanesAt(otherSocket), lane);
+      expect(run.build.remaining(BuildTool.elbow), 0);
+
+      const clock = Cell(7, 3), vertical = Cell(9, 5);
+      expect(run.fit(clock, BuildTool.clock), isTrue); // Aim west.
+      expect(run.dropFitting(clock, vertical), isTrue);
+      expect(
+        run.readerAt(vertical)!.heading,
+        3,
+      ); // Same reversed arrow, now north.
+      expect(run.dropFitting(vertical, run.sheet.source), isTrue);
+      expect(run.readerAt(vertical), isNull);
+      expect(run.build.remaining(BuildTool.clock), 1);
+      expect(run.dropFitting(run.sheet.source, null), isFalse);
+      run.step();
+      expect(run.dropFitting(otherSocket, null), isFalse);
+      expect(run.lanesAt(otherSocket), lane);
+    },
+  );
 
   test('clocked routes need their turns to reconnect', () {
     for (final slot in [0, 5, 6, 9, 11, 12, 17, 20]) {
@@ -216,7 +245,7 @@ void main() {
     expect(reversed.ending, MazeEnding.wrongReceiver);
 
     final late = assemble(4, build);
-    late.fit(build.fits.last.$2, BuildTool.lift);
+    late.dropFitting(build.fits.last.$2, null);
     final dock = late.sheet.fixtures.singleWhere(
       (r) => r.part == FiberPart.dock,
     );
@@ -292,7 +321,7 @@ void main() {
       for (var mask = 0; mask < 8; mask++) {
         for (var clock = 0; clock < 3; clock++) {
           final edit = JunctionMaze.fromBuild(run.build);
-          edit.fit(mount, BuildTool.lift);
+          edit.dropFitting(mount, null);
           for (var n = 0; n < clock; n++) {
             edit.fit(mount, BuildTool.clock);
           }
@@ -334,7 +363,7 @@ void main() {
   test('a 0 on the last West pass leaves home out of reach', () {
     for (final actions in routes[17]!) {
       final run = assemble(17, actions);
-      expect(run.fit(actions.fits.last.$2, BuildTool.lift), isTrue);
+      expect(run.dropFitting(actions.fits.last.$2, null), isTrue);
       expect(play(run), containsAllInOrder([(0, 1), (1, 1), (0, 0)]));
       expect(run.ending!.won, isFalse);
       expect(run.rotations, [1, 1]);

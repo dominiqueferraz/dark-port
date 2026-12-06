@@ -194,6 +194,17 @@ void main() {
               );
             }
           }
+          if (sheet.slot == 0) {
+            final (tool, at, taps) = route.fits.last;
+            final fitted = find.byKey(ValueKey('fit-${at.x}-${at.y}'));
+            final panel = tester.getRect(
+              find.byKey(const ValueKey('puzzle-info')),
+            );
+            await tester.drag(fitted, panel.center - tester.getCenter(fitted));
+            await tester.pumpAndSettle();
+            expect(find.byKey(ValueKey('tool-${tool.name}')), findsOneWidget);
+            await fit(tool.name, at.x, at.y, taps);
+          }
           await capture('sheet-${sheet.number}-built');
           if (sheet.slot == 15) {
             await tester.tap(find.byTooltip('Board zoom'));

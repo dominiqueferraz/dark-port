@@ -51,7 +51,7 @@ void main() {
       expect(run.fit(p, BuildTool.elbow), isTrue);
     }
     expect(run.fit(sockets[7], BuildTool.elbow), isFalse);
-    expect(run.fit(sockets.first, BuildTool.lift), isTrue);
+    expect(run.dropFitting(sockets.first, null), isTrue);
     expect(run.fit(sockets[7], BuildTool.elbow), isTrue);
     expect(run.fit(sockets[7], BuildTool.straight), isTrue);
     expect(run.build.remaining(BuildTool.elbow), 1);
@@ -68,6 +68,46 @@ void main() {
         );
       }
     }
+  });
+
+  testWidgets('drag fitted pieces between sockets or off the line', (t) async {
+    final sheet = MazeSheet.atSlot(0);
+    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
+    Finder target(int x, int y) => find.byKey(ValueKey('fit-$x-$y'));
+    final straight = find.byKey(const ValueKey('tool-straight'));
+    await t.tap(find.byTooltip('Board zoom'));
+    await t.pumpAndSettle();
+    await t.tap(find.byWidgetPredicate(
+      (w) => w is CheckedPopupMenuItem<double> && w.value == 2,
+    ));
+    await t.pumpAndSettle();
+    final from = t.getCenter(target(9, 3));
+    final to = t.getCenter(target(7, 8));
+    await t.tapAt(from);
+    await t.pump();
+    expect(straight, findsNothing);
+
+    final cancel = await t.startGesture(from);
+    await cancel.moveBy(const Offset(24, 0));
+    await t.pump();
+    await cancel.cancel();
+    await t.pumpAndSettle();
+    expect(target(9, 3), findsOneWidget);
+    expect(straight, findsNothing);
+
+    await t.dragFrom(from, to - from);
+    await t.pumpAndSettle();
+    expect(target(9, 3), findsNothing);
+    expect(target(7, 8), findsOneWidget);
+    expect(straight, findsNothing);
+
+    final board = t.getRect(find.byKey(const ValueKey('playing-area')));
+    await t.dragFrom(to, board.bottomLeft + const Offset(8, -8) - to);
+    await t.pumpAndSettle();
+    expect(straight, findsOneWidget);
+    await t.tap(target(9, 3));
+    await t.pump();
+    expect(straight, findsNothing);
   });
 
   testWidgets(
@@ -210,7 +250,7 @@ void main() {
           await t.tap(find.byKey(ValueKey('fit-${socket.x}-${socket.y}')));
           await t.pumpAndSettle();
           final selected = sheet.initialTool;
-          for (final tool in [...sheet.stock.keys, BuildTool.lift]) {
+          for (final tool in sheet.stock.keys) {
             if (tool == selected && sheet.stock[tool] == 1) {
               expect(find.byKey(ValueKey('tool-${tool.name}')), findsNothing);
               continue;
@@ -317,7 +357,9 @@ void main() {
       expect(find.text('Beat 0'), findsOneWidget);
       final inverter = find.byKey(const ValueKey('tool-invert'));
       expect(inverter, findsNothing);
-      await fit('lift', inverterCell.x, inverterCell.y, 1);
+      final panel = t.getRect(find.byKey(const ValueKey('puzzle-info')));
+      await t.drag(fitting, panel.center - t.getCenter(fitting));
+      await t.pumpAndSettle();
       expect(
         find.descendant(of: inverter, matching: find.text('×1')),
         findsOneWidget,

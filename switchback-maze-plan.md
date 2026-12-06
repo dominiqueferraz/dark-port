@@ -8,7 +8,7 @@ Group 1 has **21 playable sheets**. After the introduction at 1.0, sheets 1.1–
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
-The player finishes building before launch. Play runs it, Step follows one beat, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, directional NOTs and directional CLKs. Sources, crossings, dock B, token station T and archive A are fixed features of the sheet. Lift is an editing tool. A clock may target a whole plate or one insert. The board and its clock sites carry matching letters.
+The player finishes building before launch. Play runs it, Step follows one beat, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, directional NOTs and directional CLKs. Sources, crossings, dock B, token station T and archive A are fixed features of the sheet. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. The board and its clock sites carry matching letters.
 
 ## Maze construction rules
 
@@ -77,7 +77,7 @@ From .6 onward in Groups 2–6, record the earlier sheet and the connection, clo
 
 ## Implementation and playtest order
 
-The opening, single-plate and transfer sheets have automated launch-to-result replays. The route tests lift an essential piece from each build and replay the resulting failure. The construction tests trace four-port junctions, bidirectional through passages and reachable blind branches on every sheet. Additional cases cover the four Night shift insert settings, the final West hold, independent turns, all sixteen orientation pairs and Rewind.
+The opening, single-plate and transfer sheets have automated launch-to-result replays. The route tests remove an essential piece from each build and replay the resulting failure. The construction tests trace four-port junctions, bidirectional through passages and reachable blind branches on every sheet. Additional cases cover the four Night shift insert settings, the final West hold, independent turns, all sixteen orientation pairs and Rewind.
 
 For an unaided player session, ask players to trace the crossing, predict the bit at B and point to the receiving port before the first turn. Watch what they change after Rewind.
 

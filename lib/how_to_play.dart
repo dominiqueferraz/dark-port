@@ -4,7 +4,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
 import 'junction_maze_room.dart'
-    show MazePartRules, clockTargetRule, junctionRule;
+    show MazePartRules, clockTargetRule, junctionRule, moveFittingRule;
 import 'localization.dart';
 import 'sheet_style.dart';
 
@@ -50,11 +50,15 @@ class HowToPlay extends StatelessWidget {
           title: 'Fit a clip',
           description: 'Clips fit on unoccupied straight outer fibers. Marked sites also accept clocks on fixed plates. A clip reads a bit travelling with its arrow. A bit travelling against it passes unchanged.',
         ),
+        const HelpEntry(
+          title: 'Move or remove a part',
+          description: moveFittingRule,
+        ),
         HelpEntry(
           title: 'Tray',
           description: sheet.usesWatercolourPaper
-              ? 'The count shows how many pieces remain. Used-up parts disappear. Lift returns a fitted part. Hold a tray part to read its rule.'
-              : 'The count shows how many pieces remain. Used-up parts disappear. Lift returns a fitted part.',
+              ? 'The count shows how many pieces remain. Used-up parts disappear. Hold a tray part to read its rule.'
+              : 'The count shows how many pieces remain. Used-up parts disappear.',
         ),
         const HelpEntry(
           title: 'Play and Pause',
