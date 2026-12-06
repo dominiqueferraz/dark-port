@@ -8,13 +8,13 @@ Eight of the first 50 sheets have two sources. In Feedback, Lap Counter and Side
 
 ## Maze prototype
 
-Choose **Maze prototype** to open **Switchback**, a standalone fiber maze. One carrier launches east with a 1. A continuous strand guides it through each bend. Two strands can cross on separate layers. Every reader and clock socket occupies a straight section and has an arrow showing the direction it reads. A pulse going the other way continues unchanged.
+Choose **Maze prototype** to open **Switchback**, an independent construction puzzle. The seven-by-seven turntable starts with three missing fiber connections. The tray supplies six straights, six elbows, one CLK tap and one NOT. Fit fiber pieces in the marked plate cells to connect loose ends. Tapping the same piece again turns it clockwise. Lift returns a piece to the tray. The pulse follows the actual connected ports. A mismatched joint stops it and marks the break.
 
-The central seven-by-seven plate carries four complete strands between eight rim ports. Patching X, Y or Z connects that socket to the plate’s clock input. The socket copies the passing bit to the input when it travels with the arrow. The plate accepts a 1 as a clockwise quarter-turn command and ignores a 0. The original bit continues forward on its fiber. The pulse stays outside the plate until the turn finishes. The brass corner marks the plate orientation.
+Fit the two directional clips on straight runs outside the plate. Tapping an installed clip reverses its arrow. Fitting it elsewhere moves it. NOT flips an aligned bit. CLK copies an aligned bit to the plate. A 1 turns the whole assembly clockwise by a quarter-turn, carrying every installed strand. A 0 leaves the plate in position. The carrier continues forward. Opposing traffic passes through a clip unchanged.
 
-NOT flips an aligned bit. T loads the token on an aligned 1. Dock B holds the first aligned 0 and arms Archive A. While docked, the player can reconnect the clock input. Release sends the stored bit out the opposite port with the same heading. A accepts a 1 with the token after B. An early archive arrival or an open fiber end loses the run. An exact repeating state detects a trapped pulse without a time limit. Retry restores the held pulse, patch and physical plate orientation.
+Dock B holds an aligned 0 and arms Archive A. While docked, the player can lift, replace or rotate tiles on the plate in its current orientation and reposition the clips. Release sends the carrier forward. T loads a token on a 1. A accepts a 1 carrying the token after B. Edit docked build restores the exact layout and pulse held at B. Rewind restores the player's launch construction.
 
-Patch X before launch and Y at B to recover the token after docking (197 beats). Patch Z before launch and Y at B to escort it through the dock (219 beats). Each route requires two quarter-turns caused by passing 1s. The prototype has its own title-screen entry and runtime state.
+One verified solution connects the west inlet to the north, the two east ends to each other, and the loose central ends to each other. A west-facing CLK at E13 and an east-facing NOT at M6 dock a 0 after one turn. At B, keep both clips in place and rejoin the two east ends to the two central ends. The pulse then collects the token and reaches A. Alternatively, a north-facing NOT at B12 and an east-facing clock moved to M6 at the dock support both token deliveries. Starting the clock west at E13 recovers the token after B. Starting it west at F2 escorts the token through B.
 
 ## Rules
 

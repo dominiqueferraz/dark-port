@@ -1767,11 +1767,18 @@
   "B received a 0 with the token": "B recibió un 0 con la ficha",
   "B received a 0 without the token": "B recibió un 0 sin la ficha",
   "Fiber turntable": "Plataforma giratoria de fibra",
-  "B holds 0. Patch the clock, then release forward.": "B retiene el 0. Reconecta el reloj y suelta el bit para que siga adelante.",
-  "Patch the turntable to a socket that will see a 1.": "Conecta la plataforma a una toma por la que vaya a pasar un 1.",
-  "{socket} read 1. Turning to {angle}°.": "{socket} leyó un 1. Girando hasta {angle}°.",
-  "{socket} read 0. Holding at {angle}°.": "{socket} leyó un 0. Se mantiene en {angle}°.",
   "The pulse reached the end of the fiber.": "El pulso llegó al extremo de la fibra.",
   "The pulse is circulating in a closed loop.": "El pulso circula por un bucle cerrado.",
-  "Bends guide the pulse. At a crossing it stays on its own strand. The arrow on each inline reader marks its input direction. NOT flips the bit. T loads the token on a 1. Patch X, Y or Z to the turntable. A matching 1 clocks the entire plate one quarter-turn and continues unchanged. A 0 or a pulse going the other way passes through. B holds a matching 0 and opens A. While B holds the pulse, move the clock input to another socket. Release continues forward. A takes a 1 carrying the token.": "La fibra guía el pulso en las curvas. En un cruce, sigue por la misma fibra. La flecha de cada lector indica el sentido de lectura. NOT invierte el bit. T carga la ficha al leer un 1. Conecta X, Y o Z al reloj de la plataforma. Un 1 en el sentido indicado gira toda la plataforma un cuarto de vuelta y sigue con el mismo valor. Un 0 o un pulso en sentido contrario pasa de largo. B retiene un 0 en el sentido indicado y abre A. Mientras el pulso está en B, cambia la conexión del reloj. Al soltarlo, sigue adelante. A recibe un 1 con la ficha."
+  "Elbow": "Codo",
+  "Lift": "Retirar",
+  "CLK": "CLK",
+  "Fit {part} at {cell}": "Colocar {part} en {cell}",
+  "Open joint at {cell}. Check the fiber ends.": "Conexión abierta en {cell}. Revisa los extremos de las fibras.",
+  "B holds 0. Refit your circuit, then release.": "B retiene el 0. Ajusta las conexiones y suelta el bit.",
+  "Choose a part and tap to fit it. Tap again to turn it.": "Elige una pieza y toca para colocarla. Toca de nuevo para girarla.",
+  "CLK read 1. Turning to {angle}°.": "CLK leyó un 1. Girando hasta {angle}°.",
+  "CLK read 0. Holding at {angle}°.": "CLK leyó un 0. Se mantiene en {angle}°.",
+  "Edit docked build": "Editar en el muelle",
+  "Edit launch build": "Editar montaje inicial",
+  "Build the missing fibers on the brass plate with straights and elbows. Choose a part, then tap a marked cell to fit it. Tap the same piece again to turn it. Lift returns it to the tray. Fit one directional NOT and one CLK on straight outer fibers. Tap either clip again to reverse its arrow, or tap another straight to move it. NOT flips the passing bit. CLK copies it to the plate and a 1 turns the entire assembly. Pulses arriving against an arrow continue unchanged. B holds a 0 while you rebuild. Release continues forward. T loads a token on 1. A needs the token and a 1 after B. Rewind restores your launch build.": "Completa las fibras de la plataforma con rectas y codos. Elige una pieza y toca una casilla marcada para colocarla. Toca de nuevo la pieza para girarla. Retirar devuelve la pieza a la bandeja. Instala NOT y CLK en tramos rectos de la fibra exterior. Toca otra vez el lector para invertir su flecha o toca otra recta para moverlo. NOT invierte el bit. CLK copia el bit a la plataforma y un 1 gira todo el conjunto. Los pulsos que viajan en sentido contrario a la flecha siguen sin cambios. B retiene un 0 mientras reconstruyes el circuito. Al soltarlo, el pulso sigue adelante. T carga la ficha al leer un 1. Después de B, A necesita la ficha y un 1. Volver al inicio restaura el montaje inicial."
 }

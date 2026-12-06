@@ -43,12 +43,33 @@ void main() {
       }
     }
 
+    Future<void> fit(String tool, int x, int y, int count) async {
+      final choice = find.byKey(ValueKey('tool-$tool'));
+      await tester.ensureVisible(choice);
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < count; i++) {
+        await tester.tap(find.byKey(ValueKey('fit-$x-$y')));
+        await tester.pumpAndSettle();
+      }
+    }
+
     await capture('opening');
-    await tester.tap(find.byKey(const ValueKey('patch-X')));
-    await tester.pump();
+    await fit('straight', 5, 5, 1);
+    await fit('elbow', 6, 5, 3);
+    await fit('straight', 6, 4, 2);
+    await fit('elbow', 9, 5, 1);
+    await fit('straight', 9, 6, 2);
+    await fit('elbow', 9, 7, 4);
+    await fit('straight', 7, 6, 1);
+    await fit('elbow', 8, 6, 3);
+    await fit('straight', 8, 5, 2);
+    await fit('clock', 4, 12, 2);
+    await fit('invert', 12, 5, 1);
+    await capture('assembled');
     await tester.tap(find.byTooltip('Play'));
     Future<void> waitFor(Finder target) async {
-      final deadline = DateTime.now().add(const Duration(seconds: 25));
+      final deadline = DateTime.now().add(const Duration(seconds: 35));
       while (target.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
         await tester.pump(const Duration(milliseconds: 120));
       }
@@ -56,10 +77,16 @@ void main() {
     }
 
     await waitFor(find.byTooltip('Release'));
-    expect(find.text('Beat 87'), findsOneWidget);
+    expect(find.text('Beat 161'), findsOneWidget);
     await capture('dock');
-    await tester.tap(find.byKey(const ValueKey('patch-Y')));
-    await tester.pumpAndSettle();
+    await fit('lift', 7, 8, 1);
+    await fit('lift', 7, 7, 1);
+    await fit('elbow', 8, 7, 1);
+    await fit('straight', 8, 8, 2);
+    await fit('straight', 6, 8, 2);
+    await fit('straight', 6, 7, 2);
+    await fit('elbow', 6, 6, 1);
+    await fit('elbow', 7, 6, 3);
     await capture('transfer');
     await tester.tap(find.byTooltip('Release'));
     await waitFor(
