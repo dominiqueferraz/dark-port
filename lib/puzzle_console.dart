@@ -160,7 +160,6 @@ class PuzzleConsole extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final fiber = sheet.usesFiberConsole;
     return Scaffold(
       backgroundColor: boardColor ?? sheet.paper,
       body: CustomPaint(
@@ -200,17 +199,30 @@ class PuzzleConsole extends StatelessWidget {
                     child: DecoratedBox(
                       key: const ValueKey('puzzle-info'),
                       decoration: BoxDecoration(
-                        color: fiber
-                            ? sheet.paper
-                            : sheet.paper.withValues(alpha: .93),
-                        border: Border(left: BorderSide(color: sheet.fineRule)),
+                        color: sheet.paper,
+                        border: sheet.usesWatercolourPaper
+                            ? null
+                            : Border(left: BorderSide(color: sheet.fineRule)),
                       ),
-                      child: SafeArea(
-                        left: false,
-                        child: DefaultTextStyle.merge(
-                          style: TextStyle(color: sheet.ink),
-                          child: _info(context, zoom),
-                        ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (sheet.usesWatercolourPaper)
+                            RotatedBox(
+                              quarterTurns: 1,
+                              child: WatercolourArt.paper.illustration(
+                                fit: BoxFit.fill,
+                                paperTint: const Color(0xff726c60),
+                              ),
+                            ),
+                          SafeArea(
+                            left: false,
+                            child: DefaultTextStyle.merge(
+                              style: TextStyle(color: sheet.ink),
+                              child: _info(context, zoom),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -343,7 +355,12 @@ class _ToolStrip extends StatelessWidget {
                       decoration: ShapeDecoration(
                         color: sheet.ink.withValues(alpha: .045),
                         shape: StadiumBorder(
-                          side: BorderSide(color: sheet.fineRule, width: .7),
+                          side: BorderSide(
+                            color: sheet.fineRule.withValues(
+                              alpha: sheet.usesWatercolourPaper ? .48 : 1,
+                            ),
+                            width: .7,
+                          ),
                         ),
                       ),
                       child: Padding(
@@ -388,9 +405,40 @@ class _ConsoleFrame extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = (Offset.zero & size).deflate(.6);
     if (rect.shortestSide < 20) return;
-    final ink = sheet.usesFiberConsole
-        ? SheetStyle.fittingInk
-        : sheet.alarmBeam;
+    if (sheet.usesWatercolourPaper) {
+      final band = Rect.fromLTWH(
+        rect.left,
+        rect.top,
+        rect.width,
+        math.min(32, rect.height),
+      );
+      WatercolourArt.paintTabWash(canvas, band);
+      // Pale, broken pigment anchors the foot of the section to the paper.
+      final foot = Path()
+        ..moveTo(rect.left + 3, rect.bottom - 1)
+        ..quadraticBezierTo(
+          rect.center.dx,
+          rect.bottom + .1,
+          rect.right - 4,
+          rect.bottom - 1.4,
+        );
+      final wash = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, .8)
+        ..shader = LinearGradient(
+          colors: [
+            sheet.alarmBeam.withValues(alpha: .04),
+            sheet.alarmBeam.withValues(alpha: .30),
+            sheet.alarmBeam.withValues(alpha: .10),
+            sheet.alarmBeam.withValues(alpha: 0),
+          ],
+        ).createShader(rect);
+      canvas.drawPath(foot, wash);
+      return;
+    }
+    const ink = SheetStyle.fittingInk;
     final outline = Path()
       ..moveTo(rect.left + 8, rect.top)
       ..lineTo(rect.right, rect.top)

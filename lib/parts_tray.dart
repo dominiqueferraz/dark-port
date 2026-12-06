@@ -23,7 +23,11 @@ class PartsTray extends StatelessWidget {
 
   static BorderSide slotBorder(SheetStyle sheet, {required bool selected}) {
     if (sheet.usesWatercolourPaper) {
-      return BorderSide(color: selected ? sheet.ink : sheet.fineRule);
+      return BorderSide(
+        color: selected
+            ? sheet.ink.withValues(alpha: .78)
+            : sheet.fineRule.withValues(alpha: .48),
+      );
     }
     return BorderSide(color: selected ? SheetStyle.fittingInk : sheet.grid);
   }

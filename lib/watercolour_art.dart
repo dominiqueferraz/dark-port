@@ -188,6 +188,35 @@ enum WatercolourArt {
     );
   }
 
+  static void paintTabWash(Canvas canvas, Rect band) {
+    final image = tabWash._image;
+    if (image == null) return;
+    canvas.saveLayer(band, Paint());
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      band,
+      Paint()
+        ..color = Colors.white.withValues(alpha: .40)
+        ..filterQuality = FilterQuality.medium,
+    );
+    // Let the pigment thin into the page on all four edges of the swatch.
+    final mask = Paint()..blendMode = BlendMode.dstIn;
+    for (final (start, end, stops) in [
+      (band.topCenter, band.bottomCenter, const [0.0, .12, .55, 1.0]),
+      (band.centerLeft, band.centerRight, const [0.0, .04, .94, 1.0]),
+    ]) {
+      mask.shader = ui.Gradient.linear(start, end, const [
+        Colors.transparent,
+        Colors.white,
+        Colors.white,
+        Colors.transparent,
+      ], stops);
+      canvas.drawRect(band, mask);
+    }
+    canvas.restore();
+  }
+
   // Visible pigment bounds in the original sprites. Transparent margins differ
   // between the round, triangular and capsule-shaped parts.
   Rect get _pigmentBounds => switch (this) {
@@ -231,17 +260,18 @@ enum WatercolourArt {
     child: CustomPaint(painter: _StationIllustration(_image!, etched)),
   );
 
-  Widget illustration({BoxFit fit = BoxFit.contain}) => RawImage(
-    image: _image,
-    fit: fit,
-    filterQuality: FilterQuality.medium,
-    color: switch (this) {
-      paper => const Color(0xffd7d4cf),
-      tabWash => const Color(0xffbfbcb6),
-      _ => null,
-    },
-    colorBlendMode: BlendMode.screen,
-  );
+  Widget illustration({BoxFit fit = BoxFit.contain, Color? paperTint}) =>
+      RawImage(
+        image: _image,
+        fit: fit,
+        filterQuality: FilterQuality.medium,
+        color: switch (this) {
+          paper => paperTint ?? const Color(0xffd7d4cf),
+          tabWash => const Color(0xffbfbcb6),
+          _ => null,
+        },
+        colorBlendMode: BlendMode.screen,
+      );
 }
 
 class _StationIllustration extends CustomPainter {

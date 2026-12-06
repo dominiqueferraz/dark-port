@@ -40,7 +40,22 @@ class SheetRule extends CustomPainter {
       );
     }
     if (bottomOnly) {
-      canvas.drawLine(bounds.bottomLeft, bounds.bottomRight, pen);
+      if (sheet.usesWatercolourPaper) {
+        pen.maskFilter = const MaskFilter.blur(BlurStyle.normal, .45);
+        canvas.drawPath(
+          Path()
+            ..moveTo(bounds.left + 1, bounds.bottom - .6)
+            ..quadraticBezierTo(
+              bounds.center.dx,
+              bounds.bottom + .1,
+              bounds.right - 2,
+              bounds.bottom - .8,
+            ),
+          pen,
+        );
+      } else {
+        canvas.drawLine(bounds.bottomLeft, bounds.bottomRight, pen);
+      }
       return;
     }
     canvas.drawRect(bounds, pen);
