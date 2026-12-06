@@ -82,6 +82,15 @@ void main() {
         expect(target, findsOneWidget);
       }
 
+      Future<void> waitForBoardResult(String label) async {
+        final mark = find.byKey(const ValueKey('maze-board-result'));
+        await waitFor(mark);
+        expect(tester.widget<Semantics>(mark).properties.label, label);
+        expect(find.text(label), findsNothing);
+        final info = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
+        expect(tester.getRect(mark).right, lessThan(info.left));
+      }
+
       void checkBoardCentre(String firstSocket, String oppositeSocket) {
         final console = tester.getRect(find.byType(PuzzleConsole));
         final panel = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
@@ -190,12 +199,12 @@ void main() {
       await tester.pumpAndSettle();
       await fit('straight', 2, 3, 1);
       await tester.tap(find.byTooltip('Play'));
-      await waitFor(find.text('Open joint at G4.'));
+      await waitForBoardResult('Open joint at G4.');
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
       await fit('straight', 6, 3, 1);
       await tester.tap(find.byTooltip('Play'));
-      await waitFor(find.text('The receiver lit up.'));
+      await waitForBoardResult('The receiver lit up.');
       expect(find.text('Beat 8'), findsOneWidget);
       expect(
         find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
@@ -207,7 +216,7 @@ void main() {
       await fit('elbow', 2, 3, 3);
       await fit('elbow', 6, 3, 4);
       await tester.tap(find.byTooltip('Play'));
-      await waitFor(find.text('The receiver lit up.'));
+      await waitForBoardResult('The receiver lit up.');
       expect(find.text('Beat 12'), findsOneWidget);
       await capture('first-light-detour');
       await tester.tap(find.byTooltip('Home'));
@@ -221,19 +230,20 @@ void main() {
       await fit('elbow', 2, 4, 3);
       await fit('elbow', 7, 3, 3);
       await tester.tap(find.byTooltip('Play'));
-      await waitFor(find.text('The receiver lit up.'));
+      await waitForBoardResult('The receiver lit up.');
       expect(find.text('Beat 9'), findsOneWidget);
       await tester.tap(find.byTooltip('Edit launch build'));
       await tester.pumpAndSettle();
       await fit('elbow', 2, 4, 3);
       await fit('elbow', 7, 3, 1);
       await tester.tap(find.byTooltip('Play'));
-      await waitFor(find.text('Open joint at I4.'));
+      await waitForBoardResult('Open joint at I4.');
+      await capture('underpass-open-joint');
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
       await fit('elbow', 8, 3, 2);
       await tester.tap(find.byTooltip('Play'));
-      await waitFor(find.text('The receiver lit up.'));
+      await waitForBoardResult('The receiver lit up.');
       expect(find.text('Beat 21'), findsOneWidget);
       await capture('underpass-return');
       await tester.tap(find.byTooltip('Home'));
@@ -268,10 +278,8 @@ void main() {
       }
       await capture('assembled');
       await tester.tap(find.byTooltip('Play'));
-      await waitFor(
-        find.text(
-          'Archived. The returning bit recovered the token after Dock B.',
-        ),
+      await waitForBoardResult(
+        'Archived. The returning bit recovered the token after Dock B.',
       );
       expect(find.text('Beat 93'), findsOneWidget);
       expect(

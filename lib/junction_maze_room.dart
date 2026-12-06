@@ -168,7 +168,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                       'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
                     ),
                   context.t(
-                    'Match the target labels to the board. A filled digit marks a delivery. Tap Step beside the beat to advance one cell.',
+                    'Fit routing pieces in the outlined sockets on the plate. A check marks a delivery at the final receiver. A stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
                   ),
                   context.t(
                     context.sheet.usesFiberConsole
@@ -249,13 +249,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 ? 'B received a 0 with the token'
                 : 'B received a 0 without the token',
           );
-    final status = gap != null
+    final resultLabel = gap != null
         ? context.t('Open joint at {cell}.', {
             'cell': '${String.fromCharCode(65 + gap.x)}${gap.y + 1}',
           })
-        : end != null
-        ? context.t(end.message)
-        : run.beat == 0
+        : end == null
+        ? null
+        : context.t(end.message);
+    final status = end != null || run.beat == 0
         ? null
         : receipt != null && receipt.beat == run.beat
         ? dockStatus
@@ -351,6 +352,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   paintedFibers,
                 ),
               ),
+              if (end != null)
+                _MazeResultMark(
+                  grid: grid,
+                  run: run,
+                  ending: end,
+                  label: resultLabel!,
+                ),
               if (run.canBuild)
                 for (var y = 0; y < widget.sheet.height; y++)
                   for (var x = 0; x < widget.sheet.width; x++)
@@ -426,38 +434,18 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 thickness: .7,
                 color: accent.withValues(alpha: .25),
               ),
-              Semantics(
-                liveRegion: end != null,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Icon(
-                        end != null
-                            ? (end.won
-                                  ? Icons.check_circle_outline
-                                  : Icons.error_outline)
-                            : Icons.timeline,
-                        size: 15,
-                        color: accent,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        status,
-                        style: TextStyle(
-                          color: end == null
-                              ? sheet.ink
-                              : end.won
-                              ? accent
-                              : sheet.stamp,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(Icons.timeline, size: 15, color: accent),
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(status, style: TextStyle(color: sheet.ink)),
+                  ),
+                ],
               ),
             ],
           ],
@@ -644,6 +632,66 @@ class _FiberGrid {
   );
 }
 
+class _MazeResultMark extends StatelessWidget {
+  const _MazeResultMark({
+    required this.grid,
+    required this.run,
+    required this.ending,
+    required this.label,
+  });
+  final _FiberGrid grid;
+  final JunctionMaze run;
+  final MazeEnding ending;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final cell = grid.center(run.position);
+    final gap = run.openJoint;
+    final center = gap == null
+        ? cell + Offset(.40, run.position.y == 0 ? .42 : -.42) * grid.pitch
+        : (cell + grid.center(gap)) / 2;
+    final size = (grid.pitch * .54).clamp(12.0, 24.0);
+    final icon = switch (ending) {
+      MazeEnding.lit ||
+      MazeEnding.escorted ||
+      MazeEnding.recovered => Icons.check,
+      MazeEnding.orbit => Icons.loop,
+      MazeEnding.locked => Icons.lock_outline,
+      MazeEnding.missingToken => Icons.diamond_outlined,
+      _ => Icons.close,
+    };
+    final color = ending.won
+        ? SheetStyle.paperSheet.approval
+        : SheetStyle.paperSheet.stamp;
+    return Positioned(
+      left: (center.dx - size / 2).clamp(
+        0.0,
+        math.max(0.0, grid.size.width - size),
+      ),
+      top: (center.dy - size / 2).clamp(
+        0.0,
+        math.max(0.0, grid.size.height - size),
+      ),
+      width: size,
+      height: size,
+      child: Semantics(
+        key: const ValueKey('maze-board-result'),
+        liveRegion: true,
+        label: label,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color,
+            border: Border.all(color: SheetStyle.mazeIvory, width: 1.2),
+          ),
+          child: Icon(icon, size: size * .72, color: Colors.white),
+        ),
+      ),
+    );
+  }
+}
+
 class _FiberDrawing extends CustomPainter {
   _FiberDrawing(
     this.run,
@@ -703,14 +751,17 @@ class _FiberDrawing extends CustomPainter {
       canvas.drawPicture(picture);
     }
 
-    Rect? fixedBounds;
-    void fibers(FiberMap map, bool onPlate) {
+    Path strandPath(FiberMap map) {
       final strands = Path();
       for (final e in map.entries) {
         for (final lane in e.value) {
           strands.addPath(_lanePath(e.key, lane), Offset.zero);
         }
       }
+      return strands;
+    }
+
+    void fibers(FiberMap map, Path strands, bool onPlate) {
       void coat(Path p, Color c, double width) => canvas.drawPath(
         p,
         pen
@@ -741,13 +792,7 @@ class _FiberDrawing extends CustomPainter {
         if (painted) {
           WatercolourArt.turn.paint(canvas, _point(e.key), .61);
         }
-        coat(
-          bridge,
-          onPlate || (fixedBounds?.contains(_point(e.key)) ?? false)
-              ? plateInk
-              : SheetStyle.mazeIvory,
-          .39,
-        );
+        coat(bridge, SheetStyle.mazeIvory, .39);
         drawStrands((e.key, e.value.last), bridge);
         canvas.restore();
       }
@@ -779,58 +824,63 @@ class _FiberDrawing extends CustomPainter {
       );
     }
 
-    final localRim = Rect.fromLTWH(
-      -.49,
-      -.49,
-      board.side - .02,
-      board.side - .02,
-    );
-    final rim = localRim.shift(_point(board.origin));
-    final components = [
-      board.source,
-      for (final fixture in board.fixtures) fixture.at,
-      ...run.build.readers.keys,
-    ];
-    if (board.rotates) {
-      // Stationary mounts meet the aligned rim. The fibers and device faces
-      // are drawn over them and the turntable still sweeps past them.
-      for (final cell in components) {
-        final c = _point(cell);
-        final contact = Offset(
-          c.dx.clamp(rim.left, rim.right).toDouble(),
-          c.dy.clamp(rim.top, rim.bottom).toDouble(),
-        );
-        final delta = contact - c;
-        if ((delta.dx == 0 || delta.dy == 0) &&
-            delta.distance <= .52 &&
-            delta != Offset.zero) {
-          canvas.drawLine(
-            c,
-            contact,
-            Paint()
-              ..color = fittingInk
-              ..strokeWidth = .22,
-          );
-        }
-      }
-    } else {
-      // The fixed plate supports the lead fibers up to the component faces.
-      var bounds = rim;
-      for (final cell in components) {
-        final c = _point(cell);
-        bounds = bounds.expandToInclude(Rect.fromPoints(c, c));
-      }
-      fixedBounds = bounds;
-      drawPlate(bounds);
-    }
-    fibers(board.outside, false);
-    canvas.save();
+    final outerStrands = strandPath(board.outside);
+    final innerStrands = strandPath(board.fixedPlate);
     final radius = (board.side - 1) / 2;
     final middle = _point(board.origin) + Offset(radius, radius);
-    canvas.translate(middle.dx, middle.dy);
-    canvas.rotate(angle.value * math.pi / 2);
-    canvas.translate(-radius, -radius);
-    if (board.rotates) drawPlate(localRim);
+    void toPlateCoordinates() {
+      canvas.translate(middle.dx, middle.dy);
+      canvas.rotate(angle.value * math.pi / 2);
+      canvas.translate(-radius, -radius);
+    }
+
+    // Fit the rim to the routing sockets in plate coordinates. Clear only
+    // the plate layer so the fibers remain continuous across its boundary.
+    if (board.sockets.isNotEmpty) {
+      final points = board.sockets.map(_point);
+      final rim = points
+          .map((p) => Rect.fromPoints(p, p))
+          .reduce((a, b) => a.expandToInclude(b))
+          .inflate(.65);
+      final clearance = Paint()
+        ..blendMode = BlendMode.clear
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = .43;
+      canvas.saveLayer(null, Paint());
+      canvas.save();
+      toPlateCoordinates();
+      drawPlate(rim);
+      if (board.rotates) {
+        final corner = rim.topLeft + const Offset(.12, .12);
+        canvas.drawPath(
+          Path()
+            ..moveTo(corner.dx, corner.dy)
+            ..relativeLineTo(.32, 0)
+            ..relativeLineTo(-.32, .32)
+            ..close(),
+          pen..style = PaintingStyle.fill,
+        );
+      }
+      canvas.drawPath(innerStrands, clearance);
+      canvas.drawPath(strandPath(run.build.tiles), clearance);
+      canvas.restore();
+      canvas.drawPath(outerStrands, clearance);
+      clearance.style = PaintingStyle.fill;
+      for (final cell in [
+        board.source,
+        ...board.fixedReaders.keys,
+        ...run.build.readers.keys,
+      ]) {
+        canvas.drawCircle(_point(cell), .85, clearance);
+      }
+      canvas.restore();
+    }
+
+    fibers(board.outside, outerStrands, false);
+    canvas.save();
+    toPlateCoordinates();
     for (final local in board.sockets) {
       final box = Rect.fromCenter(
         center: _point(local),
@@ -867,7 +917,7 @@ class _FiberDrawing extends CustomPainter {
       }
     }
     pen.strokeCap = StrokeCap.round;
-    fibers(board.fixedPlate, true);
+    fibers(board.fixedPlate, innerStrands, true);
     // Player-laid strands follow the same lane geometry as their fixed neighbours.
     for (final e in run.build.tiles.entries) {
       final lane = e.value.single;
@@ -887,18 +937,6 @@ class _FiberDrawing extends CustomPainter {
           fitted: true,
         );
       }
-    }
-    if (board.rotates) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(-.24, -.22)
-          ..lineTo(.45, -.22)
-          ..lineTo(-.24, .46)
-          ..close(),
-        pen
-          ..style = PaintingStyle.fill
-          ..color = fittingInk,
-      );
     }
     canvas.restore();
     void lettering(String text, Offset c, double size, Color ink) {
@@ -1034,7 +1072,11 @@ class _FiberDrawing extends CustomPainter {
     device(board.source, 0, '1', SheetStyle.mazeIvory, ink);
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       final active = run.build.readers.containsKey(d.at);
-      final lit = d.part == FiberPart.receiver && run.ending == MazeEnding.lit;
+      final lit = switch (d.part) {
+        FiberPart.receiver => run.ending == MazeEnding.lit,
+        FiberPart.archive => run.ending?.won == true,
+        _ => false,
+      };
       device(
         d.at,
         d.heading,
@@ -1049,19 +1091,8 @@ class _FiberDrawing extends CustomPainter {
         terminal: d.part == FiberPart.receiver,
       );
     }
-    if (openJoint case final gap?) {
-      final joint = (_point(gap) + _point(run.position)) * .5;
-      canvas.drawCircle(
-        joint,
-        .29,
-        pen
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = .09
-          ..color = field.stamp,
-      );
-    }
     final c = _point(run.position);
-    if (run.beat > 0 && run.ending != MazeEnding.lit) {
+    if (run.beat > 0 && run.ending?.won != true) {
       final shift = run.readerAt(run.position) != null
           ? vec(run.heading) * .35
           : Offset.zero;

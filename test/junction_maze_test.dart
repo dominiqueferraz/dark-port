@@ -338,7 +338,13 @@ void main() {
         isNull,
       );
       await t.tap(find.byTooltip('Play'));
-      await until(find.text(MazeEnding.recovered.message));
+      final mark = find.byKey(const ValueKey('maze-board-result'));
+      await until(mark);
+      expect(
+        t.widget<Semantics>(mark).properties.label,
+        MazeEnding.recovered.message,
+      );
+      expect(find.text(MazeEnding.recovered.message), findsNothing);
       await tap(find.byTooltip('Edit launch build'));
       expect(find.text('Beat 0'), findsOneWidget);
       expect(
