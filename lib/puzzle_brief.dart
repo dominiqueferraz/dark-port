@@ -140,8 +140,8 @@ class _TargetReadings extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 1.5),
                   child: Wrap(
-                    spacing: 2,
-                    runSpacing: 2,
+                    spacing: 3,
+                    runSpacing: 3,
                     children: [
                       for (final (slot, digit) in reading.digits.indexed)
                         PuzzleDigitSocket(
@@ -174,30 +174,29 @@ class PuzzleDigitSocket extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final ink = color ?? sheet.alarmBeam;
-    final diameter = MediaQuery.textScalerOf(context).scale(18);
-    return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 180),
+    final fill = color ?? sheet.approval;
+    final diameter = MediaQuery.textScalerOf(context).scale(25);
+    return Container(
       width: diameter,
       height: diameter,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: ink),
-        color: filled ? ink : ink.withValues(alpha: .055),
-        boxShadow: filled
-            ? [BoxShadow(color: ink.withValues(alpha: .32), blurRadius: 4)]
-            : const [],
+        color: filled ? fill : sheet.paper,
+        border: Border.all(color: filled ? fill : sheet.faint, width: 1.5),
       ),
       child: Text(
         '$digit',
-        style: draftingLettering(
-          13,
-          spacing: 0,
-          color: filled ? sheet.paper : ink,
-        ),
+        style:
+            draftingLettering(
+              20,
+              spacing: 0,
+              weight: FontWeight.w600,
+              color: filled ? sheet.paper : sheet.ink,
+            ).copyWith(
+              height: 1,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
       ),
     );
   }

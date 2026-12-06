@@ -168,7 +168,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                       'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
                     ),
                   context.t(
-                    'Fit routing pieces in the outlined sockets on the plate. A check marks a delivery at the final receiver. A stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
+                    'Fit routing pieces in the outlined sockets on the plate. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
                   ),
                   context.t(
                     context.sheet.usesFiberConsole

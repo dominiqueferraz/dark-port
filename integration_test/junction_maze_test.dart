@@ -278,6 +278,10 @@ void main() {
       }
       await capture('assembled');
       await tester.tap(find.byTooltip('Play'));
+      await waitFor(
+        find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
+      );
+      await capture('first-delivery');
       await waitForBoardResult(
         'Archived. The returning bit recovered the token after Dock B.',
       );

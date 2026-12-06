@@ -176,6 +176,44 @@ void main() {
           .onPressed !=
       null;
 
+  testWidgets('a target digit stays legible on the frame its socket fills', (
+    tester,
+  ) async {
+    for (final sheet in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
+      for (final digit in [0, 1]) {
+        for (final filled in [false, true]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: SheetLook(
+                choice: SheetLookChoice(style: sheet),
+                child: Center(child: PuzzleDigitSocket(digit, filled: filled)),
+              ),
+            ),
+          );
+          final socket = find.byType(PuzzleDigitSocket);
+          final box = tester.widget<DecoratedBox>(
+            find.descendant(of: socket, matching: find.byType(DecoratedBox)),
+          );
+          final background = Color.alphaBlend(
+            (box.decoration as BoxDecoration).color!,
+            sheet.paper,
+          );
+          final text = tester.widget<Text>(
+            find.descendant(of: socket, matching: find.text('$digit')),
+          );
+          final luminance = [
+            background.computeLuminance(),
+            text.style!.color!.computeLuminance(),
+          ]..sort();
+          expect(
+            (luminance.last + .05) / (luminance.first + .05),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      }
+    }
+  });
+
   testWidgets(
     'the sheet register stamps completed sheets and focuses the last sheet on return',
     (tester) async {

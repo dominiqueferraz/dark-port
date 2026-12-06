@@ -14,7 +14,7 @@ import 'sheet_style.dart';
 
 String equipmentRule(String name, SheetStyle sheet) => switch (name) {
   'Source' => 'At the start of each run, every source sends the digit inside its red ring along the arrow. Sources block incoming bits.',
-  'Sink' => 'Read the slots inside the amber outline from left to right. Each arriving bit stops there. The run ends when every sink is full.',
+  'Sink' => 'Read the slots inside the amber outline from left to right. Each arriving bit stops there. In the info panel, outlined digits are waiting and solid sockets show accepted bits. Fill every sink to finish.',
   'Data token' => 'Route a bit through the green diamond to collect the token. Its cell stays reserved. Finish the sheet to earn the token star.',
   'Wall' when sheet.usesFiberConsole =>
     'A wall is a striped metal plate. It stops any bit that hits it.',
