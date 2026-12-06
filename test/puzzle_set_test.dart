@@ -76,26 +76,37 @@ void main() {
     }
   });
   test('Copy branches reach the same terminal OUT on separate beats', () {
-    for (final (slot, index, arrivals, pickups) in [
-      (6, 0, [21, 23], 1),
-      (6, 1, [21, 29], 2),
-      (7, 0, [13, 23, 31], 2),
-      (7, 1, [13, 21, 33], 3),
+    // Each write records its beat and travel heading into the single OUT.
+    for (final (slot, index, arrivals, clockBeats, pickups) in [
+      (6, 0, [(21, 1), (23, 3)], <int>[], 1),
+      (6, 1, [(21, 1), (29, 2)], <int>[], 2),
+      (6, 2, [(25, 0), (27, 1)], <int>[], 1),
+      (7, 0, [(13, 0), (23, 1), (31, 2)], [4], 2),
+      (7, 1, [(13, 0), (21, 3), (33, 2)], [4], 3),
+      (7, 2, [(21, 3), (27, 0), (37, 2)], [11], 3),
     ]) {
       final run = assemble(slot, routes[slot]![index]);
-      final writes = <int>[];
+      final writes = <(int, int)>[];
+      final turns = <int>[];
       var mostPulses = 0;
-      while (run.ending == null && run.beat <= arrivals.last) {
+      while (run.ending == null && run.beat <= arrivals.last.$1) {
+        final entering = [
+          for (final p in run.pulses)
+            if (p.position + headings[p.heading] == run.sheet.outputStation!.at)
+              p.heading,
+        ];
         final filled = run.outputFilled;
         run.step();
         mostPulses = math.max(mostPulses, run.pulses.length);
         if (run.outputFilled != filled) {
           expect(run.lastWriteBeat, run.beat);
-          writes.add(run.beat);
+          writes.add((run.beat, entering.single));
         }
+        if (run.clockInput == 1) turns.add(run.beat);
         if (run.outputFilled < arrivals.length) expect(run.ending, isNull);
       }
       expect(writes, arrivals);
+      expect(turns, clockBeats);
       expect(mostPulses, slot == 6 ? 2 : 3);
       expect(run.ending, MazeEnding.outputFull);
       expect(run.collectedTokens.length, pickups);
@@ -105,6 +116,35 @@ void main() {
       expect(rewind.lastWriteBeat, isNull);
       expect(rewind.pulses.single.tokens, 0);
       expect(rewind.build.readers, run.build.readers);
+    }
+  });
+
+  test('the two three-token Relay builds exchange clock and plate duties', () {
+    for (final (route, originalClocks) in [
+      (routes[7]![1], false),
+      (routes[7]![2], true),
+    ]) {
+      final run = assemble(7, route);
+      final original = run.pulses.single;
+      final clockedBy = <MazePulse>[], crossedBy = <MazePulse>[];
+      while (run.ending == null && run.beat < route.beats) {
+        for (final pulse in run.pulses) {
+          final next = pulse.position + headings[pulse.heading];
+          final reader = run.readerAt(next);
+          if (reader?.part == FiberPart.clock &&
+              reader!.reads(pulse.heading) && pulse.digit == 1) {
+            clockedBy.add(pulse);
+          }
+          if (!run.sheet.onPlate(pulse.position) && run.sheet.onPlate(next)) {
+            crossedBy.add(pulse);
+          }
+        }
+        run.step();
+      }
+      expect(run.ending, MazeEnding.outputFull);
+      expect(clockedBy.single == original, originalClocks);
+      expect(crossedBy.single == original, !originalClocks);
+      expect(run.collectedTokens.length, 3);
     }
   });
 

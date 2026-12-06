@@ -9,8 +9,8 @@ Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **
 | 1.3 · Switchback | Wire the six loose ends on the 7×7 turntable. Aim the NOT clips to register a 0 at B0 and deliver a 1 to R1. |
 | 1.4 · Bit Wheel | Wire the open squares around two crossings on a 9×9 plate. Different rim pairings can write 0, 1, 1. |
 | 1.5 · Coupled Return | Fit passages on the 8×8 West plate and the 5×5 East plate. Bring the pulse past the same OUT three times to write 1, 1, 0. |
-| 1.6 · Carbon Copy | Split one bit in two. Time two paths into one OUT and decide where the token branch should flip to 0. |
-| 1.7 · Relay Copies | Send one branch to CLK to open a passage for another. Bring all three pulses to one OUT on different beats and collect up to three tokens. |
+| 1.6 · Carbon Copy | Wire two paths through the panel, or fit the outer loop and send the copy up through the panel. Time both arrivals at one OUT. |
+| 1.7 · Relay Copies | Clock the plate with the first copy, or send that copy over the top and clock the plate with the original. Either route can deliver all three tokens. |
 
 The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats.
 

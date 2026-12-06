@@ -24,7 +24,7 @@ The player finishes building before launch. The counter shows the current beat. 
 
 ## Group 1 · Puzzle Set
 
-The sixteen builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
+The eighteen builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
 
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
@@ -33,10 +33,14 @@ The sixteen builds below differ in their physical itineraries. Beats count cell 
 | 1.3 · Switchback | Join the six loose ends around two fixed crossings. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 44% | 23 / 35 / 43 / 49 |
 | 1.4 · Bit Wheel | Pair four off-center rim ends on the open 9×9 plate. A launch-side clock works with one pairing. A return-side clock works with another. | 37% | 146 / 140 |
 | 1.5 · Coupled Return | Build through both unequal plates. Clock the transfer so one eastbound OUT receives three passes. Place NOT before or after T1. | 36% | 166 / 168 |
-| 1.6 · Carbon Copy | Reuse Switchback’s open sockets and directional NOT. Aiming the inverter after the second T1 lets the longer branch collect it before writing 0. | 43% | 23 / 29 |
-| 1.7 · Relay Copies | Reuse Second Pass’s CLK to align the open plate for another pulse. The second Copy chooses which branch supplies OUT with 0. | 35% | 31 / 33 |
+| 1.6 · Carbon Copy | Reuse Switchback’s open sockets and directional NOT. Pass through the panel twice, or build the outer loop and bring the second bit up through the panel. The final 0 can enter from the south, east or north. | 51% | 23 / 29 / 27 |
+| 1.7 · Relay Copies | Reuse Second Pass’s CLK to align the open plate for another pulse. Use the left clock lead to open the plate for the original, or the right clock lead to open it for a copy. Both clock placements have a three-token build. | 39% | 31 / 33 / 37 |
 
 Carbon Copy brings the first 1 to the terminal OUT at beat 21. The direct lead delivers 0 at 23, and the two-token route delivers it at 29. Relay Copies turns the plate at beat 4. Its branches converge on the central OUT at 13, 23 and 31 on the short build, or 13, 21 and 33 on the three-token build. The route stars use the shorter verified times.
+
+Carbon Copy’s outer-loop build turns the junction north and fits all three outer corners. The original writes 1 through the west inlet at 25. The copy climbs from the lower entrance to the upper T1, flips beyond it and writes 0 through the north inlet at 27.
+
+On Relay Copies’ later-clock build, the first Copy points north. At the upper-right junction the original turns south to CLK on beat 11. The first copy comes over the top and turns east through that same junction onto the rotated plate. The lower copy writes 1 at 21. The original picks up T1, flips and writes 0 at 27. The copy coming off the plate writes the final 1 at 37.
 
 Bit Wheel’s launch-side build turns at beat 2, holds at 62 and turns at 122. It takes the inner track past T1 and writes 0, 1, 1 at beats 58, 118 and 146. The second build connects different ends through the plate. It writes at 54, 110 and 140, with a clock hold at 55 and a single turn at 111. The outer return earns Short Circuit at 140 beats.
 
