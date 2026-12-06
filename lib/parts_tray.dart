@@ -18,6 +18,9 @@ class PartsTray extends StatelessWidget {
     spacing: 0,
   ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
+  static Color lockedSurface(SheetStyle sheet) =>
+      Color.alphaBlend(sheet.faint.withValues(alpha: .15), sheet.paper);
+
   static BorderSide slotBorder(SheetStyle sheet, {required bool selected}) {
     if (sheet.usesWatercolourPaper) {
       return BorderSide(color: selected ? sheet.ink : sheet.fineRule);
@@ -87,10 +90,12 @@ class TrayPartFace extends StatelessWidget {
     super.key,
     required this.symbol,
     required this.name,
+    required this.enabled,
     this.count,
   });
   final Widget symbol;
   final String name;
+  final bool enabled;
   final int? count;
 
   @override
@@ -100,26 +105,59 @@ class TrayPartFace extends StatelessWidget {
     return Row(
       spacing: 2,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: ink.withValues(alpha: .055),
-            borderRadius: BorderRadius.circular(6),
+        SizedBox.square(
+          dimension: PartsTray.glyphSize,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: ink.withValues(alpha: .055),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: enabled ? symbol : Opacity(opacity: .38, child: symbol),
+              ),
+              if (!enabled)
+                Align(
+                  alignment: Alignment.bottomRight,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: sheet.faint,
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.all(2),
+                      child: Icon(Icons.lock, size: 10, color: Colors.white),
+                    ),
+                  ),
+                ),
+            ],
           ),
-          child: SizedBox.square(dimension: PartsTray.glyphSize, child: symbol),
         ),
-        Expanded(child: Text(context.t(name), style: PartsTray.labelStyle)),
+        Expanded(
+          child: Text(
+            context.t(name),
+            style: PartsTray.labelStyle.copyWith(
+              color: enabled ? ink : sheet.faint,
+            ),
+          ),
+        ),
         if (count != null)
           DecoratedBox(
             decoration: ShapeDecoration(
-              shape: const StadiumBorder(),
-              color: ink.withValues(alpha: count == 0 ? .045 : .11),
+              shape: StadiumBorder(
+                side: count == 0
+                    ? BorderSide(color: sheet.faint)
+                    : BorderSide.none,
+              ),
+              color: count == 0 ? sheet.paper : ink.withValues(alpha: .11),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
               child: Text(
                 '×$count',
                 style: PartsTray.countStyle.copyWith(
-                  color: count == 0 ? sheet.faint : ink,
+                  color: enabled ? ink : sheet.faint,
                 ),
               ),
             ),

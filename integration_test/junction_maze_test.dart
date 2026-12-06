@@ -198,12 +198,21 @@ void main() {
       expect(find.textContaining('The plate stays still.'), findsOneWidget);
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.lock), findsNothing);
       await capture('first-light-opening');
       await tester.tap(find.byTooltip('Step'));
       await tester.pumpAndSettle();
       expect(find.text('Beat 1'), findsOneWidget);
+      expect(
+        find.descendant(of: straight, matching: find.byIcon(Icons.lock)),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: straight, matching: find.byIcon(Icons.lock)),
+        findsNothing,
+      );
       await fit('straight', 2, 3, 1);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('Open joint at G4.');

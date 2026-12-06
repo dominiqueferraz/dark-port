@@ -168,7 +168,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                       'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
                     ),
                   context.t(
-                    'Fit routing pieces in the outlined sockets on the plate. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
+                    'Fit routing pieces in the outlined sockets on the plate. A padlock on a tray part means editing is paused until you rewind. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
                   ),
                   context.t(
                     context.sheet.usesFiberConsole
@@ -186,7 +186,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   Widget _trayTile(BuildContext context, BuildTool tool) {
     final sheet = context.sheet;
-    final chosen = selected == tool;
+    final chosen = run.canBuild && selected == tool;
     final compact = sheet.usesWatercolourPaper;
     final count = tool == BuildTool.lift ? null : run.build.remaining(tool);
     final accent = compact ? sheet.ink : SheetStyle.fittingInk;
@@ -200,6 +200,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           padding: const EdgeInsets.symmetric(horizontal: 3),
           foregroundColor: sheet.ink,
+          disabledBackgroundColor: PartsTray.lockedSurface(sheet),
           backgroundColor: chosen ? accent.withValues(alpha: .065) : null,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(4),
@@ -207,6 +208,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           ),
         ),
         child: TrayPartFace(
+          enabled: run.canBuild,
           symbol: Center(child: _MazeToolIcon(tool)),
           name: tool.label,
           count: count,

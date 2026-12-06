@@ -710,7 +710,8 @@ class _MachineRoomState extends State<MachineRoom>
     final compact = context.sheet.usesWatercolourPaper;
     final face = Semantics(
       button: true,
-      selected: tool == part,
+      selected: !tipOpen && tool == part,
+      enabled: !tipOpen,
       label: ['${context.t(part.label)} ×$left', ?rating].join(', '),
       child: GestureDetector(
         key: ValueKey('tray-${part.code}'),
@@ -725,18 +726,24 @@ class _MachineRoomState extends State<MachineRoom>
           ),
           padding: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
-            color: tool == part
+            color: tipOpen
+                ? PartsTray.lockedSurface(context.sheet)
+                : tool == part
                 ? context.sheet.ink.withValues(alpha: .07)
                 : compact
                 ? Colors.transparent
                 : context.sheet.paper.withValues(alpha: .5),
             border: Border.fromBorderSide(
-              PartsTray.slotBorder(context.sheet, selected: tool == part),
+              PartsTray.slotBorder(
+                context.sheet,
+                selected: !tipOpen && tool == part,
+              ),
             ),
             borderRadius: BorderRadius.circular(4),
           ),
           child: ExcludeSemantics(
             child: TrayPartFace(
+              enabled: !tipOpen,
               symbol: CustomPaint(painter: symbol),
               name: part.label,
               count: left,
