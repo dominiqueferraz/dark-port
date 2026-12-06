@@ -22,6 +22,8 @@ void main() {
       ('1.1', 'Second Pass', 'second-pass'),
       ('1.2', 'Return Crossing', 'return-crossing'),
       ('1.3', 'Switchback', '1.8'),
+      ('1.4', 'Bit Wheel', 'bit-wheel'),
+      ('1.5', 'Coupled Return', 'coupled-return'),
     ]);
     expect(routes.keys, puzzleSet.sheets.map((s) => s.slot));
   });
@@ -60,6 +62,81 @@ void main() {
       },
     );
   }
+
+  test('the moving plate and both transfer heads write the recorded sequence', () {
+    for (final slot in [4, 5]) {
+      for (final (i, route) in routes[slot]!.indexed) {
+        final run = assemble(slot, route);
+        final writes = <(int, Cell, int)>[];
+        final clocks = <(int, int)>[];
+        while (run.ending == null && run.beat < 250) {
+          final filled = run.outputFilled;
+          run.step();
+          if (run.clockInput case final input?) clocks.add((run.clockTarget, input));
+          if (run.outputFilled > filled) {
+            writes.add((run.beat, run.position, run.digit));
+          }
+          if (run.outputFilled < 3) expect(run.ending, isNull);
+        }
+        expect(run.ending, MazeEnding.outputFull);
+        const out = Cell(3, 1), top = Cell(10, 0), outer = Cell(1, 10);
+        expect(writes, switch ((slot, i)) {
+          (4, 0) => [(58, out, 0), (118, out, 1), (146, out, 1)],
+          (4, _) => [(54, out, 0), (110, out, 1), (140, out, 1)],
+          (5, 0) => [(70, top, 1), (93, outer, 1), (186, top, 0)],
+          _ => [(110, top, 1), (133, outer, 1), (209, outer, 0)],
+        });
+        expect(clocks, switch ((slot, i)) {
+          (4, 0) => [(0, 1), (0, 0), (0, 1)],
+          (4, _) => [(0, 0), (0, 1)],
+          (5, 0) => [(1, 1), (0, 1), (1, 1), (0, 0), (1, 0)],
+          _ => [(1, 1), (0, 1), (1, 0), (0, 0), (1, 1), (0, 1)],
+        });
+        for (final head in run.sheet.fixtures.where((f) => f.part == FiberPart.output)) {
+          final rewind = JunctionMaze.fromBuild(run.build);
+          expect(rewind.outputFilled, 0);
+          final reverse = (head.heading + 2) % 4;
+          rewind.position = head.at - headings[reverse];
+          rewind.heading = reverse;
+          rewind.step();
+          expect(rewind.position, head.at);
+          expect(rewind.outputFilled, 0);
+        }
+      }
+    }
+  });
+
+  test('each feedback plate supports two different player-built passages', () {
+    for (final slot in [4, 5]) {
+      final second = assemble(slot, routes[slot]!.last);
+      for (final (i, plate) in second.sheet.plates.indexed) {
+        final first = assemble(slot, routes[slot]!.first);
+        final firstOnly = first.build.tiles.keys.where(
+          (socket) => socket.plate == i && !second.build.tiles.containsKey(socket),
+        );
+        expect(firstOnly, isNotEmpty);
+        final gap = plate.origin + firstOnly.first.local;
+        expect(first.dropFitting(gap, null), isTrue);
+        play(first);
+        expect(first.ending, MazeEnding.openEnd);
+      }
+    }
+  });
+
+  test('each feedback clock and the inverter change the recorded sequence', () {
+    for (final slot in [4, 5]) {
+      for (final route in routes[slot]!) {
+        for (final (tool, at, _) in route.fits.where((a) => a.$1.part != null)) {
+          final run = assemble(slot, route);
+          expect(run.fit(at, tool), isTrue);
+          play(run);
+          expect(run.ending, MazeEnding.wrongOutput);
+          expect(run.outputFilled, lessThan(3));
+          expect(run.solutionStars, 0);
+        }
+      }
+    }
+  });
 
   test('Switchback preserves the dock, token and clock order of the original builds', () {
     for (final (route, dock, pickup, clock) in [

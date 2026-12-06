@@ -1,6 +1,6 @@
 # Switchback maze plan
 
-Puzzle Set contains three playable sheets, Second Pass, Return Crossing and Switchback. Groups 2–6 are proposals.
+Puzzle Set contains five playable sheets, from Second Pass through Coupled Return. Groups 2–6 are proposals.
 
 ## Six groups of fiber mazes
 
@@ -8,7 +8,7 @@ Group 1 introduces a single rotating plate at 1.1 and adds a second plate and pl
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
-The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, four-port crossings and directional clocks. Switchback also supplies two NOT clips. The source, dock, token station and receiver are fixed. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
+The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, four-port crossings and directional clocks. Switchback supplies two NOT clips. Each feedback sheet supplies one. The source, dock, token station, receiver and OUT are fixed. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
 
 ## Maze construction rules
 
@@ -24,13 +24,19 @@ The player finishes building before launch. The counter shows the current beat. 
 
 ## Group 1 · Puzzle Set
 
-The eight builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
+The twelve builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
 
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
 | 1.1 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 34% | 50 / 74 |
 | 1.2 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 30% | 74 / 74 |
 | 1.3 · Switchback | Join the six loose ends around two fixed crossings. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 44% | 23 / 35 / 43 / 49 |
+| 1.4 · Bit Wheel | Pair four off-center rim ends on the open 9×9 plate. A launch-side clock works with one pairing. A return-side clock works with another. | 37% | 146 / 140 |
+| 1.5 · Coupled Return | Build through both unequal plates. Move NOT between the outer lead and the stepped return to change which OUT head writes the last digit. | 36% | 186 / 209 |
+
+Bit Wheel’s launch-side build turns at beat 2, holds at 62 and turns at 122. It takes the inner track past T1 and writes 0, 1, 1 at beats 58, 118 and 146. The second build connects different ends through the plate. It writes at 54, 110 and 140, with a clock hold at 55 and a single turn at 111. The outer return earns Short Circuit at 140 beats.
+
+On Coupled Return’s 186-beat build, the upper head writes at 70 and 186. The outer head writes at 93. On the 209-beat token build, the upper head writes at 110 and the outer head writes at 133 and 209. These builds use different fitted squares on both plates. Short Exchange is set at 186 beats. Reversing either clock or the inverter spoils the sequence on both builds.
 
 Second Pass awards Delivery, Short Route (50 beats or fewer) and Token Run. Return Crossing awards Delivery, Lower Return (westbound on the lower track) and Token Run. Only successful deliveries count. Each pair of builds earns all three stars across two runs.
 
@@ -61,7 +67,7 @@ From .6 onward in Groups 2–6, record the earlier sheet and the connection, clo
 
 ## Implementation and playtest order
 
-All three sheets have automated launch-to-result replays. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing.
+All five sheets have automated launch-to-result replays. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

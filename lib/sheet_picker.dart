@@ -188,12 +188,15 @@ class _SheetPickerState extends State<SheetPicker> {
         'earned': earned,
         'total': total,
       }),
-      awards: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SolutionStar(earned: earned == total, size: 13),
-          Text(' $earned / $total', style: draftingLettering(12)),
-        ],
+      awards: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SolutionStar(earned: earned == total, size: 13),
+            Text(' $earned / $total', style: draftingLettering(12)),
+          ],
+        ),
       ),
     );
   }

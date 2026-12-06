@@ -32,6 +32,7 @@ enum FiberPart {
   dock('B0'),
   token('T1'),
   archive('A1'),
+  output('OUT'),
   receiver('R1'),
   zeroReceiver('R0');
 
@@ -157,6 +158,9 @@ enum MazeRouteGoal {
   shortRoute('Short Route', 'Deliver the 1 in 50 beats or fewer.', beatLimit: 50),
   lowerReturn('Lower Return', 'Bring the 1 home on the lower track.',
       passage: (Cell(10, 6), 2)),
+  shortCircuit('Short Circuit', 'Fill OUT in 140 beats or fewer.', beatLimit: 140),
+  shortExchange('Short Exchange', 'Fill OUT in 186 beats or fewer.',
+      beatLimit: 186),
   lowerLoop('Lower Loop', 'Travel west along the lower-left loop and deliver the 1.',
       passage: (Cell(4, 9), 2));
 
@@ -190,6 +194,8 @@ class MazeSheet {
     this.junctions = const {},
     this.outsideSockets = const {},
     this.dispatches = const [],
+    this.outputTarget = const [],
+    this.clipMountRule,
   });
   final int slot;
   final MazeRouteGoal routeGoal;
@@ -202,6 +208,8 @@ class MazeSheet {
   // World coordinates at launch. Junctions on a moving plate turn with it.
   final Map<Cell, int> junctions;
   final List<Dispatch> dispatches;
+  final List<int> outputTarget;
+  final String? clipMountRule;
   String targetMark(int index) {
     if (index >= plates.length) {
       return String.fromCharCode(65 + index - plates.length);
@@ -248,7 +256,9 @@ class MazeSheet {
   bool onPlate(Cell p) => plateIndex(p) >= 0;
   bool has(FiberPart part) => fixtures.any((r) => r.part == part);
   late final simpleReceiver =
-      has(FiberPart.receiver) || has(FiberPart.zeroReceiver);
+      has(FiberPart.receiver) ||
+      has(FiberPart.zeroReceiver) ||
+      outputTarget.isNotEmpty;
 
   static MazeSheet atSlot(int slot) =>
       puzzleSet.sheets.firstWhere((sheet) => sheet.slot == slot);
@@ -451,6 +461,7 @@ class JunctionMaze {
 
   int beat = 0, sourceIndex = 0;
   late int digit = sheet.dispatches.firstOrNull?.digit ?? 1;
+  int outputFilled = 0;
   final litSinks = <Cell>{};
   bool _nextSource = false;
   bool justLaunched = false;
@@ -462,7 +473,7 @@ class JunctionMaze {
   int? clockInput;
   Cell? openJoint;
   ({int beat, bool token})? dockReceipt;
-  final _seen = <(Cell, int, int, int, bool, bool)>{};
+  final _seen = <(Cell, int, int, int, bool, bool, int)>{};
   bool _passedRouteGoal = false;
 
   int get solutionStars {
@@ -519,6 +530,15 @@ class JunctionMaze {
           if (device.accepts(heading, digit)) {
             dockReceipt ??= (beat: beat, token: token);
           }
+        case FiberPart.output:
+          if (digit != sheet.outputTarget[outputFilled]) {
+            ending = MazeEnding.wrongOutput;
+          } else {
+            outputFilled++;
+            if (outputFilled == sheet.outputTarget.length) {
+              ending = MazeEnding.outputFull;
+            }
+          }
         case FiberPart.receiver:
         case FiberPart.zeroReceiver:
           if (sheet.dispatches.isNotEmpty &&
@@ -562,6 +582,7 @@ class JunctionMaze {
           digit,
           token,
           dockReceipt != null,
+          outputFilled,
         ))) {
       ending = MazeEnding.orbit;
     }
@@ -569,6 +590,8 @@ class JunctionMaze {
 }
 
 enum MazeEnding {
+  outputFull('OUT recorded the complete sequence.'),
+  wrongOutput('The bit at OUT differs from the next digit.'),
   lit('The receiver lit up.'),
   allLit('All assigned receivers lit up.'),
   wrongSink('This pulse reached another source’s receiver.'),
@@ -585,5 +608,9 @@ enum MazeEnding {
   const MazeEnding(this.message);
   final String message;
   bool get won =>
-      this == lit || this == allLit || this == escorted || this == recovered;
+      this == outputFull ||
+      this == lit ||
+      this == allLit ||
+      this == escorted ||
+      this == recovered;
 }

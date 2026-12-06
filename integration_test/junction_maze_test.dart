@@ -117,7 +117,7 @@ void main() {
       await tap(find.byTooltip('Close'));
       await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
-      expect(find.text(' 0 / 9'), findsOneWidget);
+      expect(find.text(' 0 / 15'), findsOneWidget);
       await capture('groups');
       await tap(find.byKey(const ValueKey('group-1')));
       expect(find.text('Complete Second Pass to unlock'), findsOneWidget);
@@ -236,7 +236,7 @@ void main() {
         expect((await store.load())[sheet.progressId], 7);
       }
       await tap(find.byTooltip('Back to Endless Mode'));
-      expect(find.text(' 9 / 9'), findsOneWidget);
+      expect(find.text(' 15 / 15'), findsOneWidget);
       await capture('groups-complete');
       await tap(find.byTooltip('Return to title'));
     }

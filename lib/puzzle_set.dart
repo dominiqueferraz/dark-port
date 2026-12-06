@@ -15,7 +15,11 @@ MazeSheet _chart({
   required int heading,
   required Map<BuildTool, int> stock,
   required List<FiberReceiver> fixtures,
+  Map<Cell, int>? driveSites,
+  Set<Cell>? inverterSites,
+  String? clipMountRule,
   int Function(Cell)? outerClockTarget,
+  List<int> outputTarget = const [],
 }) {
   const marks = <String, List<FiberLane>>{
     '─': [(a: 0, b: 2)],
@@ -84,14 +88,17 @@ MazeSheet _chart({
     rotors: [for (var i = 0; i < axles.length; i++) axles[i]!],
     fixtures: fixtures,
     stock: stock,
-    clockSites: outerClockTarget == null
+    inverterSites: inverterSites,
+    clipMountRule: clipMountRule,
+    outputTarget: outputTarget,
+    clockSites: driveSites ?? (outerClockTarget == null
         ? null
         : {
             for (final entry in outside.entries)
               if (entry.value.length == 1 &&
                   entry.value.single.b == (entry.value.single.a + 2) % 4)
                 entry.key: outerClockTarget(entry.key),
-          },
+          }),
   );
 }
 
@@ -189,5 +196,90 @@ final _sheets = [
       FiberReceiver(Cell(10, 8), 1, FiberPart.token),
       FiberReceiver(Cell(13, 6), 0, FiberPart.receiver),
     ],
+  ),
+  _chart(
+    slot: 4,
+    routeGoal: MazeRouteGoal.shortCircuit,
+    progressId: 'bit-wheel',
+    title: 'Bit Wheel',
+    objective: 'Build two passages through the open plate. Feed OUT three times.',
+    frames: const [(Cell(4, 3), 9, true)],
+    rows: const [
+      '..╷............',
+      '┌─x───┐........',
+      '│.│...│........',
+      '│.│...│........',
+      '│.│...│........',
+      '│.│...│oooo───┐',
+      '│.│...oo+oo...│',
+      '│.│...ooooo...│',
+      '│.│...oo+oo..┌┘',
+      '└─x───ooooo..│.',
+      '..│.......│..│.',
+      '..│.......│..│.',
+      '..╵.......│..│.',
+      '..........└──┘.',
+    ],
+    source: const Cell(5, 1),
+    heading: 0,
+    stock: const {
+      BuildTool.elbow: 9,
+      BuildTool.straight: 9,
+      BuildTool.clock: 1,
+      BuildTool.invert: 1,
+    },
+    fixtures: const [
+      FiberReceiver(Cell(3, 1), 0, FiberPart.output),
+      FiberReceiver(Cell(2, 4), 3, FiberPart.token),
+    ],
+    outputTarget: const [0, 1, 1],
+  ),
+  _chart(
+    slot: 5,
+    routeGoal: MazeRouteGoal.shortExchange,
+    progressId: 'coupled-return',
+    title: 'Coupled Return',
+    objective: 'Wire both plates. The two OUT heads write to the same three slots.',
+    frames: const [(Cell(3, 3), 8, true), (Cell(16, 1), 5, true)],
+    rows: const [
+      '.....┌───────────┐.....',
+      '.....│...........│.....',
+      '.....│...........│.┌──┐',
+      '.....│...........oo│..│',
+      '.....ooo....┌────oo│..│',
+      '.....ooo.┌──x──╴...│..│',
+      '.....┌─o─┘..│......│..│',
+      '.....│.│....│......│..│',
+      '.┌───┘.└┐...╵......│..│',
+      '.│......│..........│..│',
+      '.│......│.......┌──┘..│',
+      '.│......│.......│.....│',
+      '.│......└───────┘.....│',
+      '.│....................│',
+      '.└────────────────────┘',
+    ],
+    source: const Cell(5, 1),
+    heading: 1,
+    stock: const {
+      BuildTool.junction: 1,
+      BuildTool.elbow: 5,
+      BuildTool.straight: 4,
+      BuildTool.clock: 2,
+      BuildTool.invert: 1,
+    },
+    fixtures: const [
+      FiberReceiver(Cell(10, 0), 2, FiberPart.output),
+      FiberReceiver(Cell(1, 10), 1, FiberPart.output),
+      FiberReceiver(Cell(4, 14), 0, FiberPart.token),
+    ],
+    // The short transfer drives East. The stepped return drives West.
+    driveSites: {
+      Cell(13, 4): 1, Cell(14, 4): 1, Cell(15, 4): 1,
+      Cell(12, 12): 0, Cell(13, 12): 0, Cell(14, 12): 0,
+    },
+    inverterSites: {Cell(2, 14), Cell(3, 14), Cell(10, 12), Cell(11, 12)},
+    clipMountRule:
+        'Select a clip to see its mounts. The short transfer clocks East. The stepped return clocks West. NOT fits on either lower lead.',
+    outputTarget: const [1, 1, 0],
   ),
 ];

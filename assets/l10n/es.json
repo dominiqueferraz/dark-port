@@ -250,5 +250,21 @@
   "Clips fit on unoccupied straight outer fibers. A clip reads a bit travelling with its arrow. A bit travelling against it passes unchanged.": "Coloca los lectores en fibras exteriores rectas y libres. El lector actúa cuando el bit sigue la flecha. En sentido contrario, el bit pasa sin cambios.",
   "A bit following the arrow turns the connected plate 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.": "Cuando el bit sigue la flecha, un 1 gira la placa conectada 90° en sentido horario. Un 0 mantiene la posición. Selecciona CLK para ver los puntos libres. Toca un CLK instalado para invertir la flecha.",
   "Each puzzle has three stars. Tap the stars beside the puzzle title to see its goals. The beat count takes their place during playback. A delivery earns the first star. Try another route to collect the other stars across replays.": "Cada puzle tiene tres estrellas. Toca las estrellas junto al título para ver las metas. Durante el recorrido, el contador de pulsos ocupa su lugar. Una entrega te da la primera estrella. Prueba otra ruta para conseguir las demás al volver a jugar.",
-  "Each symbol shows the remaining count. Hold it to see the part name and rule. Used-up parts disappear.": "La cantidad disponible aparece junto a cada símbolo. Mantenlo pulsado para ver el nombre y la regla de la pieza. Las piezas agotadas desaparecen."
+  "Each symbol shows the remaining count. Hold it to see the part name and rule. Used-up parts disappear.": "La cantidad disponible aparece junto a cada símbolo. Mantenlo pulsado para ver el nombre y la regla de la pieza. Las piezas agotadas desaparecen.",
+  "Bit Wheel": "Rueda de bits",
+  "Coupled Return": "Retorno acoplado",
+  "Build two passages through the open plate. Feed OUT three times.": "Construye dos pasos en las casillas libres de la placa. Pasa tres veces por OUT.",
+  "Wire both plates. The two OUT heads write to the same three slots.": "Monta los pasos de ambas placas. Los dos lectores OUT llenan la misma secuencia de tres bits.",
+  "Output": "Salida",
+  "Bits recorded at OUT": "Bits registrados en OUT",
+  "OUT copies the bit on each pass following its arrow. The pulse continues. All heads marked OUT fill the same row of digits in visit order. A wrong digit ends the run.": "OUT copia el bit en cada paso en el sentido de la flecha. El pulso sigue su camino. Los lectores OUT llenan la misma fila de dígitos en el orden en que los visita el pulso. Un dígito incorrecto termina el recorrido.",
+  "Fill OUT with the digits shown in order.": "Llena OUT con los dígitos en el orden indicado.",
+  "Collect T1 before filling OUT.": "Recoge la ficha en T1 antes de llenar OUT.",
+  "OUT recorded the complete sequence.": "OUT ha registrado la secuencia completa.",
+  "The bit at OUT differs from the next digit.": "OUT ha recibido un bit distinto del siguiente dígito esperado.",
+  "Short Circuit": "Circuito corto",
+  "Short Exchange": "Intercambio rápido",
+  "Fill OUT in 140 beats or fewer.": "Llena OUT en 140 pulsos o menos.",
+  "Fill OUT in 186 beats or fewer.": "Llena OUT en 186 pulsos o menos.",
+  "Select a clip to see its mounts. The short transfer clocks East. The stepped return clocks West. NOT fits on either lower lead.": "Selecciona un lector para ver sus puntos de montaje. El enlace corto acciona la placa este. El retorno escalonado acciona la placa oeste. NOT encaja en cualquiera de los dos tramos inferiores."
 }

@@ -200,6 +200,7 @@ void main() {
               switch (sheet.slot) {
                 2 when i == 0 && turn == 3 => 0,
                 3 => route == routes[3]!.first ? 6 : 8,
+                4 || 5 => 4,
                 _ => 2,
               },
               reason: '${sheet.title} plate $i at $turn quarter turns',

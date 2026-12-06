@@ -9,6 +9,7 @@ import 'junction_maze_room.dart'
         clockTargetRule,
         junctionRule,
         moveFittingRule,
+        outputRule,
         rotationContactRule;
 import 'localization.dart';
 import 'sheet_style.dart';
@@ -113,6 +114,11 @@ class HowToPlay extends StatelessWidget {
           title: 'T1 · Token',
           leading: TerminalBadge(FiberPart.token),
           description: 'Loads the token onto a 1 arriving in the marked direction. The bit carries it onward.',
+        ),
+        HelpEntry(
+          title: 'Output',
+          leading: TerminalBadge(FiberPart.output),
+          description: outputRule,
         ),
       ],
     };

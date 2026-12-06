@@ -176,12 +176,20 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               (
                 1,
                 'Delivery',
-                widget.sheet.has(FiberPart.dock)
+                widget.sheet.outputTarget.isNotEmpty
+                    ? 'Fill OUT with the digits shown in order.'
+                    : widget.sheet.has(FiberPart.dock)
                     ? 'Register a 0 at B0 before delivering a 1 to R1.'
                     : 'Deliver the 1 to R1.',
               ),
               (2, goal.title, goal.description),
-              (4, 'Token Run', 'Collect T1 and deliver the token to R1.'),
+              (
+                4,
+                'Token Run',
+                widget.sheet.outputTarget.isNotEmpty
+                    ? 'Collect T1 before filling OUT.'
+                    : 'Collect T1 and deliver the token to R1.',
+              ),
             ])
               Semantics(
                 label: context.t(marks & mask != 0 ? 'Earned' : 'Unearned'),
@@ -516,8 +524,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 rotating: widget.sheet.plates.any((p) => p.rotates),
                 outerSockets: widget.sheet.outsideSockets.isNotEmpty,
                 paired: widget.sheet.east != null,
+                clipMountRule: widget.sheet.clipMountRule,
                 inserts: widget.sheet.rotors.isNotEmpty,
                 dispatches: widget.sheet.dispatches.isNotEmpty,
+                output: widget.sheet.outputTarget.isNotEmpty,
               ),
             ),
           );
@@ -585,6 +595,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               objective: context.t(widget.sheet.objective),
               socketColor: sheet.usesFiberConsole ? accent : null,
               readings: [
+                if (widget.sheet.outputTarget.isNotEmpty)
+                  (
+                    badge: const TerminalBadge(FiberPart.output),
+                    label: FiberPart.output.label,
+                    role: context.t('Output'),
+                    description: context.t('Bits recorded at OUT'),
+                    digits: widget.sheet.outputTarget,
+                    filled: run.outputFilled,
+                  ),
                 if (widget.sheet.has(FiberPart.dock))
                   reading(
                     FiberPart.dock,
@@ -704,6 +723,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 }
 
+const outputRule =
+    'OUT copies the bit on each pass following its arrow. The pulse continues. All heads marked OUT fill the same row of digits in visit order. A wrong digit ends the run.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const clockTargetRule =
@@ -738,16 +759,25 @@ class MazePartRules extends StatelessWidget {
     this.junctions = true,
     this.outerSockets = false,
     this.paired = false,
+    this.clipMountRule,
     this.inserts = false,
     this.rotating = false,
     this.dispatches = false,
+    this.output = false,
   });
-  final bool junctions, outerSockets, paired, inserts, rotating, dispatches;
+  final bool junctions, outerSockets, paired, inserts, rotating, dispatches, output;
+  final String? clipMountRule;
   final Iterable<BuildTool> tools;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
+      if (output)
+        const HelpEntry(
+          title: 'Output',
+          description: outputRule,
+          leading: TerminalBadge(FiberPart.output),
+        ),
       if (outerSockets)
         const HelpEntry(
           title: 'Outer sockets',
@@ -768,7 +798,7 @@ class MazePartRules extends StatelessWidget {
           description: dispatchRule,
         ),
       if (paired)
-        const HelpEntry(title: 'Clock targets', description: clockTargetRule),
+        HelpEntry(title: 'Clock targets', description: clipMountRule ?? clockTargetRule),
       const HelpEntry(
         title: 'Move or remove a part',
         description: moveFittingRule,
@@ -1034,6 +1064,7 @@ class _MazeResultMark extends StatelessWidget {
         : grid.project(grid.layout.joint(run.position, gap, run: run));
     final size = (grid.pitch * .54).clamp(12.0, 24.0);
     final icon = switch (ending) {
+      MazeEnding.outputFull ||
       MazeEnding.allLit ||
       MazeEnding.lit ||
       MazeEnding.escorted ||
@@ -1602,6 +1633,7 @@ class _FiberDrawing extends CustomPainter {
       final lit = switch (d.part) {
         FiberPart.receiver ||
         FiberPart.zeroReceiver => run.litSinks.contains(d.at),
+        FiberPart.output => run.ending == MazeEnding.outputFull,
         FiberPart.archive => run.ending?.won == true,
         _ => false,
       };

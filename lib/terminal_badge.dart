@@ -12,6 +12,7 @@ const _terminalSlot = Size(.91, .70);
 WatercolourArt _terminalArt(FiberPart? part) => switch (part) {
   null => WatercolourArt.source,
   FiberPart.token => WatercolourArt.token,
+  FiberPart.output ||
   FiberPart.dock ||
   FiberPart.archive ||
   FiberPart.receiver ||

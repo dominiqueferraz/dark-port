@@ -1,12 +1,14 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Deliver on Second Pass to unlock Return Crossing, then on Return Crossing to unlock Switchback.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Each delivery unlocks the next of five sheets.
 
 | Sheets | What the player builds |
 | --- | --- |
 | 1.1 · Second Pass | Fit three pieces to deliver a 1. The perimeter passage also picks up a token. |
 | 1.2 · Return Crossing | Place two crossings and three directional clocks. Try a clock on any free straight outer fiber. Travel to East on one track and return to West on the other. |
 | 1.3 · Switchback | Wire the six loose ends on the 7×7 turntable. Aim the NOT clips to register a 0 at B0 and deliver a 1 to R1. |
+| 1.4 · Bit Wheel | Wire the open squares around two crossings on a 9×9 plate. Different rim pairings can write 0, 1, 1. |
+| 1.5 · Coupled Return | Fit passages on the 8×8 West plate and the 5×5 East plate. Two directional OUT heads share one three-bit output. |
 
 The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats.
 
@@ -30,4 +32,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover all eight reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of all three mazes.
+Run `flutter analyze` and `flutter test`. The tests cover all twelve reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of all five mazes.
