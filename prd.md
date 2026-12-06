@@ -8,7 +8,9 @@ Eight of the first 50 sheets have two sources. In Feedback, Lap Counter and Side
 
 ## Maze prototype
 
-Choose **Maze prototype** to open **Switchback**, a standalone construction puzzle. Each maze should support two or three distinct solutions that play all the way through from a finished launch build. Verify differences in the connections, order of objectives or use of a part. Players may discover further variants.
+Choose **Maze prototype** to select a fiber maze. Both **1.1 First light** and **1.8 Switchback** are available from the start. Each maze should support two or three distinct solutions that play all the way through from a finished launch build. Verify differences in the connections, order of objectives or use of a part. Players may discover further variants.
+
+First light has a stationary 9×7 board with two editable gaps, C4 and G4. Choose a piece from the tray, tap a gap to place it and tap again to turn it. Two horizontal straights carry the 1 across the fixed crossing at E4 and light R1 at beat 8. Two elbows can take the upper passage around the crossing and reach R1 at beat 12. The lower passage crosses E4 on its own strand and ends short of the receiver. An incomplete route shows where it stopped. Rewind keeps the installed pieces for the next attempt.
 
 Switchback has six loose ends on a seven-by-seven turntable, two fixed fiber crossings and a tray of six straights, seven elbows, two NOT clips and one optional CLK. Fit fiber into the marked cells and tap an installed piece again to turn it. Install clips on straight outer fibers. Tap again to reverse their direction. Lift returns any player-installed piece to the tray. A pulse stays on its strand at a crossing. An open joint stops the run and marks the break.
 

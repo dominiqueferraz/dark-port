@@ -69,8 +69,8 @@ Iterable<({BuildTool tool, int x, int y, int taps})> placements(
     final turns = straight ? a % 2 : ((a + 1) % 4 == b ? a : b);
     yield (
       tool: straight ? BuildTool.straight : BuildTool.elbow,
-      x: x + JunctionMaze.origin.x,
-      y: y + JunctionMaze.origin.y,
+      x: x + MazeSheet.switchback.origin.x,
+      y: y + MazeSheet.switchback.origin.y,
       taps: turns + 1,
     );
   }

@@ -3,7 +3,7 @@ import 'machine.dart' show Cell, headings;
 typedef FiberLane = ({int a, int b});
 typedef FiberMap = Map<Cell, List<FiberLane>>;
 
-enum FiberPart { clock, invert, dock, token, archive }
+enum FiberPart { clock, invert, dock, token, archive, receiver }
 
 /// A directional, inline optical receiver. Heading is the direction of travel.
 class FiberReceiver {
@@ -15,7 +15,7 @@ class FiberReceiver {
   bool accepts(int travel, int bit) =>
       travel == heading &&
       switch (part) {
-        FiberPart.token => bit == 1,
+        FiberPart.token || FiberPart.receiver => bit == 1,
         FiberPart.dock => bit == 0,
         _ => true,
       };
@@ -46,34 +46,106 @@ class MazeBuild {
     return (lane.a + 2) % 4 == lane.b ? BuildTool.straight : BuildTool.elbow;
   }
 
-  int remaining(BuildTool tool) => switch (tool) {
-    BuildTool.straight => 6 - tiles.keys.where((p) => toolAt(p) == tool).length,
-    BuildTool.elbow => 7 - tiles.keys.where((p) => toolAt(p) == tool).length,
-    BuildTool.clock =>
-      1 - readers.values.where((r) => r.part == FiberPart.clock).length,
-    BuildTool.invert =>
-      2 - readers.values.where((r) => r.part == FiberPart.invert).length,
-    BuildTool.lift => 0,
-  };
-  MazeBuild copy() => MazeBuild()
+  final MazeSheet sheet;
+  MazeBuild(this.sheet);
+
+  int remaining(BuildTool tool) {
+    final stock = sheet.stock[tool] ?? 0;
+    if (tool.part case final part?) {
+      return stock - readers.values.where((r) => r.part == part).length;
+    }
+    return stock - tiles.keys.where((p) => toolAt(p) == tool).length;
+  }
+
+  MazeBuild copy() => MazeBuild(sheet)
     ..tiles.addAll(tiles)
     ..readers.addAll(readers);
 }
 
-class JunctionMaze {
-  static const width = 15, height = 13, side = 7;
-  static const origin = Cell(4, 3), source = Cell(0, 1);
-  static const fixtures = [
-    FiberReceiver(Cell(10, 2), 2, FiberPart.dock),
-    FiberReceiver(Cell(11, 11), 2, FiberPart.token),
-    FiberReceiver(Cell(12, 8), 1, FiberPart.archive),
-  ];
-  static final fixedReaders = {for (final part in fixtures) part.at: part};
+class MazeSheet {
+  MazeSheet({
+    required this.number,
+    required this.title,
+    required this.guide,
+    required this.initialTool,
+    required this.width,
+    required this.height,
+    required this.source,
+    required this.outside,
+    required this.fixtures,
+    required this.stock,
+    required this.sockets,
+    this.origin = const Cell(0, 0),
+    this.side = 0,
+    this.fixedPlate = const {},
+  });
+  final String number, title, guide;
+  final BuildTool initialTool;
+  final int width, height, side;
+  final Cell source, origin;
+  final FiberMap outside, fixedPlate;
+  final Set<Cell> sockets;
+  final List<FiberReceiver> fixtures;
+  final Map<BuildTool, int> stock;
+  late final fixedReaders = {for (final part in fixtures) part.at: part};
+  bool onPlate(Cell p) => _inside(p - origin, side);
+  late final simpleReceiver = fixtures.any((r) => r.part == FiberPart.receiver);
+  bool get hasPlate => side != 0;
+
+  static final _firstGaps = {const Cell(2, 3), const Cell(6, 3)};
+  static final firstLight = MazeSheet(
+    number: '1.1',
+    title: 'First light',
+    guide: 'Send the 1 to R1. Choose a straight or elbow and tap an outlined gap to fit it. Tap the fitted piece again to turn it. Lift returns it to the tray. At a crossing the pulse follows the same strand. Play runs your route, Step follows one cell and Rewind lets you edit it.',
+    initialTool: BuildTool.straight,
+    width: 9,
+    height: 7,
+    source: const Cell(0, 3),
+    sockets: _firstGaps,
+    stock: const {BuildTool.straight: 2, BuildTool.elbow: 2},
+    fixtures: const [FiberReceiver(Cell(8, 3), 0, FiberPart.receiver)],
+    outside: _lay(const [
+      [Cell(0, 3), Cell(8, 3)],
+      [Cell(2, 3), Cell(2, 1), Cell(6, 1), Cell(6, 3)],
+      [Cell(2, 3), Cell(2, 5), Cell(4, 5), Cell(4, 2)],
+    ], (p) => !_firstGaps.contains(p)),
+  );
+
+  static const _origin = Cell(4, 3), _side = 7, _source = Cell(0, 1);
+  static final switchback = MazeSheet(
+    number: '1.8',
+    title: 'Switchback',
+    guide: 'Build the entire circuit before launch. Choose a straight or elbow, tap a marked cell to fit it, and tap again to turn it. At a fixed crossing the pulse stays on its strand. Fit up to two NOT clips and one optional CLK on straight outer fibers. Tap a clip again to reverse it. Lift returns a part to the tray. NOT flips an aligned bit. CLK copies it to the plate and a 1 turns the assembly. Other traffic passes through. B registers the first aligned 0 and lets it travel on. T loads the token on a 1. Reach A with a 1 and the token after B. Rewind to edit your launch build.',
+    initialTool: BuildTool.elbow,
+    width: 15,
+    height: 13,
+    source: _source,
+    origin: _origin,
+    side: _side,
+    fixedPlate: _switchbackPlate,
+    sockets: {
+      for (var y = 1; y < _side - 1; y++)
+        for (var x = 1; x < _side - 1; x++)
+          if (!_switchbackPlate.containsKey(Cell(x, y))) Cell(x, y),
+    },
+    stock: const {
+      BuildTool.straight: 6,
+      BuildTool.elbow: 7,
+      BuildTool.clock: 1,
+      BuildTool.invert: 2,
+    },
+    fixtures: const [
+      FiberReceiver(Cell(10, 2), 2, FiberPart.dock),
+      FiberReceiver(Cell(11, 11), 2, FiberPart.token),
+      FiberReceiver(Cell(12, 8), 1, FiberPart.archive),
+    ],
+    outside: _switchbackOutside,
+  );
 
   // Each polyline is a separate strand. Extending its ends one cell beyond
   // the rim gives the two halves of each physical connector matching ports.
-  static final outside = _lay([
-    [source, Cell(2, 1), Cell(2, 3), Cell(0, 3), Cell(0, 5), Cell(4, 5)],
+  static final _switchbackOutside = _lay([
+    [_source, Cell(2, 1), Cell(2, 3), Cell(0, 3), Cell(0, 5), Cell(4, 5)],
     [
       Cell(6, 3),
       Cell(6, 1),
@@ -103,13 +175,13 @@ class JunctionMaze {
       Cell(4, 7),
     ],
     [Cell(10, 7), Cell(12, 7), Cell(12, 9)],
-  ], (p) => !onPlate(p));
+  ], (p) => !_inside(p - _origin, _side));
   // The loose ends stay bolted to the plate. The open area between them
   // accepts either type of fiber, including connections between different arms.
-  static final FiberMap fixedPlate = {
+  static final FiberMap _switchbackPlate = {
     ..._lay([
       [Cell(2, 7), Cell(2, 5), Cell(1, 5), Cell(1, 4), Cell(-1, 4)],
-    ], _inside),
+    ], (p) => _inside(p, _side)),
     for (final p in [const Cell(6, 2), const Cell(6, 4), const Cell(0, 2)])
       p: [(a: 0, b: 2)],
     for (final p in [const Cell(2, 0), const Cell(4, 0), const Cell(4, 6)])
@@ -117,9 +189,8 @@ class JunctionMaze {
     for (final p in [const Cell(2, 2), const Cell(4, 2)])
       p: [(a: 0, b: 2), (a: 1, b: 3)],
   };
-  static bool _inside(Cell p) =>
+  static bool _inside(Cell p, int side) =>
       p.x >= 0 && p.x < side && p.y >= 0 && p.y < side;
-  static bool onPlate(Cell p) => _inside(p - origin);
 
   static FiberMap _lay(List<List<Cell>> strands, bool Function(Cell) include) {
     final result = <Cell, List<FiberLane>>{};
@@ -142,21 +213,26 @@ class JunctionMaze {
     }
     return result;
   }
+}
 
-  static Cell rotate(Cell p) => Cell(side - 1 - p.y, p.x);
-  JunctionMaze({MazeBuild? build}) : build = build?.copy() ?? MazeBuild();
+class JunctionMaze {
+  JunctionMaze({MazeSheet? sheet})
+    : build = MazeBuild(sheet ?? MazeSheet.switchback);
+  JunctionMaze.fromBuild(MazeBuild launch) : build = launch.copy();
   final MazeBuild build;
-  FiberMap get plate => {...fixedPlate, ...build.tiles};
-  FiberReceiver? readerAt(Cell p) => fixedReaders[p] ?? build.readers[p];
+  MazeSheet get sheet => build.sheet;
+  Cell rotate(Cell p) => Cell(sheet.side - 1 - p.y, p.x);
+  FiberMap get plate => {...sheet.fixedPlate, ...build.tiles};
+  FiberReceiver? readerAt(Cell p) => sheet.fixedReaders[p] ?? build.readers[p];
   Cell worldCell(Cell p) {
     for (var i = 0; i < turns % 4; i++) {
       p = rotate(p);
     }
-    return origin + p;
+    return sheet.origin + p;
   }
 
   Cell localCell(Cell p) {
-    p -= origin;
+    p -= sheet.origin;
     for (var i = 0; i < (4 - turns % 4) % 4; i++) {
       p = rotate(p);
     }
@@ -164,9 +240,10 @@ class JunctionMaze {
   }
 
   List<FiberLane>? lanesAt(Cell p) {
-    if (!onPlate(p)) return outside[p];
+    if (!sheet.hasPlate) return build.tiles[p] ?? sheet.outside[p];
+    if (!sheet.onPlate(p)) return sheet.outside[p];
     final local = localCell(p);
-    final lanes = build.tiles[local] ?? fixedPlate[local];
+    final lanes = build.tiles[local] ?? sheet.fixedPlate[local];
     return lanes == null
         ? null
         : [for (final l in lanes) (a: (l.a + turns) % 4, b: (l.b + turns) % 4)];
@@ -180,18 +257,15 @@ class JunctionMaze {
       return build.tiles.containsKey(local) || build.readers.containsKey(p);
     }
     if (tool == BuildTool.straight || tool == BuildTool.elbow) {
-      return local.x >= 1 &&
-          local.x <= 5 &&
-          local.y >= 1 &&
-          local.y <= 5 &&
-          !fixedPlate.containsKey(local) &&
+      return sheet.sockets.contains(local) &&
           (build.toolAt(local) == tool || build.remaining(tool) > 0);
     }
-    final lane = outside[p]?.singleOrNull;
+    if (!sheet.stock.containsKey(tool)) return false;
+    final lane = sheet.outside[p]?.singleOrNull;
     return lane != null &&
         lane.a >= 0 &&
         lane.b == (lane.a + 2) % 4 &&
-        !fixedReaders.containsKey(p) &&
+        !sheet.fixedReaders.containsKey(p) &&
         (build.readers[p]?.part == tool.part ||
             (build.readers[p] == null && build.remaining(tool) > 0));
   }
@@ -215,7 +289,7 @@ class JunctionMaze {
       ];
     } else {
       final part = tool.part!, old = build.readers[p];
-      final lane = outside[p]!.single;
+      final lane = sheet.outside[p]!.single;
       final heading = old == null ? lane.a % 2 : (old.heading + 2) % 4;
       build.readers[p] = FiberReceiver(p, heading, part);
     }
@@ -223,7 +297,7 @@ class JunctionMaze {
   }
 
   int turns = 0, digit = 1, heading = 0, beat = 0;
-  Cell position = source;
+  late Cell position = sheet.source;
   bool token = false;
   MazeEnding? ending;
   int? clockInput;
@@ -257,6 +331,8 @@ class JunctionMaze {
           token = true;
         case FiberPart.dock:
           dockReceipt ??= (beat: beat, token: token);
+        case FiberPart.receiver:
+          ending = MazeEnding.lit;
         case FiberPart.archive:
           ending = dockReceipt == null
               ? MazeEnding.locked
@@ -289,6 +365,7 @@ class JunctionMaze {
 }
 
 enum MazeEnding {
+  lit('The receiver lit up.'),
   escorted('Archived. The token travelled through Dock B with the bit.'),
   recovered('Archived. The returning bit recovered the token after Dock B.'),
   locked('Archive A is locked. Deliver a 0 to Dock B first.'),
@@ -301,5 +378,5 @@ enum MazeEnding {
 
   const MazeEnding(this.message);
   final String message;
-  bool get won => this == escorted || this == recovered;
+  bool get won => this == lit || this == escorted || this == recovered;
 }

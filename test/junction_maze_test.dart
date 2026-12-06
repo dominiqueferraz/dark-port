@@ -42,6 +42,53 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
   test(
+    'First light has two fixed sockets, a crossing and a longer upper route',
+    () {
+      final sheet = MazeSheet.firstLight;
+      final r = JunctionMaze(sheet: sheet);
+      const inlet = Cell(2, 3), outlet = Cell(6, 3), crossing = Cell(4, 3);
+      expect(r.canFit(crossing, BuildTool.straight), isFalse);
+      for (final tool in [BuildTool.clock, BuildTool.invert]) {
+        expect(r.fit(const Cell(1, 3), tool), isFalse);
+      }
+      expect(r.fit(inlet, BuildTool.straight), isTrue);
+      final incomplete = JunctionMaze.fromBuild(r.build);
+      finish(incomplete);
+      expect(incomplete.openJoint, outlet);
+      expect(incomplete.ending, MazeEnding.openEnd);
+      expect(r.fit(outlet, BuildTool.straight), isTrue);
+      List<Cell> trace(JunctionMaze run) {
+        final path = <Cell>[];
+        while (run.ending == null && path.length < 30) {
+          run.step();
+          path.add(run.position);
+          expect(run.turns, 0);
+          expect(run.canBuild, isFalse);
+        }
+        expect(run.ending, MazeEnding.lit);
+        return path;
+      }
+
+      final direct = JunctionMaze.fromBuild(r.build);
+      expect(
+        trace(direct),
+        containsAllInOrder([const Cell(3, 3), crossing, const Cell(5, 3)]),
+      );
+      expect(direct.beat, 8);
+      for (var tap = 0; tap < 3; tap++) {
+        expect(r.fit(inlet, BuildTool.elbow), isTrue);
+      }
+      for (var tap = 0; tap < 4; tap++) {
+        expect(r.fit(outlet, BuildTool.elbow), isTrue);
+      }
+      expect(r.build.remaining(BuildTool.straight), 2);
+      expect(r.build.remaining(BuildTool.elbow), 0);
+      expect(trace(r), isNot(contains(crossing)));
+      expect(r.beat, 12);
+    },
+  );
+
+  test(
     'the completed assembly mates on all eight ports throughout a full turn',
     () {
       final r = assemble(dockFirst);
@@ -54,7 +101,7 @@ void main() {
           for (final lane in r.lanesAt(rim)!) {
             for (final side in [lane.a, lane.b]) {
               final exterior = rim + headings[side];
-              if (JunctionMaze.onPlate(exterior)) continue;
+              if (r.sheet.onPlate(exterior)) continue;
               expect(
                 r
                     .lanesAt(exterior)!
@@ -64,7 +111,7 @@ void main() {
               rimPorts++;
               var cell = rim, entry = side;
               final visited = <(Cell, int)>{};
-              while (JunctionMaze.onPlate(cell)) {
+              while (r.sheet.onPlate(cell)) {
                 expect(visited.add((cell, entry)), isTrue);
                 final segment = r
                     .lanesAt(cell)!
@@ -104,13 +151,13 @@ void main() {
       expect(r.fit(cells[7], BuildTool.elbow), isTrue);
       expect(r.fit(cells[7], BuildTool.straight), isTrue);
       expect(r.build.remaining(BuildTool.elbow), 1);
-      for (final e in JunctionMaze.outside.entries) {
+      for (final e in r.sheet.outside.entries) {
         final l = e.value.single;
         expect(
           r.canFit(e.key, BuildTool.clock),
           l.a >= 0 &&
               l.b == (l.a + 2) % 4 &&
-              !JunctionMaze.fixedReaders.containsKey(e.key),
+              !r.sheet.fixedReaders.containsKey(e.key),
         );
       }
     },
@@ -205,6 +252,7 @@ void main() {
       }
 
       await tap(find.text('Maze prototype'));
+      await tap(find.text('Switchback'));
       await tap(find.byTooltip('Parts guide'));
       await tap(find.byTooltip('Close'));
       await t.tap(find.byTooltip('Play'));

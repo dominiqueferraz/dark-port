@@ -26,7 +26,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Maze prototype'));
     await tester.pumpAndSettle();
-    expect(find.text('Switchback'), findsOneWidget);
+    await tester.tap(find.text('First light'));
+    await tester.pumpAndSettle();
     Future<void> capture(String name) async {
       if (!const bool.fromEnvironment('CAPTURE_JUNCTION_MAZE')) return;
       final box =
@@ -55,12 +56,6 @@ void main() {
       }
     }
 
-    await capture('opening');
-    for (final m in placements(clockLoop)) {
-      await fit(m.tool.name, m.x, m.y, m.taps);
-    }
-    await capture('assembled');
-    await tester.tap(find.byTooltip('Play'));
     Future<void> waitFor(Finder target) async {
       final deadline = DateTime.now().add(const Duration(seconds: 35));
       while (target.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
@@ -69,6 +64,39 @@ void main() {
       expect(target, findsOneWidget);
     }
 
+    expect(find.text('1.1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tool-clock')), findsNothing);
+    await capture('first-light-opening');
+    await fit('straight', 2, 3, 1);
+    await tester.tap(find.byTooltip('Play'));
+    await waitFor(find.text('Open joint at G4. Check the fiber ends.'));
+    await tester.tap(find.byTooltip('Rewind'));
+    await tester.pumpAndSettle();
+    await fit('straight', 6, 3, 1);
+    await tester.tap(find.byTooltip('Play'));
+    await waitFor(find.text('The receiver lit up.'));
+    expect(find.text('Beat 8'), findsOneWidget);
+    await capture('first-light-crossing');
+    await tester.tap(find.byTooltip('Edit launch build'));
+    await tester.pumpAndSettle();
+    await fit('elbow', 2, 3, 3);
+    await fit('elbow', 6, 3, 4);
+    await tester.tap(find.byTooltip('Play'));
+    await waitFor(find.text('The receiver lit up.'));
+    expect(find.text('Beat 12'), findsOneWidget);
+    await capture('first-light-detour');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Maze prototype'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Switchback'));
+    await tester.pumpAndSettle();
+    await capture('opening');
+    for (final m in placements(clockLoop)) {
+      await fit(m.tool.name, m.x, m.y, m.taps);
+    }
+    await capture('assembled');
+    await tester.tap(find.byTooltip('Play'));
     await waitFor(
       find.text(
         'Archived. The returning bit recovered the token after Dock B.',
