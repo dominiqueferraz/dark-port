@@ -231,5 +231,16 @@
   "Set the four inserts. Light R1 through R4 in order.": "Ajuste os quatro discos. Acenda de R1 a R4 em ordem.",
   "On a single-source sheet R1 needs a 1. On numbered sheets R1 receives the digit shown for S1.": "Nos desafios com uma fonte, R1 precisa de um 1. Nos desafios com fontes numeradas, R1 recebe o dígito de chegada indicado para S1.",
   "Source {n} sends a {bit} to receiver {n}": "A fonte {n} envia um {bit} ao receptor {n}",
-  "Deliver S1, then restore C’s connections on the loop from S2.": "Faça a entrega de S1 e restabeleça as conexões de C na volta de S2."
+  "Deliver S1, then restore C’s connections on the loop from S2.": "Faça a entrega de S1 e restabeleça as conexões de C na volta de S2.",
+  "Four-port junction": "Junção de quatro vias",
+  "Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.": "Toque numa junção antes de jogar para escolher como as quatro pontas se ligam. Ela comporta duas fibras retas ou duas curvas. Siga os dois caminhos. Um desvio pode voltar ao labirinto ou terminar sem saída.",
+  "Set junction at {cell}": "Ajustar a junção em {cell}",
+  "Straight crossing": "Cruzamento reto",
+  "East to south": "Leste a sul",
+  "East to north": "Leste a norte",
+  "Pinch or scroll to zoom around a point. Drag to pan. Tap the magnifier to choose a scale up to 10× or fit the whole maze.": "Faça o gesto de pinça ou use a roda do mouse para ampliar em torno de um ponto. Arraste para mover. Toque na lupa para escolher uma ampliação de até 10× ou enquadrar o labirinto inteiro.",
+  "Board zoom": "Zoom do tabuleiro",
+  "Fit the gaps and tap the square junctions to route a 1 to R1.": "Preencha as lacunas e toque nas junções quadradas para levar um 1 a R1.",
+  "Follow the strand through each crossing. Connect the return to R1.": "Siga a fibra em cada cruzamento. Ligue o caminho de volta a R1.",
+  "Build the returns. Register a 0 at B and carry the token on a 1 to A.": "Monte os retornos. Registre um 0 em B e leve a ficha até A com um 1."
 }

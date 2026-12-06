@@ -1,4 +1,4 @@
-import 'dart:math' show Point;
+import 'dart:math' show Point, exp;
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +41,7 @@ class BoardViewport extends StatefulWidget {
 }
 
 class _BoardViewportState extends State<BoardViewport> {
-  static const _maxScale = 3.0;
+  static const _maxScale = 10.0;
   final _surface = GlobalKey();
   double _scale = 1;
   double _gestureStartScale = 1;
@@ -77,11 +77,14 @@ class _BoardViewportState extends State<BoardViewport> {
   }
 
   void _scroll(Size size, PointerSignalEvent signal) {
-    if (_scale == 1 || signal is! PointerScrollEvent) return;
-    GestureBinding.instance.pointerSignalResolver.register(
-      signal,
-      (_) => _move(size, _scale, Offset.zero, -signal.scrollDelta),
-    );
+    if (signal is! PointerScrollEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(signal, (_) {
+      final scale = (_scale * exp(-signal.scrollDelta.dy * .0025)).clamp(
+        1.0,
+        _maxScale,
+      );
+      _move(size, scale, signal.localPosition, signal.localPosition);
+    });
   }
 
   @override
@@ -108,11 +111,11 @@ class _BoardViewportState extends State<BoardViewport> {
     }
   }
 
-  void _toggleZoom() {
+  void _setZoom(double scale) {
     final surface = _surface.currentContext?.findRenderObject();
     if (surface is! RenderBox || !surface.hasSize) return;
     final center = surface.size.center(Offset.zero);
-    _move(surface.size, _scale == 1 ? 2 : 1, center, center);
+    _move(surface.size, scale, center, center);
     _revealLessonTarget();
   }
 
@@ -122,11 +125,19 @@ class _BoardViewportState extends State<BoardViewport> {
       key: const ValueKey('playing-area'),
       child: _playableSurface(),
     ),
-    IconButton(
-      padding: EdgeInsets.zero,
-      tooltip: context.t(_scale == 1 ? 'Zoom in' : 'Fit board'),
+    PopupMenuButton<double>(
+      tooltip: context.t('Board zoom'),
       icon: SheetIcon(_scale == 1 ? SheetGlyph.zoom : SheetGlyph.fit),
-      onPressed: _toggleZoom,
+      padding: EdgeInsets.zero,
+      onSelected: _setZoom,
+      itemBuilder: (context) => [
+        for (final scale in [1, 2, 4, 6, 8, 10])
+          CheckedPopupMenuItem(
+            value: scale.toDouble(),
+            checked: _scale == scale,
+            child: Text(scale == 1 ? context.t('Fit board') : '$scale×'),
+          ),
+      ],
     ),
   );
 

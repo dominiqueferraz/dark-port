@@ -231,5 +231,16 @@
   "Set the four inserts. Light R1 through R4 in order.": "Ajusta los cuatro discos. Enciende R1 a R4 en orden.",
   "On a single-source sheet R1 needs a 1. On numbered sheets R1 receives the digit shown for S1.": "En las hojas con una sola fuente, R1 necesita un 1. Si las fuentes están numeradas, R1 recibe el dígito de llegada indicado para S1.",
   "Source {n} sends a {bit} to receiver {n}": "La fuente {n} envía un {bit} al receptor {n}",
-  "Deliver S1, then restore C’s connections on the loop from S2.": "Completa la entrega de S1 y restablece las conexiones de C en la vuelta de S2."
+  "Deliver S1, then restore C’s connections on the loop from S2.": "Completa la entrega de S1 y restablece las conexiones de C en la vuelta de S2.",
+  "Four-port junction": "Empalme de cuatro vías",
+  "Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.": "Antes de jugar, toca un empalme para elegir cómo se conectan sus cuatro extremos. Puede llevar dos fibras rectas o dos curvas. Sigue los dos pasos. Un desvío puede volver al laberinto o terminar sin salida.",
+  "Set junction at {cell}": "Ajustar el empalme en {cell}",
+  "Straight crossing": "Cruce recto",
+  "East to south": "Este a sur",
+  "East to north": "Este a norte",
+  "Pinch or scroll to zoom around a point. Drag to pan. Tap the magnifier to choose a scale up to 10× or fit the whole maze.": "Pellizca o usa la rueda del ratón para ampliar alrededor de un punto. Arrastra para desplazarte. Toca la lupa para elegir un aumento de hasta 10× o ajustar todo el laberinto.",
+  "Board zoom": "Zoom del tablero",
+  "Fit the gaps and tap the square junctions to route a 1 to R1.": "Completa los huecos y toca los empalmes cuadrados para llevar un 1 a R1.",
+  "Follow the strand through each crossing. Connect the return to R1.": "Sigue la fibra en cada cruce. Conecta el camino de vuelta a R1.",
+  "Build the returns. Register a 0 at B and carry the token on a 1 to A.": "Construye los retornos. Registra un 0 en B y lleva la ficha hasta A con un 1."
 }

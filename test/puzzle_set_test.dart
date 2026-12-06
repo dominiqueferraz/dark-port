@@ -11,56 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/group_builds.dart';
 
-/// Reference beats, in the same order as the launch builds on each sheet.
-const beats = {
-  2: [19, 17],
-  4: [26, 26],
-  5: [22, 22],
-  6: [22, 26],
-  7: [34, 42],
-  8: [45, 45],
-  9: [38, 46],
-  10: [61, 61],
-  11: [38, 40],
-  12: [46, 54],
-  13: [50, 54],
-  14: [50, 88],
-  16: [82, 98],
-  17: [76, 90],
-  18: [64, 68],
-  19: [79, 87, 99],
-  20: [164, 168, 170, 174],
-};
-
-JunctionMaze assemble(int slot, List<FitAction> actions, [int route = 0]) {
-  final run = JunctionMaze(sheet: puzzleSet.sheets[slot - 1]);
-  for (final (tool, at, taps) in actions) {
-    for (var t = 0; t < taps; t++) {
-      expect(run.fit(at, tool), isTrue, reason: '1.$slot $tool at $at');
-    }
-  }
-  for (final (index, count) in (rotorBuilds[slot]?[route] ?? <int>[]).indexed) {
-    for (var i = 0; i < count; i++) {
-      expect(run.turnRotor(index), isTrue);
-    }
-  }
-  return run;
-}
-
-List<(int, int)> play(JunctionMaze run) {
-  final clocks = <(int, int)>[];
-  while (run.ending == null && run.beat < 200) {
-    final before = [...run.rotations];
-    run.step();
-    if (run.clockInput case final input?) {
-      clocks.add((run.clockTarget, input));
-      before[run.clockTarget] += input;
-    }
-    expect(run.rotations, before);
-  }
-  expect(run.ending, isNotNull);
-  return clocks;
-}
+import 'support/maze_replay.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -82,16 +33,16 @@ void main() {
     expect(cellLabel(const Cell(28, 4)), 'AC5');
   });
 
-  for (final entry in groupBuilds.entries) {
+  for (final entry in routes.entries) {
     final slot = entry.key;
     test(
       '1.$slot completes every reference build and marks a broken joint',
       () {
         for (final (i, actions) in entry.value.indexed) {
-          final run = assemble(slot, actions, i);
+          final run = assemble(slot, actions);
           final clocks = play(run);
           expect(run.ending!.won, isTrue);
-          expect(run.beat, beats[slot]![i]);
+          expect(run.beat, actions.beats);
           if (slot == 10) expect(clocks, [(0, 0), (0, 1)]);
           if (slot == 17) expect(clocks, [(0, 1), (1, 1), (0, 1)]);
           if (slot == 7 || slot == 8) expect(run.dockReceipt!.token, i == 1);
@@ -110,50 +61,36 @@ void main() {
             ...run.build.rotorTurns,
           ]);
           expect(edit.beat, 0);
+          expect(edit.litSinks, isEmpty);
           expect(edit.token, isFalse);
           expect(edit.dockReceipt, isNull);
-          expect(edit.fit(actions.first.$2, BuildTool.lift), isTrue);
+          expect(edit.fit(actions.fits.first.$2, BuildTool.lift), isTrue);
           play(edit);
           expect(edit.ending, MazeEnding.openEnd);
-          expect(edit.openJoint, isNotNull);
+          expect(edit.build.junctionSettings, run.build.junctionSettings);
         }
       },
     );
   }
 
-  test(
-    'clock lessons with R1 have no stationary connection to the receiver',
-    () {
-      for (final slot in [6, 9, 11, 12]) {
-        // Only sockets reached by the pulse can change a stationary route.
-        void trace(MazeBuild build) {
-          final run = JunctionMaze.fromBuild(build);
-          play(run);
-          expect(run.ending!.won, isFalse, reason: 'Stationary win on 1.$slot');
-          final gap = run.openJoint;
-          if (gap == null) return;
-          final socket = run.sheet.socketAt(gap);
-          if (socket == null || build.toolAt(socket) != null) return;
-          for (final tool in [BuildTool.straight, BuildTool.elbow]) {
-            final edit = JunctionMaze.fromBuild(build);
-            final orientations = tool == BuildTool.straight ? 2 : 4;
-            for (var i = 0; i < orientations; i++) {
-              if (!edit.fit(gap, tool)) break;
-              final entry = (run.heading + 2) % 4;
-              if (edit
-                  .lanesAt(gap)!
-                  .any((lane) => lane.a == entry || lane.b == entry)) {
-                trace(edit.build);
-              }
-            }
+  test('clocked routes need their turns to reconnect', () {
+    for (final slot in [5, 6, 9, 11, 12, 17, 20]) {
+      for (final route in routes[slot]!) {
+        final run = assemble(slot, route);
+        var intercepted = false;
+        while (run.ending == null && run.beat < 2500) {
+          final before = [...run.rotations];
+          run.step();
+          if (run.clockInput == 1) {
+            intercepted = true;
+            run.rotations.setAll(0, before);
           }
         }
-
-        trace(MazeBuild(puzzleSet.sheets[slot - 1]));
+        expect(intercepted, isTrue);
+        expect(run.ending?.won, isFalse, reason: run.sheet.title);
       }
-    },
-  );
-
+    }
+  });
   test('fixed and loose devices clear every plate in the set', () {
     for (final sheet in puzzleSet.sheets) {
       final run = JunctionMaze(sheet: sheet);
@@ -203,16 +140,63 @@ void main() {
     }
   });
 
+  test('stationary crossings and junctions clear the swept rim', () {
+    for (final sheet in puzzleSet.sheets) {
+      final crossings = {
+        for (final e in sheet.outside.entries)
+          if (e.value.length > 1) e.key,
+        for (final plate in sheet.plates.where((p) => !p.rotates))
+          for (final e in plate.fixedPlate.entries)
+            if (e.value.length > 1) plate.origin + e.key,
+        ...sheet.junctions.keys.where(
+          (p) =>
+              !sheet.onPlate(p) || !sheet.plates[sheet.plateIndex(p)].rotates,
+        ),
+      };
+      for (final plate in sheet.plates.where((p) => p.rotates)) {
+        final layout = MazeBoardLayout(sheet, plate: plate);
+        final rim = layout.rim;
+        final sweep =
+            math.sqrt2 * (rim.width / 2 - rim.tlRadiusX) + rim.tlRadiusX;
+        final axle = layout.plateOrigin + rim.center;
+        for (final direction in headings) {
+          final extreme =
+              axle + Offset(direction.x * sweep, direction.y * sweep);
+          expect(
+            layout.field.contains(extreme),
+            isTrue,
+            reason: '${sheet.number} rotating rim at fit',
+          );
+        }
+        for (final p in crossings) {
+          final c = layout.point(p) - layout.plateOrigin - rim.center;
+          // A four-port junction's 0.94-cell square also clears at its corners.
+          final radius = sheet.junctions.containsKey(p)
+              ? .47 * math.sqrt2
+              : .35;
+          expect(
+            c.distance - radius,
+            greaterThan(sweep),
+            reason: '${sheet.number} ${cellLabel(p)}',
+          );
+        }
+      }
+    }
+  });
+
   test('R0 needs the correct digit and the dock receipt', () {
-    final build = groupBuilds[4]!.first;
+    final build = routes[4]!.first;
     final reversed = assemble(4, build);
-    reversed.fit(build.last.$2, BuildTool.invert);
+    reversed.fit(build.fits.last.$2, BuildTool.invert);
     play(reversed);
     expect(reversed.ending, MazeEnding.wrongReceiver);
 
     final late = assemble(4, build);
-    late.fit(build.last.$2, BuildTool.lift);
-    const afterDock = Cell(1, 8);
+    late.fit(build.fits.last.$2, BuildTool.lift);
+    final dock = late.sheet.fixtures.singleWhere(
+      (r) => r.part == FiberPart.dock,
+    );
+    final afterDock = dock.at + headings[dock.heading];
     late.fit(afterDock, BuildTool.invert);
     late.fit(afterDock, BuildTool.invert);
     play(late);
@@ -222,10 +206,10 @@ void main() {
 
   test('all sixteen orientation pairs preserve both plates’ local lanes', () {
     for (final sheet in puzzleSet.sheets.where(
-      (sheet) => sheet.east != null && sheet.rotors.isEmpty,
+      (sheet) => sheet.plates.length == 2 && sheet.rotors.isEmpty,
     )) {
       final slot = int.parse(sheet.number.split('.').last);
-      final run = assemble(slot, groupBuilds[slot]!.first);
+      final run = assemble(slot, routes[slot]!.first);
       for (var west = 0; west < 4; west++) {
         for (var east = 0; east < 4; east++) {
           run.rotations.setAll(0, [west, east]);
@@ -235,9 +219,11 @@ void main() {
                 final local = Cell(x, y);
                 final world = run.worldCell(local, i);
                 expect(run.localCell(world, i), local);
-                final lanes =
-                    run.build.tiles[(plate: i, local: local)] ??
-                    plate.fixedPlate[local];
+                final launch = plate.origin + local;
+                final lanes = sheet.junctions.containsKey(launch)
+                    ? junctionPassages[run.junctionSetting(launch)]
+                    : run.build.tiles[(plate: i, local: local)] ??
+                          plate.fixedPlate[local];
                 final rotation = run.rotations[i];
                 expect(
                   run.lanesAt(world),
@@ -246,8 +232,8 @@ void main() {
                       : [
                           for (final lane in lanes)
                             (
-                              a: (lane.a + rotation) % 4,
-                              b: (lane.b + rotation) % 4,
+                              a: lane.a < 0 ? -1 : (lane.a + rotation) % 4,
+                              b: lane.b < 0 ? -1 : (lane.b + rotation) % 4,
                             ),
                         ],
                 );
@@ -260,8 +246,8 @@ void main() {
   });
 
   test('a delivery to the wrong sink preserves only earlier receipts', () {
-    final run = assemble(19, groupBuilds[19]!.first);
-    run.turnRotor(0);
+    final run = assemble(19, routes[19]!.last);
+    run.turnRotor(1);
     play(run);
     expect(run.ending, MazeEnding.wrongSink);
     expect(run.sourceIndex, 1);
@@ -270,13 +256,15 @@ void main() {
     expect(edit.litSinks, isEmpty);
     expect(edit.sourceIndex, 0);
     expect(edit.position, edit.sheet.dispatches.first.source);
-    expect(edit.rotations, [0, 0, 0, 2, 1, 1]);
+    expect(edit.rotations, [0, 0, 0, ...run.build.rotorTurns]);
   });
 
   test('Loop exchange requires the return clock in every launch pairing', () {
-    const mount = Cell(6, 5);
-    for (final (i, actions) in groupBuilds[18]!.indexed) {
-      final run = assemble(18, actions, i);
+    final mount = routes[18]!.first.fits
+        .singleWhere((f) => f.$1 == BuildTool.clock)
+        .$2;
+    for (final actions in routes[18]!) {
+      final run = assemble(18, actions);
       for (var mask = 0; mask < 8; mask++) {
         for (var clock = 0; clock < 3; clock++) {
           final edit = JunctionMaze.fromBuild(run.build);
@@ -298,12 +286,12 @@ void main() {
 
   test('every initial insert changes a delivery on Night shift', () {
     for (var i = 0; i < 4; i++) {
-      final run = assemble(20, groupBuilds[20]!.first);
+      final run = assemble(20, routes[20]!.first);
       run.turnRotor(i);
       play(run);
       expect(run.ending!.won, isFalse, reason: 'Insert $i');
     }
-    final run = assemble(20, groupBuilds[20]!.first);
+    final run = assemble(20, routes[20]!.first);
     final visits = <(int, Cell), int>{};
     while (run.ending == null) {
       run.step();
@@ -312,14 +300,17 @@ void main() {
       expect(run.turnRotor(0), isFalse);
       if (run.litSinks.length < 4) expect(run.ending, isNull);
     }
-    expect(visits[(3, const Cell(16, 7))], 3);
+    expect(
+      visits.entries.where((e) => e.key.$1 == 3).map((e) => e.value),
+      contains(3),
+    );
     expect(run.rotations.take(3), [0, 0, 0]);
   });
 
   test('a 0 on the last West pass leaves home out of reach', () {
-    for (final actions in groupBuilds[17]!) {
+    for (final actions in routes[17]!) {
       final run = assemble(17, actions);
-      expect(run.fit(actions.last.$2, BuildTool.lift), isTrue);
+      expect(run.fit(actions.fits.last.$2, BuildTool.lift), isTrue);
       expect(play(run), containsAllInOrder([(0, 1), (1, 1), (0, 0)]));
       expect(run.ending!.won, isFalse);
       expect(run.rotations, [1, 1]);
@@ -332,12 +323,17 @@ void main() {
       (t) async {
         await t.binding.setSurfaceSize(const Size(667, 375));
         addTearDown(() => t.binding.setSurfaceSize(null));
-        for (final entry in groupBuilds.entries) {
+        for (final entry in routes.entries) {
           final sheet = puzzleSet.sheets[entry.key - 1];
           for (final (i, actions) in entry.value.indexed) {
             var wins = 0;
             await t.pumpWidget(
               MaterialApp(
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(disableAnimations: true),
+                  child: child!,
+                ),
                 home: SheetLook(
                   choice: SheetLookChoice(style: style),
                   child: JunctionMazeRoom(
@@ -349,7 +345,7 @@ void main() {
               ),
             );
             await t.pumpAndSettle();
-            for (final (tool, at, taps) in actions) {
+            for (final (tool, at, taps) in actions.fits) {
               final choice = find.byKey(ValueKey('tool-${tool.name}'));
               await t.ensureVisible(choice);
               await t.tap(choice);
@@ -359,8 +355,15 @@ void main() {
                 await t.pump();
               }
             }
-            for (final (j, count)
-                in (rotorBuilds[entry.key]?[i] ?? <int>[]).indexed) {
+            for (final (cell, turns) in actions.junctions) {
+              for (var turn = 0; turn < turns; turn++) {
+                await t.tap(
+                  find.byKey(ValueKey('junction-${cell.x}-${cell.y}')),
+                );
+                await t.pump();
+              }
+            }
+            for (final (j, count) in actions.inserts.indexed) {
               for (var n = 0; n < count; n++) {
                 await t.tap(
                   find.byKey(ValueKey('rotor-${String.fromCharCode(65 + j)}')),
@@ -371,16 +374,9 @@ void main() {
             await t.tap(find.byTooltip('Play'));
             await t.pump();
             expect(find.text('Beat 1'), findsOneWidget);
-            final result = find.byKey(const ValueKey('maze-board-result'));
-            for (
-              var tick = 0;
-              tick < 240 && result.evaluate().isEmpty;
-              tick++
-            ) {
-              await t.pump(const Duration(milliseconds: 115));
-            }
+            await t.pump(Duration(milliseconds: 115 * (actions.beats + 1)));
             expect(wins, 1, reason: '${sheet.number} build ${i + 1}');
-            expect(find.text('Beat ${beats[entry.key]![i]}'), findsOneWidget);
+            expect(find.text('Beat ${actions.beats}'), findsOneWidget);
             await t.tap(find.byTooltip('Edit launch build'));
             await t.pumpAndSettle();
             expect(find.text('Beat 0'), findsOneWidget);

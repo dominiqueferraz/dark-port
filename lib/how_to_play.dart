@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
-import 'junction_maze_room.dart' show MazePartRules, clockTargetRule;
+import 'junction_maze_room.dart'
+    show MazePartRules, clockTargetRule, junctionRule;
 import 'localization.dart';
 import 'sheet_style.dart';
 
@@ -17,8 +18,7 @@ class HowToPlay extends StatelessWidget {
       'Board': [
         const HelpEntry(
           title: 'Source',
-          description:
-              'A single source sends a 1. On numbered sheets the brief shows the launch digit for each source.',
+          description: 'A single source sends a 1. On numbered sheets the brief shows the launch digit for each source.',
         ),
         HelpEntry(
           title: 'Fibers and crossings',
@@ -30,6 +30,7 @@ class HowToPlay extends StatelessWidget {
           title: 'Plate',
           description: 'Outlined sockets hold routing pieces. Where a plate can turn, its fibers and sockets turn together. The outer fibers stay in place.',
         ),
+        const HelpEntry(title: 'Four-port junction', description: junctionRule),
         const HelpEntry(title: 'Clock targets', description: clockTargetRule),
         const HelpEntry(
           title: 'Readings',
@@ -69,10 +70,12 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Zoom in',
-          description: 'Pinch to zoom or use the magnifier. Drag a zoomed board to pan. Fit board restores the full view.',
+          description: 'Pinch or scroll to zoom around a point. Drag to pan. Tap the magnifier to choose a scale up to 10× or fit the whole maze.',
         ),
       ],
-      'Parts': [const MazePartRules(BuildTool.values, inserts: true, dispatches: true)],
+      'Parts': [
+        const MazePartRules(BuildTool.values, inserts: true, dispatches: true),
+      ],
       'Terminals': const [
         HelpEntry(
           title: 'R1 · Receiver',

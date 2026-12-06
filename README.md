@@ -4,14 +4,14 @@ Dark Port is an offline fiber-routing puzzle game. Choose **Play** to open **Puz
 
 | Sheets | What the player builds |
 | --- | --- |
-| 1.1–1.5 | Join a gap, set a two-passage insert, trace a crossing, invert a bit and predict a whole-plate turn. |
+| 1.1–1.5 | Pair four-port junctions, trace a crossing, set a two-passage insert, invert a bit and predict a whole-plate turn. |
 | 1.6–1.10 | Choose the clock site, route the dock and pickup in either order, and reuse a connection after its state changes. |
-| 1.11–1.17 | Match transfer ports, prepare a second delivery and bring a token home across independently turning plates. Switchback’s open construction grid is 1.15. |
+| 1.11–1.17 | Match transfer ports, prepare a second delivery and bring a token home across independently turning plates. Switchback at 1.15 has two fixed side plates around its open construction grid. |
 | 1.18–1.20 | Route two, three and four numbered sources to their assigned receivers. The last two boards have three unequal plates. Night shift puts four independent inserts on the middle one. |
 
 The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats.
 
-Back returns to the set. Home returns to the title. The set records completed sheets on this device. The Watercolour and Fiber Console themes share the same board geometry and tray. [Game rules](prd.md).
+Pinch or scroll to zoom, drag to pan, or use the magnifier for Fit and magnifications up to 10×. Back returns to the set. Home returns to the title. The set records completed sheets on this device. The Watercolour and Fiber Console themes share the same board geometry and tray. [Game rules](prd.md).
 
 ## Play on iPhone
 
@@ -29,4 +29,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover all 44 reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of First light, Underpass, Switchback, Return passage, Loop exchange and Night shift.
+Run `flutter analyze` and `flutter test`. The tests cover all 45 reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of First light, Underpass, Turn the insert, Switchback, Return passage, Loop exchange and Night shift.

@@ -14,14 +14,6 @@ class MazeBoardLayout {
   static const deviceScale = .90;
   static const socketWidth = .68;
 
-  // Fit the largest occupied span once so switching sheets preserves cell size.
-  static final Size fitSize = puzzleSet.sheets
-      .map((sheet) => MazeBoardLayout(sheet).field.size)
-      .reduce(
-        (a, b) =>
-            Size(math.max(a.width, b.width), math.max(a.height, b.height)),
-      );
-
   final _drawings = <MazePlate, MazeBoardLayout>{};
   MazeBoardLayout forPlate(MazePlate p) => p == plate
       ? this
@@ -105,6 +97,7 @@ class MazeBoardLayout {
   // Allow for tap targets, directional arrows and the travelling digit beside
   // the outermost fiber, including a clip fitted after the board is laid out.
   late final Rect field = sheet.outside.keys
+      .followedBy(sheet.junctions.keys.where((p) => !sheet.onPlate(p)))
       .followedBy([sheet.source])
       .fold(
         sheet.plates
@@ -130,7 +123,11 @@ class MazeBoardLayout {
                 !plate.contains(plate.origin + entry.key + headings[d]))
               _opening(entry.key, (d + 2) % 4),
     ] else
-      for (final entry in sheet.outside.entries)
+      for (final entry in {
+        ...sheet.outside,
+        for (final e in sheet.junctions.entries)
+          if (!sheet.onPlate(e.key)) e.key: junctionPassages[e.value],
+      }.entries)
         for (final lane in entry.value)
           for (final d in [lane.a, lane.b])
             if (d >= 0 && plate.contains(entry.key + headings[d]))
@@ -179,10 +176,11 @@ class MazeBoardLayout {
     final direction = headings.indexOf(outside - inside);
     final entry = (direction + 2) % 4;
     final mates =
-        sheet.outside[outside]?.any(
-          (lane) => lane.a == entry || lane.b == entry,
-        ) ??
-        false;
+        sheet.junctions.containsKey(outside) ||
+        (sheet.outside[outside]?.any(
+              (lane) => lane.a == entry || lane.b == entry,
+            ) ??
+            false);
     final port = point(inside);
     final outward = localPoint(headings[direction]);
     if (!mates && !rotatingTip) return port + outward * .21;

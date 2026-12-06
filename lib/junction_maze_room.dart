@@ -210,6 +210,27 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     );
   }
 
+  Widget _junctionTarget(_FiberGrid grid, Cell cell) => Positioned.fromRect(
+    rect: Rect.fromCenter(
+      center: grid.center(cell),
+      width: grid.pitch,
+      height: grid.pitch,
+    ),
+    child: Semantics(
+      button: true,
+      label: context.t('Set junction at {cell}', {'cell': cellLabel(cell)}),
+      value: context.t(junctionSettingNames[run.junctionSetting(cell)]),
+      child: GestureDetector(
+        key: ValueKey('junction-${cell.x}-${cell.y}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() {
+          run.turnJunction(cell);
+          revision++;
+        }),
+      ),
+    ),
+  );
+
   Widget _rotorTarget(_FiberGrid grid, int index, Rotor rotor) {
     final sheet = run.sheet;
     final target = sheet.plates.length + index;
@@ -454,6 +475,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                         run.fittedToolAt(Cell(x, y)) != null)
                       _fitTarget(grid, Cell(x, y)),
               if (run.canBuild)
+                for (final cell in widget.sheet.junctions.keys)
+                  _junctionTarget(grid, cell),
+              if (run.canBuild)
                 for (final (i, rotor) in run.sheet.rotors.indexed)
                   _rotorTarget(grid, i, rotor),
             ],
@@ -589,6 +613,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const clockTargetRule =
     'W, M and E mark the west, middle and east plates. Each clock turns the plate or insert with the matching letter.';
 
+const junctionSettingNames = [
+  'Straight crossing',
+  'East to south',
+  'East to north',
+];
+const junctionRule =
+    'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.';
+
 const insertRule =
     'Tap a lettered disc before launch to turn its two passages together. During play a matching CLK turns only that disc on a 1.';
 const dispatchRule =
@@ -608,6 +640,7 @@ class MazePartRules extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
+      const HelpEntry(title: 'Four-port junction', description: junctionRule),
       if (inserts)
         const HelpEntry(title: 'Turning inserts', description: insertRule),
       if (dispatches)
@@ -761,8 +794,8 @@ Offset _point(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
 class _FiberGrid {
   _FiberGrid(this.size, this.layout)
     : pitch = math.min(
-        size.width / MazeBoardLayout.fitSize.width,
-        size.height / MazeBoardLayout.fitSize.height,
+        size.width / layout.field.width,
+        size.height / layout.field.height,
       );
   final MazeBoardLayout layout;
   final Size size;
@@ -1025,8 +1058,59 @@ class _FiberDrawing extends CustomPainter {
       canvas.restore();
     }
 
+    void drawJunction(Cell cell, int owner, MazeBoardLayout drawing) {
+      final local = owner < 0 ? cell : cell - board.plates[owner].origin;
+      final center = owner < 0 ? layout.point(cell) : drawing.localPoint(local);
+      final body = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: center, width: .94, height: .94),
+        const Radius.circular(.23),
+      );
+      canvas.drawRRect(
+        body,
+        pen
+          ..style = PaintingStyle.fill
+          ..color = painted ? const Color(0xffffe9b4) : const Color(0xffffdcc7),
+      );
+      canvas.drawRRect(
+        body,
+        pen
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .065
+          ..color = fittingInk,
+      );
+      final setting = run.junctionSetting(cell);
+      for (final (i, lane) in junctionPassages[setting].indexed) {
+        final path = owner < 0
+            ? layout.lanePath(cell, lane)
+            : drawing.plateLanePath(local, lane);
+        if (i == 1 && setting == 0) {
+          canvas.drawPath(
+            path,
+            pen
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = .26
+              ..color = SheetStyle.mazeIvory,
+          );
+        }
+        if (painted) {
+          paintedStrand(('junction', cell, lane), path, WatercolourArt.copy);
+        } else {
+          _drawFiber(
+            canvas,
+            path,
+            jacket: SheetStyle.fittingRed,
+            core: SheetStyle.fiberCore,
+            fitted: true,
+          );
+        }
+      }
+    }
+
     final outerStrands = strandPath(board.outside, layout.lanePath);
     fibers(board.outside, outerStrands, false, layout);
+    for (final cell in board.junctions.keys.where((p) => !board.onPlate(p))) {
+      drawJunction(cell, -1, layout);
+    }
     for (final (index, plate) in board.plates.indexed) {
       final drawing = layout.forPlate(plate);
       final innerStrands = strandPath(plate.fixedPlate, drawing.plateLanePath);
@@ -1134,6 +1218,9 @@ class _FiberDrawing extends CustomPainter {
           .74,
           painted ? ink : SheetStyle.mazeIvory,
         );
+      }
+      for (final cell in board.junctions.keys.where(plate.contains)) {
+        drawJunction(cell, index, drawing);
       }
       // Player-laid strands follow the same lane geometry as their fixed neighbours.
       for (final e in run.build.tiles.entries) {
@@ -1310,7 +1397,7 @@ class _FiberDrawing extends CustomPainter {
       }
     }
     if (board.east != null || board.rotors.isNotEmpty) {
-      for (final site in board.clockSites!.entries) {
+      for (final site in (board.clockSites ?? const <Cell, int>{}).entries) {
         lettering(
           board.targetMark(site.value),
           layout.point(site.key) + const Offset(0, -.56),

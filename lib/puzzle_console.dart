@@ -188,16 +188,9 @@ class PuzzleConsole extends StatelessWidget {
                           fit: BoxFit.fill,
                           paperTint: Colors.black,
                         ),
-                      SafeArea(
-                        right: false,
-                        // Balance the device insets around the board's centre.
-                        // The info panel owns the physical right edge.
-                        minimum: EdgeInsets.symmetric(
-                          horizontal: insets.left,
-                          vertical: math.max(insets.top, insets.bottom),
-                        ),
-                        child: viewport,
-                      ),
+                      // Keep the hardware inset at the physical edge. The
+                      // control panel already protects the other side.
+                      SafeArea(right: false, child: viewport),
                     ],
                   ),
                 ),
