@@ -18,23 +18,43 @@ class PuzzleBrief extends StatelessWidget {
     super.key,
     required this.objective,
     required this.readings,
-    this.marks = 0,
-    this.onStars,
     this.socketColor,
   });
   final String objective;
   final List<PuzzleReading> readings;
-  final int marks;
-  final VoidCallback? onStars;
   final Color? socketColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasRoles = readings.any((r) => r.role != null);
+    final table = _TargetReadings(readings, hasRoles, socketColor);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(objective, style: draftingLettering(16, spacing: .05)),
+        const SizedBox(height: 3),
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: table),
+      ],
+    );
+  }
+}
+
+class SolutionStarsButton extends StatelessWidget {
+  const SolutionStarsButton({
+    super.key,
+    required this.marks,
+    required this.onPressed,
+  });
+
+  final int marks;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     const masks = [1, 2, 4];
     final earned = masks.where((mask) => marks & mask != 0).length;
-    final starsButton = Semantics(
+    return Semantics(
       button: true,
-      enabled: onStars == null ? false : null,
       label: context.t('{earned} of {total} Solution Stars', {
         'earned': earned,
         'total': 3,
@@ -44,47 +64,19 @@ class PuzzleBrief extends StatelessWidget {
         message: context.t('Solution stars'),
         child: InkWell(
           key: const ValueKey('solution-stars'),
-          onTap: onStars,
+          onTap: onPressed,
           child: SizedBox(
             height: 44,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final mask in masks)
-                  SolutionStar(earned: marks & mask != 0, size: 18),
+                  SolutionStar(earned: marks & mask != 0, size: 16),
               ],
             ),
           ),
         ),
       ),
-    );
-    final hasRoles = readings.any((r) => r.role != null);
-    final table = _TargetReadings(readings, hasRoles, socketColor);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(objective, style: draftingLettering(16, spacing: .05)),
-        const SizedBox(height: 3),
-        LayoutBuilder(
-          builder: (context, box) {
-            final minimumReadingWidth = MediaQuery.textScalerOf(context)
-                .scale(hasRoles ? 126 : 50);
-            if (box.maxWidth < minimumReadingWidth + 58) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [table, starsButton],
-              );
-            }
-            return Row(
-              children: [
-                Expanded(child: table),
-                const SizedBox(width: 4),
-                starsButton,
-              ],
-            );
-          },
-        ),
-      ],
     );
   }
 }
@@ -165,7 +157,7 @@ class _TargetReadings extends StatelessWidget {
 }
 
 class PuzzleDigitSocket extends StatelessWidget {
-  static const double diameter = 20;
+  static const double diameter = 16;
 
   const PuzzleDigitSocket(
     this.digit, {
@@ -195,7 +187,7 @@ class PuzzleDigitSocket extends StatelessWidget {
         '$digit',
         style:
             draftingLettering(
-              16,
+              13,
               spacing: 0,
               weight: FontWeight.w600,
               color: filled ? sheet.paper : sheet.ink,

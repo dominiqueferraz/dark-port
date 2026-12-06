@@ -9,7 +9,7 @@ import 'sheet_style.dart';
 /// Measure against the initial inventory so returning parts keep the same column widths.
 class PartsTray extends StatelessWidget {
   const PartsTray({super.key, required this.stock, required this.parts});
-  final Map<String, int?> stock;
+  final Iterable<int> stock;
   final List<Widget> parts;
   static const tileHeight = 44.0;
   static const glyphSize = 26.0;
@@ -18,33 +18,23 @@ class PartsTray extends StatelessWidget {
     spacing: 0,
   ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-  static final labelStyle = draftingLettering(15, spacing: .05);
-
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final measure = TextPainter(
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      );
       const gap = 2.0;
-      const inset = 7.0;
-      double minWidth = 0;
-      for (final entry in stock.entries) {
-        measure.text = TextSpan(
-          children: [
-            TextSpan(text: context.t(entry.key), style: labelStyle),
-            if (entry.value != null)
-              TextSpan(text: '×${entry.value}', style: countStyle),
-          ],
-        );
-        measure.layout();
-        minWidth = math.max(minWidth, glyphSize + 19 + measure.width.ceil());
-      }
-      measure.dispose();
+      const inset = 3.0;
+      final scaler = MediaQuery.textScalerOf(context);
+      final digits = stock.fold(
+        1,
+        (n, count) => math.max(n, count.toString().length),
+      );
+      final minWidth =
+          tileHeight +
+          math.max(0, scaler.scale(13) - 13) * 2 +
+          (digits - 1) * scaler.scale(8);
       final columns = ((box.maxWidth - 2 * inset + gap) / (minWidth + gap))
           .floor()
-          .clamp(1, 2);
+          .clamp(1, 4);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -94,38 +84,32 @@ class TrayPartFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final ink = sheet.usesFiberConsole ? SheetStyle.fiberPlate : sheet.ink;
-    return Row(
-      spacing: 2,
-      children: [
-        SizedBox.square(
-          dimension: PartsTray.glyphSize,
-          child: enabled ? symbol : Opacity(opacity: .38, child: symbol),
-        ),
-        Expanded(
-          child: Text(
-            context.t(name),
-            style: PartsTray.labelStyle.copyWith(
-              color: enabled ? ink : sheet.faint,
-            ),
+    return Semantics(
+      label: context.t(name),
+      value: count?.toString(),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 2,
+        children: [
+          SizedBox.square(
+            dimension: PartsTray.glyphSize,
+            child: enabled ? symbol : Opacity(opacity: .38, child: symbol),
           ),
-        ),
-        if (count != null)
-          DecoratedBox(
-            decoration: ShapeDecoration(
-              shape: const StadiumBorder(),
-              color: ink.withValues(alpha: .11),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-              child: Text(
-                '×$count',
-                style: PartsTray.countStyle.copyWith(
-                  color: enabled ? ink : sheet.faint,
+          if (count != null)
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '×$count',
+                  style: PartsTray.countStyle.copyWith(
+                    color: enabled ? ink : sheet.faint,
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

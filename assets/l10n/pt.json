@@ -167,7 +167,6 @@
   "Fit and turn": "Encaixar e girar",
   "Select a tray part and tap a socket to fit it. Tap again with the same part selected, or hold the fitted piece, to turn it.": "Selecione uma peça na bandeja e toque em um encaixe para colocá-la. Para girá-la, toque de novo com a mesma peça selecionada ou mantenha pressionada a peça no tabuleiro.",
   "Fit a clip": "Encaixar um leitor",
-  "The count shows how many pieces remain. Used-up parts disappear.": "O número indica quantas peças restam. Quando a última é usada, ela sai da bandeja.",
   "Play and Pause": "Jogar e pausar",
   "Play runs the pulse. Pause holds it in place. The tray stays empty during a run, including while paused.": "Jogar põe o pulso em movimento. Pausar o detém onde está. A bandeja fica vazia durante a execução, inclusive nas pausas.",
   "Rewind restores the launch layout and remaining stock. After a run, Edit launch build does the same.": "Voltar ao início recupera a montagem inicial e as peças restantes. Após a execução, Editar montagem inicial faz o mesmo.",
@@ -179,7 +178,6 @@
   "Loads the token onto a 1 arriving in the marked direction. The bit carries it onward.": "Entrega a ficha ao 1 que chega no sentido indicado. O bit segue com a ficha.",
   "A1 · Archive": "A1 · Arquivo",
   "Accepts a 1 carrying the token in the marked direction once the dock has registered a 0.": "Depois que a doca registra um 0, aceita um 1 que chegue com a ficha no sentido indicado.",
-  "The count shows how many pieces remain. Used-up parts disappear. Hold a tray part to read its rule.": "O número indica quantas peças restam. Quando a última é usada, ela sai da bandeja. Mantenha uma peça da bandeja pressionada para ler sua regra.",
   "The goal and required digits appear beside the board. A digit fills when its condition is met.": "O objetivo e os dígitos exigidos aparecem ao lado do tabuleiro. O círculo de cada dígito é preenchido quando sua condição é atendida.",
   "End of a run": "Fim da execução",
   "A check marks the final delivery on the board. An open joint, a closed loop or a rejected delivery stops the run. The marker shows where it ended.": "Uma marca de confirmação indica a entrega final no tabuleiro. Uma conexão aberta, um ciclo fechado ou uma entrega recusada encerra a execução. O marcador mostra onde ela terminou.",
@@ -235,9 +233,10 @@
   "Token Run": "Entrega da ficha",
   "Collect T1 and deliver the token to R1.": "Pegue a ficha em T1 e entregue-a ao R1.",
   "Choose Play, open a group, then choose a numbered puzzle. Complete the first puzzle to unlock the next.": "Toque em Jogar, abra um grupo e escolha um desafio numerado. Conclua o primeiro para desbloquear o próximo.",
-  "Each puzzle has three stars. Tap the stars in the brief to see its goals. A delivery earns the first star. Try another route to collect the other stars across replays.": "Cada desafio tem três estrelas. Toque nas estrelas do objetivo para ver as metas. Uma entrega rende a primeira estrela. Experimente outra rota para ganhar as demais ao jogar de novo.",
   "This clears earned stars and locks later puzzles again.": "Isso apaga as estrelas conquistadas e volta a bloquear os desafios seguintes.",
   "A small dot marks a fiber end that can connect as a plate turns. When two ends align, their dots meet. The triangle in a plate’s corner turns with the plate.": "Um ponto marca a ponta de uma fibra que pode se conectar quando uma placa gira. Quando as pontas se alinham, os pontos se encontram. O triângulo no canto da placa gira com ela.",
   "Clips fit on unoccupied straight outer fibers. A clip reads a bit travelling with its arrow. A bit travelling against it passes unchanged.": "Encaixe os leitores em fibras externas retas e livres. O leitor atua quando o bit segue a seta. No sentido contrário, o bit passa sem alteração.",
-  "A bit following the arrow turns the connected plate 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.": "Quando o bit segue a seta, um 1 gira a placa conectada em 90° no sentido horário. Um 0 mantém a posição. Selecione CLK para ver os encaixes livres. Toque em um CLK instalado para inverter a seta."
+  "A bit following the arrow turns the connected plate 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.": "Quando o bit segue a seta, um 1 gira a placa conectada em 90° no sentido horário. Um 0 mantém a posição. Selecione CLK para ver os encaixes livres. Toque em um CLK instalado para inverter a seta.",
+  "Each puzzle has three stars. Tap the stars beside the puzzle title to see its goals. The beat count takes their place during playback. A delivery earns the first star. Try another route to collect the other stars across replays.": "Cada desafio tem três estrelas. Toque nas estrelas ao lado do título para ver as metas. Durante a execução, o contador de pulsos aparece no lugar delas. Uma entrega rende a primeira estrela. Experimente outra rota para ganhar as demais ao jogar de novo.",
+  "Each symbol shows the remaining count. Hold it to see the part name and rule. Used-up parts disappear.": "A quantidade restante aparece ao lado de cada símbolo. Mantenha-o pressionado para ver o nome e a regra da peça. As peças esgotadas desaparecem."
 }

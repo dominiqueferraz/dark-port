@@ -27,7 +27,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Solution stars',
-          description: 'Each puzzle has three stars. Tap the stars in the brief to see its goals. A delivery earns the first star. Try another route to collect the other stars across replays.',
+          description: 'Each puzzle has three stars. Tap the stars beside the puzzle title to see its goals. The beat count takes their place during playback. A delivery earns the first star. Try another route to collect the other stars across replays.',
         ),
         const HelpEntry(
           title: 'Source',
@@ -71,11 +71,9 @@ class HowToPlay extends StatelessWidget {
           title: 'Move or remove a part',
           description: moveFittingRule,
         ),
-        HelpEntry(
+        const HelpEntry(
           title: 'Tray',
-          description: sheet.usesWatercolourPaper
-              ? 'The count shows how many pieces remain. Used-up parts disappear. Hold a tray part to read its rule.'
-              : 'The count shows how many pieces remain. Used-up parts disappear.',
+          description: 'Each symbol shows the remaining count. Hold it to see the part name and rule. Used-up parts disappear.',
         ),
         const HelpEntry(
           title: 'Play and Pause',

@@ -208,10 +208,10 @@ void main() {
           }
           await tester.tap(find.byTooltip('Play'));
           await waitForBoardResult(route.ending.message);
-          expect(find.text('Beat ${route.beats}'), findsOneWidget);
+          expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
           await capture('sheet-${sheet.number}-solved');
           await tap(find.byTooltip('Edit launch build'));
-          expect(find.text('Beat 0'), findsOneWidget);
+          expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
           await tap(find.byTooltip('Back to group'));
         }
         expect((await store.load())[sheet.progressId], 7);

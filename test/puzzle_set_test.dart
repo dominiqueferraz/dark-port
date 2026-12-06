@@ -481,18 +481,22 @@ void main() {
                 await t.pump();
               }
             }
-            await t.tap(find.text('Beat 0'));
-            await t.pump();
-            expect(find.text('Beat 0'), findsOneWidget);
+            final stars = find.byKey(const ValueKey('solution-stars'));
+            expect(stars, findsOneWidget);
+            final headerCenter = t.getCenter(stars);
             await t.tap(find.byTooltip('Play'));
+            await t.pump();
+            expect(stars, findsNothing);
+            expect(t.getCenter(find.text('Beat 1')), headerCenter);
+            await t.tap(find.text('Beat 1'));
             await t.pump();
             expect(find.text('Beat 1'), findsOneWidget);
             await t.pump(Duration(milliseconds: 115 * (actions.beats + 1)));
             expect(wins, 1, reason: '${sheet.number} build ${i + 1}');
-            expect(find.text('Beat ${actions.beats}'), findsOneWidget);
+            expect(stars, findsOneWidget);
             await t.tap(find.byTooltip('Edit launch build'));
             await t.pumpAndSettle();
-            expect(find.text('Beat 0'), findsOneWidget);
+            expect(stars, findsOneWidget);
           }
         }
       },

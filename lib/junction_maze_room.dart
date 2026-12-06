@@ -358,14 +358,29 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   Widget _trayTile(BuildContext context, BuildTool tool) {
     final sheet = context.sheet;
     final chosen = selected == tool;
-    final compact = sheet.usesWatercolourPaper;
     final count = run.build.remaining(tool);
-    final accent = compact ? sheet.ink : SheetStyle.fittingInk;
-    final button = Semantics(
+    final accent = sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk;
+    return Semantics(
       selected: chosen,
       child: TextButton(
         key: ValueKey('tool-${tool.name}'),
         onPressed: () => setState(() => selected = tool),
+        onLongPress: () {
+          showDialog<void>(
+            context: context,
+            builder: (context) => DraftingAlertDialog(
+              title: context.t(tool.label),
+              content: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MazeToolIcon(tool),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(context.t(tool.rule))),
+                ],
+              ),
+            ),
+          );
+        },
         style: TextButton.styleFrom(
           minimumSize: const Size(0, PartsTray.tileHeight),
           visualDensity: VisualDensity.standard,
@@ -387,27 +402,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           count: count,
         ),
       ),
-    );
-    if (!compact) return button;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onLongPress: () {
-        showDialog<void>(
-          context: context,
-          builder: (context) => DraftingAlertDialog(
-            title: context.t(tool.label),
-            content: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                MazeToolIcon(tool),
-                const SizedBox(width: 10),
-                Expanded(child: Text(context.t(tool.rule))),
-              ],
-            ),
-          ),
-        );
-      },
-      child: button,
     );
   }
 
@@ -474,12 +468,21 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       titleAccent: SheetStyle.fiberPlate,
       boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
-      status: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          context.t('Beat {n}', {'n': run.beat}),
-          style: draftingLettering(13, color: accent),
-        ),
+      status: SizedBox(
+        width: 48,
+        height: 44,
+        child: playing
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  context.t('Beat {n}', {'n': run.beat}),
+                  style: draftingLettering(13, color: accent),
+                ),
+              )
+            : SolutionStarsButton(
+                marks: widget.marks | run.solutionStars,
+                onPressed: showStars,
+              ),
       ),
       header: PuzzleNavigation(
         number: widget.sheet.number,
@@ -566,8 +569,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PuzzleBrief(
-              marks: widget.marks | run.solutionStars,
-              onStars: showStars,
               objective: context.t(widget.sheet.objective),
               socketColor: sheet.usesFiberConsole ? accent : null,
               readings: [
@@ -655,9 +656,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ),
       ),
       tray: PartsTray(
-        stock: {
-          for (final e in widget.sheet.stock.entries) e.key.label: e.value,
-        },
+        stock: widget.sheet.stock.values,
         parts: [
           if (run.canBuild)
             for (final tool in widget.sheet.stock.keys)

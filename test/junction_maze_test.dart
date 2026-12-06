@@ -283,6 +283,18 @@ void main() {
             expect(info.contains(content.center), isTrue);
           }
 
+          final tiles = [
+            for (final tool in sheet.stock.keys) find.byKey(ValueKey('tool-${tool.name}')),
+          ];
+          expect(tiles.map((tile) => t.getCenter(tile).dy).toSet(), hasLength(1));
+          final firstTile = tiles.first;
+          expect(find.descendant(of: firstTile, matching: find.text(sheet.initialTool.label)), findsNothing);
+          await t.longPress(firstTile);
+          await t.pumpAndSettle();
+          expect(find.text(sheet.initialTool.label), findsOneWidget);
+          await t.tap(find.byTooltip('Close'));
+          await t.pumpAndSettle();
+
           await t.tap(find.byKey(ValueKey('fit-${socket.x}-${socket.y}')));
           await t.pumpAndSettle();
           final selected = sheet.initialTool;
@@ -302,7 +314,7 @@ void main() {
           }
           final digits = find.byType(PuzzleDigitSocket);
           for (var i = 0; i < digits.evaluate().length; i++) {
-            expect(t.getSize(digits.at(i)), const Size.square(20));
+            expect(t.getSize(digits.at(i)), const Size.square(16));
             await checkVisible(digits.at(i));
           }
           expect(t.takeException(), isNull);
@@ -429,8 +441,10 @@ void main() {
       await t.pump();
       expect(find.text('Beat 1'), findsOneWidget);
       expect(find.byType(TrayPartFace), findsNothing);
+      expect(find.byKey(const ValueKey('solution-stars')), findsNothing);
       await t.tap(find.byTooltip('Pause'));
       await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
       expect(fitting, findsNothing);
       expect(find.byType(TrayPartFace), findsNothing);
       await t.tap(find.byTooltip('Play'));
@@ -452,7 +466,7 @@ void main() {
       expect(store.writes, 1);
       expect(store.stars['second-pass'], 3);
       await tap(find.byTooltip('Edit launch build'));
-      expect(find.text('Beat 0'), findsOneWidget);
+      expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
       final clock = find.byKey(const ValueKey('tool-clock'));
       expect(clock, findsNothing);
       final panel = t.getRect(find.byKey(const ValueKey('puzzle-info')));
