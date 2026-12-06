@@ -18,6 +18,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.panel,
     required this.title,
     this.status,
+    this.titleAccent = SheetStyle.fiberJacket,
     required this.tray,
     this.lessonTarget,
     this.cellCenter,
@@ -27,6 +28,7 @@ class PuzzleConsole extends StatelessWidget {
   final String title;
   final Color? boardColor;
   final Widget? status;
+  final Color titleAccent;
   final math.Point<int>? lessonTarget;
   final Offset Function(Size, math.Point<int>)? cellCenter;
   final Key? trayRegionKey;
@@ -119,7 +121,11 @@ class PuzzleConsole extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SheetSectionLabel(title, trailing: status),
+                          SheetSectionLabel(
+                            title,
+                            trailing: status,
+                            accent: titleAccent,
+                          ),
                           panel,
                         ],
                       ),

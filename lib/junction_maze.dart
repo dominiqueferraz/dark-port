@@ -3,7 +3,17 @@ import 'machine.dart' show Cell, headings;
 typedef FiberLane = ({int a, int b});
 typedef FiberMap = Map<Cell, List<FiberLane>>;
 
-enum FiberPart { clock, invert, dock, token, archive, receiver }
+enum FiberPart {
+  clock('CLK'),
+  invert('NOT'),
+  dock('B0'),
+  token('T1'),
+  archive('A1'),
+  receiver('R1');
+
+  const FiberPart(this.label);
+  final String label;
+}
 
 /// A directional, inline optical receiver. Heading is the direction of travel.
 class FiberReceiver {
@@ -75,6 +85,7 @@ class MazeSheet {
     required this.number,
     required this.title,
     required this.guide,
+    required this.objective,
     required this.initialTool,
     required this.width,
     required this.height,
@@ -87,7 +98,7 @@ class MazeSheet {
     this.side = 0,
     this.fixedPlate = const {},
   });
-  final String number, title, guide;
+  final String number, title, guide, objective;
   final BuildTool initialTool;
   final int width, height, side;
   final Cell source, origin;
@@ -104,6 +115,7 @@ class MazeSheet {
   static final firstLight = MazeSheet(
     number: '1.1',
     title: 'First light',
+    objective: 'Light the receiver.',
     guide: 'Send the 1 to R1. Choose a straight or elbow and tap an outlined gap to fit it. Tap the fitted piece again to turn it. Lift returns it to the tray. At a crossing the pulse follows the same strand. Play runs your route, Step follows one cell and Rewind lets you edit it.',
     initialTool: BuildTool.straight,
     width: 9,
@@ -123,6 +135,7 @@ class MazeSheet {
   static final switchback = MazeSheet(
     number: '1.8',
     title: 'Switchback',
+    objective: 'Deliver the token to A.',
     guide: 'Build the entire circuit before launch. Choose a straight or elbow, tap a marked cell to fit it, and tap again to turn it. At a fixed crossing the pulse stays on its strand. Fit up to two NOT clips and one optional CLK on straight outer fibers. Tap a clip again to reverse it. Lift returns a part to the tray. NOT flips an aligned bit. CLK copies it to the plate and a 1 turns the assembly. Other traffic passes through. B registers the first aligned 0 and lets it travel on. T loads the token on a 1. Reach A with a 1 and the token after B. Rewind to edit your launch build.',
     initialTool: BuildTool.elbow,
     width: 15,

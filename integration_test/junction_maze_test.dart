@@ -99,6 +99,10 @@ void main() {
 
       checkProgress();
       expect(find.text('1.1'), findsOneWidget);
+      expect(find.text('Light the receiver.'), findsOneWidget);
+      expect(find.text('R1'), findsOneWidget);
+      expect(find.text('Send a 1 across both gaps.'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsNothing);
       expect(find.byKey(const ValueKey('tool-clock')), findsNothing);
       final straight = find.byKey(const ValueKey('tool-straight'));
       expect(
@@ -123,6 +127,7 @@ void main() {
       await tester.tap(find.byTooltip('Play'));
       await waitFor(find.text('The receiver lit up.'));
       expect(find.text('Beat 8'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
       await capture('first-light-crossing');
       await tester.tap(find.byTooltip('Edit launch build'));
       await tester.pumpAndSettle();
@@ -139,6 +144,11 @@ void main() {
       await tester.tap(find.text('Switchback'));
       await tester.pumpAndSettle();
       checkProgress();
+      expect(find.text('Deliver the token to A.'), findsOneWidget);
+      for (final label in ['B0', 'T1', 'A1']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.byIcon(Icons.check), findsNothing);
       await capture('opening');
       await tester.tap(find.byTooltip('Parts guide'));
       await tester.pumpAndSettle();
@@ -156,6 +166,7 @@ void main() {
         ),
       );
       expect(find.text('Beat 93'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsNWidgets(3));
       await capture('archive');
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();

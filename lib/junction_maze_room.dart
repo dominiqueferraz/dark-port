@@ -13,6 +13,7 @@ import 'parts_tray.dart';
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
+import 'watercolour_icons.dart';
 import 'watercolour_rules.dart';
 
 class JunctionMazeRoom extends StatefulWidget {
@@ -165,7 +166,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   if (context.sheet.usesWatercolourPaper)
                     context.t('Press and hold a tray symbol to read its rule.'),
                   context.t(
-                    'The info panel shows the goal and current beat. Group navigation and star awards are disabled in the maze prototype.',
+                    'Match each target label to the board. A check marks a target you reached. Group navigation and stars are disabled in the maze prototype.',
                   ),
                   context.t(
                     context.sheet.usesFiberConsole
@@ -246,6 +247,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       tooltip: context.t(name),
       padding: EdgeInsets.zero,
       onPressed: action,
+      color: context.sheet.usesFiberConsole ? SheetStyle.fiberPlate : null,
       icon: Icon(icon, size: 20),
     ),
   );
@@ -261,11 +263,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         : end != null
         ? context.t(end.message)
         : run.beat == 0
-        ? context.t(
-            widget.sheet.simpleReceiver
-                ? 'Choose a part and tap a gap. Tap again to turn it.'
-                : 'Build before Play. Tap a fitted part again to turn it.',
-          )
+        ? context.t(switch (selected) {
+            BuildTool.clock || BuildTool.invert => 'Tap a straight fiber to fit the clip. Tap again to reverse its arrow.',
+            BuildTool.lift => selected.rule,
+            _ => 'Tap a gap to fit a fiber. Tap again to turn it, then press Play.',
+          })
         : widget.sheet.simpleReceiver
         ? context.t('Bit {digit}', {'digit': run.digit})
         : run.clockInput != null
@@ -281,12 +283,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 : 'Bit {digit} · empty carrier',
             {'digit': run.digit},
           );
+    final sheet = context.sheet;
+    final accent = sheet.usesFiberConsole ? SheetStyle.fittingInk : sheet.ink;
     return PuzzleConsole(
+      titleAccent: SheetStyle.fiberPlate,
       boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
       status: Text(
         context.t('Beat {n}', {'n': run.beat}),
-        style: draftingLettering(13),
+        style: draftingLettering(13, color: accent),
       ),
       header: WatercolourBar(
         child: Row(
@@ -294,15 +299,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             IconButton(
               tooltip: context.t('Back'),
               onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back),
+              color: accent,
+              icon: const SheetIcon(SheetGlyph.back),
             ),
-            Expanded(
-              child: Text(widget.sheet.number, style: draftingLettering(16)),
-            ),
+            Expanded(child: _MazeProgress(number: widget.sheet.number)),
             IconButton(
               tooltip: context.t('Parts guide'),
               onPressed: guide,
-              icon: const Icon(Icons.help_outline),
+              color: accent,
+              icon: const SheetIcon(SheetGlyph.book),
             ),
           ],
         ),
@@ -354,40 +359,80 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         },
       ),
       panel: Padding(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _MazeProgress(group: widget.sheet.number.split('.').first),
-            const SizedBox(height: 6),
+            Text(
+              context.t(widget.sheet.objective),
+              style: draftingLettering(17, weight: FontWeight.w600),
+            ),
+            const SizedBox(height: 3),
             if (widget.sheet.simpleReceiver)
-              Text(context.t('Join the gaps to light receiver R1.'))
+              _MazeTarget(
+                FiberPart.receiver,
+                'Send a 1 across both gaps.',
+                end == MazeEnding.lit,
+              )
             else ...[
-              Text(
-                context.t(
-                  run.dockReceipt == null
-                      ? '1 · Send a 0 through B'
-                      : run.dockReceipt!.token
-                      ? 'B received a 0 with the token'
-                      : 'B received a 0 without the token',
-                ),
+              _MazeTarget(
+                FiberPart.dock,
+                run.dockReceipt == null
+                    ? 'Pass B with a 0.'
+                    : run.dockReceipt!.token
+                    ? 'B received a 0 with the token'
+                    : 'B received a 0 without the token',
+                run.dockReceipt != null,
               ),
-              Text(context.t('2 · Archive a 1 with the token at A')),
+              _MazeTarget(
+                FiberPart.token,
+                'Pick up the token with a 1.',
+                run.token,
+              ),
+              _MazeTarget(
+                FiberPart.archive,
+                'Arrive with the token and a 1.',
+                end?.won == true,
+              ),
             ],
-            Divider(height: 10, thickness: .7, color: context.sheet.grid),
+            Divider(
+              height: 9,
+              thickness: .7,
+              color: accent.withValues(alpha: .25),
+            ),
             Semantics(
               liveRegion: end != null,
-              child: Text(
-                status,
-                style: TextStyle(
-                  color: end == null
-                      ? context.sheet.faint
-                      : end.won
-                      ? (context.sheet.usesFiberConsole
-                            ? SheetStyle.fittingInk
-                            : context.sheet.approval)
-                      : context.sheet.stamp,
-                ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      end != null
+                          ? (end.won
+                                ? Icons.check_circle_outline
+                                : Icons.error_outline)
+                          : run.canBuild
+                          ? Icons.touch_app_outlined
+                          : Icons.timeline,
+                      size: 15,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      status,
+                      style: TextStyle(
+                        color: end == null
+                            ? sheet.ink
+                            : end.won
+                            ? accent
+                            : sheet.stamp,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -438,48 +483,110 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 }
 
 class _MazeProgress extends StatelessWidget {
-  const _MazeProgress({required this.group});
-  final String group;
+  const _MazeProgress({required this.number});
+  final String number;
 
   @override
   Widget build(BuildContext context) {
     final ink = context.sheet.faint;
-    final label = context.t('Group {n}', {'n': group});
-    return Row(
+    final label = context.t('Group {n}', {'n': number.split('.').first});
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Semantics(
-            key: const ValueKey('maze-group'),
-            label: label,
-            button: true,
-            enabled: false,
-            excludeSemantics: true,
-            child: Row(
-              children: [
-                Icon(Icons.layers_outlined, color: ink, size: 15),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(label, style: draftingLettering(13, color: ink)),
+        Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  number,
+                  maxLines: 1,
+                  style: draftingLettering(16, weight: FontWeight.w600),
                 ),
-              ],
+              ),
             ),
-          ),
+            Semantics(
+              key: const ValueKey('maze-stars'),
+              label: context.t('Solution stars'),
+              button: true,
+              enabled: false,
+              excludeSemantics: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    const SolutionStar(earned: false, size: 16),
+                ],
+              ),
+            ),
+          ],
         ),
         Semantics(
-          key: const ValueKey('maze-stars'),
-          label: context.t('Solution stars'),
+          key: const ValueKey('maze-group'),
+          label: label,
           button: true,
           enabled: false,
           excludeSemantics: true,
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              for (var i = 0; i < 3; i++)
-                const SolutionStar(earned: false, size: 16),
+              Icon(Icons.layers_outlined, color: ink, size: 13),
+              const SizedBox(width: 3),
+              Flexible(
+                child: Text(label, style: draftingLettering(12, color: ink)),
+              ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MazeTarget extends StatelessWidget {
+  const _MazeTarget(this.part, this.instruction, this.complete);
+  final FiberPart part;
+  final String instruction;
+  final bool complete;
+
+  @override
+  Widget build(BuildContext context) {
+    final sheet = context.sheet;
+    final accent = sheet.usesFiberConsole ? SheetStyle.fiberPlate : sheet.ink;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Row(
+        children: [
+          Container(
+            constraints: const BoxConstraints(minWidth: 27),
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(color: accent, width: .8),
+              color: complete ? accent : SheetStyle.mazeIvory,
+            ),
+            child: Text(
+              part.label,
+              style: draftingLettering(
+                13,
+                weight: FontWeight.w600,
+                color: complete ? Colors.white : accent,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(child: Text(context.t(instruction))),
+          if (complete)
+            Icon(
+              Icons.check,
+              size: 16,
+              color: accent,
+              semanticLabel: context.t('Complete'),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -974,19 +1081,11 @@ class _FiberDrawing extends CustomPainter {
     device(board.source, 0, '1', SheetStyle.mazeIvory, ink);
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       final active = run.build.readers.containsKey(d.at);
-      final label = switch (d.part) {
-        FiberPart.receiver => 'R1',
-        FiberPart.clock => 'CLK',
-        FiberPart.invert => 'NOT',
-        FiberPart.dock => 'B0',
-        FiberPart.archive => 'A1',
-        FiberPart.token => 'T1',
-      };
       final lit = d.part == FiberPart.receiver && run.ending == MazeEnding.lit;
       device(
         d.at,
         d.heading,
-        label,
+        d.part.label,
         lit
             ? targetInk
             : active
