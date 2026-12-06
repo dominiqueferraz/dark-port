@@ -946,7 +946,7 @@ void main() {
       final tileHeight = tester.getSize(firstTile).height;
       final columns = ((trayWidth - 4) / (tester.getSize(firstTile).width + 2))
           .round();
-      expect(columns, inInclusiveRange(2, 4));
+      expect(columns, inInclusiveRange(1, 2));
       for (final part in l.stock.keys) {
         final tile = find.byKey(ValueKey('tray-${part.code}'));
         final size = tester.getSize(tile);
@@ -956,9 +956,8 @@ void main() {
         );
         expect(size.height, 44);
         expect(size.height, tileHeight);
-        expect(
+        final name = tester.getRect(
           find.descendant(of: tile, matching: find.text(part.label)),
-          findsNothing,
         );
         final count = tester.getRect(
           find.descendant(of: tile, matching: find.text('×${l.stock[part]}')),
@@ -972,11 +971,9 @@ void main() {
           ),
         );
         expect(glyph.size, const Size.square(26));
-        expect(glyph.right + 4, closeTo(count.left, .01));
-        expect(
-          (glyph.left + count.right) / 2,
-          closeTo(tester.getCenter(tile).dx, .01),
-        );
+        expect(glyph.right, lessThan(name.left));
+        expect(name.right, lessThan(count.left));
+        expect(name.center.dy, closeTo(glyph.center.dy, .01));
         expect(tester.getRect(tile).contains(glyph.topLeft), isTrue);
         expect(tester.getRect(tile).contains(glyph.bottomRight), isTrue);
       }
@@ -1558,7 +1555,7 @@ void main() {
     expect(find.text(Part.copy.rule), findsOneWidget);
     expect(
       find.descendant(of: tile, matching: find.text(Part.copy.label)),
-      findsNothing,
+      findsOneWidget,
     );
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();

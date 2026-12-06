@@ -201,7 +201,7 @@ Future<void> showPartsGuide(
                       if (context.sheet.usesWatercolourPaper)
                         Text(
                           context.t(
-                            'Press and hold a tray symbol to read its rule.',
+                            'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
                           ),
                         ),
                       _EquipmentList(names, level),

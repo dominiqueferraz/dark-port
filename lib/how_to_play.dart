@@ -72,7 +72,7 @@ class _WalkthroughState extends State<_Walkthrough> {
           Text(
             context.t(
               step == _Step.place && context.sheet.usesWatercolourPaper
-                  ? 'Hold a tray symbol to read its rule. Tap a cell or drag to place. Edits restart the run. Speed and zoom are below the tray.'
+                  ? 'Hold a tray part to read its rule. Tap a cell or drag to place. Edits restart the run. Speed and zoom are below the tray.'
                   : step.body,
             ),
             style: const TextStyle(fontSize: 16),

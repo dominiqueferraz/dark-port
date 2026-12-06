@@ -29,27 +29,22 @@ class PartsTray extends StatelessWidget {
       );
       const gap = 2.0;
       const inset = 3.0;
-      final compact = context.sheet.usesWatercolourPaper;
-      double minWidth = compact ? 56 : 0;
+      double minWidth = 0;
       for (final entry in stock.entries) {
         measure.text = TextSpan(
           children: [
-            if (!compact)
-              TextSpan(text: context.t(entry.key), style: labelStyle),
+            TextSpan(text: context.t(entry.key), style: labelStyle),
             if (entry.value != null)
               TextSpan(text: '×${entry.value}', style: countStyle),
           ],
         );
         measure.layout();
-        minWidth = math.max(
-          minWidth,
-          glyphSize + (compact ? 14 : 9) + measure.width.ceil(),
-        );
+        minWidth = math.max(minWidth, glyphSize + 9 + measure.width.ceil());
       }
       measure.dispose();
       final columns = ((box.maxWidth - 2 * inset + gap) / (minWidth + gap))
           .floor()
-          .clamp(1, compact ? 4 : 2);
+          .clamp(1, 2);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -79,7 +74,7 @@ class PartsTray extends StatelessWidget {
   );
 }
 
-/// The painted tray groups each mark with its quantity around one centre.
+/// The same reading order for inventory in both themes.
 class TrayPartFace extends StatelessWidget {
   const TrayPartFace({
     super.key,
@@ -93,16 +88,11 @@ class TrayPartFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = context.sheet.usesWatercolourPaper;
     return Row(
-      spacing: compact ? 4 : 1,
-      mainAxisAlignment: compact
-          ? MainAxisAlignment.center
-          : MainAxisAlignment.start,
+      spacing: 1,
       children: [
         SizedBox.square(dimension: PartsTray.glyphSize, child: symbol),
-        if (!compact)
-          Expanded(child: Text(context.t(name), style: PartsTray.labelStyle)),
+        Expanded(child: Text(context.t(name), style: PartsTray.labelStyle)),
         if (count != null)
           Text(
             '×$count',

@@ -107,7 +107,14 @@ void main() {
       final straight = find.byKey(const ValueKey('tool-straight'));
       expect(
         find.descendant(of: straight, matching: find.text('Straight')),
-        theme == 'Watercolour' ? findsNothing : findsOneWidget,
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('tool-lift')),
+          matching: find.text('Lift'),
+        ),
+        findsOneWidget,
       );
       if (theme == 'Watercolour') {
         await tester.longPress(straight);

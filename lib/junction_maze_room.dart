@@ -164,7 +164,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 [
                   context.t(widget.sheet.guide),
                   if (context.sheet.usesWatercolourPaper)
-                    context.t('Press and hold a tray symbol to read its rule.'),
+                    context.t(
+                      'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
+                    ),
                   context.t(
                     'Match each target label to the board. A check marks a target you reached. Group navigation and stars are disabled in the maze prototype.',
                   ),
@@ -190,7 +192,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final accent = compact ? sheet.ink : SheetStyle.fittingInk;
     final button = Semantics(
       selected: chosen,
-      label: compact ? context.t(tool.label) : null,
       child: TextButton(
         key: ValueKey('tool-${tool.name}'),
         onPressed: run.canBuild ? () => setState(() => selected = tool) : null,
@@ -792,7 +793,8 @@ class _FiberDrawing extends CustomPainter {
       canvas.drawPicture(picture);
     }
 
-    void fibers(FiberMap map, bool moving) {
+    Rect? fixedBounds;
+    void fibers(FiberMap map, bool onPlate) {
       final strands = Path();
       for (final e in map.entries) {
         for (final lane in e.value) {
@@ -813,7 +815,7 @@ class _FiberDrawing extends CustomPainter {
           _drawFiber(
             canvas,
             path,
-            jacket: moving ? Colors.black : SheetStyle.fiberJacket,
+            jacket: onPlate ? Colors.black : SheetStyle.fiberJacket,
             core: SheetStyle.fiberRedCore,
           );
         }
@@ -829,12 +831,88 @@ class _FiberDrawing extends CustomPainter {
         if (painted) {
           WatercolourArt.turn.paint(canvas, _point(e.key), .61);
         }
-        coat(bridge, moving ? plateInk : SheetStyle.mazeIvory, .39);
+        coat(
+          bridge,
+          onPlate || (fixedBounds?.contains(_point(e.key)) ?? false)
+              ? plateInk
+              : SheetStyle.mazeIvory,
+          .39,
+        );
         drawStrands((e.key, e.value.last), bridge);
         canvas.restore();
       }
     }
 
+    void drawPlate(Rect bounds) {
+      final plateRect = RRect.fromRectAndRadius(
+        bounds,
+        const Radius.circular(.23),
+      );
+      canvas.drawRRect(
+        plateRect,
+        pen
+          ..style = PaintingStyle.fill
+          ..color = plateInk,
+      );
+      if (painted) {
+        canvas.save();
+        canvas.clipRRect(plateRect);
+        WatercolourArt.paintPlateWash(canvas, plateRect.outerRect);
+        canvas.restore();
+      }
+      canvas.drawRRect(
+        plateRect,
+        pen
+          ..style = PaintingStyle.stroke
+          ..color = fittingInk
+          ..strokeWidth = painted ? .065 : .045,
+      );
+    }
+
+    final localRim = Rect.fromLTWH(
+      -.49,
+      -.49,
+      board.side - .02,
+      board.side - .02,
+    );
+    final rim = localRim.shift(_point(board.origin));
+    final components = [
+      board.source,
+      for (final fixture in board.fixtures) fixture.at,
+      ...run.build.readers.keys,
+    ];
+    if (board.rotates) {
+      // Stationary mounts meet the aligned rim. The fibers and device faces
+      // are drawn over them and the turntable still sweeps past them.
+      for (final cell in components) {
+        final c = _point(cell);
+        final contact = Offset(
+          c.dx.clamp(rim.left, rim.right).toDouble(),
+          c.dy.clamp(rim.top, rim.bottom).toDouble(),
+        );
+        final delta = contact - c;
+        if ((delta.dx == 0 || delta.dy == 0) &&
+            delta.distance <= .52 &&
+            delta != Offset.zero) {
+          canvas.drawLine(
+            c,
+            contact,
+            Paint()
+              ..color = fittingInk
+              ..strokeWidth = .22,
+          );
+        }
+      }
+    } else {
+      // The fixed plate supports the lead fibers up to the component faces.
+      var bounds = rim;
+      for (final cell in components) {
+        final c = _point(cell);
+        bounds = bounds.expandToInclude(Rect.fromPoints(c, c));
+      }
+      fixedBounds = bounds;
+      drawPlate(bounds);
+    }
     fibers(board.outside, false);
     canvas.save();
     final radius = (board.side - 1) / 2;
@@ -842,29 +920,7 @@ class _FiberDrawing extends CustomPainter {
     canvas.translate(middle.dx, middle.dy);
     canvas.rotate(angle.value * math.pi / 2);
     canvas.translate(-radius, -radius);
-    final plateRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(-.49, -.49, board.side - .02, board.side - .02),
-      const Radius.circular(.23),
-    );
-    canvas.drawRRect(
-      plateRect,
-      pen
-        ..style = PaintingStyle.fill
-        ..color = plateInk,
-    );
-    if (painted) {
-      canvas.save();
-      canvas.clipRRect(plateRect);
-      WatercolourArt.paintPlateWash(canvas, plateRect.outerRect);
-      canvas.restore();
-    }
-    canvas.drawRRect(
-      plateRect,
-      pen
-        ..style = PaintingStyle.stroke
-        ..color = fittingInk
-        ..strokeWidth = painted ? .065 : .045,
-    );
+    if (board.rotates) drawPlate(localRim);
     for (final local in board.sockets) {
       final box = Rect.fromCenter(
         center: _point(local),
