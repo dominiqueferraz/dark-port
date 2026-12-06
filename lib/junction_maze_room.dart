@@ -865,28 +865,22 @@ class _FiberDrawing extends CustomPainter {
       canvas.translate(-radius, -radius);
     }
 
-    if (board.sockets.isNotEmpty) {
-      final points = board.sockets.map(_point);
-      final rim = points
-          .map((p) => Rect.fromPoints(p, p))
-          .reduce((a, b) => a.expandToInclude(b))
-          .inflate(.65);
-      canvas.save();
-      toPlateCoordinates();
-      drawPlate(rim);
-      if (board.rotates) {
-        final corner = rim.topLeft + const Offset(.12, .12);
-        canvas.drawPath(
-          Path()
-            ..moveTo(corner.dx, corner.dy)
-            ..relativeLineTo(.32, 0)
-            ..relativeLineTo(-.32, .32)
-            ..close(),
-          pen..style = PaintingStyle.fill,
-        );
-      }
-      canvas.restore();
+    final rim = Rect.fromLTWH(-.49, -.49, board.side - .02, board.side - .02);
+    canvas.save();
+    toPlateCoordinates();
+    drawPlate(rim);
+    if (board.rotates) {
+      final corner = rim.topLeft + const Offset(.12, .12);
+      canvas.drawPath(
+        Path()
+          ..moveTo(corner.dx, corner.dy)
+          ..relativeLineTo(.32, 0)
+          ..relativeLineTo(-.32, .32)
+          ..close(),
+        pen..style = PaintingStyle.fill,
+      );
     }
+    canvas.restore();
 
     fibers(board.outside, outerStrands, false);
     canvas.save();

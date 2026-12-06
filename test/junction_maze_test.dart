@@ -129,6 +129,10 @@ void main() {
           )
           .at;
       expect(sheet.onPlate(delivery), isFalse, reason: sheet.title);
+      // Keep at least one exterior cell between the full rim and delivery.
+      for (final direction in headings) {
+        expect(sheet.onPlate(delivery + direction), isFalse, reason: sheet.title);
+      }
       for (var turn = 0; turn < (sheet.rotates ? 4 : 1); turn++) {
         run.turns = turn;
         final sockets = sheet.sockets.map(run.worldCell);
