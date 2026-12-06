@@ -4,6 +4,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
+import 'watercolour_art.dart';
 
 typedef PuzzleReading = ({
   String label,
@@ -21,7 +22,9 @@ class PuzzleBrief extends StatelessWidget {
     this.marks = 0,
     this.onStars,
     this.socketColor,
+    this.scene = WatercolourArt.station,
   });
+  final WatercolourArt scene;
   final String objective;
   final List<PuzzleReading> readings;
   final int marks;
@@ -45,15 +48,22 @@ class PuzzleBrief extends StatelessWidget {
         child: InkWell(
           key: const ValueKey('solution-stars'),
           onTap: onStars,
-          child: SizedBox(
-            height: 44,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final mask in masks)
-                  SolutionStar(earned: marks & mask != 0, size: 18),
-              ],
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 56,
+                height: 35,
+                child: scene.vignette(etched: context.sheet.usesFiberConsole),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final mask in masks)
+                    SolutionStar(earned: marks & mask != 0, size: 18),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -68,7 +78,7 @@ class PuzzleBrief extends StatelessWidget {
         LayoutBuilder(
           builder: (context, box) {
             final minimumReadingWidth = MediaQuery.textScalerOf(context)
-                .scale(hasRoles ? 88 : 38);
+                .scale(hasRoles ? 126 : 50);
             if (box.maxWidth < minimumReadingWidth + 58) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -97,23 +107,40 @@ class _TargetReadings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = draftingLettering(15, spacing: .05);
-    Widget label(String text) => ExcludeSemantics(
+    Widget label(String text, {bool terminal = false}) => ExcludeSemantics(
       child: Padding(
         padding: const EdgeInsets.only(right: 6),
-        child: Text(text, style: style),
+        child: terminal
+            ? Container(
+                margin: const EdgeInsets.symmetric(vertical: 1.5),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  color: context.sheet.usesFiberConsole
+                      ? SheetStyle.fiberPlate
+                      : context.sheet.ink,
+                ),
+                child: Text(text, style: style.copyWith(color: Colors.white)),
+              )
+            : Text(text, style: style),
       ),
     );
     return Table(
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       columnWidths: {
         0: const IntrinsicColumnWidth(),
-        if (hasRoles) 1: const IntrinsicColumnWidth(),
+        if (hasRoles)
+          1: const MinColumnWidth(
+            IntrinsicColumnWidth(),
+            FractionColumnWidth(.58),
+          ),
       },
       children: [
         for (final reading in readings)
           TableRow(
             children: [
-              label(reading.label),
+              label(reading.label, terminal: true),
               if (hasRoles) label(reading.role ?? ''),
               Semantics(
                 label: reading.description,
@@ -158,15 +185,21 @@ class PuzzleDigitSocket extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final ink = color ?? sheet.alarmBeam;
-    final diameter = MediaQuery.textScalerOf(context).scale(16);
-    return Container(
+    final diameter = MediaQuery.textScalerOf(context).scale(18);
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
       width: diameter,
       height: diameter,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(color: ink),
-        color: filled ? ink : null,
+        color: filled ? ink : ink.withValues(alpha: .055),
+        boxShadow: filled
+            ? [BoxShadow(color: ink.withValues(alpha: .32), blurRadius: 4)]
+            : const [],
       ),
       child: Text(
         '$digit',

@@ -39,7 +39,7 @@ class PartsTray extends StatelessWidget {
           ],
         );
         measure.layout();
-        minWidth = math.max(minWidth, glyphSize + 9 + measure.width.ceil());
+        minWidth = math.max(minWidth, glyphSize + 19 + measure.width.ceil());
       }
       measure.dispose();
       final columns = ((box.maxWidth - 2 * inset + gap) / (minWidth + gap))
@@ -88,15 +88,34 @@ class TrayPartFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sheet = context.sheet;
+    final ink = sheet.usesFiberConsole ? SheetStyle.fiberPlate : sheet.ink;
     return Row(
-      spacing: 1,
+      spacing: 2,
       children: [
-        SizedBox.square(dimension: PartsTray.glyphSize, child: symbol),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: ink.withValues(alpha: .055),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: SizedBox.square(dimension: PartsTray.glyphSize, child: symbol),
+        ),
         Expanded(child: Text(context.t(name), style: PartsTray.labelStyle)),
         if (count != null)
-          Text(
-            '×$count',
-            style: PartsTray.countStyle.copyWith(color: context.sheet.faint),
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: const StadiumBorder(),
+              color: ink.withValues(alpha: count == 0 ? .045 : .11),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+              child: Text(
+                '×$count',
+                style: PartsTray.countStyle.copyWith(
+                  color: count == 0 ? sheet.faint : ink,
+                ),
+              ),
+            ),
           ),
       ],
     );

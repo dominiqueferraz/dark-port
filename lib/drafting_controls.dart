@@ -51,68 +51,73 @@ class SheetDoneBadge extends StatelessWidget {
   }
 }
 
-/// A painted wash or a colour-coded rule above a console section.
 class SheetSectionLabel extends StatelessWidget {
   const SheetSectionLabel(
     this.label, {
     super.key,
     this.trailing,
     this.accent = SheetStyle.fiberJacket,
+    this.inventory = false,
   });
   final String label;
   final Widget? trailing;
   final Color accent;
+  final bool inventory;
 
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final fiber = sheet.usesFiberConsole;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: fiber
-              ? DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color.alphaBlend(
-                      accent.withValues(alpha: .055),
-                      Colors.white,
-                    ),
-                    border: Border(left: BorderSide(color: accent, width: 3)),
-                  ),
-                )
-              : Opacity(
-                  opacity: .55,
-                  child: WatercolourArt.tabWash.illustration(fit: BoxFit.fill),
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          child: LayoutBuilder(
-            builder: (context, bounds) => Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: draftingLettering(
-                      18,
-                      color: fiber ? accent : sheet.ink,
-                      spacing: .5,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (trailing != null)
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: bounds.maxWidth * .45,
-                    ),
-                    child: trailing!,
-                  ),
-              ],
+    final ink = sheet.usesFiberConsole ? accent : sheet.ink;
+    if (inventory) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(4, 2, 4, 3),
+        child: Row(
+          children: [
+            Icon(Icons.inventory_2_outlined, size: 16, color: ink),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: draftingLettering(16, color: ink, weight: FontWeight.w600),
             ),
-          ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: CustomPaint(
+                painter: SheetRule(
+                  sheet,
+                  tint: ink.withValues(alpha: .35),
+                  bottomOnly: true,
+                ),
+                child: const SizedBox(height: 1),
+              ),
+            ),
+          ],
         ),
-      ],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 5, 7, 0),
+      child: LayoutBuilder(
+        builder: (context, bounds) => Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: draftingLettering(
+                  23,
+                  color: ink,
+                  spacing: .2,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (trailing != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: bounds.maxWidth * .45),
+                child: trailing!,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

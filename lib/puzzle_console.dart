@@ -51,7 +51,6 @@ class PuzzleNavigation extends StatelessWidget {
         ),
       );
       return WatercolourBar(
-        iconCellWidth: cellWidth,
         child: Row(
           children: [
             headerButton('Back to group', SheetGlyph.back, onGroup),
@@ -59,14 +58,27 @@ class PuzzleNavigation extends StatelessWidget {
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
-                  number,
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: draftingLettering(
-                    15,
-                    weight: FontWeight.w600,
-                    color: context.sheet.ink,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: context.sheet.usesFiberConsole
+                        ? SheetStyle.fiberPlate
+                        : context.sheet.ink,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    child: Text(
+                      number,
+                      maxLines: 1,
+                      style: draftingLettering(
+                        16,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -96,17 +108,39 @@ List<Widget> puzzleTools(
   VoidCallback? onErase,
   Color? color,
 }) {
-  Widget button(String label, Widget icon, VoidCallback? action) => Expanded(
+  final sheet = context.sheet;
+  final playColor = sheet.usesFiberConsole
+      ? SheetStyle.fittingInk
+      : sheet.alarmBeam;
+  Widget button(
+    String label,
+    Widget icon,
+    VoidCallback? action, {
+    bool primary = false,
+  }) => Expanded(
     child: IconButton(
       tooltip: context.t(label),
       padding: EdgeInsets.zero,
       onPressed: action,
-      color: color,
-      icon: icon,
+      color: primary && action != null ? Colors.white : color,
+      icon: primary
+          ? DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: const StadiumBorder(),
+                color: action == null
+                    ? sheet.ink.withValues(alpha: .08)
+                    : playColor,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                child: icon,
+              ),
+            )
+          : icon,
     ),
   );
   return [
-    button(playLabel, playIcon, onPlay),
+    button(playLabel, playIcon, onPlay, primary: true),
     button(speedLabel, SheetIcon(speedIcon), onSpeed),
     button(resetLabel, const SheetIcon(SheetGlyph.reset), onReset),
     button('Undo', const SheetIcon(SheetGlyph.undo), onUndo),
@@ -235,16 +269,19 @@ class PuzzleConsole extends StatelessWidget {
                     ),
                     child: SingleChildScrollView(
                       key: const ValueKey('puzzle-brief-frame'),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SheetSectionLabel(
-                            title,
-                            trailing: status,
-                            accent: titleAccent,
-                          ),
-                          panel,
-                        ],
+                      child: CustomPaint(
+                        painter: _ObjectiveFrame(context.sheet),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SheetSectionLabel(
+                              title,
+                              trailing: status,
+                              accent: titleAccent,
+                            ),
+                            panel,
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -257,6 +294,7 @@ class PuzzleConsole extends StatelessWidget {
                       children: [
                         SheetSectionLabel(
                           context.t('Tray'),
+                          inventory: true,
                           accent: SheetStyle.fittingInk,
                         ),
                         Flexible(child: SingleChildScrollView(child: tray)),
@@ -277,13 +315,16 @@ class PuzzleConsole extends StatelessWidget {
                   Positioned.fill(
                     top: 9,
                     bottom: 9,
-                    child: ColoredBox(
-                      color: context.sheet.usesFiberConsole
-                          ? SheetStyle.fiberPanel
-                          : Colors.transparent,
-                      child: CustomPaint(
-                        key: const ValueKey('edit-toolbar-frame'),
-                        painter: SheetRule(context.sheet, columns: toolCount),
+                    child: DecoratedBox(
+                      key: const ValueKey('edit-toolbar-frame'),
+                      decoration: ShapeDecoration(
+                        color: context.sheet.ink.withValues(alpha: .045),
+                        shape: StadiumBorder(
+                          side: BorderSide(
+                            color: context.sheet.fineRule,
+                            width: .7,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -302,6 +343,54 @@ class PuzzleConsole extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The first contact and its angled track are taken from the board's fiber geometry.
+class _ObjectiveFrame extends CustomPainter {
+  const _ObjectiveFrame(this.sheet);
+  final SheetStyle sheet;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(.6);
+    if (rect.shortestSide < 20) return;
+    final ink = sheet.usesFiberConsole
+        ? SheetStyle.fittingInk
+        : sheet.alarmBeam;
+    final outline = Path()
+      ..moveTo(rect.left + 8, rect.top)
+      ..lineTo(rect.right, rect.top)
+      ..lineTo(rect.right, rect.bottom - 8)
+      ..lineTo(rect.right - 8, rect.bottom)
+      ..lineTo(rect.left, rect.bottom)
+      ..lineTo(rect.left, rect.top + 8)
+      ..close();
+    final paint = Paint()..color = ink.withValues(alpha: .035);
+    canvas.drawPath(outline, paint);
+    paint
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .8
+      ..color = ink.withValues(alpha: .35);
+    canvas.drawPath(outline, paint);
+    final lead = Path()
+      ..moveTo(rect.left, rect.top + 17)
+      ..lineTo(rect.left, rect.top + 8)
+      ..lineTo(rect.left + 8, rect.top)
+      ..lineTo(rect.left + 32, rect.top);
+    paint
+      ..color = ink
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(lead, paint);
+    canvas.drawCircle(
+      Offset(rect.left + 32, rect.top),
+      2,
+      paint..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ObjectiveFrame old) => sheet != old.sheet;
 }
 
 class _PaperGrain extends CustomPainter {

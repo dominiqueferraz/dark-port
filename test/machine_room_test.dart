@@ -17,6 +17,7 @@ import 'package:dark_port/machine_objectives.dart';
 import '../tool/tune_levels.dart' show renderObjective, storedRoute;
 
 import 'package:dark_port/parts_tray.dart';
+import 'package:dark_port/puzzle_brief.dart';
 import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/machine_drawing.dart';
 import 'package:dark_port/watercolour_art.dart';
@@ -1094,6 +1095,14 @@ void main() {
       expect(
         briefFrame.contains(objective.bottomRight - const Offset(1, 1)),
         isTrue,
+      );
+      final brief = tester.widget<PuzzleBrief>(find.byType(PuzzleBrief));
+      expect(brief.scene, WatercolourArt.groupScene(l.group));
+      expect(
+        tester
+            .widgetList<PuzzleDigitSocket>(find.byType(PuzzleDigitSocket))
+            .map((socket) => socket.digit),
+        orderedEquals(l.sinks.expand((sink) => sink.wants)),
       );
       final starButton = find.byKey(const ValueKey('solution-stars'));
       expect(starButton.hitTestable(), findsOneWidget);
