@@ -6,6 +6,7 @@ import 'localization.dart';
 import 'machine.dart';
 import 'machine_drawing.dart';
 import 'machine_objectives.dart';
+import 'puzzle_brief.dart';
 import 'sheet_style.dart';
 
 enum ResultAction { retry, home, group, next }
@@ -238,148 +239,25 @@ class MachineBrief extends StatelessWidget {
             'items': names.take(names.length - 1).join(', '),
             'last': names.last,
           });
-    const masks = [1, 4, 2];
-    final earned = masks.where((mask) => marks & mask != 0).length;
-    final starsButton = Semantics(
-      button: true,
-      label: context.t('{earned} of {total} Solution Stars', {
-        'earned': earned,
-        'total': 3,
-      }),
-      child: Tooltip(
-        excludeFromSemantics: true,
-        message: context.t('Solution stars'),
-        child: InkWell(
-          key: const ValueKey('solution-stars'),
-          onTap: onStars,
-          child: SizedBox(
-            height: 44,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final mask in masks)
-                  SolutionStar(earned: marks & mask != 0, size: 18),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    final readings = _SinkReadings(level, fills);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          context.t(level.brief, {'targets': targets}),
-          style: draftingLettering(16, spacing: .05),
-        ),
-        const SizedBox(height: 3),
-        LayoutBuilder(
-          builder: (context, box) {
-            final minimumReadingWidth = MediaQuery.textScalerOf(context)
-                .scale(level.sinkRoles.isEmpty ? 38 : 88);
-            if (box.maxWidth < minimumReadingWidth + 58) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [readings, starsButton],
-              );
-            }
-            return Row(
-              children: [
-                Expanded(child: readings),
-                const SizedBox(width: 4),
-                starsButton,
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _SinkReadings extends StatelessWidget {
-  const _SinkReadings(this.level, this.fills);
-
-  final MachineLevel level;
-  final List<int> fills;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = draftingLettering(15, spacing: .05);
-    Widget label(String text) => ExcludeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: Text(text, style: style),
-      ),
-    );
-    final hasRoles = level.sinkRoles.isNotEmpty;
-    return Table(
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      columnWidths: {
-        0: const IntrinsicColumnWidth(),
-        if (hasRoles) 1: const IntrinsicColumnWidth(),
-      },
-      children: [
+    return PuzzleBrief(
+      objective: context.t(level.brief, {'targets': targets}),
+      marks: marks,
+      onStars: onStars,
+      readings: [
         for (final (index, sink) in level.sinks.indexed)
-          TableRow(
-            children: [
-              label(sink.label),
-              if (hasRoles) label(context.t(level.sinkRoles[sink.label] ?? '')),
-              Semantics(
-                label: [
-                  context.t('sink {name}', {'name': sink.label}),
-                  if (level.sinkRoles[sink.label] case final role?)
-                    context.t(role),
-                ].join(', '),
-                value:
-                    '${fills[index]} / ${sink.wants.length} · ${sink.wants.join(" → ")}',
-                excludeSemantics: true,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 1.5),
-                  child: Wrap(
-                    spacing: 2,
-                    runSpacing: 2,
-                    children: [
-                      for (final (slot, digit) in sink.wants.indexed)
-                        _DigitSocket(digit, filled: slot < fills[index]),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+          (
+            label: sink.label,
+            role: level.sinkRoles[sink.label] == null
+                ? null
+                : context.t(level.sinkRoles[sink.label]!),
+            description: [
+              context.t('sink {name}', {'name': sink.label}),
+              if (level.sinkRoles[sink.label] case final role?) context.t(role),
+            ].join(', '),
+            digits: sink.wants,
+            filled: fills[index],
           ),
       ],
-    );
-  }
-}
-
-class _DigitSocket extends StatelessWidget {
-  const _DigitSocket(this.digit, {required this.filled});
-  final int digit;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final sheet = context.sheet;
-    final diameter = MediaQuery.textScalerOf(context).scale(16);
-    return Container(
-      width: diameter,
-      height: diameter,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: sheet.alarmBeam),
-        color: filled ? sheet.alarmBeam : null,
-      ),
-      child: Text(
-        '$digit',
-        style: draftingLettering(
-          13,
-          spacing: 0,
-          color: filled ? sheet.paper : sheet.alarmBeam,
-        ),
-      ),
     );
   }
 }

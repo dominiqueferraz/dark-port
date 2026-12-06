@@ -314,7 +314,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tap(find.byTooltip('Back'));
+      await tap(find.byTooltip('Home'));
       await tap(find.text('Play'));
       expect(campaign, isTrue);
     },

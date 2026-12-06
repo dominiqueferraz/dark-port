@@ -7,7 +7,6 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import 'board_history.dart';
 import 'board_viewport.dart';
-import 'watercolour_rules.dart';
 import 'watercolour_icons.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
@@ -816,15 +815,6 @@ class _MachineRoomState extends State<MachineRoom>
       5 => ('Fast', SheetGlyph.fast),
       _ => ('Normal', SheetGlyph.normal),
     };
-    Widget button(String key, SheetGlyph icon, VoidCallback? action) =>
-        Expanded(
-          child: IconButton(
-            tooltip: context.t(key),
-            padding: EdgeInsets.zero,
-            onPressed: action,
-            icon: SheetIcon(icon),
-          ),
-        );
     const doneBadge = SheetDoneBadge(fontSize: 13);
     final lessonCell = target;
     final title = context.t(level.title);
@@ -834,75 +824,22 @@ class _MachineRoomState extends State<MachineRoom>
       trayRegionKey: trayRegion,
       cellCenter: (size, cell) => MachineGrid(size, level).at(cell),
       board: board,
-      header: LayoutBuilder(
-        builder: (context, box) {
-          final cellWidth = math.min(
-            (box.maxWidth - 38) / 5,
-            consoleButtonSize.width,
-          );
-          Widget headerButton(
-            String label,
-            SheetGlyph icon,
-            VoidCallback onPressed,
-          ) => SizedBox(
-            width: cellWidth,
-            height: consoleButtonSize.height,
-            child: IconButton(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              tooltip: context.t(label),
-              onPressed: onPressed,
-              icon: SheetIcon(icon),
-            ),
-          );
-          return WatercolourBar(
-            iconCellWidth: cellWidth,
-            child: Row(
-              children: [
-                headerButton('Back to group', SheetGlyph.back, widget.onBack),
-                headerButton('Home', SheetGlyph.home, widget.onHome),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      widget.sheetNumber,
-                      maxLines: 1,
-                      textAlign: TextAlign.center,
-                      style: draftingLettering(
-                        15,
-                        weight: FontWeight.w600,
-                        color: context.sheet.ink,
-                      ),
-                    ),
-                  ),
-                ),
-                headerButton(
-                  'How to play',
-                  SheetGlyph.help,
-                  () => showMachineControls(context),
-                ),
-                headerButton(
-                  'Parts guide',
-                  SheetGlyph.book,
-                  () => showPartsGuide(context, level, {
-                    ...widget.lessons.seen,
-                    ...switch (step) {
-                      BendStep.source => ['Source'],
-                      BendStep.sink => ['Sink'],
-                      BendStep.place => ['Turn'],
-                      BendStep.watch => ['Data token'],
-                      _ => <String>[],
-                    },
-                  }),
-                ),
-                headerButton(
-                  'Settings',
-                  SheetGlyph.settings,
-                  widget.onSettings,
-                ),
-              ],
-            ),
-          );
-        },
+      header: PuzzleNavigation(
+        number: widget.sheetNumber,
+        onGroup: widget.onBack,
+        onHome: widget.onHome,
+        onHelp: () => showMachineControls(context),
+        onParts: () => showPartsGuide(context, level, {
+          ...widget.lessons.seen,
+          ...switch (step) {
+            BendStep.source => ['Source'],
+            BendStep.sink => ['Sink'],
+            BendStep.place => ['Turn'],
+            BendStep.watch => ['Data token'],
+            _ => <String>[],
+          },
+        }),
+        onSettings: widget.onSettings,
       ),
       title: title,
       status: clock.isActive && !runEnded
@@ -976,30 +913,21 @@ class _MachineRoomState extends State<MachineRoom>
         stock: {for (final e in level.stock.entries) e.key.label: e.value},
         parts: [for (final part in level.stock.keys) trayItem(context, part)],
       ),
-      tools: [
-        button('Play', SheetGlyph.play, canPlay ? play : null),
-        button(paceName, paceIcon, tipOpen ? null : speed),
-        button('Reset', SheetGlyph.reset, tipOpen ? null : resetBoard),
-        button(
-          'Undo',
-          SheetGlyph.undo,
-          solving && widget.history.canUndo
-              ? () => edit(widget.history.undo(parts), remember: false)
-              : null,
-        ),
-        button(
-          'Redo',
-          SheetGlyph.redo,
-          solving && widget.history.canRedo
-              ? () => edit(widget.history.redo(parts), remember: false)
-              : null,
-        ),
-        button(
-          'Erase',
-          SheetGlyph.erase,
-          solving && parts.isNotEmpty ? () => edit({}) : null,
-        ),
-      ],
+      tools: puzzleTools(
+        context,
+        onPlay: canPlay ? play : null,
+        speedLabel: paceName,
+        speedIcon: paceIcon,
+        onSpeed: tipOpen ? null : speed,
+        onReset: tipOpen ? null : resetBoard,
+        onUndo: solving && widget.history.canUndo
+            ? () => edit(widget.history.undo(parts), remember: false)
+            : null,
+        onRedo: solving && widget.history.canRedo
+            ? () => edit(widget.history.redo(parts), remember: false)
+            : null,
+        onErase: solving && parts.isNotEmpty ? () => edit({}) : null,
+      ),
     );
   }
 }

@@ -4,10 +4,116 @@ import 'package:material_ui/material_ui.dart';
 
 import 'board_viewport.dart';
 import 'drafting_controls.dart';
+import 'drafting_theme.dart';
+import 'watercolour_icons.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
 import 'watercolour_rules.dart';
+
+class PuzzleNavigation extends StatelessWidget {
+  const PuzzleNavigation({
+    super.key,
+    required this.number,
+    required this.onHome,
+    required this.onHelp,
+    this.onParts,
+    this.onSettings,
+    this.onGroup,
+    this.helpLabel = 'How to play',
+    this.color,
+  });
+  final String number, helpLabel;
+  final VoidCallback onHome, onHelp;
+  final VoidCallback? onGroup, onParts, onSettings;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final cellWidth = math.min(
+        (box.maxWidth - 38) / 5,
+        consoleButtonSize.width,
+      );
+      Widget headerButton(
+        String label,
+        SheetGlyph icon,
+        VoidCallback? onPressed,
+      ) => SizedBox(
+        width: cellWidth,
+        height: consoleButtonSize.height,
+        child: IconButton(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          tooltip: context.t(label),
+          onPressed: onPressed,
+          color: color,
+          icon: SheetIcon(icon),
+        ),
+      );
+      return WatercolourBar(
+        iconCellWidth: cellWidth,
+        child: Row(
+          children: [
+            headerButton('Back to group', SheetGlyph.back, onGroup),
+            headerButton('Home', SheetGlyph.home, onHome),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  number,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: draftingLettering(
+                    15,
+                    weight: FontWeight.w600,
+                    color: context.sheet.ink,
+                  ),
+                ),
+              ),
+            ),
+            headerButton(helpLabel, SheetGlyph.help, onHelp),
+            headerButton('Parts guide', SheetGlyph.book, onParts),
+            headerButton('Settings', SheetGlyph.settings, onSettings),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+List<Widget> puzzleTools(
+  BuildContext context, {
+  required VoidCallback? onPlay,
+  String playLabel = 'Play',
+  Widget playIcon = const SheetIcon(SheetGlyph.play),
+  String speedLabel = 'Normal',
+  SheetGlyph speedIcon = SheetGlyph.normal,
+  VoidCallback? onSpeed,
+  String resetLabel = 'Reset',
+  VoidCallback? onReset,
+  VoidCallback? onUndo,
+  VoidCallback? onRedo,
+  VoidCallback? onErase,
+  Color? color,
+}) {
+  Widget button(String label, Widget icon, VoidCallback? action) => Expanded(
+    child: IconButton(
+      tooltip: context.t(label),
+      padding: EdgeInsets.zero,
+      onPressed: action,
+      color: color,
+      icon: icon,
+    ),
+  );
+  return [
+    button(playLabel, playIcon, onPlay),
+    button(speedLabel, SheetIcon(speedIcon), onSpeed),
+    button(resetLabel, const SheetIcon(SheetGlyph.reset), onReset),
+    button('Undo', const SheetIcon(SheetGlyph.undo), onUndo),
+    button('Redo', const SheetIcon(SheetGlyph.redo), onRedo),
+    button('Erase', const SheetIcon(SheetGlyph.erase), onErase),
+  ];
+}
 
 class PuzzleConsole extends StatelessWidget {
   const PuzzleConsole({

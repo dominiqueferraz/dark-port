@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:dark_port/junction_maze.dart' show BuildTool;
 import 'package:dark_port/main.dart';
+import 'package:dark_port/puzzle_brief.dart';
+import 'package:dark_port/puzzle_console.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -88,12 +90,46 @@ void main() {
         expect(railColor.computeLuminance(), greaterThan(.95));
         final board = tester.widget<Scaffold>(find.byType(Scaffold).last);
         expect(board.backgroundColor!.computeLuminance(), greaterThan(.7));
-        expect(find.text('Group 1'), findsOneWidget);
-        for (final name in ['maze-group', 'maze-stars']) {
-          final control = tester.widget<Semantics>(find.byKey(ValueKey(name)));
-          expect(control.properties.enabled, isFalse);
-          expect(control.properties.onTap, isNull);
+        for (final name in [
+          'Back to group',
+          'Parts guide',
+          'Settings',
+          'Normal',
+          'Undo',
+          'Redo',
+          'Erase',
+        ]) {
+          expect(
+            tester
+                .widget<IconButton>(
+                  find.byWidgetPredicate(
+                    (w) => w is IconButton && w.tooltip == name,
+                  ),
+                )
+                .onPressed,
+            isNull,
+          );
         }
+        expect(
+          tester
+              .widget<InkWell>(find.byKey(const ValueKey('solution-stars')))
+              .onTap,
+          isNull,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(PuzzleBrief),
+            matching: find.byIcon(Icons.star_border),
+          ),
+          findsNWidgets(3),
+        );
+        expect(
+          find.descendant(
+            of: find.byType(PuzzleNavigation),
+            matching: find.byTooltip('Home'),
+          ),
+          findsOneWidget,
+        );
         expect(find.byIcon(Icons.star_border), findsNWidgets(3));
       }
 
@@ -101,8 +137,11 @@ void main() {
       expect(find.text('1.1'), findsOneWidget);
       expect(find.text('Light the receiver.'), findsOneWidget);
       expect(find.text('R1'), findsOneWidget);
-      expect(find.text('A 1 at the receiver'), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsNothing);
+      expect(find.text('Receiver'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
+        findsNothing,
+      );
       expect(find.byKey(const ValueKey('tool-clock')), findsNothing);
       final straight = find.byKey(const ValueKey('tool-straight'));
       expect(
@@ -131,6 +170,11 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       await capture('first-light-opening');
+      await tester.tap(find.byTooltip('Step'));
+      await tester.pumpAndSettle();
+      expect(find.text('Beat 1'), findsOneWidget);
+      await tester.tap(find.byTooltip('Rewind'));
+      await tester.pumpAndSettle();
       await fit('straight', 2, 3, 1);
       await tester.tap(find.byTooltip('Play'));
       await waitFor(find.text('Open joint at G4.'));
@@ -140,7 +184,10 @@ void main() {
       await tester.tap(find.byTooltip('Play'));
       await waitFor(find.text('The receiver lit up.'));
       expect(find.text('Beat 8'), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
+        findsOneWidget,
+      );
       await capture('first-light-crossing');
       await tester.tap(find.byTooltip('Edit launch build'));
       await tester.pumpAndSettle();
@@ -150,7 +197,7 @@ void main() {
       await waitFor(find.text('The receiver lit up.'));
       expect(find.text('Beat 12'), findsOneWidget);
       await capture('first-light-detour');
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Maze prototype'));
       await tester.pumpAndSettle();
@@ -161,7 +208,10 @@ void main() {
       for (final label in ['B0', 'T1', 'A1']) {
         expect(find.text(label), findsOneWidget);
       }
-      expect(find.byIcon(Icons.check), findsNothing);
+      expect(
+        find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
+        findsNothing,
+      );
       await capture('opening');
       await tester.tap(find.byTooltip('Maze help'));
       await tester.pumpAndSettle();
@@ -179,9 +229,12 @@ void main() {
         ),
       );
       expect(find.text('Beat 93'), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsNWidgets(3));
+      expect(
+        find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
+        findsNWidgets(3),
+      );
       await capture('archive');
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();
     }
     await tester.tap(find.text('Play'));
