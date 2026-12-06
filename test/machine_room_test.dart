@@ -2023,6 +2023,8 @@ void main() {
       final stars = find.byKey(const ValueKey('solution-stars'));
       final area = tester.getRect(find.byKey(const ValueKey('playing-area')));
       expect(area.width, greaterThan(280));
+      final panel = tester.getRect(frame);
+      expect(area.center, Offset(panel.left / 2, panel.center.dy));
       expect(find.byTooltip('Reset').hitTestable(), findsOneWidget);
       expect(tester.getRect(stars).left, greaterThan(area.right));
       expect(find.byKey(const ValueKey('beat-counter')), findsNothing);

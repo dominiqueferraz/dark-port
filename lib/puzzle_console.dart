@@ -168,7 +168,18 @@ class PuzzleConsole extends StatelessWidget {
               layout: (viewport, zoom) => Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: SafeArea(right: false, child: viewport)),
+                  Expanded(
+                    child: SafeArea(
+                      right: false,
+                      // Balance the device insets around the board's centre.
+                      // The info panel owns the physical right edge.
+                      minimum: EdgeInsets.symmetric(
+                        horizontal: insets.left,
+                        vertical: math.max(insets.top, insets.bottom),
+                      ),
+                      child: viewport,
+                    ),
+                  ),
                   SizedBox(
                     width: width + insets.right,
                     child: DecoratedBox(

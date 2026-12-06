@@ -82,6 +82,18 @@ void main() {
         expect(target, findsOneWidget);
       }
 
+      void checkBoardCentre(String firstSocket, String oppositeSocket) {
+        final console = tester.getRect(find.byType(PuzzleConsole));
+        final panel = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
+        final centre = Offset(
+          (console.left + panel.left) / 2,
+          console.center.dy,
+        );
+        final first = tester.getCenter(find.byKey(ValueKey(firstSocket)));
+        final opposite = tester.getCenter(find.byKey(ValueKey(oppositeSocket)));
+        expect(((first + opposite) / 2 - centre).distance, lessThan(.01));
+      }
+
       void checkProgress() {
         final rail = tester.widget<DecoratedBox>(
           find.byKey(const ValueKey('puzzle-info')),
@@ -134,6 +146,7 @@ void main() {
       }
 
       checkProgress();
+      checkBoardCentre('fit-2-3', 'fit-6-3');
       expect(find.text('1.1'), findsOneWidget);
       expect(find.text('Light the receiver.'), findsOneWidget);
       expect(find.text('R1'), findsOneWidget);
@@ -204,6 +217,12 @@ void main() {
       await tester.tap(find.text('Switchback'));
       await tester.pumpAndSettle();
       checkProgress();
+      checkBoardCentre('fit-5-4', 'fit-9-8');
+      await tester.tap(find.byTooltip('Zoom in'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Fit board'));
+      await tester.pumpAndSettle();
+      checkBoardCentre('fit-5-4', 'fit-9-8');
       expect(find.text('Deliver the token to A.'), findsOneWidget);
       for (final label in ['B0', 'T1', 'A1']) {
         expect(find.text(label), findsOneWidget);
