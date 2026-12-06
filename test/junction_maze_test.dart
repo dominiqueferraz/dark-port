@@ -56,8 +56,12 @@ void main() {
       (w) => w is CheckedPopupMenuItem<double> && w.value == 2,
     ));
     await t.pumpAndSettle();
-    final from = t.getCenter(target(9, 3));
-    final to = t.getCenter(target(7, 8));
+    final board = t.getRect(find.byKey(const ValueKey('playing-area')));
+    final midpoint = (t.getCenter(target(8, 3)) + t.getCenter(target(7, 7))) / 2;
+    await t.dragFrom(board.center, board.center - midpoint);
+    await t.pumpAndSettle();
+    final from = t.getCenter(target(8, 3));
+    final to = t.getCenter(target(7, 7));
     await t.tapAt(from);
     await t.pump();
     expect(straight, findsNothing);
@@ -67,20 +71,19 @@ void main() {
     await t.pump();
     await cancel.cancel();
     await t.pumpAndSettle();
-    expect(target(9, 3), findsOneWidget);
+    expect(target(8, 3), findsOneWidget);
     expect(straight, findsNothing);
 
     await t.dragFrom(from, to - from);
     await t.pumpAndSettle();
-    expect(target(9, 3), findsNothing);
-    expect(target(7, 8), findsOneWidget);
+    expect(target(8, 3), findsNothing);
+    expect(target(7, 7), findsOneWidget);
     expect(straight, findsNothing);
 
-    final board = t.getRect(find.byKey(const ValueKey('playing-area')));
     await t.dragFrom(to, board.bottomLeft + const Offset(8, -8) - to);
     await t.pumpAndSettle();
     expect(straight, findsOneWidget);
-    await t.tap(target(9, 3));
+    await t.tap(target(8, 3));
     await t.pump();
     expect(straight, findsNothing);
   });

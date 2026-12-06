@@ -78,14 +78,14 @@ void main() {
   test('Copy branches reach the same terminal OUT on separate beats', () {
     // Each write records its beat and travel heading into the single OUT.
     for (final (slot, index, arrivals, clockBeats, pickups) in [
-      (6, 0, [(21, 1), (23, 3)], <int>[], 1),
-      (6, 1, [(21, 1), (29, 2)], <int>[], 2),
-      (6, 2, [(25, 0), (27, 1)], <int>[], 1),
-      (6, 3, [(23, 3), (25, 0)], <int>[], 0),
-      (7, 0, [(13, 0), (23, 1), (31, 2)], [4], 2),
-      (7, 1, [(13, 0), (21, 3), (33, 2)], [4], 3),
-      (7, 2, [(21, 3), (27, 0), (37, 2)], [11], 3),
-      (7, 3, [(13, 1), (19, 3), (37, 2)], [8], 0),
+      (6, 0, [(17, 1), (19, 3)], <int>[], 1),
+      (6, 1, [(17, 1), (23, 2)], <int>[], 2),
+      (6, 2, [(21, 0), (23, 1)], <int>[], 1),
+      (6, 3, [(19, 3), (21, 0)], <int>[], 0),
+      (7, 0, [(11, 0), (19, 1), (29, 2)], [3], 2),
+      (7, 1, [(11, 0), (19, 3), (31, 2)], [3], 3),
+      (7, 2, [(19, 3), (23, 0), (33, 2)], [9], 3),
+      (7, 3, [(11, 1), (17, 3), (33, 2)], [6], 0),
     ]) {
       final run = assemble(slot, routes[slot]![index]);
       final writes = <(int, int)>[];
@@ -133,12 +133,12 @@ void main() {
 
   test('each Relay plate decoy stops a pulse from a real launch', () {
     for (final (route, changes, tip) in [
-      (4, [(BuildTool.elbow, const Cell(13, 4), 1)], const Cell(14, 4)),
-      (0, [(BuildTool.straight, const Cell(15, 4), 2)], const Cell(16, 3)),
+      (4, [(BuildTool.elbow, const Cell(11, 3), 1)], const Cell(12, 3)),
+      (0, [(BuildTool.straight, const Cell(13, 3), 2)], const Cell(14, 2)),
       (0, [
-        (BuildTool.straight, const Cell(15, 5), 1),
-        (BuildTool.straight, const Cell(16, 5), 1),
-      ], const Cell(17, 7)),
+        (BuildTool.straight, const Cell(13, 4), 1),
+        (BuildTool.straight, const Cell(14, 4), 1),
+      ], const Cell(15, 6)),
     ]) {
       final run = assemble(7, routes[7]![route]);
       for (final (tool, cell, taps) in changes) {
@@ -159,7 +159,7 @@ void main() {
   test('the Relay blind tip meets the socket edge through every turn', () {
     final run = JunctionMaze(sheet: MazeSheet.atSlot(7));
     final layout = MazeBoardLayout(run.sheet);
-    const socket = Cell(13, 4), tip = Cell(14, 4);
+    const socket = Cell(11, 3), tip = Cell(12, 3);
     for (var turn = 0; turn < 4; turn++) {
       run.rotations[0] = turn;
       final a = run.worldCell(socket - run.sheet.origin, 0);
@@ -179,7 +179,7 @@ void main() {
 
   test('a copied bit returns to the same Copy and feeds the next delivery', () {
     final run = assemble(7, routes[7]![4]);
-    const copy = Cell(3, 4), inverter = Cell(1, 9);
+    const copy = Cell(2, 3), inverter = Cell(1, 7);
     expect(run.sheet.fixedReaders[inverter]?.part, FiberPart.invert);
     expect(
       run.build.readers.values.where((r) => r.part == FiberPart.copy),
@@ -210,20 +210,20 @@ void main() {
         writes.add((run.beat, arriving.single));
       }
     }
-    expect(splits, [(3, 1), (25, 0), (47, 1), (69, 0)]);
-    expect(clocks, [(4, 1), (26, 0), (48, 1), (70, 0)]);
-    expect(writes, [(31, 1), (53, 0), (77, 1)]);
+    expect(splits, [(2, 1), (18, 0), (34, 1), (50, 0)]);
+    expect(clocks, [(3, 1), (19, 0), (35, 1), (51, 0)]);
+    expect(writes, [(29, 1), (45, 0), (63, 1)]);
     expect(run.ending, MazeEnding.outputFull);
   });
 
   test('Relay can divert just the second copy through one token station', () {
     final run = assemble(7, routes[7]![3]);
-    expect(run.dropFitting(const Cell(7, 8), const Cell(7, 7)), isTrue);
-    expect(run.turnJunction(const Cell(3, 7)), isTrue);
-    expect(run.dropFitting(const Cell(6, 11), const Cell(4, 10)), isTrue);
+    expect(run.dropFitting(const Cell(5, 7), const Cell(5, 6)), isTrue);
+    expect(run.turnJunction(const Cell(2, 6)), isTrue);
+    expect(run.dropFitting(const Cell(4, 10), const Cell(4, 9)), isTrue);
     play(run);
     expect(run.ending, MazeEnding.outputFull);
-    expect(run.collectedTokens, {const Cell(3, 8)});
+    expect(run.collectedTokens, {const Cell(2, 7)});
     expect(run.solutionStars, 1);
   });
 
@@ -264,22 +264,22 @@ void main() {
         final original = run.pulses.single;
         original.digit = bit;
         original.tokens = 1;
-        for (var i = 0; i < 3; i++) {
+        for (var i = 0; i < 2; i++) {
           run.step();
         }
         expect(
           run.pulses.map((p) => (p.position, p.heading, p.digit, p.tokens)),
-          [(const Cell(3, 3), 0, bit, 1), (const Cell(3, 3), 1, bit, 0)],
+          [(const Cell(2, 3), 0, bit, 1), (const Cell(2, 3), 1, bit, 0)],
         );
         run.step();
         expect(run.pulses.map((p) => p.position), [
-          const Cell(4, 3),
-          const Cell(3, 4),
+          const Cell(3, 3),
+          const Cell(2, 4),
         ]);
       }
 
       final straight = assemble(6, routes[6]!.first);
-      expect(straight.fit(const Cell(3, 3), BuildTool.copy), isTrue);
+      expect(straight.fit(const Cell(2, 3), BuildTool.copy), isTrue);
       play(straight);
       expect(straight.outputFilled, 1);
       expect(straight.ending, MazeEnding.outputShort);
@@ -289,10 +289,10 @@ void main() {
 
   test('turning into the capped upper lead stops Carbon Copy', () {
     final run = assemble(6, routes[6]!.first);
-    expect(run.fit(const Cell(11, 3), BuildTool.elbow), isTrue);
+    expect(run.fit(const Cell(7, 3), BuildTool.elbow), isTrue);
     play(run);
     expect(run.ending, MazeEnding.openEnd);
-    expect(run.position, const Cell(10, 3));
+    expect(run.position, const Cell(6, 3));
     expect(run.outputFilled, 0);
   });
 
@@ -301,10 +301,10 @@ void main() {
       final run = assemble(6, routes[6]!.first);
       run.outputFilled = filled;
       run.pulses.single
-        ..position = const Cell(17, 4)
+        ..position = const Cell(13, 4)
         ..heading = 1
         ..digit = run.sheet.outputTarget[filled];
-      run.pulses.add(MazePulse(const Cell(17, 6), 3, 0));
+      run.pulses.add(MazePulse(const Cell(13, 6), 3, 0));
       run.step();
       expect(run.ending, MazeEnding.outputBusy);
       expect(run.outputFilled, filled);
@@ -315,38 +315,38 @@ void main() {
 
   test('lengthening a Carbon Copy branch by two cells causes a collision', () {
     final run = assemble(6, routes[6]!.first);
-    for (var x = 8; x <= 11; x++) {
+    for (var x = 4; x <= 7; x++) {
       expect(run.dropFitting(Cell(x, 4), Cell(x, 5)), isTrue);
     }
-    for (final x in [8, 11]) {
+    for (final x in [4, 7]) {
       expect(run.fit(Cell(x, 4), BuildTool.straight), isTrue);
       expect(run.fit(Cell(x, 4), BuildTool.straight), isTrue);
     }
     play(run);
-    expect(run.beat, 23);
+    expect(run.beat, 19);
     expect(run.ending, MazeEnding.outputBusy);
     expect(run.outputFilled, 0);
   });
 
   test('a T1 pays out once when two copies reach it together', () {
     final pickup = assemble(6, routes[6]!.first);
-    pickup.pulses.single.position = const Cell(14, 3);
-    pickup.pulses.add(MazePulse(const Cell(14, 3), 0, 1));
+    pickup.pulses.single.position = const Cell(10, 3);
+    pickup.pulses.add(MazePulse(const Cell(10, 3), 0, 1));
     pickup.step();
     expect(pickup.pulses.map((p) => p.tokens), [1, 0]);
-    expect(pickup.collectedTokens, {const Cell(15, 3)});
+    expect(pickup.collectedTokens, {const Cell(11, 3)});
   });
 
   test('a sibling clock changes the plate only after all pulses advance', () {
     final run = assemble(7, routes[7]!.first);
     run.pulses.single
-      ..position = const Cell(3, 4)
+      ..position = const Cell(2, 3)
       ..heading = 1;
-    run.pulses.add(MazePulse(const Cell(11, 4), 0, 1));
+    run.pulses.add(MazePulse(const Cell(9, 3), 0, 1));
     run.step();
     expect(run.rotations, [1]);
     expect(run.ending, MazeEnding.openEnd);
-    expect(run.openJoint, const Cell(12, 4));
+    expect(run.openJoint, const Cell(10, 3));
   });
 
   test('the feedback routes revisit one physical OUT for all three digits', () {
@@ -365,12 +365,12 @@ void main() {
           if (run.outputFilled < 3) expect(run.ending, isNull);
         }
         expect(run.ending, MazeEnding.outputFull);
-        const out = Cell(3, 1), transfer = Cell(11, 5);
+        const out = Cell(1, 2), transfer = Cell(9, 3);
         expect(writes, switch ((slot, i)) {
-          (4, 0) => [(58, out, 0), (118, out, 1), (146, out, 1)],
-          (4, _) => [(54, out, 0), (110, out, 1), (140, out, 1)],
-          (5, 0) => [(12, transfer, 1), (52, transfer, 1), (166, transfer, 0)],
-          _ => [(12, transfer, 1), (52, transfer, 1), (168, transfer, 0)],
+          (4, 0) => [(50, out, 0), (104, out, 1), (130, out, 1)],
+          (4, _) => [(44, out, 0), (92, out, 1), (118, out, 1)],
+          (5, 0) => [(11, transfer, 1), (45, transfer, 1), (139, transfer, 0)],
+          _ => [(11, transfer, 1), (45, transfer, 1), (141, transfer, 0)],
         });
         expect(clocks, switch ((slot, i)) {
           (4, 0) => [(0, 1), (0, 0), (0, 1)],
@@ -552,7 +552,7 @@ void main() {
         final edit = JunctionMaze(
           sheet: MazeSheet.atSlot(tool == BuildTool.junction ? 2 : 1),
         );
-        final at = tool == BuildTool.junction ? cell : const Cell(9, 3);
+        final at = tool == BuildTool.junction ? cell : const Cell(8, 3);
         for (
           var turn = 0;
           turn < (tool == BuildTool.junction ? 3 : 4);
@@ -621,14 +621,14 @@ void main() {
             expect(run.fit(const Cell(8, 6), BuildTool.junction), isTrue);
           }
           for (var i = 0; i < far; i++) {
-            expect(run.fit(const Cell(12, 6), BuildTool.junction), isTrue);
+            expect(run.fit(const Cell(10, 6), BuildTool.junction), isTrue);
           }
           builds++;
           final crossings = <(int, int)>[];
           final clocks = <int>[];
           while (run.ending == null && run.beat < 300) {
             run.step();
-            if (run.position.x == 10) {
+            if (run.position.x == 9) {
               crossings.add((run.position.y, run.heading));
             }
             if (run.clockInput != null) clocks.add(run.clockTarget);
@@ -639,8 +639,8 @@ void main() {
           expect(run.build.remaining(BuildTool.clock), 0);
           expect(run.build.remaining(BuildTool.junction), 0);
           expect(clocks, [0, 1, 0]);
-          expect(crossings, run.token ? [(6, 0), (4, 2)] : [(4, 0), (6, 2)]);
-          expect(run.beat, 74);
+          expect(crossings, run.token ? [(6, 0), (5, 2)] : [(5, 0), (6, 2)]);
+          expect(run.beat, 64);
           wins.update(
             (near, far, run.token),
             (count) => count + 1,
@@ -649,8 +649,8 @@ void main() {
         }
       }
     }
-    expect(builds, 494640);
-    expect(wins, {(1, 3, false): 120, (2, 1, true): 120});
+    expect(builds, 135600);
+    expect(wins, {(1, 3, false): 64, (2, 1, true): 64});
   });
 
   test('a misplaced Return Crossing clock lets the bit run to the gap', () {
@@ -670,7 +670,7 @@ void main() {
     'moving a crossing keeps its pairing and removing it restores stock',
     () {
       final run = JunctionMaze(sheet: MazeSheet.atSlot(2));
-      const left = Cell(8, 6), right = Cell(12, 6);
+      const left = Cell(8, 6), right = Cell(10, 6);
       expect(run.turnJunction(left), isFalse);
       expect(run.fit(left, BuildTool.junction), isTrue);
       expect(run.turnJunction(left), isTrue);
@@ -707,7 +707,7 @@ void main() {
     'moving the last fitting carries its orientation and obeys clip mounts',
     () {
       final run = assemble(1, routes[1]!.first);
-      const elbow = Cell(9, 3), otherSocket = Cell(7, 0);
+      const elbow = Cell(8, 3), otherSocket = Cell(7, 2);
       final lane = run.lanesAt(elbow);
       expect(run.dropFitting(elbow, elbow), isFalse);
       expect(run.dropFitting(elbow, otherSocket), isTrue);
@@ -715,7 +715,7 @@ void main() {
       expect(run.lanesAt(otherSocket), lane);
       expect(run.build.remaining(BuildTool.elbow), 0);
 
-      const clock = Cell(7, 3), vertical = Cell(9, 5);
+      const clock = Cell(7, 3), vertical = Cell(8, 5);
       expect(run.fit(clock, BuildTool.clock), isTrue); // Aim west.
       expect(run.dropFitting(clock, vertical), isTrue);
       expect(

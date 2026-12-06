@@ -169,33 +169,33 @@ class MazePlate {
 enum MazeRouteGoal {
   shortRoute(
     'Short Route',
-    'Deliver the 1 in 50 beats or fewer.',
-    beatLimit: 50,
+    'Deliver the 1 in 42 beats or fewer.',
+    beatLimit: 42,
   ),
   lowerReturn(
     'Lower Return',
     'Bring the 1 home on the lower track.',
-    passage: (Cell(10, 6), 2),
+    passage: (Cell(9, 6), 2),
   ),
   twinDelivery(
     'Twin Delivery',
-    'Fill OUT in 23 beats or fewer.',
-    beatLimit: 23,
+    'Fill OUT in 19 beats or fewer.',
+    beatLimit: 19,
   ),
   relayDelivery(
     'Relay Delivery',
-    'Fill OUT in 31 beats or fewer.',
-    beatLimit: 31,
+    'Fill OUT in 29 beats or fewer.',
+    beatLimit: 29,
   ),
   shortCircuit(
     'Short Circuit',
-    'Fill OUT in 140 beats or fewer.',
-    beatLimit: 140,
+    'Fill OUT in 118 beats or fewer.',
+    beatLimit: 118,
   ),
   shortExchange(
     'Short Exchange',
-    'Fill OUT in 166 beats or fewer.',
-    beatLimit: 166,
+    'Fill OUT in 139 beats or fewer.',
+    beatLimit: 139,
   ),
   lowerLoop(
     'Lower Loop',
