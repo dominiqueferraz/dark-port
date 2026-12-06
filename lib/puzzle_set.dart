@@ -115,8 +115,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.shortRoute,
     progressId: 'second-pass',
     title: 'Second Pass',
-    objective:
-        'Deliver the 1 to R1. Watch which dotted ends meet as the plate turns.',
+    objective: 'Deliver the 1 to R1.',
     frames: const [(Cell(1, 1), 5, true)],
     rows: const [
       '...╷..╶o─┐....',
@@ -144,7 +143,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.lowerReturn,
     progressId: 'return-crossing',
     title: 'Return Crossing',
-    objective: 'Fit both crossings and all three clocks. Cross to East and bring the 1 back to R1 on West.',
+    objective: 'Deliver the 1 to R1.',
     frames: const [(Cell(1, 2), 5, true), (Cell(14, 4), 5, true)],
     rows: const [
       '....┌─┐.............',
@@ -176,7 +175,7 @@ final _sheets = [
     // Keep delivery credit from the original Switchback save.
     progressId: '1.8',
     title: 'Switchback',
-    objective: 'Wire the plate. Register a 0 at B0, then deliver a 1 to R1.',
+    objective: 'Register a 0 at B0 before delivering a 1 to R1.',
     frames: const [(Cell(3, 2), 7, true)],
     rows: const [
       '.....┌─┐......',
@@ -209,7 +208,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.shortCircuit,
     progressId: 'bit-wheel',
     title: 'Bit Wheel',
-    objective: 'Build two passages through the open plate. Feed OUT three times.',
+    objective: 'Fill OUT with the digits shown in order.',
     frames: const [(Cell(4, 3), 9, true)],
     rows: const [
       '..╷............',
@@ -246,7 +245,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.shortExchange,
     progressId: 'coupled-return',
     title: 'Coupled Return',
-    objective: 'Wire both plates to bring the bit back to OUT three times.',
+    objective: 'Fill OUT with the digits shown in order.',
     frames: const [(Cell(3, 3), 8, true), (Cell(16, 1), 5, true)],
     rows: const [
       '.....┌───────────┐.....',
@@ -298,7 +297,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.twinDelivery,
     progressId: 'carbon-copy',
     title: 'Carbon Copy',
-    objective: 'Route the two bits around the fixed ends. Deliver 1, then 0 to OUT.',
+    objective: 'Fill OUT with the digits shown in order.',
     frames: const [(Cell(8, 3), 6, false)],
     rows: const [
       '.....o────────o.....',
@@ -331,7 +330,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.relayDelivery,
     progressId: 'relay-copies',
     title: 'Relay Copies',
-    objective: 'Fill OUT with 1, 0, 1. Split at two crossings or return to the same Copy.',
+    objective: 'Fill OUT with the digits shown in order.',
     frames: const [(Cell(12, 2), 7, true)],
     rows: const [
       '.......┌┐..........',

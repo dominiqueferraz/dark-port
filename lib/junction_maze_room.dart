@@ -176,15 +176,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (mask, title, text) in [
-              (
-                1,
-                'Delivery',
-                widget.sheet.outputTarget.isNotEmpty
-                    ? 'Fill OUT with the digits shown in order.'
-                    : widget.sheet.has(FiberPart.dock)
-                    ? 'Register a 0 at B0 before delivering a 1 to R1.'
-                    : 'Deliver the 1 to R1.',
-              ),
+              (1, 'Delivery', widget.sheet.objective),
               (2, goal.title, goal.description),
               (
                 4,
