@@ -344,7 +344,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ),
         child: TrayPartFace(
           enabled: true,
-          symbol: Center(child: MazeToolIcon(tool, size: PartsTray.glyphSize)),
+          symbol: Center(
+            child: MazeToolIcon(
+              tool,
+              size: tool == BuildTool.junction ? 18 : PartsTray.glyphSize,
+            ),
+          ),
           name: tool.label,
           count: count,
         ),
@@ -688,7 +693,7 @@ const junctionRule =
     'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.';
 
 const rotationContactRule =
-    'A small dot marks a fiber end that can connect as a plate or insert turns. When two ends align, their dots meet.';
+    'A small dot marks a fiber end that can connect as a plate or insert turns. When two ends align, their dots meet. The triangle in a plate’s corner turns with the plate.';
 
 const insertRule =
     'Tap a lettered disc before launch to turn its two passages together. During play a matching CLK turns only that disc on a 1.';
@@ -1355,7 +1360,7 @@ class _FiberDrawing extends CustomPainter {
       canvas.translate(-radius, -radius);
       drawPlate(drawing.rim, drawing);
       if (plate.rotates) {
-        final corner = drawing.rim.outerRect.topLeft + const Offset(.94, .09);
+        final corner = drawing.rim.outerRect.topLeft + const Offset(.12, .12);
         canvas.drawPath(
           Path()
             ..moveTo(corner.dx, corner.dy)

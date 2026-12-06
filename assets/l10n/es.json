@@ -225,7 +225,7 @@
   "Route three dispatches across three frames. The transfer clocks change the connections for the next source.": "Encamina tres entregas por las tres placas. Los CLK de enlace pueden cambiar el recorrido de la siguiente fuente.",
   "Night shift": "Turno de noche",
   "Rotating contacts": "Contactos de rotación",
-  "A small dot marks a fiber end that can connect as a plate or insert turns. When two ends align, their dots meet.": "Un punto marca el extremo de una fibra que puede conectarse al girar una placa o un disco. Cuando los extremos se alinean, los puntos se juntan.",
+  "A small dot marks a fiber end that can connect as a plate or insert turns. When two ends align, their dots meet. The triangle in a plate’s corner turns with the plate.": "Un punto marca el extremo de una fibra que puede conectarse al girar una placa o un disco. Cuando los extremos se alinean, los puntos se juntan. El triángulo de la esquina gira con la placa.",
   "Turning inserts": "Discos giratorios",
   "Tap a lettered disc before launch to turn its two passages together. During play a matching CLK turns only that disc on a 1.": "Antes de empezar, toca un disco con letra para girar sus dos pasos a la vez. Durante el recorrido, un 1 en el CLK con la misma letra gira solo ese disco.",
   "Numbered deliveries": "Entregas numeradas",
