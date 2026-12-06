@@ -43,6 +43,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   final boardKey = GlobalKey();
   Cell? dragging;
   int revision = 0;
+  late var contacts = rotationContacts(run.build);
   final paintedFibers = <Object, ui.Picture>{};
   late final angles = [
     for (final _ in run.rotations) AnimationController.unbounded(vsync: this),
@@ -174,6 +175,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final fitted = run.fittedToolAt(cell);
     if (run.fit(cell, tool)) {
       GameAudio.play(context, fitted == tool ? BoardCue.turn : BoardCue.place);
+      contacts = rotationContacts(run.build);
       revision++;
     }
   });
@@ -185,6 +187,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final moved = to != null && run.fittedToolAt(to) == tool;
     GameAudio.play(context, moved ? BoardCue.place : BoardCue.disconnect);
     if (!moved && run.build.remaining(selected) == 0) selected = tool;
+    contacts = rotationContacts(run.build);
     revision++;
   });
 
@@ -480,6 +483,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   if (widget.sheet.has(FiberPart.clock)) BuildTool.clock,
                 },
                 junctions: widget.sheet.junctions.isNotEmpty,
+                rotating: widget.sheet.plates.any((p) => p.rotates),
                 outerSockets: widget.sheet.outsideSockets.isNotEmpty,
                 paired: widget.sheet.east != null,
                 inserts: widget.sheet.rotors.isNotEmpty,
@@ -514,6 +518,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   selected,
                   dragging,
                   revision,
+                  contacts,
                   paintedFibers,
                 ),
               ),
@@ -682,6 +687,9 @@ const junctionSettingNames = [
 const junctionRule =
     'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.';
 
+const rotationContactRule =
+    'A gold half-ring marks a fiber end that can connect when a plate or insert turns. Two halves form a ring when the ends line up.';
+
 const insertRule =
     'Tap a lettered disc before launch to turn its two passages together. During play a matching CLK turns only that disc on a 1.';
 const dispatchRule =
@@ -695,9 +703,10 @@ class MazePartRules extends StatelessWidget {
     this.outerSockets = false,
     this.paired = false,
     this.inserts = false,
+    this.rotating = false,
     this.dispatches = false,
   });
-  final bool junctions, outerSockets, paired, inserts, dispatches;
+  final bool junctions, outerSockets, paired, inserts, rotating, dispatches;
   final Iterable<BuildTool> tools;
 
   @override
@@ -710,6 +719,11 @@ class MazePartRules extends StatelessWidget {
         ),
       if (junctions)
         const HelpEntry(title: 'Four-port junction', description: junctionRule),
+      if (rotating || inserts)
+        const HelpEntry(
+          title: 'Rotating contacts',
+          description: rotationContactRule,
+        ),
       if (inserts)
         const HelpEntry(title: 'Turning inserts', description: insertRule),
       if (dispatches)
@@ -1034,6 +1048,7 @@ class _FiberDrawing extends CustomPainter {
     this.selected,
     this.dragging,
     this.revision,
+    this.contacts,
     this.paintedFibers,
   ) : beat = run.beat,
       openJoint = run.openJoint,
@@ -1045,6 +1060,7 @@ class _FiberDrawing extends CustomPainter {
   final ui.PathMetric? previousStrand, currentStrand;
   final SheetStyle sheet;
   final int beat;
+  final List<RotationContacts> contacts;
   final Map<Object, ui.Picture> paintedFibers;
   final BuildTool selected;
   final Cell? dragging;
@@ -1296,6 +1312,32 @@ class _FiberDrawing extends CustomPainter {
       }
     }
 
+    // Draw each half in the same coordinate system as its fiber.
+    void drawContact(FiberTip tip, Offset joint) {
+      if (tip.cell == dragging && !run.build.readers.containsKey(tip.cell)) {
+        return;
+      }
+      final arc = Path()
+        ..addArc(
+          Rect.fromCircle(center: joint, radius: .32),
+          (tip.direction + 1) * math.pi / 2,
+          math.pi,
+        );
+      canvas.drawPath(
+        arc,
+        pen
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .20
+          ..color = const Color(0xff372c24),
+      );
+      canvas.drawPath(
+        arc,
+        pen
+          ..strokeWidth = .105
+          ..color = const Color(0xffffdf87),
+      );
+    }
+
     final outerStrands = strandPath(board.outside, layout.lanePath);
     fibers(board.outside, outerStrands, false, layout);
     for (final cell in board.outsideSockets) {
@@ -1310,6 +1352,14 @@ class _FiberDrawing extends CustomPainter {
       final innerStrands = strandPath(plate.fixedPlate, drawing.plateLanePath);
       final radius = (plate.side - 1) / 2;
       final middle = drawing.plateOrigin + Offset(radius, radius);
+      Offset plateJoint(FiberTip tip) => drawing.joint(
+        tip.cell,
+        tip.cell + headings[tip.direction],
+        rotatingTip: true,
+      );
+      for (final tip in contacts[index].stationary) {
+        drawContact(tip, plateJoint(tip));
+      }
       canvas.save();
       canvas.translate(middle.dx, middle.dy);
       canvas.rotate(angles[index].value * math.pi / 2);
@@ -1330,28 +1380,29 @@ class _FiberDrawing extends CustomPainter {
       for (final local in plate.sockets) {
         drawSocket(drawing.localPoint(local));
       }
-      // Ferrules mark fixed strands that mate with fibers beyond the plate.
-      for (final e in plate.fixedPlate.entries) {
-        for (final lane in e.value) {
-          for (final d in [lane.a, lane.b]) {
-            if (d < 0 || plate.contains(e.key + headings[d] + plate.origin)) {
-              continue;
+      if (!plate.rotates) {
+        for (final e in plate.fixedPlate.entries) {
+          for (final lane in e.value) {
+            for (final d in [lane.a, lane.b]) {
+              if (d < 0 || plate.contains(e.key + headings[d] + plate.origin)) {
+                continue;
+              }
+              final v = vec(d),
+                  start = drawing.localPoint(e.key) + v * .02,
+                  end = drawing.localPoint(e.key) + v * .27;
+              canvas.drawLine(
+                start,
+                end,
+                pen
+                  ..color = fittingInk
+                  ..strokeCap = StrokeCap.butt
+                  ..strokeWidth = .36,
+              );
             }
-            final v = vec(d),
-                start = drawing.localPoint(e.key) + v * .02,
-                end = drawing.localPoint(e.key) + v * .27;
-            canvas.drawLine(
-              start,
-              end,
-              pen
-                ..color = fittingInk
-                ..strokeCap = StrokeCap.butt
-                ..strokeWidth = .36,
-            );
           }
         }
+        pen.strokeCap = StrokeCap.round;
       }
-      pen.strokeCap = StrokeCap.round;
       fibers(plate.fixedPlate, innerStrands, true, drawing);
       for (final (i, rotor) in board.rotors.indexed) {
         if (rotor.plate != index) continue;
@@ -1376,6 +1427,12 @@ class _FiberDrawing extends CustomPainter {
             ..strokeWidth = .07
             ..color = fittingInk,
         );
+        Offset insertJoint(FiberTip tip) =>
+            drawing.localPoint(tip.cell - plate.origin - rotor.center) +
+            vec(tip.direction) * .5;
+        for (final tip in contacts[target].stationary) {
+          drawContact(tip, insertJoint(tip));
+        }
         canvas.rotate(angles[target].value * math.pi / 2);
         final passages = strandPath(rotorFibers, (cell, lane) {
           final center = drawing.localPoint(cell);
@@ -1394,6 +1451,9 @@ class _FiberDrawing extends CustomPainter {
             core: SheetStyle.fiberRedCore,
           );
         }
+        for (final tip in contacts[target].moving) {
+          drawContact(tip, insertJoint(tip));
+        }
         canvas.restore();
         lettering(
           board.targetMark(target),
@@ -1406,6 +1466,9 @@ class _FiberDrawing extends CustomPainter {
         drawJunction(cell, index, drawing);
       }
       drawFitted(index, drawing, drawing.plateLanePath);
+      for (final tip in contacts[index].moving) {
+        drawContact(tip, plateJoint(tip) - drawing.plateOrigin);
+      }
       final mark = drawing.labelPoint;
       if (board.east != null && mark != null) {
         canvas.translate(mark.dx, mark.dy);

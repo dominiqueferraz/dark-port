@@ -4,6 +4,64 @@ import 'dart:ui';
 import 'junction_maze.dart';
 import 'maze_grid.dart' show Cell, headings;
 
+typedef FiberTip = ({Cell cell, int direction});
+typedef RotationContacts = ({Set<FiberTip> moving, Set<FiberTip> stationary});
+
+/// Find fiber ends that face one another in at least one quarter-turn position.
+/// Coordinates are on the unturned sheet; the painter carries the moving half
+/// with its plate or insert. Use the actual fittings, including empty sockets.
+List<RotationContacts> rotationContacts(MazeBuild build) {
+  final view = JunctionMaze.fromBuild(build);
+  view.rotations.fillRange(0, view.rotations.length, 0);
+  bool hasTip(Cell cell, int direction) =>
+      view.lanesAt(cell)?.any((l) => l.a == direction || l.b == direction) ??
+      false;
+
+  RotationContacts contacts(Cell origin, int side) {
+    final moving = <FiberTip>{}, stationary = <FiberTip>{};
+    for (var offset = 0; offset < side; offset++) {
+      var local = Cell(side - 1, offset);
+      final orbit = <FiberTip>[];
+      for (var d = 0; d < 4; d++) {
+        orbit.add((cell: origin + local, direction: d));
+        local = Cell(side - 1 - local.y, local.x);
+      }
+      final inner = [
+        for (final tip in orbit)
+          if (hasTip(tip.cell, tip.direction)) tip,
+      ];
+      if (inner.isEmpty) continue;
+      final outer = <FiberTip>[];
+      for (final tip in orbit) {
+        final cell = tip.cell + headings[tip.direction];
+        final direction = (tip.direction + 2) % 4;
+        if (hasTip(cell, direction)) {
+          outer.add((cell: cell, direction: direction));
+        }
+      }
+      if (outer.isEmpty) continue;
+      moving.addAll(inner);
+      stationary.addAll(outer);
+    }
+    return (moving: moving, stationary: stationary);
+  }
+
+  return [
+    for (final plate in build.sheet.plates)
+      if (plate.rotates)
+        contacts(plate.origin, plate.side)
+      else
+        (moving: <FiberTip>{}, stationary: <FiberTip>{}),
+    for (final rotor in build.sheet.rotors)
+      contacts(
+        build.sheet.plates[rotor.plate].origin +
+            rotor.center -
+            const Cell(1, 1),
+        3,
+      ),
+  ];
+}
+
 /// Drawing coordinates in cell units. The routing model always advances one cell.
 class MazeBoardLayout {
   MazeBoardLayout(this.sheet, {MazePlate? plate})
@@ -177,6 +235,7 @@ class MazeBoardLayout {
     final direction = headings.indexOf(outside - inside);
     final entry = (direction + 2) % 4;
     final mates =
+        sheet.outsideSockets.contains(outside) ||
         sheet.junctions.containsKey(outside) ||
         (sheet.outside[outside]?.any(
               (lane) => lane.a == entry || lane.b == entry,

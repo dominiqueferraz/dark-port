@@ -271,6 +271,68 @@ void main() {
     }
   });
 
+  test(
+    'every rotating contact agrees with the routed fibers at all four angles',
+    () {
+      for (final sheet in puzzleSet.sheets) {
+        final run = assemble(sheet.slot, routes[sheet.slot]!.first);
+        final contacts = rotationContacts(run.build);
+        run.rotations.fillRange(0, run.rotations.length, 0);
+        bool accepts(Cell p, int d) =>
+            run.lanesAt(p)?.any((l) => l.a == d || l.b == d) ?? false;
+        for (final (target, marks) in contacts.indexed) {
+          final insert = target >= sheet.plates.length;
+          if (!insert && !sheet.plates[target].rotates) {
+            expect(marks.moving, isEmpty);
+            expect(marks.stationary, isEmpty);
+            continue;
+          }
+          final rotor = insert
+              ? sheet.rotors[target - sheet.plates.length]
+              : null;
+          final plate = sheet.plates[rotor?.plate ?? target];
+          final side = insert ? 3 : plate.side;
+          final origin = rotor == null
+              ? plate.origin
+              : plate.origin + rotor.center - const Cell(1, 1);
+          final seenMoving = <FiberTip>{}, seenStationary = <FiberTip>{};
+          for (var angle = 0; angle < 4; angle++) {
+            run.rotations[target] = angle;
+            for (var y = 0; y < side; y++) {
+              for (var x = 0; x < side; x++) {
+                final cell = origin + Cell(x, y);
+                for (var d = 0; d < 4; d++) {
+                  final neighbor = cell + headings[d],
+                      local = neighbor - origin;
+                  if (local.x >= 0 &&
+                      local.y >= 0 &&
+                      local.x < side &&
+                      local.y < side) {
+                    continue;
+                  }
+                  final back = (d + 2) % 4;
+                  if (!accepts(cell, d) || !accepts(neighbor, back)) continue;
+                  seenStationary.add((cell: neighbor, direction: back));
+                  var start = Cell(x, y);
+                  for (var n = 0; n < angle; n++) {
+                    start = Cell(start.y, side - 1 - start.x);
+                  }
+                  seenMoving.add((
+                    cell: origin + start,
+                    direction: (d - angle) % 4,
+                  ));
+                }
+              }
+            }
+          }
+          run.rotations[target] = 0;
+          expect(marks.moving, seenMoving, reason: sheet.title);
+          expect(marks.stationary, seenStationary, reason: sheet.title);
+        }
+      }
+    },
+  );
+
   test('stationary crossings and junctions clear the swept rim', () {
     for (final sheet in puzzleSet.sheets) {
       final crossings = {

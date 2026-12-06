@@ -97,7 +97,7 @@ final _sheets = [
     slot: 0,
     progressId: 'second-pass',
     title: 'Second Pass',
-    objective: 'Deliver the 1 to R1.',
+    objective: 'Deliver the 1 to R1. Watch which gold half-rings meet as the plate turns.',
     frames: const [(Cell(1, 1), 5, true)],
     rows: const [
       '...╷..╶o─┐....',

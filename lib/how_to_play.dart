@@ -4,7 +4,12 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
 import 'junction_maze_room.dart'
-    show MazePartRules, clockTargetRule, junctionRule, moveFittingRule;
+    show
+        MazePartRules,
+        clockTargetRule,
+        junctionRule,
+        moveFittingRule,
+        rotationContactRule;
 import 'localization.dart';
 import 'sheet_style.dart';
 
@@ -29,6 +34,10 @@ class HowToPlay extends StatelessWidget {
         const HelpEntry(
           title: 'Plate',
           description: 'Outlined sockets hold routing pieces. Where a plate can turn, its fibers and sockets turn together. The outer fibers stay in place.',
+        ),
+        const HelpEntry(
+          title: 'Rotating contacts',
+          description: rotationContactRule,
         ),
         const HelpEntry(title: 'Four-port junction', description: junctionRule),
         const HelpEntry(title: 'Clock targets', description: clockTargetRule),
