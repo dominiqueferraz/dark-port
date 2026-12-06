@@ -88,9 +88,11 @@ void main() {
         theme: ThemeData(
           fontFamily: 'DINish Condensed',
           colorScheme: ColorScheme.fromSeed(
-            seedColor: SheetStyle.paperSheet.ink,
-            primary: SheetStyle.paperSheet.ink,
-            surface: SheetStyle.paperSheet.paper,
+            seedColor: sheet.ink,
+            primary: sheet.ink,
+            surface: sheet.paper,
+            brightness: sheet.brightness,
+            onSurface: sheet.usesFiberConsole ? sheet.ink : null,
           ),
         ),
         builder: (context, child) => RepaintBoundary(
@@ -304,8 +306,8 @@ void main() {
   for (final (id, golden, sheet) in [
     ('mix', 'standing-by', SheetStyle.paperSheet),
     ('sustain', 'keep-going', SheetStyle.paperSheet),
-    ('mix', 'standing-by-outline', SheetStyle.watercolourOutline),
-    ('sustain', 'keep-going-outline', SheetStyle.watercolourOutline),
+    ('mix', 'standing-by-console', SheetStyle.fiberConsole),
+    ('sustain', 'keep-going-console', SheetStyle.fiberConsole),
   ]) {
     testWidgets('parts on $golden match the board and tray artwork', (
       tester,
@@ -329,7 +331,7 @@ void main() {
   }
   for (final (golden, sheet) in [
     ('turned-mirror', SheetStyle.paperSheet),
-    ('turned-mirror-outline', SheetStyle.watercolourOutline),
+    ('turned-mirror-console', SheetStyle.fiberConsole),
   ]) {
     testWidgets('the mirror changes diagonals on ${sheet.name}', (
       tester,
@@ -491,7 +493,7 @@ void main() {
       screen: const Size(568, 320),
       scale: 1.8,
       locale: locale,
-      sheet: SheetStyle.watercolourOutline,
+      sheet: SheetStyle.fiberConsole,
     );
     final strings = GameStrings.of(tester.element(find.byType(MachineRoom)));
     final next = find.widgetWithText(OutlinedButton, strings.translate('Next'));
@@ -595,11 +597,11 @@ void main() {
         tester,
         levels[4],
         lessons: lessons,
-        sheet: SheetStyle.watercolourOutline,
+        sheet: SheetStyle.fiberConsole,
       );
       expect(
         find.text(
-          'A wall is a blue-grey square with diagonal lines. It stops any bit that hits it.',
+          'A wall is a striped metal plate. It stops any bit that hits it.',
         ),
         findsOneWidget,
       );
@@ -608,7 +610,7 @@ void main() {
     },
   );
 
-  for (final style in [SheetStyle.paperSheet, SheetStyle.watercolourOutline]) {
+  for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
     testWidgets('storage, switching and logic guide entries on ${style.name}', (
       tester,
     ) async {
@@ -1171,7 +1173,7 @@ void main() {
         l,
         stars: awards,
         previouslyStarted: true,
-        sheet: SheetStyle.watercolourOutline,
+        sheet: SheetStyle.fiberConsole,
       );
       final status = find.byType(SheetDoneBadge);
       final title = find.widgetWithText(SheetSectionLabel, l.title);

@@ -42,6 +42,30 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
   test(
+    'painted components retain their proportions around the shared slot center',
+    () {
+      for (final side in [20.0, 33.0, 64.0]) {
+        final slot = Rect.fromCenter(
+          center: const Offset(61, 37),
+          width: side,
+          height: side,
+        );
+        for (final (part, ratio) in [
+          (WatercolourArt.sink, 241 / 102),
+          (WatercolourArt.invert, 241 / 116),
+          (WatercolourArt.turn, 238 / 240),
+          (WatercolourArt.token, 1.0),
+        ]) {
+          final face = part.faceIn(slot);
+          expect(face.center.dx, closeTo(slot.center.dx, 1e-8));
+          expect(face.center.dy, closeTo(slot.center.dy, 1e-8));
+          expect(face.width / face.height, closeTo(ratio, 1e-8));
+          expect(face.longestSide, closeTo(side, 1e-8));
+        }
+      }
+    },
+  );
+  test(
     'First light has two fixed sockets, a crossing and a longer upper route',
     () {
       final sheet = MazeSheet.firstLight;

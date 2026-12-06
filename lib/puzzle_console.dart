@@ -37,7 +37,7 @@ class PuzzleConsole extends StatelessWidget {
   Widget build(BuildContext context) => DraftingScaffold(
     child: LayoutBuilder(
       builder: (context, safe) => DraftingSheet(
-        frame: WatercolourRule(context.sheet.ink, width: .65),
+        frame: SheetRule(context.sheet, width: .65),
         contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
         child: LayoutBuilder(
           builder: (context, box) {
@@ -57,12 +57,16 @@ class PuzzleConsole extends StatelessWidget {
               width,
               toolCount * consoleButtonSize.width,
             );
+            Widget panelSurface(Widget content) =>
+                context.sheet.usesFiberConsole
+                ? ColoredBox(color: context.sheet.paper, child: content)
+                : content;
             return BoardViewport(
               margins: margins,
               coordinates: coordinates,
               coordinatesFirstRow: coordinatesFirstRow,
               lessonTarget: lessonTarget,
-              board: board,
+              board: (zoomed) => panelSurface(board(zoomed)),
               layout: (viewport, zoomButton) => Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -103,12 +107,12 @@ class PuzzleConsole extends StatelessWidget {
                                           trailing: status,
                                         ),
                                         CustomPaint(
-                                          foregroundPainter: WatercolourRule(
-                                            context.sheet.ink,
+                                          foregroundPainter: SheetRule(
+                                            context.sheet,
                                             radius: 3,
                                             openTop: true,
                                           ),
-                                          child: panel,
+                                          child: panelSurface(panel),
                                         ),
                                       ],
                                     ),
@@ -125,13 +129,13 @@ class PuzzleConsole extends StatelessWidget {
                                       SheetSectionLabel(context.t('Tray')),
                                       Flexible(
                                         child: CustomPaint(
-                                          foregroundPainter: WatercolourRule(
-                                            context.sheet.ink,
+                                          foregroundPainter: SheetRule(
+                                            context.sheet,
                                             radius: 3,
                                             openTop: true,
                                           ),
                                           child: SingleChildScrollView(
-                                            child: tray,
+                                            child: panelSurface(tray),
                                           ),
                                         ),
                                       ),
@@ -154,8 +158,8 @@ class PuzzleConsole extends StatelessWidget {
                                   bottom: 9,
                                   child: CustomPaint(
                                     key: const ValueKey('edit-toolbar-frame'),
-                                    painter: WatercolourRule(
-                                      context.sheet.ink,
+                                    painter: SheetRule(
+                                      context.sheet,
                                       columns: toolCount,
                                     ),
                                   ),

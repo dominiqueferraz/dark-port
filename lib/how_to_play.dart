@@ -111,7 +111,7 @@ class _HelpFigure extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
       ..color = sheet.grid;
-    final frame = WatercolourRule(sheet.ink);
+    final frame = SheetRule(sheet);
     frame.paint(canvas, const Size(320, 100));
     canvas.save();
     canvas.translate(4, 4);
@@ -128,17 +128,17 @@ class _HelpFigure extends CustomPainter {
     if (aimed) {
       canvas.drawLine(turn, end, border..color = sheet.stamp);
     }
-    drawSource(canvas, start, sheet.outlinedParts ? 32 : 38, source, sheet);
+    drawSource(canvas, start, 32, source, sheet);
     drawSink(
       canvas,
       end,
-      sheet.outlinedParts ? 32 : 33,
+      32,
       sink,
       sheet,
       filled: step == _Step.finish ? 1 : 0,
     );
     if (step.index < _Step.collect.index) {
-      drawDataToken(canvas, token, sheet.outlinedParts ? 32 : 20, sheet);
+      drawDataToken(canvas, token, 32, sheet);
     }
     if (step == _Step.place) {
       const tray = Offset(118, 64);
@@ -149,13 +149,7 @@ class _HelpFigure extends CustomPainter {
         ),
         border,
       );
-      drawPiece(
-        canvas,
-        tray,
-        sheet.outlinedParts ? 32 : 28,
-        Part.turn.initialPiece,
-        sheet,
-      );
+      drawPiece(canvas, tray, 32, Part.turn.initialPiece, sheet);
       final target = Rect.fromCenter(center: turn, width: 26, height: 26);
       canvas.drawRect(target, border..color = sheet.approval);
       final guide = Path()
@@ -172,7 +166,7 @@ class _HelpFigure extends CustomPainter {
       );
     }
     if (aimed) {
-      drawPiece(canvas, turn, sheet.outlinedParts ? 32 : 34, piece, sheet);
+      drawPiece(canvas, turn, 32, piece, sheet);
     }
     final bit = switch (step) {
       _Step.read || _Step.place => const Offset(86, 21),

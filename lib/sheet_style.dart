@@ -119,15 +119,35 @@ class SheetStyle {
         surfaceAsset: 'assets/watercolour/paper.webp',
       );
 
-  static const paperSheet = SheetStyle._machinePaper('paper', 'Paper');
-  static const watercolourOutline = SheetStyle._machinePaper(
-    'watercolour-outline',
-    'Watercolour Outline',
+  static const paperSheet = SheetStyle._machinePaper('paper', 'Watercolour');
+  // The jacket, optical core and ferrules match the Switchback prototype.
+  static const fiberJacket = Color(0xff245456);
+  static const fiberPanel = Color(0xffd9e9e3);
+  static const fiberCore = Color(0xffc0f0dc);
+  static const fiberCopper = Color(0xffdcac68);
+  static const fiberConsole = SheetStyle(
+    id: 'fiber-console',
+    name: 'Fiber Console',
+    paper: Color(0xffeff5f0),
+    ink: Color(0xff1b4044),
+    faint: Color(0xff486462),
+    grid: Color(0xff9bb4ad),
+    beam: Color(0xff146761),
+    alarmBeam: Color(0xff88551f),
+    stamp: Color(0xffa44536),
+    approval: Color(0xff317044),
+    brightness: Brightness.light,
+    fineRule: Color(0xff6e928a),
+    surfaceGradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xfff6f8f1), Color(0xffe6eeea), Color(0xffd9e7df)],
+    ),
   );
 
-  bool get outlinedParts => this == watercolourOutline;
-  bool get usesWatercolourPaper => this == paperSheet || outlinedParts;
-  SheetStyle get playerTheme => usesWatercolourPaper ? this : fallback;
+  bool get usesFiberConsole => this == fiberConsole;
+  bool get usesWatercolourPaper => this == paperSheet;
+  SheetStyle get playerTheme => playerThemes.contains(this) ? this : fallback;
 
   static const aged = SheetStyle(
     id: 'aged',
@@ -252,7 +272,7 @@ class SheetStyle {
     light,
     blueprint,
     paperSheet,
-    watercolourOutline,
+    fiberConsole,
     aged,
     glass,
     nightSurvey,
@@ -260,10 +280,11 @@ class SheetStyle {
     brass,
   ];
   static const fallback = paperSheet;
-  static const playerThemes = [paperSheet, watercolourOutline];
+  static const playerThemes = [paperSheet, fiberConsole];
 
-  static SheetStyle byId(String? id) =>
-      all.firstWhere((style) => style.id == id, orElse: () => fallback);
+  static SheetStyle byId(String? id) => id == 'watercolour-outline'
+      ? paperSheet
+      : all.firstWhere((style) => style.id == id, orElse: () => fallback);
 }
 
 enum GameTextSize {
@@ -458,7 +479,7 @@ class SheetBackground extends StatelessWidget {
             Positioned.fill(
               child: WatercolourArt.paper.illustration(fit: BoxFit.fill),
             ),
-          if (style == SheetStyle.glass)
+          if (style == SheetStyle.glass || style.usesFiberConsole)
             const Positioned.fill(
               child: IgnorePointer(
                 child: RepaintBoundary(

@@ -97,7 +97,6 @@ class PieceDrawing extends CustomPainter {
 // outside it without shifting the instrument away from its cell centre.
 const _housingFraction = .69;
 const _sourceArrowTip = .51;
-const _tokenFraction = .50;
 
 void drawPiece(
   Canvas canvas,
@@ -122,41 +121,34 @@ void drawPiece(
     ..strokeCap = StrokeCap.round;
   void stroke(List<Offset> points) =>
       canvas.drawPath(Path()..addPolygon(points, false), line);
-  final outlined = sheet.outlinedParts;
+  final hardware = sheet.usesFiberConsole;
   final angle = piece.direction * math.pi / 2;
-  // Keep the painted light and cast shadow fixed while the working face turns.
-  if (piece.part == Part.mirror && !outlined) {
-    const diameter = 40 * _housingFraction;
-    final rim = Rect.fromCircle(center: Offset.zero, radius: diameter / 2);
-    canvas.clipPath(Path()..addOval(rim));
-    WatercolourArt.mirror.paint(canvas, Offset.zero, diameter);
-    if (piece.direction.isOdd) {
-      // Turn the painted glass and diagonal inside the fixed brass bezel.
-      canvas.clipPath(Path()..addOval(rim.deflate(2.4)));
-      canvas.rotate(math.pi / 2);
-      WatercolourArt.mirror.paint(canvas, Offset.zero, diameter);
-    }
-    canvas.restore();
-    return;
-  }
-  final art = WatercolourArt.housing(piece.part, outlined: outlined);
-  final rotatesOutline =
-      outlined && (piece.part == Part.turn || piece.part == Part.antenna);
-  if (outlined) {
-    if (rotatesOutline) canvas.rotate(angle);
-    art.paint(canvas, Offset.zero, 40 * _housingFraction);
+  final rotatesHousing =
+      !hardware && (piece.part == Part.turn || piece.part == Part.antenna);
+  if (hardware) {
+    final double side = 40 * _housingFraction;
+    final rect = Rect.fromCenter(
+      center: Offset.zero,
+      width: side,
+      height: side,
+    );
+    final face = piece.part == Part.mirror
+        ? (Path()..addOval(rect))
+        : (Path()..addRRect(
+            RRect.fromRectAndRadius(rect, const Radius.circular(4)),
+          ));
+    canvas.drawPath(face, Paint()..color = SheetStyle.fiberPanel);
+    canvas.drawPath(
+      face,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..color = SheetStyle.fiberJacket,
+    );
   } else {
-    // Bounds of each front plate in the 512-unit artwork coordinate space.
-    final face = switch (piece.part) {
-      Part.turn => const Rect.fromLTRB(93, 97, 417, 426),
-
-      Part.invert => const Rect.fromLTRB(103, 75, 435, 398),
-      Part.repeater => const Rect.fromLTWH(0, 0, 512, 512),
-      Part.antenna => const Rect.fromLTRB(49, 81, 395, 405),
-      Part.mirror => throw StateError('Mirror has a round bezel'),
-      _ => const Rect.fromLTRB(106, 115, 405, 408),
-    };
-    art.paintPlate(canvas, Offset.zero, 40 * _housingFraction, face);
+    if (rotatesHousing) canvas.rotate(angle);
+    WatercolourArt.housing(piece.part)
+        .paint(canvas, Offset.zero, 40 * _housingFraction);
   }
   canvas.scale(.72);
   final portedFace = switch (piece.part) {
@@ -257,7 +249,7 @@ void drawPiece(
   } else if (piece.part == Part.invert) {
     paintLettering(canvas, 'NOT', Offset.zero, size: 14.5, color: sheet.ink);
   } else if (piece.part == Part.repeater) {
-    if (outlined) {
+    if (hardware) {
       canvas.translate(-2, 0);
       canvas.scale(.8);
     }
@@ -269,7 +261,7 @@ void drawPiece(
     canvas.drawCircle(upper, 3, dots);
     canvas.drawCircle(lower, 3, dots);
   } else {
-    if (!rotatesOutline) canvas.rotate(angle);
+    if (!rotatesHousing) canvas.rotate(angle);
     // The end stop extends beyond the arrowhead on Turn and Copy.
     if (piece.part != Part.antenna) canvas.translate(-2, 0);
     stroke([
@@ -335,10 +327,22 @@ void drawSource(
   final d = Offset(heading.x.toDouble(), heading.y.toDouble()),
       normal = Offset(-d.dy, d.dx);
   final tip = c + d * u * _sourceArrowTip;
-  final outlined = sheet.outlinedParts;
-  final body = outlined ? WatercolourArt.sourceOutline : WatercolourArt.source;
+  final hardware = sheet.usesFiberConsole;
+
   const fraction = _housingFraction;
-  body.paint(canvas, c, u * fraction);
+  if (hardware) {
+    final lens = Rect.fromCircle(center: c, radius: u * fraction / 2);
+    canvas.drawOval(lens, Paint()..color = SheetStyle.fiberPanel);
+    canvas.drawOval(
+      lens,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = u * .045
+        ..color = sheet.stamp,
+    );
+  } else {
+    WatercolourArt.source.paint(canvas, c, u * fraction);
+  }
   canvas.drawLine(c + d * u * (fraction / 2), tip, line);
   canvas.drawPath(
     Path()..addPolygon([
@@ -348,14 +352,7 @@ void drawSource(
     ], false),
     line,
   );
-  // Paper puts the digit beside its indicator lens. The outline has room inside.
-  final label = outlined
-      ? c
-      : c +
-            (heading.x == 0 ? const Offset(1, 0) : const Offset(0, 1)) *
-                u *
-                .47;
-  paintLettering(canvas, '${s.value}', label, size: u * .28, color: sheet.ink);
+  paintLettering(canvas, '${s.value}', c, size: u * .28, color: sheet.ink);
   if (rating != null) _drawCornerNumber(canvas, c, u, rating, sheet);
 }
 
@@ -369,21 +366,27 @@ void drawSink(
   bool refused = false,
 }) {
   final amber = sheet.alarmBeam;
-  final outlined = sheet.outlinedParts;
-  if (outlined) {
-    WatercolourArt.sinkOutline.paint(canvas, c, u * _housingFraction);
-  } else {
-    WatercolourArt.sink.paintPlate(
-      canvas,
-      c,
-      u * _housingFraction,
-      const Rect.fromLTRB(21, 119, 434, 406),
+  final hardware = sheet.usesFiberConsole;
+  if (hardware) {
+    final face = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: c, width: u * .73, height: u * .50),
+      Radius.circular(u * .10),
     );
+    canvas.drawRRect(face, Paint()..color = SheetStyle.fiberPanel);
+    canvas.drawRRect(
+      face,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = u * .035
+        ..color = amber,
+    );
+  } else {
+    WatercolourArt.sink.paint(canvas, c, u * _housingFraction);
   }
   final fill = Paint()..color = amber;
   final rim = Paint()
     ..color = amber
-    ..strokeWidth = u * (outlined ? .018 : .014)
+    ..strokeWidth = u * (hardware ? .018 : .014)
     ..style = PaintingStyle.stroke;
   final pitch = math.min(.245, .54 / s.wants.length) * u;
   for (var i = 0; i < s.wants.length; i++) {
@@ -395,7 +398,7 @@ void drawSink(
     );
     final done = i < filled;
     if (done) canvas.drawOval(socket, fill);
-    if (!done || !outlined) canvas.drawOval(socket, rim);
+    if (!done || !hardware) canvas.drawOval(socket, rim);
     paintLettering(
       canvas,
       '${s.wants[i]}',
@@ -433,16 +436,29 @@ class SinkDrawing extends CustomPainter {
 }
 
 void drawWall(Canvas canvas, Offset c, double u, SheetStyle sheet) {
-  if (sheet.outlinedParts) {
-    WatercolourArt.wallOutline.paint(canvas, c, u * _housingFraction);
+  if (sheet.usesFiberConsole) {
+    final face = Rect.fromCenter(
+      center: c,
+      width: u * _housingFraction,
+      height: u * _housingFraction,
+    );
+    canvas.drawRect(face, Paint()..color = sheet.grid);
+    canvas.save();
+    canvas.clipRect(face);
+    for (var i = -3; i < 4; i++) {
+      final start = face.bottomLeft + Offset(i * u * .21, 0);
+      canvas.drawLine(
+        start,
+        start + Offset(face.width, -face.height),
+        Paint()
+          ..color = sheet.faint
+          ..strokeWidth = u * .034,
+      );
+    }
+    canvas.restore();
     return;
   }
-  WatercolourArt.wall.paintPlate(
-    canvas,
-    c,
-    u * _housingFraction,
-    const Rect.fromLTRB(15, 15, 495, 491),
-  );
+  WatercolourArt.wall.paint(canvas, c, u * _housingFraction);
 }
 
 void drawDataToken(
@@ -451,30 +467,27 @@ void drawDataToken(
   double unit,
   SheetStyle sheet,
 ) {
-  final side = unit * (sheet.outlinedParts ? _housingFraction : _tokenFraction);
-  if (sheet.outlinedParts) {
-    WatercolourArt.tokenOutline.paint(canvas, center, side);
+  final side = unit * _housingFraction;
+  if (sheet.usesFiberConsole) {
+    final radius = side / 2;
+    final gem = Path()
+      ..addPolygon([
+        center - Offset(0, radius),
+        center + Offset(radius, 0),
+        center + Offset(0, radius),
+        center - Offset(radius, 0),
+      ], true);
+    canvas.drawPath(gem, Paint()..color = sheet.paper);
+    canvas.drawPath(
+      gem,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = side * .10
+        ..color = sheet.approval,
+    );
     return;
   }
-  final square = Rect.fromCenter(center: center, width: side, height: side);
-  final green = sheet.approval;
-  canvas.drawRect(
-    square.inflate(side * .09),
-    Paint()
-      ..color = green.withValues(alpha: .38)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, side * .18),
-  );
-  WatercolourArt.token.paint(canvas, center, side * 1.25);
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      square.deflate(side * .045),
-      Radius.circular(side * .10),
-    ),
-    Paint()
-      ..color = green
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = side * .065,
-  );
+  WatercolourArt.token.paint(canvas, center, side);
 }
 
 class EquipmentDrawing extends CustomPainter {
@@ -718,8 +731,7 @@ class MachineDrawing extends CustomPainter {
     if (!beat.hasDataToken) {
       drawDataToken(canvas, grid.at(level.tokenCell), u, sheet);
     } else {
-      final side =
-          u * (sheet.outlinedParts ? _housingFraction : _tokenFraction);
+      final side = u * _housingFraction;
       final socket = Rect.fromCenter(
         center: grid.at(level.tokenCell),
         width: side,

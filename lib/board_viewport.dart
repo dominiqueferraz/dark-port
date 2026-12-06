@@ -3,6 +3,7 @@ import 'dart:math' show Point;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
@@ -147,12 +148,18 @@ class _BoardViewportState extends State<BoardViewport> {
         ),
       ],
     ),
-    IconButton(
-      tooltip: context.t(_scale == 1 ? 'Zoom in' : 'Fit board'),
-      padding: EdgeInsets.zero,
-      icon: SheetIcon(_scale == 1 ? SheetGlyph.zoom : SheetGlyph.fit),
-      onPressed: _toggleZoom,
-    ),
+    context.sheet.usesFiberConsole
+        ? consoleButton(
+            tooltip: context.t(_scale == 1 ? 'Zoom in' : 'Fit board'),
+            icon: SheetIcon(_scale == 1 ? SheetGlyph.zoom : SheetGlyph.fit),
+            onPressed: _toggleZoom,
+          )
+        : IconButton(
+            padding: EdgeInsets.zero,
+            tooltip: context.t(_scale == 1 ? 'Zoom in' : 'Fit board'),
+            icon: SheetIcon(_scale == 1 ? SheetGlyph.zoom : SheetGlyph.fit),
+            onPressed: _toggleZoom,
+          ),
   );
 
   Widget _playableSurface() => LayoutBuilder(
@@ -272,10 +279,10 @@ class _BoardFrame extends CustomPainter {
         ..addRect(field),
       Paint()..color = sheet.paper.withValues(alpha: .62),
     );
-    WatercolourRule(sheet.ink, width: .85).paint(canvas, size);
+    SheetRule(sheet, width: .85).paint(canvas, size);
     canvas.save();
     canvas.translate(field.left, field.top);
-    WatercolourRule(sheet.ink).paint(canvas, field.size);
+    SheetRule(sheet).paint(canvas, field.size);
     canvas.restore();
   }
 

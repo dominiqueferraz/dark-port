@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,8 @@ import 'localization.dart';
 import 'machine.dart' show Cell, headings;
 import 'puzzle_console.dart';
 import 'sheet_style.dart';
+import 'watercolour_art.dart';
+import 'watercolour_rules.dart';
 
 class JunctionMazeRoom extends StatefulWidget {
   const JunctionMazeRoom({super.key, required this.sheet});
@@ -23,6 +26,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   late var run = JunctionMaze(sheet: widget.sheet);
   late BuildTool selected = widget.sheet.initialTool;
   int revision = 0;
+  final paintedFibers = <Object, ui.Picture>{};
   late final angle = AnimationController.unbounded(vsync: this);
   Timer? clock;
   bool get playing => clock != null;
@@ -37,6 +41,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     WidgetsBinding.instance.removeObserver(this);
     stop();
     angle.dispose();
+    for (final fiber in paintedFibers.values) {
+      fiber.dispose();
+    }
     super.dispose();
   }
 
@@ -104,15 +111,45 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         title: context.t('Parts guide'),
         caption: context.t(widget.sheet.title),
         content: SingleChildScrollView(
-          child: Text(context.t(widget.sheet.guide)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  for (final tool in widget.sheet.stock.keys)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _MazeToolIcon(tool),
+                        const SizedBox(width: 4),
+                        Flexible(child: Text(context.t(tool.label))),
+                      ],
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                [
+                  context.t(widget.sheet.guide),
+                  context.t(
+                    context.sheet.usesFiberConsole
+                        ? 'Mint cores mark fixed fibers. A copper jacket marks each fiber you fit.'
+                        : 'Teal strokes mark fixed fibers. Each fiber you fit leaves an ochre stroke.',
+                  ),
+                ].join('\n\n'),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget tool(String name, IconData icon, VoidCallback? action) => Expanded(
-    child: IconButton(
-      padding: EdgeInsets.zero,
+    child: consoleButton(
       tooltip: context.t(name),
       onPressed: action,
       icon: Icon(icon),
@@ -169,22 +206,24 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           ),
         );
       },
-      header: Row(
-        children: [
-          IconButton(
-            tooltip: context.t('Back'),
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.arrow_back),
-          ),
-          Expanded(
-            child: Text(widget.sheet.number, style: draftingLettering(16)),
-          ),
-          IconButton(
-            tooltip: context.t('Parts guide'),
-            onPressed: guide,
-            icon: const Icon(Icons.help_outline),
-          ),
-        ],
+      header: WatercolourBar(
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: context.t('Back'),
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.arrow_back),
+            ),
+            Expanded(
+              child: Text(widget.sheet.number, style: draftingLettering(16)),
+            ),
+            IconButton(
+              tooltip: context.t('Parts guide'),
+              onPressed: guide,
+              icon: const Icon(Icons.help_outline),
+            ),
+          ],
+        ),
       ),
       board: (_) => LayoutBuilder(
         builder: (context, box) {
@@ -199,6 +238,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   context.sheet,
                   selected,
                   revision,
+                  paintedFibers,
                 ),
               ),
               if (run.canBuild)
@@ -281,18 +321,37 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     minimumSize: const Size(46, 36),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     padding: const EdgeInsets.symmetric(horizontal: 7),
+                    shape: context.sheet.usesFiberConsole
+                        ? RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                            side: BorderSide(
+                              color: tool == selected
+                                  ? SheetStyle.fiberCopper
+                                  : context.sheet.grid,
+                            ),
+                          )
+                        : null,
                     backgroundColor: tool == selected
                         ? context.sheet.approval.withValues(alpha: .18)
                         : null,
                   ),
-                  child: Text(switch (tool) {
-                    BuildTool.straight ||
-                    BuildTool.elbow ||
-                    BuildTool.invert ||
-                    BuildTool.clock =>
-                      '${context.t(tool.label)} ×${run.build.remaining(tool)}',
-                    _ => context.t(tool.label),
-                  }),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _MazeToolIcon(tool),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(switch (tool) {
+                          BuildTool.straight ||
+                          BuildTool.elbow ||
+                          BuildTool.invert ||
+                          BuildTool.clock =>
+                            '${context.t(tool.label)} ×${run.build.remaining(tool)}',
+                          _ => context.t(tool.label),
+                        }),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -332,6 +391,95 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 }
 
+class _MazeToolIcon extends StatelessWidget {
+  const _MazeToolIcon(this.tool);
+  final BuildTool tool;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: 20,
+      child: tool == BuildTool.lift
+          ? const Center(child: Icon(Icons.remove_circle_outline, size: 16))
+          : CustomPaint(painter: _ToolDrawing(tool, context.sheet)),
+    ),
+  );
+}
+
+class _ToolDrawing extends CustomPainter {
+  const _ToolDrawing(this.tool, this.sheet);
+  final BuildTool tool;
+  final SheetStyle sheet;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    final u = size.shortestSide;
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(u);
+    if (tool == BuildTool.straight || tool == BuildTool.elbow) {
+      // Centre the occupied extent of the elbow in the same slot as the straight.
+      final path = tool == BuildTool.straight
+          ? (Path()
+              ..moveTo(-.40, 0)
+              ..lineTo(.40, 0))
+          : (Path()
+              ..moveTo(-.30, .30)
+              ..quadraticBezierTo(-.30, -.30, .30, -.30));
+      if (sheet.usesWatercolourPaper) {
+        WatercolourArt.copy.paintFiber(canvas, path);
+      } else {
+        final pen = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..color = SheetStyle.fiberCopper
+          ..strokeWidth = .24;
+        canvas.drawPath(path, pen);
+        canvas.drawPath(
+          path,
+          pen
+            ..color = SheetStyle.fiberCore
+            ..strokeWidth = .105,
+        );
+      }
+    } else {
+      final art = tool == BuildTool.clock
+          ? WatercolourArt.turn
+          : WatercolourArt.invert;
+      final slot = Rect.fromCenter(
+        center: Offset.zero,
+        width: .90,
+        height: .78,
+      );
+      if (sheet.usesWatercolourPaper) {
+        art.paintIn(canvas, slot);
+      } else {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(slot, const Radius.circular(.12)),
+          Paint()..color = SheetStyle.fiberCopper,
+        );
+      }
+      final mark = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = .075
+        ..color = sheet.ink;
+      canvas.drawPath(
+        Path()
+          ..moveTo(-.16, 0)
+          ..lineTo(.16, 0)
+          ..moveTo(.04, -.11)
+          ..lineTo(.16, 0)
+          ..lineTo(.04, .11),
+        mark,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ToolDrawing old) =>
+      old.tool != tool || old.sheet != sheet;
+}
+
 class _FiberGrid {
   _FiberGrid(this.size, this.board)
     : pitch = math.min(size.width / board.width, size.height / board.height);
@@ -345,14 +493,21 @@ class _FiberGrid {
 }
 
 class _FiberDrawing extends CustomPainter {
-  _FiberDrawing(this.run, this.angle, this.sheet, this.selected, this.revision)
-    : beat = run.beat,
+  _FiberDrawing(
+    this.run,
+    this.angle,
+    this.sheet,
+    this.selected,
+    this.revision,
+    this.paintedFibers,
+  ) : beat = run.beat,
       openJoint = run.openJoint,
       super(repaint: angle);
   final JunctionMaze run;
   final Animation<double> angle;
   final SheetStyle sheet;
   final int beat;
+  final Map<Object, ui.Picture> paintedFibers;
   final BuildTool selected;
   final int revision;
   final Cell? openJoint;
@@ -363,16 +518,23 @@ class _FiberDrawing extends CustomPainter {
     // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    canvas.drawColor(sheet.paper, BlendMode.srcOver);
+    final painted = sheet.usesWatercolourPaper;
+    // The console surrounds the original ivory instrument bed. Paper carries
+    // its own pigment, strokes and plate finish on the same geometry.
+    final field = painted ? sheet : SheetStyle.paperSheet;
+    canvas.drawColor(field.paper, BlendMode.srcOver);
+    if (painted) WatercolourArt.paintPaperGrain(canvas, Offset.zero & size);
+
     canvas.translate(
       grid.center(const Cell(0, 0)).dx,
       grid.center(const Cell(0, 0)).dy,
     );
     canvas.scale(u);
-    const plateInk = Color(0xff24545a),
-        jacket = Color(0xff245456),
-        glass = Color(0xffc0f0dc),
-        copper = Color(0xffdcac68);
+    final plateInk = painted
+        ? const Color(0xffc5d9ce)
+        : const Color(0xffcee1d8);
+    final copper = painted ? const Color(0xff99582f) : SheetStyle.fiberCopper;
+    const jacket = SheetStyle.fiberJacket, glass = SheetStyle.fiberCore;
     final pen = Paint()
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
@@ -385,6 +547,15 @@ class _FiberDrawing extends CustomPainter {
       return Path()
         ..moveTo(start.dx, start.dy)
         ..quadraticBezierTo(c.dx, c.dy, finish.dx, finish.dy);
+    }
+
+    void paintedStrand(Object key, Path path, WatercolourArt pigment) {
+      final picture = paintedFibers.putIfAbsent(key, () {
+        final recorder = ui.PictureRecorder();
+        pigment.paintFiber(Canvas(recorder), path);
+        return recorder.endRecording();
+      });
+      canvas.drawPicture(picture);
     }
 
     void fibers(FiberMap map, bool moving) {
@@ -401,17 +572,27 @@ class _FiberDrawing extends CustomPainter {
           ..color = c
           ..strokeWidth = width,
       );
-      coat(strands, moving ? const Color(0xff122f34) : jacket, .23);
-      coat(strands, moving ? glass : const Color(0xff8ad6c2), .10);
+      void drawStrands(Object key, Path path) {
+        if (painted) {
+          paintedStrand(key, path, WatercolourArt.turn);
+        } else {
+          coat(path, moving ? const Color(0xff122f34) : jacket, .23);
+          coat(path, moving ? glass : const Color(0xff8ad6c2), .10);
+        }
+      }
+
+      drawStrands(map, strands);
       for (final e in map.entries.where((e) => e.value.length > 1)) {
         canvas.save();
         canvas.clipRect(
           Rect.fromCenter(center: point(e.key), width: .7, height: .7),
         );
         final bridge = lanePath(e.key, e.value.last);
-        coat(bridge, moving ? plateInk : sheet.paper, .39);
-        coat(bridge, moving ? const Color(0xff122f34) : jacket, .23);
-        coat(bridge, moving ? glass : const Color(0xff8ad6c2), .10);
+        if (painted) {
+          WatercolourArt.turn.paint(canvas, point(e.key), .61);
+        }
+        coat(bridge, moving ? plateInk : field.paper, .39);
+        drawStrands((e.key, e.value.last), bridge);
         canvas.restore();
       }
     }
@@ -434,6 +615,12 @@ class _FiberDrawing extends CustomPainter {
           ..style = PaintingStyle.fill
           ..color = plateInk,
       );
+      if (painted) {
+        canvas.save();
+        canvas.clipRRect(plateRect);
+        WatercolourArt.paintPlateWash(canvas, plateRect.outerRect);
+        canvas.restore();
+      }
       canvas.drawRRect(
         plateRect,
         pen
@@ -453,7 +640,7 @@ class _FiberDrawing extends CustomPainter {
         pen
           ..style = PaintingStyle.stroke
           ..strokeWidth = board.hasPlate ? .035 : .055
-          ..color = (board.hasPlate ? copper : sheet.ink).withValues(
+          ..color = (board.hasPlate ? copper : field.ink).withValues(
             alpha: run.canBuild ? .66 : .22,
           ),
       );
@@ -485,6 +672,14 @@ class _FiberDrawing extends CustomPainter {
     // Player-laid strands use a copper jacket and the same optical core.
     for (final e in run.build.tiles.entries) {
       final path = lanePath(e.key, e.value.single);
+      if (painted) {
+        paintedStrand(
+          (e.key, e.value.single, WatercolourArt.copy),
+          path,
+          WatercolourArt.copy,
+        );
+        continue;
+      }
       canvas.drawPath(
         path,
         pen
@@ -534,27 +729,67 @@ class _FiberDrawing extends CustomPainter {
         Rect.fromCenter(center: c, width: .91, height: .70),
         const Radius.circular(.15),
       );
-      canvas.drawRRect(
-        rect,
-        pen
-          ..style = PaintingStyle.fill
-          ..color = fill,
+      var face = rect.outerRect;
+      if (painted) {
+        final art = switch (label) {
+          '1' => WatercolourArt.source,
+          'T1' => WatercolourArt.token,
+          'CLK' => WatercolourArt.turn,
+          'NOT' => WatercolourArt.invert,
+          _ => WatercolourArt.sink,
+        };
+        face = art.faceIn(face);
+        final backing = Paint()
+          ..color = fill == field.approval ? fill : field.paper;
+        if (art == WatercolourArt.token) {
+          canvas.drawPath(
+            Path()..addPolygon([
+              face.topCenter,
+              face.centerRight,
+              face.bottomCenter,
+              face.centerLeft,
+            ], true),
+            backing,
+          );
+        } else {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              face.deflate(.015),
+              Radius.circular(face.height / 2),
+            ),
+            backing,
+          );
+        }
+        art.paintIn(canvas, rect.outerRect);
+      } else {
+        canvas.drawRRect(
+          rect,
+          pen
+            ..style = PaintingStyle.fill
+            ..color = fill,
+        );
+        canvas.drawRRect(
+          rect,
+          pen
+            ..style = PaintingStyle.stroke
+            ..color = ink
+            ..strokeWidth = active ? .085 : .045,
+        );
+      }
+      final textSize = math.min(
+        .46,
+        math.min(face.height * .90, face.width / (label.length * .62)),
       );
-      canvas.drawRRect(
-        rect,
-        pen
-          ..style = PaintingStyle.stroke
-          ..color = ink
-          ..strokeWidth = active ? .085 : .045,
-      );
-      lettering(label, c, .46, ink);
+      lettering(label, face.center, textSize, ink);
       if (terminal) return;
-      final v = vec(direction), n = Offset(-v.dy, v.dx), tip = c + v * .75;
+      final v = vec(direction), n = Offset(-v.dy, v.dx);
+      final halfExtent = (direction.isEven ? face.width : face.height) / 2;
+      final tip = c + v * (halfExtent + .24);
       canvas.drawPath(
         Path()
           ..moveTo(tip.dx, tip.dy)
-          ..lineTo((tip - v * .25 + n * .16).dx, (tip - v * .25 + n * .16).dy)
-          ..lineTo((tip - v * .25 - n * .16).dx, (tip - v * .25 - n * .16).dy)
+          ..lineTo((tip - v * .22 + n * .13).dx, (tip - v * .22 + n * .13).dy)
+          ..lineTo((tip - v * .22 - n * .13).dx, (tip - v * .22 - n * .13).dy)
           ..close(),
         pen
           ..color = ink
@@ -571,7 +806,7 @@ class _FiberDrawing extends CustomPainter {
             .17,
             pen
               ..style = PaintingStyle.fill
-              ..color = sheet.paper,
+              ..color = field.paper,
           );
           canvas.drawCircle(
             point(p),
@@ -579,12 +814,12 @@ class _FiberDrawing extends CustomPainter {
             pen
               ..style = PaintingStyle.stroke
               ..strokeWidth = .06
-              ..color = sheet.approval,
+              ..color = field.approval,
           );
         }
       }
     }
-    device(board.source, 0, '1', sheet.paper, sheet.ink);
+    device(board.source, 0, '1', field.paper, field.ink);
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       final active = run.build.readers.containsKey(d.at);
       final label = switch (d.part) {
@@ -601,15 +836,15 @@ class _FiberDrawing extends CustomPainter {
         d.heading,
         label,
         lit
-            ? sheet.approval
+            ? field.approval
             : active
             ? copper
-            : sheet.paper,
+            : field.paper,
         lit
-            ? sheet.paper
-            : active
+            ? field.paper
+            : active && !painted
             ? const Color(0xff4b3016)
-            : sheet.ink,
+            : field.ink,
         active: active,
         terminal: d.part == FiberPart.receiver,
       );
@@ -622,7 +857,7 @@ class _FiberDrawing extends CustomPainter {
         pen
           ..style = PaintingStyle.stroke
           ..strokeWidth = .09
-          ..color = sheet.stamp,
+          ..color = field.stamp,
       );
     }
     final c = point(run.position);
@@ -636,10 +871,10 @@ class _FiberDrawing extends CustomPainter {
         .245,
         pen
           ..style = PaintingStyle.fill
-          ..color = sheet.paper,
+          ..color = field.paper,
       );
-      canvas.drawCircle(pos, .2, pen..color = sheet.beam);
-      lettering('${run.digit}', pos, .32, sheet.paper);
+      canvas.drawCircle(pos, .2, pen..color = field.beam);
+      lettering('${run.digit}', pos, .32, field.paper);
     }
     canvas.restore();
   }

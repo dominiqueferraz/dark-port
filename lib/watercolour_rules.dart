@@ -6,9 +6,10 @@ import 'sheet_style.dart';
 import 'watercolour_art.dart';
 
 /// Translucent pigment with narrow dry patches where the paper shows through.
-class WatercolourRule extends CustomPainter {
-  const WatercolourRule(
-    this.ink, {
+class SheetRule extends CustomPainter {
+  const SheetRule(
+    this.sheet, {
+    this.tint,
     this.width = .7,
     this.iconCellWidth,
     this.columns = 1,
@@ -17,7 +18,9 @@ class WatercolourRule extends CustomPainter {
     this.openTop = false,
   });
 
-  final Color ink;
+  final SheetStyle sheet;
+  final Color? tint;
+  Color get ink => tint ?? sheet.ink;
   final int columns;
   final double radius;
   final bool bottomOnly, openTop;
@@ -31,7 +34,9 @@ class WatercolourRule extends CustomPainter {
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
-      ..shader = ui.Gradient.linear(
+      ..color = sheet.usesFiberConsole ? (tint ?? sheet.fineRule) : ink;
+    if (!sheet.usesFiberConsole) {
+      pen.shader = ui.Gradient.linear(
         Offset.zero,
         const Offset(62, 33),
         [
@@ -41,6 +46,7 @@ class WatercolourRule extends CustomPainter {
         const [0, .21, .27, .34, .65, .82, 1],
         TileMode.mirror,
       );
+    }
     if (bottomOnly) {
       canvas.drawLine(bounds.bottomLeft, bounds.bottomRight, pen);
       return;
@@ -88,8 +94,9 @@ class WatercolourRule extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(WatercolourRule old) =>
-      ink != old.ink ||
+  bool shouldRepaint(SheetRule old) =>
+      sheet != old.sheet ||
+      tint != old.tint ||
       width != old.width ||
       columns != old.columns ||
       radius != old.radius ||
@@ -107,18 +114,28 @@ class WatercolourBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    foregroundPainter: WatercolourRule(
-      context.sheet.ink,
+    foregroundPainter: SheetRule(
+      context.sheet,
       iconCellWidth: iconCellWidth,
       bottomOnly: iconCellWidth == null,
     ),
     child: Stack(
       children: [
         Positioned.fill(
-          child: Opacity(
-            opacity: iconCellWidth == null ? .32 : .10,
-            child: WatercolourArt.tabWash.illustration(fit: BoxFit.fill),
-          ),
+          child: context.sheet.usesFiberConsole
+              ? const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xfff5f9f5), SheetStyle.fiberPanel],
+                    ),
+                  ),
+                )
+              : Opacity(
+                  opacity: iconCellWidth == null ? .32 : .10,
+                  child: WatercolourArt.tabWash.illustration(fit: BoxFit.fill),
+                ),
         ),
         child,
       ],

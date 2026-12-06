@@ -33,7 +33,7 @@ class SheetDoneBadge extends StatelessWidget {
     return Transform.rotate(
       angle: -.10,
       child: CustomPaint(
-        foregroundPainter: WatercolourRule(ink),
+        foregroundPainter: SheetRule(sheet, tint: ink),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
           child: Text(
@@ -60,11 +60,42 @@ class SheetSectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = context.sheet.ink;
+    if (context.sheet.usesFiberConsole) {
+      return DecoratedBox(
+        decoration: const BoxDecoration(
+          color: SheetStyle.fiberPanel,
+          border: Border(
+            left: BorderSide(color: SheetStyle.fiberJacket, width: 3),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: draftingLettering(
+                    17,
+                    color: ink,
+                    spacing: .8,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+        ),
+      );
+    }
     final edge = BorderSide(color: ink.withValues(alpha: .52), width: .7);
     const corners = BorderRadius.vertical(top: Radius.circular(5));
     final shoulder = SizedBox(
       height: 1,
-      child: CustomPaint(painter: WatercolourRule(ink, bottomOnly: true)),
+      child: CustomPaint(
+        painter: SheetRule(context.sheet, tint: ink, bottomOnly: true),
+      ),
     );
     return LayoutBuilder(
       builder: (context, bounds) => Row(
@@ -199,7 +230,14 @@ class DraftingAlertDialog extends StatelessWidget {
           ? const BoxConstraints.tightFor(width: 390, height: 380)
           : const BoxConstraints(maxWidth: 390),
       backgroundColor: sheet.paper,
-      shape: RoundedRectangleBorder(side: BorderSide(color: sheet.fineRule)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(sheet.usesFiberConsole ? 8 : 0),
+        side: BorderSide(
+          color: sheet.usesFiberConsole
+              ? SheetStyle.fiberCopper
+              : sheet.fineRule,
+        ),
+      ),
       child: Stack(
         fit: StackFit.passthrough,
         children: [
@@ -351,6 +389,8 @@ Widget consoleButton({
         foregroundColor: emphasized ? sheet.paper : sheet.ink,
         backgroundColor: emphasized && !workshop
             ? sheet.ink
+            : sheet.usesFiberConsole
+            ? SheetStyle.fiberPanel
             : Colors.transparent,
         disabledForegroundColor: emphasized
             ? sheet.ink
@@ -359,7 +399,10 @@ Widget consoleButton({
             ? sheet.ink.withValues(alpha: .14)
             : Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: workshop
+          side: sheet.usesFiberConsole
+              ? BorderSide(color: sheet.fineRule)
+              : BorderSide.none,
+          borderRadius: workshop || sheet.usesFiberConsole
               ? const BorderRadius.all(Radius.circular(5))
               : BorderRadius.zero,
         ),

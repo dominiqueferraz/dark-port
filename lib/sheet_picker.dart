@@ -86,7 +86,8 @@ class _SheetPickerState extends State<SheetPicker> {
                   : SizedBox(
                       width: 94,
                       height: 46,
-                      child: WatercolourArt.groupScene(group).vignette(),
+                      child: WatercolourArt.groupScene(group)
+                          .vignette(etched: context.sheet.usesFiberConsole),
                     ),
             ),
             const SizedBox(height: 12),
@@ -370,7 +371,9 @@ class _SheetPickerState extends State<SheetPicker> {
                       ),
                       Expanded(
                         child:
-                            scene?.vignette() ??
+                            scene?.vignette(
+                              etched: context.sheet.usesFiberConsole,
+                            ) ??
                             Center(
                               child: Text(
                                 number,

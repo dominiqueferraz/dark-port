@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -22,24 +23,17 @@ enum WatercolourArt {
   station,
   coolant,
   manipulator,
-  comms,
-  turnOutline('turn'),
-  copyOutline('copy'),
-  mirrorOutline('mirror'),
-  invertOutline('invert'),
-  repeaterOutline('repeater'),
-  antennaOutline('antenna'),
-  sourceOutline('source'),
-  sinkOutline('sink'),
-  tokenOutline('token'),
-  wallOutline('wall');
+  comms;
 
-  const WatercolourArt([this._outline]);
-
-  final String? _outline;
-  String get path => _outline == null
-      ? 'assets/watercolour/$name.webp'
-      : 'assets/watercolour/outlines/$_outline.webp';
+  String get path => switch (this) {
+    paper ||
+    tabWash ||
+    station ||
+    coolant ||
+    manipulator ||
+    comms => 'assets/watercolour/$name.webp',
+    _ => 'assets/watercolour/outlines/$name.webp',
+  };
   static final _images = <WatercolourArt, ui.Image>{};
   ui.Image? get _image => _images[this];
   static Future<void>? _loading;
@@ -68,15 +62,14 @@ enum WatercolourArt {
     }
   }
 
-  static WatercolourArt housing(Part part, {required bool outlined}) =>
-      switch (part) {
-        Part.turn => outlined ? turnOutline : turn,
-        Part.mirror => outlined ? mirrorOutline : mirror,
-        Part.invert => outlined ? invertOutline : invert,
-        Part.repeater => outlined ? repeaterOutline : repeater,
-        Part.antenna => outlined ? antennaOutline : antenna,
-        _ => outlined ? copyOutline : copy,
-      };
+  static WatercolourArt housing(Part part) => switch (part) {
+    Part.turn => turn,
+    Part.mirror => mirror,
+    Part.invert => invert,
+    Part.repeater => repeater,
+    Part.antenna => antenna,
+    _ => copy,
+  };
 
   static WatercolourArt groupScene(String group) => switch (group) {
     'Routing' || 'Switching' || 'Control' => station,
@@ -86,42 +79,156 @@ enum WatercolourArt {
     _ => throw ArgumentError.value(group, 'group'),
   };
 
-  // Deepen pooled pigment along the original brush edges at phone scale.
-  // Near-white paper highlights and the sprite's alpha stay intact.
-  // dart format off
-  static const _instrumentInk = ColorFilter.matrix([
-    1.70, -.10, -.10, 0, -127,
-    -.10, 1.70, -.10, 0, -127,
-    -.10, -.10, 1.70, 0, -127,
-       0,    0,    0, 1,    0,
-  ]);
-  // dart format on
-
-  void paint(Canvas canvas, Offset center, double side) {
-    final image = _image!;
-    final source = Size(image.width.toDouble(), image.height.toDouble());
+  // A crop of the unprinted paper keeps the board grain at the same scale
+  // as the surrounding sheet without repeating the painted page margins.
+  static void paintPaperGrain(Canvas canvas, Rect bounds) {
+    final image = paper._image;
+    if (image == null) return;
     canvas.drawImageRect(
       image,
-      Offset.zero & source,
-      Rect.fromCenter(center: center, width: side, height: side),
-      Paint()
-        ..filterQuality = FilterQuality.medium
-        ..colorFilter = this == token ? _instrumentInk : null,
+      Rect.fromLTWH(
+        image.width * .22,
+        image.height * .20,
+        image.width * .56,
+        image.height * .60,
+      ),
+      bounds,
+      Paint()..filterQuality = FilterQuality.medium,
     );
   }
 
-  // Fit the painted front plate to the target square, preserving the complete
-  // illustration around it. Measurements use the same 512-unit artboard.
-  void paintPlate(Canvas canvas, Offset center, double side, Rect face) {
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(side / face.width, side / face.height);
-    paint(canvas, const Offset(256, 256) - face.center, 512);
-    canvas.restore();
+  // Follow the painted edge of the original Turn or Copy sprite along a fiber.
+  // Each row samples pigment across the stroke, including its irregular edge.
+  static final _shaders = <WatercolourArt, ui.ImageShader>{};
+  ui.ImageShader get _shader => _shaders[this] ??= ui.ImageShader(
+    _image!,
+    TileMode.clamp,
+    TileMode.clamp,
+    Matrix4.identity().storage,
+  );
+  void paintFiber(Canvas canvas, Path path) {
+    final fixed = this == turn;
+    final coordinates = <Offset>[], vertices = <Offset>[], indices = <int>[];
+    final samples = fixed
+        ? const [
+            (20.0, 35.0),
+            (17.0, 28.0),
+            (13.0, 25.0),
+            (9.0, 26.0),
+            (9.0, 27.0),
+            (11.0, 28.0),
+            (15.0, 33.0),
+          ]
+        : const [
+            (11.0, 22.0),
+            (10.0, 21.0),
+            (8.0, 22.0),
+            (9.0, 22.0),
+            (10.0, 22.0),
+            (11.0, 20.0),
+            (11.0, 19.0),
+          ];
+    for (final contour in path.computeMetrics()) {
+      final count = (contour.length * 20).ceil();
+      for (var i = 0; i <= count; i++) {
+        final t = contour.getTangentForOffset(contour.length * i / count)!;
+        final pos = t.position, normal = Offset(-t.vector.dy, t.vector.dx);
+        final phase = (1 + math.sin(pos.dx * 1.84 + pos.dy * 2.17)) * 2.999;
+        final n = phase.floor(), fraction = phase - n;
+        final left = ui.lerpDouble(samples[n].$1, samples[n + 1].$1, fraction)!;
+        final right = ui.lerpDouble(
+          samples[n].$2,
+          samples[n + 1].$2,
+          fraction,
+        )!;
+        final y = (fixed ? 89 : 88) + phase * (fixed ? 77 : 76) / 6;
+        final half = .102 + .015 * math.sin(pos.dx * 6 + pos.dy * 4.5);
+        final index = vertices.length;
+        vertices.addAll([pos - normal * half, pos + normal * half]);
+        coordinates.addAll([Offset(left + .5, y), Offset(right - .5, y)]);
+        if (i > 0) {
+          indices.addAll([
+            index - 2,
+            index - 1,
+            index,
+            index,
+            index - 1,
+            index + 1,
+          ]);
+        }
+      }
+    }
+    if (vertices.isEmpty) return;
+    final mesh = ui.Vertices(
+      ui.VertexMode.triangles,
+      vertices,
+      textureCoordinates: coordinates,
+      indices: indices,
+    );
+    canvas.drawVertices(
+      mesh,
+      BlendMode.srcOver,
+      Paint()
+        ..shader = _shader
+        ..filterQuality = FilterQuality.low,
+    );
+    mesh.dispose();
   }
 
-  Widget vignette() => SizedBox.expand(
-    child: CustomPaint(painter: _StationIllustration(_image!)),
+  static void paintPlateWash(Canvas canvas, Rect target) {
+    final image = paper._image!;
+    final side = image.height * .63;
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(image.width * .014, image.height * .033, side, side),
+      target,
+      Paint()
+        ..color = Colors.white.withValues(alpha: .46)
+        ..filterQuality = FilterQuality.medium,
+    );
+  }
+
+  // Visible pigment bounds in the original sprites. Transparent margins differ
+  // between the round, triangular and capsule-shaped parts.
+  Rect get _pigmentBounds => switch (this) {
+    turn => const Rect.fromLTRB(8, 8, 246, 248),
+    copy => const Rect.fromLTRB(8, 10, 248, 245),
+    mirror => const Rect.fromLTRB(8, 8, 247, 247),
+    invert => const Rect.fromLTRB(8, 7, 249, 123),
+    repeater => const Rect.fromLTRB(9, 9, 233, 247),
+    antenna => const Rect.fromLTRB(9, 8, 241, 247),
+    source => const Rect.fromLTRB(9, 9, 245, 246),
+    sink => const Rect.fromLTRB(9, 6, 250, 108),
+    token => const Rect.fromLTRB(7, 8, 247, 248),
+    wall => const Rect.fromLTRB(8, 8, 247, 245),
+    _ =>
+      Offset.zero & Size(_image!.width.toDouble(), _image!.height.toDouble()),
+  };
+
+  Rect faceIn(Rect slot) => Alignment.center.inscribe(
+    applyBoxFit(BoxFit.contain, _pigmentBounds.size, slot.size).destination,
+    slot,
+  );
+
+  void paintIn(Canvas canvas, Rect slot) {
+    final source = _pigmentBounds;
+    final face = faceIn(slot);
+    // Include the dry edge outside the measured face at the same scale.
+    canvas.drawImageRect(
+      _image!,
+      source.inflate(3),
+      face.inflate(3 * face.width / source.width),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
+
+  void paint(Canvas canvas, Offset center, double side) => paintIn(
+    canvas,
+    Rect.fromCenter(center: center, width: side, height: side),
+  );
+
+  Widget vignette({bool etched = false}) => SizedBox.expand(
+    child: CustomPaint(painter: _StationIllustration(_image!, etched)),
   );
 
   Widget illustration({BoxFit fit = BoxFit.contain}) =>
@@ -129,7 +236,8 @@ enum WatercolourArt {
 }
 
 class _StationIllustration extends CustomPainter {
-  const _StationIllustration(this.image);
+  const _StationIllustration(this.image, this.etched);
+  final bool etched;
   final ui.Image image;
 
   @override
@@ -142,10 +250,35 @@ class _StationIllustration extends CustomPainter {
       Alignment.center.inscribe(target, Offset.zero & size),
       Paint()
         ..blendMode = BlendMode.multiply
+        ..colorFilter = etched
+            ? const ColorFilter.matrix([
+                .19,
+                .59,
+                .08,
+                0,
+                35,
+                .16,
+                .48,
+                .07,
+                0,
+                73,
+                .16,
+                .49,
+                .07,
+                0,
+                70,
+                0,
+                0,
+                0,
+                1,
+                0,
+              ])
+            : null
         ..filterQuality = FilterQuality.medium,
     );
   }
 
   @override
-  bool shouldRepaint(_StationIllustration old) => old.image != image;
+  bool shouldRepaint(_StationIllustration old) =>
+      old.image != image || old.etched != etched;
 }

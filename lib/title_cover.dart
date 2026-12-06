@@ -82,7 +82,9 @@ class TitleCover extends StatelessWidget {
     final sheet = context.sheet;
     final figure = AspectRatio(
       aspectRatio: 1.5,
-      child: WatercolourArt.station.vignette(),
+      child: WatercolourArt.station.vignette(
+        etched: context.sheet.usesFiberConsole,
+      ),
     );
     final menu = Column(
       mainAxisSize: MainAxisSize.min,
@@ -112,13 +114,27 @@ class TitleCover extends StatelessWidget {
                 onPressed: action,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: sheet.ink,
-                  side: BorderSide(color: sheet.ink, width: .9),
-                  shape: const RoundedRectangleBorder(),
+                  backgroundColor: sheet.usesFiberConsole ? sheet.paper : null,
+                  side: BorderSide(
+                    color: sheet.usesFiberConsole ? sheet.fineRule : sheet.ink,
+                    width: .9,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      sheet.usesFiberConsole ? 6 : 0,
+                    ),
+                  ),
                   minimumSize: const Size(44, 48),
                 ),
                 child: Row(
                   children: [
-                    Icon(icon, size: 20),
+                    Icon(
+                      icon,
+                      size: 20,
+                      color: sheet.usesFiberConsole
+                          ? SheetStyle.fiberJacket
+                          : null,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(

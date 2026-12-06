@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'sheet_style.dart';
+
 enum SheetGlyph {
   back,
   home,
@@ -33,6 +35,26 @@ class SheetIcon extends StatelessWidget {
     final theme = IconTheme.of(context);
     final ink =
         theme.color ?? DefaultTextStyle.of(context).style.color ?? Colors.black;
+    if (context.sheet.usesFiberConsole) {
+      final icon = switch (glyph) {
+        SheetGlyph.back => Icons.arrow_back,
+        SheetGlyph.home => Icons.home_outlined,
+        SheetGlyph.help => Icons.help_outline,
+        SheetGlyph.book => Icons.menu_book,
+        SheetGlyph.settings => Icons.settings_outlined,
+        SheetGlyph.undo => Icons.undo,
+        SheetGlyph.redo => Icons.redo,
+        SheetGlyph.erase => Icons.clear_all,
+        SheetGlyph.reset => Icons.restart_alt,
+        SheetGlyph.play => Icons.play_arrow,
+        SheetGlyph.slow => Icons.chevron_right,
+        SheetGlyph.normal => Icons.keyboard_double_arrow_right,
+        SheetGlyph.fast => Icons.fast_forward,
+        SheetGlyph.zoom => Icons.zoom_in,
+        SheetGlyph.fit => Icons.zoom_out_map,
+      };
+      return Icon(icon, size: size);
+    }
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(

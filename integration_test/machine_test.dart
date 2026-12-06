@@ -112,12 +112,12 @@ void main() {
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       await openThemes();
-      await tester.tap(find.text('Watercolour Outline'));
+      await tester.tap(find.text('Fiber Console'));
       await tester.pumpAndSettle();
-      expect(selectedTheme(SheetStyle.watercolourOutline), findsOneWidget);
+      expect(selectedTheme(SheetStyle.fiberConsole), findsOneWidget);
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      expect(boardTheme(), SheetStyle.watercolourOutline);
+      expect(boardTheme(), SheetStyle.fiberConsole);
       await tester.tap(find.byTooltip('How to play'));
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Read the sheet'), findsOneWidget);
@@ -198,14 +198,14 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('1.1'), findsOneWidget);
-      expect(boardTheme(), SheetStyle.watercolourOutline);
+      expect(boardTheme(), SheetStyle.fiberConsole);
       expect(find.text('DONE'), findsOneWidget);
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('SETTINGS'), findsOneWidget);
       await openThemes();
-      expect(selectedTheme(SheetStyle.watercolourOutline), findsOneWidget);
-      await tester.tap(find.text('Paper'));
+      expect(selectedTheme(SheetStyle.fiberConsole), findsOneWidget);
+      await tester.tap(find.text('Watercolour'));
       await tester.pumpAndSettle();
       expect(selectedTheme(SheetStyle.paperSheet), findsOneWidget);
       await tester.tap(find.byTooltip('Back'));

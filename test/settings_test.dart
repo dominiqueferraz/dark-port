@@ -67,9 +67,10 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Paper'), findsNothing);
+    expect(find.text('Watercolour'), findsNothing);
     await _tap(tester, find.text('Themes'));
     for (final style in SheetStyle.playerThemes) {
+      expect(style.brightness, Brightness.light);
       final card = find.widgetWithText(InkWell, style.name);
       final preview = find.descendant(
         of: card,
@@ -84,11 +85,11 @@ void main() {
       of: find.widgetWithText(InkWell, name),
       matching: find.byIcon(Icons.radio_button_checked),
     );
-    expect(selectedCard('Paper'), findsOneWidget);
-    await _tap(tester, find.text('Watercolour Outline'));
-    expect(choice.style, SheetStyle.watercolourOutline);
-    expect(selectedCard('Watercolour Outline'), findsOneWidget);
-    expect(selectedCard('Paper'), findsNothing);
+    expect(selectedCard('Watercolour'), findsOneWidget);
+    await _tap(tester, find.text('Fiber Console'));
+    expect(choice.style, SheetStyle.fiberConsole);
+    expect(selectedCard('Fiber Console'), findsOneWidget);
+    expect(selectedCard('Watercolour'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -119,6 +120,12 @@ void main() {
       final file = File('${directory.path}/settings.json');
       final store = SettingsStore(locate: () async => file);
       expect(await store.load(), const SheetLookChoice());
+      await file.writeAsString(
+        '{"style":"watercolour-outline","textSize":125}',
+      );
+      final migrated = await store.load();
+      expect(migrated.style, SheetStyle.paperSheet);
+      expect(migrated.textSize, GameTextSize.large);
       await file.writeAsString('{"style":"blueprint","symbols":"pictogram"}');
       final legacy = await store.load();
       expect(legacy.style, SheetStyle.blueprint);
