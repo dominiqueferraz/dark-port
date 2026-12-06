@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../test/support/switchback_solutions.dart';
 import 'support/landscape.dart';
 
 void main() {
@@ -55,17 +56,9 @@ void main() {
     }
 
     await capture('opening');
-    await fit('straight', 5, 5, 1);
-    await fit('elbow', 6, 5, 3);
-    await fit('straight', 6, 4, 2);
-    await fit('elbow', 9, 5, 1);
-    await fit('straight', 9, 6, 2);
-    await fit('elbow', 9, 7, 4);
-    await fit('straight', 7, 6, 1);
-    await fit('elbow', 8, 6, 3);
-    await fit('straight', 8, 5, 2);
-    await fit('clock', 4, 12, 2);
-    await fit('invert', 12, 5, 1);
+    for (final m in placements(clockLoop)) {
+      await fit(m.tool.name, m.x, m.y, m.taps);
+    }
     await capture('assembled');
     await tester.tap(find.byTooltip('Play'));
     Future<void> waitFor(Finder target) async {
@@ -76,25 +69,12 @@ void main() {
       expect(target, findsOneWidget);
     }
 
-    await waitFor(find.byTooltip('Release'));
-    expect(find.text('Beat 161'), findsOneWidget);
-    await capture('dock');
-    await fit('lift', 7, 8, 1);
-    await fit('lift', 7, 7, 1);
-    await fit('elbow', 8, 7, 1);
-    await fit('straight', 8, 8, 2);
-    await fit('straight', 6, 8, 2);
-    await fit('straight', 6, 7, 2);
-    await fit('elbow', 6, 6, 1);
-    await fit('elbow', 7, 6, 3);
-    await capture('transfer');
-    await tester.tap(find.byTooltip('Release'));
     await waitFor(
       find.text(
         'Archived. The returning bit recovered the token after Dock B.',
       ),
     );
-    expect(find.text('Beat 197'), findsOneWidget);
+    expect(find.text('Beat 93'), findsOneWidget);
     await capture('archive');
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();

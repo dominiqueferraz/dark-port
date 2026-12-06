@@ -1756,7 +1756,6 @@
   "Pause": "Pausar",
   "Step": "Avanzar un pulso",
   "Rewind": "Volver al inicio",
-  "1 · Dock a 0 at B": "1 · Entrega un 0 en el muelle B",
   "2 · Archive a 1 with the token at A": "2 · Lleva un 1 con la ficha al archivo A",
   "Socket {cell}": "Zócalo {cell}",
   "Release": "Soltar",
@@ -1774,11 +1773,10 @@
   "CLK": "CLK",
   "Fit {part} at {cell}": "Colocar {part} en {cell}",
   "Open joint at {cell}. Check the fiber ends.": "Conexión abierta en {cell}. Revisa los extremos de las fibras.",
-  "B holds 0. Refit your circuit, then release.": "B retiene el 0. Ajusta las conexiones y suelta el bit.",
-  "Choose a part and tap to fit it. Tap again to turn it.": "Elige una pieza y toca para colocarla. Toca de nuevo para girarla.",
   "CLK read 1. Turning to {angle}°.": "CLK leyó un 1. Girando hasta {angle}°.",
   "CLK read 0. Holding at {angle}°.": "CLK leyó un 0. Se mantiene en {angle}°.",
-  "Edit docked build": "Editar en el muelle",
   "Edit launch build": "Editar montaje inicial",
-  "Build the missing fibers on the brass plate with straights and elbows. Choose a part, then tap a marked cell to fit it. Tap the same piece again to turn it. Lift returns it to the tray. Fit one directional NOT and one CLK on straight outer fibers. Tap either clip again to reverse its arrow, or tap another straight to move it. NOT flips the passing bit. CLK copies it to the plate and a 1 turns the entire assembly. Pulses arriving against an arrow continue unchanged. B holds a 0 while you rebuild. Release continues forward. T loads a token on 1. A needs the token and a 1 after B. Rewind restores your launch build.": "Completa las fibras de la plataforma con rectas y codos. Elige una pieza y toca una casilla marcada para colocarla. Toca de nuevo la pieza para girarla. Retirar devuelve la pieza a la bandeja. Instala NOT y CLK en tramos rectos de la fibra exterior. Toca otra vez el lector para invertir su flecha o toca otra recta para moverlo. NOT invierte el bit. CLK copia el bit a la plataforma y un 1 gira todo el conjunto. Los pulsos que viajan en sentido contrario a la flecha siguen sin cambios. B retiene un 0 mientras reconstruyes el circuito. Al soltarlo, el pulso sigue adelante. T carga la ficha al leer un 1. Después de B, A necesita la ficha y un 1. Volver al inicio restaura el montaje inicial."
+  "1 · Send a 0 through B": "1 · Haz pasar un 0 por B",
+  "Build before Play. Tap a fitted part again to turn it.": "Monta el circuito antes de empezar. Toca de nuevo una pieza para girarla.",
+  "Build the entire circuit before launch. Choose a straight or elbow, tap a marked cell to fit it, and tap again to turn it. At a fixed crossing the pulse stays on its strand. Fit up to two NOT clips and one optional CLK on straight outer fibers. Tap a clip again to reverse it. Lift returns a part to the tray. NOT flips an aligned bit. CLK copies it to the plate and a 1 turns the assembly. Other traffic passes through. B registers the first aligned 0 and lets it travel on. T loads the token on a 1. Reach A with a 1 and the token after B. Rewind to edit your launch build.": "Monta todo el circuito antes de empezar. Elige una recta o un codo, toca una casilla marcada para colocarlo y toca de nuevo para girarlo. En un cruce fijo el pulso sigue por la misma fibra. Coloca hasta dos lectores NOT y, si quieres, un CLK en las rectas exteriores. Toca de nuevo un lector para invertir su flecha. Retirar devuelve la pieza a la bandeja. NOT invierte el bit que llega en el sentido de la flecha. CLK lo copia a la plataforma y un 1 gira todo el conjunto. En sentido contrario, el pulso sigue sin cambios. B registra el primer 0 que llega en el sentido de la flecha y lo deja pasar. T carga la ficha al leer un 1. Después de B, llega a A con un 1 y la ficha. Vuelve al inicio para editar el montaje."
 }

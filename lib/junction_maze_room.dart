@@ -71,7 +71,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         );
       }
     }
-    if (run.ending != null || run.inDock) stop();
+    if (run.ending != null) stop();
   }
 
   void play() => setState(() {
@@ -80,17 +80,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       return;
     }
     if (run.ending != null) {
-      if (run.checkpoint != null) {
-        run.retry();
-        angle.value = run.turns.toDouble();
-        return;
-      }
       rewind();
       return;
     }
-    if (run.inDock) run.release();
     advance();
-    if (run.ending == null && !run.inDock) {
+    if (run.ending == null) {
       clock = Timer.periodic(
         const Duration(milliseconds: 115),
         (_) => setState(advance),
@@ -113,7 +107,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         content: SingleChildScrollView(
           child: Text(
             context.t(
-              'Build the missing fibers on the brass plate with straights and elbows. Choose a part, then tap a marked cell to fit it. Tap the same piece again to turn it. Lift returns it to the tray. Fit one directional NOT and one CLK on straight outer fibers. Tap either clip again to reverse its arrow, or tap another straight to move it. NOT flips the passing bit. CLK copies it to the plate and a 1 turns the entire assembly. Pulses arriving against an arrow continue unchanged. B holds a 0 while you rebuild. Release continues forward. T loads a token on 1. A needs the token and a 1 after B. Rewind restores your launch build.',
+              'Build the entire circuit before launch. Choose a straight or elbow, tap a marked cell to fit it, and tap again to turn it. At a fixed crossing the pulse stays on its strand. Fit up to two NOT clips and one optional CLK on straight outer fibers. Tap a clip again to reverse it. Lift returns a part to the tray. NOT flips an aligned bit. CLK copies it to the plate and a 1 turns the assembly. Other traffic passes through. B registers the first aligned 0 and lets it travel on. T loads the token on a 1. Reach A with a 1 and the token after B. Rewind to edit your launch build.',
             ),
           ),
         ),
@@ -139,10 +133,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           })
         : end != null
         ? context.t(end.message)
-        : run.inDock
-        ? context.t('B holds 0. Refit your circuit, then release.')
         : run.beat == 0
-        ? context.t('Choose a part and tap to fit it. Tap again to turn it.')
+        ? context.t('Build before Play. Tap a fitted part again to turn it.')
         : run.clockInput != null
         ? context.t(
             run.clockInput == 1
@@ -242,9 +234,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           children: [
             Text(
               context.t(
-                run.checkpoint == null
-                    ? '1 · Dock a 0 at B'
-                    : run.checkpoint!.token
+                run.dockReceipt == null
+                    ? '1 · Send a 0 through B'
+                    : run.dockReceipt!.token
                     ? 'B received a 0 with the token'
                     : 'B received a 0 without the token',
               ),
@@ -252,7 +244,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             Text(context.t('2 · Archive a 1 with the token at A')),
             const SizedBox(height: 4),
             Semantics(
-              liveRegion: run.inDock || end != null,
+              liveRegion: end != null,
               child: Text(
                 status,
                 style: TextStyle(
@@ -289,7 +281,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                         : null,
                   ),
                   child: Text(switch (tool) {
-                    BuildTool.straight || BuildTool.elbow =>
+                    BuildTool.straight ||
+                    BuildTool.elbow ||
+                    BuildTool.invert ||
+                    BuildTool.clock =>
                       '${context.t(tool.label)} ×${run.build.remaining(tool)}',
                     _ => context.t(tool.label),
                   }),
@@ -303,11 +298,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           playing
               ? 'Pause'
               : end != null
-              ? (run.checkpoint != null
-                    ? 'Edit docked build'
-                    : 'Edit launch build')
-              : run.inDock
-              ? 'Release'
+              ? 'Edit launch build'
               : 'Play',
           playing
               ? Icons.pause
@@ -323,7 +314,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               ? null
               : () => setState(() {
                   stop();
-                  if (run.inDock) run.release();
                   advance();
                 }),
         ),
@@ -355,7 +345,6 @@ class _FiberDrawing extends CustomPainter {
   _FiberDrawing(this.run, this.angle, this.sheet, this.selected, this.revision)
     : beat = run.beat,
       openJoint = run.openJoint,
-      held = run.inDock,
       super(repaint: angle);
   final JunctionMaze run;
   final Animation<double> angle;
@@ -363,7 +352,6 @@ class _FiberDrawing extends CustomPainter {
   final int beat;
   final BuildTool selected;
   final int revision;
-  final bool held;
   final Cell? openJoint;
   @override
   void paint(Canvas canvas, Size size) {
@@ -644,6 +632,5 @@ class _FiberDrawing extends CustomPainter {
       old.openJoint != openJoint ||
       old.selected != selected ||
       old.revision != revision ||
-      old.held != held ||
       old.sheet != sheet;
 }

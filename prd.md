@@ -8,13 +8,17 @@ Eight of the first 50 sheets have two sources. In Feedback, Lap Counter and Side
 
 ## Maze prototype
 
-Choose **Maze prototype** to open **Switchback**, an independent construction puzzle. The seven-by-seven turntable starts with three missing fiber connections. The tray supplies six straights, six elbows, one CLK tap and one NOT. Fit fiber pieces in the marked plate cells to connect loose ends. Tapping the same piece again turns it clockwise. Lift returns a piece to the tray. The pulse follows the actual connected ports. A mismatched joint stops it and marks the break.
+Choose **Maze prototype** to open **Switchback**, a standalone construction puzzle. Each maze should support two or three distinct solutions that play all the way through from a finished launch build. Verify differences in the connections, order of objectives or use of a part. Players may discover further variants.
 
-Fit the two directional clips on straight runs outside the plate. Tapping an installed clip reverses its arrow. Fitting it elsewhere moves it. NOT flips an aligned bit. CLK copies an aligned bit to the plate. A 1 turns the whole assembly clockwise by a quarter-turn, carrying every installed strand. A 0 leaves the plate in position. The carrier continues forward. Opposing traffic passes through a clip unchanged.
+Switchback has six loose ends on a seven-by-seven turntable, two fixed fiber crossings and a tray of six straights, seven elbows, two NOT clips and one optional CLK. Fit fiber into the marked cells and tap an installed piece again to turn it. Install clips on straight outer fibers. Tap again to reverse their direction. Lift returns any player-installed piece to the tray. A pulse stays on its strand at a crossing. An open joint stops the run and marks the break.
 
-Dock B holds an aligned 0 and arms Archive A. While docked, the player can lift, replace or rotate tiles on the plate in its current orientation and reposition the clips. Release sends the carrier forward. T loads a token on a 1. A accepts a 1 carrying the token after B. Edit docked build restores the exact layout and pulse held at B. Rewind restores the player's launch construction.
+Play and Step both start the run and lock all construction. Pause allows inspection. An aligned NOT flips the bit. An aligned CLK copies it to the turntable. A 1 commands a quarter-turn of the whole assembly. B registers the first aligned 0, arms A and passes the 0 forward on the same beat. T loads the token on an aligned 1. A needs a 1 with the token after B. Rewind or Edit launch build restores the initial orientation and the player’s layout.
 
-One verified solution connects the west inlet to the north, the two east ends to each other, and the loose central ends to each other. A west-facing CLK at E13 and an east-facing NOT at M6 dock a 0 after one turn. At B, keep both clips in place and rejoin the two east ends to the two central ends. The pulse then collects the token and reaches A. Alternatively, a north-facing NOT at B12 and an east-facing clock moved to M6 at the dock support both token deliveries. Starting the clock west at E13 recovers the token after B. Starting it west at F2 escorts the token through B.
+| Verified build | Player construction | Route |
+| --- | --- | --- |
+| Dock first | Join the west inlet to the north and turn the two east strands toward opposite ends. Install NOT at F2 facing west and M6 facing east. | B at beat 35, token at 59, A at 71. The plate stays still. |
+| Token first | Continue east through both fixed crossings. Use the other two connections to route the token through B. Install NOT at J12 and J3, both facing west. | Token at beat 35, B at 67, A at 79. The plate stays still. |
+| Clock loop | Build an east-side return and a through strand. Fit a north-facing CLK at G3 and the same two NOT clips as the dock-first build. | The carrier turns the plate at beat 17, registers at B at 35 and collects the token at 59. The lower loop brings it to A at 93. |
 
 ## Rules
 

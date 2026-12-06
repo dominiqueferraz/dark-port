@@ -1756,7 +1756,6 @@
   "Pause": "Pausar",
   "Step": "Avançar um pulso",
   "Rewind": "Voltar ao início",
-  "1 · Dock a 0 at B": "1 · Entregue um 0 na doca B",
   "2 · Archive a 1 with the token at A": "2 · Leve um 1 com a ficha ao arquivo A",
   "Socket {cell}": "Encaixe {cell}",
   "Release": "Liberar",
@@ -1774,11 +1773,10 @@
   "CLK": "CLK",
   "Fit {part} at {cell}": "Instalar {part} em {cell}",
   "Open joint at {cell}. Check the fiber ends.": "Conexão aberta em {cell}. Confira as pontas das fibras.",
-  "B holds 0. Refit your circuit, then release.": "B reteve o 0. Refaça as conexões e libere o bit.",
-  "Choose a part and tap to fit it. Tap again to turn it.": "Escolha uma peça e toque para instalá-la. Toque de novo para girá-la.",
   "CLK read 1. Turning to {angle}°.": "CLK leu 1. Girando para {angle}°.",
   "CLK read 0. Holding at {angle}°.": "CLK leu 0. Mantendo {angle}°.",
-  "Edit docked build": "Editar na doca",
   "Edit launch build": "Editar montagem inicial",
-  "Build the missing fibers on the brass plate with straights and elbows. Choose a part, then tap a marked cell to fit it. Tap the same piece again to turn it. Lift returns it to the tray. Fit one directional NOT and one CLK on straight outer fibers. Tap either clip again to reverse its arrow, or tap another straight to move it. NOT flips the passing bit. CLK copies it to the plate and a 1 turns the entire assembly. Pulses arriving against an arrow continue unchanged. B holds a 0 while you rebuild. Release continues forward. T loads a token on 1. A needs the token and a 1 after B. Rewind restores your launch build.": "Complete as fibras da plataforma com retas e curvas. Escolha uma peça e toque numa célula marcada para instalá-la. Toque de novo na peça para girá-la. Retirar devolve a peça à bandeja. Instale NOT e CLK em trechos retos da fibra externa. Toque de novo no leitor para inverter a seta, ou toque em outra reta para movê-lo. NOT inverte o bit. CLK copia o bit para a plataforma e um 1 gira todo o conjunto. Um pulso no sentido contrário ao da seta segue inalterado. B retém um 0 enquanto você refaz as conexões. Liberar faz o pulso seguir em frente. T carrega a ficha ao ler 1. Depois de B, A precisa da ficha e de um 1. Voltar ao início restaura a montagem inicial."
+  "1 · Send a 0 through B": "1 · Passe um 0 por B",
+  "Build before Play. Tap a fitted part again to turn it.": "Monte o circuito antes de iniciar. Toque de novo numa peça para girá-la.",
+  "Build the entire circuit before launch. Choose a straight or elbow, tap a marked cell to fit it, and tap again to turn it. At a fixed crossing the pulse stays on its strand. Fit up to two NOT clips and one optional CLK on straight outer fibers. Tap a clip again to reverse it. Lift returns a part to the tray. NOT flips an aligned bit. CLK copies it to the plate and a 1 turns the assembly. Other traffic passes through. B registers the first aligned 0 and lets it travel on. T loads the token on a 1. Reach A with a 1 and the token after B. Rewind to edit your launch build.": "Monte todo o circuito antes da partida. Escolha uma reta ou curva, toque numa célula marcada para instalá-la e toque de novo para girá-la. Num cruzamento fixo, o pulso segue pela mesma fibra. Instale até dois leitores NOT e, se quiser, um CLK nos trechos retos externos. Toque de novo num leitor para inverter sua seta. Retirar devolve a peça à bandeja. NOT inverte um bit no sentido da seta. CLK copia esse bit para a plataforma e um 1 gira todo o conjunto. No sentido contrário, o pulso segue inalterado. B registra o primeiro 0 no sentido da seta e o deixa passar. T carrega a ficha ao ler 1. Depois de B, chegue a A com um 1 e a ficha. Volte ao início para editar a montagem."
 }
