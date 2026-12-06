@@ -173,28 +173,46 @@ class PuzzleDigitSocket extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final fill = color ?? sheet.approval;
-    final size = MediaQuery.textScalerOf(context).scale(diameter);
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: filled ? fill : sheet.paper,
-        border: Border.all(color: filled ? fill : sheet.faint, width: 1.5),
-      ),
-      child: Text(
-        '$digit',
-        style:
-            draftingLettering(
-              13,
-              spacing: 0,
-              weight: FontWeight.w600,
-              color: filled ? sheet.paper : sheet.ink,
-            ).copyWith(
-              height: 1,
-              fontFeatures: const [FontFeature.tabularFigures()],
+    final scaler = MediaQuery.textScalerOf(context);
+    final size = scaler.scale(diameter);
+    final em = scaler.scale(13);
+
+    // DINish Condensed SemiBold uses 1024 units per em. Both bit glyphs
+    // centre 353.5 units above the baseline. The tabular 1 has 29 more
+    // units of bearing on the right than on the left.
+    final baseline = size / 2 + em * 353.5 / 1024;
+    final bearingOffset = digit == 1 ? em * 14.5 / 1024 : 0.0;
+    return SizedBox.square(
+      dimension: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: filled ? fill : sheet.paper,
+          border: Border.all(color: filled ? fill : sheet.faint, width: 1.5),
+        ),
+        child: Baseline(
+          baseline: baseline,
+          baselineType: TextBaseline.alphabetic,
+          child: Transform.translate(
+            offset: Offset(bearingOffset, 0),
+            child: SizedBox(
+              width: size,
+              child: Text(
+                '$digit',
+                textAlign: TextAlign.center,
+                style: draftingLettering(
+                  13,
+                  spacing: 0,
+                  weight: FontWeight.w600,
+                  color: filled ? sheet.paper : sheet.ink,
+                ).copyWith(
+                  height: 1,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
+          ),
+        ),
       ),
     );
   }
