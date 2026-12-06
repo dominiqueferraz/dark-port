@@ -12,6 +12,11 @@ import 'sheet_style.dart';
 import 'watercolour_art.dart';
 import 'watercolour_rules.dart';
 
+// Leave room for the sheet number on narrow screens. The outer playback
+// controls use the same width so their centers align with the navigation.
+double _edgeButtonWidth(double width) =>
+    math.min((width - 38) / 4, consoleButtonSize.width);
+
 class PuzzleNavigation extends StatelessWidget {
   const PuzzleNavigation({
     super.key,
@@ -30,10 +35,7 @@ class PuzzleNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final cellWidth = math.min(
-        (box.maxWidth - 38) / 4,
-        consoleButtonSize.width,
-      );
+      final cellWidth = _edgeButtonWidth(box.maxWidth);
       Widget headerButton(
         String label,
         SheetGlyph icon,
@@ -180,6 +182,7 @@ class PuzzleConsole extends StatelessWidget {
               children: [
                 Expanded(
                   child: Stack(
+                    key: const ValueKey('board-pane'),
                     fit: StackFit.expand,
                     children: [
                       if (sheet.usesWatercolourPaper)
@@ -188,9 +191,14 @@ class PuzzleConsole extends StatelessWidget {
                           fit: BoxFit.fill,
                           paperTint: Colors.black,
                         ),
-                      // Keep the hardware inset at the physical edge. The
-                      // control panel already protects the other side.
-                      SafeArea(right: false, child: viewport),
+                      // Mirror hardware clearance to keep Fit centered in the pane.
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: insets.left,
+                          vertical: math.max(insets.top, insets.bottom),
+                        ),
+                        child: viewport,
+                      ),
                     ],
                   ),
                 ),
@@ -235,81 +243,85 @@ class PuzzleConsole extends StatelessWidget {
   }
 
   Widget _info(BuildContext context, Widget zoom) {
-    const gap = 5.0;
+    const gap = 8.0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 6, 0),
+      padding: const EdgeInsets.all(6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           header,
           const SizedBox(height: gap),
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, available) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: math.max(
-                        available.maxHeight * .42,
-                        // Reserve the tray heading, insets and one full touch target.
-                        available.maxHeight -
-                            gap -
-                            MediaQuery.textScalerOf(context).scale(21) -
-                            20 -
-                            PartsTray.tileHeight,
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      key: const ValueKey('puzzle-brief-frame'),
-                      child: CustomPaint(
-                        painter: SheetPanelFrame(context.sheet),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SheetSectionLabel(
-                              title,
-                              trailing: status,
-                              accent: titleAccent,
-                            ),
-                            panel,
-                          ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: LayoutBuilder(
+                builder: (context, available) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: math.max(
+                          available.maxHeight * .42,
+                          // Reserve the tray heading, insets and one full touch target.
+                          available.maxHeight -
+                              gap -
+                              MediaQuery.textScalerOf(context).scale(21) -
+                              20 -
+                              PartsTray.tileHeight,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: gap),
-                  Expanded(
-                    key: trayRegionKey,
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: CustomPaint(
-                        key: const ValueKey('tray-frame'),
-                        painter: SheetPanelFrame(context.sheet),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SheetSectionLabel(
-                              context.t('Tray'),
-                              inventory: true,
-                              accent: SheetStyle.fittingInk,
-                            ),
-                            Flexible(
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 7),
-                                child: SingleChildScrollView(child: tray),
+                      child: SingleChildScrollView(
+                        key: const ValueKey('puzzle-brief-frame'),
+                        child: CustomPaint(
+                          painter: SheetPanelFrame(context.sheet),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SheetSectionLabel(
+                                title,
+                                trailing: status,
+                                accent: titleAccent,
                               ),
-                            ),
-                          ],
+                              panel,
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: gap),
+                    Expanded(
+                      key: trayRegionKey,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: CustomPaint(
+                          key: const ValueKey('tray-frame'),
+                          painter: SheetPanelFrame(context.sheet),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SheetSectionLabel(
+                                context.t('Tray'),
+                                inventory: true,
+                                accent: SheetStyle.fittingInk,
+                              ),
+                              Flexible(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 7),
+                                  child: SingleChildScrollView(child: tray),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
+          const SizedBox(height: gap),
           _ToolStrip(tools: tools, zoom: zoom),
         ],
       ),
@@ -325,69 +337,42 @@ class _ToolStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final count = tools.length + 1;
     final playColor = sheet.usesFiberConsole
         ? SheetStyle.fittingInk
         : sheet.alarmBeam;
-    return Center(
+    return DecoratedBox(
+      key: const ValueKey('edit-toolbar-frame'),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: sheet.fineRule)),
+      ),
       child: SizedBox(
-        width: count * consoleButtonSize.width,
-        height: 44,
+        height: consoleButtonSize.height,
         child: LayoutBuilder(
-          builder: (context, bounds) {
-            final cell = bounds.maxWidth / count;
-            final diameter = math.min(32.0, cell);
-            // The cap centres coincide with the centres of the first and last touch targets.
-            final inset = (cell - diameter) / 2;
-            Widget cap(Color color) => Container(
-              width: diameter - 6,
-              height: diameter - 6,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-            );
-            return Stack(
-              alignment: Alignment.center,
+          builder: (context, box) {
+            final edge = _edgeButtonWidth(box.maxWidth);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: inset),
-                  child: SizedBox(
-                    key: const ValueKey('edit-toolbar-frame'),
-                    height: diameter,
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: sheet.ink.withValues(alpha: .045),
-                        shape: StadiumBorder(
-                          side: BorderSide(
-                            color: sheet.fineRule.withValues(
-                              alpha: sheet.usesWatercolourPaper ? .48 : 1,
-                            ),
-                            width: .7,
-                          ),
+                SizedBox(
+                  width: edge,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: tools.first.onPressed == null
+                              ? sheet.ink.withValues(alpha: .08)
+                              : playColor,
                         ),
+                        child: const SizedBox.square(dimension: 30),
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            cap(
-                              tools.first.onPressed == null
-                                  ? sheet.ink.withValues(alpha: .08)
-                                  : playColor,
-                            ),
-                            cap(sheet.ink.withValues(alpha: .09)),
-                          ],
-                        ),
-                      ),
-                    ),
+                      Positioned.fill(child: tools.first),
+                    ],
                   ),
                 ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final button in tools) Expanded(child: button),
-                    Expanded(child: zoom),
-                  ],
-                ),
+                for (final button in tools.skip(1)) Expanded(child: button),
+                SizedBox(width: edge, child: zoom),
               ],
             );
           },

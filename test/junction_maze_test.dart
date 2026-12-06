@@ -5,7 +5,9 @@ import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/puzzle_brief.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/maze_board_layout.dart';
+import 'package:dark_port/maze_grid.dart' show Cell;
 import 'package:dark_port/parts_tray.dart';
+import 'package:dark_port/puzzle_console.dart';
 import 'package:dark_port/game_shell.dart';
 import 'package:dark_port/maze_store.dart';
 import 'package:dark_port/watercolour_art.dart';
@@ -170,6 +172,36 @@ void main() {
       expect(t.getCenter(target), at);
     },
   );
+  testWidgets('Fit centers the field with asymmetric landscape safe areas', (
+    t,
+  ) async {
+    await t.binding.setSurfaceSize(const Size(950, 430));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final sheet = MazeSheet.atSlot(21);
+    await t.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(padding: const EdgeInsets.fromLTRB(58, 0, 22, 18)),
+          child: child!,
+        ),
+        home: JunctionMazeRoom(sheet: sheet),
+      ),
+    );
+    final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
+    final layout = MazeBoardLayout(sheet);
+    final socket = t.getRect(find.byKey(const ValueKey('fit-8-6')));
+    final fieldCenter =
+        socket.center +
+        (layout.field.center - layout.point(const Cell(8, 6))) * socket.width;
+    expect((fieldCenter - pane.center).distance, lessThan(.01));
+    final footer = t.getRect(find.byKey(const ValueKey('edit-toolbar-frame')));
+    final header = t.getRect(find.byType(PuzzleNavigation));
+    expect(footer.bottom, 430 - 18 - header.top);
+    expect(footer.left, header.left);
+    expect(footer.right, header.right);
+  });
+
   testWidgets(
     'short landscape fits the maze and keeps every tray part and reading reachable',
     (t) async {
@@ -189,6 +221,32 @@ void main() {
           await t.pumpAndSettle();
           final board = t.getRect(find.byKey(const ValueKey('playing-area')));
           final info = t.getRect(find.byKey(const ValueKey('puzzle-info')));
+          final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
+          final footer = t.getRect(
+            find.byKey(const ValueKey('edit-toolbar-frame')),
+          );
+          expect(board.center, pane.center);
+          final header = t.getRect(find.byType(PuzzleNavigation));
+          expect(footer.left, header.left);
+          expect(footer.right, header.right);
+          expect(info.bottom - footer.bottom, header.top - info.top);
+          expect(footer.top, greaterThan(header.bottom));
+          expect(
+            t.getCenter(find.byTooltip('Play')).dx,
+            t.getCenter(find.byTooltip('Back to group')).dx,
+          );
+          expect(
+            t.getCenter(find.byTooltip('Board zoom')).dx,
+            t.getCenter(find.byTooltip('Settings')).dx,
+          );
+          final brief = t.getRect(
+            find.byKey(const ValueKey('puzzle-brief-frame')),
+          );
+          final tray = t.getRect(find.byKey(const ValueKey('tray-frame')));
+          expect(brief.left, greaterThan(info.left + 6));
+          expect(brief.right, lessThan(info.right - 6));
+          expect(tray.left, brief.left);
+          expect(tray.right, brief.right);
           final wash = find.byKey(const ValueKey('board-wash'));
           if (style.usesWatercolourPaper) {
             expect(t.getRect(wash), board);
