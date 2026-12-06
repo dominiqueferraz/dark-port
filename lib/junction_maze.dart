@@ -37,6 +37,12 @@ enum FiberPart {
 
   const FiberPart(this.label);
   final String label;
+
+  BuildTool? get clipTool => switch (this) {
+    clock => BuildTool.clock,
+    invert => BuildTool.invert,
+    _ => null,
+  };
 }
 
 /// A directional, inline optical receiver. Heading is the direction of travel.
@@ -70,6 +76,12 @@ enum BuildTool {
     junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. Tap it to cycle through the two elbow pairings.',
     clock => 'A bit following the arrow turns the connected plate 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
+  };
+
+  FiberLane laneAt(int direction) => switch (this) {
+    straight => (a: direction, b: (direction + 2) % 4),
+    elbow => (a: direction, b: (direction + 1) % 4),
+    _ => throw StateError('$label does not have a single fiber passage'),
   };
 
   FiberPart? get part => switch (this) {
@@ -309,11 +321,8 @@ class JunctionMaze {
     return p;
   }
 
-  BuildTool? fittedToolAt(Cell p) => switch (build.readers[p]?.part) {
-    FiberPart.invert => BuildTool.invert,
-    FiberPart.clock => BuildTool.clock,
-    _ => build.toolAt(sheet.socketAt(p)),
-  };
+  BuildTool? fittedToolAt(Cell p) =>
+      build.readers[p]?.part.clipTool ?? build.toolAt(sheet.socketAt(p));
 
   int junctionSetting(Cell launchCell) =>
       build.junctionSettings[launchCell] ??
@@ -412,12 +421,7 @@ class JunctionMaze {
     } else if (tool.part == null) {
       final old = build.tiles[socket]?.singleOrNull;
       final direction = build.toolAt(socket) == tool ? (old!.a + 1) % 4 : 0;
-      build.tiles[socket!] = [
-        (
-          a: direction,
-          b: (direction + (tool == BuildTool.straight ? 2 : 1)) % 4,
-        ),
-      ];
+      build.tiles[socket!] = [tool.laneAt(direction)];
     } else {
       final part = tool.part!, old = build.readers[p];
       final lane = _mountLane(p)!;

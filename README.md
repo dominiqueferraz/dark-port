@@ -12,7 +12,7 @@ The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) g
 
 A small dot marks each fiber end that can meet another as a plate or insert turns. The dots coincide when the ends align.
 
-Drag a fitted piece to move it, or drop it anywhere it cannot fit to return it to the tray. Pinch or scroll to zoom, drag the background to pan, or use the magnifier for Fit and magnifications up to 10×. Back returns to the set. Home returns to the title. Each puzzle awards a Delivery star and two route stars across replays. Tap the stars beside the puzzle title to see the goals. During playback the beat count occupies that spot. Hold a tray icon to see the part name and rule. Group cards show the total earned on this device. The Watercolour and Fiber Console themes share the same board geometry and tray. [Game rules](prd.md).
+Tray symbols match the fitted pieces. Follow the arrow on CLK and NOT. Straights, elbows and each passage through a crossing carry the pulse in either direction. Drag a fitted piece to move it, or drop it anywhere it cannot fit to return it to the tray. Pinch or scroll to zoom, drag the background to pan, or use the magnifier for Fit and magnifications up to 10×. Back returns to the set. Home returns to the title. Each puzzle awards a Delivery star and two route stars across replays. Tap the stars beside the puzzle title to see the goals. During playback the beat count occupies that spot. Hold a tray icon to see the part name and rule. Group cards show the total earned on this device. The Watercolour and Fiber Console themes share the same board geometry and tray. [Game rules](prd.md).
 
 ## Play on iPhone
 

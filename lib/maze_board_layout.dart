@@ -255,9 +255,10 @@ class MazeBoardLayout {
     Offset end(int d) => d < 0
         ? center
         : joint(cell, cell + headings[d], rotatingTip: rotatingTip, run: run);
-    final a = end(lane.a), b = end(lane.b);
-    return Path()
-      ..moveTo(a.dx, a.dy)
-      ..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);
+    return fiberPassage(center, end(lane.a), end(lane.b));
   }
 }
+
+Path fiberPassage(Offset center, Offset a, Offset b) => Path()
+  ..moveTo(a.dx, a.dy)
+  ..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);

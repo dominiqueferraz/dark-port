@@ -135,6 +135,85 @@ void main() {
     expect(wrongDigit.solutionStars, 0);
   });
 
+  test('directional clips act only along their fitted arrow on both axes', () {
+    for (final tool in [BuildTool.clock, BuildTool.invert]) {
+      final edit = JunctionMaze(sheet: MazeSheet.atSlot(3));
+      for (final (cell, axis) in [
+        (const Cell(6, 0), 0),
+        (const Cell(5, 1), 1),
+      ]) {
+        for (final facing in [axis, axis + 2]) {
+          expect(edit.fit(cell, tool), isTrue);
+          expect(edit.readerAt(cell)!.heading, facing);
+          for (final travel in [axis, axis + 2]) {
+            for (final bit in [0, 1]) {
+              final run = JunctionMaze.fromBuild(edit.build)
+                ..position = cell - headings[travel]
+                ..heading = travel
+                ..digit = bit;
+              run.step();
+              final reads = travel == facing;
+              expect(run.position, cell);
+              expect(run.heading, travel);
+              expect(
+                run.digit,
+                reads && tool == BuildTool.invert ? 1 - bit : bit,
+              );
+              expect(
+                run.clockInput,
+                reads && tool == BuildTool.clock ? bit : null,
+              );
+              expect(run.turns, reads && tool == BuildTool.clock ? bit : 0);
+            }
+          }
+        }
+        expect(edit.dropFitting(cell, null), isTrue);
+      }
+    }
+  });
+
+  test(
+    'a fitted fiber carries the pulse both ways through each paired port',
+    () {
+      const cell = Cell(8, 6);
+      for (final tool in [
+        BuildTool.straight,
+        BuildTool.elbow,
+        BuildTool.junction,
+      ]) {
+        final edit = JunctionMaze(
+          sheet: MazeSheet.atSlot(tool == BuildTool.junction ? 2 : 1),
+        );
+        final at = tool == BuildTool.junction ? cell : const Cell(9, 3);
+        for (
+          var turn = 0;
+          turn < (tool == BuildTool.junction ? 3 : 4);
+          turn++
+        ) {
+          expect(edit.fit(at, tool), isTrue);
+          final lanes = tool == BuildTool.junction
+              ? junctionPassages[turn]
+              : [(a: turn, b: (turn + (tool == BuildTool.elbow ? 1 : 2)) % 4)];
+          for (var entry = 0; entry < 4; entry++) {
+            final run = JunctionMaze.fromBuild(edit.build)
+              ..position = at + headings[entry]
+              ..heading = (entry + 2) % 4;
+            run.step();
+            final lane = lanes
+                .where((l) => l.a == entry || l.b == entry)
+                .firstOrNull;
+            if (lane == null) {
+              expect(run.openJoint, at);
+            } else {
+              expect(run.position, at);
+              expect(run.heading, lane.a == entry ? lane.b : lane.a);
+            }
+          }
+        }
+      }
+    },
+  );
+
   test('Return Crossing has two routes with interchangeable clock mounts', () {
     final sheet = MazeSheet.atSlot(2);
     final empty = JunctionMaze(sheet: sheet);
