@@ -172,8 +172,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   ),
                   context.t(
                     context.sheet.usesFiberConsole
-                        ? 'Follow the bright tip along the red core. Fixed fibers have black jackets. Fitted fibers have red jackets.'
-                        : 'Teal strokes mark fixed fibers. Each fiber you fit leaves an ochre stroke.',
+                        ? 'At a crossing, the pulse stays on its strand beneath or across the raised joint. Follow the bright tip along the red core. Fixed fibers have black jackets. Fitted fibers have red jackets.'
+                        : 'At a crossing, the pulse stays on its strand beneath or across the raised joint. Teal strokes mark fixed fibers. Each fiber you fit leaves an ochre stroke.',
                   ),
                 ].join('\n\n'),
               ),
@@ -763,14 +763,18 @@ class _FiberDrawing extends CustomPainter {
       return strands;
     }
 
+    final contactShadow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = .22
+      ..color = const Color(0x48000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, .035);
+    void shadow(Path path) {
+      canvas.drawPath(path.shift(const Offset(.025, .055)), contactShadow);
+    }
+
     void fibers(FiberMap map, Path strands, bool onPlate) {
-      void coat(Path p, Color c, double width) => canvas.drawPath(
-        p,
-        pen
-          ..style = PaintingStyle.stroke
-          ..color = c
-          ..strokeWidth = width,
-      );
       void drawStrands(Object key, Path path) {
         if (painted) {
           paintedStrand(key, path, WatercolourArt.turn);
@@ -784,6 +788,7 @@ class _FiberDrawing extends CustomPainter {
         }
       }
 
+      shadow(strands);
       drawStrands(map, strands);
       for (final e in map.entries.where((e) => e.value.length > 1)) {
         canvas.save();
@@ -794,7 +799,15 @@ class _FiberDrawing extends CustomPainter {
         if (painted) {
           WatercolourArt.turn.paint(canvas, _point(e.key), .61);
         }
-        coat(bridge, SheetStyle.mazeIvory, .39);
+        // The bridge sleeve occludes the lower fiber at this joint.
+        shadow(bridge);
+        canvas.drawPath(
+          bridge,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .27
+            ..color = painted ? const Color(0xff335e61) : SheetStyle.fiberJacket,
+        );
         drawStrands((e.key, e.value.last), bridge);
         canvas.restore();
       }
@@ -836,21 +849,12 @@ class _FiberDrawing extends CustomPainter {
       canvas.translate(-radius, -radius);
     }
 
-    // Fit the rim to the routing sockets in plate coordinates. Clear only
-    // the plate layer so the fibers remain continuous across its boundary.
     if (board.sockets.isNotEmpty) {
       final points = board.sockets.map(_point);
       final rim = points
           .map((p) => Rect.fromPoints(p, p))
           .reduce((a, b) => a.expandToInclude(b))
           .inflate(.65);
-      final clearance = Paint()
-        ..blendMode = BlendMode.clear
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = .43;
-      canvas.saveLayer(null, Paint());
       canvas.save();
       toPlateCoordinates();
       drawPlate(rim);
@@ -864,18 +868,6 @@ class _FiberDrawing extends CustomPainter {
             ..close(),
           pen..style = PaintingStyle.fill,
         );
-      }
-      canvas.drawPath(innerStrands, clearance);
-      canvas.drawPath(strandPath(run.build.tiles), clearance);
-      canvas.restore();
-      canvas.drawPath(outerStrands, clearance);
-      clearance.style = PaintingStyle.fill;
-      for (final cell in [
-        board.source,
-        ...board.fixedReaders.keys,
-        ...run.build.readers.keys,
-      ]) {
-        canvas.drawCircle(_point(cell), .85, clearance);
       }
       canvas.restore();
     }
@@ -924,6 +916,7 @@ class _FiberDrawing extends CustomPainter {
     for (final e in run.build.tiles.entries) {
       final lane = e.value.single;
       final path = _lanePath(e.key, lane);
+      shadow(path);
       if (painted) {
         paintedStrand(
           (e.key, lane, WatercolourArt.copy),
