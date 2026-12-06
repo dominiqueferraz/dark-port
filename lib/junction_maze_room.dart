@@ -688,7 +688,7 @@ const junctionRule =
     'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.';
 
 const rotationContactRule =
-    'A gold half-ring marks a fiber end that can connect when a plate or insert turns. Two halves form a ring when the ends line up.';
+    'A small dot marks a fiber end that can connect as a plate or insert turns. When two ends align, their dots meet.';
 
 const insertRule =
     'Tap a lettered disc before launch to turn its two passages together. During play a matching CLK turns only that disc on a 1.';
@@ -1312,29 +1312,18 @@ class _FiberDrawing extends CustomPainter {
       }
     }
 
-    // Draw each half in the same coordinate system as its fiber.
     void drawContact(FiberTip tip, Offset joint) {
       if (tip.cell == dragging && !run.build.readers.containsKey(tip.cell)) {
         return;
       }
-      final arc = Path()
-        ..addArc(
-          Rect.fromCircle(center: joint, radius: .32),
-          (tip.direction + 1) * math.pi / 2,
-          math.pi,
-        );
-      canvas.drawPath(
-        arc,
+      canvas.drawCircle(
+        joint,
+        .17,
         pen
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = .20
-          ..color = const Color(0xff372c24),
-      );
-      canvas.drawPath(
-        arc,
-        pen
-          ..strokeWidth = .105
-          ..color = const Color(0xffffdf87),
+          ..style = PaintingStyle.fill
+          ..color = painted
+              ? SheetStyle.watercolourFiberInk
+              : SheetStyle.fiberJacket,
       );
     }
 
