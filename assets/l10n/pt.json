@@ -328,7 +328,6 @@
   "Short Passage": "Passagem curta",
   "Complete the delivery in {beats} beats or fewer.": "Conclua a entrega em até {beats} pulsos.",
   "The bit reached a closed port.": "O bit chegou a uma porta fechada.",
-  "Deliver both ones to their assigned receivers.": "Entregue os dois bits 1 aos receptores correspondentes.",
   "Deliver the 0 to R0.": "Entregue o 0 ao R0.",
   "Fill OUT with 1, 0.": "Preencha OUT com 1, 0.",
   "Fill OUT with 0, 1.": "Preencha OUT com 0, 1.",
@@ -337,5 +336,11 @@
   "Collect T1 and deliver a 0 to R0.": "Colete T1 e entregue um 0 ao R0.",
   "Aim the arrow to join passages. A bit entering from behind or either side leaves along the arrow. The front blocks.": "Oriente a seta para unir passagens. Um bit que chega por trás ou pelas laterais sai na direção da seta. A frente bloqueia a entrada.",
   "Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.": "Faça o bit entrar por trás. O primeiro segue em frente, o segundo vira à direita e as saídas continuam alternando. A seta mais forte indica a próxima saída. Rebobinar restaura a saída inicial.",
-  "Feed the back. A 0 goes straight and a 1 turns right. Tap the fitted Sorter to rotate its ports.": "Faça o bit entrar por trás. Um 0 segue em frente e um 1 vira à direita. Toque no seletor instalado para girar suas portas."
+  "Feed the back. A 0 goes straight and a 1 turns right. Tap the fitted Sorter to rotate its ports.": "Faça o bit entrar por trás. Um 0 segue em frente e um 1 vira à direita. Toque no seletor instalado para girar suas portas.",
+  "Deliver all three ones to their assigned receivers.": "Entregue os três bits 1 aos receptores correspondentes.",
+  "Deliver a 0 from S1 and a 1 from S2.": "Entregue um 0 de S1 e um 1 de S2.",
+  "Fill OUT with 1, 0, 0, 1, 1, 0.": "Preencha OUT com 1, 0, 0, 1, 1, 0.",
+  "Fill OUT with 1, 0, 1.": "Preencha OUT com 1, 0, 1.",
+  "Fill OUT with 0, 1, 0.": "Preencha OUT com 0, 1, 0.",
+  "The clock site above West drives West. The sites beside East and on its lower return drive East.": "O encaixe de relógio acima da placa oeste gira essa placa. Os encaixes ao lado da placa leste e no retorno inferior giram a placa leste."
 }

@@ -6,115 +6,168 @@ import 'group_builds.dart' show FitAction;
 const branchBuilds = <List<List<FitAction>>>[
   [
     // Second Exit
-    [(BuildTool.toggle, Cell(5, 3), 1), (BuildTool.straight, Cell(5, 5), 2)],
-    [(BuildTool.toggle, Cell(5, 3), 1), (BuildTool.elbow, Cell(5, 5), 4)],
+    [
+      (BuildTool.toggle, Cell(5, 3), 1),
+      (BuildTool.turn, Cell(2, 3), 1),
+      (BuildTool.elbow, Cell(6, 3), 3),
+      (BuildTool.elbow, Cell(6, 0), 2),
+    ],
+    [
+      (BuildTool.toggle, Cell(5, 3), 1),
+      (BuildTool.turn, Cell(2, 3), 1),
+      (BuildTool.straight, Cell(6, 3), 1),
+      (BuildTool.straight, Cell(6, 0), 1),
+    ],
   ],
   [
     // Shift Change
     [
-      (BuildTool.turn, Cell(5, 1), 2),
-      (BuildTool.toggle, Cell(5, 4), 2),
-      (BuildTool.straight, Cell(1, 5), 2),
+      (BuildTool.turn, Cell(4, 2), 1),
+      (BuildTool.toggle, Cell(6, 2), 1),
+      (BuildTool.toggle, Cell(9, 2), 1),
+      (BuildTool.elbow, Cell(9, 4), 3),
+      (BuildTool.junction, Cell(6, 5), 1),
+      (BuildTool.junction, Cell(3, 7), 2),
     ],
     [
-      (BuildTool.turn, Cell(5, 1), 2),
-      (BuildTool.toggle, Cell(5, 4), 2),
-      (BuildTool.elbow, Cell(1, 5), 4),
+      (BuildTool.turn, Cell(4, 2), 1),
+      (BuildTool.toggle, Cell(6, 2), 1),
+      (BuildTool.toggle, Cell(9, 2), 1),
+      (BuildTool.straight, Cell(9, 4), 2),
+      (BuildTool.junction, Cell(6, 5), 2),
+      (BuildTool.junction, Cell(3, 7), 1),
     ],
   ],
   [
     // Marked Exits
-    [(BuildTool.sorter, Cell(4, 2), 1), (BuildTool.invert, Cell(2, 2), 1)],
-    [(BuildTool.sorter, Cell(4, 2), 1)],
+    [
+      (BuildTool.sorter, Cell(7, 3), 1),
+      (BuildTool.straight, Cell(3, 3), 1),
+      (BuildTool.junction, Cell(10, 3), 2),
+      (BuildTool.invert, Cell(8, 3), 1),
+      (BuildTool.invert, Cell(8, 6), 1),
+    ],
+    [
+      (BuildTool.sorter, Cell(7, 3), 1),
+      (BuildTool.elbow, Cell(3, 3), 3),
+      (BuildTool.junction, Cell(10, 3), 1),
+    ],
   ],
   [
     // Return Address
     [
-      (BuildTool.sorter, Cell(6, 2), 1),
-      (BuildTool.elbow, Cell(6, 4), 3),
-      (BuildTool.invert, Cell(4, 4), 2),
+      (BuildTool.sorter, Cell(8, 2), 1),
+      (BuildTool.sorter, Cell(5, 6), 3),
+      (BuildTool.invert, Cell(7, 6), 2),
+      (BuildTool.straight, Cell(8, 5), 2),
     ],
     [
-      (BuildTool.sorter, Cell(6, 2), 1),
-      (BuildTool.straight, Cell(6, 4), 2),
-      (BuildTool.invert, Cell(1, 5), 2),
+      (BuildTool.sorter, Cell(8, 2), 1),
+      (BuildTool.sorter, Cell(5, 6), 4),
+      (BuildTool.invert, Cell(5, 7), 2),
+      (BuildTool.elbow, Cell(8, 5), 4),
     ],
   ],
   [
     // Second Switch
     [
-      (BuildTool.toggle, Cell(4, 3), 1),
-      (BuildTool.sorter, Cell(8, 3), 1),
-      (BuildTool.straight, Cell(5, 3), 1),
+      (BuildTool.toggle, Cell(4, 4), 1),
+      (BuildTool.sorter, Cell(8, 4), 1),
+      (BuildTool.invert, Cell(6, 4), 1),
     ],
     [
-      (BuildTool.toggle, Cell(4, 3), 1),
-      (BuildTool.sorter, Cell(8, 3), 1),
-      (BuildTool.elbow, Cell(5, 3), 3),
+      (BuildTool.toggle, Cell(4, 4), 1),
+      (BuildTool.sorter, Cell(8, 4), 1),
+      (BuildTool.invert, Cell(8, 2), 2),
+      (BuildTool.invert, Cell(5, 8), 2),
     ],
   ],
   [
     // Arrival Order
     [
-      (BuildTool.copy, Cell(2, 3), 2),
-      (BuildTool.toggle, Cell(8, 3), 1),
-      (BuildTool.invert, Cell(10, 6), 1),
+      (BuildTool.copy, Cell(2, 4), 2),
+      (BuildTool.copy, Cell(4, 4), 4),
+      (BuildTool.toggle, Cell(10, 4), 1),
+      (BuildTool.invert, Cell(5, 3), 1),
     ],
     [
-      (BuildTool.copy, Cell(2, 3), 4),
-      (BuildTool.toggle, Cell(8, 3), 1),
-      (BuildTool.invert, Cell(10, 6), 1),
+      (BuildTool.copy, Cell(2, 4), 4),
+      (BuildTool.copy, Cell(4, 4), 2),
+      (BuildTool.toggle, Cell(10, 4), 1),
     ],
   ],
   [
     // Signed Return
     [
-      (BuildTool.sorter, Cell(6, 3), 1),
-      (BuildTool.invert, Cell(1, 3), 1),
-      (BuildTool.straight, Cell(8, 0), 1),
+      (BuildTool.sorter, Cell(6, 4), 1),
+      (BuildTool.toggle, Cell(11, 4), 1),
+      (BuildTool.invert, Cell(1, 4), 1),
+      (BuildTool.straight, Cell(11, 6), 2),
     ],
     [
-      (BuildTool.sorter, Cell(6, 3), 1),
-      (BuildTool.invert, Cell(1, 3), 1),
-      (BuildTool.elbow, Cell(8, 0), 1),
+      (BuildTool.sorter, Cell(6, 4), 1),
+      (BuildTool.toggle, Cell(11, 4), 1),
+      (BuildTool.elbow, Cell(11, 6), 4),
     ],
   ],
   [
     // Quarter Shift
     [
-      (BuildTool.toggle, Cell(5, 3), 1),
-      (BuildTool.clock, Cell(4, 0), 2),
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.invert, Cell(5, 5), 1),
+      (BuildTool.clock, Cell(7, 5), 1),
+      (BuildTool.invert, Cell(4, 0), 2),
       (BuildTool.straight, Cell(5, 0), 1),
+      (BuildTool.junction, Cell(10, 5), 2),
     ],
-    [(BuildTool.toggle, Cell(5, 3), 1), (BuildTool.elbow, Cell(5, 0), 1)],
+    [
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.invert, Cell(5, 5), 1),
+      (BuildTool.clock, Cell(6, 6), 2),
+      (BuildTool.elbow, Cell(5, 0), 1),
+      (BuildTool.junction, Cell(10, 5), 2),
+    ],
   ],
   [
     // Crossed Dispatch
     [
       (BuildTool.copy, Cell(3, 2), 1),
+      (BuildTool.copy, Cell(10, 3), 2),
       (BuildTool.sorter, Cell(7, 3), 4),
       (BuildTool.invert, Cell(5, 3), 1),
+      (BuildTool.invert, Cell(11, 6), 1),
       (BuildTool.junction, Cell(5, 4), 3),
     ],
     [
       (BuildTool.copy, Cell(3, 2), 3),
+      (BuildTool.copy, Cell(10, 3), 2),
       (BuildTool.sorter, Cell(7, 3), 4),
       (BuildTool.invert, Cell(3, 3), 1),
-      (BuildTool.junction, Cell(5, 4), 1),
+      (BuildTool.invert, Cell(11, 6), 1),
+      (BuildTool.straight, Cell(5, 4), 1),
     ],
   ],
   [
     // Home Signal
     [
-      (BuildTool.sorter, Cell(4, 5), 1),
-      (BuildTool.straight, Cell(8, 0), 1),
-      (BuildTool.invert, Cell(6, 0), 2),
-      (BuildTool.clock, Cell(6, 5), 1),
+      (BuildTool.toggle, Cell(4, 3), 4),
+      (BuildTool.sorter, Cell(10, 4), 1),
+      (BuildTool.clock, Cell(5, 1), 1),
+      (BuildTool.invert, Cell(12, 0), 2),
+      (BuildTool.elbow, Cell(12, 4), 2),
+      (BuildTool.invert, Cell(12, 5), 1),
+      (BuildTool.clock, Cell(12, 6), 1),
+      (BuildTool.junction, Cell(4, 7), 2),
+      (BuildTool.junction, Cell(16, 7), 2),
     ],
     [
-      (BuildTool.sorter, Cell(4, 5), 1),
-      (BuildTool.elbow, Cell(8, 0), 1),
-      (BuildTool.clock, Cell(6, 5), 1),
+      (BuildTool.toggle, Cell(4, 3), 4),
+      (BuildTool.sorter, Cell(10, 4), 1),
+      (BuildTool.clock, Cell(5, 1), 1),
+      (BuildTool.invert, Cell(12, 0), 2),
+      (BuildTool.elbow, Cell(12, 4), 3),
+      (BuildTool.junction, Cell(4, 7), 2),
+      (BuildTool.junction, Cell(16, 7), 2),
     ],
   ],
 ];

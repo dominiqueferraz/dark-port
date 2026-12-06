@@ -20,7 +20,7 @@ Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **
 | 1.14 · Borrowed Turn | Send the original through an off-center insert. It clocks the insert, then its host plate. The copy returns to the shifted insert from the east. |
 | 1.15 · Return Passage | Build the transfer across a fixed middle panel. West turns, East turns, then West turns again. A crossing shortens the return to the archive. |
 
-The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats. The [Group 2 register](switchback-maze-plan.md#group-2--branching-passages) covers returning through a switch, sorting by digit and clocking a different passage home.
+The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats. The [Group 2 register](switchback-maze-plan.md#group-2--branching-passages) covers the three-source switchboard, six-digit feedback circuit and two-plate return to the archive.
 
 Dots mark the fiber contacts on both sides of a moving rim. They meet at every quarter-turn. Follow the connected passage to see which receiver, return or capped end the bit will reach.
 
