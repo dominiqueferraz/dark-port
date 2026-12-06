@@ -8,7 +8,7 @@ Build before Play. Fit straights or elbows into sockets, set the square junction
 
 Second Pass opens the group at 1.0. The player has one straight, one elbow and one directional clock. Four stationary sockets offer two returns and blind passages. The single elbow on the plate faces north and east at launch. On either winning route the same clock turns the plate twice, first connecting south to east and then south to west for R1. The perimeter route also collects T1. Both routes mark the sheet Done. The token is available for a future star.
 
-Return Crossing at 1.0b adds East. Two junctions select the outward and homeward tracks. Two fitted clocks turn West, and the player places one directional clock to turn East. Both solutions deliver to R1. The upper track awards its token on a westbound traversal.
+Return Crossing at 1.0b adds East. Two junctions select the outward and homeward tracks. The tray starts with three directional clocks. The player chooses a mount and an arrow direction for each. West must turn on departure and again on the homeward leg. East turns between its two traversals. Both solutions deliver to R1. The upper track awards its token on a westbound traversal.
 
 First light introduces four-port junctions and sockets. Underpass follows with fixed crossings. Turn the insert introduces a lettered disc with two independent passages. An aligned clock turns its marked plate or insert a quarter-turn clockwise on a 1 and holds it on a 0. Connections with the stationary fibers change when the moving part returns to alignment. The pulse can then re-enter the frame through a different passage. Later sheets combine independent turns and transfers across unequal plates.
 

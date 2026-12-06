@@ -125,7 +125,7 @@ final _sheets = [
     number: '1.0b',
     progressId: 'return-crossing',
     title: 'Return Crossing',
-    objective: 'Cross to East and bring the 1 back to R1 on West.',
+    objective: 'Fit the three clocks. Cross to East and bring the 1 back to R1 on West.',
     frames: const [(Cell(1, 2), 5, true), (Cell(21, 4), 5, true)],
     rows: const [
       '....┌──┐....................',
@@ -142,10 +142,8 @@ final _sheets = [
     ],
     source: const Cell(0, 3),
     heading: 0,
-    stock: const {BuildTool.clock: 1},
+    stock: const {BuildTool.clock: 3},
     fixtures: const [
-      FiberReceiver(Cell(7, 2), 3, FiberPart.clock),
-      FiberReceiver(Cell(21, 10), 2, FiberPart.clock),
       FiberReceiver(Cell(14, 3), 2, FiberPart.token),
       FiberReceiver(Cell(0, 5), 2, FiberPart.receiver),
     ],

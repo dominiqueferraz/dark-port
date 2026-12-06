@@ -83,47 +83,56 @@ void main() {
 
   test('Return Crossing has exactly two wins across all launch settings', () {
     final sheet = MazeSheet.atSlot(21);
-    final sites = sheet.clockSites!.keys.where(
-      (p) => !sheet.fixedReaders.containsKey(p),
-    );
+    final sites = sheet.clockSites!.keys.toList();
+    expect(sheet.stock, {BuildTool.clock: 3});
+    expect(sheet.has(FiberPart.clock), isFalse);
+
+    // Visit each partial and complete placement once, in mount order.
+    Iterable<MazeBuild> clockBuilds(MazeBuild build, int start) sync* {
+      yield build;
+      if (build.remaining(BuildTool.clock) == 0) return;
+      for (var i = start; i < sites.length; i++) {
+        final edit = JunctionMaze.fromBuild(build);
+        for (var direction = 0; direction < 2; direction++) {
+          expect(edit.fit(sites[i], BuildTool.clock), isTrue);
+          yield* clockBuilds(edit.build.copy(), i + 1);
+        }
+      }
+    }
+
+    final placements = clockBuilds(MazeBuild(sheet), 0).toList();
     final wins = <(int, int, bool)>{};
     var builds = 0;
     for (var near = 0; near < 3; near++) {
       for (var far = 0; far < 3; far++) {
-        for (final site in <Cell?>[null, ...sites]) {
-          for (var taps = 1; taps <= (site == null ? 1 : 2); taps++) {
-            final run = JunctionMaze(sheet: sheet);
-            for (var i = 0; i < near; i++) {
-              run.turnJunction(const Cell(10, 6));
-            }
-            for (var i = 0; i < far; i++) {
-              run.turnJunction(const Cell(18, 6));
-            }
-            if (site != null) {
-              for (var i = 0; i < taps; i++) {
-                expect(run.fit(site, BuildTool.clock), isTrue);
-              }
-            }
-            builds++;
-            final crossings = <(int, int)>[];
-            final clocks = <int>[];
-            while (run.ending == null && run.beat < 300) {
-              run.step();
-              if (run.position.x == 14) {
-                crossings.add((run.position.y, run.heading));
-              }
-              if (run.clockInput != null) clocks.add(run.clockTarget);
-            }
-            expect(run.ending, isNotNull);
-            if (!run.ending!.won) continue;
-            expect(clocks, [0, 1, 0]);
-            expect(crossings, run.token ? [(6, 0), (3, 2)] : [(3, 0), (6, 2)]);
-            expect(wins.add((near, far, run.token)), isTrue);
+        for (final build in placements) {
+          final run = JunctionMaze.fromBuild(build);
+          for (var i = 0; i < near; i++) {
+            run.turnJunction(const Cell(10, 6));
           }
+          for (var i = 0; i < far; i++) {
+            run.turnJunction(const Cell(18, 6));
+          }
+          builds++;
+          final crossings = <(int, int)>[];
+          final clocks = <int>[];
+          while (run.ending == null && run.beat < 300) {
+            run.step();
+            if (run.position.x == 14) {
+              crossings.add((run.position.y, run.heading));
+            }
+            if (run.clockInput != null) clocks.add(run.clockTarget);
+          }
+          expect(run.ending, isNotNull);
+          if (!run.ending!.won) continue;
+          expect(run.build.remaining(BuildTool.clock), 0);
+          expect(clocks, [0, 1, 0]);
+          expect(crossings, run.token ? [(6, 0), (3, 2)] : [(3, 0), (6, 2)]);
+          expect(wins.add((near, far, run.token)), isTrue);
         }
       }
     }
-    expect(builds, 63);
+    expect(builds, 1179);
     expect(wins, {(0, 2, false), (1, 0, true)});
   });
 
