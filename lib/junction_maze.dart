@@ -90,6 +90,7 @@ class MazeSheet {
     required this.width,
     required this.height,
     required this.source,
+    this.sourceHeading = 0,
     required this.outside,
     required this.fixtures,
     required this.stock,
@@ -101,7 +102,7 @@ class MazeSheet {
   }) : assert(side > 0);
   final String number, title, guide, objective;
   final BuildTool initialTool;
-  final int width, height, side;
+  final int width, height, side, sourceHeading;
   final Cell source, origin;
   final bool rotates;
   final FiberMap outside, fixedPlate;
@@ -180,16 +181,17 @@ class MazeSheet {
     ], (p) => _inside(p, _underpassSide) && !_underpassGaps.contains(p)),
   );
 
-  static const _origin = Cell(4, 3), _side = 7, _source = Cell(0, 1);
+  static const _origin = Cell(4, 3), _side = 7, _source = Cell(11, 7);
   static final switchback = MazeSheet(
     number: '1.8',
     title: 'Switchback',
     objective: 'Deliver the token to A.',
-    guide: 'Build the entire circuit before launch. Choose a straight or elbow, tap a marked cell to fit it, and tap again to turn it. At a fixed crossing the pulse stays on its strand. Fit up to two NOT clips and one optional CLK on straight outer fibers. Tap a clip again to reverse it. Lift returns a part to the tray. NOT flips an aligned bit. CLK copies it to the plate and a 1 turns the assembly. Other traffic passes through. B registers the first aligned 0 and lets it travel on. T loads the token on a 1. Reach A with a 1 and the token after B. Rewind to edit your launch build.',
+    guide: 'Build the entire circuit before launch. The source and archive face the right edge. B sits on the top return, T on the left, and the lower return can take a clock. Choose a straight or elbow, tap a marked cell to fit it, and tap again to turn it. At a fixed crossing the pulse stays on its strand. Fit up to two NOT clips and one optional CLK on straight outer fibers. Tap a clip again to reverse it. Lift returns a part to the tray. NOT flips an aligned bit. CLK copies it to the plate and a 1 turns the assembly. Other traffic passes through. B registers the first aligned 0 and lets it travel on. T loads the token on a 1. Reach A with a 1 and the token after B. Rewind to edit your launch build.',
     initialTool: BuildTool.elbow,
     width: 15,
     height: 13,
     source: _source,
+    sourceHeading: 2,
     rotates: true,
     origin: _origin,
     side: _side,
@@ -206,9 +208,9 @@ class MazeSheet {
       BuildTool.invert: 2,
     },
     fixtures: const [
-      FiberReceiver(Cell(10, 2), 2, FiberPart.dock),
-      FiberReceiver(Cell(11, 11), 2, FiberPart.token),
-      FiberReceiver(Cell(12, 8), 1, FiberPart.archive),
+      FiberReceiver(Cell(7, 1), 2, FiberPart.dock),
+      FiberReceiver(Cell(2, 6), 3, FiberPart.token),
+      FiberReceiver(Cell(11, 5), 0, FiberPart.archive),
     ],
     outside: _switchbackOutside,
   );
@@ -216,36 +218,11 @@ class MazeSheet {
   // Each polyline is a separate strand. Extending its ends one cell beyond
   // the rim gives the two halves of each physical connector matching ports.
   static final _switchbackOutside = _lay([
-    [_source, Cell(2, 1), Cell(2, 3), Cell(0, 3), Cell(0, 5), Cell(4, 5)],
-    [
-      Cell(6, 3),
-      Cell(6, 1),
-      Cell(3, 1),
-      Cell(3, 0),
-      Cell(12, 0),
-      Cell(12, 2),
-      Cell(8, 2),
-      Cell(8, 3),
-    ],
-    [
-      Cell(10, 5),
-      Cell(13, 5),
-      Cell(13, 3),
-      Cell(14, 3),
-      Cell(14, 11),
-      Cell(8, 11),
-      Cell(8, 9),
-    ],
-    [
-      Cell(6, 9),
-      Cell(6, 12),
-      Cell(1, 12),
-      Cell(1, 9),
-      Cell(3, 9),
-      Cell(3, 7),
-      Cell(4, 7),
-    ],
-    [Cell(10, 7), Cell(12, 7), Cell(12, 9)],
+    [_source, Cell(10, 7)],
+    [Cell(8, 3), Cell(8, 1), Cell(6, 1), Cell(6, 3)],
+    [Cell(4, 7), Cell(2, 7), Cell(2, 5), Cell(4, 5)],
+    [Cell(6, 9), Cell(6, 10), Cell(8, 10), Cell(8, 9)],
+    [Cell(10, 5), Cell(11, 5)],
   ], (p) => !_inside(p - _origin, _side));
   // The loose ends stay bolted to the plate. The open area between them
   // accepts either type of fiber, including connections between different arms.
@@ -372,7 +349,8 @@ class JunctionMaze {
     return true;
   }
 
-  int turns = 0, digit = 1, heading = 0, beat = 0;
+  int turns = 0, digit = 1, beat = 0;
+  late int heading = sheet.sourceHeading;
   late Cell position = sheet.source;
   bool token = false;
   MazeEnding? ending;

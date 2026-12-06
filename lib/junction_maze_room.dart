@@ -9,6 +9,7 @@ import 'drafting_theme.dart';
 import 'junction_maze.dart';
 import 'localization.dart';
 import 'machine.dart' show Cell, headings;
+import 'maze_board_layout.dart';
 import 'parts_tray.dart';
 import 'puzzle_console.dart';
 import 'puzzle_brief.dart';
@@ -26,6 +27,7 @@ class JunctionMazeRoom extends StatefulWidget {
 class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late var run = JunctionMaze(sheet: widget.sheet);
+  late final layout = MazeBoardLayout(widget.sheet);
   late BuildTool selected = widget.sheet.initialTool;
   int revision = 0;
   final paintedFibers = <Object, ui.Picture>{};
@@ -85,9 +87,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           .firstWhere((lane) => lane.a == entry || lane.b == entry);
       final exit = lane.a == entry ? lane.b : lane.a;
       previousStrand = currentStrand;
-      final path = _lanePath(run.position, (a: entry, b: exit));
+      final path = layout.lanePath(run.position, (a: entry, b: exit));
       if (previousStrand == null) {
-        final launch = _lanePath(lastPosition, (a: -1, b: incoming));
+        final launch = layout.lanePath(lastPosition, (a: -1, b: incoming));
         launch.extendWithPath(path, Offset.zero);
         currentStrand = launch.computeMetrics().first;
       } else {
@@ -198,7 +200,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                       'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
                     ),
                   context.t(
-                    'Fit routing pieces in the outlined sockets on the plate. Play or Step clears the tray. Rewind shows the remaining stock. Lift a fitted part to return it. Hold a fitted piece to turn it or reverse a clip. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
+                    'Fit routing pieces in the outlined sockets on the plate. Follow the leads through the openings in the rim to the outside terminals. Play or Step clears the tray. Rewind shows the remaining stock. Lift a fitted part to return it. Hold a fitted piece to turn it or reverse a clip. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
                   ),
                   context.t(
                     context.sheet.usesFiberConsole
@@ -365,13 +367,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       ),
       board: (_) => LayoutBuilder(
         builder: (context, box) {
-          final grid = _FiberGrid(box.biggest, widget.sheet);
+          final grid = _FiberGrid(box.biggest, layout);
           return Stack(
             fit: StackFit.expand,
             children: [
               CustomPaint(
                 painter: _FiberDrawing(
                   run,
+                  layout,
                   angle,
                   travel,
                   previousStrand,
@@ -626,26 +629,19 @@ void _drawFiber(
 }
 
 Offset _point(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
-Path _lanePath(Cell cell, FiberLane lane) {
-  final center = _point(cell);
-  Offset end(int side) =>
-      side < 0 ? center : center + _point(headings[side]) * .502;
-  final start = end(lane.a), finish = end(lane.b);
-  return Path()
-    ..moveTo(start.dx, start.dy)
-    ..quadraticBezierTo(center.dx, center.dy, finish.dx, finish.dy);
-}
 
 class _FiberGrid {
-  _FiberGrid(this.size, this.board)
-    : pitch = math.min(size.width / board.width, size.height / board.height);
-  final MazeSheet board;
+  _FiberGrid(this.size, this.layout)
+    : pitch = math.min(
+        size.width / layout.field.width,
+        size.height / layout.field.height,
+      );
+  final MazeBoardLayout layout;
   final Size size;
   final double pitch;
-  Offset center(Cell c) => Offset(
-    (size.width - pitch * board.width) / 2 + (c.x + .5) * pitch,
-    (size.height - pitch * board.height) / 2 + (c.y + .5) * pitch,
-  );
+  Offset project(Offset point) =>
+      size.center(Offset.zero) + (point - layout.field.center) * pitch;
+  Offset center(Cell c) => project(layout.point(c));
 }
 
 class _MazeResultMark extends StatelessWidget {
@@ -666,7 +662,7 @@ class _MazeResultMark extends StatelessWidget {
     final gap = run.openJoint;
     final center = gap == null
         ? cell + Offset(.40, run.position.y == 0 ? .42 : -.42) * grid.pitch
-        : (cell + grid.center(gap)) / 2;
+        : grid.project(grid.layout.joint(run.position, gap));
     final size = (grid.pitch * .54).clamp(12.0, 24.0);
     final icon = switch (ending) {
       MazeEnding.lit ||
@@ -711,6 +707,7 @@ class _MazeResultMark extends StatelessWidget {
 class _FiberDrawing extends CustomPainter {
   _FiberDrawing(
     this.run,
+    this.layout,
     this.angle,
     this.travel,
     this.previousStrand,
@@ -723,6 +720,7 @@ class _FiberDrawing extends CustomPainter {
       openJoint = run.openJoint,
       super(repaint: Listenable.merge([angle, travel]));
   final JunctionMaze run;
+  final MazeBoardLayout layout;
   final Animation<double> angle, travel;
   final ui.PathMetric? previousStrand, currentStrand;
   final SheetStyle sheet;
@@ -734,7 +732,7 @@ class _FiberDrawing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final board = run.sheet;
-    final grid = _FiberGrid(size, board), u = grid.pitch;
+    final grid = _FiberGrid(size, layout), u = grid.pitch;
     // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
     canvas.clipRect(Offset.zero & size);
@@ -745,8 +743,8 @@ class _FiberDrawing extends CustomPainter {
     if (!painted) canvas.drawColor(SheetStyle.mazeIvory, BlendMode.srcOver);
 
     canvas.translate(
-      grid.center(const Cell(0, 0)).dx,
-      grid.center(const Cell(0, 0)).dy,
+      grid.project(Offset.zero).dx,
+      grid.project(Offset.zero).dy,
     );
     canvas.scale(u);
     final plateInk = painted ? const Color(0xffc5d9ce) : SheetStyle.fiberPlate;
@@ -767,11 +765,11 @@ class _FiberDrawing extends CustomPainter {
       canvas.drawPicture(picture);
     }
 
-    Path strandPath(FiberMap map) {
+    Path strandPath(FiberMap map, Path Function(Cell, FiberLane) pathFor) {
       final strands = Path();
       for (final e in map.entries) {
         for (final lane in e.value) {
-          strands.addPath(_lanePath(e.key, lane), Offset.zero);
+          strands.addPath(pathFor(e.key, lane), Offset.zero);
         }
       }
       return strands;
@@ -805,13 +803,14 @@ class _FiberDrawing extends CustomPainter {
       shadow(strands);
       drawStrands(map, strands);
       for (final e in map.entries.where((e) => e.value.length > 1)) {
+        final center = onPlate ? _point(e.key) : layout.point(e.key);
         canvas.save();
-        canvas.clipRect(
-          Rect.fromCenter(center: _point(e.key), width: .7, height: .7),
-        );
-        final bridge = _lanePath(e.key, e.value.last);
+        canvas.clipRect(Rect.fromCenter(center: center, width: .7, height: .7));
+        final bridge = onPlate
+            ? layout.plateLanePath(e.key, e.value.last)
+            : layout.lanePath(e.key, e.value.last);
         if (painted) {
-          WatercolourArt.turn.paint(canvas, _point(e.key), .61);
+          WatercolourArt.turn.paint(canvas, center, .61);
         }
         // The bridge sleeve occludes the lower fiber at this joint.
         shadow(bridge);
@@ -829,11 +828,7 @@ class _FiberDrawing extends CustomPainter {
       }
     }
 
-    void drawPlate(Rect bounds) {
-      final plateRect = RRect.fromRectAndRadius(
-        bounds,
-        const Radius.circular(.23),
-      );
+    void drawPlate(RRect plateRect) {
       canvas.drawRRect(
         plateRect,
         pen
@@ -846,6 +841,10 @@ class _FiberDrawing extends CustomPainter {
         WatercolourArt.paintPlateWash(canvas, plateRect.outerRect);
         canvas.restore();
       }
+      canvas.save();
+      for (final opening in layout.rimOpenings) {
+        canvas.clipRect(opening, clipOp: ui.ClipOp.difference);
+      }
       canvas.drawRRect(
         plateRect,
         pen
@@ -853,24 +852,26 @@ class _FiberDrawing extends CustomPainter {
           ..color = fittingInk
           ..strokeWidth = painted ? .065 : .045,
       );
+      canvas.restore();
     }
 
-    final outerStrands = strandPath(board.outside);
-    final innerStrands = strandPath(board.fixedPlate);
+    final outerStrands = strandPath(board.outside, layout.lanePath);
+    final innerStrands = strandPath(board.fixedPlate, layout.plateLanePath);
     final radius = (board.side - 1) / 2;
-    final middle = _point(board.origin) + Offset(radius, radius);
+    final middle = layout.point(board.origin) + Offset(radius, radius);
     void toPlateCoordinates() {
       canvas.translate(middle.dx, middle.dy);
       canvas.rotate(angle.value * math.pi / 2);
       canvas.translate(-radius, -radius);
     }
 
-    final rim = Rect.fromLTWH(-.49, -.49, board.side - .02, board.side - .02);
     canvas.save();
     toPlateCoordinates();
-    drawPlate(rim);
+    drawPlate(layout.rim);
     if (board.rotates) {
-      final corner = rim.topLeft + const Offset(.12, .12);
+      final corner =
+          layout.rim.outerRect.topLeft +
+          Offset(layout.rim.width / 2 - .16, .14);
       canvas.drawPath(
         Path()
           ..moveTo(corner.dx, corner.dy)
@@ -907,8 +908,8 @@ class _FiberDrawing extends CustomPainter {
             continue;
           }
           final v = vec(d),
-              start = _point(e.key) + v * .22,
-              end = _point(e.key) + v * .47;
+              start = _point(e.key) + v * .02,
+              end = _point(e.key) + v * .27;
           canvas.drawLine(
             start,
             end,
@@ -925,7 +926,7 @@ class _FiberDrawing extends CustomPainter {
     // Player-laid strands follow the same lane geometry as their fixed neighbours.
     for (final e in run.build.tiles.entries) {
       final lane = e.value.single;
-      final path = _lanePath(e.key, lane);
+      final path = layout.plateLanePath(e.key, lane);
       shadow(path);
       if (painted) {
         paintedStrand(
@@ -961,7 +962,11 @@ class _FiberDrawing extends CustomPainter {
       bool active = false,
       bool terminal = false,
     }) {
-      final c = _point(cell);
+      final c = layout.point(cell);
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.scale(layout.deviceScale);
+      canvas.translate(-c.dx, -c.dy);
       final rect = RRect.fromRectAndRadius(
         Rect.fromCenter(center: c, width: .91, height: .70),
         const Radius.circular(.15),
@@ -1025,11 +1030,18 @@ class _FiberDrawing extends CustomPainter {
         textSize,
         !painted && (active || fill == targetInk) ? Colors.white : ink,
       );
-      if (terminal) return;
+      if (terminal) {
+        canvas.restore();
+        return;
+      }
       final v = vec(direction), n = Offset(-v.dy, v.dx);
       final halfExtent = (direction.isEven ? face.width : face.height) / 2;
-      final tip = c + v * (painted ? halfExtent + .24 : .75);
-      final length = painted ? .22 : .25, halfWidth = painted ? .13 : .16;
+      final reach = board.rotates
+          ? halfExtent + .14
+          : (painted ? halfExtent + .24 : .75);
+      final tip = c + v * reach;
+      final length = board.rotates ? .16 : (painted ? .22 : .25);
+      final halfWidth = board.rotates ? .11 : (painted ? .13 : .16);
       canvas.drawPath(
         Path()
           ..moveTo(tip.dx, tip.dy)
@@ -1046,6 +1058,7 @@ class _FiberDrawing extends CustomPainter {
           ..color = ink
           ..style = PaintingStyle.fill,
       );
+      canvas.restore();
     }
 
     if (run.canBuild &&
@@ -1053,14 +1066,14 @@ class _FiberDrawing extends CustomPainter {
       for (final p in board.outside.keys) {
         if (run.canFit(p, selected)) {
           canvas.drawCircle(
-            _point(p),
+            layout.point(p),
             .17,
             pen
               ..style = PaintingStyle.fill
               ..color = SheetStyle.mazeIvory,
           );
           canvas.drawCircle(
-            _point(p),
+            layout.point(p),
             .14,
             pen
               ..style = PaintingStyle.stroke
@@ -1074,7 +1087,7 @@ class _FiberDrawing extends CustomPainter {
     final head = !painted && currentStrand != null
         ? _drawTravelLight(canvas, currentStrand!)
         : null;
-    device(board.source, 0, '1', SheetStyle.mazeIvory, ink);
+    device(board.source, board.sourceHeading, '1', SheetStyle.mazeIvory, ink);
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       final active = run.build.readers.containsKey(d.at);
       final lit = switch (d.part) {
@@ -1096,7 +1109,7 @@ class _FiberDrawing extends CustomPainter {
         terminal: d.part == FiberPart.receiver,
       );
     }
-    final c = _point(run.position);
+    final c = layout.point(run.position);
     if (run.beat > 0 && run.ending?.won != true) {
       final shift = run.readerAt(run.position) != null
           ? vec(run.heading) * .35

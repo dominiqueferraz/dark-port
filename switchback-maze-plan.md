@@ -4,6 +4,8 @@
 
 Group 1 has **20 proposed slots**. The existing Switchback prototype sits at **1.8**, about two-fifths of the way from a stationary maze to a return journey across two independently rotating plates. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
 
+Reserve most of the fitted puzzle area for the plate or plates. Run fixed leads outside only far enough to carry their components and clear the moving edges.
+
 The player finishes building before launch. Play runs it, Step follows one beat, Pause allows inspection and Rewind restores the build and its initial state. In Group 1 the player has four kinds of part: straight fiber, elbow, directional NOT and directional CLK. Sources, crossings, dock B, token station T and archive A are fixed features of the sheet. Lift is an editing tool. A second plate adds another target for the same CLK.
 
 ## Group 1 · Fiber mazes
@@ -43,9 +45,9 @@ The prototype starts with six loose ends and two fixed crossings on a 7×7 turnt
 
 | Build | Straights | Elbows | NOT | CLK | Installed | Outcome recorded in the prototype tests |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Dock first | 2 | 7 | 2 | 0 | 11 | B at beat 35, token at 59, A at 71. |
-| Token first | 6 | 7 | 2 | 0 | 15 | Token at beat 35, B at 67, A at 79. |
-| Clock loop | 5 | 5 | 2 | 1 | 13 | Turn at beat 17, B at 35, token at 59, lower loop to A at 93. |
+| Dock first | 6 | 7 | 2 | 0 | 15 | B at beat 10, token at 32, A at 42. |
+| Token first | 6 | 7 | 2 | 0 | 15 | Token at beat 16, B at 30, A at 40. |
+| Clock loop | 6 | 7 | 2 | 1 | 16 | B at beat 10, turn at 29, token at 42, A at 60. |
 
 ## Parts reserved for Groups 2–6
 

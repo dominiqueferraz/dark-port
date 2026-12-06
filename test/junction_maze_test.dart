@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/machine.dart' show Cell, headings;
+import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/title_cover.dart';
 import 'package:dark_port/watercolour_art.dart';
@@ -130,23 +133,117 @@ void main() {
           )
           .at;
       expect(sheet.onPlate(delivery), isFalse, reason: sheet.title);
-      // Keep at least one exterior cell between the full rim and delivery.
-      for (final direction in headings) {
-        expect(sheet.onPlate(delivery + direction), isFalse, reason: sheet.title);
-      }
+      final layout = MazeBoardLayout(sheet);
       for (var turn = 0; turn < (sheet.rotates ? 4 : 1); turn++) {
         run.turns = turn;
         final sockets = sheet.sockets.map(run.worldCell);
         final clear = headings.any(
           (direction) => sockets.every((socket) {
-            final delta = delivery - socket;
-            return delta.x * direction.x + delta.y * direction.y >= 3;
+            final delta = layout.point(delivery) - layout.point(socket);
+            return delta.dx * direction.x + delta.dy * direction.y >= 3;
           }),
         );
         expect(clear, isTrue, reason: '${sheet.title}, turn $turn');
       }
     }
   });
+
+  test(
+    'plate rims clear socket faces, external fittings and connecting leads',
+    () {
+      for (final sheet in [
+        MazeSheet.firstLight,
+        MazeSheet.underpass,
+        MazeSheet.switchback,
+      ]) {
+        final layout = MazeBoardLayout(sheet);
+        final rim = layout.rim;
+        final origin = layout.point(sheet.origin);
+        final plateArea =
+            rim.width * rim.height -
+            (4 - math.pi) * rim.tlRadiusX * rim.tlRadiusX;
+        expect(
+          plateArea / (layout.field.width * layout.field.height),
+          greaterThan(.5),
+          reason: sheet.title,
+        );
+        expect(rim.width, greaterThanOrEqualTo(sheet.side));
+        for (final local in sheet.sockets) {
+          final center = layout.point(sheet.origin + local) - origin;
+          // Half the socket face plus its outline and a visible margin.
+          final box = Rect.fromCenter(center: center, width: 1.4, height: 1.4);
+          for (final corner in [
+            box.topLeft,
+            box.topRight,
+            box.bottomLeft,
+            box.bottomRight,
+          ]) {
+            expect(
+              rim.contains(corner),
+              isTrue,
+              reason: '${sheet.title} socket $local',
+            );
+          }
+        }
+
+        final run = JunctionMaze(sheet: sheet);
+        final fittings = {
+          sheet.source,
+          for (final fixture in sheet.fixtures) fixture.at,
+          for (final cell in sheet.outside.keys)
+            if (run.canFit(cell, BuildTool.invert)) cell,
+        };
+        final radius = rim.tlRadiusX;
+        final sweep = math.sqrt2 * (rim.width / 2 - radius) + radius;
+        for (final cell in fittings) {
+          final center = layout.point(cell) - origin;
+          // Include the device face, its directional arrow and the outline.
+          if (sheet.rotates) {
+            expect(
+              (center - rim.center).distance - sweep,
+              greaterThan(.60 * layout.deviceScale + .08),
+              reason: '${sheet.title} fitting $cell during a turn',
+            );
+          } else {
+            expect(
+              rim.outerRect.inflate(.95).contains(center),
+              isFalse,
+              reason: '${sheet.title} fitting $cell',
+            );
+          }
+        }
+
+        var portCount = 0;
+        for (final entry in sheet.outside.entries) {
+          for (final lane in entry.value) {
+            for (final d in [lane.a, lane.b]) {
+              if (d < 0) continue;
+              final inside = entry.key + headings[d];
+              if (!sheet.onPlate(inside)) continue;
+              portCount++;
+              final join = layout.joint(entry.key, inside);
+              expect(layout.joint(inside, entry.key), join);
+              if (sheet.rotates) {
+                expect(
+                  (join - origin - rim.center).distance,
+                  greaterThan(sweep + .15),
+                );
+              }
+              final lead = Rect.fromPoints(
+                layout.point(entry.key) - origin,
+                layout.point(inside) - origin,
+              ).inflate(.001);
+              final port = layout.rimOpenings.singleWhere(
+                (gap) => lead.contains(gap.center),
+              );
+              expect(d.isEven ? port.height : port.width, greaterThan(.6));
+            }
+          }
+        }
+        expect(portCount, sheet.rotates ? 8 : 2);
+      }
+    },
+  );
 
   test('Underpass keeps both bridges on their own strand', () {
     final sheet = MazeSheet.underpass;
@@ -256,11 +353,30 @@ void main() {
       }
     },
   );
+  test('Switchback returns stay alongside a single plate edge', () {
+    final sheet = MazeSheet.switchback;
+    final last = sheet.side - 1;
+    for (final cell in sheet.outside.keys) {
+      final local = cell - sheet.origin;
+      final beyondX = local.x < 0 || local.x > last;
+      final beyondY = local.y < 0 || local.y > last;
+      expect(
+        beyondX != beyondY,
+        isTrue,
+        reason: 'Exterior corner detour at $cell',
+      );
+      expect(local.x, inInclusiveRange(-2, last + 2));
+      expect(local.y, inInclusiveRange(-2, last + 2));
+    }
+    final run = JunctionMaze();
+    expect(sheet.onPlate(run.position + headings[run.heading]), isTrue);
+  });
+
   test('three complete launch builds finish without any player input', () {
     for (final (solution, ending, dock, pickup, beats, turns) in [
-      (dockFirst, MazeEnding.recovered, 35, 59, 71, 0),
-      (tokenFirst, MazeEnding.escorted, 67, 35, 79, 0),
-      (clockLoop, MazeEnding.recovered, 35, 59, 93, 1),
+      (dockFirst, MazeEnding.recovered, 10, 32, 42, 0),
+      (tokenFirst, MazeEnding.escorted, 30, 16, 40, 0),
+      (clockLoop, MazeEnding.recovered, 10, 42, 60, 1),
     ]) {
       final r = assemble(solution), original = r.build.copy();
       var tokenBeat = 0;
@@ -272,7 +388,7 @@ void main() {
         r.step();
         expect(r.position, previous + headings[travel]);
         expect(r.canBuild, isFalse);
-        expect(r.fit(const Cell(5, 1), BuildTool.lift), isFalse);
+        expect(r.fit(const Cell(8, 2), BuildTool.lift), isFalse);
         expect(r.turns - previousTurns, r.clockInput == 1 ? 1 : 0);
         if (r.token && !hadToken) tokenBeat = r.beat;
         if (r.beat == dock) {
@@ -292,21 +408,21 @@ void main() {
   });
   test('removing the clock breaks the clock-loop build', () {
     final r = assemble(clockLoop);
-    expect(r.fit(const Cell(6, 2), BuildTool.lift), isTrue);
+    expect(r.fit(const Cell(7, 10), BuildTool.lift), isTrue);
     finish(r);
     expect(r.ending!.won, isFalse);
     expect(r.turns, 0);
   });
   test('two inverters occupy independent straight runs and can be lifted before launch', () {
     final r = JunctionMaze();
-    for (final p in [const Cell(5, 1), const Cell(12, 5)]) {
+    for (final p in [const Cell(8, 2), const Cell(6, 2)]) {
       expect(r.fit(p, BuildTool.invert), isTrue);
     }
     expect(r.build.remaining(BuildTool.invert), 0);
-    expect(r.fit(const Cell(9, 2), BuildTool.invert), isFalse);
-    expect(r.fit(const Cell(5, 1), BuildTool.invert), isTrue);
-    expect(r.fit(const Cell(5, 1), BuildTool.lift), isTrue);
-    expect(r.fit(const Cell(9, 2), BuildTool.invert), isTrue);
+    expect(r.fit(const Cell(3, 5), BuildTool.invert), isFalse);
+    expect(r.fit(const Cell(8, 2), BuildTool.invert), isTrue);
+    expect(r.fit(const Cell(8, 2), BuildTool.lift), isTrue);
+    expect(r.fit(const Cell(3, 5), BuildTool.invert), isTrue);
   });
   testWidgets(
     'construct, test an open joint, edit and deliver through the console',
@@ -356,12 +472,12 @@ void main() {
         await fit(m.tool.name, m.x, m.y, m.taps);
       }
       await t.tap(find.byTooltip('Play'));
-      await until(find.text('Beat 35'));
+      await until(find.text('Beat 10'));
       expect(find.text('B received a 0 without the token'), findsOneWidget);
       expect(find.byType(TrayPartFace), findsNothing);
       await t.tap(find.byTooltip('Pause'));
       await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('fit-5-1')), findsNothing);
+      expect(find.byKey(const ValueKey('fit-8-2')), findsNothing);
       expect(find.byType(TrayPartFace), findsNothing);
       await t.tap(find.byTooltip('Play'));
       final mark = find.byKey(const ValueKey('maze-board-result'));
@@ -375,15 +491,15 @@ void main() {
       expect(find.text('Beat 0'), findsOneWidget);
       final inverter = find.byKey(const ValueKey('tool-invert'));
       expect(inverter, findsNothing);
-      await fit('lift', 5, 1, 1);
+      await fit('lift', 8, 2, 1);
       expect(
         find.descendant(of: inverter, matching: find.text('×1')),
         findsOneWidget,
       );
-      await fit('invert', 5, 1, 1);
+      await fit('invert', 8, 2, 1);
       expect(inverter, findsNothing);
-      await tap(find.byKey(const ValueKey('tool-elbow')));
-      await t.longPress(find.byKey(const ValueKey('fit-5-1')));
+      await tap(find.byKey(const ValueKey('tool-lift')));
+      await t.longPress(find.byKey(const ValueKey('fit-8-2')));
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('Play'));
       await until(mark);

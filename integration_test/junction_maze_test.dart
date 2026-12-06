@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:dark_port/junction_maze.dart' show BuildTool;
+import 'package:dark_port/junction_maze.dart' show BuildTool, MazeSheet;
 import 'package:dark_port/main.dart';
+import 'package:dark_port/machine.dart' show Cell;
+import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/puzzle_brief.dart';
 import 'package:dark_port/puzzle_console.dart';
@@ -93,23 +95,22 @@ void main() {
         expect(tester.getRect(mark).right, lessThan(info.left));
       }
 
-      void checkBoardCentre(
-        String firstSocket,
-        String oppositeSocket, {
-        double extraColumnsOnRight = 0,
-      }) {
+      void checkBoardCentre(MazeSheet sheet, Cell a, Cell b) {
         final console = tester.getRect(find.byType(PuzzleConsole));
         final panel = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
-        final centre = Offset(
+        final viewportCentre = Offset(
           (console.left + panel.left) / 2,
           console.center.dy,
         );
-        final first = tester.getCenter(find.byKey(ValueKey(firstSocket)));
-        final opposite = tester.getCenter(find.byKey(ValueKey(oppositeSocket)));
-        final pitch = tester.getSize(find.byKey(ValueKey(firstSocket))).width;
-        final boardCentre =
-            (first + opposite) / 2 + Offset(extraColumnsOnRight * pitch / 2, 0);
-        expect((boardCentre - centre).distance, lessThan(.01));
+        final layout = MazeBoardLayout(sheet);
+        for (final cell in [a, b]) {
+          final socket = find.byKey(ValueKey('fit-${cell.x}-${cell.y}'));
+          final pitch = tester.getSize(socket).width;
+          final expected =
+              viewportCentre +
+              (layout.point(cell) - layout.field.center) * pitch;
+          expect((tester.getCenter(socket) - expected).distance, lessThan(.01));
+        }
       }
 
       void checkProgress() {
@@ -164,7 +165,11 @@ void main() {
       }
 
       checkProgress();
-      checkBoardCentre('fit-2-3', 'fit-6-3', extraColumnsOnRight: 1);
+      checkBoardCentre(
+        MazeSheet.firstLight,
+        const Cell(2, 3),
+        const Cell(6, 3),
+      );
       expect(find.text('1.1'), findsOneWidget);
       expect(find.text('Light the receiver.'), findsOneWidget);
       expect(find.text('R1'), findsOneWidget);
@@ -270,12 +275,20 @@ void main() {
       await tester.tap(find.text('Switchback'));
       await tester.pumpAndSettle();
       checkProgress();
-      checkBoardCentre('fit-5-4', 'fit-9-8');
+      checkBoardCentre(
+        MazeSheet.switchback,
+        const Cell(5, 4),
+        const Cell(9, 8),
+      );
       await tester.tap(find.byTooltip('Zoom in'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Fit board'));
       await tester.pumpAndSettle();
-      checkBoardCentre('fit-5-4', 'fit-9-8');
+      checkBoardCentre(
+        MazeSheet.switchback,
+        const Cell(5, 4),
+        const Cell(9, 8),
+      );
       expect(find.text('Deliver the token to A.'), findsOneWidget);
       for (final label in ['B0', 'T1', 'A1']) {
         expect(find.text(label), findsOneWidget);
@@ -302,12 +315,37 @@ void main() {
       await waitForBoardResult(
         'Archived. The returning bit recovered the token after Dock B.',
       );
-      expect(find.text('Beat 93'), findsOneWidget);
+      expect(find.text('Beat 60'), findsOneWidget);
       expect(
         find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
         findsNWidgets(3),
       );
       await capture('archive');
+      for (final (solution, beats, result) in [
+        (
+          dockFirst,
+          42,
+          'Archived. The returning bit recovered the token after Dock B.',
+        ),
+        (
+          tokenFirst,
+          40,
+          'Archived. The token travelled through Dock B with the bit.',
+        ),
+      ]) {
+        await tester.tap(find.byTooltip('Home'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Maze prototype'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Switchback'));
+        await tester.pumpAndSettle();
+        for (final m in placements(solution)) {
+          await fit(m.tool.name, m.x, m.y, m.taps);
+        }
+        await tester.tap(find.byTooltip('Play'));
+        await waitForBoardResult(result);
+        expect(find.text('Beat $beats'), findsOneWidget);
+      }
       await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();
     }
