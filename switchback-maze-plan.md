@@ -1,14 +1,14 @@
 # Switchback maze plan
 
-Puzzle Set contains five playable sheets, from Second Pass through Coupled Return. Groups 2–6 are proposals.
+Puzzle Set contains seven playable sheets, from Second Pass through Relay Copies. Groups 2–6 are proposals.
 
 ## Six groups of fiber mazes
 
-Group 1 introduces a single rotating plate at 1.1 and adds a second plate and player-fitted crossings at 1.2. Switchback at 1.3 adds routing on the rotating plate, directional NOT clips and a dock that records a 0. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
+Group 1 introduces a single rotating plate at 1.1 and adds a second plate and player-fitted crossings at 1.2. Switchback at 1.3 adds routing on the rotating plate, directional NOT clips and a dock that records a 0. Groups 2–6 each have a teaching sequence and a reserved pair of parts to explore. Their lengths are open.
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
-The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, four-port crossings and directional clocks. Switchback supplies two NOT clips. Each feedback sheet supplies one. The source, dock, token station, receiver and OUT are fixed. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
+The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, four-port crossings and directional clocks, inverters and Copies. Switchback supplies two NOT clips. Each feedback sheet supplies one. The source, dock, token station, receiver and OUT are fixed. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
 
 ## Maze construction rules
 
@@ -24,7 +24,7 @@ The player finishes building before launch. The counter shows the current beat. 
 
 ## Group 1 · Puzzle Set
 
-The twelve builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
+The sixteen builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
 
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
@@ -32,11 +32,15 @@ The twelve builds below differ in their physical itineraries. Beats count cell a
 | 1.2 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 30% | 74 / 74 |
 | 1.3 · Switchback | Join the six loose ends around two fixed crossings. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 44% | 23 / 35 / 43 / 49 |
 | 1.4 · Bit Wheel | Pair four off-center rim ends on the open 9×9 plate. A launch-side clock works with one pairing. A return-side clock works with another. | 37% | 146 / 140 |
-| 1.5 · Coupled Return | Build through both unequal plates. Move NOT between the outer lead and the stepped return to change which OUT head writes the last digit. | 36% | 186 / 209 |
+| 1.5 · Coupled Return | Build through both unequal plates. Clock the transfer so one eastbound OUT receives three passes. Place NOT before or after T1. | 36% | 166 / 168 |
+| 1.6 · Carbon Copy | Reuse Switchback’s open sockets and directional NOT. Aiming the inverter after the second T1 lets the longer branch collect it before writing 0. | 43% | 23 / 29 |
+| 1.7 · Relay Copies | Reuse Second Pass’s CLK to align the open plate for another pulse. The second Copy chooses which branch supplies OUT with 0. | 35% | 31 / 33 |
+
+Carbon Copy brings the first 1 to the terminal OUT at beat 21. The direct lead delivers 0 at 23, and the two-token route delivers it at 29. Relay Copies turns the plate at beat 4. Its branches converge on the central OUT at 13, 23 and 31 on the short build, or 13, 21 and 33 on the three-token build. The route stars use the shorter verified times.
 
 Bit Wheel’s launch-side build turns at beat 2, holds at 62 and turns at 122. It takes the inner track past T1 and writes 0, 1, 1 at beats 58, 118 and 146. The second build connects different ends through the plate. It writes at 54, 110 and 140, with a clock hold at 55 and a single turn at 111. The outer return earns Short Circuit at 140 beats.
 
-On Coupled Return’s 186-beat build, the upper head writes at 70 and 186. The outer head writes at 93. On the 209-beat token build, the upper head writes at 110 and the outer head writes at 133 and 209. These builds use different fitted squares on both plates. Short Exchange is set at 186 beats. Reversing either clock or the inverter spoils the sequence on both builds.
+On Coupled Return, the same transfer station writes 1 at beats 12 and 52. The short build writes 0 at 166. The other build wires different passages on both plates and places NOT past T1. It collects the token and writes 0 at 168. Short Exchange is set at 166 beats. Reversing either clock or the inverter spoils delivery on both builds.
 
 Second Pass awards Delivery, Short Route (50 beats or fewer) and Token Run. Return Crossing awards Delivery, Lower Return (westbound on the lower track) and Token Run. Only successful deliveries count. Each pair of builds earns all three stars across two runs.
 
@@ -53,7 +57,7 @@ The compact returns preserve the original builds on the plate and their station 
 
 ## Parts reserved for Groups 2–6
 
-Each row proposes two new player parts and a reason to build with them. The first five slots in each group leave room to see the new behavior in isolation and then combine it. Later sheets draw on the parts the player has already learned. All ten additions are design proposals.
+Each row describes two player parts and a reason to build with them. The first five slots in each group leave room to see the new behavior in isolation and then combine it. Later sheets draw on the parts the player has already learned. Copy is available from 1.6. The other nine parts are proposals.
 
 | Group | New parts and operating rules | First five lessons | Example from .6 onward |
 | --- | --- | --- | --- |
@@ -61,13 +65,13 @@ Each row proposes two new player parts and a reason to build with them. The firs
 | **3 · Route memory** | **Write clip** copies a passing bit to its labeled one-bit register and lets the pulse continue. **Read clip** replaces the passing bit with that register's current value. Both clips are directional. A register starts at 0 and shows its value. | 3.1 write and inspect, 3.2 read an initial 0, 3.3 recover a previously written 1, 3.4 overwrite between visits, 3.5 place a write and read around a return. | Recall a saved 1 at the fork from 2.1 to reach home after visiting B as a 0. Reading before B instead sends the wrong bit into the dock. |
 | **4 · Plate gearing** | **Idler gear** fits a plate's drive socket and reverses each commanded quarter-turn. **Half-turn gear** fits the same socket and makes each command turn that plate 180°. One gear per plate. An empty socket retains the ordinary clockwise quarter-turn. | 4.1 predict a reversed turn, 4.2 choose which plate to reverse, 4.3 cross to the opposite port in one command, 4.4 choose a gear for an intermediate port, 4.5 connect two plates that turn by different amounts. | Use the transfer from 1.2 and a 3.3 register read to clock West on its second approach. The gear on East determines whether the pulse reaches that read clip. |
 | **5 · Timed passages** | **Delay coil** holds each arriving pulse for one extra beat before releasing it in order. **Shutter** opens on alternate beats. A fitted shutter has a fixed phase. For a loose shutter the player chooses odd or even before launch. An arrival on a closed beat stops at the shutter. Show its phase while stepping. | 5.1 read the open beat, 5.2 shift one arrival with a coil, 5.3 align a second shutter, 5.4 revisit the same shutter, 5.5 choose a detour through a fitted coil or put a loose coil between two fixed shutters. | During the 1.2 handoff, use a fitted coil to pass two fixed shutters. An ordinary turn leads around the perimeter. The half-turn gear from 4.3 opens a shorter transfer back to the same shutter on an earlier open beat. |
-| **6 · Paired pulses** | **Splitter** emits the incoming bit into two marked outlets on the same beat. Any carried token follows the marked through outlet. **Coincidence gate** emits one 1 only when a 1 reaches each of its two inlets on the same beat. Unmatched arrivals expire on that beat. A successful output carries any arriving token. | 6.1 trace both copies, 6.2 choose the token strand, 6.3 meet at the gate, 6.4 correct a one-beat miss, 6.5 split around an obstacle and reunite before A. | Use the coil from 5.2 to synchronize the arms after one pulse turns a plate for the other. The 1.1 rim prediction determines which inlet the travelling pulse reaches. |
+| **6 · Paired pulses** | **Copy** returns from 1.6. Its straight strand keeps the incoming pulse and its tokens, and its arrow emits a second pulse with the same bit. **Coincidence gate** emits one 1 only when a 1 reaches each of its two inlets on the same beat. Unmatched arrivals expire on that beat. A successful output carries any arriving token. | 6.1 trace both copies, 6.2 choose the token strand, 6.3 meet at the gate, 6.4 correct a one-beat miss, 6.5 split around an obstacle and reunite before A. | Use the coil from 5.2 to synchronize the arms after one pulse turns a plate for the other. The 1.1 rim prediction determines which inlet the travelling pulse reaches. |
 
 From .6 onward in Groups 2–6, record the earlier sheet and the connection, clock input or arrival it changes on **each** new sheet. Vary the callback across the group. When a layout admits a longer win and a shortcut, replay both with the group's mechanic and a meaningful earlier callback. Set par only after measuring the gain.
 
 ## Implementation and playtest order
 
-All five sheets have automated launch-to-result replays. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All seven sheets have automated launch-to-result replays. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

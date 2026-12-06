@@ -27,6 +27,7 @@ typedef FiberMap = Map<Cell, List<FiberLane>>;
 typedef PlateSocket = ({int plate, Cell local});
 
 enum FiberPart {
+  copy('Copy'),
   clock('CLK'),
   invert('NOT'),
   dock('B0'),
@@ -40,6 +41,7 @@ enum FiberPart {
   final String label;
 
   BuildTool? get clipTool => switch (this) {
+    copy => BuildTool.copy,
     clock => BuildTool.clock,
     invert => BuildTool.invert,
     _ => null,
@@ -48,13 +50,20 @@ enum FiberPart {
 
 /// A directional, inline optical receiver. Heading is the direction of travel.
 class FiberReceiver {
-  const FiberReceiver(this.at, this.heading, this.part);
+  const FiberReceiver(this.at, this.heading, this.part) : inlets = const [];
+  const FiberReceiver.collector(this.at, this.inlets)
+    : part = FiberPart.output,
+      heading = 0;
+  // Each inlet is a travel heading that terminates at this station.
+  final List<int> inlets;
+  bool reads(int travel) =>
+      inlets.isEmpty ? heading == travel : inlets.contains(travel);
   final Cell at;
   final int heading;
   final FiberPart part;
 
   bool accepts(int travel, int bit) =>
-      travel == heading &&
+      reads(travel) &&
       switch (part) {
         FiberPart.token || FiberPart.receiver => bit == 1,
         FiberPart.dock || FiberPart.zeroReceiver => bit == 0,
@@ -66,6 +75,7 @@ enum BuildTool {
   straight('Straight'),
   elbow('Elbow'),
   junction('Crossing'),
+  copy('Copy'),
   clock('CLK'),
   invert('NOT');
 
@@ -75,6 +85,7 @@ enum BuildTool {
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
     junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. Tap it to cycle through the two elbow pairings.',
+    copy => 'Fit Copy on a fixed crossing. A bit arriving from either side of the arrow continues straight and sends a duplicate along the arrow. Both move one cell per beat. The original keeps any tokens. Tap to turn the arrow.',
     clock => 'A bit following the arrow turns the connected plate 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
@@ -86,6 +97,7 @@ enum BuildTool {
   };
 
   FiberPart? get part => switch (this) {
+    copy => FiberPart.copy,
     clock => FiberPart.clock,
     invert => FiberPart.invert,
     _ => null,
@@ -155,14 +167,41 @@ class MazePlate {
 }
 
 enum MazeRouteGoal {
-  shortRoute('Short Route', 'Deliver the 1 in 50 beats or fewer.', beatLimit: 50),
-  lowerReturn('Lower Return', 'Bring the 1 home on the lower track.',
-      passage: (Cell(10, 6), 2)),
-  shortCircuit('Short Circuit', 'Fill OUT in 140 beats or fewer.', beatLimit: 140),
-  shortExchange('Short Exchange', 'Fill OUT in 186 beats or fewer.',
-      beatLimit: 186),
-  lowerLoop('Lower Loop', 'Travel west along the lower-left loop and deliver the 1.',
-      passage: (Cell(4, 9), 2));
+  shortRoute(
+    'Short Route',
+    'Deliver the 1 in 50 beats or fewer.',
+    beatLimit: 50,
+  ),
+  lowerReturn(
+    'Lower Return',
+    'Bring the 1 home on the lower track.',
+    passage: (Cell(10, 6), 2),
+  ),
+  twinDelivery(
+    'Twin Delivery',
+    'Fill OUT in 23 beats or fewer.',
+    beatLimit: 23,
+  ),
+  relayDelivery(
+    'Relay Delivery',
+    'Fill OUT in 31 beats or fewer.',
+    beatLimit: 31,
+  ),
+  shortCircuit(
+    'Short Circuit',
+    'Fill OUT in 140 beats or fewer.',
+    beatLimit: 140,
+  ),
+  shortExchange(
+    'Short Exchange',
+    'Fill OUT in 166 beats or fewer.',
+    beatLimit: 166,
+  ),
+  lowerLoop(
+    'Lower Loop',
+    'Travel west along the lower-left loop and deliver the 1.',
+    passage: (Cell(4, 9), 2),
+  );
 
   const MazeRouteGoal(this.title, this.description, {this.beatLimit, this.passage});
   final String title, description;
@@ -237,6 +276,12 @@ class MazeSheet {
   Set<Cell> get sockets => west.sockets;
   final List<FiberReceiver> fixtures;
   final Map<BuildTool, int> stock;
+  late final outputStation = fixtures
+      .where((r) => r.part == FiberPart.output)
+      .singleOrNull;
+  late final tokenStations = fixtures
+      .where((r) => r.part == FiberPart.token)
+      .length;
   late final fixedReaders = {for (final part in fixtures) part.at: part};
   final MazePlate? east;
   // Marked mounts address whole plates first, then their lettered inserts.
@@ -288,6 +333,16 @@ class MazeSheet {
     return result;
   }
 }
+
+class MazePulse {
+  MazePulse(this.position, this.heading, this.digit);
+  Cell position;
+  int heading, digit;
+  int tokens = 0;
+  int? incoming;
+}
+
+typedef ClockRead = ({int target, int input});
 
 class JunctionMaze {
   JunctionMaze({MazeSheet? sheet})
@@ -394,6 +449,12 @@ class JunctionMaze {
         !sheet.stock.containsKey(tool)) {
       return false;
     }
+    if (tool == BuildTool.copy) {
+      return sheet.outside[p]?.length == 2 &&
+          !sheet.fixedReaders.containsKey(p) &&
+          (build.readers[p]?.part == FiberPart.copy ||
+              (build.readers[p] == null && build.remaining(tool) > 0));
+    }
     if (tool == BuildTool.invert &&
         sheet.inverterSites != null &&
         !sheet.inverterSites!.contains(p)) {
@@ -434,8 +495,12 @@ class JunctionMaze {
       build.tiles[socket!] = [tool.laneAt(direction)];
     } else {
       final part = tool.part!, old = build.readers[p];
-      final lane = _mountLane(p)!;
-      final heading = old == null ? lane.a % 2 : (old.heading + 2) % 4;
+      final heading = switch ((tool, old)) {
+        (BuildTool.copy, null) => 0,
+        (BuildTool.copy, final clip?) => (clip.heading + 1) % 4,
+        (_, final clip?) => (clip.heading + 2) % 4,
+        _ => _mountLane(p)!.a % 2,
+      };
       build.readers[p] = FiberReceiver(p, heading, part);
     }
     return true;
@@ -450,8 +515,9 @@ class JunctionMaze {
     final tile = clip == null ? build.tiles.remove(sheet.socketAt(from)) : null;
     if (to == null || !canFit(to, tool)) return true;
     if (clip != null) {
-      final axis = _mountLane(to)!.a % 2;
-      final heading = axis + (clip.heading >= 2 ? 2 : 0);
+      final heading = tool == BuildTool.copy
+          ? clip.heading
+          : _mountLane(to)!.a % 2 + (clip.heading >= 2 ? 2 : 0);
       build.readers[to] = FiberReceiver(to, heading, clip.part);
     } else {
       build.tiles[sheet.socketAt(to)!] = tile!;
@@ -460,80 +526,172 @@ class JunctionMaze {
   }
 
   int beat = 0, sourceIndex = 0;
-  late int digit = sheet.dispatches.firstOrNull?.digit ?? 1;
+  late MazePulse _focus = MazePulse(
+    sheet.source,
+    sheet.sourceHeading,
+    sheet.dispatches.firstOrNull?.digit ?? 1,
+  );
+  late List<MazePulse> pulses = [_focus];
+  Iterable<MazePulse> get visiblePulses => ending == null ? pulses : [_focus];
+  Cell get position => _focus.position;
+  set position(Cell value) => _focus.position = value;
+  int get heading => _focus.heading;
+  set heading(int value) => _focus.heading = value;
+  int get digit => _focus.digit;
+  set digit(int value) => _focus.digit = value;
+  bool get token => _focus.tokens > 0;
+  final collectedTokens = <Cell>{};
   int outputFilled = 0;
+  int? lastWriteBeat;
   final litSinks = <Cell>{};
   bool _nextSource = false;
   bool justLaunched = false;
-  int get clockTarget => sheet.clockSites?[position] ?? 0;
-  late int heading = sheet.sourceHeading;
-  late Cell position = sheet.source;
-  bool token = false;
+  final clockReads = <ClockRead>[];
+  int? get clockInput => clockReads.lastOrNull?.input;
+  int get clockTarget => clockReads.lastOrNull?.target ?? 0;
   MazeEnding? ending;
-  int? clockInput;
   Cell? openJoint;
   ({int beat, bool token})? dockReceipt;
-  final _seen = <(Cell, int, int, int, bool, bool, int)>{};
+  final _seen = <String>{};
   bool _passedRouteGoal = false;
 
   int get solutionStars {
     if (ending?.won != true) return 0;
     final limit = sheet.routeGoal.beatLimit;
     final route = limit == null ? _passedRouteGoal : beat <= limit;
-    return 1 | (route ? 2 : 0) | (token ? 4 : 0);
+    final allTokens =
+        collectedTokens.isNotEmpty &&
+        collectedTokens.length == sheet.tokenStations;
+    return 1 | (route ? 2 : 0) | (allTokens ? 4 : 0);
   }
 
   void step() {
     if (ending != null) return;
-    clockInput = null;
+    clockReads.clear();
     justLaunched = _nextSource;
     if (_nextSource) {
       final launch = sheet.dispatches[++sourceIndex];
-      position = launch.source;
-      heading = launch.heading;
-      digit = launch.digit;
-      token = false;
+      _focus = MazePulse(launch.source, launch.heading, launch.digit);
+      pulses = [_focus];
       dockReceipt = null;
       _nextSource = false;
       _seen.clear();
       beat++;
       return;
     }
-    final next = position + headings[heading];
-    final entry = (heading + 2) % 4;
-    final lanes = lanesAt(next);
-    final lane = lanes?.where((l) => l.a == entry || l.b == entry).firstOrNull;
-    if (lane == null) {
-      openJoint = next;
-      ending = MazeEnding.openEnd;
+    // OUT has a single write slot per beat, including the final digit.
+    // Check for contention before accepting either arrival.
+    final output = sheet.outputStation;
+    final collision =
+        output != null &&
+        pulses.length > 1 &&
+        pulses
+            .where(
+              (p) =>
+                  p.position + headings[p.heading] == output.at &&
+                  output.reads(p.heading),
+            )
+            .skip(1)
+            .isNotEmpty;
+    final survivors = <MazePulse>[];
+    final copies = <MazePulse>[];
+    // Existing pulses arrive in launch order. New copies start moving next beat.
+    // Every strand on this beat uses the same starting plate orientations.
+    beat++;
+    var advanced = false;
+    for (final pulse in pulses) {
+      _focus = pulse;
+      pulse.incoming = null;
+      final heading = pulse.heading;
+      final next = pulse.position + headings[heading];
+      final entry = (heading + 2) % 4;
+      final lane = lanesAt(next)
+          ?.where((l) => l.a == entry || l.b == entry)
+          .firstOrNull;
+      if (lane == null) {
+        openJoint = next;
+        ending = MazeEnding.openEnd;
+        break;
+      }
+      advanced = true;
+      pulse.incoming = heading;
+      if (sheet.routeGoal.passage == (next, heading)) _passedRouteGoal = true;
+      pulse.position = next;
+      final exit = lane.a == entry ? lane.b : lane.a;
+      final device = readerAt(next);
+      if (device?.part == FiberPart.copy &&
+          device!.heading % 2 != heading % 2) {
+        copies.add(
+          MazePulse(next, device.heading, pulse.digit)..incoming = heading,
+        );
+      }
+      if (collision && device == output && device!.reads(heading)) {
+        ending = MazeEnding.outputBusy;
+        break;
+      }
+      _read(pulse, device);
+      if (exit >= 0) {
+        pulse.heading = exit;
+        survivors.add(pulse);
+      } else if (device?.part != FiberPart.output ||
+          device?.reads(heading) != true) {
+        if (!_nextSource) ending ??= MazeEnding.openEnd;
+      }
+      if (ending != null) break;
+    }
+    if (!advanced) beat--;
+    for (final read in clockReads) {
+      if (read.input == 1 &&
+          (read.target >= sheet.plates.length ||
+              sheet.plates[read.target].rotates)) {
+        rotations[read.target]++;
+      }
+    }
+    pulses = [...survivors, ...copies];
+    if (ending != null || _nextSource) return;
+    if (pulses.isEmpty) {
+      ending = MazeEnding.outputShort;
       return;
     }
-    if (sheet.routeGoal.passage == (next, heading)) _passedRouteGoal = true;
-    position = next;
-    beat++;
-    final exit = lane.a == entry ? lane.b : lane.a;
-    final device = readerAt(next);
-    if (device != null && device.heading == heading) {
+    _focus = pulses.first;
+    // Token pickups are permanent within a run. Their count distinguishes
+    // each change to the shared inventory when checking for a loop.
+    final state = StringBuffer()
+      ..writeAll(rotations.map((r) => r % 4), ',')
+      ..write(
+        '/$outputFilled/${collectedTokens.length}/${dockReceipt != null}',
+      );
+    for (final p in pulses) {
+      state.write(
+        '/${p.position.x},${p.position.y},${p.heading},${p.digit},${p.tokens}',
+      );
+    }
+    if (!_seen.add(state.toString())) ending = MazeEnding.orbit;
+  }
+
+  void _read(MazePulse pulse, FiberReceiver? device) {
+    final next = pulse.position, heading = pulse.heading, digit = pulse.digit;
+    if (device != null && device.reads(heading)) {
       switch (device.part) {
+        case FiberPart.copy:
+          break;
         case FiberPart.clock:
-          clockInput = digit;
-          if (clockInput == 1 &&
-              (clockTarget >= sheet.plates.length ||
-                  sheet.plates[clockTarget].rotates)) {
-            rotations[clockTarget]++;
-          }
+          clockReads.add((target: sheet.clockSites?[next] ?? 0, input: digit));
         case FiberPart.invert:
-          digit = 1 - digit;
+          pulse.digit = 1 - digit;
         case FiberPart.token:
-          if (device.accepts(heading, digit)) token = true;
+          if (device.accepts(heading, digit) && collectedTokens.add(next)) {
+            pulse.tokens++;
+          }
         case FiberPart.dock:
           if (device.accepts(heading, digit)) {
-            dockReceipt ??= (beat: beat, token: token);
+            dockReceipt ??= (beat: beat, token: pulse.tokens > 0);
           }
         case FiberPart.output:
           if (digit != sheet.outputTarget[outputFilled]) {
             ending = MazeEnding.wrongOutput;
           } else {
+            lastWriteBeat = beat;
             outputFilled++;
             if (outputFilled == sheet.outputTarget.length) {
               ending = MazeEnding.outputFull;
@@ -560,7 +718,7 @@ class JunctionMaze {
         case FiberPart.archive:
           ending = dockReceipt == null
               ? MazeEnding.locked
-              : !token
+              : pulse.tokens == 0
               ? MazeEnding.missingToken
               : digit == 0
               ? MazeEnding.wrongArchive
@@ -569,27 +727,12 @@ class JunctionMaze {
               : MazeEnding.recovered;
       }
     }
-    if (exit < 0) {
-      if (!_nextSource) ending ??= MazeEnding.openEnd;
-      return;
-    }
-    heading = exit;
-    if (ending == null &&
-        !_seen.add((
-          position,
-          heading,
-          rotations.fold<int>(0, (code, turns) => code * 4 + turns % 4),
-          digit,
-          token,
-          dockReceipt != null,
-          outputFilled,
-        ))) {
-      ending = MazeEnding.orbit;
-    }
   }
 }
 
 enum MazeEnding {
+  outputBusy('Two bits reached OUT on the same beat.'),
+  outputShort('All pulses arrived before OUT was full.'),
   outputFull('OUT recorded the complete sequence.'),
   wrongOutput('The bit at OUT differs from the next digit.'),
   lit('The receiver lit up.'),

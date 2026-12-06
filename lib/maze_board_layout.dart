@@ -70,6 +70,8 @@ class MazeBoardLayout {
   final MazeSheet sheet;
 
   static const deviceScale = .90;
+  static const contactRadius = .17;
+  static const _contactClearance = .20;
   static const socketWidth = .68;
 
   final _drawings = <MazePlate, MazeBoardLayout>{};
@@ -147,6 +149,13 @@ class MazeBoardLayout {
         sheet.plates
             .map((p) {
               final drawing = forPlate(p);
+              if (p.rotates) {
+                return Rect.fromCircle(
+                  center: drawing.plateOrigin + drawing.rim.center,
+                  radius:
+                      drawing._sweep + _contactClearance + contactRadius + .04,
+                );
+              }
               return drawing.rim.outerRect
                   .shift(drawing.plateOrigin)
                   .inflate(.17);
@@ -233,7 +242,7 @@ class MazeBoardLayout {
     // End the stationary lead just outside the corner's swept circle.
     final offset = port - plateOrigin - rim.center;
     final along = direction.isEven ? offset.dy : offset.dx;
-    final clear = _sweep + .20;
+    final clear = _sweep + _contactClearance;
     final reach =
         math.sqrt(clear * clear - along * along) - (plate.side - 1) / 2;
     return port + outward * reach;

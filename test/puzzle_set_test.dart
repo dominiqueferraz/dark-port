@@ -24,6 +24,8 @@ void main() {
       ('1.3', 'Switchback', '1.8'),
       ('1.4', 'Bit Wheel', 'bit-wheel'),
       ('1.5', 'Coupled Return', 'coupled-return'),
+      ('1.6', 'Carbon Copy', 'carbon-copy'),
+      ('1.7', 'Relay Copies', 'relay-copies'),
     ]);
     expect(routes.keys, puzzleSet.sheets.map((s) => s.slot));
   });
@@ -63,7 +65,134 @@ void main() {
     );
   }
 
-  test('the moving plate and both transfer heads write the recorded sequence', () {
+  test('every sheet with an output sequence has one physical OUT station', () {
+    for (final sheet in puzzleSet.sheets.where(
+      (s) => s.outputTarget.isNotEmpty,
+    )) {
+      expect(
+        sheet.fixtures.where((f) => f.part == FiberPart.output),
+        hasLength(1),
+      );
+    }
+  });
+  test('Copy branches reach the same terminal OUT on separate beats', () {
+    for (final (slot, index, arrivals, pickups) in [
+      (6, 0, [21, 23], 1),
+      (6, 1, [21, 29], 2),
+      (7, 0, [13, 23, 31], 2),
+      (7, 1, [13, 21, 33], 3),
+    ]) {
+      final run = assemble(slot, routes[slot]![index]);
+      final writes = <int>[];
+      var mostPulses = 0;
+      while (run.ending == null && run.beat <= arrivals.last) {
+        final filled = run.outputFilled;
+        run.step();
+        mostPulses = math.max(mostPulses, run.pulses.length);
+        if (run.outputFilled != filled) {
+          expect(run.lastWriteBeat, run.beat);
+          writes.add(run.beat);
+        }
+        if (run.outputFilled < arrivals.length) expect(run.ending, isNull);
+      }
+      expect(writes, arrivals);
+      expect(mostPulses, slot == 6 ? 2 : 3);
+      expect(run.ending, MazeEnding.outputFull);
+      expect(run.collectedTokens.length, pickups);
+      final rewind = JunctionMaze.fromBuild(run.build);
+      expect(rewind.collectedTokens, isEmpty);
+      expect(rewind.outputFilled, 0);
+      expect(rewind.lastWriteBeat, isNull);
+      expect(rewind.pulses.single.tokens, 0);
+      expect(rewind.build.readers, run.build.readers);
+    }
+  });
+
+  test(
+    'Copy duplicates either digit and leaves carried tokens on the original',
+    () {
+      for (final bit in [0, 1]) {
+        final run = assemble(6, routes[6]!.first);
+        final original = run.pulses.single;
+        original.digit = bit;
+        original.tokens = 1;
+        for (var i = 0; i < 3; i++) {
+          run.step();
+        }
+        expect(
+          run.pulses.map((p) => (p.position, p.heading, p.digit, p.tokens)),
+          [(const Cell(3, 3), 0, bit, 1), (const Cell(3, 3), 1, bit, 0)],
+        );
+        run.step();
+        expect(run.pulses.map((p) => p.position), [
+          const Cell(4, 3),
+          const Cell(3, 4),
+        ]);
+      }
+
+      final straight = assemble(6, routes[6]!.first);
+      expect(straight.fit(const Cell(3, 3), BuildTool.copy), isTrue);
+      play(straight);
+      expect(straight.outputFilled, 1);
+      expect(straight.ending, MazeEnding.outputShort);
+      expect(straight.solutionStars, 0);
+    },
+  );
+
+  test('a busy OUT rejects both arrivals, including on the final slot', () {
+    for (final filled in [0, 1]) {
+      final run = assemble(6, routes[6]!.first);
+      run.outputFilled = filled;
+      run.pulses.single
+        ..position = const Cell(17, 4)
+        ..heading = 1
+        ..digit = run.sheet.outputTarget[filled];
+      run.pulses.add(MazePulse(const Cell(17, 6), 3, 0));
+      run.step();
+      expect(run.ending, MazeEnding.outputBusy);
+      expect(run.outputFilled, filled);
+      expect(run.position, run.sheet.outputStation!.at);
+      expect(run.solutionStars, 0);
+    }
+  });
+
+  test('lengthening a Carbon Copy branch by two cells causes a collision', () {
+    final run = assemble(6, routes[6]!.first);
+    for (var x = 8; x <= 11; x++) {
+      expect(run.dropFitting(Cell(x, 4), Cell(x, 5)), isTrue);
+    }
+    for (final x in [8, 11]) {
+      expect(run.fit(Cell(x, 4), BuildTool.straight), isTrue);
+      expect(run.fit(Cell(x, 4), BuildTool.straight), isTrue);
+    }
+    play(run);
+    expect(run.beat, 23);
+    expect(run.ending, MazeEnding.outputBusy);
+    expect(run.outputFilled, 0);
+  });
+
+  test('a T1 pays out once when two copies reach it together', () {
+    final pickup = assemble(6, routes[6]!.first);
+    pickup.pulses.single.position = const Cell(14, 3);
+    pickup.pulses.add(MazePulse(const Cell(14, 3), 0, 1));
+    pickup.step();
+    expect(pickup.pulses.map((p) => p.tokens), [1, 0]);
+    expect(pickup.collectedTokens, {const Cell(15, 3)});
+  });
+
+  test('a sibling clock changes the plate only after all pulses advance', () {
+    final run = assemble(7, routes[7]!.first);
+    run.pulses.single
+      ..position = const Cell(3, 4)
+      ..heading = 1;
+    run.pulses.add(MazePulse(const Cell(11, 4), 0, 1));
+    run.step();
+    expect(run.rotations, [1]);
+    expect(run.ending, MazeEnding.openEnd);
+    expect(run.openJoint, const Cell(12, 4));
+  });
+
+  test('the feedback routes revisit one physical OUT for all three digits', () {
     for (final slot in [4, 5]) {
       for (final (i, route) in routes[slot]!.indexed) {
         final run = assemble(slot, route);
@@ -79,18 +208,17 @@ void main() {
           if (run.outputFilled < 3) expect(run.ending, isNull);
         }
         expect(run.ending, MazeEnding.outputFull);
-        const out = Cell(3, 1), top = Cell(10, 0), outer = Cell(1, 10);
+        const out = Cell(3, 1), transfer = Cell(11, 5);
         expect(writes, switch ((slot, i)) {
           (4, 0) => [(58, out, 0), (118, out, 1), (146, out, 1)],
           (4, _) => [(54, out, 0), (110, out, 1), (140, out, 1)],
-          (5, 0) => [(70, top, 1), (93, outer, 1), (186, top, 0)],
-          _ => [(110, top, 1), (133, outer, 1), (209, outer, 0)],
+          (5, 0) => [(12, transfer, 1), (52, transfer, 1), (166, transfer, 0)],
+          _ => [(12, transfer, 1), (52, transfer, 1), (168, transfer, 0)],
         });
         expect(clocks, switch ((slot, i)) {
           (4, 0) => [(0, 1), (0, 0), (0, 1)],
           (4, _) => [(0, 0), (0, 1)],
-          (5, 0) => [(1, 1), (0, 1), (1, 1), (0, 0), (1, 0)],
-          _ => [(1, 1), (0, 1), (1, 0), (0, 0), (1, 1), (0, 1)],
+          _ => [(1, 1), (0, 1), (1, 1), (0, 0)],
         });
         for (final head in run.sheet.fixtures.where((f) => f.part == FiberPart.output)) {
           final rewind = JunctionMaze.fromBuild(run.build);
@@ -108,9 +236,15 @@ void main() {
 
   test('each feedback plate supports two different player-built passages', () {
     for (final slot in [4, 5]) {
-      final second = assemble(slot, routes[slot]!.last);
+      final second = assemble(
+        slot,
+        slot == 4 ? routes[slot]!.last : routes[slot]!.first,
+      );
       for (final (i, plate) in second.sheet.plates.indexed) {
-        final first = assemble(slot, routes[slot]!.first);
+        final first = assemble(
+          slot,
+          slot == 4 ? routes[slot]!.first : routes[slot]!.last,
+        );
         final firstOnly = first.build.tiles.keys.where(
           (socket) => socket.plate == i && !second.build.tiles.containsKey(socket),
         );
@@ -598,6 +732,25 @@ void main() {
             isTrue,
             reason: '${sheet.number} rotating rim at fit',
           );
+        }
+        final contacts = rotationContacts(JunctionMaze(sheet: sheet).build);
+        for (final tip in contacts[sheet.plates.indexOf(plate)].moving) {
+          final joint = layout.joint(
+            tip.cell,
+            tip.cell + headings[tip.direction],
+            rotatingTip: true,
+          );
+          for (final d in headings) {
+            final edge =
+                joint +
+                Offset(d.x.toDouble(), d.y.toDouble()) *
+                    MazeBoardLayout.contactRadius;
+            expect(
+              layout.field.contains(edge),
+              isTrue,
+              reason: '${sheet.number} contact at fit',
+            );
+          }
         }
         for (final p in crossings) {
           final c = layout.point(p) - layout.plateOrigin - rim.center;

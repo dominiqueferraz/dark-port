@@ -34,9 +34,29 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
   final run = JunctionMaze(sheet: sheet);
   final reached = <Cell>{};
   final pending = <(Cell, int, int)>[];
+  // A sibling can clock a plate independently of the strand being traced.
+  // Include joint plate orientations observed in the split sheets’ real builds.
+  final launchTurns = {0};
+  if (sheet.stock.containsKey(BuildTool.copy) &&
+      sheet.stock.containsKey(BuildTool.clock)) {
+    for (final route in routes[sheet.slot]!) {
+      final replay = assemble(sheet.slot, route);
+      while (replay.ending == null && replay.beat <= route.beats) {
+        replay.step();
+        var turns = 0;
+        for (final (i, r)
+            in replay.rotations.take(sheet.plates.length).indexed) {
+          turns |= (r % 4) << (2 * i);
+        }
+        launchTurns.add(turns);
+      }
+    }
+  }
   void launch(Cell cell, int heading) {
     reached.add(cell);
-    pending.add((cell, heading, 0));
+    for (final turns in launchTurns) {
+      pending.add((cell, heading, turns));
+    }
   }
 
   if (sheet.dispatches.isEmpty) {
@@ -76,7 +96,8 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
     final adjustable =
         sheet.junctions.containsKey(chart) || sheet.socketAt(chart) != null;
     final exits = <int>{};
-    if (adjustable) {
+    final canSplit = run.canFit(p, BuildTool.copy);
+    if (adjustable || canSplit) {
       exits.addAll([
         for (var d = 0; d < 4; d++)
           if (d != entry) d,
@@ -91,6 +112,10 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
     reached.add(chart);
     final localHeading = (heading - (k < 0 ? 0 : run.rotations[k])) % 4;
     (arrivals[chart] ??= {}).add(localHeading % 2);
+    if (canSplit) {
+      // Either side of the through strand can be the outgoing copy.
+      arrivals[chart]!.add(1 - localHeading % 2);
+    }
     final part = sheet.fixedReaders[p];
     if (part?.heading == heading &&
         [
@@ -195,16 +220,13 @@ void main() {
                 if (other != null && other != outside) through.add(outside);
               }
             }
-            expect(
-              through.length,
-              switch (sheet.slot) {
-                2 when i == 0 && turn == 3 => 0,
-                3 => route == routes[3]!.first ? 6 : 8,
-                4 || 5 => 4,
-                _ => 2,
-              },
-              reason: '${sheet.title} plate $i at $turn quarter turns',
-            );
+            expect(through.length, switch (sheet.slot) {
+              2 when i == 0 && turn == 3 => 0,
+              3 => route == routes[3]!.first ? 6 : 8,
+              4 || 5 => 4,
+              7 when turn != 1 => 0,
+              _ => 2,
+            }, reason: '${sheet.title} plate $i at $turn quarter turns');
           }
           run.rotations[i] = 0;
         }
@@ -227,7 +249,11 @@ void main() {
         while (run.ending == null && run.beat < 2500) {
           final heading = run.heading;
           run.step();
-          if (!run.justLaunched && run.heading != heading) bends++;
+          if (sheet.stock.containsKey(BuildTool.copy)) {
+            bends += run.pulses.where((p) => p.incoming != p.heading).length;
+          } else if (!run.justLaunched && run.heading != heading) {
+            bends++;
+          }
           trace.add(run.position);
         }
         expect(run.ending, route.ending);

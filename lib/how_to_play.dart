@@ -10,7 +10,8 @@ import 'junction_maze_room.dart'
         junctionRule,
         moveFittingRule,
         outputRule,
-        rotationContactRule;
+        rotationContactRule,
+        tokenRule;
 import 'localization.dart';
 import 'sheet_style.dart';
 import 'terminal_badge.dart';
@@ -68,7 +69,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Fit a clip',
-          description: 'Clips fit on unoccupied straight outer fibers. A clip reads a bit travelling with its arrow. A bit travelling against it passes unchanged.',
+          description: 'CLK and NOT fit on straight fibers and read bits travelling with their arrows. Copy fits on a fixed outer crossing and points toward the new branch.',
         ),
         const HelpEntry(
           title: 'Move or remove a part',
@@ -113,7 +114,7 @@ class HowToPlay extends StatelessWidget {
         HelpEntry(
           title: 'T1 · Token',
           leading: TerminalBadge(FiberPart.token),
-          description: 'Loads the token onto a 1 arriving in the marked direction. The bit carries it onward.',
+          description: tokenRule,
         ),
         HelpEntry(
           title: 'Output',

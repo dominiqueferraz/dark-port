@@ -28,9 +28,9 @@ List<(int, int)> play(JunctionMaze run) {
   while (run.ending == null && run.beat < 2500) {
     final before = [...run.rotations];
     run.step();
-    if (run.clockInput case final input?) {
-      clocks.add((run.clockTarget, input));
-      before[run.clockTarget] += input;
+    for (final read in run.clockReads) {
+      clocks.add((read.target, read.input));
+      before[read.target] += read.input;
     }
     expect(run.rotations, before);
   }

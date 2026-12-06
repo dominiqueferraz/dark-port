@@ -2,7 +2,7 @@ part of 'junction_maze.dart';
 
 // Each row is one sheet row, including the fixed field around the plates.
 // o is an empty fiber socket. x, a and b are the three initial pairings of
-// a four-port junction. Letters A–D mark insert axles. Half-lines are ends.
+// a four-port junction. Letters A–D mark insert axles. O is a terminal OUT. Half-lines are ends.
 MazeSheet _chart({
   required int slot,
   required MazeRouteGoal routeGoal,
@@ -59,6 +59,13 @@ MazeSheet _chart({
       final pairing = 'xab'.indexOf(mark);
       if (pairing >= 0) {
         junctions[cell] = pairing;
+      } else if (mark == 'O') {
+        final station = fixtures.singleWhere(
+          (r) => r.at == cell && r.inlets.isNotEmpty,
+        );
+        outside[cell] = [
+          for (final d in station.inlets) (a: (d + 2) % 4, b: -1),
+        ];
       } else if (mark == 'o') {
         (owner < 0 ? outsideSockets : plates[owner].sockets).add(local);
       } else if ('ABCD'.contains(mark)) {
@@ -239,7 +246,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.shortExchange,
     progressId: 'coupled-return',
     title: 'Coupled Return',
-    objective: 'Wire both plates. The two OUT heads write to the same three slots.',
+    objective: 'Wire both plates to bring the bit back to OUT three times.',
     frames: const [(Cell(3, 3), 8, true), (Cell(16, 1), 5, true)],
     rows: const [
       '.....┌───────────┐.....',
@@ -268,8 +275,7 @@ final _sheets = [
       BuildTool.invert: 1,
     },
     fixtures: const [
-      FiberReceiver(Cell(10, 0), 2, FiberPart.output),
-      FiberReceiver(Cell(1, 10), 1, FiberPart.output),
+      FiberReceiver(Cell(11, 5), 0, FiberPart.output),
       FiberReceiver(Cell(4, 14), 0, FiberPart.token),
     ],
     // The short transfer drives East. The stepped return drives West.
@@ -277,9 +283,86 @@ final _sheets = [
       Cell(13, 4): 1, Cell(14, 4): 1, Cell(15, 4): 1,
       Cell(12, 12): 0, Cell(13, 12): 0, Cell(14, 12): 0,
     },
-    inverterSites: {Cell(2, 14), Cell(3, 14), Cell(10, 12), Cell(11, 12)},
-    clipMountRule:
-        'Select a clip to see its mounts. The short transfer clocks East. The stepped return clocks West. NOT fits on either lower lead.',
+    inverterSites: {
+      Cell(2, 14),
+      Cell(3, 14),
+      Cell(5, 14),
+      Cell(10, 12),
+      Cell(11, 12),
+    },
+    clipMountRule: 'Select a clip to see its mounts. The short transfer clocks East. The stepped return clocks West. NOT fits on either lower lead.',
     outputTarget: const [1, 1, 0],
+  ),
+  _chart(
+    slot: 6,
+    routeGoal: MazeRouteGoal.twinDelivery,
+    progressId: 'carbon-copy',
+    title: 'Carbon Copy',
+    objective: 'Split the source bit. Wire both arms to fill OUT.',
+    frames: const [(Cell(8, 3), 6, false)],
+    rows: const [
+      '...╷.╷..............',
+      '...│.│..............',
+      '...│.│..............',
+      '╶──+─x──ooooo────┐..',
+      '...│.│..ooooo....│..',
+      '...│.│..ooooo....O─┐',
+      '...│.╵..ooooo────┘.│',
+      '...└────ooooo......│',
+      '........ooooo──────┘',
+    ],
+    source: const Cell(0, 3),
+    heading: 0,
+    stock: const {
+      BuildTool.elbow: 7,
+      BuildTool.straight: 9,
+      BuildTool.copy: 1,
+      BuildTool.invert: 1,
+    },
+    fixtures: const [
+      FiberReceiver.collector(Cell(17, 5), [1, 3, 2]),
+      FiberReceiver(Cell(15, 3), 0, FiberPart.token),
+      FiberReceiver(Cell(15, 8), 0, FiberPart.token),
+    ],
+    outputTarget: const [1, 0],
+  ),
+  _chart(
+    slot: 7,
+    routeGoal: MazeRouteGoal.relayDelivery,
+    progressId: 'relay-copies',
+    title: 'Relay Copies',
+    objective: 'Use two Copies. One branch clocks the plate for another.',
+    frames: const [(Cell(12, 2), 7, true)],
+    rows: const [
+      '.......┌┐..........',
+      '...╷...││.╷........',
+      '...│...││.│........',
+      '...│...││.│........',
+      '╶──+───++─x─..ooo──',
+      '...│...││.│...ooo..',
+      '...│...││.│...ooo..',
+      '...│...││.│...ooo..',
+      '...│.┌─+┘.╵...│....',
+      '...│.│.│........│..',
+      '...└─+─O────────┘..',
+      '.....└─┘...........',
+    ],
+    source: const Cell(0, 4),
+    heading: 0,
+    stock: const {
+      BuildTool.elbow: 6,
+      BuildTool.straight: 5,
+      BuildTool.copy: 2,
+      BuildTool.invert: 1,
+      BuildTool.clock: 1,
+    },
+    fixtures: const [
+      FiberReceiver.collector(Cell(7, 10), [0, 1, 3, 2]),
+      FiberReceiver(Cell(3, 7), 1, FiberPart.token),
+      FiberReceiver(Cell(8, 6), 1, FiberPart.token),
+      FiberReceiver(Cell(14, 10), 2, FiberPart.token),
+    ],
+    driveSites: {Cell(3, 5): 0, Cell(3, 6): 0},
+    outputTarget: const [1, 0, 1],
   ),
 ];

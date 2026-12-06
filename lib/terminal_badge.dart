@@ -17,7 +17,9 @@ WatercolourArt _terminalArt(FiberPart? part) => switch (part) {
   FiberPart.archive ||
   FiberPart.receiver ||
   FiberPart.zeroReceiver => WatercolourArt.sink,
-  FiberPart.clock || FiberPart.invert => throw ArgumentError.value(part),
+  FiberPart.copy ||
+  FiberPart.clock ||
+  FiberPart.invert => throw ArgumentError.value(part),
 };
 
 /// Draw the terminal at the origin. A single source is marked with its bit.

@@ -54,8 +54,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   ];
   static const beatDuration = Duration(milliseconds: 115);
   late final travel = AnimationController(vsync: this, duration: beatDuration);
-  ui.PathMetric? previousStrand;
-  ui.PathMetric? currentStrand;
+  Map<MazePulse, ui.PathMetric> previousStrands = {};
+  Map<MazePulse, ui.PathMetric> currentStrands = {};
   Timer? clock;
   bool get playing => clock != null;
   @override
@@ -95,7 +95,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       angle.value = run.rotations[i].toDouble();
     }
     travel.reset();
-    previousStrand = currentStrand = null;
+    previousStrands = {};
+    currentStrands = {};
   }
 
   void advance() {
@@ -106,31 +107,29 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         angle.value = run.rotations[i].toDouble();
       }
     }
-    final incoming = run.heading;
-    final lastPosition = run.position;
+    final launching = run.canBuild || run.justLaunched;
+    final source = run.position;
+    final launchHeading = run.heading;
     run.step();
-    if (run.justLaunched) {
-      travel.reset();
-      previousStrand = currentStrand = null;
-    } else if (context.sheet.usesFiberConsole && run.position != lastPosition) {
-      final entry = (incoming + 2) % 4;
-      final lane = run
-          .lanesAt(run.position)!
-          .firstWhere((lane) => lane.a == entry || lane.b == entry);
-      final exit = lane.a == entry ? lane.b : lane.a;
-      previousStrand = currentStrand;
-      final path = layout.lanePath(
-        run.position,
-        (a: entry, b: exit),
-        run: run,
-        rotatingTip: run.sheet.onPlate(run.position),
-      );
-      if (previousStrand == null) {
-        final launch = layout.lanePath(lastPosition, (a: -1, b: incoming));
-        launch.extendWithPath(path, Offset.zero);
-        currentStrand = launch.computeMetrics().first;
-      } else {
-        currentStrand = path.computeMetrics().first;
+    previousStrands = currentStrands;
+    currentStrands = {};
+    if (context.sheet.usesFiberConsole &&
+        !run.justLaunched &&
+        run.ending == null) {
+      for (final pulse in run.pulses) {
+        final entry = (pulse.incoming! + 2) % 4;
+        var path = layout.lanePath(
+          pulse.position,
+          (a: entry, b: pulse.heading),
+          run: run,
+          rotatingTip: run.sheet.onPlate(pulse.position),
+        );
+        if (launching) {
+          final launch = layout.lanePath(source, (a: -1, b: launchHeading));
+          launch.extendWithPath(path, Offset.zero);
+          path = launch;
+        }
+        currentStrands[pulse] = path.computeMetrics().first;
       }
       if (MediaQuery.disableAnimationsOf(context)) {
         travel.value = 1;
@@ -138,9 +137,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         travel.forward(from: 0);
       }
     }
-    if (run.clockInput == 1) {
-      final angle = angles[run.clockTarget];
-      final turns = run.rotations[run.clockTarget];
+    for (final target
+        in run.clockReads
+            .where((r) => r.input == 1)
+            .map((r) => r.target)
+            .toSet()) {
+      final angle = angles[target];
+      final turns = run.rotations[target];
       if (MediaQuery.disableAnimationsOf(context)) {
         angle.value = turns.toDouble();
       } else {
@@ -186,7 +189,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               (
                 4,
                 'Token Run',
-                widget.sheet.outputTarget.isNotEmpty
+                widget.sheet.tokenStations > 1
+                    ? 'Collect every T1 token and fill OUT.'
+                    : widget.sheet.outputTarget.isNotEmpty
                     ? 'Collect T1 before filling OUT.'
                     : 'Collect T1 and deliver the token to R1.',
               ),
@@ -268,6 +273,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         'cell': cellLabel(cell),
       }),
       value: switch ((run.build.readers[cell], pairing)) {
+        (final clip?, _) when clip.part == FiberPart.copy => context.t(
+          [
+            'Copies east',
+            'Copies south',
+            'Copies west',
+            'Copies north',
+          ][clip.heading],
+        ),
         (final clip?, _) => context.t(clipDirectionNames[clip.heading]),
         (_, final setting?) => context.t(junctionSettingNames[setting]),
         _ => null,
@@ -455,6 +468,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     : 'CLK read 0. Holding at {angle}°.',
                 {'angle': (run.rotations[run.clockTarget] % 4) * 90},
               )
+        : run.pulses.length > 1
+        ? context.t('{n} pulses in flight', {'n': run.pulses.length})
         : widget.sheet.simpleReceiver
         ? (widget.sheet.dispatches.isEmpty
                   ? ''
@@ -553,8 +568,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   layout,
                   angles,
                   travel,
-                  previousStrand,
-                  currentStrand,
+                  previousStrands,
+                  currentStrands,
                   context.sheet,
                   selected,
                   dragging,
@@ -612,7 +627,18 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     0,
                     receipt != null,
                   ),
-                if (widget.sheet.has(FiberPart.token))
+                if (widget.sheet.tokenStations > 1)
+                  (
+                    badge: const TerminalBadge(FiberPart.token),
+                    label: 'T1',
+                    role: context.t('Tokens'),
+                    description: context.t(
+                      'Distinct token stations visited with a 1',
+                    ),
+                    digits: List.filled(widget.sheet.tokenStations, 1),
+                    filled: run.collectedTokens.length,
+                  )
+                else if (widget.sheet.has(FiberPart.token))
                   reading(
                     FiberPart.token,
                     widget.sheet.simpleReceiver ? 'Optional token' : 'Token',
@@ -724,9 +750,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 }
 
 const outputRule =
-    'OUT copies the bit on each pass following its arrow. The pulse continues. All heads marked OUT fill the same row of digits in visit order. A wrong digit ends the run.';
+    'Bring the bits to OUT in the order shown, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.';
+const tokenRule =
+    'Each T1 gives one token to the first 1 that follows its arrow. Copies can visit different stations. Collect every token and complete delivery to earn Token Run.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
+const copyClockRule =
+    'All pulses use the plate positions at the start of the beat. A 1 that reaches an aligned CLK turns its plate for the next beat.';
 const clockTargetRule =
     'A clock acts when the bit reaches it in the direction of its arrow. If the plate turns too early or too late, the bit stops at the first gap.';
 
@@ -778,6 +808,12 @@ class MazePartRules extends StatelessWidget {
           description: outputRule,
           leading: TerminalBadge(FiberPart.output),
         ),
+      if (tools.contains(BuildTool.copy))
+        const HelpEntry(
+          title: 'T1 · Token',
+          description: tokenRule,
+          leading: TerminalBadge(FiberPart.token),
+        ),
       if (outerSockets)
         const HelpEntry(
           title: 'Outer sockets',
@@ -797,6 +833,8 @@ class MazePartRules extends StatelessWidget {
           title: 'Numbered deliveries',
           description: dispatchRule,
         ),
+      if (tools.contains(BuildTool.copy) && tools.contains(BuildTool.clock))
+        const HelpEntry(title: 'Clock targets', description: copyClockRule),
       if (paired)
         HelpEntry(title: 'Clock targets', description: clipMountRule ?? clockTargetRule),
       const HelpEntry(
@@ -886,15 +924,32 @@ void _paintClip(Canvas canvas, BuildTool tool, SheetStyle sheet, int heading) {
   canvas.save();
   canvas.rotate(heading * math.pi / 2);
   final clock = tool == BuildTool.clock;
-  final art = clock ? WatercolourArt.turn : WatercolourArt.invert;
   final slot = Rect.fromCenter(center: Offset.zero, width: .82, height: .74);
   final painted = sheet.usesWatercolourPaper;
-  art.paintSymbolFace(
-    canvas,
-    slot,
-    painted: painted,
-    fill: painted ? SheetStyle.mazeIvory : SheetStyle.fittingInk,
-  );
+  if (tool == BuildTool.copy) {
+    final face = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: .68, height: .65),
+      const Radius.circular(.09),
+    );
+    canvas.drawRRect(
+      face,
+      Paint()..color = painted ? SheetStyle.mazeIvory : SheetStyle.fittingInk,
+    );
+    canvas.drawRRect(
+      face,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .045
+        ..color = sheet.ink,
+    );
+  } else {
+    (clock ? WatercolourArt.turn : WatercolourArt.invert).paintSymbolFace(
+      canvas,
+      slot,
+      painted: painted,
+      fill: painted ? SheetStyle.mazeIvory : SheetStyle.fittingInk,
+    );
+  }
 
   final mark = Paint()
     ..style = PaintingStyle.stroke
@@ -902,7 +957,10 @@ void _paintClip(Canvas canvas, BuildTool tool, SheetStyle sheet, int heading) {
     ..strokeJoin = StrokeJoin.round
     ..strokeWidth = .065
     ..color = painted ? sheet.ink : Colors.white;
-  if (clock) {
+  if (tool == BuildTool.copy) {
+    canvas.drawLine(const Offset(0, -.21), const Offset(0, .21), mark);
+    canvas.drawLine(Offset.zero, const Offset(.21, 0), mark);
+  } else if (clock) {
     canvas.drawPath(
       Path()
         ..moveTo(-.22, .12)
@@ -1111,8 +1169,8 @@ class _FiberDrawing extends CustomPainter {
     this.layout,
     this.angles,
     this.travel,
-    this.previousStrand,
-    this.currentStrand,
+    this.previousStrands,
+    this.currentStrands,
     this.sheet,
     this.selected,
     this.dragging,
@@ -1126,7 +1184,7 @@ class _FiberDrawing extends CustomPainter {
   final MazeBoardLayout layout;
   final List<Animation<double>> angles;
   final Animation<double> travel;
-  final ui.PathMetric? previousStrand, currentStrand;
+  final Map<MazePulse, ui.PathMetric> previousStrands, currentStrands;
   final SheetStyle sheet;
   final int beat;
   final List<RotationContacts> contacts;
@@ -1211,7 +1269,9 @@ class _FiberDrawing extends CustomPainter {
         }
       }
 
-      final crossings = map.entries.where((e) => e.value.length > 1);
+      final crossings = map.entries.where(
+        (e) => e.value.length == 2 && e.value.every((lane) => lane.b >= 0),
+      );
       Offset centerOf(Cell cell) =>
           onPlate ? layout.localPoint(cell) : layout.point(cell);
       canvas.save();
@@ -1355,7 +1415,7 @@ class _FiberDrawing extends CustomPainter {
       }
       canvas.drawCircle(
         joint,
-        .17,
+        MazeBoardLayout.contactRadius,
         pen
           ..style = PaintingStyle.fill
           ..color = painted
@@ -1557,16 +1617,20 @@ class _FiberDrawing extends CustomPainter {
             u;
         canvas.restore();
       }
-      final halfExtent = (direction.isEven ? face.width : face.height) / 2;
-      // A receiver's arrow enters its face. Through stations and sources
-      // show their working direction at the outgoing edge.
-      final tip = vec(direction) * (terminal ? -halfExtent : halfExtent + .17);
-      _paintDirectionArrow(canvas, tip, direction, sheet.ink);
+      final inlets = run.readerAt(cell)?.inlets ?? const <int>[];
+      for (final d in inlets.isEmpty ? [direction] : inlets) {
+        final halfExtent = (d.isEven ? face.width : face.height) / 2;
+        // A receiver's arrow enters its face. Through stations and sources
+        // show their working direction at the outgoing edge.
+        final tip =
+            vec(d) *
+            (terminal || inlets.isNotEmpty ? -halfExtent : halfExtent + .17);
+        _paintDirectionArrow(canvas, tip, d, sheet.ink);
+      }
       canvas.restore();
     }
 
-    if (run.canBuild &&
-        (selected == BuildTool.clock || selected == BuildTool.invert)) {
+    if (run.canBuild && selected.part != null) {
       for (final p in {...board.outside.keys, ...?board.clockSites?.keys}) {
         if (run.canFit(p, selected)) {
           canvas.drawCircle(
@@ -1603,9 +1667,11 @@ class _FiberDrawing extends CustomPainter {
       }
     }
     // Draw the light beneath the fittings so it goes through each clip.
-    final head = !painted && currentStrand != null
-        ? _drawTravelLight(canvas, currentStrand!)
-        : null;
+    final heads = {
+      if (!painted)
+        for (final e in currentStrands.entries)
+          e.key: _drawTravelLight(canvas, e.value, previousStrands[e.key]),
+    };
     if (board.dispatches.isEmpty) {
       device(board.source, board.sourceHeading, SheetStyle.mazeIvory, ink);
     } else {
@@ -1633,7 +1699,7 @@ class _FiberDrawing extends CustomPainter {
       final lit = switch (d.part) {
         FiberPart.receiver ||
         FiberPart.zeroReceiver => run.litSinks.contains(d.at),
-        FiberPart.output => run.ending == MazeEnding.outputFull,
+        FiberPart.output => run.lastWriteBeat == run.beat,
         FiberPart.archive => run.ending?.won == true,
         _ => false,
       };
@@ -1647,42 +1713,49 @@ class _FiberDrawing extends CustomPainter {
         numberedLabel: receiver < 0 ? null : 'R${receiver + 1}',
       );
     }
-    final c = layout.point(run.position);
     if (run.beat > 0 && run.ending?.won != true) {
-      final shift = run.readerAt(run.position) != null
-          ? vec(run.heading) * .35
-          : Offset.zero;
-      final pos = head == null
-          ? c + shift
-          : head +
-                Offset(
-                  0,
-                  (run.position.y == 0 ? 1 : -1) *
-                      (run.readerAt(run.position) == null ? .31 : .56),
-                );
-      canvas.drawCircle(
-        pos,
-        .245,
-        pen
-          ..style = PaintingStyle.fill
-          ..color = SheetStyle.mazeIvory,
-      );
-      canvas.drawCircle(
-        pos,
-        .2,
-        pen..color = painted ? field.beam : SheetStyle.fittingInk,
-      );
-      lettering(
-        '${run.digit}',
-        pos,
-        .32,
-        painted ? SheetStyle.mazeIvory : Colors.white,
-      );
+      for (final pulse in run.visiblePulses) {
+        final c = layout.point(pulse.position);
+        final head = heads[pulse];
+        final shift = run.readerAt(pulse.position) != null
+            ? vec(pulse.heading) * .35
+            : Offset.zero;
+        final pos = head == null
+            ? c + shift
+            : head +
+                  Offset(
+                    0,
+                    (pulse.position.y == 0 ? 1 : -1) *
+                        (run.readerAt(pulse.position) == null ? .31 : .56),
+                  );
+        canvas.drawCircle(
+          pos,
+          .245,
+          pen
+            ..style = PaintingStyle.fill
+            ..color = SheetStyle.mazeIvory,
+        );
+        canvas.drawCircle(
+          pos,
+          .2,
+          pen..color = painted ? field.beam : SheetStyle.fittingInk,
+        );
+        lettering(
+          '${pulse.digit}',
+          pos,
+          .32,
+          painted ? SheetStyle.mazeIvory : Colors.white,
+        );
+      }
     }
     canvas.restore();
   }
 
-  Offset _drawTravelLight(Canvas canvas, ui.PathMetric strand) {
+  Offset _drawTravelLight(
+    Canvas canvas,
+    ui.PathMetric strand,
+    ui.PathMetric? previous,
+  ) {
     final distance = strand.length * travel.value;
     final head = strand.getTangentForOffset(distance)!.position;
     final pen = Paint()
@@ -1694,7 +1767,6 @@ class _FiberDrawing extends CustomPainter {
       pen
         ..strokeWidth = width
         ..color = color;
-      final previous = previousStrand;
       if (start < 0 && previous != null) {
         canvas.drawPath(
           previous.extractPath(previous.length + start, previous.length),
