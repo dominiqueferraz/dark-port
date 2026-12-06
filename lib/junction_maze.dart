@@ -1,6 +1,27 @@
 import 'maze_grid.dart' show Cell, headings;
 
 part 'puzzle_set.dart';
+part 'switchyard.dart';
+
+typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
+typedef Rotor = ({int plate, Cell center});
+
+/// Relative to the axle. The two elbow passages join west to north and east
+/// to south. A clockwise quarter turn exchanges their partners.
+const rotorCorners = [
+  [Cell(-2, 0), Cell(-1, 0), Cell(-1, -1), Cell(0, -1), Cell(0, -2)],
+  [Cell(2, 0), Cell(1, 0), Cell(1, 1), Cell(0, 1), Cell(0, 2)],
+];
+final rotorFibers = MazeSheet._lay(
+  rotorCorners,
+  (p) => p.x.abs() <= 1 && p.y.abs() <= 1,
+);
+Cell _quarterTurn(Cell p, int turns) {
+  for (var i = 0; i < turns % 4; i++) {
+    p = Cell(-p.y, p.x);
+  }
+  return p;
+}
 
 typedef FiberLane = ({int a, int b});
 typedef FiberMap = Map<Cell, List<FiberLane>>;
@@ -47,7 +68,7 @@ enum BuildTool {
   String get rule => switch (this) {
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
-    clock => 'A bit following the arrow turns its plate 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
+    clock => 'A bit following the arrow turns the marked plate or insert 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
     lift => 'Tap a fitted piece or clip to return it to the tray.',
   };
@@ -70,6 +91,7 @@ class MazeBuild {
 
   final MazeSheet sheet;
   MazeBuild(this.sheet);
+  late final rotorTurns = List.filled(sheet.rotors.length, 0);
 
   int remaining(BuildTool tool) {
     final stock = sheet.stock[tool] ?? 0;
@@ -80,6 +102,7 @@ class MazeBuild {
   }
 
   MazeBuild copy() => MazeBuild(sheet)
+    ..rotorTurns.setAll(0, rotorTurns)
     ..tiles.addAll(tiles)
     ..readers.addAll(readers);
 }
@@ -87,13 +110,15 @@ class MazeBuild {
 final puzzleSet = (
   number: 1,
   title: 'Puzzle Set',
-  sheets: List<MazeSheet>.unmodifiable([
-    MazeSheet.firstLight,
-    MazeSheet.underpass,
-    ..._openingLessons,
-    MazeSheet.switchback,
-    ..._returnLessons,
-  ]),
+  sheets: List<MazeSheet>.unmodifiable(
+    ([
+      MazeSheet.firstLight,
+      MazeSheet.underpass,
+      MazeSheet.switchback,
+      ..._lessons,
+      ..._switchyards,
+    ])..sort((a, b) => a.slot.compareTo(b.slot)),
+  ),
 );
 
 class MazePlate {
@@ -115,7 +140,8 @@ class MazePlate {
 
 class MazeSheet {
   MazeSheet({
-    required this.number,
+    required this.slot,
+    required this.progressId,
     required this.title,
     required this.objective,
     required this.initialTool,
@@ -129,8 +155,32 @@ class MazeSheet {
     required this.west,
     this.east,
     this.clockSites,
+    this.inverterSites,
+    this.third,
+    this.rotors = const [],
+    this.dispatches = const [],
   });
-  final String number, title, objective;
+  final int slot;
+  String get number => '1.$slot';
+  // Completion follows this layout when its displayed slot changes.
+  final String progressId;
+  final String title, objective;
+  final MazePlate? third;
+  final List<Rotor> rotors;
+  final List<Dispatch> dispatches;
+  String targetMark(int index) {
+    if (index >= plates.length) {
+      return String.fromCharCode(65 + index - plates.length);
+    }
+    return plates.length == 3 ? ['W', 'M', 'E'][index] : ['W', 'E'][index];
+  }
+
+  late final rotorCells = {
+    for (final (i, rotor) in rotors.indexed)
+      for (var y = -1; y <= 1; y++)
+        for (var x = -1; x <= 1; x++)
+          (plate: rotor.plate, local: rotor.center + Cell(x, y)): i,
+  };
   final BuildTool initialTool;
   final int width, height, sourceHeading;
   final Cell source;
@@ -145,9 +195,10 @@ class MazeSheet {
   final Map<BuildTool, int> stock;
   late final fixedReaders = {for (final part in fixtures) part.at: part};
   final MazePlate? east;
-  // When specified, only these outer cells accept CLK. The value indexes plates.
+  // Marked mounts address whole plates first, then their lettered inserts.
   final Map<Cell, int>? clockSites;
-  late final plates = [west, ?east];
+  final Set<Cell>? inverterSites;
+  late final plates = [west, ?east, ?third];
   int plateIndex(Cell p) => plates.indexWhere((plate) => plate.contains(p));
   PlateSocket? socketAt(Cell p) {
     final i = plateIndex(p);
@@ -164,7 +215,8 @@ class MazeSheet {
   static const _firstOrigin = Cell(2, 1), _firstSide = 4;
   static final _firstGaps = {const Cell(0, 2), const Cell(3, 2)};
   static final firstLight = MazeSheet(
-    number: '1.1',
+    slot: 1,
+    progressId: '1.1',
     title: 'First light',
     objective: 'Light the receiver.',
     initialTool: BuildTool.straight,
@@ -195,7 +247,8 @@ class MazeSheet {
     const Cell(4, 1),
   };
   static final underpass = MazeSheet(
-    number: '1.2',
+    slot: 3,
+    progressId: '1.2',
     title: 'Underpass',
     objective: 'Light the receiver.',
     initialTool: BuildTool.elbow,
@@ -233,7 +286,8 @@ class MazeSheet {
 
   static const _origin = Cell(4, 3), _side = 7, _source = Cell(11, 7);
   static final switchback = MazeSheet(
-    number: '1.8',
+    slot: 15,
+    progressId: '1.8',
     title: 'Switchback',
     objective: 'Deliver the token to A.',
     initialTool: BuildTool.elbow,
@@ -320,7 +374,17 @@ class JunctionMaze {
   JunctionMaze.fromBuild(MazeBuild launch) : build = launch.copy();
   final MazeBuild build;
   MazeSheet get sheet => build.sheet;
-  late final rotations = List.filled(sheet.plates.length, 0);
+  late final rotations = [
+    ...List.filled(sheet.plates.length, 0),
+    ...build.rotorTurns,
+  ];
+  bool turnRotor(int index) {
+    if (!canBuild) return false;
+    rotations[sheet.plates.length + index]++;
+    build.rotorTurns[index] = (build.rotorTurns[index] + 1) % 4;
+    return true;
+  }
+
   int get turns => rotations.first;
   set turns(int value) => rotations[0] = value;
   FiberMap get plate => {
@@ -356,9 +420,19 @@ class JunctionMaze {
     final index = sheet.plateIndex(p);
     if (index < 0) return sheet.outside[p];
     final plate = sheet.plates[index];
-    final local = localCell(p, index), turns = rotations[index];
-    final lanes =
-        build.tiles[(plate: index, local: local)] ?? plate.fixedPlate[local];
+    final local = localCell(p, index);
+    final key = (plate: index, local: local);
+    var turns = rotations[index];
+    final rotor = sheet.rotorCells[key];
+    final List<FiberLane>? lanes;
+    if (rotor != null) {
+      final spin = rotations[sheet.plates.length + rotor];
+      lanes =
+          rotorFibers[_quarterTurn(local - sheet.rotors[rotor].center, -spin)];
+      turns += spin;
+    } else {
+      lanes = build.tiles[key] ?? plate.fixedPlate[local];
+    }
     if (lanes == null || turns % 4 == 0) return lanes;
     int direction(int side) => side < 0 ? side : (side + turns) % 4;
     return [for (final l in lanes) (a: direction(l.a), b: direction(l.b))];
@@ -375,19 +449,35 @@ class JunctionMaze {
       return socket != null &&
           (build.toolAt(socket) == tool || build.remaining(tool) > 0);
     }
-    if (p == sheet.source || !sheet.stock.containsKey(tool)) return false;
+    if (p == sheet.source ||
+        sheet.dispatches.any((d) => d.source == p) ||
+        !sheet.stock.containsKey(tool)) {
+      return false;
+    }
+    if (tool == BuildTool.invert &&
+        sheet.inverterSites != null &&
+        !sheet.inverterSites!.contains(p)) {
+      return false;
+    }
     if (tool == BuildTool.clock &&
         sheet.clockSites != null &&
         !sheet.clockSites!.containsKey(p)) {
       return false;
     }
-    final lane = sheet.outside[p]?.singleOrNull;
+    final lane = _mountLane(p);
     return lane != null &&
         lane.a >= 0 &&
         lane.b == (lane.a + 2) % 4 &&
         !sheet.fixedReaders.containsKey(p) &&
         (build.readers[p]?.part == tool.part ||
             (build.readers[p] == null && build.remaining(tool) > 0));
+  }
+
+  FiberLane? _mountLane(Cell p) {
+    if (sheet.clockSites?.containsKey(p) == true) {
+      return lanesAt(p)?.singleOrNull;
+    }
+    return sheet.outside[p]?.singleOrNull;
   }
 
   bool fit(Cell p, BuildTool tool) {
@@ -407,14 +497,18 @@ class JunctionMaze {
       ];
     } else {
       final part = tool.part!, old = build.readers[p];
-      final lane = sheet.outside[p]!.single;
+      final lane = _mountLane(p)!;
       final heading = old == null ? lane.a % 2 : (old.heading + 2) % 4;
       build.readers[p] = FiberReceiver(p, heading, part);
     }
     return true;
   }
 
-  int digit = 1, beat = 0;
+  int beat = 0, sourceIndex = 0;
+  late int digit = sheet.dispatches.firstOrNull?.digit ?? 1;
+  final litSinks = <Cell>{};
+  bool _nextSource = false;
+  bool justLaunched = false;
   int get clockTarget => sheet.clockSites?[position] ?? 0;
   late int heading = sheet.sourceHeading;
   late Cell position = sheet.source;
@@ -423,10 +517,23 @@ class JunctionMaze {
   int? clockInput;
   Cell? openJoint;
   ({int beat, bool token})? dockReceipt;
-  final _seen = <(Cell, int, int, int, int, bool, bool)>{};
+  final _seen = <(Cell, int, int, int, bool, bool)>{};
   void step() {
     if (ending != null) return;
     clockInput = null;
+    justLaunched = _nextSource;
+    if (_nextSource) {
+      final launch = sheet.dispatches[++sourceIndex];
+      position = launch.source;
+      heading = launch.heading;
+      digit = launch.digit;
+      token = false;
+      dockReceipt = null;
+      _nextSource = false;
+      _seen.clear();
+      beat++;
+      return;
+    }
     final next = position + headings[heading];
     final entry = (heading + 2) % 4;
     final lanes = lanesAt(next);
@@ -440,24 +547,41 @@ class JunctionMaze {
     beat++;
     final exit = lane.a == entry ? lane.b : lane.a;
     final device = readerAt(next);
-    if (device != null && device.accepts(heading, digit)) {
+    if (device != null && device.heading == heading) {
       switch (device.part) {
         case FiberPart.clock:
           clockInput = digit;
-          if (sheet.plates[clockTarget].rotates && clockInput == 1) {
+          if (clockInput == 1 &&
+              (clockTarget >= sheet.plates.length ||
+                  sheet.plates[clockTarget].rotates)) {
             rotations[clockTarget]++;
           }
         case FiberPart.invert:
           digit = 1 - digit;
         case FiberPart.token:
-          token = true;
+          if (device.accepts(heading, digit)) token = true;
         case FiberPart.dock:
-          dockReceipt ??= (beat: beat, token: token);
+          if (device.accepts(heading, digit)) {
+            dockReceipt ??= (beat: beat, token: token);
+          }
         case FiberPart.receiver:
         case FiberPart.zeroReceiver:
-          ending = sheet.has(FiberPart.dock) && dockReceipt == null
-              ? MazeEnding.missingReceipt
-              : MazeEnding.lit;
+          if (sheet.dispatches.isNotEmpty &&
+              sheet.dispatches[sourceIndex].sink != next) {
+            ending = MazeEnding.wrongSink;
+          } else if (!device.accepts(heading, digit)) {
+            ending = MazeEnding.wrongReceiver;
+          } else if (sheet.has(FiberPart.dock) && dockReceipt == null) {
+            ending = MazeEnding.missingReceipt;
+          } else {
+            litSinks.add(next);
+            _nextSource = sourceIndex + 1 < sheet.dispatches.length;
+            if (!_nextSource) {
+              ending = sheet.dispatches.isEmpty
+                  ? MazeEnding.lit
+                  : MazeEnding.allLit;
+            }
+          }
         case FiberPart.archive:
           ending = dockReceipt == null
               ? MazeEnding.locked
@@ -470,15 +594,8 @@ class JunctionMaze {
               : MazeEnding.recovered;
       }
     }
-    if (device != null &&
-        device.heading == heading &&
-        (device.part == FiberPart.receiver ||
-            device.part == FiberPart.zeroReceiver) &&
-        !device.accepts(heading, digit)) {
-      ending = MazeEnding.wrongReceiver;
-    }
     if (exit < 0) {
-      ending ??= MazeEnding.openEnd;
+      if (!_nextSource) ending ??= MazeEnding.openEnd;
       return;
     }
     heading = exit;
@@ -486,8 +603,7 @@ class JunctionMaze {
         !_seen.add((
           position,
           heading,
-          rotations.first % 4,
-          rotations.last % 4,
+          rotations.fold<int>(0, (code, turns) => code * 4 + turns % 4),
           digit,
           token,
           dockReceipt != null,
@@ -499,6 +615,8 @@ class JunctionMaze {
 
 enum MazeEnding {
   lit('The receiver lit up.'),
+  allLit('All assigned receivers lit up.'),
+  wrongSink('This pulse reached another source’s receiver.'),
   escorted('Archived. The token travelled through Dock B with the bit.'),
   recovered('Archived. The returning bit recovered the token after Dock B.'),
   wrongReceiver('The bit reached the receiver with the wrong digit.'),
@@ -511,5 +629,6 @@ enum MazeEnding {
 
   const MazeEnding(this.message);
   final String message;
-  bool get won => this == lit || this == escorted || this == recovered;
+  bool get won =>
+      this == lit || this == allLit || this == escorted || this == recovered;
 }

@@ -18,7 +18,7 @@ class HowToPlay extends StatelessWidget {
         const HelpEntry(
           title: 'Source',
           description:
-              'The source sends a 1 along the fiber when a run begins.',
+              'A single source sends a 1. On numbered sheets the brief shows the launch digit for each source.',
         ),
         HelpEntry(
           title: 'Fibers and crossings',
@@ -47,7 +47,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Fit a clip',
-          description: 'Clips fit on unoccupied straight fibers outside the plate. A clip reads a bit travelling with its arrow. A bit travelling against it passes unchanged.',
+          description: 'Clips fit on unoccupied straight outer fibers. Marked sites also accept clocks on fixed plates. A clip reads a bit travelling with its arrow. A bit travelling against it passes unchanged.',
         ),
         HelpEntry(
           title: 'Tray',
@@ -72,15 +72,15 @@ class HowToPlay extends StatelessWidget {
           description: 'Pinch to zoom or use the magnifier. Drag a zoomed board to pan. Fit board restores the full view.',
         ),
       ],
-      'Parts': [const MazePartRules(BuildTool.values)],
+      'Parts': [const MazePartRules(BuildTool.values, inserts: true, dispatches: true)],
       'Terminals': const [
         HelpEntry(
           title: 'R1 · Receiver',
-          description: 'Lights when a 1 arrives in the marked direction.',
+          description: 'On a single-source sheet R1 needs a 1. On numbered sheets R1 receives the digit shown for S1.',
         ),
         HelpEntry(
           title: 'R0 · Receiver',
-          description: 'Lights when a 0 arrives in the marked direction after B has registered a 0.',
+          description: 'Lights on an aligned 0. If the sheet has a dock, it must first register a 0.',
         ),
         HelpEntry(
           title: 'B0 · Dock',

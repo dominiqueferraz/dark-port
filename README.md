@@ -4,9 +4,10 @@ Dark Port is an offline fiber-routing puzzle game. Choose **Play** to open **Puz
 
 | Sheets | What the player builds |
 | --- | --- |
-| 1.1–1.4 | Fixed passages, crossings and directional clips. Route a bit through the dock, token station and archive. |
-| 1.5–1.12 | One rotating plate. Hold an alignment with a 0, open another with a 1, and reuse the same outer strand. |
-| 1.13–1.20 | Separate West and East plates. Match transfer ports, aim each clock and bring the token home. |
+| 1.1–1.5 | Join a gap, set a two-passage insert, trace a crossing, invert a bit and predict a whole-plate turn. |
+| 1.6–1.10 | Choose the clock site, route the dock and pickup in either order, and reuse a connection after its state changes. |
+| 1.11–1.17 | Match transfer ports, prepare a second delivery and bring a token home across independently turning plates. Switchback’s open construction grid is 1.15. |
+| 1.18–1.20 | Route two, three and four numbered sources to their assigned receivers. The last two boards have three unequal plates. Night shift puts four independent inserts on the middle one. |
 
 The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats.
 
@@ -28,4 +29,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover all 41 reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of First light, Underpass, Switchback and Return passage.
+Run `flutter analyze` and `flutter test`. The tests cover all 44 reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of First light, Underpass, Switchback, Return passage, Loop exchange and Night shift.

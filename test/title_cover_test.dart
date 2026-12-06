@@ -51,7 +51,7 @@ void main() {
         await tester.pumpAndSettle();
         final board = find.byKey(const PageStorageKey('Board'));
         await tester.scrollUntilVisible(
-          find.text(endings),
+          find.text(endings).hitTestable(),
           100,
           scrollable: find.descendant(
             of: board,

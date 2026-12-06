@@ -350,7 +350,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Underpass'));
       await tester.pumpAndSettle();
-      expect(find.text('1.2'), findsOneWidget);
+      expect(find.text(MazeSheet.underpass.number), findsOneWidget);
       expect(find.byTooltip('Maze help'), findsNothing);
       checkBoardCentre(MazeSheet.underpass, const Cell(2, 4), const Cell(5, 3));
       await capture('underpass-opening');
@@ -469,7 +469,7 @@ void main() {
       await revealSheet('Return passage');
       await tap(find.text('Return passage'));
       await capture('return-passage-opening');
-      for (final (tool, cell, taps) in groupBuilds[20]!.first) {
+      for (final (tool, cell, taps) in groupBuilds[17]!.first) {
         await fit(tool.name, cell.x, cell.y, taps);
       }
       await capture('return-passage-built');
@@ -479,6 +479,40 @@ void main() {
       );
       expect(find.text('Beat 76'), findsOneWidget);
       await capture('return-passage-solved');
+      await tap(find.byTooltip('Back to group'));
+      await tap(await revealSheet('Loop exchange'));
+      for (final (tool, cell, taps) in groupBuilds[18]!.first) {
+        await fit(tool.name, cell.x, cell.y, taps);
+      }
+      for (final letter in ['A', 'B', 'C']) {
+        await tap(find.byKey(ValueKey('rotor-$letter')));
+      }
+      await tester.tap(find.byTooltip('Play'));
+      await waitForBoardResult('All assigned receivers lit up.');
+      expect(find.text('Beat 64'), findsOneWidget);
+      await tap(find.byTooltip('Back to group'));
+      await tap(await revealSheet('Night shift'));
+      for (final (tool, cell, taps) in groupBuilds[20]!.first) {
+        await fit(tool.name, cell.x, cell.y, taps);
+      }
+      for (final letter in ['A', 'B', 'D']) {
+        await tap(find.byKey(ValueKey('rotor-$letter')));
+      }
+      await capture('night-shift-built');
+      await tester.tap(find.byTooltip('Play'));
+      await waitForBoardResult('All assigned receivers lit up.');
+      expect(find.text('Beat 164'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
+        findsNWidgets(4),
+      );
+      await capture('night-shift-solved');
+      await tap(find.byTooltip('Edit launch build'));
+      expect(
+        find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
+        findsNothing,
+      );
+      expect(find.text('Beat 0'), findsOneWidget);
       await tap(find.byTooltip('Back to group'));
       await revealSheet('First light');
       for (final sheet in puzzleSet.sheets) {
@@ -496,7 +530,14 @@ void main() {
     await revealSheet('First light');
     for (final sheet in puzzleSet.sheets) {
       final row = await revealSheet(sheet.title);
-      if (['1.1', '1.2', '1.8', '1.20'].contains(sheet.number)) {
+      if ([
+        '1.1',
+        '1.2',
+        '1.8',
+        '1.20',
+        'exchange',
+        'night',
+      ].contains(sheet.progressId)) {
         expect(
           find.descendant(of: row, matching: find.text('DONE')),
           findsOneWidget,

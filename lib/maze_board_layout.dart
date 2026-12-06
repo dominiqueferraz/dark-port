@@ -40,6 +40,21 @@ class MazeBoardLayout {
     return RRect.fromRectAndRadius(surface, const Radius.circular(.23));
   }
 
+  // Keep the frame identifier off the tracks when a lead follows its edge.
+  late final Offset? labelPoint = _labelPoint();
+
+  Offset? _labelPoint() {
+    if (plate.rotates) return rim.outerRect.topLeft + const Offset(.38, .42);
+    for (var y = 0; y < plate.side; y++) {
+      final cell = Cell(0, y);
+      if (!plate.fixedPlate.containsKey(cell) &&
+          !plate.sockets.contains(cell)) {
+        return localPoint(cell);
+      }
+    }
+    return null;
+  }
+
   // The outermost point of a rounded square during a quarter turn.
   late final double _sweep =
       math.sqrt2 * (rim.width / 2 - rim.tlRadiusX) + rim.tlRadiusX;
@@ -56,21 +71,35 @@ class MazeBoardLayout {
 
   double _axisShift(int value, bool horizontal) {
     var shift = 0.0;
-    final spans = <(int, int)>{};
-    for (final p in sheet.plates) {
-      final start = horizontal ? p.origin.x : p.origin.y;
-      if (!spans.add((start, p.side))) continue;
-      // A clip beside a fixed rim needs room for its arrow. A moving
-      // plate also needs clearance for its corners throughout the turn.
-      final spacing = p.rotates
+    for (final span in (horizontal ? _xSpans : _ySpans)) {
+      if (value < span.start) shift -= span.space;
+      if (value >= span.end) shift += span.space;
+    }
+    return shift;
+  }
+
+  late final _xSpans = _spans(true), _ySpans = _spans(false);
+  List<({int start, int end, double space})> _spans(bool horizontal) {
+    int start(MazePlate p) => horizontal ? p.origin.x : p.origin.y;
+    final ordered = [...sheet.plates]
+      ..sort((a, b) => start(a).compareTo(start(b)));
+    final result = <({int start, int end, double space})>[];
+    for (final p in ordered) {
+      var lo = start(p), hi = lo + p.side;
+      var space = p.rotates
           ? math.max(0.0, forPlate(p)._sweep + .66 - (p.side + 1) / 2)
           : sheet.stock.containsKey(BuildTool.invert)
           ? .45
           : 0.0;
-      if (value < start) shift -= spacing;
-      if (value >= start + p.side) shift += spacing;
+      if (result.isNotEmpty && lo < result.last.end) {
+        final previous = result.removeLast();
+        lo = previous.start;
+        hi = math.max(hi, previous.end);
+        space = math.max(space, previous.space);
+      }
+      result.add((start: lo, end: hi, space: space));
     }
-    return shift;
+    return result;
   }
 
   // Allow for tap targets, directional arrows and the travelling digit beside

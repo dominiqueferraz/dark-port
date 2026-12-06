@@ -126,7 +126,7 @@ class _GameShellState extends State<GameShell> {
           onGroup: back,
           onSettings: settings,
           onCompleted: () {
-            if (completed.add(sheet.number)) save();
+            if (completed.add(sheet.progressId)) save();
           },
         );
       } else if (inSet) {
@@ -157,7 +157,7 @@ class _GameShellState extends State<GameShell> {
                                 ),
                               ),
                               title: Text(context.t(puzzle.title)),
-                              trailing: completed.contains(puzzle.number)
+                              trailing: completed.contains(puzzle.progressId)
                                   ? const SheetDoneBadge()
                                   : Icon(
                                       Icons.chevron_right,

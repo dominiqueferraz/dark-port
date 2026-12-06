@@ -9,7 +9,7 @@ import 'drafting_theme.dart';
 import 'junction_maze.dart';
 import 'localization.dart';
 import 'game_audio.dart';
-import 'maze_grid.dart' show Cell, headings;
+import 'maze_grid.dart' show Cell, headings, cellLabel;
 import 'maze_board_layout.dart';
 import 'parts_tray.dart';
 import 'puzzle_console.dart';
@@ -41,8 +41,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   int revision = 0;
   final paintedFibers = <Object, ui.Picture>{};
   late final angles = [
-    for (final _ in widget.sheet.plates)
-      AnimationController.unbounded(vsync: this),
+    for (final _ in run.rotations) AnimationController.unbounded(vsync: this),
   ];
   static const beatDuration = Duration(milliseconds: 115);
   late final travel = AnimationController(vsync: this, duration: beatDuration);
@@ -83,19 +82,28 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void rewind() {
     stop();
     run = JunctionMaze.fromBuild(run.build);
-    for (final angle in angles) {
-      angle.value = 0;
+    for (final (i, angle) in angles.indexed) {
+      angle.value = run.rotations[i].toDouble();
     }
     travel.reset();
     previousStrand = currentStrand = null;
   }
 
   void advance() {
-    if (angles.any((a) => a.isAnimating)) return;
+    if (angles.any((a) => a.isAnimating)) {
+      if (!run.canBuild) return;
+      // Play and Step accept the chosen settings even during the last tap's turn.
+      for (final (i, angle) in angles.indexed) {
+        angle.value = run.rotations[i].toDouble();
+      }
+    }
     final incoming = run.heading;
     final lastPosition = run.position;
     run.step();
-    if (context.sheet.usesFiberConsole && run.position != lastPosition) {
+    if (run.justLaunched) {
+      travel.reset();
+      previousStrand = currentStrand = null;
+    } else if (context.sheet.usesFiberConsole && run.position != lastPosition) {
       final entry = (incoming + 2) % 4;
       final lane = run
           .lanesAt(run.position)!
@@ -190,13 +198,48 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         button: true,
         label: context.t('Fit {part} at {cell}', {
           'part': context.t(tool.label),
-          'cell': '${String.fromCharCode(65 + cell.x)}${cell.y + 1}',
+          'cell': cellLabel(cell),
         }),
         child: GestureDetector(
           key: ValueKey('fit-${cell.x}-${cell.y}'),
           behavior: HitTestBehavior.opaque,
           onTap: () => fit(cell, tool),
           onLongPress: fitted == null ? null : () => fit(cell, fitted),
+        ),
+      ),
+    );
+  }
+
+  Widget _rotorTarget(_FiberGrid grid, int index, Rotor rotor) {
+    final sheet = run.sheet;
+    final target = sheet.plates.length + index;
+    final mark = sheet.targetMark(target);
+    return Positioned.fromRect(
+      rect: Rect.fromCenter(
+        center: grid.center(run.worldCell(rotor.center, rotor.plate)),
+        width: 3 * grid.pitch,
+        height: 3 * grid.pitch,
+      ),
+      child: Semantics(
+        button: true,
+        label: context.t('Turn insert {mark}', {'mark': mark}),
+        child: GestureDetector(
+          key: ValueKey('rotor-$mark'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() {
+            if (!run.turnRotor(index)) return;
+            revision++;
+            final angle = run.rotations[target].toDouble();
+            if (MediaQuery.disableAnimationsOf(context)) {
+              angles[target].value = angle;
+            } else {
+              angles[target].animateTo(
+                angle,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+              );
+            }
+          }),
         ),
       ),
     );
@@ -266,9 +309,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 : 'B received a 0 without the token',
           );
     final resultLabel = gap != null
-        ? context.t('Open joint at {cell}.', {
-            'cell': '${String.fromCharCode(65 + gap.x)}${gap.y + 1}',
-          })
+        ? context.t('Open joint at {cell}.', {'cell': cellLabel(gap)})
         : end == null
         ? null
         : context.t(end.message);
@@ -277,9 +318,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         : receipt != null && receipt.beat == run.beat
         ? dockStatus
         : run.clockInput != null
-        ? (widget.sheet.east == null
+        ? (widget.sheet.east == null && widget.sheet.rotors.isEmpty
                   ? ''
-                  : (run.clockTarget == 0 ? 'W · ' : 'E · ')) +
+                  : '${widget.sheet.targetMark(run.clockTarget)} · ') +
               context.t(
                 run.clockInput == 1
                     ? 'CLK read 1. Turning to {angle}°.'
@@ -287,7 +328,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 {'angle': (run.rotations[run.clockTarget] % 4) * 90},
               )
         : widget.sheet.simpleReceiver
-        ? context.t('Bit {digit}', {'digit': run.digit})
+        ? (widget.sheet.dispatches.isEmpty
+                  ? ''
+                  : 'S${run.sourceIndex + 1} · ') +
+              context.t('Bit {digit}', {'digit': run.digit})
         : context.t(
             run.token
                 ? 'Bit {digit} · carrying token'
@@ -356,11 +400,16 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             context: context,
             builder: (_) => DraftingAlertDialog(
               title: context.t('Parts guide'),
-              content: MazePartRules({
-                ...widget.sheet.stock.keys,
-                if (widget.sheet.has(FiberPart.clock)) BuildTool.clock,
-                BuildTool.lift,
-              }, paired: widget.sheet.east != null),
+              content: MazePartRules(
+                {
+                  ...widget.sheet.stock.keys,
+                  if (widget.sheet.has(FiberPart.clock)) BuildTool.clock,
+                  BuildTool.lift,
+                },
+                paired: widget.sheet.east != null,
+                inserts: widget.sheet.rotors.isNotEmpty,
+                dispatches: widget.sheet.dispatches.isNotEmpty,
+              ),
             ),
           );
         },
@@ -404,6 +453,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     if (run.canFit(Cell(x, y), selected) ||
                         run.fittedToolAt(Cell(x, y)) != null)
                       _fitTarget(grid, Cell(x, y)),
+              if (run.canBuild)
+                for (final (i, rotor) in run.sheet.rotors.indexed)
+                  _rotorTarget(grid, i, rotor),
             ],
           );
         },
@@ -441,7 +493,24 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     1,
                     end?.won == true,
                   ),
-                if (widget.sheet.has(FiberPart.receiver))
+                for (final (i, dispatch) in widget.sheet.dispatches.indexed)
+                  (
+                    label: 'S${i + 1} · ${dispatch.digit}',
+                    role: '→ R${i + 1}',
+                    description: context.t(
+                      'Source {n} sends a {bit} to receiver {n}',
+                      {'n': i + 1, 'bit': dispatch.digit},
+                    ),
+                    digits: [
+                      widget.sheet.fixedReaders[dispatch.sink]!.part ==
+                              FiberPart.receiver
+                          ? 1
+                          : 0,
+                    ],
+                    filled: run.litSinks.contains(dispatch.sink) ? 1 : 0,
+                  ),
+                if (widget.sheet.dispatches.isEmpty &&
+                    widget.sheet.has(FiberPart.receiver))
                   reading(
                     FiberPart.receiver,
                     'Receiver',
@@ -449,7 +518,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     1,
                     end == MazeEnding.lit,
                   ),
-                if (widget.sheet.has(FiberPart.zeroReceiver))
+                if (widget.sheet.dispatches.isEmpty &&
+                    widget.sheet.has(FiberPart.zeroReceiver))
                   reading(
                     FiberPart.zeroReceiver,
                     'Receiver',
@@ -517,16 +587,34 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 }
 
 const clockTargetRule =
-    'W marks West and E marks East. A clock site and the plate it turns carry the same letter. Each plate keeps its own orientation.';
+    'W, M and E mark the west, middle and east plates. Each clock turns the plate or insert with the matching letter.';
+
+const insertRule =
+    'Tap a lettered disc before launch to turn its two passages together. During play a matching CLK turns only that disc on a 1.';
+const dispatchRule =
+    'Sources launch in number order. Send S1 to R1, S2 to R2, and so on with the required digits. Each source inherits the switch positions left by the previous pulse.';
 
 class MazePartRules extends StatelessWidget {
-  const MazePartRules(this.tools, {super.key, this.paired = false});
-  final bool paired;
+  const MazePartRules(
+    this.tools, {
+    super.key,
+    this.paired = false,
+    this.inserts = false,
+    this.dispatches = false,
+  });
+  final bool paired, inserts, dispatches;
   final Iterable<BuildTool> tools;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
+      if (inserts)
+        const HelpEntry(title: 'Turning inserts', description: insertRule),
+      if (dispatches)
+        const HelpEntry(
+          title: 'Numbered deliveries',
+          description: dispatchRule,
+        ),
       if (paired)
         const HelpEntry(title: 'Clock targets', description: clockTargetRule),
       for (final tool in tools)
@@ -705,6 +793,7 @@ class _MazeResultMark extends StatelessWidget {
         : grid.project(grid.layout.joint(run.position, gap, run: run));
     final size = (grid.pitch * .54).clamp(12.0, 24.0);
     final icon = switch (ending) {
+      MazeEnding.allLit ||
       MazeEnding.lit ||
       MazeEnding.escorted ||
       MazeEnding.recovered => Icons.check,
@@ -997,6 +1086,55 @@ class _FiberDrawing extends CustomPainter {
       }
       pen.strokeCap = StrokeCap.round;
       fibers(plate.fixedPlate, innerStrands, true, drawing);
+      for (final (i, rotor) in board.rotors.indexed) {
+        if (rotor.plate != index) continue;
+        final axle = drawing.localPoint(rotor.center);
+        final target = board.plates.length + i;
+        canvas.save();
+        canvas.translate(axle.dx, axle.dy);
+        canvas.drawCircle(
+          Offset.zero,
+          1.48,
+          pen
+            ..style = PaintingStyle.fill
+            ..color = painted
+                ? const Color(0xffdad9bc)
+                : const Color(0xff536775),
+        );
+        canvas.drawCircle(
+          Offset.zero,
+          1.48,
+          pen
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .07
+            ..color = fittingInk,
+        );
+        canvas.rotate(angles[target].value * math.pi / 2);
+        final passages = strandPath(rotorFibers, (cell, lane) {
+          final center = drawing.localPoint(cell);
+          final a = center + vec(lane.a) * .5, b = center + vec(lane.b) * .5;
+          return Path()
+            ..moveTo(a.dx, a.dy)
+            ..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);
+        });
+        if (painted) {
+          paintedStrand(rotorFibers, passages, WatercolourArt.turn);
+        } else {
+          _drawFiber(
+            canvas,
+            passages,
+            jacket: Colors.black,
+            core: SheetStyle.fiberRedCore,
+          );
+        }
+        canvas.restore();
+        lettering(
+          board.targetMark(target),
+          axle,
+          .74,
+          painted ? ink : SheetStyle.mazeIvory,
+        );
+      }
       // Player-laid strands follow the same lane geometry as their fixed neighbours.
       for (final e in run.build.tiles.entries) {
         if (e.key.plate != index) continue;
@@ -1019,12 +1157,12 @@ class _FiberDrawing extends CustomPainter {
           );
         }
       }
-      if (board.east != null) {
-        final mark = drawing.rim.outerRect.topLeft + const Offset(.38, .42);
+      final mark = drawing.labelPoint;
+      if (board.east != null && mark != null) {
         canvas.translate(mark.dx, mark.dy);
         canvas.rotate(-angles[index].value * math.pi / 2);
         lettering(
-          index == 0 ? 'W' : 'E',
+          board.targetMark(index),
           Offset.zero,
           .56,
           painted ? ink : SheetStyle.mazeIvory,
@@ -1040,6 +1178,7 @@ class _FiberDrawing extends CustomPainter {
       Color ink, {
       bool active = false,
       bool terminal = false,
+      bool numbered = false,
     }) {
       final c = layout.point(cell);
       canvas.save();
@@ -1047,11 +1186,15 @@ class _FiberDrawing extends CustomPainter {
       canvas.scale(MazeBoardLayout.deviceScale);
       canvas.translate(-c.dx, -c.dy);
       final rect = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: c, width: .91, height: .70),
-        const Radius.circular(.15),
+        Rect.fromCenter(
+          center: c,
+          width: numbered ? 1.48 : .91,
+          height: numbered ? 1.02 : .70,
+        ),
+        Radius.circular(numbered && !terminal ? .52 : .15),
       );
       var face = rect.outerRect;
-      if (painted) {
+      if (painted && !numbered) {
         final art = switch (label) {
           '1' => WatercolourArt.source,
           'T1' => WatercolourArt.token,
@@ -1094,10 +1237,16 @@ class _FiberDrawing extends CustomPainter {
           pen
             ..style = PaintingStyle.stroke
             ..color = ink
-            ..strokeWidth = active ? .055 : .035,
+            ..strokeWidth = numbered
+                ? .075
+                : active
+                ? .055
+                : .035,
         );
       }
-      final textSize = painted
+      final textSize = numbered
+          ? .78
+          : painted
           ? math.min(
               .46,
               math.min(face.height * .90, face.width / (label.length * .62)),
@@ -1140,7 +1289,7 @@ class _FiberDrawing extends CustomPainter {
 
     if (run.canBuild &&
         (selected == BuildTool.clock || selected == BuildTool.invert)) {
-      for (final p in board.outside.keys) {
+      for (final p in {...board.outside.keys, ...?board.clockSites?.keys}) {
         if (run.canFit(p, selected)) {
           canvas.drawCircle(
             layout.point(p),
@@ -1160,13 +1309,13 @@ class _FiberDrawing extends CustomPainter {
         }
       }
     }
-    if (board.east != null) {
+    if (board.east != null || board.rotors.isNotEmpty) {
       for (final site in board.clockSites!.entries) {
         lettering(
-          site.value == 0 ? 'W' : 'E',
+          board.targetMark(site.value),
           layout.point(site.key) + const Offset(0, -.56),
-          .42,
-          ink,
+          .52,
+          !painted && board.onPlate(site.key) ? SheetStyle.mazeIvory : ink,
         );
       }
     }
@@ -1174,19 +1323,33 @@ class _FiberDrawing extends CustomPainter {
     final head = !painted && currentStrand != null
         ? _drawTravelLight(canvas, currentStrand!)
         : null;
-    device(board.source, board.sourceHeading, '1', SheetStyle.mazeIvory, ink);
+    if (board.dispatches.isEmpty) {
+      device(board.source, board.sourceHeading, '1', SheetStyle.mazeIvory, ink);
+    } else {
+      for (final (i, dispatch) in board.dispatches.indexed) {
+        device(
+          dispatch.source,
+          dispatch.heading,
+          'S${i + 1}',
+          SheetStyle.mazeIvory,
+          ink,
+          numbered: true,
+        );
+      }
+    }
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       final active = run.build.readers.containsKey(d.at);
       final lit = switch (d.part) {
         FiberPart.receiver ||
-        FiberPart.zeroReceiver => run.ending == MazeEnding.lit,
+        FiberPart.zeroReceiver => run.litSinks.contains(d.at),
         FiberPart.archive => run.ending?.won == true,
         _ => false,
       };
+      final receiver = board.dispatches.indexWhere((s) => s.sink == d.at);
       device(
         d.at,
         d.heading,
-        d.part.label,
+        receiver < 0 ? d.part.label : 'R${receiver + 1}',
         lit
             ? targetInk
             : active
@@ -1194,6 +1357,7 @@ class _FiberDrawing extends CustomPainter {
             : SheetStyle.mazeIvory,
         lit ? SheetStyle.mazeIvory : ink,
         active: active,
+        numbered: receiver >= 0,
         terminal:
             d.part == FiberPart.receiver || d.part == FiberPart.zeroReceiver,
       );
