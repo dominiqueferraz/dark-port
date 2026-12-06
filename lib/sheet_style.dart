@@ -124,8 +124,9 @@ class SheetStyle {
   static const mazeIvory = Color(0xfff8f1dd);
   static const mazeInk = Color(0xff18354a);
   static const fiberJacket = Color(0xff191919);
-  static const fiberPlate = Color(0xff292929);
+  static const fiberPlate = Color(0xff451e26);
   static const fiberPanel = Color(0xfff4f4f2);
+  static const fiberRedCore = Color(0xffff5952);
   static const fiberCore = Color(0xffffd8d4);
   static const fittingInk = Color(0xffa12228);
   static const fittingRed = Color(0xffed4544);
