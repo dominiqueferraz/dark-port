@@ -212,6 +212,20 @@ class MazeBoardLayout {
     final aOnPlate = plate.contains(a), bOnPlate = plate.contains(b);
     if (aOnPlate == bOnPlate) {
       final midpoint = (pa + pb) / 2;
+      // Fixed fibers and fitted pieces share the edge of the outlined socket.
+      // The painter uses launch coordinates; a moving pulse uses the turned grid.
+      Cell local(Cell p) => run?.localCell(p, index) ?? p - plate.origin;
+      final sockets = aOnPlate ? plate.sockets : sheet.outsideSockets;
+      final fixed = aOnPlate ? plate.fixedPlate : sheet.outside;
+      final first = aOnPlate ? local(a) : a;
+      final second = aOnPlate ? local(b) : b;
+      final towardB = localPoint(b - a);
+      if (sockets.contains(first) && fixed.containsKey(second)) {
+        return pa + towardB * (socketWidth / 2);
+      }
+      if (sockets.contains(second) && fixed.containsKey(first)) {
+        return pb - towardB * (socketWidth / 2);
+      }
       if (!plate.rotates || !aOnPlate) return midpoint;
       // Loose ends stop inside the rim. Fixed connectors pass through it.
       final surface = rim.outerRect.shift(plateOrigin);

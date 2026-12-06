@@ -777,7 +777,7 @@ const junctionRule =
     'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.';
 
 const rotationContactRule =
-    'A small dot marks a fiber end that can connect as a plate turns. When two ends align, their dots meet. The triangle in a plate’s corner turns with the plate.';
+    'Matching dots meet when a plate turns into position. A short crossbar marks a blind end where a pulse stops. The corner triangle shows the plate’s orientation.';
 
 const insertRule =
     'Tap a lettered disc before launch to turn its two passages together. During play a matching CLK turns only that disc on a 1.';
@@ -1292,6 +1292,32 @@ class _FiberDrawing extends CustomPainter {
       shadow(strands);
       drawStrands(map, strands);
       canvas.restore();
+      // A transverse cap marks the closed end at the simulation's stopping cell.
+      final cap = Paint()
+        ..color = painted
+            ? SheetStyle.watercolourFiberInk
+            : SheetStyle.fiberJacket
+        ..strokeWidth = painted ? .12 : .20
+        ..strokeCap = StrokeCap.square;
+      final capFace = Paint()
+        ..color = SheetStyle.mazeIvory
+        ..strokeWidth = .065;
+      for (final e in map.entries) {
+        final lane = e.value.singleOrNull;
+        if (lane == null || lane.b >= 0) continue;
+        final cell = onPlate ? drawing.plate.origin + e.key : e.key;
+        if (cell == board.source ||
+            board.fixedReaders.containsKey(cell) ||
+            board.dispatches.any((d) => d.source == cell)) {
+          continue;
+        }
+        final center = centerOf(e.key);
+        final side = vec((lane.a + 1) % 4) * .18;
+        canvas.drawLine(center - side, center + side, cap);
+        if (!painted) {
+          canvas.drawLine(center - side, center + side, capFace);
+        }
+      }
       for (final e in crossings) {
         final center = centerOf(e.key);
         canvas.save();

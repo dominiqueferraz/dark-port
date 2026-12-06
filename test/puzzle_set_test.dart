@@ -131,6 +131,52 @@ void main() {
     }
   });
 
+  test('each Relay plate decoy stops a pulse from a real launch', () {
+    for (final (route, changes, tip) in [
+      (4, [(BuildTool.elbow, const Cell(13, 4), 1)], const Cell(14, 4)),
+      (0, [(BuildTool.straight, const Cell(15, 4), 2)], const Cell(16, 3)),
+      (0, [
+        (BuildTool.straight, const Cell(15, 5), 1),
+        (BuildTool.straight, const Cell(16, 5), 1),
+      ], const Cell(17, 7)),
+    ]) {
+      final run = assemble(7, routes[7]![route]);
+      for (final (tool, cell, taps) in changes) {
+        if (run.fittedToolAt(cell) != null) {
+          expect(run.dropFitting(cell, null), isTrue);
+        }
+        for (var tap = 0; tap < taps; tap++) {
+          expect(run.fit(cell, tool), isTrue);
+        }
+      }
+      play(run);
+      expect(run.ending, MazeEnding.openEnd);
+      expect(run.openJoint, isNull);
+      expect(run.localCell(run.position, 0) + run.sheet.origin, tip);
+    }
+  });
+
+  test('the Relay blind tip meets the socket edge through every turn', () {
+    final run = JunctionMaze(sheet: MazeSheet.atSlot(7));
+    final layout = MazeBoardLayout(run.sheet);
+    const socket = Cell(13, 4), tip = Cell(14, 4);
+    for (var turn = 0; turn < 4; turn++) {
+      run.rotations[0] = turn;
+      final a = run.worldCell(socket - run.sheet.origin, 0);
+      final b = run.worldCell(tip - run.sheet.origin, 0);
+      final delta = b - a;
+      final edge = layout.point(a) +
+          Offset(delta.x.toDouble(), delta.y.toDouble()) *
+              (MazeBoardLayout.socketWidth / 2);
+      expect(layout.joint(a, b, run: run), edge);
+      expect(layout.joint(b, a, run: run), edge);
+      if (turn == 0) {
+        expect(layout.joint(a, b), edge);
+        expect(layout.joint(b, a), edge);
+      }
+    }
+  });
+
   test('a copied bit returns to the same Copy and feeds the next delivery', () {
     final run = assemble(7, routes[7]![4]);
     const copy = Cell(3, 4), inverter = Cell(1, 9);
