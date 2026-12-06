@@ -45,7 +45,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Plate',
-          description: 'Outlined sockets hold routing pieces. Where a plate can turn, its fibers and sockets turn together. The outer fibers stay in place.',
+          description: 'Fit pieces in outlined sockets. Trace the fixed bends and crossings before you build. A fiber that ends inside the plate stops the pulse. Fitted pieces and fixed fibers turn together.',
         ),
         const HelpEntry(
           title: 'Rotating contacts',
@@ -59,7 +59,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'End of a run',
-          description: 'A check marks the final delivery on the board. An open joint, a closed loop or a rejected delivery stops the run. The marker shows where it ended.',
+          description: 'A check marks the final delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. The marker shows where it ended.',
         ),
       ],
       'Controls': [

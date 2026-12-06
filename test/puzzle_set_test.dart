@@ -131,8 +131,47 @@ void main() {
     }
   });
 
+  test('a copied bit returns to the same Copy and feeds the next delivery', () {
+    final run = assemble(7, routes[7]![4]);
+    const copy = Cell(3, 4), inverter = Cell(1, 9);
+    expect(run.sheet.fixedReaders[inverter]?.part, FiberPart.invert);
+    expect(
+      run.build.readers.values.where((r) => r.part == FiberPart.copy),
+      hasLength(1),
+    );
+    var returning = run.pulses.single;
+    final splits = <(int, int)>[], writes = <(int, int)>[];
+    final clocks = <(int, int)>[];
+    while (run.ending == null && run.beat < 100) {
+      final incoming = returning.position + headings[returning.heading] == copy;
+      final arriving = [
+        for (final p in run.pulses)
+          if (p.position + headings[p.heading] == run.sheet.outputStation!.at)
+            p.digit,
+      ];
+      final before = run.outputFilled;
+      run.step();
+      if (incoming) {
+        final atCopy = run.pulses.where((p) => p.position == copy);
+        expect(atCopy, hasLength(2));
+        expect(atCopy.first, same(returning));
+        returning = atCopy.last;
+        expect(returning.heading, 1);
+        splits.add((run.beat, returning.digit));
+      }
+      if (run.clockInput case final input?) clocks.add((run.beat, input));
+      if (run.outputFilled > before) {
+        writes.add((run.beat, arriving.single));
+      }
+    }
+    expect(splits, [(3, 1), (25, 0), (47, 1), (69, 0)]);
+    expect(clocks, [(4, 1), (26, 0), (48, 1), (70, 0)]);
+    expect(writes, [(31, 1), (53, 0), (77, 1)]);
+    expect(run.ending, MazeEnding.outputFull);
+  });
+
   test('Relay can divert just the second copy through one token station', () {
-    final run = assemble(7, routes[7]!.last);
+    final run = assemble(7, routes[7]![3]);
     expect(run.dropFitting(const Cell(7, 8), const Cell(7, 7)), isTrue);
     expect(run.turnJunction(const Cell(3, 7)), isTrue);
     expect(run.dropFitting(const Cell(6, 11), const Cell(4, 10)), isTrue);
@@ -201,6 +240,15 @@ void main() {
       expect(straight.solutionStars, 0);
     },
   );
+
+  test('turning into the capped upper lead stops Carbon Copy', () {
+    final run = assemble(6, routes[6]!.first);
+    expect(run.fit(const Cell(11, 3), BuildTool.elbow), isTrue);
+    play(run);
+    expect(run.ending, MazeEnding.openEnd);
+    expect(run.position, const Cell(10, 3));
+    expect(run.outputFilled, 0);
+  });
 
   test('a busy OUT rejects both arrivals, including on the final slot', () {
     for (final filled in [0, 1]) {

@@ -10,7 +10,7 @@ Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **
 | 1.4 · Bit Wheel | Wire the open squares around two crossings on a 9×9 plate. Different rim pairings can write 0, 1, 1. |
 | 1.5 · Coupled Return | Fit passages on the 8×8 West plate and the 5×5 East plate. Bring the pulse past the same OUT three times to write 1, 1, 0. |
 | 1.6 · Carbon Copy | Wire two paths through the panel, or fit the outer loop and send the copy up through the panel. The center lead and outer loop can fill OUT with zero tokens. |
-| 1.7 · Relay Copies | Clock the plate with the first copy, or send that copy over the top and clock the plate with the original. The left and right clocks each support a three-token route. The center clock opens a route that bypasses every T1. |
+| 1.7 · Relay Copies | Clock the plate with the first copy, or send that copy over the top and clock the plate with the original. The left and right clocks each support a three-token route. The center clock opens a route that bypasses every T1. A single Copy can also feed itself through the fixed NOT and send three deliveries across the turning plate. |
 
 The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats.
 
@@ -34,4 +34,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover all twelve reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of all five mazes.
+Run `flutter analyze` and `flutter test`. The tests cover all twenty-one reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of all seven mazes.

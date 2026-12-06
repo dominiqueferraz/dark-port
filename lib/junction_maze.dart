@@ -85,7 +85,7 @@ enum BuildTool {
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
     junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. Tap it to cycle through the two elbow pairings.',
-    copy => 'Fit Copy on a fixed crossing. A bit arriving from either side of the arrow continues straight and sends a duplicate along the arrow. Both move one cell per beat. The original keeps any tokens. Tap to turn the arrow.',
+    copy => 'Turn Copy to aim its branch. A bit crossing the arrow continues straight with its tokens and sends a duplicate along the arrow. Both move one cell per beat. A returning bit can split here again.',
     clock => 'A bit following the arrow turns the connected plate 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };

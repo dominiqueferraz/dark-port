@@ -224,6 +224,7 @@ void main() {
               2 when i == 0 && turn == 3 => 0,
               3 => route == routes[3]!.first ? 6 : 8,
               4 || 5 => 4,
+              7 when turn == 2 && route == routes[7]![4] => 2,
               7 when turn != 1 => 0,
               _ => 2,
             }, reason: '${sheet.title} plate $i at $turn quarter turns');
@@ -289,6 +290,16 @@ void main() {
           }
           play(miss);
           expect(miss.position, const Cell(8, 8));
+          expect(miss.openJoint, isNull);
+          blind = miss.ending == MazeEnding.openEnd;
+        }
+        if (sheet.slot == 7 && route == routes[7]![4]) {
+          final miss = JunctionMaze.fromBuild(run.build);
+          for (var i = 0; i < 3; i++) {
+            expect(miss.fit(const Cell(1, 7), BuildTool.elbow), isTrue);
+          }
+          play(miss);
+          expect(miss.position, const Cell(1, 6));
           expect(miss.openJoint, isNull);
           blind = miss.ending == MazeEnding.openEnd;
         }
