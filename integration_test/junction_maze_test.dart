@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:dark_port/junction_maze.dart' show BuildTool, MazeSheet;
+import 'package:dark_port/junction_maze.dart' show BuildTool, MazeSheet, puzzleSet;
 import 'package:dark_port/main.dart';
-import 'package:dark_port/machine.dart' show Cell;
+import 'package:dark_port/maze_grid.dart' show Cell;
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/puzzle_brief.dart';
@@ -18,7 +18,7 @@ import 'support/landscape.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('open the maze from home and return to an untouched campaign', (
+  testWidgets('play all three Puzzle Set sheets from the title screen', (
     tester,
   ) async {
     await useLandscape(tester);
@@ -64,8 +64,13 @@ void main() {
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       await capture('home');
-      await tester.tap(find.text('Maze prototype'));
+      await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
+      expect(find.text('Puzzle Set'), findsOneWidget);
+      expect(find.text('Group 1'), findsOneWidget);
+      expect(find.text('1.8'), findsOneWidget);
+      expect(find.text('1.3'), findsNothing);
+      await capture('puzzle-set');
       await tester.tap(find.text('First light'));
       await tester.pumpAndSettle();
       Future<void> fit(String tool, int x, int y, int count) async {
@@ -135,9 +140,6 @@ void main() {
         final board = tester.widget<Scaffold>(find.byType(Scaffold).last);
         expect(board.backgroundColor!.computeLuminance(), greaterThan(.7));
         for (final name in [
-          'Back to group',
-          'Parts guide',
-          'Settings',
           'Normal',
           'Undo',
           'Redo',
@@ -255,9 +257,7 @@ void main() {
       await waitForBoardResult('The receiver lit up.');
       expect(find.text('Beat 11'), findsOneWidget);
       await capture('first-light-detour');
-      await tester.tap(find.byTooltip('Home'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Maze prototype'));
+      await tester.tap(find.byTooltip('Back to group'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Underpass'));
       await tester.pumpAndSettle();
@@ -286,7 +286,7 @@ void main() {
       await capture('underpass-return');
       await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Maze prototype'));
+      await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Switchback'));
       await tester.pumpAndSettle();
@@ -363,7 +363,7 @@ void main() {
       ]) {
         await tester.tap(find.byTooltip('Home'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Maze prototype'));
+        await tester.tap(find.text('Play'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Switchback'));
         await tester.pumpAndSettle();
@@ -379,6 +379,11 @@ void main() {
     }
     await tester.tap(find.text('Play'));
     await tester.pumpAndSettle();
-    expect(find.text('ENDLESS MODE'), findsOneWidget);
+    expect(find.text('Puzzle Set'), findsOneWidget);
+    for (final sheet in puzzleSet.sheets) {
+      expect(find.text(sheet.number), findsOneWidget);
+      expect(find.text(sheet.title), findsOneWidget);
+    }
+    expect(find.text('DONE'), findsNWidgets(3));
   });
 }

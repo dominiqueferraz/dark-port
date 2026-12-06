@@ -1,13 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import 'audio_settings.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
-import 'machine.dart';
-import 'machine_drawing.dart';
+import 'junction_maze.dart';
+import 'junction_maze_room.dart' show MazeToolIcon;
 import 'sheet_style.dart';
 
 /// Player preferences and the local progress reset.
@@ -30,7 +28,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context) => DraftingAlertDialog(
         title: context.t('Reset all progress?'),
         content: Text(
-          context.t('This clears saved machines and stars on this device.'),
+          context.t('This clears completed puzzles on this device.'),
         ),
         actions: [
           DraftingDialogButton(
@@ -428,7 +426,17 @@ class _ThemeCard extends StatelessWidget {
                     ),
                     child: SheetBackground(
                       style: theme,
-                      child: CustomPaint(painter: _ThemePreview(theme)),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          for (final tool in [
+                            BuildTool.elbow,
+                            BuildTool.invert,
+                            BuildTool.clock,
+                          ])
+                            MazeToolIcon(tool, size: 30, style: theme),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -439,37 +447,6 @@ class _ThemeCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ThemePreview extends CustomPainter {
-  const _ThemePreview(this.sheet);
-
-  final SheetStyle sheet;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final tile = Size(size.width / 3, size.height);
-    final unit = math.min(tile.width * .76, tile.height * .76);
-    drawFadedGrid(canvas, Offset.zero & size, tile, sheet.ink);
-    final row = Offset(0, size.height / 2);
-    drawSource(canvas, row + Offset(tile.width * .5, 0), unit, (
-      at: const Cell(0, 0),
-      direction: 0,
-      value: 1,
-    ), sheet);
-    drawPiece(canvas, row + Offset(tile.width * 1.5, 0), unit, (
-      part: Part.turn,
-      direction: 0,
-    ), sheet);
-    drawSink(canvas, row + Offset(tile.width * 2.5, 0), unit, (
-      at: const Cell(2, 0),
-      label: 'A',
-      wants: const [1],
-    ), sheet);
-  }
-
-  @override
-  bool shouldRepaint(_ThemePreview old) => sheet != old.sheet;
 }
 
 class _SettingsRow extends StatelessWidget {

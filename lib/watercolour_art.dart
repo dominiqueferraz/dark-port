@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'machine.dart';
 
 /// Individual offline paintings. Board, tray and guide share each decoded sprite.
 enum WatercolourArt {
@@ -12,26 +11,14 @@ enum WatercolourArt {
   tabWash,
   turn,
   copy,
-  mirror,
   invert,
-  repeater,
-  antenna,
   source,
   sink,
   token,
-  wall,
-  station,
-  coolant,
-  manipulator,
-  comms;
+  station;
 
   String get path => switch (this) {
-    paper ||
-    tabWash ||
-    station ||
-    coolant ||
-    manipulator ||
-    comms => 'assets/watercolour/$name.webp',
+    paper || tabWash || station => 'assets/watercolour/$name.webp',
     _ => 'assets/watercolour/outlines/$name.webp',
   };
   static final _images = <WatercolourArt, ui.Image>{};
@@ -61,23 +48,6 @@ enum WatercolourArt {
       codec.dispose();
     }
   }
-
-  static WatercolourArt housing(Part part) => switch (part) {
-    Part.turn => turn,
-    Part.mirror => mirror,
-    Part.invert => invert,
-    Part.repeater => repeater,
-    Part.antenna => antenna,
-    _ => copy,
-  };
-
-  static WatercolourArt groupScene(String group) => switch (group) {
-    'Routing' || 'Switching' || 'Control' => station,
-    'Feedback' || 'Memory' || 'Streams' => coolant,
-    'Reach' || 'Timing' => manipulator,
-    'Antennas' || 'Logic' => comms,
-    _ => throw ArgumentError.value(group, 'group'),
-  };
 
   // Follow the painted edge of the original Turn or Copy sprite along a fiber.
   // Each row samples pigment across the stroke, including its irregular edge.
@@ -204,14 +174,10 @@ enum WatercolourArt {
   Rect get _pigmentBounds => switch (this) {
     turn => const Rect.fromLTRB(8, 8, 246, 248),
     copy => const Rect.fromLTRB(8, 10, 248, 245),
-    mirror => const Rect.fromLTRB(8, 8, 247, 247),
     invert => const Rect.fromLTRB(8, 7, 249, 123),
-    repeater => const Rect.fromLTRB(9, 9, 233, 247),
-    antenna => const Rect.fromLTRB(9, 8, 241, 247),
     source => const Rect.fromLTRB(9, 9, 245, 246),
     sink => const Rect.fromLTRB(9, 6, 250, 108),
     token => const Rect.fromLTRB(7, 8, 247, 248),
-    wall => const Rect.fromLTRB(8, 8, 247, 245),
     _ =>
       Offset.zero & Size(_image!.width.toDouble(), _image!.height.toDouble()),
   };

@@ -1,18 +1,16 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
 import 'drafting_controls.dart';
+import 'drafting_theme.dart';
 import 'game_audio.dart';
+import 'junction_maze.dart';
+import 'junction_maze_room.dart';
 import 'localization.dart';
-import 'machine.dart';
-import 'how_to_play.dart';
-import 'machine_room.dart';
-import 'machine_store.dart';
+import 'maze_store.dart';
 import 'settings_screen.dart';
-import 'sheet_picker.dart';
 import 'sheet_style.dart';
-import 'watercolour_art.dart';
 import 'title_cover.dart';
+import 'watercolour_art.dart';
 
 class GameShell extends StatefulWidget {
   const GameShell({
@@ -21,38 +19,28 @@ class GameShell extends StatefulWidget {
     required this.audioEnabled,
     required this.settingsLoaded,
   });
-  final MachineStore store;
+  final MazeStore store;
   final bool audioEnabled, settingsLoaded;
   @override
   State<GameShell> createState() => _GameShellState();
 }
 
 class _GameShellState extends State<GameShell> {
-  late Future<List<MachineLevel>> loading;
-  late MachineProgress progress;
-  var picker = false;
-  int? index, lastOpened;
-  String? group;
+  late Future<void> loading = load();
+  var completed = <String>{};
+  var inSet = false;
+  MazeSheet? current;
   int revision = 0;
-  @override
-  void initState() {
-    super.initState();
-    loading = load();
-  }
 
-  Future<List<MachineLevel>> load() async {
-    final levels = MachineLevel.catalog(
-      await rootBundle.loadString('assets/machine/levels.json'),
-    );
+  Future<void> load() async {
     await WatercolourArt.load();
-    progress = await widget.store.load(levels);
-    return levels;
+    completed = await widget.store.load();
   }
 
   Future<void> save() async {
     final id = ++revision;
     try {
-      await widget.store.write(progress);
+      await widget.store.write(completed);
     } catch (_) {
       if (mounted && id == revision) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -66,18 +54,17 @@ class _GameShellState extends State<GameShell> {
   }
 
   Future<bool> reset() async {
-    final fresh = MachineProgress();
     try {
-      await widget.store.write(fresh);
+      await widget.store.write({});
     } catch (_) {
       return false;
     }
     if (mounted) {
       setState(() {
-        progress = fresh;
-        index = lastOpened = null;
-        group = null;
-        picker = false;
+        revision++;
+        completed.clear();
+        current = null;
+        inSet = false;
       });
     }
     return true;
@@ -88,6 +75,40 @@ class _GameShellState extends State<GameShell> {
       builder: (_) => SettingsScreen(onResetProgress: reset),
     ),
   );
+
+  void home() => setState(() {
+    current = null;
+    inSet = false;
+  });
+
+  void back() => setState(() {
+    if (current != null) {
+      current = null;
+    } else {
+      inSet = false;
+    }
+  });
+
+  void help() => showDialog<void>(
+    context: context,
+    builder: (_) => DraftingAlertDialog(
+      title: context.t('How to play'),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.t(
+                'Build a route from the source to the marked receiver. At crossings the pulse stays on its strand. Play runs the circuit, Step advances one cell and Rewind returns to your build.',
+              ),
+            ),
+            const MazePartRules(BuildTool.values),
+          ],
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => FutureBuilder(
     future: loading,
@@ -102,104 +123,75 @@ class _GameShellState extends State<GameShell> {
           ),
         );
       }
-      if (!snapshot.hasData || !widget.settingsLoaded) {
+      if (snapshot.connectionState != ConnectionState.done ||
+          !widget.settingsLoaded) {
         return const DraftingScaffold(
           child: Center(child: CircularProgressIndicator()),
         );
       }
-      final levels = snapshot.requireData, i = index;
+      final sheet = current;
       final Widget page;
-      if (i != null) {
-        final level = levels[i];
-        page = MachineRoom(
-          key: ValueKey(level.id),
-          level: level,
-          number: i + 1,
-          sheetNumber: levels.sheetNumber(i),
-          count: levels.length,
-          initial: progress.layouts[level.id] ?? {},
-          previouslyStarted: progress.hasStarted(level.id),
-          history: progress.historyFor(level.id),
-          stars: progress.stars[level.id] ?? 0,
-          pace: progress.pace,
-          lessons: progress.lessons,
-          onLessonChanged: save,
-          onLayout: (layout) {
-            progress.recordLayout(level.id, layout);
-            save();
-          },
-          onStars: (marks) {
-            progress.stars[level.id] = (progress.stars[level.id] ?? 0) | marks;
-            save();
-          },
-          onPace: (pace) {
-            progress.pace = pace;
-            save();
-          },
-          onBack: () => setState(() => index = null),
+      if (sheet != null) {
+        page = JunctionMazeRoom(
+          key: ValueKey(sheet.number),
+          sheet: sheet,
+          onHome: home,
+          onGroup: back,
           onSettings: settings,
-          onHome: () => setState(() {
-            index = null;
-            picker = false;
-          }),
-          onNext: () => setState(() {
-            if (i + 1 < levels.length && progress.isUnlocked(levels, i + 1)) {
-              index = lastOpened = i + 1;
-              group = levels[i + 1].group;
-            } else {
-              index = null;
-            }
-          }),
-        );
-      } else if (picker) {
-        page = SheetPicker(
-          levels: levels,
-          progress: progress,
-          key: ValueKey(group),
-          group: group,
-          onGroup: (name) => setState(() => group = name),
-          focus: lastOpened,
-          onOpen: (i) {
-            if (progress.isUnlocked(levels, i)) {
-              setState(() => index = lastOpened = i);
-            }
+          onCompleted: () {
+            if (completed.add(sheet.number)) save();
           },
-          onBack: () => setState(() {
-            if (group == null) {
-              picker = false;
-            } else {
-              group = null;
-            }
-          }),
+        );
+      } else if (inSet) {
+        page = DraftingScaffold(
+          child: DraftingSheet(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ConsoleHeader(
+                  title: context.t(puzzleSet.title),
+                  caption: context.t('Group {n}', {'n': puzzleSet.number}),
+                  onBack: home,
+                ),
+                Expanded(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: ListView(
+                      children: [
+                        for (final puzzle in puzzleSet.sheets)
+                          ListTile(
+                            leading: Text(
+                              puzzle.number,
+                              style: draftingLettering(18),
+                            ),
+                            title: Text(context.t(puzzle.title)),
+                            trailing: completed.contains(puzzle.number)
+                                ? const SheetDoneBadge()
+                                : const Icon(Icons.chevron_right),
+                            onTap: () => setState(() => current = puzzle),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       } else {
         page = TitleCover(
-          onPlay: () => setState(() {
-            lastOpened = null;
-            group = null;
-            picker = true;
-          }),
-          onHelp: () => showMachineControls(context),
+          onPlay: () => setState(() => inSet = true),
+          onHelp: help,
           onSettings: settings,
         );
       }
       return PopScope(
-        canPop: !picker,
+        canPop: !inSet,
         onPopInvokedWithResult: (popped, _) {
-          if (!popped) {
-            setState(() {
-              if (index != null) {
-                index = null;
-              } else if (group != null) {
-                group = null;
-              } else {
-                picker = false;
-              }
-            });
-          }
+          if (!popped) back();
         },
         child: GameAudio(
-          boardGroup: i != null && widget.audioEnabled ? levels[i].group : null,
+          onBoard: sheet != null && widget.audioEnabled,
           settings: SheetLook.of(context).audio,
           child: page,
         ),

@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'licenses_screen.dart';
-import 'junction_maze.dart';
-import 'junction_maze_room.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
@@ -19,33 +17,6 @@ class TitleCover extends StatelessWidget {
   });
 
   final VoidCallback onPlay, onHelp, onSettings;
-
-  Future<void> _chooseMaze(BuildContext context) async {
-    final chosen = await showDialog<MazeSheet>(
-      context: context,
-      builder: (dialog) => DraftingAlertDialog(
-        title: context.t('Fiber mazes'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final sheet in MazeSheet.all)
-                ListTile(
-                  leading: Text(sheet.number),
-                  title: Text(context.t(sheet.title)),
-                  onTap: () => Navigator.pop(dialog, sheet),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (chosen == null || !context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => JunctionMazeRoom(sheet: chosen)),
-    );
-  }
 
   void _showAbout(BuildContext context) {
     final version = [
@@ -61,7 +32,7 @@ class TitleCover extends StatelessWidget {
             : context.t('Version {version}', {'version': version}),
         content: Text(
           context.t(
-            'An offline puzzle game aboard the Dark Port space station. Place and turn instruments to guide each bit to its destination.',
+            'An offline puzzle game aboard the Dark Port space station. Build fiber routes to guide each bit to its destination.',
           ),
         ),
         actions: [
@@ -102,7 +73,6 @@ class TitleCover extends StatelessWidget {
         const SizedBox(height: 22),
         for (final (label, icon, action) in [
           ('Play', Icons.play_arrow, onPlay),
-          ('Maze prototype', Icons.rotate_right, () => _chooseMaze(context)),
           ('How to play', Icons.help_outline, onHelp),
           ('Settings', Icons.settings_outlined, onSettings),
         ])

@@ -1,4 +1,4 @@
-import 'machine.dart' show Cell, headings;
+import 'maze_grid.dart' show Cell, headings;
 
 typedef FiberLane = ({int a, int b});
 typedef FiberMap = Map<Cell, List<FiberLane>>;
@@ -80,6 +80,16 @@ class MazeBuild {
     ..readers.addAll(readers);
 }
 
+final puzzleSet = (
+  number: 1,
+  title: 'Puzzle Set',
+  sheets: List<MazeSheet>.unmodifiable([
+    MazeSheet.firstLight,
+    MazeSheet.underpass,
+    MazeSheet.switchback,
+  ]),
+);
+
 class MazeSheet {
   MazeSheet({
     required this.number,
@@ -112,8 +122,6 @@ class MazeSheet {
   late final fixedReaders = {for (final part in fixtures) part.at: part};
   bool onPlate(Cell p) => _inside(p - origin, side);
   late final simpleReceiver = fixtures.any((r) => r.part == FiberPart.receiver);
-
-  static final all = [firstLight, underpass, switchback];
 
   static const _firstOrigin = Cell(2, 1), _firstSide = 4;
   static final _firstGaps = {const Cell(0, 2), const Cell(3, 2)};

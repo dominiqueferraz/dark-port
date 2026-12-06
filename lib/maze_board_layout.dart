@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'junction_maze.dart';
-import 'machine.dart' show Cell, headings;
+import 'maze_grid.dart' show Cell, headings;
 
 /// Drawing coordinates in cell units. The routing model always advances one cell.
 class MazeBoardLayout {
@@ -13,7 +13,7 @@ class MazeBoardLayout {
   static const socketWidth = .68;
 
   // Fit the largest occupied span once so switching sheets preserves cell size.
-  static final Size fitSize = MazeSheet.all
+  static final Size fitSize = puzzleSet.sheets
       .map((sheet) => MazeBoardLayout(sheet).field.size)
       .reduce(
         (a, b) =>

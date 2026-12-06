@@ -8,7 +8,8 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
 import 'localization.dart';
-import 'machine.dart' show Cell, headings;
+import 'game_audio.dart';
+import 'maze_grid.dart' show Cell, headings;
 import 'maze_board_layout.dart';
 import 'parts_tray.dart';
 import 'puzzle_console.dart';
@@ -18,7 +19,15 @@ import 'watercolour_art.dart';
 import 'watercolour_icons.dart';
 
 class JunctionMazeRoom extends StatefulWidget {
-  const JunctionMazeRoom({super.key, required this.sheet});
+  const JunctionMazeRoom({
+    super.key,
+    required this.sheet,
+    this.onHome,
+    this.onGroup,
+    this.onSettings,
+    this.onCompleted,
+  });
+  final VoidCallback? onHome, onGroup, onSettings, onCompleted;
   final MazeSheet sheet;
   @override
   State<JunctionMazeRoom> createState() => _JunctionMazeRoomState();
@@ -112,7 +121,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         );
       }
     }
-    if (run.ending != null) stop();
+    if (run.ending != null) {
+      stop();
+      if (run.ending!.won) widget.onCompleted?.call();
+      GameAudio.play(context, run.ending!.won ? BoardCue.solved : BoardCue.alarm);
+    }
   }
 
   void play() => setState(() {
@@ -133,8 +146,17 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       run.build.tiles.isNotEmpty || run.build.readers.isNotEmpty;
 
   void fit(Cell cell, BuildTool tool) => setState(() {
-    final removed = tool == BuildTool.lift ? run.fittedToolAt(cell) : null;
+    final fitted = run.fittedToolAt(cell);
+    final removed = tool == BuildTool.lift ? fitted : null;
     if (run.fit(cell, tool)) {
+      GameAudio.play(
+        context,
+        tool == BuildTool.lift
+            ? BoardCue.disconnect
+            : fitted == tool
+            ? BoardCue.turn
+            : BoardCue.place,
+      );
       if (!hasFittings && removed != null) selected = removed;
       revision++;
     }
@@ -184,7 +206,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _MazeToolIcon(tool),
+                        MazeToolIcon(tool),
                         const SizedBox(width: 4),
                         Flexible(child: Text(context.t(tool.label))),
                       ],
@@ -241,7 +263,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ),
         child: TrayPartFace(
           enabled: true,
-          symbol: Center(child: _MazeToolIcon(tool, size: PartsTray.glyphSize)),
+          symbol: Center(child: MazeToolIcon(tool, size: PartsTray.glyphSize)),
           name: tool.label,
           count: count,
         ),
@@ -258,7 +280,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             content: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _MazeToolIcon(tool),
+                MazeToolIcon(tool),
                 const SizedBox(width: 10),
                 Expanded(child: Text(context.t(tool.rule))),
               ],
@@ -363,7 +385,29 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         number: widget.sheet.number,
         helpLabel: 'Maze help',
         color: accent,
-        onHome: () => Navigator.of(context).pop(),
+        onHome: widget.onHome ?? () => Navigator.of(context).pop(),
+        onGroup: widget.onGroup,
+        onParts: () {
+          if (playing) setState(stop);
+          showDialog<void>(
+            context: context,
+            builder: (_) => DraftingAlertDialog(
+              title: context.t('Parts guide'),
+              content: SingleChildScrollView(
+                child: MazePartRules([
+                  ...widget.sheet.stock.keys,
+                  BuildTool.lift,
+                ]),
+              ),
+            ),
+          );
+        },
+        onSettings: widget.onSettings == null
+            ? null
+            : () {
+                if (playing) setState(stop);
+                widget.onSettings!();
+              },
         onHelp: guide,
       ),
       board: (_) => LayoutBuilder(
@@ -502,8 +546,36 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 }
 
-class _MazeToolIcon extends StatelessWidget {
-  const _MazeToolIcon(this.tool, {this.size = 20});
+class MazePartRules extends StatelessWidget {
+  const MazePartRules(this.tools, {super.key});
+  final Iterable<BuildTool> tools;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final tool in tools)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MazeToolIcon(tool),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${context.t(tool.label)} · ${context.t(tool.rule)}',
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+class MazeToolIcon extends StatelessWidget {
+  const MazeToolIcon(this.tool, {super.key, this.size = 20, this.style});
+  final SheetStyle? style;
   final BuildTool tool;
   final double size;
   @override
@@ -512,7 +584,7 @@ class _MazeToolIcon extends StatelessWidget {
       dimension: size,
       child: tool == BuildTool.lift
           ? Center(child: Icon(Icons.unarchive_outlined, size: size))
-          : CustomPaint(painter: _ToolDrawing(tool, context.sheet)),
+          : CustomPaint(painter: _ToolDrawing(tool, style ?? context.sheet)),
     ),
   );
 }

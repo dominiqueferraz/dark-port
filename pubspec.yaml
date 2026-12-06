@@ -1,5 +1,5 @@
 name: dark_port
-description: "An offline puzzle about routing bits through a machine."
+description: "An offline puzzle about routing bits through fiber mazes."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -65,10 +65,21 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/machine/levels.json
-    - assets/watercolour/
-    - assets/watercolour/outlines/
-    - assets/audio/
+    - assets/watercolour/paper.webp
+    - assets/watercolour/tabWash.webp
+    - assets/watercolour/station.webp
+    - assets/watercolour/outlines/turn.webp
+    - assets/watercolour/outlines/copy.webp
+    - assets/watercolour/outlines/invert.webp
+    - assets/watercolour/outlines/source.webp
+    - assets/watercolour/outlines/sink.webp
+    - assets/watercolour/outlines/token.webp
+    - assets/audio/five_steps.m4a
+    - assets/audio/place.wav
+    - assets/audio/turn.wav
+    - assets/audio/disconnect.wav
+    - assets/audio/alarm.wav
+    - assets/audio/solved.wav
     - assets/l10n/
     - assets/drafting/OFL.txt
     - assets/drafting/surfaces/paper.png

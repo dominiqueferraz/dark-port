@@ -8,7 +8,7 @@ import 'game_shell.dart';
 import 'localization.dart';
 import 'part_symbols.dart';
 import 'sheet_style.dart';
-import 'machine_store.dart';
+import 'maze_store.dart';
 
 void main() {
   LicenseRegistry.addLicense(() async* {
@@ -27,7 +27,7 @@ class DarkPort extends StatefulWidget {
     this.audioEnabled = true,
   });
 
-  final MachineStore? store;
+  final MazeStore? store;
   final SettingsStore? settings;
   final bool audioEnabled;
 
@@ -36,7 +36,7 @@ class DarkPort extends StatefulWidget {
 }
 
 class _DarkPortState extends State<DarkPort> {
-  late final _store = widget.store ?? MachineStore();
+  late final _store = widget.store ?? MazeStore();
   late final _settings = widget.settings ?? SettingsStore();
   var _look = const SheetLookChoice();
   var _changed = false;

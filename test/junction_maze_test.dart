@@ -4,10 +4,11 @@ import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/puzzle_brief.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/machine.dart' show Cell, headings;
+import 'package:dark_port/maze_grid.dart' show Cell, headings;
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/parts_tray.dart';
-import 'package:dark_port/title_cover.dart';
+import 'package:dark_port/game_shell.dart';
+import 'package:dark_port/maze_store.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -447,7 +448,7 @@ void main() {
       addTearDown(() => t.binding.setSurfaceSize(null));
       final tileSizes = <(MazeSheet, BuildTool), Size>{};
       for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
-        for (final sheet in MazeSheet.all) {
+        for (final sheet in puzzleSet.sheets) {
           await t.pumpWidget(
             MaterialApp(
               home: SheetLook(
@@ -529,18 +530,14 @@ void main() {
     (t) async {
       await t.binding.setSurfaceSize(const Size(667, 375));
       addTearDown(() => t.binding.setSurfaceSize(null));
-      var campaign = false;
-      await t.pumpWidget(
-        MaterialApp(
-          home: TitleCover(
-            onPlay: () {
-              campaign = true;
-            },
-            onHelp: () {},
-            onSettings: () {},
-          ),
-        ),
-      );
+      final store = _MemoryMazeStore();
+      await t.runAsync(() async {
+        await t.pumpWidget(MaterialApp(
+          home: GameShell(store: store, settingsLoaded: true, audioEnabled: false),
+        ));
+        await Future<void>.delayed(Duration.zero);
+      });
+      await t.pumpAndSettle();
       Future<void> tap(Finder f) async {
         await t.ensureVisible(f);
         await t.tap(f);
@@ -561,8 +558,13 @@ void main() {
         }
       }
 
-      await tap(find.text('Maze prototype'));
+      await tap(find.text('Play'));
+      expect(find.text('Puzzle Set'), findsOneWidget);
+      expect(find.text('1.8'), findsOneWidget);
       await tap(find.text('Switchback'));
+      await tap(find.byTooltip('Parts guide'));
+      expect(find.textContaining(BuildTool.clock.rule), findsOneWidget);
+      await tap(find.byTooltip('Close'));
       await tap(find.byTooltip('Maze help'));
       await tap(find.byTooltip('Close'));
       await t.tap(find.byTooltip('Play'));
@@ -609,7 +611,17 @@ void main() {
       );
       await tap(find.byTooltip('Home'));
       await tap(find.text('Play'));
-      expect(campaign, isTrue);
+      expect(store.completed, {'1.8'});
+      expect(find.text('Puzzle Set'), findsOneWidget);
     },
   );
+}
+
+
+class _MemoryMazeStore extends MazeStore {
+  Set<String> completed = {};
+  @override
+  Future<Set<String>> load() async => Set.of(completed);
+  @override
+  Future<void> write(Set<String> values) async => completed = Set.of(values);
 }

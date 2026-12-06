@@ -1,14 +1,16 @@
 # Switchback maze plan
 
+The current catalog starts with Puzzle Set, containing 1.1 First light, 1.2 Underpass and 1.8 Switchback. The remaining slots and later groups below are proposed.
+
 ## Six groups of fiber mazes
 
-Group 1 has **20 proposed slots**. The existing Switchback prototype sits at **1.8**, about two-fifths of the way from a stationary maze to a return journey across two independently rotating plates. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
+Group 1 has **20 proposed slots**. Switchback sits at **1.8**, about two-fifths of the way from a stationary maze to a return journey across two independently rotating plates. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
 The player finishes building before launch. Play runs it, Step follows one beat, Pause allows inspection and Rewind restores the build and its initial state. In Group 1 the player has four kinds of part: straight fiber, elbow, directional NOT and directional CLK. Sources, crossings, dock B, token station T and archive A are fixed features of the sheet. Lift is an editing tool. A second plate adds another target for the same CLK.
 
-## Group 1 · Fiber mazes
+## Group 1 · Puzzle Set
 
 The rows are layout briefs. First light, Underpass and Switchback are playable on `codex/rotating-junction-maze`. For the other seventeen, the intended wins and alternatives still need board layouts and replays. Keep early builds small by prefitting the stretches where the player has no routing decision.
 

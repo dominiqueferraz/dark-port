@@ -1,4 +1,4 @@
-/// Saved symbol preferences retained for later Machine theme adaptations.
+/// Symbol identifiers in existing appearance preferences.
 enum PartSymbols {
   drafting('drafting'),
   schematic('schematic'),

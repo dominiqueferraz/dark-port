@@ -102,7 +102,7 @@ class SheetStyle {
     inkSoftness: .17,
   );
 
-  const SheetStyle._machinePaper(String id, String name)
+  const SheetStyle._watercolourPaper(String id, String name)
     : this(
         id: id,
         name: name,
@@ -119,7 +119,7 @@ class SheetStyle {
         surfaceAsset: 'assets/watercolour/paper.webp',
       );
 
-  static const paperSheet = SheetStyle._machinePaper('paper', 'Watercolour');
+  static const paperSheet = SheetStyle._watercolourPaper('paper', 'Watercolour');
   // The field and optical materials used by the maze painters.
   static const mazeIvory = Color(0xfff8f1dd);
   static const mazeInk = Color(0xff18354a);
