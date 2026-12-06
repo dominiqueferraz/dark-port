@@ -1,12 +1,14 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play** to open **Puzzle Set**, the first group. All three puzzles are available from the start.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play** to open **Puzzle Set**, the first group. All twenty puzzles are available from the start.
 
-| Sheet | Puzzle | Objective |
-| --- | --- | --- |
-| 1.1 | First light | Connect two gaps to light R1. |
-| 1.2 | Underpass | Trace two crossings and guide the pulse to the receiver. |
-| 1.8 | Switchback | Register a 0 at the dock, pick up the token on a 1, and deliver it to the archive. |
+| Sheets | What the player builds |
+| --- | --- |
+| 1.1–1.4 | Fixed passages, crossings and directional clips. Route a bit through the dock, token station and archive. |
+| 1.5–1.12 | One rotating plate. Hold an alignment with a 0, open another with a 1, and reuse the same outer strand. |
+| 1.13–1.20 | Separate West and East plates. Match transfer ports, aim each clock and bring the token home. |
+
+The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats.
 
 Back returns to the set. Home returns to the title. The set records completed sheets on this device. The Watercolour and Fiber Console themes share the same board geometry and tray. [Game rules](prd.md).
 
@@ -26,4 +28,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. To replay the seven reference builds through the player controls in both themes, run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` on an iPhone simulator.
+Run `flutter analyze` and `flutter test`. The tests cover all 41 reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of First light, Underpass, Switchback and Return passage.

@@ -69,7 +69,7 @@ void main() {
         );
         final lastPage = find.byKey(const PageStorageKey('Terminals'));
         await tester.scrollUntilVisible(
-          title,
+          title.hitTestable(),
           100,
           scrollable: find.descendant(
             of: lastPage,

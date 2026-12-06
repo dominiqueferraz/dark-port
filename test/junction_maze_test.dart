@@ -508,7 +508,12 @@ void main() {
 
           await t.tap(find.byKey(ValueKey('fit-${socket.x}-${socket.y}')));
           await t.pumpAndSettle();
+          final selected = sheet.initialTool;
           for (final tool in [...sheet.stock.keys, BuildTool.lift]) {
+            if (tool == selected && sheet.stock[tool] == 1) {
+              expect(find.byKey(ValueKey('tool-${tool.name}')), findsNothing);
+              continue;
+            }
             final tile = find.byKey(ValueKey('tool-${tool.name}'));
             await checkVisible(tile);
             final shape = t.widget<TextButton>(tile).style!.shape!.resolve({});
@@ -562,7 +567,7 @@ void main() {
 
       await tap(find.text('Play'));
       expect(find.text('Puzzle Set'), findsOneWidget);
-      expect(find.text('1.8'), findsOneWidget);
+      await t.scrollUntilVisible(find.text('Switchback'), 180);
       await tap(find.text('Switchback'));
       await tap(find.byTooltip('Parts guide'));
       expect(find.textContaining(BuildTool.clock.rule), findsOneWidget);

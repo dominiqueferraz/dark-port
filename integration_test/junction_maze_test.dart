@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:dark_port/junction_maze.dart' show BuildTool, MazeSheet, puzzleSet;
+import 'package:dark_port/junction_maze.dart'
+    show BuildTool, MazeSheet, puzzleSet;
 import 'package:dark_port/main.dart';
 import 'package:dark_port/maze_grid.dart' show Cell;
 import 'package:dark_port/maze_board_layout.dart';
@@ -18,11 +19,12 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/switchback_solutions.dart';
+import '../test/support/group_builds.dart';
 import 'support/landscape.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('play all three Puzzle Set sheets from the title screen', (
+  testWidgets('play the Puzzle Set through the landscape console', (
     tester,
   ) async {
     await useLandscape(tester);
@@ -40,6 +42,32 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    Future<Finder> revealSheet(String title) async {
+      final row = find.widgetWithText(ListTile, title);
+      final slot =
+          puzzleSet.sheets.indexWhere((sheet) => sheet.title == title) + 1;
+      for (var step = 0; step < puzzleSet.sheets.length; step++) {
+        if (row.evaluate().isNotEmpty) {
+          await Scrollable.ensureVisible(tester.element(row), alignment: .5);
+          await tester.pumpAndSettle();
+          expect(row.hitTestable(), findsOneWidget, reason: title);
+          return row;
+        }
+        final visible = tester
+            .widgetList<ListTile>(find.byType(ListTile).hitTestable())
+            .first;
+        final first = int.parse(
+          (visible.leading! as Text).data!.split('.').last,
+        );
+        await tester.drag(
+          find.byType(ListView),
+          Offset(0, first > slot ? 180 : -180),
+        );
+        await tester.pumpAndSettle();
+      }
+      throw StateError('Could not reach $title in Puzzle Set.');
+    }
+
     Size? referenceCellSize;
     final traySizes = <BuildTool, Size>{};
     for (final theme in ['Watercolour', 'Fiber Console']) {
@@ -120,8 +148,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Puzzle Set'), findsOneWidget);
       expect(find.text('Group 1'), findsOneWidget);
-      expect(find.text('1.8'), findsOneWidget);
-      expect(find.text('1.3'), findsNothing);
+      expect(find.text('1.3'), findsOneWidget);
       await capture('puzzle-set');
       await tester.tap(find.text('First light'));
       await tester.pumpAndSettle();
@@ -191,12 +218,7 @@ void main() {
         expect(railColor.computeLuminance(), greaterThan(.95));
         final board = tester.widget<Scaffold>(find.byType(Scaffold).last);
         expect(board.backgroundColor!.computeLuminance(), greaterThan(.7));
-        for (final name in [
-          'Normal',
-          'Undo',
-          'Redo',
-          'Erase',
-        ]) {
+        for (final name in ['Normal', 'Undo', 'Redo', 'Erase']) {
           expect(
             tester
                 .widget<IconButton>(
@@ -356,6 +378,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
+      await revealSheet('Switchback');
       await tester.tap(find.text('Switchback'));
       await tester.pumpAndSettle();
       checkProgress();
@@ -384,7 +407,10 @@ void main() {
       for (final tool in MazeSheet.switchback.stock.keys) {
         final button = find.byKey(ValueKey('tool-${tool.name}'));
         final frame = tester.getRect(
-          find.ancestor(of: button, matching: find.byType(SingleChildScrollView)),
+          find.ancestor(
+            of: button,
+            matching: find.byType(SingleChildScrollView),
+          ),
         );
         final tile = tester.getRect(button);
         expect(frame.inflate(.01).contains(tile.topLeft), isTrue);
@@ -429,6 +455,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Play'));
         await tester.pumpAndSettle();
+        await revealSheet('Switchback');
         await tester.tap(find.text('Switchback'));
         await tester.pumpAndSettle();
         for (final m in placements(solution)) {
@@ -438,16 +465,45 @@ void main() {
         await waitForBoardResult(result);
         expect(find.text('Beat $beats'), findsOneWidget);
       }
-      await tester.tap(find.byTooltip('Home'));
+      await tap(find.byTooltip('Back to group'));
+      await revealSheet('Return passage');
+      await tap(find.text('Return passage'));
+      await capture('return-passage-opening');
+      for (final (tool, cell, taps) in groupBuilds[20]!.first) {
+        await fit(tool.name, cell.x, cell.y, taps);
+      }
+      await capture('return-passage-built');
+      await tester.tap(find.byTooltip('Play'));
+      await waitForBoardResult(
+        'Archived. The token travelled through Dock B with the bit.',
+      );
+      expect(find.text('Beat 76'), findsOneWidget);
+      await capture('return-passage-solved');
+      await tap(find.byTooltip('Back to group'));
+      await revealSheet('First light');
+      for (final sheet in puzzleSet.sheets) {
+        await tap(await revealSheet(sheet.title));
+        expect(find.text(sheet.number), findsOneWidget);
+        await capture('sheet-${sheet.number}-opening');
+        await tap(find.byTooltip('Back to group'));
+      }
+      await tap(find.byTooltip('Return to title'));
       await tester.pumpAndSettle();
     }
     await tester.tap(find.text('Play'));
     await tester.pumpAndSettle();
     expect(find.text('Puzzle Set'), findsOneWidget);
+    await revealSheet('First light');
     for (final sheet in puzzleSet.sheets) {
+      final row = await revealSheet(sheet.title);
+      if (['1.1', '1.2', '1.8', '1.20'].contains(sheet.number)) {
+        expect(
+          find.descendant(of: row, matching: find.text('DONE')),
+          findsOneWidget,
+        );
+      }
       expect(find.text(sheet.number), findsOneWidget);
       expect(find.text(sheet.title), findsOneWidget);
     }
-    expect(find.text('DONE'), findsNWidgets(3));
   });
 }

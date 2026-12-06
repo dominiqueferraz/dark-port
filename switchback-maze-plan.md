@@ -1,10 +1,10 @@
 # Switchback maze plan
 
-The current catalog starts with Puzzle Set, containing 1.1 First light, 1.2 Underpass and 1.8 Switchback. The remaining slots and later groups below are proposed.
+Puzzle Set contains twenty playable sheets, from First light to Return passage. Groups 2–6 are proposals.
 
 ## Six groups of fiber mazes
 
-Group 1 has **20 proposed slots**. Switchback sits at **1.8**, about two-fifths of the way from a stationary maze to a return journey across two independently rotating plates. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
+Group 1 has **20 playable sheets**. Switchback sits at **1.8**, about two-fifths of the way from a stationary maze to a return journey across two independently rotating plates. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
@@ -12,30 +12,52 @@ The player finishes building before launch. Play runs it, Step follows one beat,
 
 ## Group 1 · Puzzle Set
 
-The rows are layout briefs. First light, Underpass and Switchback are playable on `codex/rotating-junction-maze`. For the other seventeen, the intended wins and alternatives still need board layouts and replays. Keep early builds small by prefitting the stretches where the player has no routing decision.
+Each row follows the two launch builds in the replay fixtures, in order. The beats count cells from launch to delivery. Switchback has a third build.
 
-| Sheet | Board and available parts | Decision that should determine the win |
+| Sheet | Routing decision | Arrival beats |
 | --- | --- | --- |
-| **1.1 · First light** | Fixed plate, source 1, receiver for 1. Two gaps, two straights and two elbows. | Join C4 and F4 with horizontal straights for a seven-beat crossing, or fit elbows to take the eleven-beat upper passage. |
-| **1.2 · Underpass** | Fixed plate with two crossings, three elbow sockets and R1. | Turn north at C5 to cross both bridges and reach R1 at F1 on beat 9. Turning south takes the two underpasses. Complete the return at G4 and reverse the approach to F4 to arrive at beat 21. An empty G4 stops the return. |
-| **1.3 · Read zero** | A fixed dock B accepts a 0 and passes it onward. Add one directional NOT and a terminal receiver for 0. | Flip the 1 before B. Two approaches reach B from its marked side but need the NOT facing different ways on their approach fibers. |
-| **1.4 · Pick up and deliver** | Fixed board, two NOTs, B, T and A. Prefit the trunk and leave a choice of station order. | T takes a 1, B records a 0 and A needs both the receipt and a token-bearing 1. Choose whether to carry the token through B or collect it on the way home. |
-| **1.5 · Moving rim** | First turntable. Prefit a CLK on an outer return and feed it a 1. Leave two short connections on the plate to build. | Predict which *physical end* will face the returning pulse after a clockwise quarter-turn. Step from the clock to the rim and check that prediction. |
-| **1.6 · Quarter turn** | One plate, one loose CLK, two possible outer returns and a simple receiver. | Place and aim the clock so the plate turns before re-entry. The short and long returns approach their clock sites from different directions. A stationary plate must miss the receiver. |
-| **1.7 · Hold position** | One plate, a prefit CLK, two NOTs and a return strand traversed twice in the active direction. | Send a 0 past the clock on the first pass to keep the pickup passage aligned. Restore the 1 on the intervening loop so the second pass opens the exit. |
-| **1.8 · Switchback** | Existing 5×5 plate, six loose ends, two crossings, B, T, A and the full four-part tray. | Choose a dock-first or token-first stationary build, or clock the plate and take the lower loop home. Preserve the three recorded builds below. |
-| **1.9 · Back along the strand** | One plate. Two rim connections feed opposite ends of the same outer strand with a NOT and a CLK. | Choose which traversal sees each directional clip. An inactive reverse pass can carry the token unchanged on the way home. |
-| **1.10 · Halfway round** | One plate, two outer clock sites and an exit opposite its launch position. | Build a passage that works at the intermediate quarter-turn as well as the final half-turn. Try two separate CLK clips or revisit one on a longer loop. |
-| **1.11 · Late pickup** | One plate, an early spur to B and a token station on the outer return. Two approaches to A look connected at launch. | Arm A on the outbound run, then use a turn to reach T before entering A. A premature arrival should visibly end with an empty carrier. |
-| **1.12 · One clock twice** | One plate, one loose CLK and two return arcs of different lengths. The exit needs two turns. | Build a route that approaches the same clock twice from its active side. The second turn must lead out of the circuit the first one established. |
-| **1.13 · Across the gap** | Introduce West and East. Only West has a clock site on this sheet. East holds two buildable passages in its launch orientation. | Choose a West exit and match its transfer strand to the correct East inlet. Both ends of the transfer are visible before launch. |
-| **1.14 · Leave West still** | Both plates have marked clock sites. Prefit West's clock on one of two approaches to East. The pulse visits West, East and then West again. East needs one turn. | Preserve West's return connection while turning East. Try bypassing the West clock or carrying a 0 past it and restoring the 1 before East. |
-| **1.15 · Handoff** | West and East each need one turn. Two transfer passages reach different sides of East's outer return. | Turn West to open the chosen transfer, then turn East before its re-entry. Holding either plate still must break the build at an identifiable rim. |
-| **1.16 · Dock between plates** | B sits on the outbound transfer. T sits beyond East. Both plate clocks need a 1. | Place the two NOTs around B so West has already turned and East still gets its turn. Choosing the other transfer changes which outer runs can hold the clips. |
-| **1.17 · East first** | A fixed perimeter strand reaches East's clock while the pulse is still outside both plates. West controls the later handoff into East. | Prepare East before turning West. A tempting route that reaches West first delivers the pulse to East one orientation too early. |
-| **1.18 · Two on the far side** | West makes one transfer. East has two successive return inlets and its exit lies half a turn from launch. | Keep West's passage available while using East in three orientations. Visit East's clock twice or fit a second East clock on the longer outer arc. |
-| **1.19 · Carry it back** | Out-and-back crossing of both plates. Both journeys use the same clock, approached from opposite ends of its strand. B and T lie on opposite sides. | Choose a station order and arrange the return crossing so it preserves a plate alignment needed at home. Test both an early-token and a late-token layout. |
-| **1.20 · Return passage** | Two independent plates, two marked clock sites, two NOTs and a return from East to West. The final West approach passes its clock in the active direction. | **West → East → West.** West's first turn opens the transfer, East sends the pulse back and West's second turn exposes home. Try two routes that restore the 1 on different return strands. A 0 on the last West pass must leave the home port out of reach. |
+| 1.1 · First light | Use two horizontal straights or fit two elbows for the upper passage. | 7 / 11 |
+| 1.2 · Underpass | Cross the bridges directly or complete the underpasses and approach the outlet from the far side. | 9 / 21 |
+| 1.3 · Read zero | Choose the upper or lower return and aim the NOT along its approach. B and R0 both read the resulting 0. | 26 / 26 |
+| 1.4 · Pick up and deliver | Bracket B with two NOTs and route either B or T first. The dock receipt records whether the carrier already had the token. | 34 / 42 |
+| 1.5 · Moving rim | Two sockets support a straight or bent connection to the fitted clock. A different physical passage faces the re-entry after the turn. | 22 / 22 |
+| 1.6 · Quarter turn | Take the short right return or the longer lower return. Move the loose CLK and aim it along the chosen strand. | 22 / 26 |
+| 1.7 · Hold position | Launch on the loop. B records a 0 and CLK holds. Passing the same NOT again restores a 1 for T and the second clock reading. Two plate passages and NOT sites work. | 61 / 61 |
+| 1.8 · Switchback | Dock first, token first or the clocked lower loop. See the three assemblies below. | 42 / 40 / 60 |
+| 1.9 · Back along the strand | Fit the upper CLK and two NOTs around B. A fitted right-hand clock brings the token back through the upper strand in reverse. Two interior connections work. | 64 / 64 |
+| 1.10 · Halfway round | Take two different clocks or pass the same clock twice. Both builds need the intermediate quarter-turn and the final half-turn. | 38 / 46 |
+| 1.11 · Late pickup | Arm A before the turn and use one of two passages through the pickup return. Reverse the CLK to see A reject the empty carrier. | 54 / 52 |
+| 1.12 · One clock twice | The right-hand CLK reads two successive 1s. The upper and lower passages change which outer strands carry the pulse before and after those turns. | 64 / 56 |
+| 1.13 · Across the gap | Turn West and use the upper or lower transfer. Fit the corresponding East inlet with East at its launch orientation. | 38 / 40 |
+| 1.14 · Leave West still | Carry a 0 past West’s mounted clock and restore the 1 before East, or bypass West’s clock. Both return to West after East turns. | 62 / 52 |
+| 1.15 · Handoff | Turn West for the upper or lower transfer. The matching East clock sits on its upper or lower return. | 46 / 54 |
+| 1.16 · Dock between plates | Cross directly through B, or take the other transfer out and back first. Both deliver a 0 to B between the West and East turns and pick up T beyond East. | 50 / 88 |
+| 1.17 · East first | The perimeter lead can turn East before the first West crossing. Turn West to reach either transfer and match East’s prepared inlet. | 59 / 61 |
+| 1.18 · Two on the far side | Visit the same East clock twice or use a second East clock on the longer route. West keeps its transfer alignment throughout. | 56 / 86 |
+| 1.19 · Carry it back | B and T sit on opposite plates’ returns. Fit the West clock to act on the outward traversal and pass it backwards coming home. B can record the bit before or after pickup. | 82 / 98 |
+| 1.20 · Return passage | Turn West, then East. Restore the 1 on the transfer home or on East’s lower loop before the transfer. A final active pass turns West to the archive. | 76 / 90 |
+
+### Clock and rim replays
+
+Each reading gives the plate’s orientation after the clock beat and the next **sheet cell** where the pulse enters a plate. On 1.17 the first clock turns East, then the pulse enters West. A 0° reading on 1.7 or 1.14 is a hold. On a single-plate sheet the degree value refers to its only plate.
+
+| Sheet | First build | Second build |
+| --- | --- | --- |
+| 1.5 | 90° → G5 | 90° → G5 |
+| 1.6 | 90° → K9 | 90° → I11 |
+| 1.7 | 0° → I5, 90° → I5 | 0° → I5, 90° → I5 |
+| 1.9 | 90° → I5, 180° → K9 | 90° → I5, 180° → K9 |
+| 1.10 | 90° → G11, 180° → K7 | 90° → I11, 180° → I11 |
+| 1.11 | 90° → G5 | 90° → G5 |
+| 1.12 | 90° → K9, 180° → K9 | 90° → K9, 180° → K9 |
+| 1.13 | W 90° → G11 | W 90° → G11 |
+| 1.14 | W 0° → I5, E 90° → U5 | E 90° → U5 |
+| 1.15 | W 90° → G11, E 90° → U5 | W 90° → G11, E 90° → S11 |
+| 1.16 | W 90° → G5, E 90° → S5 | W 90° → G5, E 90° → S5 |
+| 1.17 | E 90° → E7, W 90° → G11 | E 90° → E7, W 90° → G11 |
+| 1.18 | W 90° → I5, E 90° → S11, E 180° → S11 | W 90° → G11, E 90° → U5, E 180° → U11 |
+| 1.19 | W 90° → I5, E 90° → S5 | W 90° → G5, E 90° → S5 |
+| 1.20 | W 90° → I5, E 90° → S5, W 180° → I5 | W 90° → I5, E 90° → S5, W 180° → I5 |
 
 ### How the second plate works
 
@@ -67,9 +89,12 @@ From .6 onward in Groups 2–6, record the earlier sheet and the connection, clo
 
 ## Implementation and playtest order
 
-1. **Finish the opening lessons.** First light, Underpass and Switchback use sheet definitions and share the console, viewport and tray. Build 1.3–1.5, then playtest the opening sequence without a walkthrough. Ask players to trace the crossing, predict the bit at B and point to the receiving port before the first turn.
-2. **Check the single-plate range, 1.6–1.12.** Replay Switchback's three builds from tray to A against their recorded beats. Check an open joint, a reversed NOT and a missing clock. Watch what the player changes after Rewind. Where a turn is compulsory, try every legal stationary connection that could reach the receiver. Prefit common straights if placement obscures the route choice.
-3. **Build and test the transfers, 1.13–1.20.** Store each plate's fibers in local coordinates. Include each orientation in drawing, routing, loop detection and Rewind. Check all sixteen orientation pairs and Step a clock that moves just its target. For 1.20 lay out the home port and East's return first. Try shorter rotation sequences and trace where each loses access to home.
-4. **Prototype later parts one teaching pair at a time.** Validate branch and join geometry before introducing stored bits. Show register contents, gear direction and shutter phase in Step and restore them on Rewind. For Group 6, resolve both pulse arrivals on the same beat using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Include waiting pulses, clock phase and register contents in loop detection when those features arrive.
+The opening, single-plate and transfer sheets have automated launch-to-result replays. The route tests lift an essential piece from each new build and verify the open joint. Additional cases cover a reversed pickup clock, the final West hold, independent turns, all sixteen orientation pairs and Rewind.
 
-For each new sheet, sketch two distinct winning builds and the first divergence of a near miss before fixing the layout. Record each reference build only after it replays from launch through the player controls with no further input. For a rotation puzzle, log the target, orientation and next rim port at each decisive turn. Update the PRD, Parts guide and lesson text with each playable change. Switchback's existing evidence is in `test/support/switchback_solutions.dart`, `test/junction_maze_test.dart` and `integration_test/junction_maze_test.dart` on the maze branch.
+For an unaided player session, ask players to trace the crossing, predict the bit at B and point to the receiving port before the first turn. Watch what they change after Rewind.
+
+**Prototype later parts one teaching pair at a time.** Validate branch and join geometry before introducing stored bits. Show register contents, gear direction and shutter phase in Step and restore them on Rewind. For Group 6, resolve both pulse arrivals on the same beat using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Include waiting pulses, clock phase and register contents in loop detection when those features arrive.
+
+For future sheets, sketch two winning builds and a near miss before fixing the layout. Replay each launch through the player controls and record the next rim connection after a decisive turn. Keep the PRD, Parts guide and lesson text current.
+
+Group 1’s launch actions are in [group_builds.dart](test/support/group_builds.dart) and [switchback_solutions.dart](test/support/switchback_solutions.dart). The [group replay tests](test/puzzle_set_test.dart), [opening and Switchback tests](test/junction_maze_test.dart) and [iPhone walkthrough](integration_test/junction_maze_test.dart) cover the player controls.

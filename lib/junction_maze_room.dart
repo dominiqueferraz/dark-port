@@ -40,7 +40,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   late BuildTool selected = widget.sheet.initialTool;
   int revision = 0;
   final paintedFibers = <Object, ui.Picture>{};
-  late final angle = AnimationController.unbounded(vsync: this);
+  late final angles = [
+    for (final _ in widget.sheet.plates)
+      AnimationController.unbounded(vsync: this),
+  ];
   static const beatDuration = Duration(milliseconds: 115);
   late final travel = AnimationController(vsync: this, duration: beatDuration);
   ui.PathMetric? previousStrand;
@@ -57,7 +60,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     stop();
-    angle.dispose();
+    for (final angle in angles) {
+      angle.dispose();
+    }
     travel.dispose();
     for (final fiber in paintedFibers.values) {
       fiber.dispose();
@@ -78,14 +83,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void rewind() {
     stop();
     run = JunctionMaze.fromBuild(run.build);
-    angle.value = 0;
+    for (final angle in angles) {
+      angle.value = 0;
+    }
     travel.reset();
     previousStrand = currentStrand = null;
   }
 
   void advance() {
-    if (angle.isAnimating) return;
-    final before = run.turns;
+    if (angles.any((a) => a.isAnimating)) return;
     final incoming = run.heading;
     final lastPosition = run.position;
     run.step();
@@ -96,7 +102,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           .firstWhere((lane) => lane.a == entry || lane.b == entry);
       final exit = lane.a == entry ? lane.b : lane.a;
       previousStrand = currentStrand;
-      final path = layout.lanePath(run.position, (a: entry, b: exit));
+      final path = layout.lanePath(
+        run.position,
+        (a: entry, b: exit),
+        run: run,
+        rotatingTip: run.sheet.onPlate(run.position),
+      );
       if (previousStrand == null) {
         final launch = layout.lanePath(lastPosition, (a: -1, b: incoming));
         launch.extendWithPath(path, Offset.zero);
@@ -110,12 +121,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         travel.forward(from: 0);
       }
     }
-    if (before != run.turns) {
+    if (run.clockInput == 1) {
+      final angle = angles[run.clockTarget];
+      final turns = run.rotations[run.clockTarget];
       if (MediaQuery.disableAnimationsOf(context)) {
-        angle.value = run.turns.toDouble();
+        angle.value = turns.toDouble();
       } else {
         angle.animateTo(
-          run.turns.toDouble(),
+          turns.toDouble(),
           duration: const Duration(milliseconds: 360),
           curve: Curves.easeInOut,
         );
@@ -124,7 +137,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     if (run.ending != null) {
       stop();
       if (run.ending!.won) widget.onCompleted?.call();
-      GameAudio.play(context, run.ending!.won ? BoardCue.solved : BoardCue.alarm);
+      GameAudio.play(
+        context,
+        run.ending!.won ? BoardCue.solved : BoardCue.alarm,
+      );
     }
   }
 
@@ -260,15 +276,18 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ? null
         : receipt != null && receipt.beat == run.beat
         ? dockStatus
+        : run.clockInput != null
+        ? (widget.sheet.east == null
+                  ? ''
+                  : (run.clockTarget == 0 ? 'W · ' : 'E · ')) +
+              context.t(
+                run.clockInput == 1
+                    ? 'CLK read 1. Turning to {angle}°.'
+                    : 'CLK read 0. Holding at {angle}°.',
+                {'angle': (run.rotations[run.clockTarget] % 4) * 90},
+              )
         : widget.sheet.simpleReceiver
         ? context.t('Bit {digit}', {'digit': run.digit})
-        : run.clockInput != null
-        ? context.t(
-            run.clockInput == 1
-                ? 'CLK read 1. Turning to {angle}°.'
-                : 'CLK read 0. Holding at {angle}°.',
-            {'angle': (run.turns % 4) * 90},
-          )
         : context.t(
             run.token
                 ? 'Bit {digit} · carrying token'
@@ -337,7 +356,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             context: context,
             builder: (_) => DraftingAlertDialog(
               title: context.t('Parts guide'),
-              content: MazePartRules([...widget.sheet.stock.keys, BuildTool.lift]),
+              content: MazePartRules({
+                ...widget.sheet.stock.keys,
+                if (widget.sheet.has(FiberPart.clock)) BuildTool.clock,
+                BuildTool.lift,
+              }, paired: widget.sheet.east != null),
             ),
           );
         },
@@ -358,7 +381,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 painter: _FiberDrawing(
                   run,
                   layout,
-                  angle,
+                  angles,
                   travel,
                   previousStrand,
                   currentStrand,
@@ -394,15 +417,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               objective: context.t(widget.sheet.objective),
               socketColor: sheet.usesFiberConsole ? accent : null,
               readings: [
-                if (widget.sheet.simpleReceiver)
-                  reading(
-                    FiberPart.receiver,
-                    'Receiver',
-                    'A 1 at the receiver',
-                    1,
-                    end == MazeEnding.lit,
-                  )
-                else ...[
+                if (widget.sheet.has(FiberPart.dock))
                   reading(
                     FiberPart.dock,
                     'Dock',
@@ -410,6 +425,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     0,
                     receipt != null,
                   ),
+                if (widget.sheet.has(FiberPart.token))
                   reading(
                     FiberPart.token,
                     'Token',
@@ -417,6 +433,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     1,
                     run.token,
                   ),
+                if (widget.sheet.has(FiberPart.archive))
                   reading(
                     FiberPart.archive,
                     'Archive + token',
@@ -424,7 +441,22 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     1,
                     end?.won == true,
                   ),
-                ],
+                if (widget.sheet.has(FiberPart.receiver))
+                  reading(
+                    FiberPart.receiver,
+                    'Receiver',
+                    'A 1 at the receiver',
+                    1,
+                    end == MazeEnding.lit,
+                  ),
+                if (widget.sheet.has(FiberPart.zeroReceiver))
+                  reading(
+                    FiberPart.zeroReceiver,
+                    'Receiver',
+                    'A 0 at the receiver',
+                    0,
+                    end == MazeEnding.lit,
+                  ),
               ],
             ),
             if (status != null) ...[
@@ -484,13 +516,19 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 }
 
+const clockTargetRule =
+    'W marks West and E marks East. A clock site and the plate it turns carry the same letter. Each plate keeps its own orientation.';
+
 class MazePartRules extends StatelessWidget {
-  const MazePartRules(this.tools, {super.key});
+  const MazePartRules(this.tools, {super.key, this.paired = false});
+  final bool paired;
   final Iterable<BuildTool> tools;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
+      if (paired)
+        const HelpEntry(title: 'Clock targets', description: clockTargetRule),
       for (final tool in tools)
         HelpEntry(
           title: tool.label,
@@ -664,7 +702,7 @@ class _MazeResultMark extends StatelessWidget {
     final gap = run.openJoint;
     final center = gap == null
         ? cell + Offset(.40, run.position.y == 0 ? .42 : -.42) * grid.pitch
-        : grid.project(grid.layout.joint(run.position, gap));
+        : grid.project(grid.layout.joint(run.position, gap, run: run));
     final size = (grid.pitch * .54).clamp(12.0, 24.0);
     final icon = switch (ending) {
       MazeEnding.lit ||
@@ -710,7 +748,7 @@ class _FiberDrawing extends CustomPainter {
   _FiberDrawing(
     this.run,
     this.layout,
-    this.angle,
+    this.angles,
     this.travel,
     this.previousStrand,
     this.currentStrand,
@@ -720,10 +758,11 @@ class _FiberDrawing extends CustomPainter {
     this.paintedFibers,
   ) : beat = run.beat,
       openJoint = run.openJoint,
-      super(repaint: Listenable.merge([angle, travel]));
+      super(repaint: Listenable.merge([...angles, travel]));
   final JunctionMaze run;
   final MazeBoardLayout layout;
-  final Animation<double> angle, travel;
+  final List<Animation<double>> angles;
+  final Animation<double> travel;
   final ui.PathMetric? previousStrand, currentStrand;
   final SheetStyle sheet;
   final int beat;
@@ -788,7 +827,12 @@ class _FiberDrawing extends CustomPainter {
       canvas.drawPath(path.shift(const Offset(.025, .055)), contactShadow);
     }
 
-    void fibers(FiberMap map, Path strands, bool onPlate) {
+    void fibers(
+      FiberMap map,
+      Path strands,
+      bool onPlate,
+      MazeBoardLayout drawing,
+    ) {
       void drawStrands(Object key, Path path) {
         if (painted) {
           paintedStrand(key, path, WatercolourArt.turn);
@@ -826,7 +870,7 @@ class _FiberDrawing extends CustomPainter {
         canvas.save();
         canvas.clipRect(Rect.fromCenter(center: center, width: .7, height: .7));
         final bridge = onPlate
-            ? layout.plateLanePath(e.key, e.value.last)
+            ? drawing.plateLanePath(e.key, e.value.last)
             : layout.lanePath(e.key, e.value.last);
         // The bridge sleeve occludes the lower fiber at this joint.
         shadow(bridge);
@@ -839,7 +883,7 @@ class _FiberDrawing extends CustomPainter {
                 ? SheetStyle.watercolourFiberInk
                 : SheetStyle.fiberJacket,
         );
-        drawStrands((e.key, e.value.last), bridge);
+        drawStrands((drawing.plate, e.key, e.value.last), bridge);
         if (painted) {
           // A short brush highlight follows the raised strand through the gap.
           final axis = vec(e.value.last.a);
@@ -857,7 +901,7 @@ class _FiberDrawing extends CustomPainter {
       }
     }
 
-    void drawPlate(RRect plateRect) {
+    void drawPlate(RRect plateRect, MazeBoardLayout drawing) {
       canvas.drawRRect(
         plateRect,
         pen
@@ -871,7 +915,7 @@ class _FiberDrawing extends CustomPainter {
         canvas.restore();
       }
       canvas.save();
-      for (final opening in layout.rimOpenings) {
+      for (final opening in drawing.rimOpenings) {
         canvas.clipRect(opening, clipOp: ui.ClipOp.difference);
       }
       canvas.drawRRect(
@@ -884,94 +928,6 @@ class _FiberDrawing extends CustomPainter {
       canvas.restore();
     }
 
-    final outerStrands = strandPath(board.outside, layout.lanePath);
-    final innerStrands = strandPath(board.fixedPlate, layout.plateLanePath);
-    final radius = (board.side - 1) / 2;
-    final middle = layout.plateOrigin + Offset(radius, radius);
-    void toPlateCoordinates() {
-      canvas.translate(middle.dx, middle.dy);
-      canvas.rotate(angle.value * math.pi / 2);
-      canvas.translate(-radius, -radius);
-    }
-
-    canvas.save();
-    toPlateCoordinates();
-    drawPlate(layout.rim);
-    if (board.rotates) {
-      final corner = layout.rim.outerRect.topLeft + const Offset(.94, .09);
-      canvas.drawPath(
-        Path()
-          ..moveTo(corner.dx, corner.dy)
-          ..relativeLineTo(.22, 0)
-          ..relativeLineTo(-.22, .19)
-          ..close(),
-        pen..style = PaintingStyle.fill,
-      );
-    }
-    canvas.restore();
-
-    fibers(board.outside, outerStrands, false);
-    canvas.save();
-    toPlateCoordinates();
-    for (final local in board.sockets) {
-      final box = Rect.fromCenter(
-        center: layout.localPoint(local),
-        width: MazeBoardLayout.socketWidth,
-        height: MazeBoardLayout.socketWidth,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(box, const Radius.circular(.13)),
-        pen
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = .035
-          ..color = fittingInk.withValues(alpha: run.canBuild ? .66 : .22),
-      );
-    }
-    // Ferrules mark fixed strands that mate with fibers beyond the plate.
-    for (final e in board.fixedPlate.entries) {
-      for (final lane in e.value) {
-        for (final d in [lane.a, lane.b]) {
-          if (d < 0 || board.onPlate(e.key + headings[d] + board.origin)) {
-            continue;
-          }
-          final v = vec(d),
-              start = layout.localPoint(e.key) + v * .02,
-              end = layout.localPoint(e.key) + v * .27;
-          canvas.drawLine(
-            start,
-            end,
-            pen
-              ..color = fittingInk
-              ..strokeCap = StrokeCap.butt
-              ..strokeWidth = .36,
-          );
-        }
-      }
-    }
-    pen.strokeCap = StrokeCap.round;
-    fibers(board.fixedPlate, innerStrands, true);
-    // Player-laid strands follow the same lane geometry as their fixed neighbours.
-    for (final e in run.build.tiles.entries) {
-      final lane = e.value.single;
-      final path = layout.plateLanePath(e.key, lane);
-      shadow(path);
-      if (painted) {
-        paintedStrand(
-          (e.key, lane, WatercolourArt.copy),
-          path,
-          WatercolourArt.copy,
-        );
-      } else {
-        _drawFiber(
-          canvas,
-          path,
-          jacket: fittingInk,
-          core: SheetStyle.fiberCore,
-          fitted: true,
-        );
-      }
-    }
-    canvas.restore();
     void lettering(String text, Offset c, double size, Color ink) {
       canvas.save();
       canvas.translate(c.dx, c.dy);
@@ -980,6 +936,102 @@ class _FiberDrawing extends CustomPainter {
       canvas.restore();
     }
 
+    final outerStrands = strandPath(board.outside, layout.lanePath);
+    fibers(board.outside, outerStrands, false, layout);
+    for (final (index, plate) in board.plates.indexed) {
+      final drawing = layout.forPlate(plate);
+      final innerStrands = strandPath(plate.fixedPlate, drawing.plateLanePath);
+      final radius = (plate.side - 1) / 2;
+      final middle = drawing.plateOrigin + Offset(radius, radius);
+      canvas.save();
+      canvas.translate(middle.dx, middle.dy);
+      canvas.rotate(angles[index].value * math.pi / 2);
+      canvas.translate(-radius, -radius);
+      drawPlate(drawing.rim, drawing);
+      if (plate.rotates) {
+        final corner = drawing.rim.outerRect.topLeft + const Offset(.94, .09);
+        canvas.drawPath(
+          Path()
+            ..moveTo(corner.dx, corner.dy)
+            ..relativeLineTo(.22, 0)
+            ..relativeLineTo(-.22, .19)
+            ..close(),
+          pen..style = PaintingStyle.fill,
+        );
+      }
+
+      for (final local in plate.sockets) {
+        final box = Rect.fromCenter(
+          center: drawing.localPoint(local),
+          width: MazeBoardLayout.socketWidth,
+          height: MazeBoardLayout.socketWidth,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(box, const Radius.circular(.13)),
+          pen
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .035
+            ..color = fittingInk.withValues(alpha: run.canBuild ? .66 : .22),
+        );
+      }
+      // Ferrules mark fixed strands that mate with fibers beyond the plate.
+      for (final e in plate.fixedPlate.entries) {
+        for (final lane in e.value) {
+          for (final d in [lane.a, lane.b]) {
+            if (d < 0 || plate.contains(e.key + headings[d] + plate.origin)) {
+              continue;
+            }
+            final v = vec(d),
+                start = drawing.localPoint(e.key) + v * .02,
+                end = drawing.localPoint(e.key) + v * .27;
+            canvas.drawLine(
+              start,
+              end,
+              pen
+                ..color = fittingInk
+                ..strokeCap = StrokeCap.butt
+                ..strokeWidth = .36,
+            );
+          }
+        }
+      }
+      pen.strokeCap = StrokeCap.round;
+      fibers(plate.fixedPlate, innerStrands, true, drawing);
+      // Player-laid strands follow the same lane geometry as their fixed neighbours.
+      for (final e in run.build.tiles.entries) {
+        if (e.key.plate != index) continue;
+        final lane = e.value.single;
+        final path = drawing.plateLanePath(e.key.local, lane);
+        shadow(path);
+        if (painted) {
+          paintedStrand(
+            (e.key, lane, WatercolourArt.copy),
+            path,
+            WatercolourArt.copy,
+          );
+        } else {
+          _drawFiber(
+            canvas,
+            path,
+            jacket: fittingInk,
+            core: SheetStyle.fiberCore,
+            fitted: true,
+          );
+        }
+      }
+      if (board.east != null) {
+        final mark = drawing.rim.outerRect.topLeft + const Offset(.38, .42);
+        canvas.translate(mark.dx, mark.dy);
+        canvas.rotate(-angles[index].value * math.pi / 2);
+        lettering(
+          index == 0 ? 'W' : 'E',
+          Offset.zero,
+          .56,
+          painted ? ink : SheetStyle.mazeIvory,
+        );
+      }
+      canvas.restore();
+    }
     void device(
       Cell cell,
       int direction,
@@ -1108,6 +1160,16 @@ class _FiberDrawing extends CustomPainter {
         }
       }
     }
+    if (board.east != null) {
+      for (final site in board.clockSites!.entries) {
+        lettering(
+          site.value == 0 ? 'W' : 'E',
+          layout.point(site.key) + const Offset(0, -.56),
+          .42,
+          ink,
+        );
+      }
+    }
     // Draw the light beneath the fittings so it goes through each clip.
     final head = !painted && currentStrand != null
         ? _drawTravelLight(canvas, currentStrand!)
@@ -1116,7 +1178,8 @@ class _FiberDrawing extends CustomPainter {
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       final active = run.build.readers.containsKey(d.at);
       final lit = switch (d.part) {
-        FiberPart.receiver => run.ending == MazeEnding.lit,
+        FiberPart.receiver ||
+        FiberPart.zeroReceiver => run.ending == MazeEnding.lit,
         FiberPart.archive => run.ending?.won == true,
         _ => false,
       };
@@ -1131,7 +1194,8 @@ class _FiberDrawing extends CustomPainter {
             : SheetStyle.mazeIvory,
         lit ? SheetStyle.mazeIvory : ink,
         active: active,
-        terminal: d.part == FiberPart.receiver,
+        terminal:
+            d.part == FiberPart.receiver || d.part == FiberPart.zeroReceiver,
       );
     }
     final c = layout.point(run.position);

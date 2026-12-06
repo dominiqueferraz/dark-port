@@ -6,7 +6,9 @@ import 'maze_grid.dart' show Cell, headings;
 
 /// Drawing coordinates in cell units. The routing model always advances one cell.
 class MazeBoardLayout {
-  MazeBoardLayout(this.sheet);
+  MazeBoardLayout(this.sheet, {MazePlate? plate})
+    : plate = plate ?? sheet.plates.first;
+  final MazePlate plate;
   final MazeSheet sheet;
 
   static const deviceScale = .90;
@@ -20,16 +22,20 @@ class MazeBoardLayout {
             Size(math.max(a.width, b.width), math.max(a.height, b.height)),
       );
 
-  Offset get plateOrigin =>
-      Offset(sheet.origin.x.toDouble(), sheet.origin.y.toDouble());
+  final _drawings = <MazePlate, MazeBoardLayout>{};
+  MazeBoardLayout forPlate(MazePlate p) => p == plate
+      ? this
+      : _drawings.putIfAbsent(p, () => MazeBoardLayout(sheet, plate: p));
+
+  late final Offset plateOrigin = point(plate.origin);
   Offset localPoint(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
 
   // The outer ring of the turntable carries connector stubs beyond the plate.
   late final RRect rim = _plateRim();
 
   RRect _plateRim() {
-    final first = sheet.rotates ? 1.0 : 0.0;
-    final last = sheet.side - 1 - first;
+    final first = plate.rotates ? 1.0 : 0.0;
+    final last = plate.side - 1 - first;
     final surface = Rect.fromLTRB(first, first, last, last).inflate(.55);
     return RRect.fromRectAndRadius(surface, const Radius.circular(.23));
   }
@@ -38,33 +44,68 @@ class MazeBoardLayout {
   late final double _sweep =
       math.sqrt2 * (rim.width / 2 - rim.tlRadiusX) + rim.tlRadiusX;
 
-  Offset point(Cell cell) {
-    final center = localPoint(cell);
-    if (!sheet.rotates || sheet.onPlate(cell)) return center;
-    // Translate each stationary return as a unit. The plate and the return
-    // both retain their original cell pitch.
-    final local = cell - sheet.origin;
-    final spacing = math.max(0.0, _sweep + .66 - (sheet.side + 1) / 2);
-    int side(int n) => n < 0 ? -1 : (n >= sheet.side ? 1 : 0);
-    return center + Offset(side(local.x) * spacing, side(local.y) * spacing);
+  final _points = <Cell, Offset>{};
+  Offset point(Cell cell) => _points.putIfAbsent(cell, () => _project(cell));
+
+  Offset _project(Cell cell) {
+    // Expand each distinct plate span once. Transfer strands share one sheet
+    // coordinate system even when the plates are in different orientations.
+    return localPoint(cell) +
+        Offset(_axisShift(cell.x, true), _axisShift(cell.y, false));
+  }
+
+  double _axisShift(int value, bool horizontal) {
+    var shift = 0.0;
+    final spans = <(int, int)>{};
+    for (final p in sheet.plates) {
+      final start = horizontal ? p.origin.x : p.origin.y;
+      if (!spans.add((start, p.side))) continue;
+      // A clip beside a fixed rim needs room for its arrow. A moving
+      // plate also needs clearance for its corners throughout the turn.
+      final spacing = p.rotates
+          ? math.max(0.0, forPlate(p)._sweep + .66 - (p.side + 1) / 2)
+          : sheet.stock.containsKey(BuildTool.invert)
+          ? .45
+          : 0.0;
+      if (value < start) shift -= spacing;
+      if (value >= start + p.side) shift += spacing;
+    }
+    return shift;
   }
 
   // Allow for tap targets, directional arrows and the travelling digit beside
   // the outermost fiber, including a clip fitted after the board is laid out.
-  late final Rect field = sheet.outside.keys.followedBy([sheet.source]).fold(
-    rim.outerRect.shift(plateOrigin).inflate(.17),
-    (area, cell) => area.expandToInclude(
-      Rect.fromCircle(center: point(cell), radius: .84),
-    ),
-  );
+  late final Rect field = sheet.outside.keys
+      .followedBy([sheet.source])
+      .fold(
+        sheet.plates
+            .map((p) {
+              final drawing = forPlate(p);
+              return drawing.rim.outerRect
+                  .shift(drawing.plateOrigin)
+                  .inflate(.17);
+            })
+            .reduce((a, b) => a.expandToInclude(b)),
+        (area, cell) => area.expandToInclude(
+          Rect.fromCircle(center: point(cell), radius: .84),
+        ),
+      );
 
   /// Break the outline on either side of each entering or leaving fiber.
   late final List<Rect> rimOpenings = [
-    for (final entry in sheet.outside.entries)
-      for (final lane in entry.value)
-        for (final d in [lane.a, lane.b])
-          if (d >= 0 && sheet.onPlate(entry.key + headings[d]))
-            _opening(entry.key + headings[d] - sheet.origin, d),
+    if (plate.rotates) ...[
+      for (final entry in plate.fixedPlate.entries)
+        for (final lane in entry.value)
+          for (final d in [lane.a, lane.b])
+            if (d >= 0 &&
+                !plate.contains(plate.origin + entry.key + headings[d]))
+              _opening(entry.key, (d + 2) % 4),
+    ] else
+      for (final entry in sheet.outside.entries)
+        for (final lane in entry.value)
+          for (final d in [lane.a, lane.b])
+            if (d >= 0 && plate.contains(entry.key + headings[d]))
+              _opening(entry.key + headings[d] - plate.origin, d),
   ];
 
   Rect _opening(Cell local, int inward) {
@@ -81,18 +122,27 @@ class MazeBoardLayout {
 
   /// The turntable's fiber tips meet the stationary leads beyond the swept rim.
   /// Both sides use this endpoint, including the animated pulse.
-  Offset joint(Cell a, Cell b) {
+  Offset joint(Cell a, Cell b, {bool rotatingTip = false, JunctionMaze? run}) {
     final pa = point(a), pb = point(b);
-    final aOnPlate = sheet.onPlate(a), bOnPlate = sheet.onPlate(b);
+    final index = sheet.plateIndex(a);
+    final neighbor = index < 0 ? sheet.plateIndex(b) : index;
+    if (neighbor >= 0 && sheet.plates[neighbor] != plate) {
+      return forPlate(sheet.plates[neighbor])
+          .joint(a, b, rotatingTip: rotatingTip, run: run);
+    }
+    final aOnPlate = plate.contains(a), bOnPlate = plate.contains(b);
     if (aOnPlate == bOnPlate) {
       final midpoint = (pa + pb) / 2;
-      if (!sheet.rotates || !aOnPlate) return midpoint;
+      if (!plate.rotates || !aOnPlate) return midpoint;
       // Loose ends stop inside the rim. Fixed connectors pass through it.
       final surface = rim.outerRect.shift(plateOrigin);
       final aInside = surface.contains(pa);
       if (aInside == surface.contains(pb)) return midpoint;
       final stub = aInside ? b : a;
-      if (sheet.fixedPlate.containsKey(stub - sheet.origin)) return midpoint;
+      final hasStub = run == null
+          ? plate.fixedPlate.containsKey(stub - plate.origin)
+          : run.lanesAt(stub) != null;
+      if (hasStub) return midpoint;
       return aInside ? pa + (pb - pa) * .21 : pb + (pa - pb) * .21;
     }
     final inside = aOnPlate ? a : b;
@@ -106,23 +156,33 @@ class MazeBoardLayout {
         false;
     final port = point(inside);
     final outward = localPoint(headings[direction]);
-    if (!mates) return port + outward * .21;
-    if (!sheet.rotates) return port + outward * .5;
+    if (!mates && !rotatingTip) return port + outward * .21;
+    if (!plate.rotates) return port + outward * .5;
     // End the stationary lead just outside the corner's swept circle.
     final offset = port - plateOrigin - rim.center;
     final along = direction.isEven ? offset.dy : offset.dx;
     final clear = _sweep + .20;
     final reach =
-        math.sqrt(clear * clear - along * along) - (sheet.side - 1) / 2;
+        math.sqrt(clear * clear - along * along) - (plate.side - 1) / 2;
     return port + outward * reach;
   }
 
-  Path plateLanePath(Cell local, FiberLane lane) =>
-      lanePath(sheet.origin + local, lane).shift(-plateOrigin);
+  Path plateLanePath(Cell local, FiberLane lane) => lanePath(
+    plate.origin + local,
+    lane,
+    rotatingTip: plate.rotates,
+  ).shift(-plateOrigin);
 
-  Path lanePath(Cell cell, FiberLane lane) {
+  Path lanePath(
+    Cell cell,
+    FiberLane lane, {
+    bool rotatingTip = false,
+    JunctionMaze? run,
+  }) {
     final center = point(cell);
-    Offset end(int d) => d < 0 ? center : joint(cell, cell + headings[d]);
+    Offset end(int d) => d < 0
+        ? center
+        : joint(cell, cell + headings[d], rotatingTip: rotatingTip, run: run);
     final a = end(lane.a), b = end(lane.b);
     return Path()
       ..moveTo(a.dx, a.dy)

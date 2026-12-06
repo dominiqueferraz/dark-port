@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
-import 'junction_maze_room.dart' show MazePartRules;
+import 'junction_maze_room.dart' show MazePartRules, clockTargetRule;
 import 'localization.dart';
 import 'sheet_style.dart';
 
@@ -30,6 +30,7 @@ class HowToPlay extends StatelessWidget {
           title: 'Plate',
           description: 'Outlined sockets hold routing pieces. Where a plate can turn, its fibers and sockets turn together. The outer fibers stay in place.',
         ),
+        const HelpEntry(title: 'Clock targets', description: clockTargetRule),
         const HelpEntry(
           title: 'Readings',
           description: 'The goal and required digits appear beside the board. A digit fills when its condition is met.',
@@ -76,6 +77,10 @@ class HowToPlay extends StatelessWidget {
         HelpEntry(
           title: 'R1 · Receiver',
           description: 'Lights when a 1 arrives in the marked direction.',
+        ),
+        HelpEntry(
+          title: 'R0 · Receiver',
+          description: 'Lights when a 0 arrives in the marked direction after B has registered a 0.',
         ),
         HelpEntry(
           title: 'B0 · Dock',
