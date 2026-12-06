@@ -1402,13 +1402,20 @@ void main() {
     expect(edits, hasLength(3));
 
     final beforeRemoval = edits.last;
-    final tray = tester.getCenter(find.byKey(const ValueKey('tray-T')));
+    final turnTile = find.byKey(const ValueKey('tray-T'));
+    expect(turnTile, findsNothing);
+    final tray = tester.getCenter(find.byKey(const ValueKey('tray-frame')));
     await tester.dragFrom(from, tray - from);
     await tester.pump();
     expect(edits.last, {b: initial[b]});
+    expect(
+      find.descendant(of: turnTile, matching: find.text('×1')),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('Undo'));
     await tester.pump();
     expect(edits.last, beforeRemoval);
+    expect(turnTile, findsNothing);
     await tester.tap(find.byTooltip('Erase'));
     await tester.pump();
     expect(edits.last, isEmpty);

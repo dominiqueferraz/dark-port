@@ -177,13 +177,7 @@ void main() {
         find.descendant(of: straight, matching: find.text('Straight')),
         findsOneWidget,
       );
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('tool-lift')),
-          matching: find.text('Lift'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('tool-lift')), findsNothing);
       if (theme == 'Watercolour') {
         await tester.longPress(straight);
         await tester.pumpAndSettle();
@@ -203,22 +197,23 @@ void main() {
       await tester.tap(find.byTooltip('Step'));
       await tester.pumpAndSettle();
       expect(find.text('Beat 1'), findsOneWidget);
-      expect(
-        find.descendant(of: straight, matching: find.byIcon(Icons.lock)),
-        findsOneWidget,
-      );
+      expect(tester.widget<TextButton>(straight).onPressed, isNull);
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: straight, matching: find.byIcon(Icons.lock)),
-        findsNothing,
-      );
       await fit('straight', 2, 3, 1);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('Open joint at G4.');
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
       await fit('straight', 6, 3, 1);
+      expect(straight, findsNothing);
+      await fit('lift', 6, 3, 1);
+      expect(
+        find.descendant(of: straight, matching: find.text('×1')),
+        findsOneWidget,
+      );
+      await fit('straight', 6, 3, 1);
+      expect(straight, findsNothing);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
       expect(find.text('Beat 9'), findsOneWidget);

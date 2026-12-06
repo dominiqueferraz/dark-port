@@ -310,6 +310,12 @@ class JunctionMaze {
     return p;
   }
 
+  BuildTool? fittedToolAt(Cell p) => switch (build.readers[p]?.part) {
+    FiberPart.invert => BuildTool.invert,
+    FiberPart.clock => BuildTool.clock,
+    _ => build.toolAt(localCell(p)),
+  };
+
   List<FiberLane>? lanesAt(Cell p) {
     if (!sheet.onPlate(p)) return sheet.outside[p];
     final local = localCell(p);

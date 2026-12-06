@@ -10,7 +10,7 @@ import 'sheet_style.dart';
 enum _Step {
   read(
     'Read the sheet',
-    'Next advances each tip. A padlock marks a disabled tray part. Place or edit a part to start. Beat 1 marks the first move. The gear opens Settings. The picker shows In progress or Done.',
+    'Next closes each tip. Returning a part puts it back in the tray. Place or edit a part to start. Beat 1 marks the first move. The gear opens Settings. The picker shows In progress or Done.',
   ),
   place(
     'Place a part',

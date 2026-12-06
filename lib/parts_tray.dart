@@ -6,7 +6,7 @@ import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 
-/// Keep the same inventory slots across sheets, including single-part lessons.
+/// Measure against the initial inventory so returning parts keep the same column widths.
 class PartsTray extends StatelessWidget {
   const PartsTray({super.key, required this.stock, required this.parts});
   final Map<String, int?> stock;
@@ -59,6 +59,7 @@ class PartsTray extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 2),
+          if (parts.isEmpty) const SizedBox(height: tileHeight),
           for (var i = 0; i < parts.length; i += columns)
             Padding(
               padding: EdgeInsets.only(
@@ -105,33 +106,14 @@ class TrayPartFace extends StatelessWidget {
     return Row(
       spacing: 2,
       children: [
-        SizedBox.square(
-          dimension: PartsTray.glyphSize,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: ink.withValues(alpha: .055),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: enabled ? symbol : Opacity(opacity: .38, child: symbol),
-              ),
-              if (!enabled)
-                Align(
-                  alignment: Alignment.bottomRight,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: sheet.faint,
-                    ),
-                    child: const Padding(
-                      padding: EdgeInsets.all(2),
-                      child: Icon(Icons.lock, size: 10, color: Colors.white),
-                    ),
-                  ),
-                ),
-            ],
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: ink.withValues(alpha: .055),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: SizedBox.square(
+            dimension: PartsTray.glyphSize,
+            child: enabled ? symbol : Opacity(opacity: .38, child: symbol),
           ),
         ),
         Expanded(
@@ -145,12 +127,8 @@ class TrayPartFace extends StatelessWidget {
         if (count != null)
           DecoratedBox(
             decoration: ShapeDecoration(
-              shape: StadiumBorder(
-                side: count == 0
-                    ? BorderSide(color: sheet.faint)
-                    : BorderSide.none,
-              ),
-              color: count == 0 ? sheet.paper : ink.withValues(alpha: .11),
+              shape: const StadiumBorder(),
+              color: ink.withValues(alpha: .11),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),

@@ -913,7 +913,10 @@ class _MachineRoomState extends State<MachineRoom>
       ),
       tray: PartsTray(
         stock: {for (final e in level.stock.entries) e.key.label: e.value},
-        parts: [for (final part in level.stock.keys) trayItem(context, part)],
+        parts: [
+          for (final part in level.stock.keys)
+            if (level.left(parts, part) > 0) trayItem(context, part),
+        ],
       ),
       tools: puzzleTools(
         context,

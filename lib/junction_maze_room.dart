@@ -127,11 +127,41 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       clock = Timer.periodic(beatDuration, (_) => setState(advance));
     }
   });
-  void fit(Cell cell) => setState(() {
-    if (run.fit(cell, selected)) {
+  bool get hasFittings =>
+      run.build.tiles.isNotEmpty || run.build.readers.isNotEmpty;
+
+  void fit(Cell cell, BuildTool tool) => setState(() {
+    final removed = tool == BuildTool.lift ? run.fittedToolAt(cell) : null;
+    if (run.fit(cell, tool)) {
+      if (!hasFittings && removed != null) selected = removed;
       revision++;
     }
   });
+  Widget _fitTarget(_FiberGrid grid, Cell cell) {
+    final fitted = run.fittedToolAt(cell);
+    final tool = run.canFit(cell, selected) ? selected : fitted!;
+    return Positioned.fromRect(
+      rect: Rect.fromCenter(
+        center: grid.center(cell),
+        width: grid.pitch,
+        height: grid.pitch,
+      ),
+      child: Semantics(
+        button: true,
+        label: context.t('Fit {part} at {cell}', {
+          'part': context.t(tool.label),
+          'cell': '${String.fromCharCode(65 + cell.x)}${cell.y + 1}',
+        }),
+        child: GestureDetector(
+          key: ValueKey('fit-${cell.x}-${cell.y}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => fit(cell, tool),
+          onLongPress: fitted == null ? null : () => fit(cell, fitted),
+        ),
+      ),
+    );
+  }
+
   void guide() {
     if (playing) setState(stop);
     showDialog<void>(
@@ -168,7 +198,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                       'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
                     ),
                   context.t(
-                    'Fit routing pieces in the outlined sockets on the plate. A padlock on a tray part means editing is paused until you rewind. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
+                    'Fit routing pieces in the outlined sockets on the plate. Using the last part hides it from the tray. Lift it to return it. Hold a fitted piece to turn it or reverse a clip. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
                   ),
                   context.t(
                     context.sheet.usesFiberConsole
@@ -364,26 +394,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               if (run.canBuild)
                 for (var y = 0; y < widget.sheet.height; y++)
                   for (var x = 0; x < widget.sheet.width; x++)
-                    if (run.canFit(Cell(x, y), selected))
-                      Positioned.fromRect(
-                        rect: Rect.fromCenter(
-                          center: grid.center(Cell(x, y)),
-                          width: grid.pitch,
-                          height: grid.pitch,
-                        ),
-                        child: Semantics(
-                          button: true,
-                          label: context.t('Fit {part} at {cell}', {
-                            'part': context.t(selected.label),
-                            'cell': '${String.fromCharCode(65 + x)}${y + 1}',
-                          }),
-                          child: GestureDetector(
-                            key: ValueKey('fit-$x-$y'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => fit(Cell(x, y)),
-                          ),
-                        ),
-                      ),
+                    if (run.canFit(Cell(x, y), selected) ||
+                        run.fittedToolAt(Cell(x, y)) != null)
+                      _fitTarget(grid, Cell(x, y)),
             ],
           );
         },
@@ -459,8 +472,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           BuildTool.lift.label: null,
         },
         parts: [
-          for (final tool in [...widget.sheet.stock.keys, BuildTool.lift])
-            _trayTile(context, tool),
+          for (final tool in widget.sheet.stock.keys)
+            if (run.build.remaining(tool) > 0) _trayTile(context, tool),
+          if (run.canBuild && hasFittings) _trayTile(context, BuildTool.lift),
         ],
       ),
       tools: puzzleTools(
@@ -806,7 +820,9 @@ class _FiberDrawing extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = .27
-            ..color = painted ? const Color(0xff335e61) : SheetStyle.fiberJacket,
+            ..color = painted
+                ? const Color(0xff335e61)
+                : SheetStyle.fiberJacket,
         );
         drawStrands((e.key, e.value.last), bridge);
         canvas.restore();

@@ -353,17 +353,11 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await until(find.text('Beat 35'));
       expect(find.text('B received a 0 without the token'), findsOneWidget);
-      expect(
-        t.widget<TextButton>(find.byKey(const ValueKey('tool-lift'))).onPressed,
-        isNull,
-      );
+      expect(find.byKey(const ValueKey('tool-lift')), findsNothing);
       await t.tap(find.byTooltip('Pause'));
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('fit-5-1')), findsNothing);
-      expect(
-        t.widget<TextButton>(find.byKey(const ValueKey('tool-lift'))).onPressed,
-        isNull,
-      );
+      expect(find.byKey(const ValueKey('tool-lift')), findsNothing);
       await t.tap(find.byTooltip('Play'));
       final mark = find.byKey(const ValueKey('maze-board-result'));
       await until(mark);
@@ -374,12 +368,23 @@ void main() {
       expect(find.text(MazeEnding.recovered.message), findsNothing);
       await tap(find.byTooltip('Edit launch build'));
       expect(find.text('Beat 0'), findsOneWidget);
+      final inverter = find.byKey(const ValueKey('tool-invert'));
+      expect(inverter, findsNothing);
+      await fit('lift', 5, 1, 1);
       expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('tool-invert')),
-          matching: find.text('×0'),
-        ),
+        find.descendant(of: inverter, matching: find.text('×1')),
         findsOneWidget,
+      );
+      await fit('invert', 5, 1, 1);
+      expect(inverter, findsNothing);
+      await tap(find.byKey(const ValueKey('tool-elbow')));
+      await t.longPress(find.byKey(const ValueKey('fit-5-1')));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Play'));
+      await until(mark);
+      expect(
+        t.widget<Semantics>(mark).properties.label,
+        MazeEnding.recovered.message,
       );
       await tap(find.byTooltip('Home'));
       await tap(find.text('Play'));
