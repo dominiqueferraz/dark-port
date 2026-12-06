@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:dark_port/audio_settings.dart';
+import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/localization.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/settings_screen.dart';
@@ -8,6 +10,48 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+// Measure the drawn face, including the arrow or fiber caps on its edges.
+Future<Rect> _sampleInk(WidgetTester tester, Finder sample) async {
+  final drawing = find.descendant(
+    of: sample,
+    matching: find.byType(CustomPaint),
+  );
+  final box = tester.getRect(drawing);
+  final painter = tester.widget<CustomPaint>(drawing).painter!;
+  const scale = 4;
+  final recorder = ui.PictureRecorder();
+  painter.paint(Canvas(recorder)..scale(scale.toDouble()), box.size);
+  final picture = recorder.endRecording();
+  return (await tester.runAsync(() async {
+    final image = await picture.toImage(
+      (box.width * scale).round(),
+      (box.height * scale).round(),
+    );
+    try {
+      final bytes = (await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      ))!;
+      Rect? bounds;
+      for (var y = 0; y < image.height; y++) {
+        for (var x = 0; x < image.width; x++) {
+          if (bytes.getUint8((y * image.width + x) * 4 + 3) < 128) continue;
+          final pixel = Rect.fromLTWH(
+            x / scale,
+            y / scale,
+            1 / scale,
+            1 / scale,
+          );
+          bounds = bounds?.expandToInclude(pixel) ?? pixel;
+        }
+      }
+      return bounds!.shift(box.topLeft);
+    } finally {
+      image.dispose();
+      picture.dispose();
+    }
+  }))!;
+}
 
 void main() {
   setUpAll(WatercolourArt.load);
@@ -79,6 +123,29 @@ void main() {
         ),
       );
       expect(tester.getSize(preview), const Size(152, 52));
+      final swatch = tester.getRect(preview);
+      final samples = find.descendant(
+        of: preview,
+        matching: find.byType(MazeToolIcon),
+      );
+      expect(samples, findsNWidgets(3));
+      final faces = [
+        for (var i = 0; i < 3; i++) await _sampleInk(tester, samples.at(i)),
+      ];
+      final gaps = [
+        faces.first.left - swatch.left,
+        for (var i = 1; i < faces.length; i++)
+          faces[i].left - faces[i - 1].right,
+        swatch.right - faces.last.right,
+      ]..sort();
+      expect(
+        gaps.last - gaps.first,
+        lessThanOrEqualTo(1.5),
+        reason: '${style.name}: $gaps',
+      );
+      for (final face in faces) {
+        expect(face.center.dy, closeTo(swatch.center.dy, 1));
+      }
       expect(card.hitTestable(), findsOneWidget);
     }
     Finder selectedCard(String name) => find.descendant(

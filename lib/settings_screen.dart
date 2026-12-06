@@ -374,6 +374,20 @@ class _ThemeCard extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
+  // Trim the empty bearings of each 30-point drawing for layout. The painted
+  // elbow ends at its ports, while the console elbow has round stroke caps.
+  Widget _sample(BuildTool tool, double leftInset, double rightInset) {
+    const size = 30.0;
+    final shift = (rightInset - leftInset) / 2;
+    return Align(
+      widthFactor: (size - leftInset - rightInset) / size,
+      child: Transform.translate(
+        offset: Offset(shift, tool == BuildTool.elbow ? shift : 0),
+        child: MazeToolIcon(tool, size: size, style: theme),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
@@ -430,12 +444,13 @@ class _ThemeCard extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          for (final tool in [
+                          _sample(
                             BuildTool.elbow,
-                            BuildTool.invert,
-                            BuildTool.clock,
-                          ])
-                            MazeToolIcon(tool, size: 30, style: theme),
+                            6,
+                            theme.usesWatercolourPaper ? 8.5 : 6,
+                          ),
+                          _sample(BuildTool.invert, 2.7, 0),
+                          _sample(BuildTool.clock, 4, 0),
                         ],
                       ),
                     ),
