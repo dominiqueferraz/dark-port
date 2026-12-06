@@ -163,11 +163,9 @@ final _sheets = [
     progressId: '1.8',
     title: 'Switchback',
     objective: 'Wire the plate. Register a 0 at B0, then deliver a 1 to R1.',
-    frames: const [(Cell(3, 4), 7, true)],
+    frames: const [(Cell(3, 2), 7, true)],
     rows: const [
       '.....┌─┐......',
-      '.....│.│......',
-      '.....│.│......',
       '.....│.│......',
       '.....│.│......',
       '....ooooo.....',
@@ -178,7 +176,7 @@ final _sheets = [
       '..│..│.│╵.│...',
       '..└──┘.└──┘...',
     ],
-    source: const Cell(0, 6),
+    source: const Cell(0, 4),
     heading: 0,
     stock: const {
       BuildTool.elbow: 7,
@@ -187,9 +185,9 @@ final _sheets = [
       BuildTool.clock: 1,
     },
     fixtures: const [
-      FiberReceiver(Cell(6, 0), 0, FiberPart.dock),
-      FiberReceiver(Cell(10, 10), 1, FiberPart.token),
-      FiberReceiver(Cell(13, 8), 0, FiberPart.receiver),
+      FiberReceiver(Cell(7, 1), 1, FiberPart.dock),
+      FiberReceiver(Cell(10, 8), 1, FiberPart.token),
+      FiberReceiver(Cell(13, 6), 0, FiberPart.receiver),
     ],
   ),
 ];

@@ -30,7 +30,7 @@ The eight builds below differ in their physical itineraries. Beats count cell ad
 | --- | --- | ---: | --- |
 | 1.1 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 34% | 50 / 74 |
 | 1.2 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 30% | 74 / 74 |
-| 1.3 · Switchback | Join the six loose ends around two fixed crossings. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 39% | 27 / 39 / 47 / 53 |
+| 1.3 · Switchback | Join the six loose ends around two fixed crossings. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 44% | 23 / 35 / 43 / 49 |
 
 Second Pass awards Delivery, Short Route (50 beats or fewer) and Token Run. Return Crossing awards Delivery, Lower Return (westbound on the lower track) and Token Run. Only successful deliveries count. Each pair of builds earns all three stars across two runs.
 
@@ -38,12 +38,12 @@ Second Pass awards Delivery, Short Route (50 beats or fewer) and Token Run. Retu
 
 | Build | B0 receives 0 | T1 pickup | R1 delivery | Stars |
 | --- | ---: | ---: | ---: | --- |
-| Direct from dock | 12 | — | 27 | Delivery |
-| Dock first | 12 | 26 | 39 | Delivery, Token Run |
-| Token first | 32 | 14 | 47 | Delivery, Token Run |
-| Clocked lower loop | 12 | 26 | 53 | Delivery, Lower Loop, Token Run |
+| Direct from dock | 12 | — | 23 | Delivery |
+| Dock first | 12 | 22 | 35 | Delivery, Token Run |
+| Token first | 32 | 14 | 43 | Delivery, Token Run |
+| Clocked lower loop | 12 | 22 | 49 | Delivery, Lower Loop, Token Run |
 
-The compact returns preserve the original builds on the plate and their station order. The clocked reference build turns at beat 8. Three free sites on the approach to B0 admit three ordered CLK/NOT placements. Each leaves two positions for the other NOT before T1. Lower Loop rewards traversing the bottom-left return westbound and completing delivery. The original progress key `1.8` follows Switchback to 1.3.
+The compact returns preserve the original builds on the plate and their station order. The clocked reference build turns at beat 8. The five-cell upper return has two bends, two free clip sites and B0. Either free site accepts the first NOT for a direct run. For the clocked route, CLK takes the first site and NOT the second. The other NOT fits in either of two positions before T1. Lower Loop rewards traversing the bottom-left return westbound and completing delivery. The original progress key `1.8` follows Switchback to 1.3.
 
 ## Parts reserved for Groups 2–6
 

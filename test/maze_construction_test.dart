@@ -257,11 +257,11 @@ void main() {
         if (sheet.slot == 3 && route == routes[3]!.first) {
           final miss = JunctionMaze.fromBuild(run.build);
           for (var i = 0; i < 2; i++) {
-            expect(miss.fit(const Cell(8, 8), BuildTool.elbow), isTrue);
-            expect(miss.fit(const Cell(8, 9), BuildTool.straight), isTrue);
+            expect(miss.fit(const Cell(8, 6), BuildTool.elbow), isTrue);
+            expect(miss.fit(const Cell(8, 7), BuildTool.straight), isTrue);
           }
           play(miss);
-          expect(miss.position, const Cell(8, 10));
+          expect(miss.position, const Cell(8, 8));
           expect(miss.openJoint, isNull);
           blind = miss.ending == MazeEnding.openEnd;
         }

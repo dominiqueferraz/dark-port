@@ -63,9 +63,9 @@ void main() {
 
   test('Switchback preserves the dock, token and clock order of the original builds', () {
     for (final (route, dock, pickup, clock) in [
-      (routes[3]![1], 12, 26, null),
+      (routes[3]![1], 12, 22, null),
       (routes[3]![2], 32, 14, null),
-      (routes[3]![3], 12, 26, 8),
+      (routes[3]![3], 12, 22, 8),
     ]) {
       final run = assemble(3, route);
       int? tokenBeat;
@@ -83,39 +83,38 @@ void main() {
   });
 
   test('Switchback keeps working clip choices on its shortened leads', () {
-    // Three northbound sites before B0 let both the clock and NOT move.
-    for (final (clockY, invertY) in [(3, 2), (3, 1), (2, 1)]) {
-      for (final beforeToken in [7, 9]) {
-        final route = routes[3]!.last;
-        final run = assemble(3, route);
-        for (final at in run.build.readers.keys.toList()) {
-          run.dropFitting(at, null);
-        }
-        for (final (tool, at, taps) in [
-          (BuildTool.clock, Cell(5, clockY), 2),
-          (BuildTool.invert, Cell(5, invertY), 2),
-          (BuildTool.invert, Cell(10, beforeToken), 1),
-        ]) {
-          for (var i = 0; i < taps; i++) {
-            expect(run.fit(at, tool), isTrue);
-          }
-        }
-        expect(play(run), [(0, 1)]);
-        expect(run.beat, route.beats);
-        expect(run.solutionStars, 7);
-      }
-    }
-    // Either input straight and either output straight can carry a direct run.
-    for (final sourceX in [1, 2]) {
+    final direct = routes[3]!.first;
+    // Both upper mounts and both source mounts can supply the dock with a 0.
+    for (final (at, taps) in [
+      (const Cell(5, 1), 2),
+      (const Cell(6, 0), 1),
+      (const Cell(1, 4), 1),
+      (const Cell(2, 4), 1),
+    ]) {
       for (final receiverX in [11, 12]) {
-        final run = assemble(3, routes[3]!.first);
-        run.dropFitting(const Cell(5, 2), Cell(sourceX, 6));
-        expect(run.fit(Cell(sourceX, 6), BuildTool.invert), isTrue);
-        run.dropFitting(const Cell(7, 3), Cell(receiverX, 8));
+        final run = assemble(3, direct);
+        for (final clip in run.build.readers.keys.toList()) {
+          run.dropFitting(clip, null);
+        }
+        for (var i = 0; i < taps; i++) {
+          expect(run.fit(at, BuildTool.invert), isTrue);
+        }
+        expect(run.fit(Cell(receiverX, 6), BuildTool.invert), isTrue);
         play(run);
         expect(run.solutionStars, 1);
-        expect(run.beat, 27);
+        expect(run.beat, direct.beats);
       }
+    }
+
+    // On the clocked build either free straight before T1 restores the 1.
+    final clocked = routes[3]!.last;
+    for (final beforeToken in [5, 7]) {
+      final run = assemble(3, clocked);
+      run.dropFitting(const Cell(10, 5), null);
+      expect(run.fit(Cell(10, beforeToken), BuildTool.invert), isTrue);
+      expect(play(run), [(0, 1)]);
+      expect(run.beat, clocked.beats);
+      expect(run.solutionStars, 7);
     }
   });
 
@@ -130,7 +129,7 @@ void main() {
     expect(missingReceipt.solutionStars, 0);
 
     final wrongDigit = assemble(3, route);
-    expect(wrongDigit.fit(const Cell(7, 3), BuildTool.invert), isTrue);
+    expect(wrongDigit.fit(const Cell(11, 6), BuildTool.invert), isTrue);
     play(wrongDigit);
     expect(wrongDigit.ending, MazeEnding.wrongReceiver);
     expect(wrongDigit.solutionStars, 0);

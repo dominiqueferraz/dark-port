@@ -146,7 +146,7 @@ enum MazeRouteGoal {
   lowerReturn('Lower Return', 'Bring the 1 home on the lower track.',
       passage: (Cell(10, 6), 2)),
   lowerLoop('Lower Loop', 'Travel west along the lower-left loop and deliver the 1.',
-      passage: (Cell(4, 11), 2));
+      passage: (Cell(4, 9), 2));
 
   const MazeRouteGoal(this.title, this.description, {this.beatLimit, this.passage});
   final String title, description;
