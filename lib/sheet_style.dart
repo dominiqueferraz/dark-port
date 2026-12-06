@@ -120,15 +120,15 @@ class SheetStyle {
       );
 
   static const paperSheet = SheetStyle._machinePaper('paper', 'Watercolour');
-  // The fiber jacket and turntable use the original prototype inks.
+  // The field and optical materials used by the maze painters.
   static const mazeIvory = Color(0xfff8f1dd);
   static const mazeInk = Color(0xff18354a);
-  static const fiberJacket = Color(0xff245456);
-  static const fiberPlate = Color(0xff24545a);
+  static const fiberJacket = Color(0xff191919);
+  static const fiberPlate = Color(0xff292929);
   static const fiberPanel = Color(0xfff4f4f2);
-  static const fiberCore = Color(0xffa4f7df);
-  static const fittingInk = Color(0xff526665);
-  static const fittingSilver = Color(0xffd9e4df);
+  static const fiberCore = Color(0xffffd8d4);
+  static const fittingInk = Color(0xffa12228);
+  static const fittingRed = Color(0xffed4544);
   static const fiberConsole = SheetStyle(
     id: 'fiber-console',
     name: 'Fiber Console',
