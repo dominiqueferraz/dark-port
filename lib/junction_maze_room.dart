@@ -198,7 +198,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                       'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
                     ),
                   context.t(
-                    'Fit routing pieces in the outlined sockets on the plate. Using the last part hides it from the tray. Lift it to return it. Hold a fitted piece to turn it or reverse a clip. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
+                    'Fit routing pieces in the outlined sockets on the plate. Play or Step clears the tray. Rewind shows the remaining stock. Lift a fitted part to return it. Hold a fitted piece to turn it or reverse a clip. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
                   ),
                   context.t(
                     context.sheet.usesFiberConsole
@@ -216,7 +216,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   Widget _trayTile(BuildContext context, BuildTool tool) {
     final sheet = context.sheet;
-    final chosen = run.canBuild && selected == tool;
+    final chosen = selected == tool;
     final compact = sheet.usesWatercolourPaper;
     final count = tool == BuildTool.lift ? null : run.build.remaining(tool);
     final accent = compact ? sheet.ink : SheetStyle.fittingInk;
@@ -224,13 +224,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       selected: chosen,
       child: TextButton(
         key: ValueKey('tool-${tool.name}'),
-        onPressed: run.canBuild ? () => setState(() => selected = tool) : null,
+        onPressed: () => setState(() => selected = tool),
         style: TextButton.styleFrom(
           minimumSize: Size(0, compact ? 44 : PartsTray.tileHeight),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           padding: const EdgeInsets.symmetric(horizontal: 3),
           foregroundColor: sheet.ink,
-          disabledBackgroundColor: PartsTray.lockedSurface(sheet),
           backgroundColor: chosen ? accent.withValues(alpha: .065) : null,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(4),
@@ -238,7 +237,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           ),
         ),
         child: TrayPartFace(
-          enabled: run.canBuild,
+          enabled: true,
           symbol: Center(child: _MazeToolIcon(tool)),
           name: tool.label,
           count: count,
@@ -249,7 +248,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onLongPress: () {
-        if (playing) setState(stop);
         showDialog<void>(
           context: context,
           builder: (context) => DraftingAlertDialog(
@@ -472,9 +470,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           BuildTool.lift.label: null,
         },
         parts: [
-          for (final tool in widget.sheet.stock.keys)
-            if (run.build.remaining(tool) > 0) _trayTile(context, tool),
-          if (run.canBuild && hasFittings) _trayTile(context, BuildTool.lift),
+          if (run.canBuild) ...[
+            for (final tool in widget.sheet.stock.keys)
+              if (run.build.remaining(tool) > 0) _trayTile(context, tool),
+            if (hasFittings) _trayTile(context, BuildTool.lift),
+          ],
         ],
       ),
       tools: puzzleTools(

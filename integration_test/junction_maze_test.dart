@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:dark_port/junction_maze.dart' show BuildTool;
 import 'package:dark_port/main.dart';
+import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/puzzle_brief.dart';
 import 'package:dark_port/puzzle_console.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -87,6 +88,7 @@ void main() {
         await waitFor(mark);
         expect(tester.widget<Semantics>(mark).properties.label, label);
         expect(find.text(label), findsNothing);
+        expect(find.byType(TrayPartFace), findsNothing);
         final info = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
         expect(tester.getRect(mark).right, lessThan(info.left));
       }
@@ -197,9 +199,13 @@ void main() {
       await tester.tap(find.byTooltip('Step'));
       await tester.pumpAndSettle();
       expect(find.text('Beat 1'), findsOneWidget);
-      expect(tester.widget<TextButton>(straight).onPressed, isNull);
+      expect(find.byType(TrayPartFace), findsNothing);
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: straight, matching: find.text('×2')),
+        findsOneWidget,
+      );
       await fit('straight', 2, 3, 1);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('Open joint at G4.');

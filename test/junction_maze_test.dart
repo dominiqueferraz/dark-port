@@ -1,5 +1,6 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/machine.dart' show Cell, headings;
+import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/title_cover.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -357,11 +358,11 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await until(find.text('Beat 35'));
       expect(find.text('B received a 0 without the token'), findsOneWidget);
-      expect(find.byKey(const ValueKey('tool-lift')), findsNothing);
+      expect(find.byType(TrayPartFace), findsNothing);
       await t.tap(find.byTooltip('Pause'));
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('fit-5-1')), findsNothing);
-      expect(find.byKey(const ValueKey('tool-lift')), findsNothing);
+      expect(find.byType(TrayPartFace), findsNothing);
       await t.tap(find.byTooltip('Play'));
       final mark = find.byKey(const ValueKey('maze-board-result'));
       await until(mark);
