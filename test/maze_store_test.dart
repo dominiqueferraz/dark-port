@@ -16,11 +16,18 @@ void main() {
           MazeStore(locate: () async => File('${directory.path}/maze-v1.json'));
       final store = open();
       expect(await store.load(), isEmpty);
+      final file = File('${directory.path}/maze-v1.json');
+      await file.writeAsString('["second-pass","return-crossing","1.1"]');
+      expect(await open().load(), {
+        'second-pass': 1,
+        'return-crossing': 1,
+        '1.1': 1,
+      });
       await Future.wait([
-        store.write({'1.1'}),
-        store.write({'1.1', '1.8'}),
+        store.write({'second-pass': 3}),
+        store.write({'second-pass': 7, 'return-crossing': 5}),
       ]);
-      expect(await open().load(), {'1.1', '1.8'});
+      expect(await open().load(), {'second-pass': 7, 'return-crossing': 5});
       await store.write({});
       expect(await open().load(), isEmpty);
       expect(await previous.readAsString(), oldSave);

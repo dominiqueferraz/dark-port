@@ -31,6 +31,8 @@ The four builds below differ in their physical itineraries. Beats count cell adv
 | 1.1 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 34% | 50 / 74 |
 | 1.2 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 30% | 74 / 74 |
 
+Second Pass awards Delivery, Short Route (50 beats or fewer) and Token Run. Return Crossing awards Delivery, Lower Return (westbound on the lower track) and Token Run. Only successful deliveries count. Each pair of builds earns all three stars across two runs.
+
 ## Parts reserved for Groups 2–6
 
 Each row proposes two new player parts and a reason to build with them. The first five slots in each group leave room to see the new behavior in isolation and then combine it. Later sheets draw on the parts the player has already learned. All ten additions are design proposals.

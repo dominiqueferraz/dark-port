@@ -30,7 +30,7 @@ class PuzzleBrief extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const masks = [1, 4, 2];
+    const masks = [1, 2, 4];
     final earned = masks.where((mask) => marks & mask != 0).length;
     final starsButton = Semantics(
       button: true,

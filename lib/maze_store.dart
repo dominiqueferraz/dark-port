@@ -10,16 +10,23 @@ class MazeStore {
   Future<void> _pending = Future.value();
   static Future<File> _defaultFile() async =>
       File('${(await getApplicationSupportDirectory()).path}/maze-v1.json');
-  Future<Set<String>> load() async {
+  Future<Map<String, int>> load() async {
     await _pending;
     final file = await _locate();
     if (!await file.exists()) return {};
-    final saved = jsonDecode(await file.readAsString()) as List;
-    return saved.whereType<String>().toSet();
+    final saved = jsonDecode(await file.readAsString());
+    if (saved is List) {
+      // The original save recorded delivery alone, keyed by puzzle identity.
+      return {for (final id in saved.whereType<String>()) id: 1};
+    }
+    if (saved is! Map || saved['version'] != 2) {
+      throw const FormatException('Unknown maze progress format');
+    }
+    return Map<String, int>.from(saved['stars'] as Map);
   }
 
-  Future<void> write(Set<String> completed) {
-    final snapshot = jsonEncode(completed.toList()..sort());
+  Future<void> write(Map<String, int> stars) {
+    final snapshot = jsonEncode({'version': 2, 'stars': stars});
     final operation = _pending.then((_) async {
       final file = await _locate();
       await file.parent.create(recursive: true);

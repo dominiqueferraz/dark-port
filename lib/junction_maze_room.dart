@@ -28,8 +28,11 @@ class JunctionMazeRoom extends StatefulWidget {
     this.onGroup,
     this.onSettings,
     this.onCompleted,
+    this.marks = 0,
   });
-  final VoidCallback? onHome, onGroup, onSettings, onCompleted;
+  final VoidCallback? onHome, onGroup, onSettings;
+  final ValueChanged<int>? onCompleted;
+  final int marks;
   final MazeSheet sheet;
   @override
   State<JunctionMazeRoom> createState() => _JunctionMazeRoomState();
@@ -149,12 +152,42 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     }
     if (run.ending != null) {
       stop();
-      if (run.ending!.won) widget.onCompleted?.call();
+      if (run.ending!.won) widget.onCompleted?.call(run.solutionStars);
       GameAudio.play(
         context,
         run.ending!.won ? BoardCue.solved : BoardCue.alarm,
       );
     }
+  }
+
+  void showStars() {
+    if (playing) setState(stop);
+    final marks = widget.marks | run.solutionStars;
+    final goal = widget.sheet.routeGoal;
+    showDialog<void>(
+      context: context,
+      builder: (context) => DraftingAlertDialog(
+        title: context.t('Solution stars'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (mask, title, text) in [
+              (1, 'Delivery', 'Deliver the 1 to R1.'),
+              (2, goal.title, goal.description),
+              (4, 'Token Run', 'Collect T1 and deliver the token to R1.'),
+            ])
+              Semantics(
+                label: context.t(marks & mask != 0 ? 'Earned' : 'Unearned'),
+                child: HelpEntry(
+                  title: title,
+                  description: text,
+                  leading: SolutionStar(earned: marks & mask != 0, size: 20),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   void play() => setState(() {
@@ -533,6 +566,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PuzzleBrief(
+              marks: widget.marks | run.solutionStars,
+              onStars: showStars,
               objective: context.t(widget.sheet.objective),
               socketColor: sheet.usesFiberConsole ? accent : null,
               readings: [
@@ -670,7 +705,7 @@ const junctionRule =
     'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.';
 
 const rotationContactRule =
-    'A small dot marks a fiber end that can connect as a plate or insert turns. When two ends align, their dots meet. The triangle in a plate’s corner turns with the plate.';
+    'A small dot marks a fiber end that can connect as a plate turns. When two ends align, their dots meet. The triangle in a plate’s corner turns with the plate.';
 
 const insertRule =
     'Tap a lettered disc before launch to turn its two passages together. During play a matching CLK turns only that disc on a 1.';

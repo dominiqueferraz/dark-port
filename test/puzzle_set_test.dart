@@ -35,6 +35,7 @@ void main() {
           final clocks = play(run);
           expect(run.ending!.won, isTrue);
           expect(run.beat, actions.beats);
+          expect(run.solutionStars, i == 0 ? 3 : 5);
           if (slot == 1) {
             expect(clocks, [(0, 1), (0, 1)]);
             expect(run.token, i == 1);
@@ -52,6 +53,7 @@ void main() {
           expect(edit.dropFitting(actions.fits.first.$2, null), isTrue);
           play(edit);
           expect(edit.ending, MazeEnding.openEnd);
+          expect(edit.solutionStars, 0);
           expect(edit.build.junctionSettings, run.build.junctionSettings);
         }
       },
@@ -110,6 +112,7 @@ void main() {
             if (run.clockInput != null) clocks.add(run.clockTarget);
           }
           expect(run.ending, isNotNull);
+          expect(run.solutionStars, run.ending!.won ? (run.token ? 5 : 3) : 0);
           if (!run.ending!.won) continue;
           expect(run.build.remaining(BuildTool.clock), 0);
           expect(run.build.remaining(BuildTool.junction), 0);
@@ -443,7 +446,10 @@ void main() {
                   child: JunctionMazeRoom(
                     key: ValueKey((sheet, i)),
                     sheet: sheet,
-                    onCompleted: () => wins++,
+                    onCompleted: (marks) {
+                      expect(marks, i == 0 ? 3 : 5);
+                      wins++;
+                    },
                   ),
                 ),
               ),

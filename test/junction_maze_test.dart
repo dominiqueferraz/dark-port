@@ -9,6 +9,8 @@ import 'package:dark_port/maze_grid.dart' show Cell;
 import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/puzzle_console.dart';
 import 'package:dark_port/game_shell.dart';
+import 'package:dark_port/drafting_controls.dart';
+import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/maze_store.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -308,12 +310,55 @@ void main() {
     },
   );
   testWidgets(
+    'large picker cards expose progress and locked goals to accessibility',
+    (t) async {
+      await t.binding.setSurfaceSize(const Size(568, 320));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      Future<void> picker(bool inGroup, Map<String, int> stars) async {
+        await t.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.8)),
+              child: child!,
+            ),
+            home: SheetPicker(
+              key: ValueKey(inGroup),
+              inGroup: inGroup,
+              stars: stars,
+              onOpen: (_) {},
+              onGroup: () {},
+              onBack: () {},
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+      }
+
+      await picker(false, {'second-pass': 7, 'return-crossing': 7});
+      final group = find.bySemanticsLabel('Group 1. Puzzle Set');
+      expect(t.getSemantics(group).value, contains('6 of 6 Solution Stars'));
+      await picker(true, {});
+      final locked = find.bySemanticsLabel('1.2. Return Crossing');
+      expect(t.getSemantics(locked).hint, 'Complete Second Pass to unlock');
+      expect(t.getSemantics(locked).value, contains('Locked'));
+      await picker(true, {'second-pass': 3});
+      expect(t.getSemantics(locked).value, contains('Start'));
+      expect(
+        t.getSemantics(find.bySemanticsLabel('1.1. Second Pass')).value,
+        contains('2 of 3 Solution Stars'),
+      );
+    },
+  );
+
+  testWidgets(
     'construct, test an open joint, edit and deliver through the console',
     (t) async {
       await t.binding.setSurfaceSize(const Size(667, 375));
       addTearDown(() => t.binding.setSurfaceSize(null));
       final store = _MemoryMazeStore()
-        ..completed = {'1.1', '1.2', 'return-crossing'};
+        ..stars = {'1.1': 1, '1.2': 1, 'return-crossing': 1};
       await t.runAsync(() async {
         await t.pumpWidget(
           MaterialApp(
@@ -348,23 +393,15 @@ void main() {
       }
 
       await tap(find.text('Play'));
-      expect(find.text('Puzzle Set'), findsOneWidget);
-      expect(find.byType(ListTile), findsNWidgets(2));
-      expect(
-        find.descendant(
-          of: find.widgetWithText(ListTile, 'Return Crossing'),
-          matching: find.text('DONE'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.widgetWithText(ListTile, 'Second Pass'),
-          matching: find.text('DONE'),
-        ),
-        findsNothing,
-      );
-      await tap(find.text('Second Pass'));
+      await tap(find.byKey(const ValueKey('group-1')));
+      final first = find.byKey(const ValueKey('open-second-pass'));
+      final second = find.byKey(const ValueKey('open-return-crossing'));
+      expect(t.widget<InkWell>(second).onTap, isNotNull);
+      expect(find.descendant(of: first, matching: find.text('DONE')), findsNothing);
+      await tap(first);
+      await tap(find.byKey(const ValueKey('solution-stars')));
+      expect(find.text('Short Route'), findsOneWidget);
+      await tap(find.byTooltip('Close'));
       await tap(find.byTooltip('Parts guide'));
       expect(find.textContaining(BuildTool.clock.rule), findsOneWidget);
       await tap(find.byTooltip('Close'));
@@ -403,6 +440,16 @@ void main() {
         MazeEnding.lit.message,
       );
       expect(find.text(MazeEnding.lit.message), findsNothing);
+      expect(find.descendant(
+        of: find.byKey(const ValueKey('playing-area')),
+        matching: find.byType(SolutionStar),
+      ), findsNothing);
+      expect(store.writes, 1);
+      await tap(find.byTooltip('Edit launch build'));
+      await t.tap(find.byTooltip('Play'));
+      await until(mark);
+      expect(store.writes, 1);
+      expect(store.stars['second-pass'], 3);
       await tap(find.byTooltip('Edit launch build'));
       expect(find.text('Beat 0'), findsOneWidget);
       final clock = find.byKey(const ValueKey('tool-clock'));
@@ -416,16 +463,21 @@ void main() {
       );
       await tap(find.byTooltip('Home'));
       await tap(find.text('Play'));
-      expect(store.completed, containsAll(['second-pass', 'return-crossing']));
-      expect(find.text('Puzzle Set'), findsOneWidget);
+      expect(store.stars['second-pass'], 3);
+      expect(store.stars['return-crossing'], 1);
+      expect(find.text(' 3 / 6'), findsOneWidget);
     },
   );
 }
 
 class _MemoryMazeStore extends MazeStore {
-  Set<String> completed = {};
+  int writes = 0;
+  Map<String, int> stars = {};
   @override
-  Future<Set<String>> load() async => Set.of(completed);
+  Future<Map<String, int>> load() async => Map.of(stars);
   @override
-  Future<void> write(Set<String> values) async => completed = Set.of(values);
+  Future<void> write(Map<String, int> values) async {
+    writes++;
+    stars = Map.of(values);
+  }
 }

@@ -22,6 +22,14 @@ class HowToPlay extends StatelessWidget {
     final pages = <String, List<Widget>>{
       'Board': [
         const HelpEntry(
+          title: 'Endless Mode',
+          description: 'Choose Play, open a group, then choose a numbered puzzle. Complete the first puzzle to unlock the next.',
+        ),
+        const HelpEntry(
+          title: 'Solution stars',
+          description: 'Each puzzle has three stars. Tap the stars in the brief to see its goals. A delivery earns the first star. Try another route to collect the other stars across replays.',
+        ),
+        const HelpEntry(
           title: 'Source',
           description: 'The source sends a 1.',
         ),
@@ -57,7 +65,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Fit a clip',
-          description: 'Clips fit on unoccupied straight outer fibers. Marked sites also accept clocks on fixed plates. A clip reads a bit travelling with its arrow. A bit travelling against it passes unchanged.',
+          description: 'Clips fit on unoccupied straight outer fibers. A clip reads a bit travelling with its arrow. A bit travelling against it passes unchanged.',
         ),
         const HelpEntry(
           title: 'Move or remove a part',

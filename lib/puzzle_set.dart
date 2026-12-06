@@ -5,6 +5,7 @@ part of 'junction_maze.dart';
 // a four-port junction. Letters A–D mark insert axles. Half-lines are ends.
 MazeSheet _chart({
   required int slot,
+  required MazeRouteGoal routeGoal,
   required String progressId,
   required String title,
   required String objective,
@@ -65,6 +66,7 @@ MazeSheet _chart({
   }
   return MazeSheet(
     slot: slot,
+    routeGoal: routeGoal,
     progressId: progressId,
     title: title,
     objective: objective,
@@ -96,6 +98,7 @@ MazeSheet _chart({
 final _sheets = [
   _chart(
     slot: 1,
+    routeGoal: MazeRouteGoal.shortRoute,
     progressId: 'second-pass',
     title: 'Second Pass',
     objective:
@@ -124,6 +127,7 @@ final _sheets = [
   ),
   _chart(
     slot: 2,
+    routeGoal: MazeRouteGoal.lowerReturn,
     progressId: 'return-crossing',
     title: 'Return Crossing',
     objective: 'Fit both crossings and all three clocks. Cross to East and bring the 1 back to R1 on West.',

@@ -68,7 +68,7 @@ enum BuildTool {
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
     junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. Tap it to cycle through the two elbow pairings.',
-    clock => 'A bit following the arrow turns the connected plate or insert 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
+    clock => 'A bit following the arrow turns the connected plate 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
 
@@ -141,9 +141,21 @@ class MazePlate {
   Cell rotate(Cell p) => Cell(side - 1 - p.y, p.x);
 }
 
+enum MazeRouteGoal {
+  shortRoute('Short Route', 'Deliver the 1 in 50 beats or fewer.', beatLimit: 50),
+  lowerReturn('Lower Return', 'Bring the 1 home on the lower track.',
+      passage: (Cell(10, 6), 2));
+
+  const MazeRouteGoal(this.title, this.description, {this.beatLimit, this.passage});
+  final String title, description;
+  final int? beatLimit;
+  final (Cell, int)? passage;
+}
+
 class MazeSheet {
   MazeSheet({
     required this.slot,
+    required this.routeGoal,
     required this.progressId,
     required this.title,
     required this.objective,
@@ -166,6 +178,7 @@ class MazeSheet {
     this.dispatches = const [],
   });
   final int slot;
+  final MazeRouteGoal routeGoal;
   String get number => '1.$slot';
   // Completion follows this layout when its displayed slot changes.
   final String progressId;
@@ -444,6 +457,15 @@ class JunctionMaze {
   Cell? openJoint;
   ({int beat, bool token})? dockReceipt;
   final _seen = <(Cell, int, int, int, bool, bool)>{};
+  bool _passedRouteGoal = false;
+
+  int get solutionStars {
+    if (ending?.won != true) return 0;
+    final limit = sheet.routeGoal.beatLimit;
+    final route = limit == null ? _passedRouteGoal : beat <= limit;
+    return 1 | (route ? 2 : 0) | (token ? 4 : 0);
+  }
+
   void step() {
     if (ending != null) return;
     clockInput = null;
@@ -469,6 +491,7 @@ class JunctionMaze {
       ending = MazeEnding.openEnd;
       return;
     }
+    if (sheet.routeGoal.passage == (next, heading)) _passedRouteGoal = true;
     position = next;
     beat++;
     final exit = lane.a == entry ? lane.b : lane.a;

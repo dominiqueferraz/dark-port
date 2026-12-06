@@ -1,18 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_controls.dart';
-import 'drafting_theme.dart';
 import 'game_audio.dart';
-import 'junction_maze.dart';
 import 'how_to_play.dart';
+import 'junction_maze.dart';
 import 'junction_maze_room.dart';
 import 'localization.dart';
 import 'maze_store.dart';
 import 'settings_screen.dart';
+import 'sheet_picker.dart';
 import 'sheet_style.dart';
 import 'title_cover.dart';
 import 'watercolour_art.dart';
-import 'watercolour_rules.dart';
 
 class GameShell extends StatefulWidget {
   const GameShell({
@@ -29,20 +28,22 @@ class GameShell extends StatefulWidget {
 
 class _GameShellState extends State<GameShell> {
   late Future<void> loading = load();
-  var completed = <String>{};
+  var stars = <String, int>{};
+  var inPicker = false;
+  MazeSheet? lastOpened;
   var inSet = false;
   MazeSheet? current;
   int revision = 0;
 
   Future<void> load() async {
     await WatercolourArt.load();
-    completed = await widget.store.load();
+    stars = await widget.store.load();
   }
 
   Future<void> save() async {
     final id = ++revision;
     try {
-      await widget.store.write(completed);
+      await widget.store.write(stars);
     } catch (_) {
       if (mounted && id == revision) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -64,7 +65,9 @@ class _GameShellState extends State<GameShell> {
     if (mounted) {
       setState(() {
         revision++;
-        completed.clear();
+        stars.clear();
+        inPicker = false;
+        lastOpened = null;
         current = null;
         inSet = false;
       });
@@ -80,21 +83,23 @@ class _GameShellState extends State<GameShell> {
 
   void home() => setState(() {
     current = null;
+    lastOpened = null;
+    inPicker = false;
     inSet = false;
   });
 
   void back() => setState(() {
     if (current != null) {
       current = null;
-    } else {
+    } else if (inSet) {
       inSet = false;
+    } else {
+      inPicker = false;
     }
   });
 
-  void help() => showDialog<void>(
-    context: context,
-    builder: (_) => const HowToPlay(),
-  );
+  void help() =>
+      showDialog<void>(context: context, builder: (_) => const HowToPlay());
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
@@ -125,64 +130,37 @@ class _GameShellState extends State<GameShell> {
           onHome: home,
           onGroup: back,
           onSettings: settings,
-          onCompleted: () {
-            if (completed.add(sheet.progressId)) save();
+          marks: stars[sheet.progressId] ?? 0,
+          onCompleted: (earned) {
+            final previous = stars[sheet.progressId] ?? 0;
+            final total = previous | earned;
+            if (previous == total) return;
+            setState(() => stars[sheet.progressId] = total);
+            save();
           },
         );
-      } else if (inSet) {
-        page = DraftingScaffold(
-          child: DraftingSheet(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ConsoleHeader(
-                  title: context.t(puzzleSet.title),
-                  caption: context.t('Group {n}', {'n': puzzleSet.number}),
-                  onBack: home,
-                ),
-                Expanded(
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: ListView(
-                      children: [
-                        for (final puzzle in puzzleSet.sheets)
-                          WatercolourBar(
-                            child: ListTile(
-                              leading: Text(
-                                puzzle.number,
-                                style: draftingLettering(
-                                  18,
-                                  color: context.sheet.controlInk,
-                                  weight: FontWeight.w600,
-                                ),
-                              ),
-                              title: Text(context.t(puzzle.title)),
-                              trailing: completed.contains(puzzle.progressId)
-                                  ? const SheetDoneBadge()
-                                  : Icon(
-                                      Icons.chevron_right,
-                                      color: context.sheet.controlInk,
-                                    ),
-                              onTap: () => setState(() => current = puzzle),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+      } else if (inPicker) {
+        page = SheetPicker(
+          key: ValueKey(inSet),
+          inGroup: inSet,
+          stars: stars,
+          focus: lastOpened,
+          onGroup: () => setState(() => inSet = true),
+          onOpen: (puzzle) => setState(() => current = lastOpened = puzzle),
+          onBack: back,
         );
       } else {
         page = TitleCover(
-          onPlay: () => setState(() => inSet = true),
+          onPlay: () => setState(() {
+            inPicker = true;
+            lastOpened = null;
+          }),
           onHelp: help,
           onSettings: settings,
         );
       }
       return PopScope(
-        canPop: !inSet,
+        canPop: !inPicker,
         onPopInvokedWithResult: (popped, _) {
           if (!popped) back();
         },

@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play** to open **Puzzle Set**, the first group. Both puzzles are available from the start.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. A delivery on Second Pass unlocks Return Crossing.
 
 | Sheets | What the player builds |
 | --- | --- |
@@ -11,7 +11,7 @@ The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) g
 
 A small dot marks each fiber end that can meet another as a plate or insert turns. The dots coincide when the ends align.
 
-Drag a fitted piece to move it, or drop it anywhere it cannot fit to return it to the tray. Pinch or scroll to zoom, drag the background to pan, or use the magnifier for Fit and magnifications up to 10×. Back returns to the set. Home returns to the title. The set records completed sheets on this device. The Watercolour and Fiber Console themes share the same board geometry and tray. [Game rules](prd.md).
+Drag a fitted piece to move it, or drop it anywhere it cannot fit to return it to the tray. Pinch or scroll to zoom, drag the background to pan, or use the magnifier for Fit and magnifications up to 10×. Back returns to the set. Home returns to the title. Each puzzle awards a Delivery star and two route stars across replays. Tap the three stars in its brief to see the goals. Group cards show the total earned on this device. The Watercolour and Fiber Console themes share the same board geometry and tray. [Game rules](prd.md).
 
 ## Play on iPhone
 
