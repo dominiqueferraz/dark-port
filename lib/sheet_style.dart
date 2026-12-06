@@ -120,6 +120,7 @@ class SheetStyle {
       );
 
   static const paperSheet = SheetStyle._watercolourPaper('paper', 'Watercolour');
+  static const watercolourFiberInk = Color(0xff335e61);
   // The field and optical materials used by the maze painters.
   static const mazeIvory = Color(0xfff8f1dd);
   static const mazeInk = Color(0xff18354a);
@@ -147,6 +148,11 @@ class SheetStyle {
 
   bool get usesFiberConsole => this == fiberConsole;
   bool get usesWatercolourPaper => this == paperSheet;
+  Color get controlInk => usesFiberConsole
+      ? fittingInk
+      : usesWatercolourPaper
+      ? watercolourFiberInk
+      : ink;
   SheetStyle get playerTheme => playerThemes.contains(this) ? this : fallback;
 
   static const aged = SheetStyle(
@@ -477,7 +483,10 @@ class SheetBackground extends StatelessWidget {
         children: [
           if (style.usesWatercolourPaper)
             Positioned.fill(
-              child: WatercolourArt.paper.illustration(fit: BoxFit.fill),
+              child: WatercolourArt.paper.illustration(
+                fit: BoxFit.fill,
+                paperTint: WatercolourArt.pageWashTint,
+              ),
             ),
           if (style == SheetStyle.glass)
             const Positioned.fill(

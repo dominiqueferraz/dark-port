@@ -905,7 +905,7 @@ class _FiberDrawing extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = .27
             ..color = painted
-                ? const Color(0xff335e61)
+                ? SheetStyle.watercolourFiberInk
                 : SheetStyle.fiberJacket,
         );
         drawStrands((e.key, e.value.last), bridge);

@@ -17,6 +17,8 @@ enum WatercolourArt {
   token,
   station;
 
+  static const pageWashTint = Color(0xff726c60);
+
   String get path => switch (this) {
     paper || tabWash || station => 'assets/watercolour/$name.webp',
     _ => 'assets/watercolour/outlines/$name.webp',

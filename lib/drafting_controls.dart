@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'watercolour_art.dart';
+import 'watercolour_icons.dart';
 import 'watercolour_rules.dart';
 
 class SolutionStar extends StatelessWidget {
@@ -28,10 +28,10 @@ class SheetDoneBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final ink = Color.lerp(sheet.approval, sheet.faint, .55)!;
+    final ink = sheet.approval;
     final label = context.t('Done');
     return Transform.rotate(
-      angle: -.10,
+      angle: sheet.usesFiberConsole ? 0 : -.10,
       child: CustomPaint(
         foregroundPainter: SheetRule(sheet, tint: ink),
         child: Padding(
@@ -174,23 +174,13 @@ class DraftingAlertDialog extends StatelessWidget {
           ? const BoxConstraints.tightFor(width: 390, height: 380)
           : const BoxConstraints(maxWidth: 390),
       backgroundColor: sheet.paper,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(sheet.usesFiberConsole ? 8 : 0),
-        side: BorderSide(color: sheet.fineRule),
-      ),
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          if (sheet.usesWatercolourPaper)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: .32,
-                  child: WatercolourArt.paper.illustration(fit: BoxFit.fill),
-                ),
-              ),
-            ),
-          Padding(
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(),
+      child: SheetBackground(
+        style: sheet,
+        child: CustomPaint(
+          painter: SheetPanelFrame(sheet),
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 8, 12, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -215,6 +205,7 @@ class DraftingAlertDialog extends StatelessWidget {
                             title,
                             style: draftingLettering(
                               24,
+                              color: sheet.controlInk,
                               weight: FontWeight.w600,
                             ),
                           ),
@@ -235,7 +226,7 @@ class DraftingAlertDialog extends StatelessWidget {
                     ),
                   ],
                 ),
-                Divider(color: sheet.grid, height: 12),
+                const SheetDivider(height: 12),
                 ?tabs,
                 Flexible(
                   fit: fixedFrame ? FlexFit.tight : FlexFit.loose,
@@ -253,7 +244,7 @@ class DraftingAlertDialog extends StatelessWidget {
                   ),
                 ),
                 if (actions.isNotEmpty) ...[
-                  Divider(color: sheet.grid, height: 12),
+                  const SheetDivider(height: 12),
                   Wrap(
                     alignment: WrapAlignment.end,
                     spacing: 7,
@@ -263,7 +254,7 @@ class DraftingAlertDialog extends StatelessWidget {
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -291,9 +282,15 @@ class DraftingDialogButton extends StatelessWidget {
       label: Text(label),
       style: FilledButton.styleFrom(
         backgroundColor: primary
-            ? sheet.ink
-            : Color.alphaBlend(sheet.ink.withValues(alpha: .09), sheet.paper),
-        foregroundColor: primary ? sheet.paper : sheet.ink,
+            ? sheet.controlInk
+            : Color.alphaBlend(
+                sheet.controlInk.withValues(alpha: .08),
+                sheet.paper,
+              ),
+        foregroundColor: primary ? sheet.paper : sheet.controlInk,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(sheet.usesFiberConsole ? 3 : 8),
+        ),
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         textStyle: draftingControlLettering,
@@ -418,7 +415,12 @@ class ConsoleHeader extends StatelessWidget {
       header: true,
       child: Text(
         title,
-        style: draftingLettering(18, spacing: 2, weight: FontWeight.w600),
+        style: draftingLettering(
+          18,
+          color: sheet.controlInk,
+          spacing: 2,
+          weight: FontWeight.w600,
+        ),
       ),
     );
     final subtitle = caption == null
@@ -427,59 +429,51 @@ class ConsoleHeader extends StatelessWidget {
             caption!,
             style: draftingLettering(12, color: sheet.faint, spacing: 1.2),
           );
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: sheet.ink, width: 1.2)),
-      ),
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.only(bottom: 6),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 520 || usesLargeText(context);
-          return Row(
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: sheet.usesWatercolourPaper
-                      ? sheet.paper.withValues(alpha: .92)
-                      : null,
-                  border: Border.all(color: sheet.ink, width: .9),
-                ),
-                child: SizedBox.fromSize(
+    return WatercolourBar(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.only(bottom: 6),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact =
+                constraints.maxWidth < 520 || usesLargeText(context);
+            return Row(
+              children: [
+                SizedBox.fromSize(
                   size: consoleButtonSize,
                   child: consoleButton(
                     tooltip: context.t(backLabel),
                     onPressed: onBack,
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const SheetIcon(SheetGlyph.back),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: compact && subtitle != null
-                    ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [heading, subtitle],
-                      )
-                    : heading,
-              ),
-              if (action case final action?) ...[
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * .55,
-                  ),
-                  child: action,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: compact && subtitle != null
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [heading, subtitle],
+                        )
+                      : heading,
                 ),
+                if (action case final action?) ...[
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * .55,
+                    ),
+                    child: action,
+                  ),
+                ],
+                if (!compact && subtitle != null) ...[
+                  const SizedBox(width: 8),
+                  subtitle,
+                ],
               ],
-              if (!compact && subtitle != null) ...[
-                const SizedBox(width: 8),
-                subtitle,
-              ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

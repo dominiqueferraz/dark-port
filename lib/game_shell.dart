@@ -11,6 +11,7 @@ import 'settings_screen.dart';
 import 'sheet_style.dart';
 import 'title_cover.dart';
 import 'watercolour_art.dart';
+import 'watercolour_rules.dart';
 
 class GameShell extends StatefulWidget {
   const GameShell({
@@ -159,16 +160,25 @@ class _GameShellState extends State<GameShell> {
                     child: ListView(
                       children: [
                         for (final puzzle in puzzleSet.sheets)
-                          ListTile(
-                            leading: Text(
-                              puzzle.number,
-                              style: draftingLettering(18),
+                          WatercolourBar(
+                            child: ListTile(
+                              leading: Text(
+                                puzzle.number,
+                                style: draftingLettering(
+                                  18,
+                                  color: context.sheet.controlInk,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
+                              title: Text(context.t(puzzle.title)),
+                              trailing: completed.contains(puzzle.number)
+                                  ? const SheetDoneBadge()
+                                  : Icon(
+                                      Icons.chevron_right,
+                                      color: context.sheet.controlInk,
+                                    ),
+                              onTap: () => setState(() => current = puzzle),
                             ),
-                            title: Text(context.t(puzzle.title)),
-                            trailing: completed.contains(puzzle.number)
-                                ? const SheetDoneBadge()
-                                : const Icon(Icons.chevron_right),
-                            onTap: () => setState(() => current = puzzle),
                           ),
                       ],
                     ),

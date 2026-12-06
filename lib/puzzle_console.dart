@@ -222,7 +222,7 @@ class PuzzleConsole extends StatelessWidget {
                             quarterTurns: 1,
                             child: WatercolourArt.paper.illustration(
                               fit: BoxFit.fill,
-                              paperTint: const Color(0xff726c60),
+                              paperTint: WatercolourArt.pageWashTint,
                             ),
                           ),
                         SafeArea(
@@ -273,7 +273,7 @@ class PuzzleConsole extends StatelessWidget {
                     child: SingleChildScrollView(
                       key: const ValueKey('puzzle-brief-frame'),
                       child: CustomPaint(
-                        painter: _ConsoleFrame(context.sheet),
+                        painter: SheetPanelFrame(context.sheet),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -295,7 +295,7 @@ class PuzzleConsole extends StatelessWidget {
                       alignment: Alignment.topCenter,
                       child: CustomPaint(
                         key: const ValueKey('tray-frame'),
-                        painter: _ConsoleFrame(context.sheet),
+                        painter: SheetPanelFrame(context.sheet),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -405,83 +405,4 @@ class _ToolStrip extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The first contact and its angled track are taken from the board's fiber geometry.
-class _ConsoleFrame extends CustomPainter {
-  const _ConsoleFrame(this.sheet);
-  final SheetStyle sheet;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(.6);
-    if (rect.shortestSide < 20) return;
-    if (sheet.usesWatercolourPaper) {
-      final band = Rect.fromLTWH(
-        rect.left,
-        rect.top,
-        rect.width,
-        math.min(32, rect.height),
-      );
-      WatercolourArt.paintTabWash(canvas, band);
-      // Pale, broken pigment anchors the foot of the section to the paper.
-      final foot = Path()
-        ..moveTo(rect.left + 3, rect.bottom - 1)
-        ..quadraticBezierTo(
-          rect.center.dx,
-          rect.bottom + .1,
-          rect.right - 4,
-          rect.bottom - 1.4,
-        );
-      final wash = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, .8)
-        ..shader = LinearGradient(
-          colors: [
-            sheet.alarmBeam.withValues(alpha: .04),
-            sheet.alarmBeam.withValues(alpha: .30),
-            sheet.alarmBeam.withValues(alpha: .10),
-            sheet.alarmBeam.withValues(alpha: 0),
-          ],
-        ).createShader(rect);
-      canvas.drawPath(foot, wash);
-      return;
-    }
-    const ink = SheetStyle.fittingInk;
-    final outline = Path()
-      ..moveTo(rect.left + 8, rect.top)
-      ..lineTo(rect.right, rect.top)
-      ..lineTo(rect.right, rect.bottom - 8)
-      ..lineTo(rect.right - 8, rect.bottom)
-      ..lineTo(rect.left, rect.bottom)
-      ..lineTo(rect.left, rect.top + 8)
-      ..close();
-    final paint = Paint()..color = ink.withValues(alpha: .035);
-    canvas.drawPath(outline, paint);
-    paint
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .8
-      ..color = ink.withValues(alpha: .35);
-    canvas.drawPath(outline, paint);
-    final lead = Path()
-      ..moveTo(rect.left, rect.top + 17)
-      ..lineTo(rect.left, rect.top + 8)
-      ..lineTo(rect.left + 8, rect.top)
-      ..lineTo(rect.left + 32, rect.top);
-    paint
-      ..color = ink
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(lead, paint);
-    canvas.drawCircle(
-      Offset(rect.left + 32, rect.top),
-      2,
-      paint..style = PaintingStyle.fill,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ConsoleFrame old) => sheet != old.sheet;
 }

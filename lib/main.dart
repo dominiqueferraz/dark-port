@@ -101,13 +101,21 @@ class _DarkPortState extends State<DarkPort> {
         theme: ThemeData(
           fontFamily: 'DINish Condensed',
           colorScheme: ColorScheme.fromSeed(
-            seedColor: sheet.ink,
+            seedColor: sheet.controlInk,
             brightness: sheet.brightness,
             surface: sheet.paper,
             onSurface: sheet.ink,
             onSurfaceVariant: sheet.ink,
-            primary: sheet.ink,
+            primary: sheet.controlInk,
             onPrimary: sheet.paper,
+            secondary: sheet.controlInk,
+            outline: sheet.fineRule,
+            outlineVariant: sheet.grid,
+            inverseSurface: sheet.usesFiberConsole
+                ? SheetStyle.fiberPlate
+                : sheet.controlInk,
+            onInverseSurface: sheet.paper,
+            inversePrimary: sheet.paper,
             error: sheet.stamp,
             surfaceTint: Colors.transparent,
           ),

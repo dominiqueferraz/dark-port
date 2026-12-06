@@ -5,6 +5,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
+import 'watercolour_rules.dart';
 
 class LicensesScreen extends StatefulWidget {
   const LicensesScreen({super.key});
@@ -47,8 +48,7 @@ class _LicensesScreenState extends State<LicensesScreen> {
         }
         return ListView.separated(
           itemCount: packages.length,
-          separatorBuilder: (_, _) =>
-              Divider(height: 1, color: context.sheet.fineRule),
+          separatorBuilder: (_, _) => const SheetDivider(),
           itemBuilder: (context, index) {
             final package = packages[index];
             return ListTile(
@@ -56,7 +56,10 @@ class _LicensesScreenState extends State<LicensesScreen> {
                 package.key,
                 style: draftingLettering(18, spacing: .3),
               ),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: Icon(
+                Icons.chevron_right,
+                color: context.sheet.controlInk,
+              ),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => _LicenseSheet(
@@ -112,8 +115,7 @@ class _Notices extends StatelessWidget {
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         itemCount: entries.length,
-        separatorBuilder: (_, _) =>
-            Divider(height: 28, color: context.sheet.fineRule),
+        separatorBuilder: (_, _) => const SheetDivider(height: 28),
         itemBuilder: (_, index) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,

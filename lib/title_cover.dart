@@ -7,6 +7,8 @@ import 'licenses_screen.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
+import 'watercolour_rules.dart';
+import 'watercolour_icons.dart';
 
 class TitleCover extends StatelessWidget {
   const TitleCover({
@@ -63,7 +65,14 @@ class TitleCover extends StatelessWidget {
       children: [
         Text(
           'DARK PORT',
-          style: draftingLettering(40, spacing: 6, weight: FontWeight.w400),
+          style: draftingLettering(
+            40,
+            color: sheet.usesFiberConsole
+                ? SheetStyle.fiberPlate
+                : sheet.controlInk,
+            spacing: 6,
+            weight: FontWeight.w400,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
@@ -72,45 +81,43 @@ class TitleCover extends StatelessWidget {
         ),
         const SizedBox(height: 22),
         for (final (label, icon, action) in [
-          ('Play', Icons.play_arrow, onPlay),
-          ('How to play', Icons.help_outline, onHelp),
-          ('Settings', Icons.settings_outlined, onSettings),
+          ('Play', SheetGlyph.play, onPlay),
+          ('How to play', SheetGlyph.help, onHelp),
+          ('Settings', SheetGlyph.settings, onSettings),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: SizedBox(
               width: double.infinity,
-              child: OutlinedButton(
-                onPressed: action,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: sheet.ink,
-                  backgroundColor: sheet.usesFiberConsole ? sheet.paper : null,
-                  side: BorderSide(
-                    color: sheet.usesFiberConsole ? sheet.fineRule : sheet.ink,
-                    width: .9,
+              child: CustomPaint(
+                painter: icon == SheetGlyph.play
+                    ? SheetPanelFrame(sheet)
+                    : SheetRule(sheet, bottomOnly: true),
+                child: OutlinedButton(
+                  onPressed: action,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: sheet.controlInk,
+                    iconColor: sheet.controlInk,
+                    side: BorderSide.none,
+                    shape: const RoundedRectangleBorder(),
+                    minimumSize: const Size(44, 48),
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      sheet.usesFiberConsole ? 6 : 0,
-                    ),
-                  ),
-                  minimumSize: const Size(44, 48),
-                ),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 20, color: sheet.ink),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        context.t(label),
-                        style: draftingLettering(
-                          16,
-                          spacing: .6,
-                          weight: FontWeight.w600,
+                  child: Row(
+                    children: [
+                      SheetIcon(icon),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          context.t(label),
+                          style: draftingLettering(
+                            16,
+                            spacing: .6,
+                            weight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

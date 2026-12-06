@@ -7,6 +7,7 @@ import 'localization.dart';
 import 'junction_maze.dart';
 import 'junction_maze_room.dart' show MazeToolIcon;
 import 'sheet_style.dart';
+import 'watercolour_rules.dart';
 
 /// Player preferences and the local progress reset.
 class SettingsScreen extends StatefulWidget {
@@ -64,8 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.symmetric(vertical: 12),
       itemCount: items.length,
       itemBuilder: (_, index) => items[index],
-      separatorBuilder: (_, _) =>
-          Divider(height: 13, thickness: .8, color: sheet.fineRule),
+      separatorBuilder: (_, _) => const SheetDivider(height: 13),
     );
     final tabs = [
       ('General', rows('General', _generalRows(context, look, change))),
@@ -104,10 +104,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             : TabAlignment.fill,
                         labelPadding: const EdgeInsets.symmetric(horizontal: 8),
                         labelStyle: draftingControlLettering,
-                        labelColor: sheet.ink,
+                        labelColor: sheet.controlInk,
                         unselectedLabelColor: sheet.faint,
-                        indicatorColor: sheet.ink,
-                        dividerColor: sheet.fineRule,
+                        indicatorColor: sheet.controlInk,
+                        dividerColor: Colors.transparent,
                         tabs: [
                           for (final (label, _) in tabs)
                             Tab(text: context.t(label)),
@@ -135,7 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ValueChanged<SheetLookChoice>? change,
   ) {
     final sheet = context.sheet;
-    final border = BorderSide(color: sheet.ink, width: .9);
+    final border = BorderSide(color: sheet.fineRule, width: .9);
     final width = BoxConstraints(
       maxWidth: MediaQuery.textScalerOf(context).scale(264),
     );
@@ -200,7 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               textStyle: draftingControlLettering,
               foregroundColor: sheet.ink,
               selectedForegroundColor: sheet.paper,
-              selectedBackgroundColor: sheet.ink,
+              selectedBackgroundColor: sheet.controlInk,
               disabledForegroundColor: sheet.faint,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
               shape: const RoundedRectangleBorder(),
@@ -287,11 +287,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         OutlinedButton(
           onPressed: _resetting ? null : _confirmReset,
           style: OutlinedButton.styleFrom(
-            foregroundColor: context.sheet.ink,
+            foregroundColor: context.sheet.controlInk,
             disabledForegroundColor: context.sheet.faint,
             minimumSize: const Size(0, kMinInteractiveDimension),
             shape: const RoundedRectangleBorder(),
-            side: BorderSide(color: context.sheet.ink, width: .9),
+            side: BorderSide(color: context.sheet.fineRule, width: .9),
             textStyle: draftingControlLettering,
           ),
           child: Text(context.t('Reset progress')),
@@ -383,7 +383,7 @@ class _ThemeCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           side: BorderSide(
-            color: selected ? sheet.ink : sheet.fineRule,
+            color: selected ? sheet.controlInk : sheet.fineRule,
             width: selected ? 1.5 : .8,
           ),
         ),
@@ -402,7 +402,7 @@ class _ThemeCard extends StatelessWidget {
                         selected
                             ? Icons.radio_button_checked
                             : Icons.radio_button_unchecked,
-                        color: selected ? sheet.ink : sheet.faint,
+                        color: selected ? sheet.controlInk : sheet.faint,
                         size: 16,
                       ),
                     ),
@@ -533,9 +533,9 @@ class _VolumeSlider extends StatelessWidget {
               child: Slider.adaptive(
                 value: value,
                 divisions: 20,
-                activeColor: sheet.ink,
+                activeColor: sheet.controlInk,
                 inactiveColor: sheet.fineRule,
-                thumbColor: enabled ? sheet.ink : sheet.faint,
+                thumbColor: enabled ? sheet.controlInk : sheet.faint,
                 semanticFormatterCallback: _percent,
                 onChanged: onChanged,
               ),
@@ -573,7 +573,9 @@ class _AudioTick extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = onPressed == null ? context.sheet.faint : context.sheet.ink;
+    final ink = onPressed == null
+        ? context.sheet.faint
+        : context.sheet.controlInk;
     return Semantics(
       container: true,
       label: label,

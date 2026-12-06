@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'localization.dart';
 import 'sheet_style.dart';
+import 'watercolour_rules.dart';
 
 /// Drawing lettering. Without a color it inherits the sheet's ink.
 TextStyle draftingLettering(
@@ -79,6 +80,16 @@ class DraftingSheetFrame extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // The painted paper already carries pigment around its perimeter.
+    if (sheet.usesWatercolourPaper) return;
+    if (sheet.usesFiberConsole) {
+      canvas.save();
+      canvas.translate(3, 3);
+      SheetPanelFrame(sheet)
+          .paint(canvas, Size(size.width - 6, size.height - 6));
+      canvas.restore();
+      return;
+    }
     // The Harbor workbench artwork includes its own metal rim and fasteners.
     if (sheet == SheetStyle.harborWorkshop) return;
     final bounds = Offset.zero & size;

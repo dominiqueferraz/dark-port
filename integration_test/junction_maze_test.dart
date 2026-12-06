@@ -8,6 +8,10 @@ import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/puzzle_brief.dart';
 import 'package:dark_port/puzzle_console.dart';
+import 'package:dark_port/sheet_style.dart';
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -22,6 +26,12 @@ void main() {
     tester,
   ) async {
     await useLandscape(tester);
+    // The test binding launches DarkPort directly, bypassing main's font notice.
+    LicenseRegistry.addLicense(() async* {
+      yield LicenseEntryWithLineBreaks(const [
+        'DINish Condensed',
+      ], await rootBundle.loadString('assets/drafting/OFL.txt'));
+    });
     final boundary = GlobalKey();
     await tester.pumpWidget(
       RepaintBoundary(
@@ -60,10 +70,43 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(theme));
       await tester.pumpAndSettle();
+      final style = theme == 'Watercolour'
+          ? SheetStyle.paperSheet
+          : SheetStyle.fiberConsole;
+      Future<void> tap(Finder target) async {
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+        final context = tester.element(find.byType(Scaffold).last);
+        expect(context.sheet, style);
+        expect(Theme.of(context).colorScheme.primary, style.controlInk);
+      }
+
       await capture('settings');
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
+      await tap(find.text('General'));
+      await capture('general');
+      await tap(find.text('Audio'));
+      await capture('audio');
+      await tap(find.text('Progress'));
+      await capture('progress');
+      await tap(find.text('Reset progress'));
+      await capture('reset');
+      await tap(find.byTooltip('Close'));
+      await tap(find.byTooltip('Back'));
       await capture('home');
+      await tap(find.text('About'));
+      await capture('about');
+      await tap(find.text('Open-source licenses'));
+      final package = find.widgetWithText(ListTile, 'DINish Condensed');
+      expect(package, findsOneWidget);
+      await capture('licenses');
+      await tap(package);
+      await capture('notice');
+      await tap(find.byTooltip('Back'));
+      await tap(find.byTooltip('Back'));
+      await tap(find.byTooltip('Close'));
+      await tap(find.text('How to play'));
+      await capture('how-to-play');
+      await tap(find.byTooltip('Close'));
       await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
       expect(find.text('Puzzle Set'), findsOneWidget);
@@ -215,6 +258,9 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.lock), findsNothing);
+      await tap(find.byTooltip('Parts guide'));
+      await capture('parts');
+      await tap(find.byTooltip('Close'));
       await capture('first-light-opening');
       await tester.tap(find.byTooltip('Step'));
       await tester.pumpAndSettle();
@@ -240,6 +286,22 @@ void main() {
       );
       await fit('straight', 5, 3, 1);
       expect(straight, findsNothing);
+      // Changing appearance from an assembled board must preserve its build.
+      final other = style.usesWatercolourPaper
+          ? SheetStyle.fiberConsole
+          : SheetStyle.paperSheet;
+      for (final next in [other, style]) {
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Themes'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(next.name));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(tester.element(find.byType(PuzzleConsole)).sheet, next);
+        expect(straight, findsNothing);
+      }
       await capture('first-light-assembled');
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
