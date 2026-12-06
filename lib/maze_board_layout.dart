@@ -97,6 +97,7 @@ class MazeBoardLayout {
   // Allow for tap targets, directional arrows and the travelling digit beside
   // the outermost fiber, including a clip fitted after the board is laid out.
   late final Rect field = sheet.outside.keys
+      .followedBy(sheet.outsideSockets)
       .followedBy(sheet.junctions.keys.where((p) => !sheet.onPlate(p)))
       .followedBy([sheet.source])
       .fold(

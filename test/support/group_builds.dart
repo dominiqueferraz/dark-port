@@ -12,6 +12,32 @@ typedef MazeRoute = ({
 });
 
 const routes = <int, List<MazeRoute>>{
+  0: [
+    (
+      fits: [
+        (BuildTool.elbow, Cell(9, 3), 2),
+        (BuildTool.straight, Cell(7, 8), 1),
+        (BuildTool.clock, Cell(7, 3), 1),
+      ],
+      junctions: [],
+      inserts: [],
+      beats: 50,
+      bends: 9,
+      ending: MazeEnding.lit,
+    ),
+    (
+      fits: [
+        (BuildTool.straight, Cell(9, 3), 1),
+        (BuildTool.elbow, Cell(7, 8), 2),
+        (BuildTool.clock, Cell(7, 3), 1),
+      ],
+      junctions: [],
+      inserts: [],
+      beats: 74,
+      bends: 13,
+      ending: MazeEnding.lit,
+    ),
+  ],
   1: [
     (
       fits: [

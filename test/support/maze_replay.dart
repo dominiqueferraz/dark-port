@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'group_builds.dart';
 
 JunctionMaze assemble(int slot, MazeRoute route) {
-  final run = JunctionMaze(sheet: puzzleSet.sheets[slot - 1]);
+  final run = JunctionMaze(sheet: MazeSheet.atSlot(slot));
   for (final (tool, at, taps) in route.fits) {
     for (var t = 0; t < taps; t++) {
       expect(run.fit(at, tool), isTrue, reason: '1.$slot $tool at $at');

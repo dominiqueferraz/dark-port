@@ -427,6 +427,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   if (widget.sheet.has(FiberPart.clock)) BuildTool.clock,
                   BuildTool.lift,
                 },
+                junctions: widget.sheet.junctions.isNotEmpty,
+                outerSockets: widget.sheet.outsideSockets.isNotEmpty,
                 paired: widget.sheet.east != null,
                 inserts: widget.sheet.rotors.isNotEmpty,
                 dispatches: widget.sheet.dispatches.isNotEmpty,
@@ -504,7 +506,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 if (widget.sheet.has(FiberPart.token))
                   reading(
                     FiberPart.token,
-                    'Token',
+                    widget.sheet.simpleReceiver ? 'Optional token' : 'Token',
                     'Token pickup with a 1',
                     1,
                     run.token,
@@ -630,17 +632,25 @@ class MazePartRules extends StatelessWidget {
   const MazePartRules(
     this.tools, {
     super.key,
+    this.junctions = true,
+    this.outerSockets = false,
     this.paired = false,
     this.inserts = false,
     this.dispatches = false,
   });
-  final bool paired, inserts, dispatches;
+  final bool junctions, outerSockets, paired, inserts, dispatches;
   final Iterable<BuildTool> tools;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      const HelpEntry(title: 'Four-port junction', description: junctionRule),
+      if (outerSockets)
+        const HelpEntry(
+          title: 'Outer sockets',
+          description: 'Fit a straight or elbow in an outlined socket. Pieces outside the plate stay in place when it turns.',
+        ),
+      if (junctions)
+        const HelpEntry(title: 'Four-port junction', description: junctionRule),
       if (inserts)
         const HelpEntry(title: 'Turning inserts', description: insertRule),
       if (dispatches)
@@ -1106,8 +1116,52 @@ class _FiberDrawing extends CustomPainter {
       }
     }
 
+    void drawSocket(Offset center) {
+      final box = Rect.fromCenter(
+        center: center,
+        width: MazeBoardLayout.socketWidth,
+        height: MazeBoardLayout.socketWidth,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(.13)),
+        pen
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .035
+          ..color = fittingInk.withValues(alpha: run.canBuild ? .66 : .22),
+      );
+    }
+
+    // Player-laid strands follow the same lane geometry as their fixed neighbours.
+    void drawFitted(int index, Path Function(Cell, FiberLane) lanePath) {
+      for (final e in run.build.tiles.entries) {
+        if (e.key.plate != index) continue;
+        final lane = e.value.single;
+        final path = lanePath(e.key.local, lane);
+        shadow(path);
+        if (painted) {
+          paintedStrand(
+            (e.key, lane, WatercolourArt.copy),
+            path,
+            WatercolourArt.copy,
+          );
+        } else {
+          _drawFiber(
+            canvas,
+            path,
+            jacket: fittingInk,
+            core: SheetStyle.fiberCore,
+            fitted: true,
+          );
+        }
+      }
+    }
+
     final outerStrands = strandPath(board.outside, layout.lanePath);
     fibers(board.outside, outerStrands, false, layout);
+    for (final cell in board.outsideSockets) {
+      drawSocket(layout.point(cell));
+    }
+    drawFitted(-1, layout.lanePath);
     for (final cell in board.junctions.keys.where((p) => !board.onPlate(p))) {
       drawJunction(cell, -1, layout);
     }
@@ -1134,18 +1188,7 @@ class _FiberDrawing extends CustomPainter {
       }
 
       for (final local in plate.sockets) {
-        final box = Rect.fromCenter(
-          center: drawing.localPoint(local),
-          width: MazeBoardLayout.socketWidth,
-          height: MazeBoardLayout.socketWidth,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(box, const Radius.circular(.13)),
-          pen
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = .035
-            ..color = fittingInk.withValues(alpha: run.canBuild ? .66 : .22),
-        );
+        drawSocket(drawing.localPoint(local));
       }
       // Ferrules mark fixed strands that mate with fibers beyond the plate.
       for (final e in plate.fixedPlate.entries) {
@@ -1222,28 +1265,7 @@ class _FiberDrawing extends CustomPainter {
       for (final cell in board.junctions.keys.where(plate.contains)) {
         drawJunction(cell, index, drawing);
       }
-      // Player-laid strands follow the same lane geometry as their fixed neighbours.
-      for (final e in run.build.tiles.entries) {
-        if (e.key.plate != index) continue;
-        final lane = e.value.single;
-        final path = drawing.plateLanePath(e.key.local, lane);
-        shadow(path);
-        if (painted) {
-          paintedStrand(
-            (e.key, lane, WatercolourArt.copy),
-            path,
-            WatercolourArt.copy,
-          );
-        } else {
-          _drawFiber(
-            canvas,
-            path,
-            jacket: fittingInk,
-            core: SheetStyle.fiberCore,
-            fitted: true,
-          );
-        }
-      }
+      drawFitted(index, drawing.plateLanePath);
       final mark = drawing.labelPoint;
       if (board.east != null && mark != null) {
         canvas.translate(mark.dx, mark.dy);

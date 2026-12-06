@@ -39,7 +39,7 @@ void main() {
     Future<Finder> revealSheet(String title) async {
       final row = find.widgetWithText(ListTile, title);
       final slot =
-          puzzleSet.sheets.indexWhere((sheet) => sheet.title == title) + 1;
+          puzzleSet.sheets.firstWhere((sheet) => sheet.title == title).slot;
       for (var step = 0; step < puzzleSet.sheets.length; step++) {
         if (row.evaluate().isNotEmpty) {
           await Scrollable.ensureVisible(tester.element(row), alignment: .5);
@@ -140,7 +140,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Puzzle Set'), findsOneWidget);
       expect(find.text('Group 1'), findsOneWidget);
-      expect(find.text('1.3'), findsOneWidget);
+      expect(find.text('1.0'), findsOneWidget);
       await capture('puzzle-set');
       Future<void> fit(String tool, int x, int y, int count) async {
         final choice = find.byKey(ValueKey('tool-$tool'));
@@ -175,7 +175,7 @@ void main() {
         await tap(await revealSheet(sheet.title));
         expect(find.text(sheet.number), findsOneWidget);
         await capture('sheet-${sheet.number}-opening');
-        if ([1, 2, 3, 15, 17, 18, 20].contains(sheet.slot)) {
+        if ([0, 1, 2, 3, 15, 17, 18, 20].contains(sheet.slot)) {
           final route = sheet.slot == 15
               ? routes[15]![2]
               : routes[sheet.slot]!.first;
@@ -231,6 +231,7 @@ void main() {
     for (final sheet in puzzleSet.sheets) {
       final row = await revealSheet(sheet.title);
       if ([
+        'second-pass',
         '1.1',
         '1.2',
         '1.8',

@@ -1,10 +1,12 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play shows the initial group and its twenty authored sheets. Winning any route marks that sheet Done. Back to group opens the list and Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play shows the initial group and its twenty-one authored sheets. Winning any route marks that sheet Done. Back to group opens the list and Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
 
 ## Puzzle Set
 
-Group 1 contains twenty authored fiber mazes. Build before Play. Fit straights or elbows into sockets, set the square junctions and aim directional clips. At a junction, tap to choose two straight-through strands or one of two elbow pairings. A plain crossing carries the pulse along the same strand it entered. Blind passages terminate on the board. The route record includes the construction rules and measured winning builds. [Maze construction and progression](switchback-maze-plan.md#maze-construction-rules)
+Build before Play. Fit straights or elbows into sockets, set the square junctions and aim directional clips. At a junction, tap to choose two straight-through strands or one of two elbow pairings. A plain crossing carries the pulse along the same strand it entered. Blind passages terminate on the board. The route record includes the construction rules and measured winning builds. [Maze construction and progression](switchback-maze-plan.md#maze-construction-rules)
+
+Second Pass opens the group at 1.0. The player has one straight, one elbow and one directional clock. Four stationary sockets offer two returns and blind passages. The single elbow on the plate faces north and east at launch. On either winning route the same clock turns the plate twice, first connecting south to east and then south to west for R1. The perimeter route also collects T1. Both routes mark the sheet Done. The token is available for a future star.
 
 First light introduces four-port junctions and sockets. Underpass follows with fixed crossings. Turn the insert introduces a lettered disc with two independent passages. An aligned clock turns its marked plate or insert a quarter-turn clockwise on a 1 and holds it on a 0. Connections with the stationary fibers change when the moving part returns to alignment. The pulse can then re-enter the frame through a different passage. Later sheets combine independent turns and transfers across unequal plates.
 

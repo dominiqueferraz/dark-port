@@ -173,7 +173,7 @@ void main() {
             expect(wash, findsNothing);
           }
           final layout = MazeBoardLayout(sheet);
-          final socket = sheet.sockets.first + sheet.origin;
+          final socket = sheet.outsideSockets.firstOrNull ?? sheet.sockets.first + sheet.origin;
           final pitch = t
               .getSize(find.byKey(ValueKey('fit-${socket.x}-${socket.y}')))
               .width;

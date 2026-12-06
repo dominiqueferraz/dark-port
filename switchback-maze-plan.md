@@ -1,10 +1,10 @@
 # Switchback maze plan
 
-Puzzle Set contains twenty playable sheets, from First light to Night shift. Groups 2–6 are proposals.
+Puzzle Set contains twenty-one playable sheets, from Second Pass to Night shift. Groups 2–6 are proposals.
 
 ## Six groups of fiber mazes
 
-Group 1 has **20 playable sheets**. The first five sheets introduce one routing mechanism at a time. The middle sheets combine stations and state changes. Switchback’s open construction grid moves to 1.15, after the first two-plate transfer lessons. The last three sheets increase the number of assigned deliveries from two to four. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
+Group 1 has **21 playable sheets**. After the introduction at 1.0, sheets 1.1–1.5 introduce one routing mechanism at a time. The middle sheets combine stations and state changes. Switchback’s open construction grid moves to 1.15, after the first two-plate transfer lessons. The last three sheets increase the number of assigned deliveries from two to four. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
@@ -13,7 +13,8 @@ The player finishes building before launch. Play runs it, Step follows one beat,
 ## Maze construction rules
 
 1. **Choose the decision first.** Place the source and destination and sketch two working routes. Give the player a reason to choose between their fittings, junction settings, station order or clock placement.
-2. **Give each moving part four connected contacts.** Trace two independent passages in both directions. On a whole turntable, follow each passage across the rim in all four orientations. On an insert, a quarter-turn must exchange the partners of the four surrounding leads.
+2. **Give each moving part four connected contacts.** On sheets 1.1–1.20, trace two independent passages in both directions. On a whole turntable, follow each passage across the rim in all four orientations. On an insert, a quarter-turn must exchange the partners of the four surrounding leads.
+   Second Pass teaches a single elbow on a plate with four stationary approaches. Exactly two approaches connect in each orientation. Its open field leaves both returns visible.
 3. **Design the second visit.** Mark the port the pulse leaves, the clock it reaches and the passage waiting when it comes back. Record which bit turns the part and which bit holds it. Keep the containing frame fixed when only an insert is addressed.
 4. **Draw the short route first.** Keep a substantial return when it reaches a decision or station, changes the bit, sets up a delivery or uses a new exit. Straighten winding that serves none of those purposes. Check the time from the last meaningful choice to a blind end as well as the time to win.
 5. **Give wrong turns real entrances.** A branch begins at a reachable socket, junction or moving contact and has a traceable consequence. A plain crossing preserves its two strands. A square junction pairs four contacts before launch.
@@ -23,10 +24,11 @@ The player finishes building before launch. Play runs it, Step follows one beat,
 
 ## Group 1 · Puzzle Set
 
-The 45 builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
+The 47 builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
 
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
+| 1.0 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 34% | 50 / 74 |
 | 1.1 · First light | Pair the inlet and outlet junctions for one of two passages around the center. | 74% | 17 / 27 |
 | 1.2 · Underpass | Fit the elbows to cross the bridges or take the return and enter the outlet from the far side. | 90% | 25 / 73 |
 | 1.3 · Turn the insert | Pair A with the outlet. One build uses its second passage on the way back. | 89% | 35 / 63 |

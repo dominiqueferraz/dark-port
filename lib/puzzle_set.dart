@@ -42,6 +42,7 @@ MazeSheet _chart({
       ),
   ];
   final outside = <Cell, List<FiberLane>>{};
+  final outsideSockets = <Cell>{};
   final axles = <int, Rotor>{};
   final junctions = <Cell, int>{};
   for (final (y, row) in rows.indexed) {
@@ -56,7 +57,7 @@ MazeSheet _chart({
       if (pairing >= 0) {
         junctions[cell] = pairing;
       } else if (mark == 'o') {
-        plates[owner].sockets.add(local);
+        (owner < 0 ? outsideSockets : plates[owner].sockets).add(local);
       } else if ('ABCD'.contains(mark)) {
         axles['ABCD'.indexOf(mark)] = (plate: owner, center: local);
       } else {
@@ -78,6 +79,7 @@ MazeSheet _chart({
     source: source,
     sourceHeading: heading,
     outside: outside,
+    outsideSockets: outsideSockets,
     junctions: junctions,
     rotors: [for (var i = 0; i < axles.length; i++) axles[i]!],
     fixtures: fixtures,
@@ -89,6 +91,33 @@ MazeSheet _chart({
 }
 
 final _sheets = [
+  _chart(
+    slot: 0,
+    progressId: 'second-pass',
+    title: 'Second Pass',
+    objective: 'Deliver the 1 to R1.',
+    frames: const [(Cell(1, 1), 5, true)],
+    rows: const [
+      '...╷..╶o─┐....',
+      '...│.....│....',
+      '...│.....│....',
+      '╶..└─────o───┐',
+      '.........│...│',
+      '.........│...│',
+      '...│╶o─┐.│...│',
+      '...│...│.│...│',
+      '...└───o─┘...│',
+      '.......│.....│',
+      '.......└─────┘',
+    ],
+    source: const Cell(3, 0),
+    heading: 1,
+    stock: const {BuildTool.straight: 1, BuildTool.elbow: 1, BuildTool.clock: 1},
+    fixtures: const [
+      FiberReceiver(Cell(0, 3), 2, FiberPart.receiver),
+      FiberReceiver(Cell(10, 10), 2, FiberPart.token),
+    ],
+  ),
   _chart(
     slot: 1,
     progressId: '1.1',

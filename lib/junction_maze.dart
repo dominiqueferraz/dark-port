@@ -160,6 +160,7 @@ class MazeSheet {
     this.third,
     this.rotors = const [],
     this.junctions = const {},
+    this.outsideSockets = const {},
     this.dispatches = const [],
   });
   final int slot;
@@ -190,6 +191,7 @@ class MazeSheet {
   final int width, height, sourceHeading;
   final Cell source;
   final FiberMap outside;
+  final Set<Cell> outsideSockets;
   final MazePlate west;
   Cell get origin => west.origin;
   int get side => west.side;
@@ -209,7 +211,7 @@ class MazeSheet {
   int plateIndex(Cell p) => plates.indexWhere((plate) => plate.contains(p));
   PlateSocket? socketAt(Cell p) {
     final i = plateIndex(p);
-    if (i < 0) return null;
+    if (i < 0) return outsideSockets.contains(p) ? (plate: -1, local: p) : null;
     final local = p - plates[i].origin;
     return plates[i].sockets.contains(local) ? (plate: i, local: local) : null;
   }
@@ -219,9 +221,11 @@ class MazeSheet {
   late final simpleReceiver =
       has(FiberPart.receiver) || has(FiberPart.zeroReceiver);
 
-  static MazeSheet get firstLight => puzzleSet.sheets.first;
-  static MazeSheet get underpass => puzzleSet.sheets[1];
-  static MazeSheet get switchback => puzzleSet.sheets[14];
+  static MazeSheet atSlot(int slot) =>
+      puzzleSet.sheets.firstWhere((sheet) => sheet.slot == slot);
+  static MazeSheet get firstLight => atSlot(1);
+  static MazeSheet get underpass => atSlot(2);
+  static MazeSheet get switchback => atSlot(15);
 
   static bool _inside(Cell p, int side) =>
       p.x >= 0 && p.x < side && p.y >= 0 && p.y < side;
@@ -313,7 +317,7 @@ class JunctionMaze {
       if (sheet.junctions.containsKey(p)) {
         return junctionPassages[junctionSetting(p)];
       }
-      return sheet.outside[p];
+      return build.tiles[(plate: -1, local: p)] ?? sheet.outside[p];
     }
     final plate = sheet.plates[index];
     final local = localCell(p, index);

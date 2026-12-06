@@ -144,6 +144,7 @@ void main() {
     for (final s in puzzleSet.sheets) {
       final cells = {
         ...s.outside.keys,
+        ...s.outsideSockets,
         ...s.junctions.keys,
         for (final plate in s.plates)
           for (final p in [...plate.fixedPlate.keys, ...plate.sockets])
@@ -172,7 +173,8 @@ void main() {
         reason: 'Disconnected tracks on ${s.number}',
       );
       final fraction = cells.length / (s.width * s.height);
-      expect(fraction, greaterThan(.70), reason: s.title);
+      // The introductory sheet leaves open space around its single elbow.
+      if (s.slot > 0) expect(fraction, greaterThan(.70), reason: s.title);
       if (fraction >= .80) dense++;
     }
     expect(dense, greaterThanOrEqualTo(18));
@@ -214,7 +216,7 @@ void main() {
             }
             expect(
               through.length,
-              greaterThanOrEqualTo(4),
+              sheet.slot == 0 ? equals(2) : greaterThanOrEqualTo(4),
               reason: '${sheet.title} plate $i at $turn quarter turns',
             );
           }
@@ -245,13 +247,24 @@ void main() {
         expect(run.ending, route.ending);
         expect(bends, route.bends);
         expect(bends, greaterThanOrEqualTo(6));
-        expect(route.junctions.length, greaterThanOrEqualTo(2));
+        if (sheet.slot > 0) expect(route.junctions.length, greaterThanOrEqualTo(2));
         expect(
           paths.add(trace.join('/')),
           isTrue,
           reason: 'Duplicate itinerary on ${sheet.title}',
         );
         // Starting from a win, send the pulse down a different physical branch.
+        if (sheet.slot == 0) {
+          final miss = JunctionMaze(sheet: sheet);
+          for (var i = 0; i < 3; i++) {
+            expect(miss.fit(const Cell(9, 3), BuildTool.elbow), isTrue);
+          }
+          expect(miss.fit(const Cell(7, 0), BuildTool.straight), isTrue);
+          play(miss);
+          expect(miss.position, const Cell(6, 0));
+          expect(miss.openJoint, isNull);
+          blind = miss.ending == MazeEnding.openEnd;
+        }
         if (blind) continue;
         for (final (p, _) in route.junctions) {
           for (var n = 1; n <= 2; n++) {

@@ -17,15 +17,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
 
-  test('the set runs from 1.1 to 1.20 in order', () {
+  test('the set runs from 1.0 to 1.20 in order', () {
     expect(puzzleSet.sheets.map((sheet) => sheet.number), [
-      for (var i = 1; i <= 20; i++) '1.$i',
+      for (var i = 0; i <= 20; i++) '1.$i',
     ]);
   });
 
   test('completion follows the authored sheet when slots change', () {
     final ids = {for (final s in puzzleSet.sheets) s.progressId: s.title};
-    expect(ids.length, 20);
+    expect(ids.length, 21);
+    expect(ids['second-pass'], 'Second Pass');
     expect(ids['1.2'], 'Underpass');
     expect(ids['1.8'], 'Switchback');
     expect(ids['1.20'], 'Return passage');
@@ -43,6 +44,10 @@ void main() {
           final clocks = play(run);
           expect(run.ending!.won, isTrue);
           expect(run.beat, actions.beats);
+          if (slot == 0) {
+            expect(clocks, [(0, 1), (0, 1)]);
+            expect(run.token, i == 1);
+          }
           if (slot == 10) expect(clocks, [(0, 0), (0, 1)]);
           if (slot == 17) expect(clocks, [(0, 1), (1, 1), (0, 1)]);
           if (slot == 7 || slot == 8) expect(run.dockReceipt!.token, i == 1);
@@ -73,8 +78,27 @@ void main() {
     );
   }
 
+  test('Second Pass requires a working clock on both laps', () {
+    for (final route in routes[0]!) {
+      final clock = route.fits.last.$2;
+      final reversed = assemble(0, route);
+      expect(reversed.fit(clock, BuildTool.clock), isTrue);
+      expect(play(reversed), isEmpty);
+      expect(reversed.ending, MazeEnding.openEnd);
+
+      final once = assemble(0, route);
+      while (once.turns == 0 && once.ending == null) {
+        once.step();
+      }
+      expect(once.turns, 1);
+      once.build.readers.remove(clock);
+      expect(play(once), isEmpty);
+      expect(once.ending, MazeEnding.orbit);
+    }
+  });
+
   test('clocked routes need their turns to reconnect', () {
-    for (final slot in [5, 6, 9, 11, 12, 17, 20]) {
+    for (final slot in [0, 5, 6, 9, 11, 12, 17, 20]) {
       for (final route in routes[slot]!) {
         final run = assemble(slot, route);
         var intercepted = false;
@@ -324,7 +348,7 @@ void main() {
         await t.binding.setSurfaceSize(const Size(667, 375));
         addTearDown(() => t.binding.setSurfaceSize(null));
         for (final entry in routes.entries) {
-          final sheet = puzzleSet.sheets[entry.key - 1];
+          final sheet = MazeSheet.atSlot(entry.key);
           for (final (i, actions) in entry.value.indexed) {
             var wins = 0;
             await t.pumpWidget(
