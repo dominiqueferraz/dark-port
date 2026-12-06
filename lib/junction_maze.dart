@@ -94,7 +94,6 @@ class MazeSheet {
   MazeSheet({
     required this.number,
     required this.title,
-    required this.guide,
     required this.objective,
     required this.initialTool,
     required this.width,
@@ -110,7 +109,7 @@ class MazeSheet {
     this.rotates = false,
     this.fixedPlate = const {},
   }) : assert(side > 0);
-  final String number, title, guide, objective;
+  final String number, title, objective;
   final BuildTool initialTool;
   final int width, height, side, sourceHeading;
   final Cell source, origin;
@@ -129,7 +128,6 @@ class MazeSheet {
     number: '1.1',
     title: 'First light',
     objective: 'Light the receiver.',
-    guide: 'The plate stays still. Send the 1 to R1. Choose a straight or elbow and tap an outlined gap to fit it. Tap the fitted piece again to turn it. Lift returns it to the tray. At a crossing the pulse follows the same strand. Play runs your route, Step follows one cell and Rewind lets you edit it.',
     initialTool: BuildTool.straight,
     width: 10,
     height: 7,
@@ -159,7 +157,6 @@ class MazeSheet {
     number: '1.2',
     title: 'Underpass',
     objective: 'Light the receiver.',
-    guide: 'Trace each strand across both crossings. An elbow at the first gap chooses the passage. If the pulse passes beneath R1, follow it around the far side and turn it back toward the receiver inlet. Step follows one cell at a time.',
     initialTool: BuildTool.elbow,
     width: 10,
     height: 9,
@@ -196,7 +193,6 @@ class MazeSheet {
     number: '1.8',
     title: 'Switchback',
     objective: 'Deliver the token to A.',
-    guide: 'Build the entire circuit before launch. The source and archive face the right edge. B sits on the top return, T on the left, and the lower return can take a clock. Choose a straight or elbow, tap a marked cell to fit it, and tap again to turn it. At a fixed crossing the pulse stays on its strand. Fit up to two NOT clips and one optional CLK on straight outer fibers. Tap a clip again to reverse it. Lift returns a part to the tray. NOT flips an aligned bit. CLK copies it to the plate and a 1 turns the assembly. Other traffic passes through. B registers the first aligned 0 and lets it travel on. T loads the token on a 1. Reach A with a 1 and the token after B. Rewind to edit your launch build.',
     initialTool: BuildTool.elbow,
     width: 15,
     height: 13,

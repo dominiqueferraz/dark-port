@@ -1,3 +1,5 @@
+import 'package:dark_port/how_to_play.dart';
+import 'package:dark_port/localization.dart';
 import 'package:dark_port/title_cover.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +9,78 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   setUpAll(WatercolourArt.load);
+
+  testWidgets(
+    'large translated help keeps topics reachable and each page scrollable',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(667, 320));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final (locale, endings, controls, parts, terminals) in [
+        (
+          const Locale('pt', 'BR'),
+          'Fim da execução',
+          'Controles',
+          'Peças',
+          'Terminais',
+        ),
+        (
+          const Locale('es'),
+          'Fin del recorrido',
+          'Controles',
+          'Piezas',
+          'Terminales',
+        ),
+      ]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(locale),
+            locale: locale,
+            supportedLocales: GameLanguage.supportedLocales,
+            localizationsDelegates: const [
+              GameStrings.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: child!,
+            ),
+            home: const Scaffold(body: HowToPlay()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final board = find.byKey(const PageStorageKey('Board'));
+        await tester.scrollUntilVisible(
+          find.text(endings),
+          100,
+          scrollable: find.descendant(
+            of: board,
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(find.text(endings).hitTestable(), findsOneWidget);
+        for (final tab in [controls, parts, terminals]) {
+          final target = find.widgetWithText(Tab, tab);
+          await tester.ensureVisible(target);
+          await _tap(tester, target);
+        }
+        final title = find.text(
+          'A1 · ${locale.languageCode == 'pt' ? 'Arquivo' : 'Archivo'}',
+        );
+        final lastPage = find.byKey(const PageStorageKey('Terminals'));
+        await tester.scrollUntilVisible(
+          title,
+          100,
+          scrollable: find.descendant(
+            of: lastPage,
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(title.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 
   testWidgets('About shows the running version and opens licenses', (
     tester,

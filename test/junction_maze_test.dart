@@ -567,8 +567,7 @@ void main() {
       await tap(find.byTooltip('Parts guide'));
       expect(find.textContaining(BuildTool.clock.rule), findsOneWidget);
       await tap(find.byTooltip('Close'));
-      await tap(find.byTooltip('Maze help'));
-      await tap(find.byTooltip('Close'));
+      expect(find.byTooltip('Maze help'), findsNothing);
       await t.tap(find.byTooltip('Play'));
       await until(find.byTooltip('Edit launch build'));
       await tap(find.byTooltip('Edit launch build'));

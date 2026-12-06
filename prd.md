@@ -30,6 +30,8 @@ Watercolour uses the original paper wash around the board and painted fibers. Th
 
 The appearance selected in Settings applies throughout the game. Home, Puzzle Set, Settings, the guides, About and the license pages use the same paper or console as the board. Watercolour uses a painted station, teal navigation ink and soft rules. Fiber Console uses an etched station, red controls and angled panel corners. Each theme preview keeps its own artwork so players can compare the two before choosing.
 
+Home’s **How to play** is a reference with four tabs. Board explains the markings in the selected theme, Controls covers building and playback, Parts describes each tray tool, and Terminals lists what each device accepts. Instructions describe mechanics without recommending routes, placements or a sequence of moves. Each level has a Parts guide limited to its own tools.
+
 ## 2 · Callbacks
 
 For future groups, introduce their defining mechanics in slots .1–.5. From .6 onward, record an earlier sheet and the route decision its mechanic changes. See the [maze progression plan](switchback-maze-plan.md).

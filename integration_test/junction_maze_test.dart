@@ -106,6 +106,15 @@ void main() {
       await tap(find.byTooltip('Close'));
       await tap(find.text('How to play'));
       await capture('how-to-play');
+      for (final (tab, entry) in [
+        ('Controls', 'Fit and turn'),
+        ('Parts', 'Straight'),
+        ('Terminals', 'R1 · Receiver'),
+      ]) {
+        await tap(find.text(tab));
+        expect(find.text(entry).hitTestable(), findsOneWidget);
+        await capture('help-${tab.toLowerCase()}');
+      }
       await tap(find.byTooltip('Close'));
       await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
@@ -252,11 +261,7 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.byIcon(Icons.touch_app_outlined), findsNothing);
-      await tester.tap(find.byTooltip('Maze help'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('The plate stays still.'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
+      expect(find.byTooltip('Maze help'), findsNothing);
       expect(find.byIcon(Icons.lock), findsNothing);
       await tap(find.byTooltip('Parts guide'));
       await capture('parts');
@@ -324,6 +329,7 @@ void main() {
       await tester.tap(find.text('Underpass'));
       await tester.pumpAndSettle();
       expect(find.text('1.2'), findsOneWidget);
+      expect(find.byTooltip('Maze help'), findsNothing);
       checkBoardCentre(MazeSheet.underpass, const Cell(2, 4), const Cell(5, 3));
       await capture('underpass-opening');
       await fit('elbow', 2, 4, 3);
@@ -388,11 +394,7 @@ void main() {
         expect(size.height, greaterThanOrEqualTo(PartsTray.tileHeight));
       }
       await capture('opening');
-      await tester.tap(find.byTooltip('Maze help'));
-      await tester.pumpAndSettle();
-      await capture('guide');
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
+      expect(find.byTooltip('Maze help'), findsNothing);
       for (final m in placements(clockLoop)) {
         await fit(m.tool.name, m.x, m.y, m.taps);
       }

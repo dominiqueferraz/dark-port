@@ -171,7 +171,7 @@ class DraftingAlertDialog extends StatelessWidget {
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       constraints: fixedFrame
-          ? const BoxConstraints.tightFor(width: 390, height: 380)
+          ? const BoxConstraints.tightFor(width: 520, height: 380)
           : const BoxConstraints(maxWidth: 390),
       backgroundColor: sheet.paper,
       surfaceTintColor: Colors.transparent,
@@ -230,17 +230,23 @@ class DraftingAlertDialog extends StatelessWidget {
                 ?tabs,
                 Flexible(
                   fit: fixedFrame ? FlexFit.tight : FlexFit.loose,
-                  child: SingleChildScrollView(
-                    key: scrollKey,
-                    padding: const EdgeInsets.only(right: 6, top: 3, bottom: 3),
-                    child: DefaultTextStyle(
-                      style: draftingLettering(
-                        17,
-                        color: sheet.ink,
-                        spacing: .25,
-                      ),
-                      child: content,
+                  child: DefaultTextStyle(
+                    style: draftingLettering(
+                      17,
+                      color: sheet.ink,
+                      spacing: .25,
                     ),
+                    child: tabs == null
+                        ? SingleChildScrollView(
+                            key: scrollKey,
+                            padding: const EdgeInsets.only(
+                              right: 6,
+                              top: 3,
+                              bottom: 3,
+                            ),
+                            child: content,
+                          )
+                        : content,
                   ),
                 ),
                 if (actions.isNotEmpty) ...[
@@ -525,5 +531,47 @@ class ConsoleTools extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+/// A reference term and its rule, read together in the same order as displayed.
+class HelpEntry extends StatelessWidget {
+  const HelpEntry({
+    super.key,
+    required this.title,
+    required this.description,
+    this.leading,
+  });
+  final String title, description;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 9)],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.t(title),
+                  style: draftingLettering(
+                    16,
+                    color: context.sheet.controlInk,
+                    weight: FontWeight.w700,
+                    spacing: .4,
+                  ),
+                ),
+                Text(context.t(description)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }

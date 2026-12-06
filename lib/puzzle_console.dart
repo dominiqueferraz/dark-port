@@ -17,15 +17,13 @@ class PuzzleNavigation extends StatelessWidget {
     super.key,
     required this.number,
     required this.onHome,
-    required this.onHelp,
     this.onParts,
     this.onSettings,
     this.onGroup,
-    this.helpLabel = 'How to play',
     this.color,
   });
-  final String number, helpLabel;
-  final VoidCallback onHome, onHelp;
+  final String number;
+  final VoidCallback onHome;
   final VoidCallback? onGroup, onParts, onSettings;
   final Color? color;
 
@@ -33,7 +31,7 @@ class PuzzleNavigation extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final cellWidth = math.min(
-        (box.maxWidth - 38) / 5,
+        (box.maxWidth - 38) / 4,
         consoleButtonSize.width,
       );
       Widget headerButton(
@@ -84,7 +82,6 @@ class PuzzleNavigation extends StatelessWidget {
                 ),
               ),
             ),
-            headerButton(helpLabel, SheetGlyph.help, onHelp),
             headerButton('Parts guide', SheetGlyph.book, onParts),
             headerButton('Settings', SheetGlyph.settings, onSettings),
           ],

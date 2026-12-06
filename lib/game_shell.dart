@@ -4,6 +4,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'game_audio.dart';
 import 'junction_maze.dart';
+import 'how_to_play.dart';
 import 'junction_maze_room.dart';
 import 'localization.dart';
 import 'maze_store.dart';
@@ -92,22 +93,7 @@ class _GameShellState extends State<GameShell> {
 
   void help() => showDialog<void>(
     context: context,
-    builder: (_) => DraftingAlertDialog(
-      title: context.t('How to play'),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.t(
-                'Build a route from the source to the marked receiver. At crossings the pulse stays on its strand. Play runs the circuit, Step advances one cell and Rewind returns to your build.',
-              ),
-            ),
-            const MazePartRules(BuildTool.values),
-          ],
-        ),
-      ),
-    ),
+    builder: (_) => const HowToPlay(),
   );
 
   @override

@@ -186,58 +186,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     );
   }
 
-  void guide() {
-    if (playing) setState(stop);
-    showDialog<void>(
-      context: context,
-      builder: (_) => DraftingAlertDialog(
-        title: context.t('Maze help'),
-        caption: context.t(widget.sheet.title),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Wrap(
-                spacing: 12,
-                runSpacing: 4,
-                children: [
-                  for (final tool in [...widget.sheet.stock.keys, BuildTool.lift])
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        MazeToolIcon(tool),
-                        const SizedBox(width: 4),
-                        Flexible(child: Text(context.t(tool.label))),
-                      ],
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                [
-                  context.t(widget.sheet.guide),
-                  if (context.sheet.usesWatercolourPaper)
-                    context.t(
-                      'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
-                    ),
-                  context.t(
-                    'Fit routing pieces in the outlined sockets on the square grid. Follow the leads through the openings in the rim to the outside terminals. Play or Step clears the tray. Rewind shows the remaining stock. Choose Lift, marked with an up arrow on a box, then tap a fitted part to return it to the tray. Hold a fitted piece to turn it or reverse a clip. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
-                  ),
-                  context.t(
-                    context.sheet.usesFiberConsole
-                        ? 'At a crossing, the pulse stays on its strand beneath or across the raised joint. Follow the bright tip along the red core. Fixed fibers have black jackets. Fitted fibers have red jackets.'
-                        : 'At a crossing, the strand with a pale highlight passes over the gap in the other strand. The pulse stays on its own strand. Teal strokes mark fixed fibers. Each fiber you fit leaves an ochre stroke.',
-                  ),
-                ].join('\n\n'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _trayTile(BuildContext context, BuildTool tool) {
     final sheet = context.sheet;
     final chosen = selected == tool;
@@ -380,7 +328,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       ),
       header: PuzzleNavigation(
         number: widget.sheet.number,
-        helpLabel: 'Maze help',
         color: accent,
         onHome: widget.onHome ?? () => Navigator.of(context).pop(),
         onGroup: widget.onGroup,
@@ -390,12 +337,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             context: context,
             builder: (_) => DraftingAlertDialog(
               title: context.t('Parts guide'),
-              content: SingleChildScrollView(
-                child: MazePartRules([
-                  ...widget.sheet.stock.keys,
-                  BuildTool.lift,
-                ]),
-              ),
+              content: MazePartRules([...widget.sheet.stock.keys, BuildTool.lift]),
             ),
           );
         },
@@ -405,7 +347,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 if (playing) setState(stop);
                 widget.onSettings!();
               },
-        onHelp: guide,
       ),
       board: (_) => LayoutBuilder(
         builder: (context, box) {
@@ -551,20 +492,10 @@ class MazePartRules extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (final tool in tools)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              MazeToolIcon(tool),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${context.t(tool.label)} · ${context.t(tool.rule)}',
-                ),
-              ),
-            ],
-          ),
+        HelpEntry(
+          title: tool.label,
+          description: tool.rule,
+          leading: MazeToolIcon(tool),
         ),
     ],
   );
