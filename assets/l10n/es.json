@@ -1759,6 +1759,8 @@
   "Keep the synchronized pulse feeding {targets}.": "Mantén el pulso sincronizado alimentando {targets}.",
   "Send the gate output around a loop. Take a copy for each sink and keep the pulse moving for the next lap.": "Envía la salida de la puerta por un circuito cerrado. Envía una copia a cada destino y deja que el pulso siga para la próxima vuelta.",
   "Fiber mazes": "Laberintos de fibra",
+  "Underpass": "Paso inferior",
+  "Trace each strand across both crossings. An elbow at the first gap chooses the passage. If the pulse passes beneath R1, follow it around the far side and turn it back toward the receiver inlet. Step follows one cell at a time.": "Sigue cada fibra por los dos cruces. El codo del primer hueco determina el recorrido. Si el pulso pasa por debajo de R1, sigue la fibra por el otro lado y haz que vuelva a la entrada del receptor. Usa Avanzar un pulso para recorrer una casilla cada vez.",
   "First light": "Primera luz",
   "Light the receiver.": "Enciende el receptor.",
   "Deliver the token to A.": "Lleva la ficha a A.",

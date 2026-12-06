@@ -8,9 +8,11 @@ Eight of the first 50 sheets have two sources. In Feedback, Lap Counter and Side
 
 ## Maze prototype
 
-Choose **Maze prototype** to select a fiber maze. Both **1.1 First light** and **1.8 Switchback** are available from the start. Each maze should support two or three distinct solutions that play all the way through from a finished launch build. Verify differences in the connections, order of objectives or use of a part. Players may discover further variants.
+Choose **Maze prototype** to select a fiber maze. **1.1 First light**, **1.2 Underpass** and **1.8 Switchback** are available from the start. Each maze should support two or three distinct solutions that play all the way through from a finished launch build. Verify differences in the connections, order of objectives or use of a part. Players may discover further variants.
 
 Every maze has a plate. First light has a 5×5 routing area on a 9×7 board, with two editable gaps at C4 and G4. Its fixed plate extends to the source and receiver faces. On a turntable, the adjacent components meet the aligned rim through short stationary mounts. Choose a piece from the tray, tap a gap to place it and tap again to turn it. Two horizontal straights carry the 1 across the fixed crossing at E4 and light R1 at beat 8. Two elbows can take the upper passage around the crossing and reach R1 at beat 12. The lower passage crosses E4 on its own strand and ends short of the receiver. An incomplete route shows where it stopped. Rewind keeps the installed pieces for the next attempt.
+
+Underpass has three loose elbows and two fixed crossings at E4 and G4. At C5 the player chooses the strand. Turn north for the direct passage across both bridges, then turn north at H4 to reach R1 at beat 9. Turn south at C5 to pass under the bridges and beyond R1. An elbow at I4 brings the pulse back from the far side, so the elbow at H4 must accept it from the east. This route reaches R1 at beat 21. Leaving I4 empty stops the pulse there before it can return.
 
 Switchback has six loose ends on a seven-by-seven turntable, two fixed fiber crossings and a tray of six straights, seven elbows, two NOT clips and one optional CLK. Fit fiber into the marked cells and tap an installed piece again to turn it. Install clips on straight outer fibers. Tap again to reverse their direction. Lift returns any player-installed piece to the tray. A pulse stays on its strand at a crossing. An open joint stops the run and marks the break.
 

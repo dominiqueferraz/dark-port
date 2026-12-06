@@ -116,6 +116,40 @@ void main() {
     },
   );
 
+  test('Underpass keeps both bridges on their own strand', () {
+    final sheet = MazeSheet.underpass;
+    const first = Cell(4, 3), second = Cell(6, 3);
+    for (final winding in [false, true]) {
+      final run = JunctionMaze(sheet: sheet);
+      void elbow(Cell cell, int taps) {
+        for (var i = 0; i < taps; i++) {
+          expect(run.fit(cell, BuildTool.elbow), isTrue);
+        }
+      }
+
+      elbow(const Cell(2, 4), winding ? 2 : 3);
+      elbow(const Cell(7, 3), winding ? 4 : 3);
+      if (winding) {
+        final incomplete = JunctionMaze.fromBuild(run.build);
+        finish(incomplete);
+        expect(incomplete.openJoint, const Cell(8, 3));
+        elbow(const Cell(8, 3), 2);
+      }
+      final crossings = <(Cell, int)>[];
+      while (run.ending == null && run.beat < 30) {
+        final heading = run.heading;
+        run.step();
+        if (run.position == first || run.position == second) {
+          expect(run.heading, heading);
+          crossings.add((run.position, heading));
+        }
+      }
+      expect(crossings, [(first, winding ? 3 : 0), (second, winding ? 1 : 0)]);
+      expect(run.ending, MazeEnding.lit);
+      expect(run.beat, winding ? 21 : 9);
+    }
+  });
+
   test(
     'the completed assembly mates on all eight ports throughout a full turn',
     () {

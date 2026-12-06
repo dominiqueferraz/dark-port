@@ -8,12 +8,12 @@ The player finishes building before launch. Play runs it, Step follows one beat,
 
 ## Group 1 · Fiber mazes
 
-The rows are layout briefs. First light and Switchback are playable on `codex/rotating-junction-maze`. For the other eighteen, the intended wins and alternatives still need board layouts and replays. Keep early builds small by prefitting the stretches where the player has no routing decision.
+The rows are layout briefs. First light, Underpass and Switchback are playable on `codex/rotating-junction-maze`. For the other seventeen, the intended wins and alternatives still need board layouts and replays. Keep early builds small by prefitting the stretches where the player has no routing decision.
 
 | Sheet | Board and available parts | Decision that should determine the win |
 | --- | --- | --- |
 | **1.1 · First light** | Fixed plate, source 1, receiver for 1. Two gaps, two straights and two elbows. | Join C4 and G4 with horizontal straights for an eight-beat crossing, or fit elbows to take the twelve-beat upper passage. |
-| **1.2 · Underpass** | Two passages cross twice on a fixed board. Prefit the crossings and leave the approach and return elbows loose. | Choose which strand to enter. One takes the pulse under the receiver and out the far side. To reach the receiver from there, build a return to its inlet. |
+| **1.2 · Underpass** | Fixed plate with two crossings, three elbow sockets and R1. | Turn north at C5 to cross both bridges and reach R1 at beat 9. Turning south takes the two underpasses. Complete the return at I4 and reverse the approach to H4 to arrive at beat 21. An empty I4 stops the return. |
 | **1.3 · Read zero** | A fixed dock B accepts a 0 and passes it onward. Add one directional NOT and a terminal receiver for 0. | Flip the 1 before B. Two approaches reach B from its marked side but need the NOT facing different ways on their approach fibers. |
 | **1.4 · Pick up and deliver** | Fixed board, two NOTs, B, T and A. Prefit the trunk and leave a choice of station order. | T takes a 1, B records a 0 and A needs both the receipt and a token-bearing 1. Choose whether to carry the token through B or collect it on the way home. |
 | **1.5 · Moving rim** | First turntable. Prefit a CLK on an outer return and feed it a 1. Leave two short connections on the plate to build. | Predict which *physical end* will face the returning pulse after a clockwise quarter-turn. Step from the clock to the rim and check that prediction. |
@@ -63,7 +63,7 @@ From .6 onward in Groups 2–6, record the earlier sheet and the connection, clo
 
 ## Implementation and playtest order
 
-1. **Finish the opening lessons.** First light and Switchback now use sheet definitions and share the console, viewport and tray. Build 1.2–1.5, then playtest the opening sequence without a walkthrough. Ask players to trace the crossing, predict the bit at B and point to the receiving port before the first turn.
+1. **Finish the opening lessons.** First light, Underpass and Switchback use sheet definitions and share the console, viewport and tray. Build 1.3–1.5, then playtest the opening sequence without a walkthrough. Ask players to trace the crossing, predict the bit at B and point to the receiving port before the first turn.
 2. **Check the single-plate range, 1.6–1.12.** Replay Switchback's three builds from tray to A against their recorded beats. Check an open joint, a reversed NOT and a missing clock. Watch what the player changes after Rewind. Where a turn is compulsory, try every legal stationary connection that could reach the receiver. Prefit common straights if placement obscures the route choice.
 3. **Build and test the transfers, 1.13–1.20.** Store each plate's fibers in local coordinates. Include each orientation in drawing, routing, loop detection and Rewind. Check all sixteen orientation pairs and Step a clock that moves just its target. For 1.20 lay out the home port and East's return first. Try shorter rotation sequences and trace where each loses access to home.
 4. **Prototype later parts one teaching pair at a time.** Validate branch and join geometry before introducing stored bits. Show register contents, gear direction and shutter phase in Step and restore them on Rewind. For Group 6, resolve both pulse arrivals on the same beat using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Include waiting pulses, clock phase and register contents in loop detection when those features arrive.

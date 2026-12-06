@@ -138,6 +138,46 @@ class MazeSheet {
     ], (p) => !_firstGaps.contains(p)),
   );
 
+  static final _underpassGaps = {
+    const Cell(0, 3),
+    const Cell(5, 2),
+    const Cell(6, 2),
+  };
+  static final underpass = MazeSheet(
+    number: '1.2',
+    title: 'Underpass',
+    objective: 'Light the receiver.',
+    guide: 'Trace each strand across both crossings. An elbow at the first gap chooses the passage. If the pulse passes beneath R1, follow it around the far side and turn it back toward the receiver inlet. Step follows one cell at a time.',
+    initialTool: BuildTool.elbow,
+    width: 10,
+    height: 9,
+    source: const Cell(0, 4),
+    origin: const Cell(2, 1),
+    side: 7,
+    sockets: _underpassGaps,
+    stock: const {BuildTool.elbow: 3},
+    fixtures: const [FiberReceiver(Cell(7, 2), 3, FiberPart.receiver)],
+    outside: _lay(const [
+      [Cell(0, 4), Cell(2, 4)],
+    ], (p) => p.x < 2),
+    fixedPlate: _lay(const [
+      // The winding passage runs underneath the direct strand at both bridges.
+      [
+        Cell(0, 3),
+        Cell(0, 5),
+        Cell(2, 5),
+        Cell(2, 1),
+        Cell(4, 1),
+        Cell(4, 4),
+        Cell(6, 4),
+        Cell(6, 2),
+        Cell(5, 2),
+      ],
+      [Cell(0, 3), Cell(0, 2), Cell(5, 2)],
+      [Cell(5, 2), Cell(5, 1)],
+    ], (p) => !_underpassGaps.contains(p)),
+  );
+
   static const _origin = Cell(4, 3), _side = 7, _source = Cell(0, 1);
   static final switchback = MazeSheet(
     number: '1.8',

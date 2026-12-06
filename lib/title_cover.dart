@@ -30,7 +30,11 @@ class TitleCover extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final sheet in [MazeSheet.firstLight, MazeSheet.switchback])
+              for (final sheet in [
+                MazeSheet.firstLight,
+                MazeSheet.underpass,
+                MazeSheet.switchback,
+              ])
                 ListTile(
                   leading: Text(sheet.number),
                   title: Text(context.t(sheet.title)),
