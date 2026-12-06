@@ -2,6 +2,7 @@ import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/branch_builds.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
 
@@ -230,12 +231,19 @@ void main() {
   });
 
   test('every bearing mates across the rim and carries a through passage', () {
-    for (final sheet in puzzleSet.sheets) {
+    for (final sheet in allMazeSheets.where(
+      (s) => movingTargets(s).isNotEmpty,
+    )) {
       final targets = movingTargets(sheet);
-      for (final route in <MazeRoute?>[null, ...routes[sheet.slot]!]) {
-        final run = route == null
-            ? JunctionMaze(sheet: sheet)
-            : assemble(sheet.slot, route);
+      final builds = [
+        JunctionMaze(sheet: sheet),
+        if (sheet.group == 1)
+          for (final route in routes[sheet.slot]!) assemble(sheet.slot, route)
+        else
+          for (final fits in branchBuilds[sheet.slot - 1])
+            fitPieces(sheet, fits),
+      ];
+      for (final (index, run) in builds.indexed) {
         // Two bits per moving part enumerate independent plate and insert
         // bearings, including all sixteen settings of the nested turntable.
         for (var state = 0; state < (1 << (2 * targets.length)); state++) {
@@ -264,7 +272,7 @@ void main() {
                 through++;
               }
             }
-            if (route != null) {
+            if (index != 0) {
               expect(through, greaterThanOrEqualTo(2), reason: reason);
             }
             if (target >= sheet.plates.length) {

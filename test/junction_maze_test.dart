@@ -185,7 +185,7 @@ void main() {
       addTearDown(() => t.binding.setSurfaceSize(null));
       final tileSizes = <(MazeSheet, BuildTool), Size>{};
       for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
-        for (final sheet in puzzleSet.sheets) {
+        for (final sheet in allMazeSheets) {
           await t.pumpWidget(
             MaterialApp(
               home: SheetLook(
@@ -249,6 +249,8 @@ void main() {
           final layout = MazeBoardLayout(sheet);
           final build = JunctionMaze(sheet: sheet);
           final socket = [
+            ...sheet.routingSites,
+            ...sheet.outside.keys,
             ...sheet.outsideSockets,
             ...sheet.sockets.map((p) => p + sheet.origin),
             ...?sheet.clockSites?.keys,
@@ -349,7 +351,7 @@ void main() {
               inGroup: inGroup,
               stars: stars,
               onOpen: (_) {},
-              onGroup: () {},
+              onGroup: (_) {},
               onBack: () {},
             ),
           ),

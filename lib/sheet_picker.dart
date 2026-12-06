@@ -19,10 +19,13 @@ class SheetPicker extends StatefulWidget {
     required this.onOpen,
     required this.onGroup,
     this.focus,
+    this.groupNumber = 1,
   });
   final Map<String, int> stars;
   final bool inGroup;
-  final VoidCallback onBack, onGroup;
+  final VoidCallback onBack;
+  final ValueChanged<int> onGroup;
+  final int groupNumber;
   final ValueChanged<MazeSheet> onOpen;
   final MazeSheet? focus;
 
@@ -50,7 +53,8 @@ class _SheetPickerState extends State<SheetPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final levels = puzzleSet.sheets;
+    final group = mazeGroups[widget.groupNumber - 1];
+    final levels = widget.inGroup ? group.sheets : allMazeSheets;
     final done = levels.where((s) => _marks(s) & 1 != 0).length;
     final next = levels.where((s) => _marks(s) & 1 == 0).firstOrNull;
     final focus = widget.focus ?? next ?? levels.first;
@@ -60,7 +64,7 @@ class _SheetPickerState extends State<SheetPicker> {
           children: [
             ConsoleHeader(
               title: context
-                  .t(widget.inGroup ? puzzleSet.title : 'Endless Mode')
+                  .t(widget.inGroup ? group.title : 'Endless Mode')
                   .toUpperCase(),
               backLabel: !widget.inGroup
                   ? 'Return to title'
@@ -128,19 +132,24 @@ class _SheetPickerState extends State<SheetPicker> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     if (!widget.inGroup)
-                                      SizedBox(
-                                        width: stride,
-                                        child: _groupCard(context, side, done),
-                                      )
+                                      for (final item in mazeGroups)
+                                        SizedBox(
+                                          width: stride,
+                                          child: _groupCard(
+                                            context,
+                                            side,
+                                            item,
+                                          ),
+                                        )
                                     else
-                                      for (final (i, level) in levels.indexed)
+                                      for (final level in levels)
                                         SizedBox(
                                           key: level == focus ? focusKey : null,
                                           width: stride,
                                           child: _sheetCard(
                                             context,
                                             level,
-                                            i,
+                                            allMazeSheets.indexOf(level),
                                             side,
                                             level == next,
                                           ),
@@ -166,24 +175,32 @@ class _SheetPickerState extends State<SheetPicker> {
   int _marks(MazeSheet sheet) => widget.stars[sheet.progressId] ?? 0;
   int _count(int marks) => [1, 2, 4].where((mask) => marks & mask != 0).length;
 
-  Widget _groupCard(BuildContext context, double side, int done) {
-    final members = puzzleSet.sheets;
+  Widget _groupCard(BuildContext context, double side, MazeGroup group) {
+    final members = group.sheets;
+    final done = members.where((s) => _marks(s) & 1 != 0).length;
+    final prior = allMazeSheets.indexOf(members.first) - 1;
+    final unlocked =
+        done > 0 || prior < 0 || _marks(allMazeSheets[prior]) & 1 != 0;
     final earned = members.fold(0, (sum, sheet) => sum + _count(_marks(sheet)));
     final total = members.length * 3;
     return _card(
       context,
       side: side,
-      key: const ValueKey('group-1'),
+      key: ValueKey('group-${group.number}'),
       kind: 'GROUP',
       scene: WatercolourArt.station,
-      title: context.t(puzzleSet.title),
-      number: '${puzzleSet.number}',
-      status: context.t('Open'),
-      hint: null,
-      open: widget.onGroup,
-      current: done < members.length,
+      title: context.t(group.title),
+      number: '${group.number}',
+      status: context.t(unlocked ? 'Open' : 'Locked'),
+      hint: unlocked
+          ? null
+          : context.t('Complete {sheet} to unlock', {
+              'sheet': context.t(allMazeSheets[prior].title),
+            }),
+      open: unlocked ? () => widget.onGroup(group.number) : null,
+      current: unlocked && done < members.length,
       complete: done == members.length,
-      icon: const Icon(Icons.arrow_forward, size: 13),
+      icon: Icon(unlocked ? Icons.arrow_forward : Icons.lock_outline, size: 13),
       starLabel: context.t('{earned} of {total} Solution Stars', {
         'earned': earned,
         'total': total,
@@ -211,7 +228,7 @@ class _SheetPickerState extends State<SheetPicker> {
     final marks = _marks(level);
     final complete = marks & 1 != 0;
     final unlocked =
-        complete || i == 0 || _marks(puzzleSet.sheets[i - 1]) & 1 != 0;
+        complete || i == 0 || _marks(allMazeSheets[i - 1]) & 1 != 0;
     final status = context.t(
       !unlocked
           ? 'Locked'
@@ -233,7 +250,7 @@ class _SheetPickerState extends State<SheetPicker> {
       hint: unlocked
           ? null
           : context.t('Complete {sheet} to unlock', {
-              'sheet': context.t(puzzleSet.sheets[i - 1].title),
+              'sheet': context.t(allMazeSheets[i - 1].title),
             }),
       starLabel: context.t('{earned} of {total} Solution Stars', {
         'earned': count,

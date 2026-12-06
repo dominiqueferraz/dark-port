@@ -4,12 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'group_builds.dart';
 
 JunctionMaze assemble(int slot, MazeRoute route) {
-  final run = JunctionMaze(sheet: MazeSheet.atSlot(slot));
-  for (final (tool, at, taps) in route.fits) {
-    for (var t = 0; t < taps; t++) {
-      expect(run.fit(at, tool), isTrue, reason: '1.$slot $tool at $at');
-    }
-  }
+  final run = fitPieces(MazeSheet.atSlot(slot), route.fits);
   for (final (at, taps) in route.junctions) {
     for (var j = 0; j < taps; j++) {
       expect(run.turnJunction(at), isTrue);
@@ -36,4 +31,14 @@ List<(int, int)> play(JunctionMaze run) {
   }
   expect(run.ending, isNotNull);
   return clocks;
+}
+
+JunctionMaze fitPieces(MazeSheet sheet, List<FitAction> fits) {
+  final run = JunctionMaze(sheet: sheet);
+  for (final (tool, at, taps) in fits) {
+    for (var i = 0; i < taps; i++) {
+      expect(run.fit(at, tool), isTrue, reason: '${sheet.number} $tool at $at');
+    }
+  }
+  return run;
 }

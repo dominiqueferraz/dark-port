@@ -17,6 +17,9 @@ WatercolourArt _terminalArt(FiberPart? part) => switch (part) {
   FiberPart.archive ||
   FiberPart.receiver ||
   FiberPart.zeroReceiver => WatercolourArt.sink,
+  FiberPart.toggle ||
+  FiberPart.turn ||
+  FiberPart.sorter ||
   FiberPart.copy ||
   FiberPart.clock ||
   FiberPart.invert => throw ArgumentError.value(part),

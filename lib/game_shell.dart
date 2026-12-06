@@ -32,6 +32,7 @@ class _GameShellState extends State<GameShell> {
   var inPicker = false;
   MazeSheet? lastOpened;
   var inSet = false;
+  int groupNumber = 1;
   MazeSheet? current;
   int revision = 0;
 
@@ -145,7 +146,12 @@ class _GameShellState extends State<GameShell> {
           inGroup: inSet,
           stars: stars,
           focus: lastOpened,
-          onGroup: () => setState(() => inSet = true),
+          groupNumber: groupNumber,
+          onGroup: (number) => setState(() {
+            groupNumber = number;
+            if (lastOpened?.group != number) lastOpened = null;
+            inSet = true;
+          }),
           onOpen: (puzzle) => setState(() => current = lastOpened = puzzle),
           onBack: back,
         );

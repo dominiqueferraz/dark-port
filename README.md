@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Each delivery unlocks the next of fifteen sheets.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its fifteen sheets unlocks **Branching Passages**, ten mazes built around Turn, Toggle and Sorter.
 
 | Sheets | What the player builds |
 | --- | --- |
@@ -20,7 +20,7 @@ Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **
 | 1.14 · Borrowed Turn | Send the original through an off-center insert. It clocks the insert, then its host plate. The copy returns to the shifted insert from the east. |
 | 1.15 · Return Passage | Build the transfer across a fixed middle panel. West turns, East turns, then West turns again. A crossing shortens the return to the archive. |
 
-The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats.
+The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats. The [Group 2 register](switchback-maze-plan.md#group-2--branching-passages) covers returning through a switch, sorting by digit and clocking a different passage home.
 
 Dots mark the fiber contacts on both sides of a moving rim. They meet at every quarter-turn. Follow the connected passage to see which receiver, return or capped end the bit will reach.
 
@@ -42,4 +42,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover all 37 reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of all fifteen mazes.
+Run `flutter analyze` and `flutter test`. The tests cover all 57 reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for both routes on all ten Group 2 sheets.

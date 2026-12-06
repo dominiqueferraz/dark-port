@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening Puzzle Set shows numbered cards with three stars each. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.15 unlocks Branching Passages. The two group cards track 45 and 30 stars respectively. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
 
 ## Puzzle Set
 
@@ -39,6 +39,12 @@ An aligned clock turns its connected plate or insert a quarter-turn clockwise on
 Reaching a blind tip, an open joint, a rejected delivery or a repeated pulse state ends a run. During playback the beat counter replaces the stars beside the puzzle title. Pausing, rewinding or finishing restores the stars. Use the bottom button to play or pause the pulse. Rewind restores the construction, initial junction pairings and insert settings for another launch.
 
 A win earns Delivery and any qualifying route stars. The receiver shows a checkmark on delivery. Tapping the header stars opens the goals and cumulative awards, and the picker shows saved awards. Replays add stars to the saved total. Existing completions retain Delivery and access to the completed sheet. Reset clears all maze stars.
+
+## Branching Passages
+
+Group 2 contains ten sheets. Turn sends each rear or side arrival along its arrow. Toggle routes its first rear arrival straight and its next one right, alternating on every pass. Sorter sends a rear 0 straight and a rear 1 right. Aim these fittings before Play. An arrival at a blocked port stops the run. The fitted Toggle shows its next exit, retains that setting between sources and resets on Rewind. Two arrivals on one beat read the Toggle in launch order.
+
+The first five sheets teach a second visit, a second source, sorting by digit, returning with an inverted bit, and using Toggle and Sorter together. Later sheets reuse Copy, B0, tokens, directional NOT and rotating plates. Each sheet awards Delivery, Short Passage at its measured beat target, and Token Run. The [Group 2 route record](switchback-maze-plan.md#group-2--branching-passages) identifies both winning builds on every sheet and the Group 1 lesson behind each later decision.
 
 ## Shared puzzle layout
 

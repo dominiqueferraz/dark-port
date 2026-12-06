@@ -184,7 +184,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 label: context.t(marks & mask != 0 ? 'Earned' : 'Unearned'),
                 child: HelpEntry(
                   title: title,
-                  description: text,
+                  description: context.t(text, {
+                    'beats': widget.sheet.parBeats ?? 0,
+                  }),
                   leading: SolutionStar(earned: marks & mask != 0, size: 20),
                 ),
               ),
@@ -517,7 +519,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               content: MazePartRules(
                 {
                   ...widget.sheet.stock.keys,
-                  if (widget.sheet.has(FiberPart.clock)) BuildTool.clock,
+                  for (final fixture in widget.sheet.fixtures)
+                    ?fixture.part.clipTool,
                 },
                 junctions: widget.sheet.junctions.isNotEmpty,
                 rotating: widget.sheet.plates.any((p) => p.rotates),
@@ -909,9 +912,72 @@ class _ToolDrawing extends CustomPainter {
 
 // Clip artwork is drawn facing east. Both the mark and its arrow rotate
 // together with the heading used by the simulation.
-void _paintClip(Canvas canvas, BuildTool tool, SheetStyle sheet, int heading) {
+void _paintClip(
+  Canvas canvas,
+  BuildTool tool,
+  SheetStyle sheet,
+  int heading, {
+  bool nextRight = false,
+}) {
   canvas.save();
   canvas.rotate(heading * math.pi / 2);
+  if (tool.routing) {
+    final ink = sheet.usesWatercolourPaper ? sheet.ink : Colors.white;
+    final body = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-.43, -.41, .86, .82),
+      const Radius.circular(.10),
+    );
+    canvas.drawRRect(
+      body,
+      Paint()
+        ..color = sheet.usesWatercolourPaper
+            ? SheetStyle.mazeIvory
+            : SheetStyle.fittingInk,
+    );
+    final pen = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .045;
+    canvas.drawRRect(body, pen);
+    canvas.drawLine(const Offset(-.48, 0), const Offset(.42, 0), pen);
+    if (tool == BuildTool.turn) {
+      canvas.drawLine(const Offset(0, -.4), const Offset(0, .4), pen);
+    } else {
+      canvas.drawLine(Offset.zero, const Offset(0, .42), pen);
+      if (tool == BuildTool.sorter) {
+        paintLettering(
+          canvas,
+          '0',
+          const Offset(.22, -.18),
+          size: .27,
+          color: ink,
+        );
+        paintLettering(
+          canvas,
+          '1',
+          const Offset(-.18, .23),
+          size: .27,
+          color: ink,
+        );
+      }
+      _paintDirectionArrow(
+        canvas,
+        const Offset(0, .5),
+        1,
+        tool == BuildTool.toggle && !nextRight
+            ? ink.withValues(alpha: .40)
+            : ink,
+      );
+    }
+    _paintDirectionArrow(
+      canvas,
+      const Offset(.5, 0),
+      0,
+      tool == BuildTool.toggle && nextRight ? ink.withValues(alpha: .40) : ink,
+    );
+    canvas.restore();
+    return;
+  }
   final clock = tool == BuildTool.clock;
   final slot = Rect.fromCenter(center: Offset.zero, width: .82, height: .74);
   final painted = sheet.usesWatercolourPaper;
@@ -1659,7 +1725,12 @@ class _FiberDrawing extends CustomPainter {
     }
 
     if (run.canBuild && selected.part != null) {
-      for (final p in {...board.outside.keys, ...?board.clockSites?.keys}) {
+      for (final p in {
+        ...board.outside.keys,
+        ...board.routingSites,
+        ...?board.inverterSites,
+        ...?board.clockSites?.keys,
+      }) {
         if (run.canFit(p, selected)) {
           canvas.drawCircle(
             layout.point(p),
@@ -1713,6 +1784,11 @@ class _FiberDrawing extends CustomPainter {
         );
       }
     }
+    for (final cell in board.routingSites) {
+      if (run.readerAt(cell) == null || cell == dragging) {
+        drawSocket(layout.point(cell));
+      }
+    }
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       if (d.at == dragging && run.build.readers.containsKey(d.at)) continue;
       if (d.part.clipTool case final tool?) {
@@ -1720,7 +1796,13 @@ class _FiberDrawing extends CustomPainter {
         canvas.save();
         canvas.translate(center.dx, center.dy);
         canvas.scale(MazeBoardLayout.deviceScale);
-        _paintClip(canvas, tool, sheet, d.heading);
+        _paintClip(
+          canvas,
+          tool,
+          sheet,
+          d.heading,
+          nextRight: run.turnedToggles.contains(d.at),
+        );
         canvas.restore();
         continue;
       }

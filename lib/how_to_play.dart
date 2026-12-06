@@ -94,7 +94,7 @@ class HowToPlay extends StatelessWidget {
       ],
       'Parts': [
         MazePartRules(
-          {for (final puzzle in puzzleSet.sheets) ...puzzle.stock.keys},
+          {for (final puzzle in allMazeSheets) ...puzzle.stock.keys},
           outerSockets: true,
           rotating: true,
           inserts: true,

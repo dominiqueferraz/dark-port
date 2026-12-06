@@ -3,9 +3,12 @@ part of 'junction_maze.dart';
 // Each row is one sheet row, including the fixed field around the plates.
 // o is an empty fiber socket. x, a and b are the three initial pairings of
 // a four-port junction. < and > are outer sockets fed from the west or east rim.
+// Tees and ✚ mark seats for a directional routing part.
 // Letters A–D mark insert axles. O is a terminal OUT. Half-lines are ends.
 MazeSheet _chart({
   required int slot,
+  int group = 1,
+  int? parBeats,
   required MazeRouteGoal routeGoal,
   required String progressId,
   required String title,
@@ -50,6 +53,7 @@ MazeSheet _chart({
   final outside = <Cell, List<FiberLane>>{};
   final outsideSockets = <Cell>{};
   final axles = <int, Rotor>{};
+  final routingSites = <Cell>{};
   final junctions = <Cell, int>{};
   for (final (y, row) in rows.indexed) {
     assert(row.length == rows.first.length);
@@ -62,11 +66,20 @@ MazeSheet _chart({
       final pairing = 'xab'.indexOf(mark);
       if (pairing >= 0) {
         junctions[cell] = pairing;
+      } else if (const {'┬', '┤', '┴', '├', '✚'}.contains(mark)) {
+        // Each lead ends at the fitting. Its rule selects the outgoing port.
+        final missing = ['┤', '┴', '├', '┬'].indexOf(mark);
+        routingSites.add(cell);
+        assert(owner < 0 || !plates[owner].rotates);
+        (owner < 0 ? outside : plates[owner].fixedPlate)[local] = [
+          for (int d = 0; d < 4; d++)
+            if (d != missing) (a: d, b: -1),
+        ];
       } else if (mark == 'O') {
         final station = fixtures.singleWhere(
           (r) => r.at == cell && r.inlets.isNotEmpty,
         );
-        outside[cell] = [
+        (owner < 0 ? outside : plates[owner].fixedPlate)[local] = [
           for (final d in station.inlets) (a: (d + 2) % 4, b: -1),
         ];
       } else if (mark == '<' || mark == '>') {
@@ -89,6 +102,9 @@ MazeSheet _chart({
   }
   return MazeSheet(
     slot: slot,
+    group: group,
+    parBeats: parBeats,
+    routingSites: routingSites,
     routeGoal: routeGoal,
     progressId: progressId,
     title: title,
