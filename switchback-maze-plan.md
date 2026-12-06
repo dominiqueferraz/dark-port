@@ -12,7 +12,7 @@ The rows are layout briefs. First light and Switchback are playable on `codex/ro
 
 | Sheet | Board and available parts | Decision that should determine the win |
 | --- | --- | --- |
-| **1.1 · First light** | Fixed board, source 1, receiver for 1. Two gaps, two straights and two elbows. | Join C4 and G4 with horizontal straights for an eight-beat crossing, or fit elbows to take the twelve-beat upper passage. |
+| **1.1 · First light** | Fixed plate, source 1, receiver for 1. Two gaps, two straights and two elbows. | Join C4 and G4 with horizontal straights for an eight-beat crossing, or fit elbows to take the twelve-beat upper passage. |
 | **1.2 · Underpass** | Two passages cross twice on a fixed board. Prefit the crossings and leave the approach and return elbows loose. | Choose which strand to enter. One takes the pulse under the receiver and out the far side. To reach the receiver from there, build a return to its inlet. |
 | **1.3 · Read zero** | A fixed dock B accepts a 0 and passes it onward. Add one directional NOT and a terminal receiver for 0. | Flip the 1 before B. Two approaches reach B from its marked side but need the NOT facing different ways on their approach fibers. |
 | **1.4 · Pick up and deliver** | Fixed board, two NOTs, B, T and A. Prefit the trunk and leave a choice of station order. | T takes a 1, B records a 0 and A needs both the receipt and a token-bearing 1. Choose whether to carry the token through B or collect it on the way home. |

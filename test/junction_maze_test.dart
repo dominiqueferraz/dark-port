@@ -71,6 +71,10 @@ void main() {
       final sheet = MazeSheet.firstLight;
       final r = JunctionMaze(sheet: sheet);
       const inlet = Cell(2, 3), outlet = Cell(6, 3), crossing = Cell(4, 3);
+      expect(sheet.rotates, isFalse);
+      expect(sheet.onPlate(inlet) && sheet.onPlate(outlet), isTrue);
+      expect(sheet.onPlate(sheet.source), isFalse);
+      expect(r.lanesAt(const Cell(4, 2))!.single.b, -1);
       expect(r.canFit(crossing, BuildTool.straight), isFalse);
       for (final tool in [BuildTool.clock, BuildTool.invert]) {
         expect(r.fit(const Cell(1, 3), tool), isFalse);
@@ -277,7 +281,7 @@ void main() {
 
       await tap(find.text('Maze prototype'));
       await tap(find.text('Switchback'));
-      await tap(find.byTooltip('Parts guide'));
+      await tap(find.byTooltip('Maze help'));
       await tap(find.byTooltip('Close'));
       await t.tap(find.byTooltip('Play'));
       await until(find.byTooltip('Edit launch build'));

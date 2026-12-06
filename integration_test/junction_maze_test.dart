@@ -101,7 +101,7 @@ void main() {
       expect(find.text('1.1'), findsOneWidget);
       expect(find.text('Light the receiver.'), findsOneWidget);
       expect(find.text('R1'), findsOneWidget);
-      expect(find.text('Send a 1 across both gaps.'), findsOneWidget);
+      expect(find.text('A 1 at the receiver'), findsOneWidget);
       expect(find.byIcon(Icons.check), findsNothing);
       expect(find.byKey(const ValueKey('tool-clock')), findsNothing);
       final straight = find.byKey(const ValueKey('tool-straight'));
@@ -117,10 +117,16 @@ void main() {
         await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle();
       }
+      expect(find.byIcon(Icons.touch_app_outlined), findsNothing);
+      await tester.tap(find.byTooltip('Maze help'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('The plate stays still.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
       await capture('first-light-opening');
       await fit('straight', 2, 3, 1);
       await tester.tap(find.byTooltip('Play'));
-      await waitFor(find.text('Open joint at G4. Check the fiber ends.'));
+      await waitFor(find.text('Open joint at G4.'));
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
       await fit('straight', 6, 3, 1);
@@ -150,7 +156,7 @@ void main() {
       }
       expect(find.byIcon(Icons.check), findsNothing);
       await capture('opening');
-      await tester.tap(find.byTooltip('Parts guide'));
+      await tester.tap(find.byTooltip('Maze help'));
       await tester.pumpAndSettle();
       await capture('guide');
       await tester.tap(find.byTooltip('Close'));

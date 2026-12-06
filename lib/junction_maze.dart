@@ -94,14 +94,16 @@ class MazeSheet {
     required this.fixtures,
     required this.stock,
     required this.sockets,
-    this.origin = const Cell(0, 0),
-    this.side = 0,
+    required this.origin,
+    required this.side,
+    this.rotates = false,
     this.fixedPlate = const {},
-  });
+  }) : assert(side > 0);
   final String number, title, guide, objective;
   final BuildTool initialTool;
   final int width, height, side;
   final Cell source, origin;
+  final bool rotates;
   final FiberMap outside, fixedPlate;
   final Set<Cell> sockets;
   final List<FiberReceiver> fixtures;
@@ -109,25 +111,30 @@ class MazeSheet {
   late final fixedReaders = {for (final part in fixtures) part.at: part};
   bool onPlate(Cell p) => _inside(p - origin, side);
   late final simpleReceiver = fixtures.any((r) => r.part == FiberPart.receiver);
-  bool get hasPlate => side != 0;
 
-  static final _firstGaps = {const Cell(2, 3), const Cell(6, 3)};
+  static const _firstOrigin = Cell(2, 1), _firstSide = 5;
+  static final _firstGaps = {const Cell(0, 2), const Cell(4, 2)};
   static final firstLight = MazeSheet(
     number: '1.1',
     title: 'First light',
     objective: 'Light the receiver.',
-    guide: 'Send the 1 to R1. Choose a straight or elbow and tap an outlined gap to fit it. Tap the fitted piece again to turn it. Lift returns it to the tray. At a crossing the pulse follows the same strand. Play runs your route, Step follows one cell and Rewind lets you edit it.',
+    guide: 'The plate stays still. Send the 1 to R1. Choose a straight or elbow and tap an outlined gap to fit it. Tap the fitted piece again to turn it. Lift returns it to the tray. At a crossing the pulse follows the same strand. Play runs your route, Step follows one cell and Rewind lets you edit it.',
     initialTool: BuildTool.straight,
     width: 9,
     height: 7,
     source: const Cell(0, 3),
+    origin: _firstOrigin,
+    side: _firstSide,
     sockets: _firstGaps,
     stock: const {BuildTool.straight: 2, BuildTool.elbow: 2},
     fixtures: const [FiberReceiver(Cell(8, 3), 0, FiberPart.receiver)],
     outside: _lay(const [
       [Cell(0, 3), Cell(8, 3)],
-      [Cell(2, 3), Cell(2, 1), Cell(6, 1), Cell(6, 3)],
-      [Cell(2, 3), Cell(2, 5), Cell(4, 5), Cell(4, 2)],
+    ], (p) => !_inside(p - _firstOrigin, _firstSide)),
+    fixedPlate: _lay(const [
+      [Cell(0, 2), Cell(4, 2)],
+      [Cell(0, 2), Cell(0, 0), Cell(4, 0), Cell(4, 2)],
+      [Cell(0, 2), Cell(0, 4), Cell(2, 4), Cell(2, 1)],
     ], (p) => !_firstGaps.contains(p)),
   );
 
@@ -141,6 +148,7 @@ class MazeSheet {
     width: 15,
     height: 13,
     source: _source,
+    rotates: true,
     origin: _origin,
     side: _side,
     fixedPlate: _switchbackPlate,
@@ -261,13 +269,12 @@ class JunctionMaze {
   }
 
   List<FiberLane>? lanesAt(Cell p) {
-    if (!sheet.hasPlate) return build.tiles[p] ?? sheet.outside[p];
     if (!sheet.onPlate(p)) return sheet.outside[p];
     final local = localCell(p);
     final lanes = build.tiles[local] ?? sheet.fixedPlate[local];
-    return lanes == null
-        ? null
-        : [for (final l in lanes) (a: (l.a + turns) % 4, b: (l.b + turns) % 4)];
+    if (lanes == null || turns % 4 == 0) return lanes;
+    int direction(int side) => side < 0 ? side : (side + turns) % 4;
+    return [for (final l in lanes) (a: direction(l.a), b: direction(l.b))];
   }
 
   bool get canBuild => beat == 0 && ending == null;
@@ -345,7 +352,7 @@ class JunctionMaze {
       switch (device.part) {
         case FiberPart.clock:
           clockInput = digit;
-          if (clockInput == 1) turns++;
+          if (sheet.rotates && clockInput == 1) turns++;
         case FiberPart.invert:
           digit = 1 - digit;
         case FiberPart.token:
@@ -389,10 +396,8 @@ enum MazeEnding {
   lit('The receiver lit up.'),
   escorted('Archived. The token travelled through Dock B with the bit.'),
   recovered('Archived. The returning bit recovered the token after Dock B.'),
-  locked('Archive A is locked. Deliver a 0 to Dock B first.'),
-  missingToken(
-    'Archive A received an empty carrier. Collect the token on the outer return.',
-  ),
+  locked('Archive A is locked. Dock B has no 0.'),
+  missingToken('The bit reached A without the token.'),
   wrongArchive('The data arrived as a 0. Archive A needs a 1.'),
   openEnd('The pulse reached the end of the fiber.'),
   orbit('The pulse is circulating in a closed loop.');

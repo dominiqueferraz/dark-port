@@ -137,7 +137,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     showDialog<void>(
       context: context,
       builder: (_) => DraftingAlertDialog(
-        title: context.t('Parts guide'),
+        title: context.t('Maze help'),
         caption: context.t(widget.sheet.title),
         content: SingleChildScrollView(
           child: Column(
@@ -257,17 +257,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final end = run.ending;
     final gap = run.openJoint;
     final status = gap != null
-        ? context.t('Open joint at {cell}. Check the fiber ends.', {
+        ? context.t('Open joint at {cell}.', {
             'cell': '${String.fromCharCode(65 + gap.x)}${gap.y + 1}',
           })
         : end != null
         ? context.t(end.message)
         : run.beat == 0
-        ? context.t(switch (selected) {
-            BuildTool.clock || BuildTool.invert => 'Tap a straight fiber to fit the clip. Tap again to reverse its arrow.',
-            BuildTool.lift => selected.rule,
-            _ => 'Tap a gap to fit a fiber. Tap again to turn it, then press Play.',
-          })
+        ? null
         : widget.sheet.simpleReceiver
         ? context.t('Bit {digit}', {'digit': run.digit})
         : run.clockInput != null
@@ -304,10 +300,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             ),
             Expanded(child: _MazeProgress(number: widget.sheet.number)),
             IconButton(
-              tooltip: context.t('Parts guide'),
+              tooltip: context.t('Maze help'),
               onPressed: guide,
               color: accent,
-              icon: const SheetIcon(SheetGlyph.book),
+              icon: const SheetIcon(SheetGlyph.help),
             ),
           ],
         ),
@@ -371,70 +367,66 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             if (widget.sheet.simpleReceiver)
               _MazeTarget(
                 FiberPart.receiver,
-                'Send a 1 across both gaps.',
+                'A 1 at the receiver',
                 end == MazeEnding.lit,
               )
             else ...[
               _MazeTarget(
                 FiberPart.dock,
                 run.dockReceipt == null
-                    ? 'Pass B with a 0.'
+                    ? 'A 0 at the dock'
                     : run.dockReceipt!.token
                     ? 'B received a 0 with the token'
                     : 'B received a 0 without the token',
                 run.dockReceipt != null,
               ),
-              _MazeTarget(
-                FiberPart.token,
-                'Pick up the token with a 1.',
-                run.token,
-              ),
+              _MazeTarget(FiberPart.token, 'Token pickup with a 1', run.token),
               _MazeTarget(
                 FiberPart.archive,
-                'Arrive with the token and a 1.',
+                'A 1 and the token at A',
                 end?.won == true,
               ),
             ],
-            Divider(
-              height: 9,
-              thickness: .7,
-              color: accent.withValues(alpha: .25),
-            ),
-            Semantics(
-              liveRegion: end != null,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(
-                      end != null
-                          ? (end.won
-                                ? Icons.check_circle_outline
-                                : Icons.error_outline)
-                          : run.canBuild
-                          ? Icons.touch_app_outlined
-                          : Icons.timeline,
-                      size: 15,
-                      color: accent,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      status,
-                      style: TextStyle(
-                        color: end == null
-                            ? sheet.ink
-                            : end.won
-                            ? accent
-                            : sheet.stamp,
+            if (status != null) ...[
+              Divider(
+                height: 9,
+                thickness: .7,
+                color: accent.withValues(alpha: .25),
+              ),
+              Semantics(
+                liveRegion: end != null,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(
+                        end != null
+                            ? (end.won
+                                  ? Icons.check_circle_outline
+                                  : Icons.error_outline)
+                            : Icons.timeline,
+                        size: 15,
+                        color: accent,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        status,
+                        style: TextStyle(
+                          color: end == null
+                              ? sheet.ink
+                              : end.won
+                              ? accent
+                              : sheet.stamp,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -845,36 +837,34 @@ class _FiberDrawing extends CustomPainter {
 
     fibers(board.outside, false);
     canvas.save();
-    if (board.hasPlate) {
-      final radius = (board.side - 1) / 2;
-      final middle = _point(board.origin) + Offset(radius, radius);
-      canvas.translate(middle.dx, middle.dy);
-      canvas.rotate(angle.value * math.pi / 2);
-      canvas.translate(-radius, -radius);
-      final plateRect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(-.49, -.49, board.side - .02, board.side - .02),
-        const Radius.circular(.23),
-      );
-      canvas.drawRRect(
-        plateRect,
-        pen
-          ..style = PaintingStyle.fill
-          ..color = plateInk,
-      );
-      if (painted) {
-        canvas.save();
-        canvas.clipRRect(plateRect);
-        WatercolourArt.paintPlateWash(canvas, plateRect.outerRect);
-        canvas.restore();
-      }
-      canvas.drawRRect(
-        plateRect,
-        pen
-          ..style = PaintingStyle.stroke
-          ..color = fittingInk
-          ..strokeWidth = painted ? .065 : .045,
-      );
+    final radius = (board.side - 1) / 2;
+    final middle = _point(board.origin) + Offset(radius, radius);
+    canvas.translate(middle.dx, middle.dy);
+    canvas.rotate(angle.value * math.pi / 2);
+    canvas.translate(-radius, -radius);
+    final plateRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(-.49, -.49, board.side - .02, board.side - .02),
+      const Radius.circular(.23),
+    );
+    canvas.drawRRect(
+      plateRect,
+      pen
+        ..style = PaintingStyle.fill
+        ..color = plateInk,
+    );
+    if (painted) {
+      canvas.save();
+      canvas.clipRRect(plateRect);
+      WatercolourArt.paintPlateWash(canvas, plateRect.outerRect);
+      canvas.restore();
     }
+    canvas.drawRRect(
+      plateRect,
+      pen
+        ..style = PaintingStyle.stroke
+        ..color = fittingInk
+        ..strokeWidth = painted ? .065 : .045,
+    );
     for (final local in board.sockets) {
       final box = Rect.fromCenter(
         center: _point(local),
@@ -885,18 +875,15 @@ class _FiberDrawing extends CustomPainter {
         RRect.fromRectAndRadius(box, const Radius.circular(.13)),
         pen
           ..style = PaintingStyle.stroke
-          ..strokeWidth = board.hasPlate ? .035 : .055
-          ..color = (board.hasPlate ? fittingInk : ink).withValues(
-            alpha: run.canBuild ? .66 : .22,
-          ),
+          ..strokeWidth = .035
+          ..color = fittingInk.withValues(alpha: run.canBuild ? .66 : .22),
       );
     }
-    // Ferrules identify the eight places where a moving strand mates
-    // with the stationary fiber. They rotate with the cassette.
+    // Ferrules mark fixed strands that mate with fibers beyond the plate.
     for (final e in board.fixedPlate.entries) {
       for (final lane in e.value) {
         for (final d in [lane.a, lane.b]) {
-          if (board.onPlate(e.key + headings[d] + board.origin)) {
+          if (d < 0 || board.onPlate(e.key + headings[d] + board.origin)) {
             continue;
           }
           final v = vec(d),
@@ -935,7 +922,7 @@ class _FiberDrawing extends CustomPainter {
         );
       }
     }
-    if (board.hasPlate) {
+    if (board.rotates) {
       canvas.drawPath(
         Path()
           ..moveTo(-.24, -.22)
