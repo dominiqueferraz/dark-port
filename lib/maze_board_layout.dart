@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'junction_maze.dart';
@@ -11,55 +12,35 @@ class MazeBoardLayout {
   double get deviceScale => sheet.rotates ? .82 : 1;
   Offset get plateOrigin =>
       Offset(sheet.origin.x.toDouble(), sheet.origin.y.toDouble());
-  double get _radius => (sheet.side - 1) / 2;
+  Offset localPoint(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
 
-  // The rim has no playable squares. Spread the routing sockets across the
-  // surface and give the last fixed cell just enough length for its ferrule.
-  Offset localPoint(Cell cell) {
-    final delta = Offset(cell.x - _radius, cell.y - _radius);
-    final middle = Offset(_radius, _radius);
-    double axis(double d) {
-      final n = d.abs();
-      if (n < _radius) return d * 1.63;
-      if (n == _radius) return d.sign * (_radius + 1.15);
-      return d.sign * (_radius + 2.39 + (n - _radius - 1) * .45);
-    }
+  late final RRect rim = RRect.fromRectAndRadius(
+    Rect.fromLTWH(-.49, -.49, sheet.side - .02, sheet.side - .02),
+    const Radius.circular(.23),
+  );
 
-    if (!sheet.rotates) {
-      // The fixed lessons have only bare fiber between their sockets and terminals.
-      double fixedAxis(double d) {
-        if (d.abs() <= _radius ||
-            sheet.stock.containsKey(BuildTool.clock) ||
-            sheet.stock.containsKey(BuildTool.invert)) {
-          return d;
-        }
-        return d.sign * (_radius + 1.02 + .36 * (d.abs() - _radius));
-      }
+  // The outermost point of a rounded square during a quarter turn.
+  late final double _sweep =
+      math.sqrt2 * (rim.width / 2 - rim.tlRadiusX) + rim.tlRadiusX;
 
-      return middle + Offset(fixedAxis(delta.dx), fixedAxis(delta.dy));
-    }
-    var offset = Offset(axis(delta.dx), axis(delta.dy));
-    if (delta.dx.abs() < _radius && delta.dy.abs() < _radius) {
-      // Keep the corner sockets inside the rounded face as it turns.
-      final safeRadius = rim.width / 2 - .96;
-      if (offset.distance > safeRadius) offset *= safeRadius / offset.distance;
-    }
-    return middle + offset;
+  Offset point(Cell cell) {
+    final center = localPoint(cell);
+    if (!sheet.rotates || sheet.onPlate(cell)) return center;
+    // Translate each stationary return as a unit. The plate and the return
+    // both retain their original cell pitch.
+    final local = cell - sheet.origin;
+    final spacing = math.max(0.0, _sweep + .66 - (sheet.side + 1) / 2);
+    int side(int n) => n < 0 ? -1 : (n >= sheet.side ? 1 : 0);
+    return center + Offset(side(local.x) * spacing, side(local.y) * spacing);
   }
 
-  Offset point(Cell cell) => plateOrigin + localPoint(cell - sheet.origin);
-
-  // Leave some plate visible beyond the complete socket face on fixed sheets.
-  // The turntable already has a row of fixed fibers around its editable sockets.
-  late final RRect rim = RRect.fromRectAndRadius(
-    Rect.fromLTRB(
-      0,
-      0,
-      sheet.side - 1.0,
-      sheet.side - 1.0,
-    ).inflate(sheet.rotates ? 1.72 : .85),
-    Radius.circular(sheet.rotates ? 4.5 : .23),
-  );
+  double socketWidth(Cell local) =>
+      local.x == 0 ||
+          local.y == 0 ||
+          local.x == sheet.side - 1 ||
+          local.y == sheet.side - 1
+      ? .68
+      : .89;
 
   // Fit the occupied sheet so trimming an exterior return gives its space back
   // to the routing plate. Keep enough paper beyond the outermost fitting.
@@ -106,9 +87,26 @@ class MazeBoardLayout {
   Offset joint(Cell a, Cell b) {
     final pa = point(a), pb = point(b);
     if (sheet.onPlate(a) == sheet.onPlate(b)) return (pa + pb) / 2;
-    final direction = Offset((b.x - a.x).toDouble(), (b.y - a.y).toDouble());
-    final reach = sheet.rotates ? .84 : .5;
-    return sheet.onPlate(a) ? pa + direction * reach : pb - direction * reach;
+    final inside = sheet.onPlate(a) ? a : b;
+    final outside = inside == a ? b : a;
+    final direction = headings.indexOf(outside - inside);
+    final entry = (direction + 2) % 4;
+    final mates =
+        sheet.outside[outside]?.any(
+          (lane) => lane.a == entry || lane.b == entry,
+        ) ??
+        false;
+    final port = point(inside);
+    final outward = localPoint(headings[direction]);
+    if (!mates) return port + outward * .21;
+    if (!sheet.rotates) return port + outward * .5;
+    // End the stationary lead just outside the corner's swept circle.
+    final offset = port - plateOrigin - rim.center;
+    final along = direction.isEven ? offset.dy : offset.dx;
+    final clear = _sweep + .20;
+    final reach =
+        math.sqrt(clear * clear - along * along) - (sheet.side - 1) / 2;
+    return port + outward * reach;
   }
 
   Path plateLanePath(Cell local, FiberLane lane) =>

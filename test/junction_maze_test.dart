@@ -120,36 +120,39 @@ void main() {
     },
   );
 
-  test('delivery has a clear lead beyond the editable routing area', () {
-    for (final sheet in [
-      MazeSheet.firstLight,
-      MazeSheet.underpass,
-      MazeSheet.switchback,
-    ]) {
-      final run = JunctionMaze(sheet: sheet);
-      final delivery = sheet.fixtures
-          .singleWhere(
-            (r) => r.part == FiberPart.receiver || r.part == FiberPart.archive,
-          )
-          .at;
-      expect(sheet.onPlate(delivery), isFalse, reason: sheet.title);
-      final layout = MazeBoardLayout(sheet);
-      for (var turn = 0; turn < (sheet.rotates ? 4 : 1); turn++) {
-        run.turns = turn;
-        final sockets = sheet.sockets.map(
-          (p) => layout.point(run.worldCell(p)),
-        );
-        final nearest = sockets
-            .map((p) => (p - layout.point(delivery)).distance)
-            .reduce(math.min);
-        expect(
-          nearest,
-          inInclusiveRange(1.6, 2.9),
-          reason: '${sheet.title}, turn $turn',
-        );
+  test(
+    'each plate uses the original square grid through all four orientations',
+    () {
+      for (final sheet in [
+        MazeSheet.firstLight,
+        MazeSheet.underpass,
+        MazeSheet.switchback,
+      ]) {
+        final layout = MazeBoardLayout(sheet);
+        final run = JunctionMaze(sheet: sheet);
+        expect(layout.rim.width, closeTo(sheet.side - .02, 1e-9));
+        expect(layout.rim.height, layout.rim.width);
+        expect(layout.rim.tlRadiusX, closeTo(.23, 1e-6));
+        for (var t = 0; t < (sheet.rotates ? 4 : 1); t++) {
+          run.turns = t;
+          for (var y = 0; y < sheet.side; y++) {
+            for (var x = 0; x < sheet.side; x++) {
+              final local = Cell(x, y);
+              final world = run.worldCell(local);
+              expect(
+                layout.localPoint(local),
+                Offset(x.toDouble(), y.toDouble()),
+              );
+              expect(
+                layout.point(world),
+                Offset(world.x.toDouble(), world.y.toDouble()),
+              );
+            }
+          }
+        }
       }
-    }
-  });
+    },
+  );
 
   test(
     'plate rims clear socket faces, external fittings and connecting leads',
@@ -162,19 +165,23 @@ void main() {
         final layout = MazeBoardLayout(sheet);
         final rim = layout.rim;
         final origin = layout.plateOrigin;
-        final plateArea =
-            rim.width * rim.height -
-            (4 - math.pi) * rim.tlRadiusX * rim.tlRadiusX;
-        expect(
-          plateArea / (layout.field.width * layout.field.height),
-          greaterThan(.5),
-          reason: sheet.title,
-        );
-        expect(rim.width, greaterThanOrEqualTo(sheet.side));
         for (final local in sheet.sockets) {
           final center = layout.point(sheet.origin + local) - origin;
-          // Half the socket face plus its outline and a visible margin.
-          final box = Rect.fromCenter(center: center, width: 1.4, height: 1.4);
+          // Include the socket outline, rim stroke and a visible gap.
+          final size = layout.socketWidth(local) + .24;
+          final box = Rect.fromCenter(
+            center: center,
+            width: size,
+            height: size,
+          );
+          for (final step in headings) {
+            final inside = sheet.origin + local, outside = inside + step;
+            if (!sheet.onPlate(outside) &&
+                !sheet.outside.containsKey(outside)) {
+              final tip = layout.joint(inside, outside) - origin;
+              expect(rim.deflate(.20).contains(tip), isTrue);
+            }
+          }
           for (final corner in [
             box.topLeft,
             box.topRight,
@@ -227,15 +234,6 @@ void main() {
               final join = layout.joint(entry.key, inside);
               expect(layout.joint(inside, entry.key), join);
               if (sheet.rotates) {
-                // Measure the whole feeder, from its first possible clip to the
-                // first routing cell, including the fixed collar at the rim.
-                final routingCell = inside + headings[d];
-                expect(
-                  (layout.point(routingCell) - layout.point(entry.key))
-                      .distance,
-                  lessThan(2.2),
-                  reason: 'Long feeder at ${entry.key}',
-                );
                 expect(
                   (join - origin - rim.center).distance,
                   greaterThan(sweep + .15),

@@ -103,12 +103,19 @@ void main() {
           console.center.dy,
         );
         final layout = MazeBoardLayout(sheet);
-        for (final cell in [a, b]) {
+        // Compare against the authored grid, independently of the painter's mapping.
+        for (final cell in {
+          a,
+          b,
+          ...sheet.sockets.map((p) => sheet.origin + p),
+        }) {
           final socket = find.byKey(ValueKey('fit-${cell.x}-${cell.y}'));
           final pitch = tester.getSize(socket).width;
           final expected =
               viewportCentre +
-              (layout.point(cell) - layout.field.center) * pitch;
+              (Offset(cell.x.toDouble(), cell.y.toDouble()) -
+                      layout.field.center) *
+                  pitch;
           expect((tester.getCenter(socket) - expected).distance, lessThan(.01));
         }
       }

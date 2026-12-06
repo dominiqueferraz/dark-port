@@ -4,7 +4,7 @@
 
 Group 1 has **20 proposed slots**. The existing Switchback prototype sits at **1.8**, about two-fifths of the way from a stationary maze to a return journey across two independently rotating plates. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
 
-Reserve most of the fitted puzzle area for the plate or plates. Run fixed leads outside only far enough to carry their components and clear the moving edges.
+For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
 The player finishes building before launch. Play runs it, Step follows one beat, Pause allows inspection and Rewind restores the build and its initial state. In Group 1 the player has four kinds of part: straight fiber, elbow, directional NOT and directional CLK. Sources, crossings, dock B, token station T and archive A are fixed features of the sheet. Lift is an editing tool. A second plate adds another target for the same CLK.
 

@@ -200,7 +200,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                       'The tray shows each part’s name and quantity. Press and hold a part to read its rule.',
                     ),
                   context.t(
-                    'Fit routing pieces in the outlined sockets on the plate. Follow the leads through the openings in the rim to the outside terminals. Play or Step clears the tray. Rewind shows the remaining stock. Lift a fitted part to return it. Hold a fitted piece to turn it or reverse a clip. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
+                    'Fit routing pieces in the outlined sockets on the square grid. Follow the leads through the openings in the rim to the outside terminals. Play or Step clears the tray. Rewind shows the remaining stock. Lift a fitted part to return it. Hold a fitted piece to turn it or reverse a clip. In the info panel, a solid digit socket marks a delivery. On the board, a check marks the final delivery outside the plate and a stopped pulse is marked where its route ends. Tap Step beside the beat to advance one cell.',
                   ),
                   context.t(
                     context.sheet.usesFiberConsole
@@ -869,9 +869,7 @@ class _FiberDrawing extends CustomPainter {
     toPlateCoordinates();
     drawPlate(layout.rim);
     if (board.rotates) {
-      final corner =
-          layout.rim.outerRect.topLeft +
-          Offset(layout.rim.width / 2 - .16, .14);
+      final corner = layout.rim.outerRect.topLeft + const Offset(.12, .12);
       canvas.drawPath(
         Path()
           ..moveTo(corner.dx, corner.dy)
@@ -889,8 +887,8 @@ class _FiberDrawing extends CustomPainter {
     for (final local in board.sockets) {
       final box = Rect.fromCenter(
         center: layout.localPoint(local),
-        width: board.rotates ? .94 : .89,
-        height: board.rotates ? .94 : .89,
+        width: layout.socketWidth(local),
+        height: layout.socketWidth(local),
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(box, const Radius.circular(.13)),
