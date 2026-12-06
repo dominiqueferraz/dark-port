@@ -24,7 +24,7 @@ Play and Step both start the run and lock all construction. Pause allows inspect
 
 The board occupies about two thirds of the safe landscape width. The navigation, puzzle brief, tray and playback controls occupy the adjacent info panel. The brief and tray scroll independently on short screens. The result appears on the board at the receiver or open joint. Digit sockets in the brief fill as their objectives are met.
 
-Both themes use a 44-point minimum tray row and a 26-point symbol slot. Each tray part shows its symbol, translated name and remaining stock. During playback the tray is empty. Rewind restores unused stock, and Lift returns installed pieces to it.
+Both themes use a 44-point minimum tray row and a 26-point symbol slot. Each tray part shows its symbol, translated name and remaining stock. The selected tool has a tinted background. Draw the part directly in its slot and keep the tray frame around the inventory as a whole. During playback the tray is empty. Rewind restores unused stock, and Lift returns installed pieces to it.
 
 Watercolour uses the original paper wash around the board and painted fibers. The wash stays fixed during zoom. Fiber Console uses dark jackets with red cores and a moving pulse tip.
 

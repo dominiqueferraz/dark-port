@@ -18,20 +18,6 @@ class PartsTray extends StatelessWidget {
     spacing: 0,
   ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-  static Color lockedSurface(SheetStyle sheet) =>
-      Color.alphaBlend(sheet.faint.withValues(alpha: .15), sheet.paper);
-
-  static BorderSide slotBorder(SheetStyle sheet, {required bool selected}) {
-    if (sheet.usesWatercolourPaper) {
-      return BorderSide(
-        color: selected
-            ? sheet.ink.withValues(alpha: .78)
-            : sheet.fineRule.withValues(alpha: .48),
-      );
-    }
-    return BorderSide(color: selected ? SheetStyle.fittingInk : sheet.grid);
-  }
-
   static final labelStyle = draftingLettering(15, spacing: .05);
 
   @override
@@ -111,15 +97,9 @@ class TrayPartFace extends StatelessWidget {
     return Row(
       spacing: 2,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: ink.withValues(alpha: .055),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: SizedBox.square(
-            dimension: PartsTray.glyphSize,
-            child: enabled ? symbol : Opacity(opacity: .38, child: symbol),
-          ),
+        SizedBox.square(
+          dimension: PartsTray.glyphSize,
+          child: enabled ? symbol : Opacity(opacity: .38, child: symbol),
         ),
         Expanded(
           child: Text(

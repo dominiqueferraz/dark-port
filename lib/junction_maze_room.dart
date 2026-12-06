@@ -255,11 +255,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           padding: const EdgeInsets.symmetric(horizontal: 3),
           foregroundColor: sheet.ink,
-          backgroundColor: chosen ? accent.withValues(alpha: .065) : null,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
-            side: PartsTray.slotBorder(sheet, selected: chosen),
-          ),
+          backgroundColor: chosen ? accent.withValues(alpha: .14) : null,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
         child: TrayPartFace(
           enabled: true,

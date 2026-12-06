@@ -511,6 +511,8 @@ void main() {
           for (final tool in [...sheet.stock.keys, BuildTool.lift]) {
             final tile = find.byKey(ValueKey('tool-${tool.name}'));
             await checkVisible(tile);
+            final shape = t.widget<TextButton>(tile).style!.shape!.resolve({});
+            expect(shape!.side.style, BorderStyle.none);
             final size = t.getSize(tile);
             expect(size.height, greaterThanOrEqualTo(PartsTray.tileHeight));
             final previous = tileSizes.putIfAbsent((sheet, tool), () => size);
