@@ -203,13 +203,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           backgroundColor: chosen ? accent.withValues(alpha: .065) : null,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(4),
-            side: BorderSide(
-              color: chosen
-                  ? accent
-                  : compact
-                  ? Colors.transparent
-                  : sheet.grid,
-            ),
+            side: PartsTray.slotBorder(sheet, selected: chosen),
           ),
         ),
         child: TrayPartFace(

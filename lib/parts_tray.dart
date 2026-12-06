@@ -18,6 +18,13 @@ class PartsTray extends StatelessWidget {
     spacing: 0,
   ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
+  static BorderSide slotBorder(SheetStyle sheet, {required bool selected}) {
+    if (sheet.usesWatercolourPaper) {
+      return BorderSide(color: selected ? sheet.ink : sheet.fineRule);
+    }
+    return BorderSide(color: selected ? SheetStyle.fittingInk : sheet.grid);
+  }
+
   static final labelStyle = draftingLettering(15, spacing: .05);
 
   @override

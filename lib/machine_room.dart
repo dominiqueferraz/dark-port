@@ -730,13 +730,8 @@ class _MachineRoomState extends State<MachineRoom>
                 : compact
                 ? Colors.transparent
                 : context.sheet.paper.withValues(alpha: .5),
-            border: Border.all(
-              color: tool == part
-                  ? (compact ? context.sheet.ink : SheetStyle.fittingInk)
-                  : compact
-                  ? Colors.transparent
-                  : context.sheet.grid,
-              width: 1,
+            border: Border.fromBorderSide(
+              PartsTray.slotBorder(context.sheet, selected: tool == part),
             ),
             borderRadius: BorderRadius.circular(4),
           ),
