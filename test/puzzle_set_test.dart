@@ -81,15 +81,27 @@ void main() {
       (6, 0, [(21, 1), (23, 3)], <int>[], 1),
       (6, 1, [(21, 1), (29, 2)], <int>[], 2),
       (6, 2, [(25, 0), (27, 1)], <int>[], 1),
+      (6, 3, [(23, 3), (25, 0)], <int>[], 0),
       (7, 0, [(13, 0), (23, 1), (31, 2)], [4], 2),
       (7, 1, [(13, 0), (21, 3), (33, 2)], [4], 3),
       (7, 2, [(21, 3), (27, 0), (37, 2)], [11], 3),
+      (7, 3, [(13, 1), (19, 3), (37, 2)], [8], 0),
     ]) {
       final run = assemble(slot, routes[slot]![index]);
       final writes = <(int, int)>[];
       final turns = <int>[];
       var mostPulses = 0;
       while (run.ending == null && run.beat <= arrivals.last.$1) {
+        if (pickups == 0) {
+          for (final pulse in run.pulses) {
+            final next = pulse.position + headings[pulse.heading];
+            expect(
+              run.readerAt(next)?.part,
+              isNot(FiberPart.token),
+              reason: '${run.sheet.title} should bypass T1 at $next',
+            );
+          }
+        }
         final entering = [
           for (final p in run.pulses)
             if (p.position + headings[p.heading] == run.sheet.outputStation!.at)
@@ -117,6 +129,17 @@ void main() {
       expect(rewind.pulses.single.tokens, 0);
       expect(rewind.build.readers, run.build.readers);
     }
+  });
+
+  test('Relay can divert just the second copy through one token station', () {
+    final run = assemble(7, routes[7]!.last);
+    expect(run.dropFitting(const Cell(7, 8), const Cell(7, 7)), isTrue);
+    expect(run.turnJunction(const Cell(3, 7)), isTrue);
+    expect(run.dropFitting(const Cell(6, 11), const Cell(4, 10)), isTrue);
+    play(run);
+    expect(run.ending, MazeEnding.outputFull);
+    expect(run.collectedTokens, {const Cell(3, 8)});
+    expect(run.solutionStars, 1);
   });
 
   test('the two three-token Relay builds exchange clock and plate duties', () {

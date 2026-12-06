@@ -631,7 +631,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   (
                     badge: const TerminalBadge(FiberPart.token),
                     label: 'T1',
-                    role: context.t('Tokens'),
+                    role: context.t(
+                      widget.sheet.simpleReceiver ? 'Optional tokens' : 'Tokens',
+                    ),
                     description: context.t(
                       'Distinct token stations visited with a 1',
                     ),
@@ -752,7 +754,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const outputRule =
     'Bring the bits to OUT in the order shown, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.';
 const tokenRule =
-    'Each T1 gives one token to the first 1 that follows its arrow. Copies can visit different stations. Collect every token and complete delivery to earn Token Run.';
+    'Each T1 gives one token to the first 1 that follows its arrow. You can fill OUT without collecting any tokens. Collect every token and complete delivery to earn Token Run.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const copyClockRule =
