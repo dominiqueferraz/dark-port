@@ -3,18 +3,31 @@ import 'maze_grid.dart' show Cell, headings;
 part 'puzzle_set.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
-typedef Rotor = ({int plate, Cell center});
+typedef Rotor = ({int plate, Cell center, InsertPattern pattern});
 
-/// Relative to the axle. The two elbow passages join west to north and east
-/// to south. A clockwise quarter turn exchanges their partners.
-const rotorCorners = [
-  [Cell(-2, 0), Cell(-1, 0), Cell(-1, -1), Cell(0, -1), Cell(0, -2)],
-  [Cell(2, 0), Cell(1, 0), Cell(1, 1), Cell(0, 1), Cell(0, 2)],
-];
-final rotorFibers = MazeSheet._lay(
-  rotorCorners,
-  (p) => p.x.abs() <= 1 && p.y.abs() <= 1,
-);
+enum InsertPattern {
+  highOutlet([
+    [Cell(-2, 0), Cell(0, 0), Cell(0, -2)],
+    [Cell(2, -1), Cell(1, -1), Cell(1, 0), Cell(0, 0), Cell(0, 2)],
+    [Cell(1, 2), Cell(1, 0), Cell(2, 0)],
+    [Cell(-2, 1), Cell(-1, 1), Cell(-1, -2)],
+  ]),
+  lowOutlet([
+    [Cell(-2, 0), Cell(0, 0), Cell(0, -2)],
+    [Cell(2, 1), Cell(0, 1), Cell(0, 2)],
+    [Cell(2, 0), Cell(1, 0), Cell(1, -2)],
+    [Cell(-1, 2), Cell(-1, -1), Cell(-2, -1)],
+  ]);
+
+  const InsertPattern(this.passages);
+  final List<List<Cell>> passages;
+  FiberMap get fibers => _maps[index];
+  static final _maps = [
+    for (final pattern in values)
+      MazeSheet._lay(pattern.passages, (p) => p.x.abs() <= 1 && p.y.abs() <= 1),
+  ];
+}
+
 Cell _quarterTurn(Cell p, int turns) {
   for (var i = 0; i < turns % 4; i++) {
     p = Cell(-p.y, p.x);
@@ -86,7 +99,7 @@ enum BuildTool {
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
     junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. Tap it to cycle through the two elbow pairings.',
     copy => 'Turn Copy to aim its branch. A bit crossing the arrow continues straight with its tokens and sends a duplicate along the arrow. Both move one cell per beat. A returning bit can split here again.',
-    clock => 'A bit following the arrow turns the connected plate 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
+    clock => 'A bit following the arrow turns the connected plate or insert 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
 
@@ -197,6 +210,22 @@ enum MazeRouteGoal {
     'Fill OUT in 139 beats or fewer.',
     beatLimit: 139,
   ),
+  upperPassage(
+    'Upper Passage',
+    'Take the upper passage through the turned plate.',
+    passage: (Cell(5, 3), 2),
+  ),
+  tokenEscort('Token Escort', 'Collect T1 before registering the 0 at B0.'),
+  shortOrbit('Short Orbit', 'Deliver in 36 beats or fewer.', beatLimit: 36),
+  earlyShift(
+    'Early Shift',
+    'Complete both deliveries in 22 beats or fewer.',
+    beatLimit: 22,
+  ),
+  quickPair('Quick Pair', 'Fill OUT in 17 beats or fewer.', beatLimit: 17),
+  outboundDock('Outbound Dock', 'Register at B0 before collecting T1.'),
+  shortRelay('Short Relay', 'Fill OUT in 36 beats or fewer.', beatLimit: 36),
+  homeRun('Home Run', 'Deliver in 74 beats or fewer.', beatLimit: 74),
   lowerLoop(
     'Lower Loop',
     'Travel west along the lower-left loop and deliver the 1.',
@@ -282,6 +311,19 @@ class MazeSheet {
   late final tokenStations = fixtures
       .where((r) => r.part == FiberPart.token)
       .length;
+  String get tokenGoal {
+    if (outputTarget.isNotEmpty) {
+      return tokenStations > 1
+          ? 'Collect every T1 token and fill OUT.'
+          : 'Collect T1 before filling OUT.';
+    }
+    if (has(FiberPart.archive)) return 'Carry the T1 token to A1.';
+    if (dispatches.isNotEmpty) {
+      return 'Collect T1 and complete the numbered deliveries.';
+    }
+    return 'Collect T1 and deliver the token to R1.';
+  }
+
   late final fixedReaders = {for (final part in fixtures) part.at: part};
   final MazePlate? east;
   // Marked mounts address whole plates first, then their lettered inserts.
@@ -422,9 +464,10 @@ class JunctionMaze {
     final rotor = sheet.rotorCells[key];
     final List<FiberLane>? lanes;
     if (rotor != null) {
+      final insert = sheet.rotors[rotor];
       final spin = rotations[sheet.plates.length + rotor];
       lanes =
-          rotorFibers[_quarterTurn(local - sheet.rotors[rotor].center, -spin)];
+          insert.pattern.fibers[_quarterTurn(local - insert.center, -spin)];
       turns += spin;
     } else if (sheet.junctions.containsKey(plate.origin + local)) {
       lanes = junctionPassages[junctionSetting(plate.origin + local)];
@@ -558,7 +601,11 @@ class JunctionMaze {
   int get solutionStars {
     if (ending?.won != true) return 0;
     final limit = sheet.routeGoal.beatLimit;
-    final route = limit == null ? _passedRouteGoal : beat <= limit;
+    final route = switch (sheet.routeGoal) {
+      MazeRouteGoal.tokenEscort => dockReceipt?.token == true,
+      MazeRouteGoal.outboundDock => dockReceipt?.token == false,
+      _ => limit == null ? _passedRouteGoal : beat <= limit,
+    };
     final allTokens =
         collectedTokens.isNotEmpty &&
         collectedTokens.length == sheet.tokenStations;
@@ -608,7 +655,10 @@ class JunctionMaze {
       final lane = lanesAt(next)
           ?.where((l) => l.a == entry || l.b == entry)
           .firstOrNull;
-      if (lane == null) {
+      // The fixed lead reaches the socket even before its fitting is installed.
+      if (lane == null ||
+          (sheet.outsideSockets.contains(next) &&
+              build.toolAt((plate: -1, local: next)) == null)) {
         openJoint = next;
         ending = MazeEnding.openEnd;
         break;

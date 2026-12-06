@@ -97,7 +97,8 @@ class HowToPlay extends StatelessWidget {
           {for (final puzzle in puzzleSet.sheets) ...puzzle.stock.keys},
           outerSockets: true,
           rotating: true,
-          paired: true,
+          inserts: true,
+          dispatches: true,
         ),
       ],
       'Terminals': const [
@@ -105,6 +106,16 @@ class HowToPlay extends StatelessWidget {
           title: 'R1 · Receiver',
           leading: TerminalBadge(FiberPart.receiver),
           description: 'R1 lights when a 1 arrives in the marked direction.',
+        ),
+        HelpEntry(
+          title: 'R0 · Receiver',
+          leading: TerminalBadge(FiberPart.zeroReceiver),
+          description: 'Lights on an aligned 0. If the sheet has a dock, it must first register a 0.',
+        ),
+        HelpEntry(
+          title: 'A1 · Archive',
+          leading: TerminalBadge(FiberPart.archive),
+          description: 'Accepts a 1 carrying the token in the marked direction once the dock has registered a 0.',
         ),
         HelpEntry(
           title: 'B0 · Dock',

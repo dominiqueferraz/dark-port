@@ -26,6 +26,14 @@ void main() {
       ('1.5', 'Coupled Return', 'coupled-return'),
       ('1.6', 'Carbon Copy', 'carbon-copy'),
       ('1.7', 'Relay Copies', 'relay-copies'),
+      ('1.8', 'Hold Position', 'hold-position'),
+      ('1.9', 'Twin Needles', 'twin-needles'),
+      ('1.10', 'Halfway Round', 'halfway-round'),
+      ('1.11', 'Change of Shift', 'change-of-shift'),
+      ('1.12', 'Negative Space', 'negative-space'),
+      ('1.13', 'Counterflow', 'counterflow'),
+      ('1.14', 'Borrowed Turn', 'borrowed-turn'),
+      ('1.15', 'Return Passage', 'return-passage'),
     ]);
     expect(routes.keys, puzzleSet.sheets.map((s) => s.slot));
   });
@@ -64,6 +72,126 @@ void main() {
       },
     );
   }
+
+  test(
+    'local turns exchange insert passages while their frames stay still',
+    () {
+      final twin = assemble(9, routes[9]!.last);
+      Cell firstOutlet() {
+        final pulse = JunctionMaze.fromBuild(twin.build);
+        // Both settings read the same west inlet on beat 2.
+        pulse.step();
+        do {
+          pulse.step();
+        } while (pulse.ending == null &&
+            (pulse.position.x - 3).abs() <= 1 &&
+            (pulse.position.y - 3).abs() <= 1);
+        expect(pulse.ending, isNull);
+        return pulse.position;
+      }
+
+      expect(firstOutlet(), const Cell(3, 1));
+      expect(twin.turnRotor(0), isTrue);
+      expect(firstOutlet(), const Cell(4, 5));
+      expect(twin.rotations, [0, 0, 1, 0]);
+      for (final route in routes[11]!) {
+        final shift = assemble(11, route);
+        while (shift.sourceIndex == 0 && shift.ending == null) {
+          shift.step();
+        }
+        expect(shift.sourceIndex, 1);
+        expect(shift.rotations, [0, 1]);
+        expect(shift.litSinks, {shift.sheet.dispatches.first.sink});
+        play(shift);
+        expect(shift.ending, MazeEnding.allLit);
+        expect(shift.rotations, [0, 1]);
+      }
+    },
+  );
+
+  test('Borrowed Turn needs both the insert turn and its host plate turn', () {
+    for (final route in routes[14]!) {
+      final run = assemble(14, route);
+      final insert = run.sheet.rotors.single;
+      Cell axle() => run.worldCell(insert.center, insert.plate);
+      final start = axle();
+      final reads = <(int, int)>[];
+      while (run.ending == null && run.beat <= route.beats) {
+        run.step();
+        for (final read in run.clockReads) {
+          reads.add((read.target, read.input));
+          if (read.input == 1 && read.target == 1) {
+            expect(run.rotations, [0, 1]);
+            expect(axle(), start);
+          }
+          if (read.input == 1 && read.target == 0) {
+            expect(run.rotations, [1, 1]);
+            expect(axle(), isNot(start));
+          }
+        }
+      }
+      expect(reads, [(1, 1), (0, 1), (1, 0), (0, 0)]);
+      expect(run.ending, MazeEnding.outputFull);
+      expect(run.rotations, [1, 1]);
+      final rewind = JunctionMaze.fromBuild(run.build);
+      expect(rewind.rotations, [0, 0]);
+      expect(rewind.worldCell(insert.center, insert.plate), start);
+      for (final clock in run.sheet.clockSites!.keys) {
+        final miss = JunctionMaze.fromBuild(run.build);
+        expect(miss.dropFitting(clock, null), isTrue);
+        play(miss);
+        expect(miss.outputFilled, 1);
+        expect(
+          miss.ending,
+          run.sheet.clockSites![clock] == 1
+              ? MazeEnding.wrongOutput
+              : MazeEnding.openEnd,
+        );
+        expect(miss.openJoint, isNull);
+      }
+    }
+  });
+
+  test('a half-turn of any insert breaks its winning connection', () {
+    for (final sheet in puzzleSet.sheets.where((s) => s.rotors.isNotEmpty)) {
+      for (final route in routes[sheet.slot]!) {
+        for (var i = 0; i < sheet.rotors.length; i++) {
+          final run = assemble(sheet.slot, route);
+          expect(run.turnRotor(i), isTrue);
+          expect(run.turnRotor(i), isTrue);
+          play(run);
+          expect(run.ending!.won, isFalse, reason: sheet.title);
+          expect(run.openJoint, isNull, reason: sheet.title);
+        }
+      }
+    }
+  });
+
+  test('the new side contacts have reachable capped ends', () {
+    for (final route in routes[5]!) {
+      final run = assemble(5, route);
+      expect(run.turnJunction(const Cell(18, 3)), isTrue);
+      play(run);
+      expect(
+        (run.beat, run.position, run.openJoint),
+        (109, const Cell(19, 3), null),
+      );
+      expect(run.ending, MazeEnding.openEnd);
+    }
+    for (final route in routes[13]!) {
+      final run = assemble(13, route);
+      expect(run.dropFitting(const Cell(3, 4), null), isTrue);
+      for (var tap = 0; tap < 3; tap++) {
+        expect(run.fit(const Cell(3, 4), BuildTool.elbow), isTrue);
+      }
+      play(run);
+      expect(
+        (run.beat, run.position, run.openJoint),
+        (6, const Cell(1, 3), null),
+      );
+      expect(run.ending, MazeEnding.openEnd);
+    }
+  });
 
   test('every sheet with an output sequence has one physical OUT station', () {
     for (final sheet in puzzleSet.sheets.where(
@@ -345,8 +473,9 @@ void main() {
     run.pulses.add(MazePulse(const Cell(9, 3), 0, 1));
     run.step();
     expect(run.rotations, [1]);
-    expect(run.ending, MazeEnding.openEnd);
-    expect(run.openJoint, const Cell(10, 3));
+    expect(run.ending, isNull);
+    expect(run.pulses.last.position, const Cell(10, 3));
+    expect(run.pulses.last.heading, 3); // The original bend, before the turn.
   });
 
   test('the feedback routes revisit one physical OUT for all three digits', () {
@@ -653,15 +782,15 @@ void main() {
     expect(wins, {(1, 3, false): 64, (2, 1, true): 64});
   });
 
-  test('a misplaced Return Crossing clock lets the bit run to the gap', () {
+  test('a misplaced Return Crossing clock sends the bit into the capped return', () {
     final run = assemble(2, routes[2]!.first);
     // Move the departure CLK onto the upright below the left crossing.
     expect(run.dropFitting(const Cell(6, 2), const Cell(8, 7)), isTrue);
     expect(run.fittedToolAt(const Cell(8, 7)), BuildTool.clock);
     play(run);
     expect(run.ending, MazeEnding.openEnd);
-    expect(run.position, const Cell(4, 1));
-    expect(run.openJoint, const Cell(4, 2));
+    expect(run.position, const Cell(2, 1));
+    expect(run.openJoint, isNull);
     expect(run.rotations, [0, 0]);
     expect(run.litSinks, isEmpty);
   });
@@ -679,7 +808,8 @@ void main() {
       expect(run.junctionSetting(right), 1);
       expect(run.build.remaining(BuildTool.junction), 1);
       expect(run.dropFitting(right, const Cell(6, 2)), isTrue);
-      expect(run.lanesAt(right), isNull);
+      expect(run.fittedToolAt(right), isNull);
+      expect(run.lanesAt(right), [(a: 0, b: -1)]); // The fixed rim lead.
       expect(run.build.remaining(BuildTool.junction), 2);
     },
   );

@@ -125,9 +125,7 @@ class MazeBoardLayout {
       var lo = start(p), hi = lo + p.side;
       var space = p.rotates
           ? math.max(0.0, forPlate(p)._sweep + .66 - (p.side + 1) / 2)
-          : sheet.stock.containsKey(BuildTool.invert)
-          ? .45
-          : 0.0;
+          : .45;
       if (result.isNotEmpty && lo < result.last.end) {
         final previous = result.removeLast();
         lo = previous.start;

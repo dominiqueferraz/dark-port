@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Each delivery unlocks the next of seven sheets.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Each delivery unlocks the next of fifteen sheets.
 
 | Sheets | What the player builds |
 | --- | --- |
@@ -11,10 +11,18 @@ Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **
 | 1.5 · Coupled Return | Fit passages on the 8×8 West plate and the 5×5 East plate. Bring the pulse past the same OUT three times to write 1, 1, 0. |
 | 1.6 · Carbon Copy | Wire two paths through the panel, or fit the outer loop and send the copy up through the panel. The center lead and outer loop can fill OUT with zero tokens. |
 | 1.7 · Relay Copies | Clock the plate with the first copy, or send that copy over the top and clock the plate with the original. The left and right clocks each support a three-token route. The center clock opens a route that bypasses every T1. A single Copy can also feed itself through the fixed NOT and send three deliveries across the turning plate. |
+| 1.8 · Hold Position | Use the same clock twice. A 0 holds the plate on the first lap and a 1 turns it on the return. Two fittings choose the final passage. |
+| 1.9 · Twin Needles | Fit the crossing between the frames. Set the two eight-contact inserts and their junctions to choose whether the token or the dock comes first. |
+| 1.10 · Halfway Round | Turn a seven-cell-wide plate through 180°. Fit two clocks for the short orbit or pass the same clock twice on the token route. |
+| 1.11 · Change of Shift | Deliver two sources in order. The first turns an insert inside the fixed frame. The second inherits its setting. |
+| 1.12 · Negative Space | Split a 0 on a fixed panel. Choose which pulse to invert so OUT receives 0 then 1. |
+| 1.13 · Counterflow | Connect a seven-cell-wide plate to a five-cell-wide plate. Send the bit both ways over the same transfer and choose when to visit the dock. |
+| 1.14 · Borrowed Turn | Send the original through an off-center insert. It clocks the insert, then its host plate. The copy returns to the shifted insert from the east. |
+| 1.15 · Return Passage | Build the transfer across a fixed middle panel. West turns, East turns, then West turns again. A crossing shortens the return to the archive. |
 
 The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats.
 
-A small dot marks each fiber end that can meet another as a plate or insert turns. The dots coincide when the ends align.
+Dots mark the fiber contacts on both sides of a moving rim. They meet at every quarter-turn. Follow the connected passage to see which receiver, return or capped end the bit will reach.
 
 Tray symbols match the fitted pieces. Follow the arrow on CLK and NOT. Straights, elbows and each passage through a crossing carry the pulse in either direction. Drag a fitted piece to move it, or drop it anywhere it cannot fit to return it to the tray. Pinch or scroll to zoom, drag the background to pan, or use the magnifier for Fit and magnifications up to 10×. Back returns to the set. Home returns to the title. Each puzzle awards a Delivery star and two route stars across replays. Tap the stars beside the puzzle title to see the goals. During playback the beat count occupies that spot. Hold a tray icon to see the part name and rule. Group cards show the total earned on this device. The Watercolour and Fiber Console themes share the same board geometry and tray. [Game rules](prd.md).
 
@@ -34,4 +42,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover all twenty-one reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of all seven mazes.
+Run `flutter analyze` and `flutter test`. The tests cover all 37 reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the iPhone walkthrough of all fifteen mazes.

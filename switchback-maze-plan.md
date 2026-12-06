@@ -1,6 +1,6 @@
 # Switchback maze plan
 
-Puzzle Set contains seven playable sheets, from Second Pass through Relay Copies. Groups 2–6 are proposals.
+Puzzle Set contains fifteen playable sheets, from Second Pass through Return Passage. Groups 2–6 are proposals.
 
 ## Six groups of fiber mazes
 
@@ -13,8 +13,8 @@ The player finishes building before launch. The counter shows the current beat. 
 ## Maze construction rules
 
 1. **Choose the decision first.** Place the source and destination and sketch two working routes. Give the player a reason to choose between their fittings, junction settings, station order or clock placement.
-2. **Give each moving part four connected contacts.** For a plate with two independent passages, trace each in both directions. On a whole turntable, follow each passage across the rim in all four orientations. On an insert, a quarter-turn must exchange the partners of the four surrounding leads.
-   Second Pass teaches a through elbow beside a capped passage on a plate with four stationary approaches. Exactly two approaches connect in each orientation. Its open field leaves both returns visible. In Return Crossing, West uses three orientations of an off-center passage. East turns its through passage from horizontal to vertical. The short spur on East catches a pulse that arrives from below too early.
+2. **Keep the rim connected at every quarter-turn.** Mate every fixed lead to a moving contact and every moving contact to a fixed lead. Check all four bearings and all combinations of a plate and its inserts. In each completed build, trace a through passage in both directions at every bearing. On an insert, trace all four passages between its eight contacts. Replay a wrong setting to identify its destination.
+   All four stationary leads on Second Pass meet the plate in every orientation. Two lead through the elbow and two lead to capped ends. Its open field leaves both returns visible. In Return Crossing, West uses three orientations of an off-center passage. East turns its through passage from horizontal to vertical. The short spur on East catches a pulse that arrives from below too early.
 3. **Design the second visit.** Mark the port the pulse leaves, the clock it reaches and the passage waiting when it comes back. Record which bit turns the part and which bit holds it. Keep the containing frame fixed when only an insert is addressed.
 4. **Draw the short route first.** Keep a substantial return when it reaches a decision or station, changes the bit, sets up a delivery or uses a new exit. Straighten winding that serves none of those purposes. Check the time from the last meaningful choice to a blind end as well as the time to win.
 5. **Give wrong turns real entrances.** A branch begins at a reachable socket, junction or moving contact and has a traceable consequence. A plain crossing preserves its two strands. A square junction pairs four contacts before launch. Mark the mating ends of rotating contacts with small dots so players can trace a possible connection before the turn.
@@ -24,17 +24,25 @@ The player finishes building before launch. The counter shows the current beat. 
 
 ## Group 1 · Puzzle Set
 
-The twenty-one builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
+The 37 builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
 
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
-| 1.1 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 40% | 42 / 54 |
-| 1.2 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 32% | 64 / 64 |
+| 1.1 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 42% | 42 / 54 |
+| 1.2 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 39% | 64 / 64 |
 | 1.3 · Switchback | Join the six loose ends around two fixed crossings. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 44% | 23 / 35 / 43 / 49 |
 | 1.4 · Bit Wheel | Pair four off-center rim ends on the open 9×9 plate. A launch-side clock works with one pairing. A return-side clock works with another. | 43% | 130 / 118 |
-| 1.5 · Coupled Return | Build through both unequal plates. Clock the transfer so one eastbound OUT receives three passes. Place NOT before or after T1. | 49% | 139 / 141 |
+| 1.5 · Coupled Return | Build through both unequal plates. Clock the transfer so one eastbound OUT receives three passes. Place NOT before or after T1. | 50% | 139 / 141 |
 | 1.6 · Carbon Copy | Reuse Switchback’s open sockets and directional NOT. Pass through the panel twice, or build the outer loop and bring the second bit up through the panel. Use the center lead and outer loop to bypass both T1 stations. | 59% | 19 / 23 / 23 / 21 |
-| 1.7 · Relay Copies | Reuse Second Pass’s CLK to align the open plate for another pulse. Use the left clock lead to open the plate for the original, or the right clock lead to open it for a copy. Both clock placements have a three-token build. The center clock lets all three bits bypass T1. The fixed NOT on the left return also supports a one-Copy loop. Three capped alternatives on the plate can stop a misrouted bit. | 54% | 29 / 31 / 33 / 33 / 63 |
+| 1.7 · Relay Copies | Reuse Second Pass’s CLK to align the open plate for another pulse. Use the left clock lead to open the plate for the original, or the right clock lead to open it for a copy. Both clock placements have a three-token build. The center clock lets all three bits bypass T1. The fixed NOT on the left return also supports a one-Copy loop. Three capped alternatives on the plate can stop a misrouted bit. | 64% | 29 / 31 / 33 / 33 / 63 |
+| 1.8 · Hold Position | Reuse the directional NOT from 1.3 to dock on the first lap and turn the plate on the second. Choose which socket carries the final return. | 38% | 57 / 57 |
+| 1.9 · Twin Needles | Reuse the crossing from 1.2 between two fixed frames. Set the four junctions around the two inserts to choose the order of T1 and B0 before delivery to A1. | 70% | 41 / 41 |
+| 1.10 · Halfway Round | Reuse the clock from 1.1. Off-center rim contacts make the second quarter-turn necessary. Choose two clock leads or a repeated visit to one. | 47% | 36 / 42 |
+| 1.11 · Change of Shift | Reuse the junction from 1.2 to send S1 straight to R1 or around the token loop. S1 clocks A so S2 can reach R2 with a 0. | 41% | 22 / 30 |
+| 1.12 · Negative Space | Reuse Copy from 1.6 and NOT from 1.3. Aim Copy and fit NOT to change which pulse writes the first digit. | 51% | 17 / 19 |
+| 1.13 · Counterflow | Reuse the paired clocks from 1.2 and the receipt from 1.3. Aim the West clock and fit its passages to visit B0 on the outbound or homeward leg. | 49% | 62 / 78 |
+| 1.14 · Borrowed Turn | Reuse Copy from 1.6 and the local clock from 1.11. The first pulse turns A on beat 12 and the 7×7 host on beat 13. Send the copy by the lower lead for par or the upper lead for T1. | 49% | 36 / 40 |
+| 1.15 · Return Passage | Reuse the crossing from 1.2 and the dock and NOT pairing from 1.3. Cross the transfer strands for par or send them through separate elbows. Both routes bring a token-bearing 1 back to A1. | 38% | 74 / 86 |
 
 Carbon Copy brings the first 1 to the terminal OUT at beat 17. The direct lead delivers 0 at 19, and the two-token route delivers it at 23. Relay Copies turns the plate at beat 3. Its branches converge on the central OUT at 11, 19 and 29 on the short build, or 11, 19 and 31 on the three-token build. The route stars use the shorter verified times.
 
@@ -79,7 +87,7 @@ From .6 onward in Groups 2–6, record the earlier sheet and the connection, clo
 
 ## Implementation and playtest order
 
-All seven sheets have automated launch-to-result replays. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All fifteen sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

@@ -9,11 +9,17 @@ bool accepts(JunctionMaze run, Cell cell, int entry) =>
     run.lanesAt(cell)?.any((lane) => lane.a == entry || lane.b == entry) ??
     false;
 
-// Enter the moving plate through a mated rim contact. Count it as a through
-// passage only if the pulse comes back out through a different mated contact.
-Cell? otherContact(JunctionMaze run, MazePlate plate, Cell cell, int entry) {
+// Follow one strand from a boundary cell to its exit or blind end.
+(Cell, int)? tracePassage(
+  JunctionMaze run,
+  bool Function(Cell) contains,
+  Cell cell,
+  int entry, [
+  List<Cell>? path,
+]) {
   final visited = <(Cell, int)>{};
-  while (plate.contains(cell) && visited.add((cell, entry))) {
+  while (contains(cell) && visited.add((cell, entry))) {
+    path?.add(cell);
     final lane = run
         .lanesAt(cell)
         ?.where((l) => l.a == entry || l.b == entry)
@@ -24,7 +30,7 @@ Cell? otherContact(JunctionMaze run, MazePlate plate, Cell cell, int entry) {
     cell += headings[exit];
     entry = (exit + 2) % 4;
   }
-  return !plate.contains(cell) && accepts(run, cell, entry) ? cell : null;
+  return contains(cell) ? null : (cell, (entry + 2) % 4);
 }
 
 // Explore physical connections from the launch ports. At sockets and junctions
@@ -82,14 +88,18 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
     final rotor = sheet.rotorCells[(plate: k, local: local)];
     if (rotor != null) {
       final axle = run.worldCell(sheet.rotors[rotor].center, k);
-      if (p != axle + headings[entry]) continue;
-      for (final seat in sheet.rotorCells.entries.where(
-        (e) => e.value == rotor,
-      )) {
-        reached.add(sheet.plates[k].origin + seat.key.local);
-      }
-      for (final exit in [(entry + 1) % 4, (entry + 3) % 4]) {
-        pending.add((axle + headings[exit], exit, turns));
+      bool inside(Cell q) =>
+          (q.x - axle.x).abs() <= 1 && (q.y - axle.y).abs() <= 1;
+      for (var spin = 0; spin < 4; spin++) {
+        run.rotations[sheet.plates.length + rotor] = spin;
+        final exit = tracePassage(run, inside, p, entry);
+        if (exit == null) continue;
+        for (final seat in sheet.rotorCells.entries.where(
+          (e) => e.value == rotor,
+        )) {
+          reached.add(sheet.plates[k].origin + seat.key.local);
+        }
+        pending.add((exit.$1 - headings[exit.$2], exit.$2, turns));
       }
       continue;
     }
@@ -146,7 +156,126 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
   return reached;
 }
 
+class TurningSquare {
+  TurningSquare(this.origin, this.side);
+  final Cell origin;
+  final int side;
+
+  factory TurningSquare.at(JunctionMaze run, int target) {
+    final plates = run.sheet.plates;
+    if (target < plates.length) {
+      return TurningSquare(plates[target].origin, plates[target].side);
+    }
+    final insert = run.sheet.rotors[target - plates.length];
+    final axle = run.worldCell(insert.center, insert.plate);
+    return TurningSquare(axle - const Cell(1, 1), 3);
+  }
+
+  bool contains(Cell p) =>
+      p.x >= origin.x &&
+      p.y >= origin.y &&
+      p.x < origin.x + side &&
+      p.y < origin.y + side;
+
+  Iterable<(Cell, int)> get rim sync* {
+    final last = side - 1;
+    for (var offset = 0; offset < side; offset++) {
+      yield (origin + Cell(last, offset), 0);
+      yield (origin + Cell(offset, last), 1);
+      yield (origin + Cell(0, offset), 2);
+      yield (origin + Cell(offset, 0), 3);
+    }
+  }
+}
+
+List<int> movingTargets(MazeSheet sheet) => [
+  for (final (i, plate) in sheet.plates.indexed)
+    if (plate.rotates) i,
+  for (var i = 0; i < sheet.rotors.length; i++) sheet.plates.length + i,
+];
+
 void main() {
+  test('each turn changes plate routes and each insert has four distinct port maps', () {
+    for (final sheet in puzzleSet.sheets) {
+      for (final route in routes[sheet.slot]!) {
+        final run = assemble(sheet.slot, route);
+        for (final target in movingTargets(sheet)) {
+          final square = TurningSquare.at(run, target);
+          final insert = target >= sheet.plates.length;
+          final start = run.rotations[target];
+          final signatures = <String>{};
+          for (var angle = 0; angle < 4; angle++) {
+            run.rotations[target] = angle;
+            final passages = <String>[];
+            for (final (p, d) in square.rim) {
+              if (!accepts(run, p, d)) continue;
+              final path = <Cell>[];
+              final exit = tracePassage(run, square.contains, p, d, path);
+              // For inserts compare only port pairings. Whole plates also
+              // carry the pulse along interior strands and into blind tips.
+              passages.add('$p/$d=$exit/${insert ? '' : path}');
+            }
+            if (insert) expect(passages, hasLength(8));
+            signatures.add(passages.join('|'));
+          }
+          run.rotations[target] = start;
+          expect(
+            signatures,
+            hasLength(4),
+            reason: '${sheet.number} target $target',
+          );
+        }
+      }
+    }
+  });
+
+  test('every bearing mates across the rim and carries a through passage', () {
+    for (final sheet in puzzleSet.sheets) {
+      final targets = movingTargets(sheet);
+      for (final route in <MazeRoute?>[null, ...routes[sheet.slot]!]) {
+        final run = route == null
+            ? JunctionMaze(sheet: sheet)
+            : assemble(sheet.slot, route);
+        // Two bits per moving part enumerate independent plate and insert
+        // bearings, including all sixteen settings of the nested turntable.
+        for (var state = 0; state < (1 << (2 * targets.length)); state++) {
+          for (final (i, target) in targets.indexed) {
+            run.rotations[target] = (state >> (2 * i)) & 3;
+          }
+          for (final target in targets) {
+            final square = TurningSquare.at(run, target);
+            var contacts = 0, through = 0;
+            final reason =
+                '${sheet.number}, target $target, turns ${run.rotations}';
+            for (final (p, d) in square.rim) {
+              final outside = p + headings[d];
+              final mated = accepts(run, outside, (d + 2) % 4);
+              expect(
+                accepts(run, p, d),
+                mated,
+                reason: '$reason at ${cellLabel(p)} side $d',
+              );
+              if (!mated) continue;
+              contacts++;
+              final exit = tracePassage(run, square.contains, p, d);
+              if (exit != null &&
+                  exit.$1 != outside &&
+                  accepts(run, exit.$1, (exit.$2 + 2) % 4)) {
+                through++;
+              }
+            }
+            if (route != null) {
+              expect(through, greaterThanOrEqualTo(2), reason: reason);
+            }
+            if (target >= sheet.plates.length) {
+              expect(through, contacts, reason: reason);
+            }
+          }
+        }
+      }
+    }
+  });
+
   test('the tracks on every sheet are reachable from its source', () {
     for (final s in puzzleSet.sheets) {
       final cells = {
@@ -201,49 +330,6 @@ void main() {
               reason: '${sheet.title} ${cellLabel(p)} contact $d',
             );
           }
-        }
-        for (final (i, plate) in sheet.plates.indexed) {
-          if (!plate.rotates) continue;
-          for (var turn = 0; turn < 4; turn++) {
-            run.rotations[i] = turn;
-            final through = <Cell>{};
-            for (final local in plate.fixedPlate.keys) {
-              final p = run.worldCell(local, i);
-              for (var d = 0; d < 4; d++) {
-                final outside = p + headings[d];
-                if (plate.contains(outside) ||
-                    !accepts(run, outside, (d + 2) % 4) ||
-                    !accepts(run, p, d)) {
-                  continue;
-                }
-                final other = otherContact(run, plate, p, d);
-                if (other != null && other != outside) through.add(outside);
-              }
-            }
-            expect(through.length, switch (sheet.slot) {
-              2 when i == 0 && turn == 3 => 0,
-              3 => route == routes[3]!.first ? 6 : 8,
-              4 || 5 => 4,
-              7 when turn == 2 && route == routes[7]![4] => 2,
-              7 when turn != 1 => 0,
-              _ => 2,
-            }, reason: '${sheet.title} plate $i at $turn quarter turns');
-          }
-          run.rotations[i] = 0;
-        }
-        for (final (i, rotor) in sheet.rotors.indexed) {
-          final target = sheet.plates.length + i;
-          final start = run.rotations[target];
-          final axle = run.worldCell(rotor.center, rotor.plate);
-          for (var turn = 0; turn < 4; turn++) {
-            run.rotations[target] = turn;
-            for (var d = 0; d < 4; d++) {
-              final port = axle + headings[d];
-              expect(accepts(run, port, d), isTrue);
-              expect(accepts(run, port + headings[d], (d + 2) % 4), isTrue);
-            }
-          }
-          run.rotations[target] = start;
         }
         final trace = <Cell>[];
         var bends = 0;
@@ -302,6 +388,34 @@ void main() {
           expect(miss.position, const Cell(1, 5));
           expect(miss.openJoint, isNull);
           blind = miss.ending == MazeEnding.openEnd;
+        }
+        // A fitted bend or reversed clip can send the pulse to a capped
+        // strand even on sheets without an adjustable four-port junction.
+        if (!blind) {
+          for (final (tool, cell, _) in route.fits) {
+            final edit = JunctionMaze.fromBuild(run.build);
+            for (var turn = 0; turn < 3 && edit.fit(cell, tool); turn++) {
+              final miss = JunctionMaze.fromBuild(edit.build);
+              play(miss);
+              if (miss.ending == MazeEnding.openEnd && miss.openJoint == null) {
+                blind = true;
+                break;
+              }
+            }
+            if (blind) break;
+          }
+        }
+        for (var i = 0; !blind && i < sheet.rotors.length; i++) {
+          final edit = JunctionMaze.fromBuild(run.build);
+          for (var turn = 0; turn < 3; turn++) {
+            edit.turnRotor(i);
+            final miss = JunctionMaze.fromBuild(edit.build);
+            play(miss);
+            if (miss.ending == MazeEnding.openEnd && miss.openJoint == null) {
+              blind = true;
+              break;
+            }
+          }
         }
         if (blind) continue;
         for (final p in choices) {

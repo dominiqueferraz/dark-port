@@ -178,15 +178,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             for (final (mask, title, text) in [
               (1, 'Delivery', widget.sheet.objective),
               (2, goal.title, goal.description),
-              (
-                4,
-                'Token Run',
-                widget.sheet.tokenStations > 1
-                    ? 'Collect every T1 token and fill OUT.'
-                    : widget.sheet.outputTarget.isNotEmpty
-                    ? 'Collect T1 before filling OUT.'
-                    : 'Collect T1 and deliver the token to R1.',
-              ),
+              (4, 'Token Run', widget.sheet.tokenGoal),
             ])
               Semantics(
                 label: context.t(marks & mask != 0 ? 'Earned' : 'Unearned'),
@@ -638,7 +630,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     widget.sheet.simpleReceiver ? 'Optional token' : 'Token',
                     'Token pickup with a 1',
                     1,
-                    run.token,
+                    run.collectedTokens.isNotEmpty,
                   ),
                 if (widget.sheet.has(FiberPart.archive))
                   reading(
@@ -752,7 +744,7 @@ const moveFittingRule =
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. A 1 that reaches an aligned CLK turns its plate for the next beat.';
 const clockTargetRule =
-    'A clock acts when the bit reaches it in the direction of its arrow. If the plate turns too early or too late, the bit stops at the first gap.';
+    'CLK reads a bit travelling with its arrow. Its timing selects which connected passage the next pulse enters.';
 
 const clipDirectionNames = [
   'Reads east',
@@ -769,10 +761,10 @@ const junctionRule =
     'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.';
 
 const rotationContactRule =
-    'Matching dots meet when a plate turns into position. A short crossbar marks a blind end where a pulse stops. The corner triangle shows the plate’s orientation.';
+    'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The corner triangle shows the plate’s orientation.';
 
 const insertRule =
-    'Tap a lettered disc before launch to turn its two passages together. During play a matching CLK turns only that disc on a 1.';
+    'Tap a lettered disc to turn its four passages. All eight contacts meet the frame after each quarter-turn. Follow the fiber to find its new exit. A matching CLK turns the disc on a 1.';
 const dispatchRule =
     'Sources launch in number order. Send S1 to R1, S2 to R2, and so on with the required digits. Each source inherits the switch positions left by the previous pulse.';
 
@@ -827,10 +819,13 @@ class MazePartRules extends StatelessWidget {
           title: 'Numbered deliveries',
           description: dispatchRule,
         ),
-      if (tools.contains(BuildTool.copy) && tools.contains(BuildTool.clock))
-        const HelpEntry(title: 'Clock targets', description: copyClockRule),
-      if (paired)
-        HelpEntry(title: 'Clock targets', description: clipMountRule ?? clockTargetRule),
+      if (clipMountRule != null)
+        HelpEntry(title: 'Clock targets', description: clipMountRule!)
+      else if (tools.contains(BuildTool.copy) &&
+          tools.contains(BuildTool.clock))
+        const HelpEntry(title: 'Clock targets', description: copyClockRule)
+      else if (paired && tools.contains(BuildTool.clock))
+        const HelpEntry(title: 'Clock targets', description: clockTargetRule),
       const HelpEntry(
         title: 'Move or remove a part',
         description: moveFittingRule,
@@ -1248,8 +1243,9 @@ class _FiberDrawing extends CustomPainter {
       FiberMap map,
       Path strands,
       bool onPlate,
-      MazeBoardLayout drawing,
-    ) {
+      MazeBoardLayout drawing, {
+      Path Function(Cell, FiberLane)? passagePath,
+    }) {
       void drawStrands(Object key, Path path) {
         if (painted) {
           paintedStrand(key, path, WatercolourArt.turn);
@@ -1264,7 +1260,9 @@ class _FiberDrawing extends CustomPainter {
       }
 
       final crossings = map.entries.where(
-        (e) => e.value.length == 2 && e.value.every((lane) => lane.b >= 0),
+        (e) =>
+            e.value.length == 2 &&
+            e.value.every((lane) => lane.b == (lane.a + 2) % 4),
       );
       Offset centerOf(Cell cell) =>
           onPlate ? layout.localPoint(cell) : layout.point(cell);
@@ -1299,6 +1297,7 @@ class _FiberDrawing extends CustomPainter {
         if (lane == null || lane.b >= 0) continue;
         final cell = onPlate ? drawing.plate.origin + e.key : e.key;
         if (cell == board.source ||
+            board.outsideSockets.contains(cell) ||
             board.fixedReaders.containsKey(cell) ||
             board.dispatches.any((d) => d.source == cell)) {
           continue;
@@ -1314,9 +1313,9 @@ class _FiberDrawing extends CustomPainter {
         final center = centerOf(e.key);
         canvas.save();
         canvas.clipRect(Rect.fromCenter(center: center, width: .7, height: .7));
-        final bridge = onPlate
-            ? drawing.plateLanePath(e.key, e.value.last)
-            : layout.lanePath(e.key, e.value.last);
+        final pathFor =
+            passagePath ?? (onPlate ? drawing.plateLanePath : layout.lanePath);
+        final bridge = pathFor(e.key, e.value.last);
         // The bridge sleeve occludes the lower fiber at this joint.
         shadow(bridge);
         canvas.drawPath(
@@ -1328,7 +1327,7 @@ class _FiberDrawing extends CustomPainter {
                 ? SheetStyle.watercolourFiberInk
                 : SheetStyle.fiberJacket,
         );
-        drawStrands((drawing.plate, e.key, e.value.last), bridge);
+        drawStrands((map, e.key, e.value.last), bridge);
         if (painted) {
           // A short brush highlight follows the raised strand through the gap.
           final axis = vec(e.value.last.a);
@@ -1444,7 +1443,17 @@ class _FiberDrawing extends CustomPainter {
       );
     }
 
-    final outerStrands = strandPath(board.outside, layout.lanePath);
+    final outerStrands = strandPath(board.outside, (cell, lane) {
+      if (!board.outsideSockets.contains(cell)) {
+        return layout.lanePath(cell, lane);
+      }
+      final rim = layout.joint(cell, cell + headings[lane.a]);
+      final edge =
+          layout.point(cell) + vec(lane.a) * (MazeBoardLayout.socketWidth / 2);
+      return Path()
+        ..moveTo(rim.dx, rim.dy)
+        ..lineTo(edge.dx, edge.dy);
+    });
     fibers(board.outside, outerStrands, false, layout);
     for (final cell in board.outsideSockets) {
       drawSocket(layout.point(cell));
@@ -1545,31 +1554,30 @@ class _FiberDrawing extends CustomPainter {
           drawContact(tip, insertJoint(tip));
         }
         canvas.rotate(angles[target].value * math.pi / 2);
-        final passages = strandPath(rotorFibers, (cell, lane) {
+        Path insertPassage(Cell cell, FiberLane lane) {
           final center = drawing.localPoint(cell);
           final a = center + vec(lane.a) * .5, b = center + vec(lane.b) * .5;
           return Path()
             ..moveTo(a.dx, a.dy)
             ..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);
-        });
-        if (painted) {
-          paintedStrand(rotorFibers, passages, WatercolourArt.turn);
-        } else {
-          _drawFiber(
-            canvas,
-            passages,
-            jacket: Colors.black,
-            core: SheetStyle.fiberRedCore,
-          );
         }
+
+        final strands = rotor.pattern.fibers;
+        fibers(
+          strands,
+          strandPath(strands, insertPassage),
+          true,
+          drawing,
+          passagePath: insertPassage,
+        );
         for (final tip in contacts[target].moving) {
           drawContact(tip, insertJoint(tip));
         }
         canvas.restore();
         lettering(
           board.targetMark(target),
-          axle,
-          .74,
+          axle + const Offset(1.30, -1.30),
+          .60,
           painted ? ink : SheetStyle.mazeIvory,
         );
       }
