@@ -29,7 +29,7 @@ The 49 builds below differ in their physical itineraries. Beats count cell advan
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
 | 1.0 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 34% | 50 / 74 |
-| 1.0b · Return Crossing | Fit and aim all three clocks. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 28% | 100 / 100 |
+| 1.0b · Return Crossing | Fit both crossings and choose their pairings. Place and aim all three clocks. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 28% | 100 / 100 |
 | 1.1 · First light | Pair the inlet and outlet junctions for one of two passages around the center. | 74% | 17 / 27 |
 | 1.2 · Underpass | Fit the elbows to cross the bridges or take the return and enter the outlet from the far side. | 90% | 25 / 73 |
 | 1.3 · Turn the insert | Pair A with the outlet. One build uses its second passage on the way back. | 89% | 35 / 63 |

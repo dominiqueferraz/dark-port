@@ -5,7 +5,7 @@ Dark Port is an offline fiber-routing puzzle game. Choose **Play** to open **Puz
 | Sheets | What the player builds |
 | --- | --- |
 | 1.0 · Second Pass | Fit three pieces to deliver a 1. The perimeter passage also picks up a token. |
-| 1.0b · Return Crossing | Place three directional clocks and pair the two junctions to cross to East on one track and return to West on the other. |
+| 1.0b · Return Crossing | Place two crossings and three directional clocks. Pair the tracks to reach East on one and return to West on the other. |
 | 1.1–1.5 | Pair four-port junctions, trace a crossing, set a two-passage insert, invert a bit and predict a whole-plate turn. |
 | 1.6–1.10 | Choose the clock site, route the dock and pickup in either order, and reuse a connection after its state changes. |
 | 1.11–1.17 | Match transfer ports, prepare a second delivery and bring a token home across independently turning plates. Switchback at 1.15 has two fixed side plates around its open construction grid. |

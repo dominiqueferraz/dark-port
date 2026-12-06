@@ -188,7 +188,11 @@ void main() {
       var blind = false;
       for (final route in routes[sheet.slot]!) {
         final run = assemble(sheet.slot, route);
-        for (final p in sheet.junctions.keys) {
+        final fittedCrossings = [
+          for (final (tool, cell, _) in route.fits)
+            if (tool == BuildTool.junction) cell,
+        ];
+        for (final p in [...sheet.junctions.keys, ...fittedCrossings]) {
           for (var d = 0; d < 4; d++) {
             final q = p + headings[d];
             expect(
@@ -253,7 +257,11 @@ void main() {
         expect(run.ending, route.ending);
         expect(bends, route.bends);
         expect(bends, greaterThanOrEqualTo(6));
-        if (sheet.slot > 0) expect(route.junctions.length, greaterThanOrEqualTo(2));
+        final choices = [
+          ...route.junctions.map((j) => j.$1),
+          ...fittedCrossings,
+        ];
+        if (sheet.slot > 0) expect(choices.length, greaterThanOrEqualTo(2));
         expect(
           paths.add(trace.join('/')),
           isTrue,
@@ -272,7 +280,7 @@ void main() {
           blind = miss.ending == MazeEnding.openEnd;
         }
         if (blind) continue;
-        for (final (p, _) in route.junctions) {
+        for (final p in choices) {
           for (var n = 1; n <= 2; n++) {
             final miss = JunctionMaze.fromBuild(run.build);
             for (var j = 0; j < n; j++) {

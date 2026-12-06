@@ -84,7 +84,8 @@ void main() {
   test('Return Crossing has exactly two wins across all launch settings', () {
     final sheet = MazeSheet.atSlot(21);
     final sites = sheet.clockSites!.keys.toList();
-    expect(sheet.stock, {BuildTool.clock: 3});
+    expect(sheet.stock, {BuildTool.junction: 2, BuildTool.clock: 3});
+    expect(sheet.junctions, isEmpty);
     expect(sheet.has(FiberPart.clock), isFalse);
 
     // Visit each partial and complete placement once, in mount order.
@@ -103,15 +104,15 @@ void main() {
     final placements = clockBuilds(MazeBuild(sheet), 0).toList();
     final wins = <(int, int, bool)>{};
     var builds = 0;
-    for (var near = 0; near < 3; near++) {
-      for (var far = 0; far < 3; far++) {
+    for (var near = 0; near <= 3; near++) {
+      for (var far = 0; far <= 3; far++) {
         for (final build in placements) {
           final run = JunctionMaze.fromBuild(build);
           for (var i = 0; i < near; i++) {
-            run.turnJunction(const Cell(10, 6));
+            expect(run.fit(const Cell(10, 6), BuildTool.junction), isTrue);
           }
           for (var i = 0; i < far; i++) {
-            run.turnJunction(const Cell(18, 6));
+            expect(run.fit(const Cell(18, 6), BuildTool.junction), isTrue);
           }
           builds++;
           final crossings = <(int, int)>[];
@@ -126,15 +127,34 @@ void main() {
           expect(run.ending, isNotNull);
           if (!run.ending!.won) continue;
           expect(run.build.remaining(BuildTool.clock), 0);
+          expect(run.build.remaining(BuildTool.junction), 0);
           expect(clocks, [0, 1, 0]);
           expect(crossings, run.token ? [(6, 0), (3, 2)] : [(3, 0), (6, 2)]);
           expect(wins.add((near, far, run.token)), isTrue);
         }
       }
     }
-    expect(builds, 1179);
-    expect(wins, {(0, 2, false), (1, 0, true)});
+    expect(builds, 2096);
+    expect(wins, {(1, 3, false), (2, 1, true)});
   });
+
+  test(
+    'moving a crossing keeps its pairing and removing it restores stock',
+    () {
+      final run = JunctionMaze(sheet: MazeSheet.atSlot(21));
+      const left = Cell(10, 6), right = Cell(18, 6);
+      expect(run.turnJunction(left), isFalse);
+      expect(run.fit(left, BuildTool.junction), isTrue);
+      expect(run.turnJunction(left), isTrue);
+      expect(run.dropFitting(left, right), isTrue);
+      expect(run.lanesAt(left), isNull);
+      expect(run.junctionSetting(right), 1);
+      expect(run.build.remaining(BuildTool.junction), 1);
+      expect(run.dropFitting(right, const Cell(7, 2)), isTrue);
+      expect(run.lanesAt(right), isNull);
+      expect(run.build.remaining(BuildTool.junction), 2);
+    },
+  );
 
   test('Second Pass requires a working clock on both laps', () {
     for (final route in routes[0]!) {

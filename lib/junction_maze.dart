@@ -58,6 +58,7 @@ class FiberReceiver {
 enum BuildTool {
   straight('Straight'),
   elbow('Elbow'),
+  junction('Crossing'),
   clock('CLK'),
   invert('NOT');
 
@@ -66,6 +67,7 @@ enum BuildTool {
   String get rule => switch (this) {
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
+    junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. Tap it to cycle through the two elbow pairings.',
     clock => 'A bit following the arrow turns the marked plate or insert 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
@@ -90,8 +92,10 @@ class MazeBuild {
   final readers = <Cell, FiberReceiver>{};
   final junctionSettings = <Cell, int>{};
   BuildTool? toolAt(PlateSocket? cell) {
-    final lane = tiles[cell]?.single;
-    if (lane == null) return null;
+    final lanes = tiles[cell];
+    if (lanes == null) return null;
+    if (lanes.length == 2) return BuildTool.junction;
+    final lane = lanes.single;
     return (lane.a + 2) % 4 == lane.b ? BuildTool.straight : BuildTool.elbow;
   }
 
@@ -302,10 +306,18 @@ class JunctionMaze {
   };
 
   int junctionSetting(Cell launchCell) =>
-      build.junctionSettings[launchCell] ?? sheet.junctions[launchCell]!;
+      build.junctionSettings[launchCell] ??
+      sheet.junctions[launchCell] ??
+      junctionPassages.indexWhere(
+        (pair) => pair.first == build.tiles[sheet.socketAt(launchCell)]!.first,
+      );
 
   bool turnJunction(Cell launchCell) {
-    if (!canBuild || !sheet.junctions.containsKey(launchCell)) return false;
+    if (!canBuild) return false;
+    if (fittedToolAt(launchCell) == BuildTool.junction) {
+      return fit(launchCell, BuildTool.junction);
+    }
+    if (!sheet.junctions.containsKey(launchCell)) return false;
     build.junctionSettings[launchCell] =
         (junctionSetting(launchCell) + 1) % junctionPassages.length;
     return true;
@@ -343,7 +355,7 @@ class JunctionMaze {
   bool get canBuild => beat == 0 && ending == null;
   bool canFit(Cell p, BuildTool tool) {
     if (!canBuild) return false;
-    if (tool == BuildTool.straight || tool == BuildTool.elbow) {
+    if (tool.part == null) {
       final socket = sheet.socketAt(p);
       return socket != null &&
           (build.toolAt(socket) == tool || build.remaining(tool) > 0);
@@ -382,8 +394,13 @@ class JunctionMaze {
   bool fit(Cell p, BuildTool tool) {
     if (!canFit(p, tool)) return false;
     final socket = sheet.socketAt(p);
-    if (tool == BuildTool.straight || tool == BuildTool.elbow) {
-      final old = build.tiles[socket]?.single;
+    if (tool == BuildTool.junction) {
+      final next = build.toolAt(socket) == tool
+          ? (junctionSetting(p) + 1) % junctionPassages.length
+          : 0;
+      build.tiles[socket!] = junctionPassages[next];
+    } else if (tool.part == null) {
+      final old = build.tiles[socket]?.singleOrNull;
       final direction = build.toolAt(socket) == tool ? (old!.a + 1) % 4 : 0;
       build.tiles[socket!] = [
         (

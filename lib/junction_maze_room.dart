@@ -206,12 +206,17 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   Widget _fitTarget(_FiberGrid grid, Cell cell) {
     final fitted = run.fittedToolAt(cell);
     final tool = run.canFit(cell, selected) ? selected : fitted!;
+    final lanes = run.build.tiles[widget.sheet.socketAt(cell)];
+    final pairing = fitted == BuildTool.junction
+        ? run.junctionSetting(cell)
+        : null;
     final target = Semantics(
       button: true,
       label: context.t('Fit {part} at {cell}', {
         'part': context.t(tool.label),
         'cell': cellLabel(cell),
       }),
+      value: pairing == null ? null : context.t(junctionSettingNames[pairing]),
       customSemanticsActions: fitted == null
           ? null
           : {
@@ -239,9 +244,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 child: RotatedBox(
                   quarterTurns:
                       run.build.readers[cell]?.heading ??
-                      run.build.tiles[widget.sheet.socketAt(cell)]!.single.a,
+                      lanes?.singleOrNull?.a ??
+                      0,
                   child: MazeToolIcon(
                     fitted,
+                    junctionSetting: pairing ?? 0,
                     size: math.max(28, grid.pitch),
                     style: context.sheet,
                   ),
@@ -699,7 +706,7 @@ class MazePartRules extends StatelessWidget {
       if (outerSockets)
         const HelpEntry(
           title: 'Outer sockets',
-          description: 'Fit a straight or elbow in an outlined socket. Pieces outside the plate stay in place when it turns.',
+          description: 'Fit a fiber piece in an outlined socket. Pieces outside the plate stay in place when it turns.',
         ),
       if (junctions)
         const HelpEntry(title: 'Four-port junction', description: junctionRule),
@@ -727,21 +734,31 @@ class MazePartRules extends StatelessWidget {
 }
 
 class MazeToolIcon extends StatelessWidget {
-  const MazeToolIcon(this.tool, {super.key, this.size = 20, this.style});
+  const MazeToolIcon(
+    this.tool, {
+    super.key,
+    this.size = 20,
+    this.style,
+    this.junctionSetting = 0,
+  });
   final SheetStyle? style;
   final BuildTool tool;
   final double size;
+  final int junctionSetting;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox.square(
       dimension: size,
-      child: CustomPaint(painter: _ToolDrawing(tool, style ?? context.sheet)),
+      child: CustomPaint(
+        painter: _ToolDrawing(tool, style ?? context.sheet, junctionSetting),
+      ),
     ),
   );
 }
 
 class _ToolDrawing extends CustomPainter {
-  const _ToolDrawing(this.tool, this.sheet);
+  const _ToolDrawing(this.tool, this.sheet, this.junctionSetting);
+  final int junctionSetting;
   final BuildTool tool;
   final SheetStyle sheet;
   @override
@@ -750,7 +767,36 @@ class _ToolDrawing extends CustomPainter {
     final u = size.shortestSide;
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(u);
-    if (tool == BuildTool.straight || tool == BuildTool.elbow) {
+    if (tool == BuildTool.junction) {
+      _paintJunction(
+        canvas,
+        Offset.zero,
+        junctionSetting,
+        sheet.usesWatercolourPaper,
+        SheetStyle.fittingRed,
+        (lane) {
+          Offset tip(int side) =>
+              Offset(headings[side].x * .46, headings[side].y * .46);
+          final a = tip(lane.a), b = tip(lane.b);
+          return Path()
+            ..moveTo(a.dx, a.dy)
+            ..quadraticBezierTo(0, 0, b.dx, b.dy);
+        },
+        (_, path) {
+          if (sheet.usesWatercolourPaper) {
+            WatercolourArt.copy.paintFiber(canvas, path);
+          } else {
+            _drawFiber(
+              canvas,
+              path,
+              jacket: SheetStyle.fittingRed,
+              core: SheetStyle.fiberCore,
+              fitted: true,
+            );
+          }
+        },
+      );
+    } else if (tool == BuildTool.straight || tool == BuildTool.elbow) {
       // Centre the occupied extent of the elbow in the same slot as the straight.
       final straight = tool == BuildTool.straight;
       final start = straight ? const Offset(-.40, 0) : const Offset(-.30, .30);
@@ -820,7 +866,51 @@ class _ToolDrawing extends CustomPainter {
 
   @override
   bool shouldRepaint(_ToolDrawing old) =>
-      old.tool != tool || old.sheet != sheet;
+      old.tool != tool ||
+      old.sheet != sheet ||
+      old.junctionSetting != junctionSetting;
+}
+
+void _paintJunction(
+  Canvas canvas,
+  Offset center,
+  int setting,
+  bool painted,
+  Color fittingInk,
+  Path Function(FiberLane) pathFor,
+  void Function(FiberLane, Path) drawLane,
+) {
+  final pen = Paint();
+  final body = RRect.fromRectAndRadius(
+    Rect.fromCenter(center: center, width: .94, height: .94),
+    const Radius.circular(.23),
+  );
+  canvas.drawRRect(
+    body,
+    pen
+      ..style = PaintingStyle.fill
+      ..color = painted ? const Color(0xffffe9b4) : const Color(0xffffdcc7),
+  );
+  canvas.drawRRect(
+    body,
+    pen
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .065
+      ..color = fittingInk,
+  );
+  for (final (i, lane) in junctionPassages[setting].indexed) {
+    final path = pathFor(lane);
+    if (i == 1 && setting == 0) {
+      canvas.drawPath(
+        path,
+        pen
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .26
+          ..color = SheetStyle.mazeIvory,
+      );
+    }
+    drawLane(lane, path);
+  }
 }
 
 // Stroke widths are in cells so the core scales with its jacket.
@@ -1129,49 +1219,29 @@ class _FiberDrawing extends CustomPainter {
     void drawJunction(Cell cell, int owner, MazeBoardLayout drawing) {
       final local = owner < 0 ? cell : cell - board.plates[owner].origin;
       final center = owner < 0 ? layout.point(cell) : drawing.localPoint(local);
-      final body = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: center, width: .94, height: .94),
-        const Radius.circular(.23),
-      );
-      canvas.drawRRect(
-        body,
-        pen
-          ..style = PaintingStyle.fill
-          ..color = painted ? const Color(0xffffe9b4) : const Color(0xffffdcc7),
-      );
-      canvas.drawRRect(
-        body,
-        pen
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = .065
-          ..color = fittingInk,
-      );
-      final setting = run.junctionSetting(cell);
-      for (final (i, lane) in junctionPassages[setting].indexed) {
-        final path = owner < 0
+      _paintJunction(
+        canvas,
+        center,
+        run.junctionSetting(cell),
+        painted,
+        fittingInk,
+        (lane) => owner < 0
             ? layout.lanePath(cell, lane)
-            : drawing.plateLanePath(local, lane);
-        if (i == 1 && setting == 0) {
-          canvas.drawPath(
-            path,
-            pen
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = .26
-              ..color = SheetStyle.mazeIvory,
-          );
-        }
-        if (painted) {
-          paintedStrand(('junction', cell, lane), path, WatercolourArt.copy);
-        } else {
-          _drawFiber(
-            canvas,
-            path,
-            jacket: SheetStyle.fittingRed,
-            core: SheetStyle.fiberCore,
-            fitted: true,
-          );
-        }
-      }
+            : drawing.plateLanePath(local, lane),
+        (lane, path) {
+          if (painted) {
+            paintedStrand(('junction', cell, lane), path, WatercolourArt.copy);
+          } else {
+            _drawFiber(
+              canvas,
+              path,
+              jacket: SheetStyle.fittingRed,
+              core: SheetStyle.fiberCore,
+              fitted: true,
+            );
+          }
+        },
+      );
     }
 
     void drawSocket(Offset center) {
@@ -1190,13 +1260,21 @@ class _FiberDrawing extends CustomPainter {
     }
 
     // Player-laid strands follow the same lane geometry as their fixed neighbours.
-    void drawFitted(int index, Path Function(Cell, FiberLane) lanePath) {
+    void drawFitted(
+      int index,
+      MazeBoardLayout drawing,
+      Path Function(Cell, FiberLane) lanePath,
+    ) {
       for (final e in run.build.tiles.entries) {
         if (e.key.plate != index) continue;
         final cell = index < 0
             ? e.key.local
             : board.plates[index].origin + e.key.local;
         if (cell == dragging && !run.build.readers.containsKey(cell)) continue;
+        if (run.build.toolAt(e.key) == BuildTool.junction) {
+          drawJunction(cell, index, drawing);
+          continue;
+        }
         final lane = e.value.single;
         final path = lanePath(e.key.local, lane);
         shadow(path);
@@ -1223,7 +1301,7 @@ class _FiberDrawing extends CustomPainter {
     for (final cell in board.outsideSockets) {
       drawSocket(layout.point(cell));
     }
-    drawFitted(-1, layout.lanePath);
+    drawFitted(-1, layout, layout.lanePath);
     for (final cell in board.junctions.keys.where((p) => !board.onPlate(p))) {
       drawJunction(cell, -1, layout);
     }
@@ -1327,7 +1405,7 @@ class _FiberDrawing extends CustomPainter {
       for (final cell in board.junctions.keys.where(plate.contains)) {
         drawJunction(cell, index, drawing);
       }
-      drawFitted(index, drawing.plateLanePath);
+      drawFitted(index, drawing, drawing.plateLanePath);
       final mark = drawing.labelPoint;
       if (board.east != null && mark != null) {
         canvas.translate(mark.dx, mark.dy);
