@@ -4,7 +4,6 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'watercolour_art.dart';
 
 typedef PuzzleReading = ({
   String label,
@@ -22,9 +21,7 @@ class PuzzleBrief extends StatelessWidget {
     this.marks = 0,
     this.onStars,
     this.socketColor,
-    this.scene = WatercolourArt.station,
   });
-  final WatercolourArt scene;
   final String objective;
   final List<PuzzleReading> readings;
   final int marks;
@@ -48,22 +45,15 @@ class PuzzleBrief extends StatelessWidget {
         child: InkWell(
           key: const ValueKey('solution-stars'),
           onTap: onStars,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 56,
-                height: 35,
-                child: scene.vignette(etched: context.sheet.usesFiberConsole),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final mask in masks)
-                    SolutionStar(earned: marks & mask != 0, size: 18),
-                ],
-              ),
-            ],
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final mask in masks)
+                  SolutionStar(earned: marks & mask != 0, size: 18),
+              ],
+            ),
           ),
         ),
       ),

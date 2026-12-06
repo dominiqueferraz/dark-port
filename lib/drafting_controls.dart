@@ -70,7 +70,7 @@ class SheetSectionLabel extends StatelessWidget {
     final ink = sheet.usesFiberConsole ? accent : sheet.ink;
     if (inventory) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(4, 2, 4, 3),
+        padding: const EdgeInsets.fromLTRB(8, 6, 7, 2),
         child: Row(
           children: [
             Icon(Icons.inventory_2_outlined, size: 16, color: ink),
@@ -78,17 +78,6 @@ class SheetSectionLabel extends StatelessWidget {
             Text(
               label,
               style: draftingLettering(16, color: ink, weight: FontWeight.w600),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: CustomPaint(
-                painter: SheetRule(
-                  sheet,
-                  tint: ink.withValues(alpha: .35),
-                  bottomOnly: true,
-                ),
-                child: const SizedBox(height: 1),
-              ),
             ),
           ],
         ),

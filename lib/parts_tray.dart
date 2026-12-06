@@ -28,7 +28,7 @@ class PartsTray extends StatelessWidget {
         textScaler: MediaQuery.textScalerOf(context),
       );
       const gap = 2.0;
-      const inset = 3.0;
+      const inset = 7.0;
       double minWidth = 0;
       for (final entry in stock.entries) {
         measure.text = TextSpan(
@@ -54,7 +54,7 @@ class PartsTray extends StatelessWidget {
               padding: EdgeInsets.only(
                 left: inset,
                 right: inset,
-                bottom: i + columns < parts.length ? gap : 3,
+                bottom: i + columns < parts.length ? gap : 0,
               ),
               child: Row(
                 spacing: gap,

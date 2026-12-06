@@ -8,7 +8,6 @@ import 'machine_drawing.dart';
 import 'machine_objectives.dart';
 import 'puzzle_brief.dart';
 import 'sheet_style.dart';
-import 'watercolour_art.dart';
 
 enum ResultAction { retry, home, group, next }
 
@@ -241,7 +240,6 @@ class MachineBrief extends StatelessWidget {
             'last': names.last,
           });
     return PuzzleBrief(
-      scene: WatercolourArt.groupScene(level.group),
       objective: context.t(level.brief, {'targets': targets}),
       marks: marks,
       onStars: onStars,

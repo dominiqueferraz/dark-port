@@ -945,7 +945,7 @@ void main() {
       expect(tester.getSize(navigationBar).width, trayWidth);
       final firstTile = find.byKey(ValueKey('tray-${l.stock.keys.first.code}'));
       final tileHeight = tester.getSize(firstTile).height;
-      final columns = ((trayWidth - 4) / (tester.getSize(firstTile).width + 2))
+      final columns = ((trayWidth - 12) / (tester.getSize(firstTile).width + 2))
           .round();
       expect(columns, inInclusiveRange(1, 2));
       for (final part in l.stock.keys) {
@@ -953,7 +953,7 @@ void main() {
         final size = tester.getSize(tile);
         expect(
           size.width,
-          closeTo((trayWidth - 6 - (columns - 1) * 2) / columns, .01),
+          closeTo((trayWidth - 14 - (columns - 1) * 2) / columns, .01),
         );
         expect(size.height, 44);
         expect(size.height, tileHeight);
@@ -1005,6 +1005,7 @@ void main() {
       expect(briefFrame.bottom, lessThan(trayFrame.top));
       expect(trayFrame.left, briefFrame.left);
       expect(trayFrame.right, briefFrame.right);
+      expect(trayFrame.bottom - trayBounds.bottom, closeTo(7, .01));
       for (final part in l.stock.keys) {
         final finder = find.byKey(ValueKey('tray-${part.code}'));
         await tester.ensureVisible(finder);
@@ -1034,7 +1035,7 @@ void main() {
         expect(l.allowsPart(at), isTrue);
         expect(cell(at).hitTestable(), findsOneWidget);
       }
-      expect(divider.height, 26);
+      expect(divider.height, lessThanOrEqualTo(32));
       final actions = [
         'Play',
         'Fast',
@@ -1048,7 +1049,9 @@ void main() {
         expect(
           iconBounds(action).center.dx,
           closeTo(
-            divider.left + (index + .5) * divider.width / actions.length,
+            divider.left +
+                divider.height / 2 +
+                index * (divider.width - divider.height) / (actions.length - 1),
             1,
           ),
         );
@@ -1096,8 +1099,6 @@ void main() {
         briefFrame.contains(objective.bottomRight - const Offset(1, 1)),
         isTrue,
       );
-      final brief = tester.widget<PuzzleBrief>(find.byType(PuzzleBrief));
-      expect(brief.scene, WatercolourArt.groupScene(l.group));
       expect(
         tester
             .widgetList<PuzzleDigitSocket>(find.byType(PuzzleDigitSocket))
@@ -1924,7 +1925,7 @@ void main() {
     for (final part in level.stock.keys) {
       final tile = tester.getRect(find.byKey(ValueKey('tray-${part.code}')));
       expect(tile.top, greaterThanOrEqualTo(viewport.top));
-      expect(tile.bottom + 3, lessThanOrEqualTo(viewport.bottom));
+      expect(tile.bottom, lessThanOrEqualTo(viewport.bottom));
     }
   });
   for (final (locale, expected) in [

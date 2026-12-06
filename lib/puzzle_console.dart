@@ -93,7 +93,7 @@ class PuzzleNavigation extends StatelessWidget {
   );
 }
 
-List<Widget> puzzleTools(
+List<IconButton> puzzleTools(
   BuildContext context, {
   required VoidCallback? onPlay,
   String playLabel = 'Play',
@@ -108,36 +108,17 @@ List<Widget> puzzleTools(
   VoidCallback? onErase,
   Color? color,
 }) {
-  final sheet = context.sheet;
-  final playColor = sheet.usesFiberConsole
-      ? SheetStyle.fittingInk
-      : sheet.alarmBeam;
-  Widget button(
+  IconButton button(
     String label,
     Widget icon,
     VoidCallback? action, {
     bool primary = false,
-  }) => Expanded(
-    child: IconButton(
-      tooltip: context.t(label),
-      padding: EdgeInsets.zero,
-      onPressed: action,
-      color: primary && action != null ? Colors.white : color,
-      icon: primary
-          ? DecoratedBox(
-              decoration: ShapeDecoration(
-                shape: const StadiumBorder(),
-                color: action == null
-                    ? sheet.ink.withValues(alpha: .08)
-                    : playColor,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                child: icon,
-              ),
-            )
-          : icon,
-    ),
+  }) => IconButton(
+    tooltip: context.t(label),
+    padding: EdgeInsets.zero,
+    onPressed: action,
+    color: primary && action != null ? Colors.white : color,
+    icon: icon,
   );
   return [
     button(playLabel, playIcon, onPlay, primary: true),
@@ -174,7 +155,7 @@ class PuzzleConsole extends StatelessWidget {
   final Key? trayRegionKey;
   final Widget Function(bool zoomed) board;
   final Widget header, panel, tray;
-  final List<Widget> tools;
+  final List<IconButton> tools;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +225,6 @@ class PuzzleConsole extends StatelessWidget {
 
   Widget _info(BuildContext context, Widget zoom) {
     const gap = 5.0;
-    final toolCount = tools.length + 1;
     return Padding(
       padding: const EdgeInsets.fromLTRB(6, 0, 6, 0),
       child: Column(
@@ -270,7 +250,7 @@ class PuzzleConsole extends StatelessWidget {
                     child: SingleChildScrollView(
                       key: const ValueKey('puzzle-brief-frame'),
                       child: CustomPaint(
-                        painter: _ObjectiveFrame(context.sheet),
+                        painter: _ConsoleFrame(context.sheet),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -288,66 +268,120 @@ class PuzzleConsole extends StatelessWidget {
                   const SizedBox(height: gap),
                   Expanded(
                     key: trayRegionKey,
-                    child: Column(
-                      key: const ValueKey('tray-frame'),
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SheetSectionLabel(
-                          context.t('Tray'),
-                          inventory: true,
-                          accent: SheetStyle.fittingInk,
-                        ),
-                        Flexible(child: SingleChildScrollView(child: tray)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Center(
-            child: SizedBox(
-              width: toolCount * consoleButtonSize.width,
-              height: 44,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Positioned.fill(
-                    top: 9,
-                    bottom: 9,
-                    child: DecoratedBox(
-                      key: const ValueKey('edit-toolbar-frame'),
-                      decoration: ShapeDecoration(
-                        color: context.sheet.ink.withValues(alpha: .045),
-                        shape: StadiumBorder(
-                          side: BorderSide(
-                            color: context.sheet.fineRule,
-                            width: .7,
-                          ),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: CustomPaint(
+                        key: const ValueKey('tray-frame'),
+                        painter: _ConsoleFrame(context.sheet),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SheetSectionLabel(
+                              context.t('Tray'),
+                              inventory: true,
+                              accent: SheetStyle.fittingInk,
+                            ),
+                            Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 7),
+                                child: SingleChildScrollView(child: tray),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ...tools,
-                      Expanded(child: zoom),
-                    ],
-                  ),
                 ],
               ),
             ),
           ),
+          _ToolStrip(tools: tools, zoom: zoom),
         ],
       ),
     );
   }
 }
 
+class _ToolStrip extends StatelessWidget {
+  const _ToolStrip({required this.tools, required this.zoom});
+  final List<IconButton> tools;
+  final Widget zoom;
+
+  @override
+  Widget build(BuildContext context) {
+    final sheet = context.sheet;
+    final count = tools.length + 1;
+    final playColor = sheet.usesFiberConsole
+        ? SheetStyle.fittingInk
+        : sheet.alarmBeam;
+    return Center(
+      child: SizedBox(
+        width: count * consoleButtonSize.width,
+        height: 44,
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final cell = bounds.maxWidth / count;
+            final diameter = math.min(32.0, cell);
+            // The cap centres coincide with the centres of the first and last touch targets.
+            final inset = (cell - diameter) / 2;
+            Widget cap(Color color) => Container(
+              width: diameter - 6,
+              height: diameter - 6,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+            );
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: inset),
+                  child: SizedBox(
+                    key: const ValueKey('edit-toolbar-frame'),
+                    height: diameter,
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: sheet.ink.withValues(alpha: .045),
+                        shape: StadiumBorder(
+                          side: BorderSide(color: sheet.fineRule, width: .7),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            cap(
+                              tools.first.onPressed == null
+                                  ? sheet.ink.withValues(alpha: .08)
+                                  : playColor,
+                            ),
+                            cap(sheet.ink.withValues(alpha: .09)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final button in tools) Expanded(child: button),
+                    Expanded(child: zoom),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 /// The first contact and its angled track are taken from the board's fiber geometry.
-class _ObjectiveFrame extends CustomPainter {
-  const _ObjectiveFrame(this.sheet);
+class _ConsoleFrame extends CustomPainter {
+  const _ConsoleFrame(this.sheet);
   final SheetStyle sheet;
 
   @override
@@ -390,7 +424,7 @@ class _ObjectiveFrame extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ObjectiveFrame old) => sheet != old.sheet;
+  bool shouldRepaint(_ConsoleFrame old) => sheet != old.sheet;
 }
 
 class _PaperGrain extends CustomPainter {
