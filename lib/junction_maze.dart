@@ -30,6 +30,14 @@ enum BuildTool {
 
   const BuildTool(this.label);
   final String label;
+  String get rule => switch (this) {
+    straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
+    elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
+    clock => 'A bit following the arrow turns the plate a quarter turn on 1 and holds it still on 0. Tap the clip to reverse its arrow.',
+    invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
+    lift => 'Tap a fitted piece or clip to return it to the tray.',
+  };
+
   FiberPart? get part => switch (this) {
     clock => FiberPart.clock,
     invert => FiberPart.invert,

@@ -69,7 +69,14 @@ class _WalkthroughState extends State<_Walkthrough> {
             style: draftingLettering(19, weight: FontWeight.w600),
           ),
           const SizedBox(height: 3),
-          Text(context.t(step.body), style: const TextStyle(fontSize: 16)),
+          Text(
+            context.t(
+              step == _Step.place && context.sheet.usesWatercolourPaper
+                  ? 'Hold a tray symbol to read its rule. Tap a cell or drag to place. Edits restart the run. Speed and zoom are below the tray.'
+                  : step.body,
+            ),
+            style: const TextStyle(fontSize: 16),
+          ),
         ],
       ),
       actions: [

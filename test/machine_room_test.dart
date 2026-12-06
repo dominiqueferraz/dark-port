@@ -944,31 +944,21 @@ void main() {
       expect(tester.getSize(navigationBar).width, trayWidth);
       final firstTile = find.byKey(ValueKey('tray-${l.stock.keys.first.code}'));
       final tileHeight = tester.getSize(firstTile).height;
-      final halfTray = (trayWidth - 8) / 2;
-      final fitsTwoColumns = l.stock.entries.every((entry) {
-        final tile = find.byKey(ValueKey('tray-${entry.key.code}'));
-        double textWidth(String label) => tester
-            .renderObject<RenderBox>(
-              find.descendant(of: tile, matching: find.text(label)),
-            )
-            .getMaxIntrinsicWidth(double.infinity);
-        return PartsTray.glyphSize +
-                9 +
-                (textWidth(entry.key.label) + textWidth('×${entry.value}'))
-                    .ceil() <=
-            halfTray;
-      });
+      final columns = ((trayWidth - 4) / (tester.getSize(firstTile).width + 2))
+          .round();
+      expect(columns, inInclusiveRange(2, 4));
       for (final part in l.stock.keys) {
         final tile = find.byKey(ValueKey('tray-${part.code}'));
         final size = tester.getSize(tile);
         expect(
           size.width,
-          closeTo(fitsTwoColumns ? halfTray : trayWidth - 6, .01),
+          closeTo((trayWidth - 6 - (columns - 1) * 2) / columns, .01),
         );
-        expect(size.height, 34);
+        expect(size.height, 44);
         expect(size.height, tileHeight);
-        final name = tester.getRect(
+        expect(
           find.descendant(of: tile, matching: find.text(part.label)),
+          findsNothing,
         );
         final count = tester.getRect(
           find.descendant(of: tile, matching: find.text('×${l.stock[part]}')),
@@ -982,8 +972,11 @@ void main() {
           ),
         );
         expect(glyph.size, const Size.square(26));
-        expect(glyph.right, lessThanOrEqualTo(name.left));
-        expect(name.right, lessThanOrEqualTo(count.left));
+        expect(glyph.right + 4, closeTo(count.left, .01));
+        expect(
+          (glyph.left + count.right) / 2,
+          closeTo(tester.getCenter(tile).dx, .01),
+        );
         expect(tester.getRect(tile).contains(glyph.topLeft), isTrue);
         expect(tester.getRect(tile).contains(glyph.bottomRight), isTrue);
       }
@@ -996,7 +989,7 @@ void main() {
       final trayScroll = tester.state<ScrollableState>(
         find.descendant(of: viewport, matching: find.byType(Scrollable)),
       );
-      if (l.stock.length <= (fitsTwoColumns ? 4 : 2)) {
+      if (l.stock.length <= columns) {
         expect(trayScroll.position.maxScrollExtent, 0);
       }
       Rect iconBounds(String tooltip) => tester.getRect(
@@ -1179,6 +1172,16 @@ void main() {
         previouslyStarted: true,
         sheet: SheetStyle.fiberConsole,
       );
+      for (final part in l.stock.keys) {
+        final tile = find.byKey(ValueKey('tray-${part.code}'));
+        final name = tester.getRect(
+          find.descendant(of: tile, matching: find.text(part.label)),
+        );
+        final count = tester.getRect(
+          find.descendant(of: tile, matching: find.text('×${l.stock[part]}')),
+        );
+        expect(name.right, lessThanOrEqualTo(count.left));
+      }
       final status = find.byType(SheetDoneBadge);
       final title = find.widgetWithText(SheetSectionLabel, l.title);
       expect(status.hitTestable(), findsOneWidget);
@@ -1533,6 +1536,42 @@ void main() {
       }
     });
   }
+  testWidgets('holding a painted tray part opens its rule without placing it', (
+    tester,
+  ) async {
+    final level = levels.firstWhere(
+      (l) => l.stock.containsKey(Part.copy) && l.stock.keys.first != Part.copy,
+    );
+    final edits = <Layout>[];
+    await pumpRoom(tester, level, edited: edits.add);
+    final tile = find.byKey(ValueKey('tray-${Part.copy.code}'));
+    final semantics = find.ancestor(
+      of: tile,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is Semantics && w.properties.label?.startsWith('Copy ×') == true,
+      ),
+    );
+    expect(tester.widget<Semantics>(semantics).properties.selected, isFalse);
+    await tester.longPress(tile);
+    await tester.pumpAndSettle();
+    expect(find.text(Part.copy.rule), findsOneWidget);
+    expect(
+      find.descendant(of: tile, matching: find.text(Part.copy.label)),
+      findsNothing,
+    );
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(edits, isEmpty);
+    expect(tester.widget<Semantics>(semantics).properties.selected, isFalse);
+    expect(
+      find.descendant(
+        of: tile,
+        matching: find.text('×${level.stock[Part.copy]}'),
+      ),
+      findsOneWidget,
+    );
+  });
   testWidgets('canceling a tray drag preserves stock and history', (
     tester,
   ) async {

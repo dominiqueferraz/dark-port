@@ -51,11 +51,17 @@ class SheetDoneBadge extends StatelessWidget {
   }
 }
 
-/// A painted index tab attached to its panel at the open base.
+/// A painted wash or a colour-coded rule above a console section.
 class SheetSectionLabel extends StatelessWidget {
-  const SheetSectionLabel(this.label, {super.key, this.trailing});
+  const SheetSectionLabel(
+    this.label, {
+    super.key,
+    this.trailing,
+    this.accent = SheetStyle.fiberJacket,
+  });
   final String label;
   final Widget? trailing;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -67,10 +73,11 @@ class SheetSectionLabel extends StatelessWidget {
           child: fiber
               ? DecoratedBox(
                   decoration: BoxDecoration(
-                    color: SheetStyle.fiberPanel,
-                    border: Border(
-                      left: BorderSide(color: sheet.faint, width: 2),
+                    color: Color.alphaBlend(
+                      accent.withValues(alpha: .055),
+                      Colors.white,
                     ),
+                    border: Border(left: BorderSide(color: accent, width: 3)),
                   ),
                 )
               : Opacity(
@@ -88,7 +95,7 @@ class SheetSectionLabel extends StatelessWidget {
                     label,
                     style: draftingLettering(
                       18,
-                      color: sheet.ink,
+                      color: fiber ? accent : sheet.ink,
                       spacing: .5,
                       weight: FontWeight.w600,
                     ),

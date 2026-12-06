@@ -708,63 +708,52 @@ class _MachineRoomState extends State<MachineRoom>
           rating: level.equipmentRating(part.label)?.cells,
         );
     final rating = equipmentRatingLabel(context, level, part.label);
-    final tile = Tooltip(
-      message: context.t(part.label),
-      child: Semantics(
-        button: true,
-        selected: tool == part,
-        label: ['${context.t(part.label)} ×$left', ?rating].join(', '),
-        child: GestureDetector(
-          key: ValueKey('tray-${part.code}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: tipOpen ? null : () => setState(() => tool = part),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: PartsTray.tileHeight),
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(
+    final compact = context.sheet.usesWatercolourPaper;
+    final face = Semantics(
+      button: true,
+      selected: tool == part,
+      label: ['${context.t(part.label)} ×$left', ?rating].join(', '),
+      child: GestureDetector(
+        key: ValueKey('tray-${part.code}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: tipOpen ? null : () => setState(() => tool = part),
+        onLongPress: compact && !tipOpen
+            ? () => showTrayEquipment(context, level, part)
+            : null,
+        child: Container(
+          constraints: BoxConstraints(
+            minHeight: compact ? 44 : PartsTray.tileHeight,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          decoration: BoxDecoration(
+            color: tool == part
+                ? context.sheet.ink.withValues(alpha: .07)
+                : compact
+                ? Colors.transparent
+                : context.sheet.paper.withValues(alpha: .5),
+            border: Border.all(
               color: tool == part
-                  ? context.sheet.ink.withValues(alpha: .07)
-                  : context.sheet.paper.withValues(alpha: .5),
-              border: Border.all(
-                color: tool == part ? context.sheet.ink : context.sheet.grid,
-                width: 1,
-              ),
-              borderRadius: BorderRadius.circular(4),
+                  ? (compact ? context.sheet.ink : SheetStyle.fittingInk)
+                  : compact
+                  ? Colors.transparent
+                  : context.sheet.grid,
+              width: 1,
             ),
-            child: Row(
-              children: [
-                SizedBox.square(
-                  dimension: PartsTray.glyphSize,
-                  child: CustomPaint(painter: symbol),
-                ),
-                const SizedBox(width: 1),
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          context.t(part.label),
-                          style: PartsTray.labelStyle,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        '×$left',
-                        style: PartsTray.countStyle.copyWith(
-                          color: context.sheet.faint,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: ExcludeSemantics(
+            child: TrayPartFace(
+              symbol: CustomPaint(painter: symbol),
+              name: part.label,
+              count: left,
             ),
           ),
         ),
       ),
     );
+    final tile = compact
+        ? face
+        : Tooltip(message: context.t(part.label), child: face);
     if (tipOpen || left == 0) return tile;
     return Draggable<Part>(
       data: part,

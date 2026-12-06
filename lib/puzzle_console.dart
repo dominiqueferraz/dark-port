@@ -111,7 +111,7 @@ class PuzzleConsole extends StatelessWidget {
                         available.maxHeight -
                             gap -
                             MediaQuery.textScalerOf(context).scale(25) -
-                            44,
+                            (context.sheet.usesWatercolourPaper ? 52 : 44),
                       ),
                     ),
                     child: SingleChildScrollView(
@@ -132,7 +132,10 @@ class PuzzleConsole extends StatelessWidget {
                       key: const ValueKey('tray-frame'),
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SheetSectionLabel(context.t('Tray')),
+                        SheetSectionLabel(
+                          context.t('Tray'),
+                          accent: SheetStyle.fittingInk,
+                        ),
                         Flexible(child: SingleChildScrollView(child: tray)),
                       ],
                     ),

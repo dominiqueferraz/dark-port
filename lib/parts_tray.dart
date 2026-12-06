@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_theme.dart';
 import 'localization.dart';
+import 'sheet_style.dart';
 
 /// Keep the same inventory slots across sheets, including single-part lessons.
 class PartsTray extends StatelessWidget {
@@ -26,39 +29,45 @@ class PartsTray extends StatelessWidget {
       );
       const gap = 2.0;
       const inset = 3.0;
-      final halfWidth = (box.maxWidth - 2 * inset - gap) / 2;
-      final twoColumns = stock.entries.every((entry) {
+      final compact = context.sheet.usesWatercolourPaper;
+      double minWidth = compact ? 56 : 0;
+      for (final entry in stock.entries) {
         measure.text = TextSpan(
           children: [
-            TextSpan(text: context.t(entry.key), style: labelStyle),
+            if (!compact)
+              TextSpan(text: context.t(entry.key), style: labelStyle),
             if (entry.value != null)
               TextSpan(text: '×${entry.value}', style: countStyle),
           ],
         );
         measure.layout();
-        // Two borders, four points of padding and the two internal gaps.
-        return glyphSize + 9 + measure.width.ceil() <= halfWidth;
-      });
+        minWidth = math.max(
+          minWidth,
+          glyphSize + (compact ? 14 : 9) + measure.width.ceil(),
+        );
+      }
       measure.dispose();
+      final columns = ((box.maxWidth - 2 * inset + gap) / (minWidth + gap))
+          .floor()
+          .clamp(1, compact ? 4 : 2);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 2),
-          for (var i = 0; i < parts.length; i += twoColumns ? 2 : 1)
+          for (var i = 0; i < parts.length; i += columns)
             Padding(
               padding: EdgeInsets.only(
                 left: inset,
                 right: inset,
-                bottom: i + (twoColumns ? 2 : 1) < parts.length ? gap : 3,
+                bottom: i + columns < parts.length ? gap : 3,
               ),
               child: Row(
                 spacing: gap,
                 children: [
-                  Expanded(child: parts[i]),
-                  if (twoColumns)
+                  for (var j = 0; j < columns; j++)
                     Expanded(
-                      child: i + 1 < parts.length
-                          ? parts[i + 1]
+                      child: i + j < parts.length
+                          ? parts[i + j]
                           : const SizedBox.shrink(),
                     ),
                 ],
@@ -68,4 +77,38 @@ class PartsTray extends StatelessWidget {
       );
     },
   );
+}
+
+/// The painted tray groups each mark with its quantity around one centre.
+class TrayPartFace extends StatelessWidget {
+  const TrayPartFace({
+    super.key,
+    required this.symbol,
+    required this.name,
+    this.count,
+  });
+  final Widget symbol;
+  final String name;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.sheet.usesWatercolourPaper;
+    return Row(
+      spacing: compact ? 4 : 1,
+      mainAxisAlignment: compact
+          ? MainAxisAlignment.center
+          : MainAxisAlignment.start,
+      children: [
+        SizedBox.square(dimension: PartsTray.glyphSize, child: symbol),
+        if (!compact)
+          Expanded(child: Text(context.t(name), style: PartsTray.labelStyle)),
+        if (count != null)
+          Text(
+            '×$count',
+            style: PartsTray.countStyle.copyWith(color: context.sheet.faint),
+          ),
+      ],
+    );
+  }
 }

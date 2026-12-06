@@ -120,14 +120,15 @@ class SheetStyle {
       );
 
   static const paperSheet = SheetStyle._machinePaper('paper', 'Watercolour');
-  // The jacket, optical core and ferrules match the Switchback prototype.
+  // The fiber jacket and turntable use the original prototype inks.
   static const mazeIvory = Color(0xfff8f1dd);
   static const mazeInk = Color(0xff18354a);
   static const fiberJacket = Color(0xff245456);
   static const fiberPlate = Color(0xff24545a);
   static const fiberPanel = Color(0xfff4f4f2);
-  static const fiberCore = Color(0xffc0f0dc);
-  static const fiberCopper = Color(0xffdcac68);
+  static const fiberCore = Color(0xffa4f7df);
+  static const fittingInk = Color(0xff526665);
+  static const fittingSilver = Color(0xffd9e4df);
   static const fiberConsole = SheetStyle(
     id: 'fiber-console',
     name: 'Fiber Console',

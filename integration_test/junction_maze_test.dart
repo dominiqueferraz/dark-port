@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:dark_port/junction_maze.dart' show BuildTool;
 import 'package:dark_port/main.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
@@ -99,6 +100,19 @@ void main() {
       checkProgress();
       expect(find.text('1.1'), findsOneWidget);
       expect(find.byKey(const ValueKey('tool-clock')), findsNothing);
+      final straight = find.byKey(const ValueKey('tool-straight'));
+      expect(
+        find.descendant(of: straight, matching: find.text('Straight')),
+        theme == 'Watercolour' ? findsNothing : findsOneWidget,
+      );
+      if (theme == 'Watercolour') {
+        await tester.longPress(straight);
+        await tester.pumpAndSettle();
+        expect(find.text(BuildTool.straight.rule), findsOneWidget);
+        await capture('tray-help');
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
+      }
       await capture('first-light-opening');
       await fit('straight', 2, 3, 1);
       await tester.tap(find.byTooltip('Play'));

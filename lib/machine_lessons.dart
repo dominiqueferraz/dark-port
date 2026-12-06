@@ -104,6 +104,18 @@ class _EquipmentList extends StatelessWidget {
   }
 }
 
+Future<void> showTrayEquipment(
+  BuildContext context,
+  MachineLevel level,
+  Part part,
+) => showDialog<void>(
+  context: context,
+  builder: (context) => DraftingAlertDialog(
+    title: context.t('Parts guide'),
+    content: _EquipmentList([part.label], level),
+  ),
+);
+
 Future<void> showNewEquipment(
   BuildContext context,
   MachineLevel level,
@@ -184,6 +196,12 @@ Future<void> showPartsGuide(
                         Text(
                           context.t(
                             'Parts start as shown in the tray. Tap to rotate. Drag a part onto the tray to return it.',
+                          ),
+                        ),
+                      if (context.sheet.usesWatercolourPaper)
+                        Text(
+                          context.t(
+                            'Press and hold a tray symbol to read its rule.',
                           ),
                         ),
                       _EquipmentList(names, level),
