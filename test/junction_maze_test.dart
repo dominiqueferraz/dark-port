@@ -213,7 +213,12 @@ void main() {
             expect(wash, findsNothing);
           }
           final layout = MazeBoardLayout(sheet);
-          final socket = sheet.outsideSockets.firstOrNull ?? sheet.sockets.first + sheet.origin;
+          final build = JunctionMaze(sheet: sheet);
+          final socket = [
+            ...sheet.outsideSockets,
+            ...sheet.sockets.map((p) => p + sheet.origin),
+            ...?sheet.clockSites?.keys,
+          ].firstWhere((p) => build.canFit(p, sheet.initialTool));
           final pitch = t
               .getSize(find.byKey(ValueKey('fit-${socket.x}-${socket.y}')))
               .width;

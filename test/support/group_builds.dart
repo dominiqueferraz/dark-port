@@ -38,6 +38,24 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.lit,
     ),
   ],
+  21: [
+    (
+      fits: [(BuildTool.clock, Cell(25, 1), 2)],
+      junctions: [(Cell(10, 6), 0), (Cell(18, 6), 2)],
+      inserts: [],
+      beats: 100,
+      bends: 16,
+      ending: MazeEnding.lit,
+    ),
+    (
+      fits: [(BuildTool.clock, Cell(25, 1), 2)],
+      junctions: [(Cell(10, 6), 1), (Cell(18, 6), 0)],
+      inserts: [],
+      beats: 100,
+      bends: 16,
+      ending: MazeEnding.lit,
+    ),
+  ],
   1: [
     (
       fits: [

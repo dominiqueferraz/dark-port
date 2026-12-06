@@ -19,13 +19,16 @@ void main() {
 
   test('the set runs from 1.0 to 1.20 in order', () {
     expect(puzzleSet.sheets.map((sheet) => sheet.number), [
-      for (var i = 0; i <= 20; i++) '1.$i',
+      '1.0',
+      '1.0b',
+      for (var i = 1; i <= 20; i++) '1.$i',
     ]);
   });
 
   test('completion follows the authored sheet when slots change', () {
     final ids = {for (final s in puzzleSet.sheets) s.progressId: s.title};
-    expect(ids.length, 21);
+    expect(ids.length, 22);
+    expect(ids['return-crossing'], 'Return Crossing');
     expect(ids['second-pass'], 'Second Pass');
     expect(ids['1.2'], 'Underpass');
     expect(ids['1.8'], 'Switchback');
@@ -77,6 +80,52 @@ void main() {
       },
     );
   }
+
+  test('Return Crossing has exactly two wins across all launch settings', () {
+    final sheet = MazeSheet.atSlot(21);
+    final sites = sheet.clockSites!.keys.where(
+      (p) => !sheet.fixedReaders.containsKey(p),
+    );
+    final wins = <(int, int, bool)>{};
+    var builds = 0;
+    for (var near = 0; near < 3; near++) {
+      for (var far = 0; far < 3; far++) {
+        for (final site in <Cell?>[null, ...sites]) {
+          for (var taps = 1; taps <= (site == null ? 1 : 2); taps++) {
+            final run = JunctionMaze(sheet: sheet);
+            for (var i = 0; i < near; i++) {
+              run.turnJunction(const Cell(10, 6));
+            }
+            for (var i = 0; i < far; i++) {
+              run.turnJunction(const Cell(18, 6));
+            }
+            if (site != null) {
+              for (var i = 0; i < taps; i++) {
+                expect(run.fit(site, BuildTool.clock), isTrue);
+              }
+            }
+            builds++;
+            final crossings = <(int, int)>[];
+            final clocks = <int>[];
+            while (run.ending == null && run.beat < 300) {
+              run.step();
+              if (run.position.x == 14) {
+                crossings.add((run.position.y, run.heading));
+              }
+              if (run.clockInput != null) clocks.add(run.clockTarget);
+            }
+            expect(run.ending, isNotNull);
+            if (!run.ending!.won) continue;
+            expect(clocks, [0, 1, 0]);
+            expect(crossings, run.token ? [(6, 0), (3, 2)] : [(3, 0), (6, 2)]);
+            expect(wins.add((near, far, run.token)), isTrue);
+          }
+        }
+      }
+    }
+    expect(builds, 63);
+    expect(wins, {(0, 2, false), (1, 0, true)});
+  });
 
   test('Second Pass requires a working clock on both laps', () {
     for (final route in routes[0]!) {
@@ -261,7 +310,7 @@ void main() {
     for (final sheet in puzzleSet.sheets.where(
       (sheet) => sheet.plates.length == 2 && sheet.rotors.isEmpty,
     )) {
-      final slot = int.parse(sheet.number.split('.').last);
+      final slot = sheet.slot;
       final run = assemble(slot, routes[slot]!.first);
       for (var west = 0; west < 4; west++) {
         for (var east = 0; east < 4; east++) {

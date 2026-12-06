@@ -173,8 +173,10 @@ void main() {
         reason: 'Disconnected tracks on ${s.number}',
       );
       final fraction = cells.length / (s.width * s.height);
-      // The introductory sheet leaves open space around its single elbow.
-      if (s.slot > 0) expect(fraction, greaterThan(.70), reason: s.title);
+      // The two introductory sheets leave space around the return tracks.
+      if (!s.number.startsWith('1.0')) {
+        expect(fraction, greaterThan(.70), reason: s.title);
+      }
       if (fraction >= .80) dense++;
     }
     expect(dense, greaterThanOrEqualTo(18));
@@ -216,7 +218,11 @@ void main() {
             }
             expect(
               through.length,
-              sheet.slot == 0 ? equals(2) : greaterThanOrEqualTo(4),
+              sheet.slot == 21
+                  ? equals(i == 0 && turn == 3 ? 0 : 2)
+                  : sheet.slot == 0
+                  ? equals(2)
+                  : greaterThanOrEqualTo(4),
               reason: '${sheet.title} plate $i at $turn quarter turns',
             );
           }

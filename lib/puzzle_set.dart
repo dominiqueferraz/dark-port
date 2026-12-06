@@ -5,6 +5,7 @@ part of 'junction_maze.dart';
 // a four-port junction. Letters A–D mark insert axles. Half-lines are ends.
 MazeSheet _chart({
   required int slot,
+  String? number,
   required String progressId,
   required String title,
   required String objective,
@@ -67,6 +68,7 @@ MazeSheet _chart({
   }
   return MazeSheet(
     slot: slot,
+    number: number,
     progressId: progressId,
     title: title,
     objective: objective,
@@ -117,6 +119,43 @@ final _sheets = [
       FiberReceiver(Cell(0, 3), 2, FiberPart.receiver),
       FiberReceiver(Cell(10, 10), 2, FiberPart.token),
     ],
+  ),
+  _chart(
+    slot: 21,
+    number: '1.0b',
+    progressId: 'return-crossing',
+    title: 'Return Crossing',
+    objective: 'Cross to East and bring the 1 back to R1 on West.',
+    frames: const [(Cell(1, 2), 5, true), (Cell(21, 4), 5, true)],
+    rows: const [
+      '....┌──┐....................',
+      '....│..│...............┌───┐',
+      '.......│...............│...│',
+      '╶──────┘..┌───────┐....│...│',
+      '..........│.......│........│',
+      '╶.....──┐.│.......│........│',
+      '........└─x───────x────────┘',
+      '....│.....│.......│....╷....',
+      '....│.....│.......│....│....',
+      '....└─────┘.......│....│....',
+      '..................└────┘....',
+    ],
+    source: const Cell(0, 3),
+    heading: 0,
+    stock: const {BuildTool.clock: 1},
+    fixtures: const [
+      FiberReceiver(Cell(7, 2), 3, FiberPart.clock),
+      FiberReceiver(Cell(21, 10), 2, FiberPart.clock),
+      FiberReceiver(Cell(14, 3), 2, FiberPart.token),
+      FiberReceiver(Cell(0, 5), 2, FiberPart.receiver),
+    ],
+    clocks: {
+      const Cell(7, 2): 0,
+      const Cell(21, 10): 0,
+      const Cell(12, 3): 1,
+      const Cell(14, 6): 1,
+      const Cell(25, 1): 1,
+    },
   ),
   _chart(
     slot: 1,

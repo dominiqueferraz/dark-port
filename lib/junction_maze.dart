@@ -140,6 +140,7 @@ class MazePlate {
 class MazeSheet {
   MazeSheet({
     required this.slot,
+    String? number,
     required this.progressId,
     required this.title,
     required this.objective,
@@ -160,9 +161,10 @@ class MazeSheet {
     this.junctions = const {},
     this.outsideSockets = const {},
     this.dispatches = const [],
-  });
+  }) : number = number ?? '1.$slot';
+  // Catalog identity is independent of the displayed order and sheet number.
   final int slot;
-  String get number => '1.$slot';
+  final String number;
   // Completion follows this layout when its displayed slot changes.
   final String progressId;
   final String title, objective;

@@ -38,8 +38,7 @@ void main() {
     await tester.pumpAndSettle();
     Future<Finder> revealSheet(String title) async {
       final row = find.widgetWithText(ListTile, title);
-      final slot =
-          puzzleSet.sheets.firstWhere((sheet) => sheet.title == title).slot;
+      final slot = puzzleSet.sheets.indexWhere((sheet) => sheet.title == title);
       for (var step = 0; step < puzzleSet.sheets.length; step++) {
         if (row.evaluate().isNotEmpty) {
           await Scrollable.ensureVisible(tester.element(row), alignment: .5);
@@ -50,8 +49,8 @@ void main() {
         final visible = tester
             .widgetList<ListTile>(find.byType(ListTile).hitTestable())
             .first;
-        final first = int.parse(
-          (visible.leading! as Text).data!.split('.').last,
+        final first = puzzleSet.sheets.indexWhere(
+          (sheet) => sheet.number == (visible.leading! as Text).data,
         );
         await tester.drag(
           find.byType(ListView),
@@ -175,7 +174,7 @@ void main() {
         await tap(await revealSheet(sheet.title));
         expect(find.text(sheet.number), findsOneWidget);
         await capture('sheet-${sheet.number}-opening');
-        if ([0, 1, 2, 3, 15, 17, 18, 20].contains(sheet.slot)) {
+        if ([0, 21, 1, 2, 3, 15, 17, 18, 20].contains(sheet.slot)) {
           final route = sheet.slot == 15
               ? routes[15]![2]
               : routes[sheet.slot]!.first;
@@ -243,6 +242,7 @@ void main() {
       final row = await revealSheet(sheet.title);
       if ([
         'second-pass',
+        'return-crossing',
         '1.1',
         '1.2',
         '1.8',
