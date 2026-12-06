@@ -14,14 +14,14 @@ The rows are layout briefs. First light, Underpass and Switchback are playable o
 
 | Sheet | Board and available parts | Decision that should determine the win |
 | --- | --- | --- |
-| **1.1 · First light** | Fixed plate, source 1, receiver for 1. Two gaps, two straights and two elbows. | Join C4 and G4 with horizontal straights for a nine-beat crossing, or fit elbows to take the thirteen-beat upper passage. |
-| **1.2 · Underpass** | Fixed plate with two crossings, three elbow sockets and R1. | Turn north at C5 to cross both bridges and reach R1 at H1 on beat 11. Turning south takes the two underpasses. Complete the return at I4 and reverse the approach to H4 to arrive at beat 23. An empty I4 stops the return. |
+| **1.1 · First light** | Fixed plate, source 1, receiver for 1. Two gaps, two straights and two elbows. | Join C4 and F4 with horizontal straights for a seven-beat crossing, or fit elbows to take the eleven-beat upper passage. |
+| **1.2 · Underpass** | Fixed plate with two crossings, three elbow sockets and R1. | Turn north at C5 to cross both bridges and reach R1 at F1 on beat 9. Turning south takes the two underpasses. Complete the return at G4 and reverse the approach to F4 to arrive at beat 21. An empty G4 stops the return. |
 | **1.3 · Read zero** | A fixed dock B accepts a 0 and passes it onward. Add one directional NOT and a terminal receiver for 0. | Flip the 1 before B. Two approaches reach B from its marked side but need the NOT facing different ways on their approach fibers. |
 | **1.4 · Pick up and deliver** | Fixed board, two NOTs, B, T and A. Prefit the trunk and leave a choice of station order. | T takes a 1, B records a 0 and A needs both the receipt and a token-bearing 1. Choose whether to carry the token through B or collect it on the way home. |
 | **1.5 · Moving rim** | First turntable. Prefit a CLK on an outer return and feed it a 1. Leave two short connections on the plate to build. | Predict which *physical end* will face the returning pulse after a clockwise quarter-turn. Step from the clock to the rim and check that prediction. |
 | **1.6 · Quarter turn** | One plate, one loose CLK, two possible outer returns and a simple receiver. | Place and aim the clock so the plate turns before re-entry. The short and long returns approach their clock sites from different directions. A stationary plate must miss the receiver. |
 | **1.7 · Hold position** | One plate, a prefit CLK, two NOTs and a return strand traversed twice in the active direction. | Send a 0 past the clock on the first pass to keep the pickup passage aligned. Restore the 1 on the intervening loop so the second pass opens the exit. |
-| **1.8 · Switchback** | Existing 7×7 plate, six loose ends, two crossings, B, T, A and the full four-part tray. | Choose a dock-first or token-first stationary build, or clock the plate and take the lower loop home. Preserve the three recorded builds below. |
+| **1.8 · Switchback** | Existing 5×5 plate, six loose ends, two crossings, B, T, A and the full four-part tray. | Choose a dock-first or token-first stationary build, or clock the plate and take the lower loop home. Preserve the three recorded builds below. |
 | **1.9 · Back along the strand** | One plate. Two rim connections feed opposite ends of the same outer strand with a NOT and a CLK. | Choose which traversal sees each directional clip. An inactive reverse pass can carry the token unchanged on the way home. |
 | **1.10 · Halfway round** | One plate, two outer clock sites and an exit opposite its launch position. | Build a passage that works at the intermediate quarter-turn as well as the final half-turn. Try two separate CLK clips or revisit one on a longer loop. |
 | **1.11 · Late pickup** | One plate, an early spur to B and a token station on the outer return. Two approaches to A look connected at launch. | Arm A on the outbound run, then use a turn to reach T before entering A. A premature arrival should visibly end with an empty carrier. |
@@ -41,7 +41,7 @@ Fit a directional CLK on straight outer fiber. On a two-plate sheet, mark each e
 
 ### Switchback reference builds
 
-The prototype starts with six loose ends and two fixed crossings on a 7×7 turntable. At a crossing the pulse stays on its strand. Count each installed piece once, however many times the player taps it to set its direction.
+The prototype starts with six loose ends and two fixed crossings on a 5×5 turntable. At a crossing the pulse stays on its strand. Count each installed piece once, however many times the player taps it to set its direction.
 
 | Build | Straights | Elbows | NOT | CLK | Installed | Outcome recorded in the prototype tests |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |

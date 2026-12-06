@@ -30,6 +30,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    Size? referenceCellSize;
     for (final theme in ['Watercolour', 'Fiber Console']) {
       Future<void> capture(String name) async {
         if (!const bool.fromEnvironment('CAPTURE_JUNCTION_MAZE')) return;
@@ -110,7 +111,11 @@ void main() {
           ...sheet.sockets.map((p) => sheet.origin + p),
         }) {
           final socket = find.byKey(ValueKey('fit-${cell.x}-${cell.y}'));
-          final pitch = tester.getSize(socket).width;
+          final cellSize = tester.getSize(socket);
+          referenceCellSize ??= cellSize;
+          expect(cellSize.width, closeTo(referenceCellSize!.width, .001));
+          expect(cellSize.height, closeTo(referenceCellSize!.height, .001));
+          final pitch = cellSize.width;
           final expected =
               viewportCentre +
               (Offset(cell.x.toDouble(), cell.y.toDouble()) -
@@ -175,7 +180,7 @@ void main() {
       checkBoardCentre(
         MazeSheet.firstLight,
         const Cell(2, 3),
-        const Cell(6, 3),
+        const Cell(5, 3),
       );
       expect(find.text('1.1'), findsOneWidget);
       expect(find.text('Light the receiver.'), findsOneWidget);
@@ -220,22 +225,22 @@ void main() {
       );
       await fit('straight', 2, 3, 1);
       await tester.tap(find.byTooltip('Play'));
-      await waitForBoardResult('Open joint at G4.');
+      await waitForBoardResult('Open joint at F4.');
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
-      await fit('straight', 6, 3, 1);
+      await fit('straight', 5, 3, 1);
       expect(straight, findsNothing);
-      await fit('lift', 6, 3, 1);
+      await fit('lift', 5, 3, 1);
       expect(
         find.descendant(of: straight, matching: find.text('×1')),
         findsOneWidget,
       );
-      await fit('straight', 6, 3, 1);
+      await fit('straight', 5, 3, 1);
       expect(straight, findsNothing);
       await capture('first-light-assembled');
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
-      expect(find.text('Beat 9'), findsOneWidget);
+      expect(find.text('Beat 7'), findsOneWidget);
       expect(
         find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
         findsOneWidget,
@@ -244,10 +249,10 @@ void main() {
       await tester.tap(find.byTooltip('Edit launch build'));
       await tester.pumpAndSettle();
       await fit('elbow', 2, 3, 3);
-      await fit('elbow', 6, 3, 4);
+      await fit('elbow', 5, 3, 4);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
-      expect(find.text('Beat 13'), findsOneWidget);
+      expect(find.text('Beat 11'), findsOneWidget);
       await capture('first-light-detour');
       await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();
@@ -256,26 +261,27 @@ void main() {
       await tester.tap(find.text('Underpass'));
       await tester.pumpAndSettle();
       expect(find.text('1.2'), findsOneWidget);
+      checkBoardCentre(MazeSheet.underpass, const Cell(2, 4), const Cell(5, 3));
       await capture('underpass-opening');
       await fit('elbow', 2, 4, 3);
-      await fit('elbow', 7, 3, 3);
+      await fit('elbow', 5, 3, 3);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
-      expect(find.text('Beat 11'), findsOneWidget);
+      expect(find.text('Beat 9'), findsOneWidget);
       await tester.tap(find.byTooltip('Edit launch build'));
       await tester.pumpAndSettle();
       await fit('elbow', 2, 4, 3);
-      await fit('elbow', 7, 3, 1);
+      await fit('elbow', 5, 3, 1);
       await tester.tap(find.byTooltip('Play'));
-      await waitForBoardResult('Open joint at I4.');
+      await waitForBoardResult('Open joint at G4.');
       await capture('underpass-open-joint');
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
-      await fit('elbow', 8, 3, 2);
+      await fit('elbow', 6, 3, 2);
       await capture('underpass-assembled');
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
-      expect(find.text('Beat 23'), findsOneWidget);
+      expect(find.text('Beat 21'), findsOneWidget);
       await capture('underpass-return');
       await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();

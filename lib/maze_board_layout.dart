@@ -9,15 +9,30 @@ class MazeBoardLayout {
   MazeBoardLayout(this.sheet);
   final MazeSheet sheet;
 
-  double get deviceScale => sheet.rotates ? .82 : 1;
+  static const deviceScale = .90;
+  static const socketWidth = .68;
+
+  // Fit the largest occupied span once so switching sheets preserves cell size.
+  static final Size fitSize = MazeSheet.all
+      .map((sheet) => MazeBoardLayout(sheet).field.size)
+      .reduce(
+        (a, b) =>
+            Size(math.max(a.width, b.width), math.max(a.height, b.height)),
+      );
+
   Offset get plateOrigin =>
       Offset(sheet.origin.x.toDouble(), sheet.origin.y.toDouble());
   Offset localPoint(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
 
-  late final RRect rim = RRect.fromRectAndRadius(
-    Rect.fromLTWH(-.49, -.49, sheet.side - .02, sheet.side - .02),
-    const Radius.circular(.23),
-  );
+  // The outer ring of the turntable carries connector stubs beyond the plate.
+  late final RRect rim = _plateRim();
+
+  RRect _plateRim() {
+    final first = sheet.rotates ? 1.0 : 0.0;
+    final last = sheet.side - 1 - first;
+    final surface = Rect.fromLTRB(first, first, last, last).inflate(.55);
+    return RRect.fromRectAndRadius(surface, const Radius.circular(.23));
+  }
 
   // The outermost point of a rounded square during a quarter turn.
   late final double _sweep =
@@ -34,16 +49,6 @@ class MazeBoardLayout {
     return center + Offset(side(local.x) * spacing, side(local.y) * spacing);
   }
 
-  double socketWidth(Cell local) =>
-      local.x == 0 ||
-          local.y == 0 ||
-          local.x == sheet.side - 1 ||
-          local.y == sheet.side - 1
-      ? .68
-      : .89;
-
-  // Fit the occupied sheet so trimming an exterior return gives its space back
-  // to the routing plate. Keep enough paper beyond the outermost fitting.
   late final Rect field = sheet.outside.keys
       .fold<Rect>(
         rim.outerRect.shift(plateOrigin).inflate(.17),
@@ -86,8 +91,19 @@ class MazeBoardLayout {
   /// Both sides use this endpoint, including the animated pulse.
   Offset joint(Cell a, Cell b) {
     final pa = point(a), pb = point(b);
-    if (sheet.onPlate(a) == sheet.onPlate(b)) return (pa + pb) / 2;
-    final inside = sheet.onPlate(a) ? a : b;
+    final aOnPlate = sheet.onPlate(a), bOnPlate = sheet.onPlate(b);
+    if (aOnPlate == bOnPlate) {
+      final midpoint = (pa + pb) / 2;
+      if (!sheet.rotates || !aOnPlate) return midpoint;
+      // Loose ends stop inside the rim. Fixed connectors pass through it.
+      final surface = rim.outerRect.shift(plateOrigin);
+      final aInside = surface.contains(pa);
+      if (aInside == surface.contains(pb)) return midpoint;
+      final stub = aInside ? b : a;
+      if (sheet.fixedPlate.containsKey(stub - sheet.origin)) return midpoint;
+      return aInside ? pa + (pb - pa) * .21 : pb + (pa - pb) * .21;
+    }
+    final inside = aOnPlate ? a : b;
     final outside = inside == a ? b : a;
     final direction = headings.indexOf(outside - inside);
     final entry = (direction + 2) % 4;

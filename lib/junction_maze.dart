@@ -113,8 +113,10 @@ class MazeSheet {
   bool onPlate(Cell p) => _inside(p - origin, side);
   late final simpleReceiver = fixtures.any((r) => r.part == FiberPart.receiver);
 
-  static const _firstOrigin = Cell(2, 1), _firstSide = 5;
-  static final _firstGaps = {const Cell(0, 2), const Cell(4, 2)};
+  static final all = [firstLight, underpass, switchback];
+
+  static const _firstOrigin = Cell(2, 1), _firstSide = 4;
+  static final _firstGaps = {const Cell(0, 2), const Cell(3, 2)};
   static final firstLight = MazeSheet(
     number: '1.1',
     title: 'First light',
@@ -128,22 +130,22 @@ class MazeSheet {
     side: _firstSide,
     sockets: _firstGaps,
     stock: const {BuildTool.straight: 2, BuildTool.elbow: 2},
-    fixtures: const [FiberReceiver(Cell(9, 3), 0, FiberPart.receiver)],
+    fixtures: const [FiberReceiver(Cell(7, 3), 0, FiberPart.receiver)],
     outside: _lay(const [
-      [Cell(0, 3), Cell(9, 3)],
+      [Cell(0, 3), Cell(7, 3)],
     ], (p) => !_inside(p - _firstOrigin, _firstSide)),
     fixedPlate: _lay(const [
-      [Cell(0, 2), Cell(4, 2)],
-      [Cell(0, 2), Cell(0, 0), Cell(4, 0), Cell(4, 2)],
-      [Cell(0, 2), Cell(0, 4), Cell(2, 4), Cell(2, 1)],
+      [Cell(0, 2), Cell(3, 2)],
+      [Cell(0, 2), Cell(0, 0), Cell(3, 0), Cell(3, 2)],
+      [Cell(0, 2), Cell(0, 3), Cell(2, 3), Cell(2, 1)],
     ], (p) => !_firstGaps.contains(p)),
   );
 
-  static const _underpassOrigin = Cell(2, 2), _underpassSide = 7;
+  static const _underpassOrigin = Cell(2, 2), _underpassSide = 5;
   static final _underpassGaps = {
     const Cell(0, 2),
-    const Cell(5, 1),
-    const Cell(6, 1),
+    const Cell(3, 1),
+    const Cell(4, 1),
   };
   static final underpass = MazeSheet(
     number: '1.2',
@@ -158,26 +160,26 @@ class MazeSheet {
     side: _underpassSide,
     sockets: _underpassGaps,
     stock: const {BuildTool.elbow: 3},
-    fixtures: const [FiberReceiver(Cell(7, 0), 3, FiberPart.receiver)],
+    fixtures: const [FiberReceiver(Cell(5, 0), 3, FiberPart.receiver)],
     outside: _lay(const [
       [Cell(0, 4), Cell(2, 4)],
-      [Cell(7, 2), Cell(7, 0)],
+      [Cell(5, 2), Cell(5, 0)],
     ], (p) => !_inside(p - _underpassOrigin, _underpassSide)),
     fixedPlate: _lay(const [
       // The winding passage runs underneath the direct strand at both bridges.
       [
         Cell(0, 2),
         Cell(0, 4),
-        Cell(2, 4),
+        Cell(1, 4),
+        Cell(1, 0),
         Cell(2, 0),
-        Cell(4, 0),
+        Cell(2, 3),
         Cell(4, 3),
-        Cell(6, 3),
-        Cell(6, 1),
-        Cell(5, 1),
+        Cell(4, 1),
+        Cell(3, 1),
       ],
-      [Cell(0, 2), Cell(0, 1), Cell(5, 1)],
-      [Cell(5, 1), Cell(5, -2)],
+      [Cell(0, 2), Cell(0, 1), Cell(3, 1)],
+      [Cell(3, 1), Cell(3, -2)],
     ], (p) => _inside(p, _underpassSide) && !_underpassGaps.contains(p)),
   );
 

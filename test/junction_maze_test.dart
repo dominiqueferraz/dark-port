@@ -74,7 +74,7 @@ void main() {
     () {
       final sheet = MazeSheet.firstLight;
       final r = JunctionMaze(sheet: sheet);
-      const inlet = Cell(2, 3), outlet = Cell(6, 3), crossing = Cell(4, 3);
+      const inlet = Cell(2, 3), outlet = Cell(5, 3), crossing = Cell(4, 3);
       expect(sheet.rotates, isFalse);
       expect(sheet.onPlate(inlet) && sheet.onPlate(outlet), isTrue);
       expect(sheet.onPlate(sheet.source), isFalse);
@@ -106,7 +106,7 @@ void main() {
         trace(direct),
         containsAllInOrder([const Cell(3, 3), crossing, const Cell(5, 3)]),
       );
-      expect(direct.beat, 9);
+      expect(direct.beat, 7);
       for (var tap = 0; tap < 3; tap++) {
         expect(r.fit(inlet, BuildTool.elbow), isTrue);
       }
@@ -116,7 +116,7 @@ void main() {
       expect(r.build.remaining(BuildTool.straight), 2);
       expect(r.build.remaining(BuildTool.elbow), 0);
       expect(trace(r), isNot(contains(crossing)));
-      expect(r.beat, 13);
+      expect(r.beat, 11);
     },
   );
 
@@ -130,7 +130,8 @@ void main() {
       ]) {
         final layout = MazeBoardLayout(sheet);
         final run = JunctionMaze(sheet: sheet);
-        expect(layout.rim.width, closeTo(sheet.side - .02, 1e-9));
+        final expectedCells = sheet == MazeSheet.firstLight ? 4 : 5;
+        expect(layout.rim.width, closeTo(expectedCells + .10, 1e-6));
         expect(layout.rim.height, layout.rim.width);
         expect(layout.rim.tlRadiusX, closeTo(.23, 1e-6));
         for (var t = 0; t < (sheet.rotates ? 4 : 1); t++) {
@@ -168,7 +169,7 @@ void main() {
         for (final local in sheet.sockets) {
           final center = layout.point(sheet.origin + local) - origin;
           // Include the socket outline, rim stroke and a visible gap.
-          final size = layout.socketWidth(local) + .24;
+          final size = MazeBoardLayout.socketWidth + .24;
           final box = Rect.fromCenter(
             center: center,
             width: size,
@@ -176,8 +177,9 @@ void main() {
           );
           for (final step in headings) {
             final inside = sheet.origin + local, outside = inside + step;
-            if (!sheet.onPlate(outside) &&
-                !sheet.outside.containsKey(outside)) {
+            if (!rim.contains(layout.point(outside) - origin) &&
+                !sheet.outside.containsKey(outside) &&
+                !sheet.fixedPlate.containsKey(outside - sheet.origin)) {
               final tip = layout.joint(inside, outside) - origin;
               expect(rim.deflate(.20).contains(tip), isTrue);
             }
@@ -211,7 +213,7 @@ void main() {
           if (sheet.rotates) {
             expect(
               (center - rim.center).distance - sweep,
-              greaterThan(.60 * layout.deviceScale + .08),
+              greaterThan(.60 * MazeBoardLayout.deviceScale + .08),
               reason: '${sheet.title} fitting $cell during a turn',
             );
           } else {
@@ -239,9 +241,10 @@ void main() {
                   greaterThan(sweep + .15),
                 );
               }
+              final routingCell = sheet.rotates ? inside + headings[d] : inside;
               final lead = Rect.fromPoints(
                 layout.point(entry.key) - origin,
-                layout.point(inside) - origin,
+                layout.point(routingCell) - origin,
               ).inflate(.001);
               final port = layout.rimOpenings.singleWhere(
                 (gap) => lead.contains(gap.center),
@@ -257,7 +260,7 @@ void main() {
 
   test('Underpass keeps both bridges on their own strand', () {
     final sheet = MazeSheet.underpass;
-    const first = Cell(4, 3), second = Cell(6, 3);
+    const first = Cell(3, 3), second = Cell(4, 3);
     for (final winding in [false, true]) {
       final run = JunctionMaze(sheet: sheet);
       void elbow(Cell cell, int taps) {
@@ -267,12 +270,12 @@ void main() {
       }
 
       elbow(const Cell(2, 4), winding ? 2 : 3);
-      elbow(const Cell(7, 3), winding ? 4 : 3);
+      elbow(const Cell(5, 3), winding ? 4 : 3);
       if (winding) {
         final incomplete = JunctionMaze.fromBuild(run.build);
         finish(incomplete);
-        expect(incomplete.openJoint, const Cell(8, 3));
-        elbow(const Cell(8, 3), 2);
+        expect(incomplete.openJoint, const Cell(6, 3));
+        elbow(const Cell(6, 3), 2);
       }
       final crossings = <(Cell, int)>[];
       while (run.ending == null && run.beat < 30) {
@@ -285,7 +288,7 @@ void main() {
       }
       expect(crossings, [(first, winding ? 3 : 0), (second, winding ? 1 : 0)]);
       expect(run.ending, MazeEnding.lit);
-      expect(run.beat, winding ? 23 : 11);
+      expect(run.beat, winding ? 21 : 9);
     }
   });
 

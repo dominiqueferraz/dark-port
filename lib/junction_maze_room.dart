@@ -633,8 +633,8 @@ Offset _point(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
 class _FiberGrid {
   _FiberGrid(this.size, this.layout)
     : pitch = math.min(
-        size.width / layout.field.width,
-        size.height / layout.field.height,
+        size.width / MazeBoardLayout.fitSize.width,
+        size.height / MazeBoardLayout.fitSize.height,
       );
   final MazeBoardLayout layout;
   final Size size;
@@ -869,12 +869,12 @@ class _FiberDrawing extends CustomPainter {
     toPlateCoordinates();
     drawPlate(layout.rim);
     if (board.rotates) {
-      final corner = layout.rim.outerRect.topLeft + const Offset(.12, .12);
+      final corner = layout.rim.outerRect.topLeft + const Offset(.94, .09);
       canvas.drawPath(
         Path()
           ..moveTo(corner.dx, corner.dy)
-          ..relativeLineTo(.32, 0)
-          ..relativeLineTo(-.32, .32)
+          ..relativeLineTo(.22, 0)
+          ..relativeLineTo(-.22, .19)
           ..close(),
         pen..style = PaintingStyle.fill,
       );
@@ -887,8 +887,8 @@ class _FiberDrawing extends CustomPainter {
     for (final local in board.sockets) {
       final box = Rect.fromCenter(
         center: layout.localPoint(local),
-        width: layout.socketWidth(local),
-        height: layout.socketWidth(local),
+        width: MazeBoardLayout.socketWidth,
+        height: MazeBoardLayout.socketWidth,
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(box, const Radius.circular(.13)),
@@ -963,7 +963,7 @@ class _FiberDrawing extends CustomPainter {
       final c = layout.point(cell);
       canvas.save();
       canvas.translate(c.dx, c.dy);
-      canvas.scale(layout.deviceScale);
+      canvas.scale(MazeBoardLayout.deviceScale);
       canvas.translate(-c.dx, -c.dy);
       final rect = RRect.fromRectAndRadius(
         Rect.fromCenter(center: c, width: .91, height: .70),
@@ -1034,12 +1034,10 @@ class _FiberDrawing extends CustomPainter {
       }
       final v = vec(direction), n = Offset(-v.dy, v.dx);
       final halfExtent = (direction.isEven ? face.width : face.height) / 2;
-      final reach = board.rotates
-          ? halfExtent + .14
-          : (painted ? halfExtent + .24 : .75);
+      final reach = halfExtent + .17;
       final tip = c + v * reach;
-      final length = board.rotates ? .16 : (painted ? .22 : .25);
-      final halfWidth = board.rotates ? .11 : (painted ? .13 : .16);
+      const length = .18;
+      const halfWidth = .12;
       canvas.drawPath(
         Path()
           ..moveTo(tip.dx, tip.dy)
