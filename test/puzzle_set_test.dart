@@ -17,10 +17,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
 
-  test('Group 1 numbers both mazes and preserves their completion IDs', () {
+  test('Group 1 numbers the mazes and preserves their completion IDs', () {
     expect(puzzleSet.sheets.map((s) => (s.number, s.title, s.progressId)), [
       ('1.1', 'Second Pass', 'second-pass'),
       ('1.2', 'Return Crossing', 'return-crossing'),
+      ('1.3', 'Switchback', '1.8'),
     ]);
     expect(routes.keys, puzzleSet.sheets.map((s) => s.slot));
   });
@@ -35,7 +36,7 @@ void main() {
           final clocks = play(run);
           expect(run.ending!.won, isTrue);
           expect(run.beat, actions.beats);
-          expect(run.solutionStars, i == 0 ? 3 : 5);
+          expect(run.solutionStars, actions.stars);
           if (slot == 1) {
             expect(clocks, [(0, 1), (0, 1)]);
             expect(run.token, i == 1);
@@ -59,6 +60,81 @@ void main() {
       },
     );
   }
+
+  test('Switchback preserves the dock, token and clock order of the original builds', () {
+    for (final (route, dock, pickup, clock) in [
+      (routes[3]![1], 12, 26, null),
+      (routes[3]![2], 32, 14, null),
+      (routes[3]![3], 12, 26, 8),
+    ]) {
+      final run = assemble(3, route);
+      int? tokenBeat;
+      final turns = <int>[];
+      while (run.ending == null && run.beat < 100) {
+        run.step();
+        if (run.token) tokenBeat ??= run.beat;
+        if (run.clockInput == 1) turns.add(run.beat);
+      }
+      expect(run.ending, MazeEnding.lit);
+      expect(run.dockReceipt, (beat: dock, token: pickup < dock));
+      expect(tokenBeat, pickup);
+      expect(turns, [?clock]);
+    }
+  });
+
+  test('Switchback keeps working clip choices on its shortened leads', () {
+    // Three northbound sites before B0 let both the clock and NOT move.
+    for (final (clockY, invertY) in [(3, 2), (3, 1), (2, 1)]) {
+      for (final beforeToken in [7, 9]) {
+        final route = routes[3]!.last;
+        final run = assemble(3, route);
+        for (final at in run.build.readers.keys.toList()) {
+          run.dropFitting(at, null);
+        }
+        for (final (tool, at, taps) in [
+          (BuildTool.clock, Cell(5, clockY), 2),
+          (BuildTool.invert, Cell(5, invertY), 2),
+          (BuildTool.invert, Cell(10, beforeToken), 1),
+        ]) {
+          for (var i = 0; i < taps; i++) {
+            expect(run.fit(at, tool), isTrue);
+          }
+        }
+        expect(play(run), [(0, 1)]);
+        expect(run.beat, route.beats);
+        expect(run.solutionStars, 7);
+      }
+    }
+    // Either input straight and either output straight can carry a direct run.
+    for (final sourceX in [1, 2]) {
+      for (final receiverX in [11, 12]) {
+        final run = assemble(3, routes[3]!.first);
+        run.dropFitting(const Cell(5, 2), Cell(sourceX, 6));
+        expect(run.fit(Cell(sourceX, 6), BuildTool.invert), isTrue);
+        run.dropFitting(const Cell(7, 3), Cell(receiverX, 8));
+        play(run);
+        expect(run.solutionStars, 1);
+        expect(run.beat, 27);
+      }
+    }
+  });
+
+  test('Switchback requires a dock receipt and the right delivery digit', () {
+    final route = routes[3]!.first;
+    final missingReceipt = assemble(3, route);
+    for (final (tool, at, _) in route.fits.where((a) => a.$1 == BuildTool.invert)) {
+      expect(missingReceipt.fit(at, tool), isTrue);
+    }
+    play(missingReceipt);
+    expect(missingReceipt.ending, MazeEnding.missingReceipt);
+    expect(missingReceipt.solutionStars, 0);
+
+    final wrongDigit = assemble(3, route);
+    expect(wrongDigit.fit(const Cell(7, 3), BuildTool.invert), isTrue);
+    play(wrongDigit);
+    expect(wrongDigit.ending, MazeEnding.wrongReceiver);
+    expect(wrongDigit.solutionStars, 0);
+  });
 
   test('Return Crossing has two routes with interchangeable clock mounts', () {
     final sheet = MazeSheet.atSlot(2);
@@ -213,6 +289,7 @@ void main() {
   test('clocked routes need their turns to reconnect', () {
     for (final slot in routes.keys) {
       for (final route in routes[slot]!) {
+        if (!route.fits.any((fit) => fit.$1 == BuildTool.clock)) continue;
         final run = assemble(slot, route);
         var intercepted = false;
         while (run.ending == null && run.beat < 2500) {
@@ -447,7 +524,7 @@ void main() {
                     key: ValueKey((sheet, i)),
                     sheet: sheet,
                     onCompleted: (marks) {
-                      expect(marks, i == 0 ? 3 : 5);
+                      expect(marks, actions.stars);
                       wins++;
                     },
                   ),

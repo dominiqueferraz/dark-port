@@ -23,7 +23,7 @@ class HowToPlay extends StatelessWidget {
       'Board': [
         const HelpEntry(
           title: 'Endless Mode',
-          description: 'Choose Play, open a group, then choose a numbered puzzle. Complete the first puzzle to unlock the next.',
+          description: 'Choose Play, open a group, then choose a numbered puzzle. Complete a puzzle to unlock the next one.',
         ),
         const HelpEntry(
           title: 'Solution stars',
@@ -100,6 +100,10 @@ class HowToPlay extends StatelessWidget {
         HelpEntry(
           title: 'R1 · Receiver',
           description: 'R1 lights when a 1 arrives in the marked direction.',
+        ),
+        HelpEntry(
+          title: 'B0 · Dock',
+          description: 'B0 records the first 0 travelling with its arrow. The bit continues along the fiber. R1 can then accept a 1.',
         ),
         HelpEntry(
           title: 'T1 · Token',

@@ -286,7 +286,13 @@ void main() {
           final tiles = [
             for (final tool in sheet.stock.keys) find.byKey(ValueKey('tool-${tool.name}')),
           ];
-          expect(tiles.map((tile) => t.getCenter(tile).dy).toSet(), hasLength(1));
+          // At 568 points wide the shared tray fits three 44-point targets.
+          final centers = tiles.map(t.getCenter).toList();
+          expect(centers.take(3).map((p) => p.dy).toSet(), hasLength(1));
+          if (centers.length == 4) {
+            expect(centers.last.dx, centers.first.dx);
+            expect(centers.last.dy, greaterThan(centers.first.dy));
+          }
           final firstTile = tiles.first;
           expect(find.descendant(of: firstTile, matching: find.text(sheet.initialTool.label)), findsNothing);
           await t.longPress(firstTile);
@@ -351,7 +357,7 @@ void main() {
 
       await picker(false, {'second-pass': 7, 'return-crossing': 7});
       final group = find.bySemanticsLabel('Group 1. Puzzle Set');
-      expect(t.getSemantics(group).value, contains('6 of 6 Solution Stars'));
+      expect(t.getSemantics(group).value, contains('6 of 9 Solution Stars'));
       await picker(true, {});
       final locked = find.bySemanticsLabel('1.2. Return Crossing');
       expect(t.getSemantics(locked).hint, 'Complete Second Pass to unlock');
@@ -362,6 +368,12 @@ void main() {
         t.getSemantics(find.bySemanticsLabel('1.1. Second Pass')).value,
         contains('2 of 3 Solution Stars'),
       );
+      final switchback = find.byKey(const ValueKey('open-1.8'));
+      expect(t.widget<InkWell>(switchback).onTap, isNull);
+      await picker(true, {'second-pass': 3, 'return-crossing': 1});
+      expect(t.widget<InkWell>(switchback).onTap, isNotNull);
+      await picker(true, {'1.8': 1});
+      expect(t.widget<InkWell>(switchback).onTap, isNotNull);
     },
   );
 
@@ -480,7 +492,7 @@ void main() {
       await tap(find.text('Play'));
       expect(store.stars['second-pass'], 3);
       expect(store.stars['return-crossing'], 1);
-      expect(find.text(' 3 / 6'), findsOneWidget);
+      expect(find.text(' 3 / 9'), findsOneWidget);
     },
   );
 }

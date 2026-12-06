@@ -1,14 +1,14 @@
 # Switchback maze plan
 
-Puzzle Set contains two playable sheets, Second Pass and Return Crossing. Groups 2–6 are proposals.
+Puzzle Set contains three playable sheets, Second Pass, Return Crossing and Switchback. Groups 2–6 are proposals.
 
 ## Six groups of fiber mazes
 
-Group 1 introduces a single rotating plate at 1.1 and adds a second plate and player-fitted crossings at 1.2. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
+Group 1 introduces a single rotating plate at 1.1 and adds a second plate and player-fitted crossings at 1.2. Switchback at 1.3 adds routing on the rotating plate, directional NOT clips and a dock that records a 0. Groups 2–6 each have a teaching sequence and a reserved pair of parts. Their lengths are open.
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
-The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, four-port crossings and directional clocks. The source, token station and receiver are fixed. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
+The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, four-port crossings and directional clocks. Switchback also supplies two NOT clips. The source, dock, token station and receiver are fixed. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
 
 ## Maze construction rules
 
@@ -24,14 +24,26 @@ The player finishes building before launch. The counter shows the current beat. 
 
 ## Group 1 · Puzzle Set
 
-The four builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
+The eight builds below differ in their physical itineraries. Beats count cell advances and handoffs between sources. Coverage counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
 
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
 | 1.1 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 34% | 50 / 74 |
 | 1.2 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 30% | 74 / 74 |
+| 1.3 · Switchback | Join the six loose ends around two fixed crossings. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 39% | 27 / 39 / 47 / 53 |
 
 Second Pass awards Delivery, Short Route (50 beats or fewer) and Token Run. Return Crossing awards Delivery, Lower Return (westbound on the lower track) and Token Run. Only successful deliveries count. Each pair of builds earns all three stars across two runs.
+
+### Switchback reference builds
+
+| Build | B0 receives 0 | T1 pickup | R1 delivery | Stars |
+| --- | ---: | ---: | ---: | --- |
+| Direct from dock | 12 | — | 27 | Delivery |
+| Dock first | 12 | 26 | 39 | Delivery, Token Run |
+| Token first | 32 | 14 | 47 | Delivery, Token Run |
+| Clocked lower loop | 12 | 26 | 53 | Delivery, Lower Loop, Token Run |
+
+The compact returns preserve the original builds on the plate and their station order. The clocked reference build turns at beat 8. Three free sites on the approach to B0 admit three ordered CLK/NOT placements. Each leaves two positions for the other NOT before T1. Lower Loop rewards traversing the bottom-left return westbound and completing delivery. The original progress key `1.8` follows Switchback to 1.3.
 
 ## Parts reserved for Groups 2–6
 
@@ -49,7 +61,7 @@ From .6 onward in Groups 2–6, record the earlier sheet and the connection, clo
 
 ## Implementation and playtest order
 
-Both sheets have automated launch-to-result replays. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing.
+All three sheets have automated launch-to-result replays. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

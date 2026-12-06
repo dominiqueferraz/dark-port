@@ -156,4 +156,40 @@ final _sheets = [
     outerClockTarget: (p) =>
         (p.x <= 6 && p.y <= 3) || (p.x >= 12 && p.y >= 7) ? 0 : 1,
   ),
+  _chart(
+    slot: 3,
+    routeGoal: MazeRouteGoal.lowerLoop,
+    // Keep delivery credit from the original Switchback save.
+    progressId: '1.8',
+    title: 'Switchback',
+    objective: 'Wire the plate. Register a 0 at B0, then deliver a 1 to R1.',
+    frames: const [(Cell(3, 4), 7, true)],
+    rows: const [
+      '.....┌─┐......',
+      '.....│.│......',
+      '.....│.│......',
+      '.....│.│......',
+      '.....│.│......',
+      '....ooooo.....',
+      '╶───o+o+o─┐...',
+      '....ooooo.│...',
+      '..┌─┐oooo─+──╴',
+      '..│.└┐ooo.│...',
+      '..│..│.│╵.│...',
+      '..└──┘.└──┘...',
+    ],
+    source: const Cell(0, 6),
+    heading: 0,
+    stock: const {
+      BuildTool.elbow: 7,
+      BuildTool.straight: 6,
+      BuildTool.invert: 2,
+      BuildTool.clock: 1,
+    },
+    fixtures: const [
+      FiberReceiver(Cell(6, 0), 0, FiberPart.dock),
+      FiberReceiver(Cell(10, 10), 1, FiberPart.token),
+      FiberReceiver(Cell(13, 8), 0, FiberPart.receiver),
+    ],
+  ),
 ];

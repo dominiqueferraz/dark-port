@@ -197,7 +197,11 @@ void main() {
             }
             expect(
               through.length,
-              sheet.slot == 2 && i == 0 && turn == 3 ? 0 : 2,
+              switch (sheet.slot) {
+                2 when i == 0 && turn == 3 => 0,
+                3 => route == routes[3]!.first ? 6 : 8,
+                _ => 2,
+              },
               reason: '${sheet.title} plate $i at $turn quarter turns',
             );
           }
@@ -247,6 +251,17 @@ void main() {
           expect(miss.fit(const Cell(7, 0), BuildTool.straight), isTrue);
           play(miss);
           expect(miss.position, const Cell(6, 0));
+          expect(miss.openJoint, isNull);
+          blind = miss.ending == MazeEnding.openEnd;
+        }
+        if (sheet.slot == 3 && route == routes[3]!.first) {
+          final miss = JunctionMaze.fromBuild(run.build);
+          for (var i = 0; i < 2; i++) {
+            expect(miss.fit(const Cell(8, 8), BuildTool.elbow), isTrue);
+            expect(miss.fit(const Cell(8, 9), BuildTool.straight), isTrue);
+          }
+          play(miss);
+          expect(miss.position, const Cell(8, 10));
           expect(miss.openJoint, isNull);
           blind = miss.ending == MazeEnding.openEnd;
         }
