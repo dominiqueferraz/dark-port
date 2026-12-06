@@ -225,6 +225,7 @@ void main() {
       );
       await fit('straight', 6, 3, 1);
       expect(straight, findsNothing);
+      await capture('first-light-assembled');
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
       expect(find.text('Beat 9'), findsOneWidget);
@@ -264,6 +265,7 @@ void main() {
       await tester.tap(find.byTooltip('Rewind'));
       await tester.pumpAndSettle();
       await fit('elbow', 8, 3, 2);
+      await capture('underpass-assembled');
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
       expect(find.text('Beat 23'), findsOneWidget);

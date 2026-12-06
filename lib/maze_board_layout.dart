@@ -8,21 +8,46 @@ class MazeBoardLayout {
   MazeBoardLayout(this.sheet);
   final MazeSheet sheet;
 
-  // Use a compact hardware strip beyond each turntable edge. Keep the
-  // editable grid at its full pitch and use the shorter pitch for return bends.
   double get deviceScale => sheet.rotates ? .82 : 1;
+  Offset get plateOrigin =>
+      Offset(sheet.origin.x.toDouble(), sheet.origin.y.toDouble());
+  double get _radius => (sheet.side - 1) / 2;
 
-  Offset point(Cell cell) {
-    if (!sheet.rotates) return Offset(cell.x.toDouble(), cell.y.toDouble());
-    double axis(int value, int first) {
-      final last = first + sheet.side - 1;
-      if (value < first) return first - 2.39 - (first - 1 - value) * .45;
-      if (value > last) return last + 2.39 + (value - last - 1) * .45;
-      return value.toDouble();
+  // The rim has no playable squares. Spread the routing sockets across the
+  // surface and give the last fixed cell just enough length for its ferrule.
+  Offset localPoint(Cell cell) {
+    final delta = Offset(cell.x - _radius, cell.y - _radius);
+    final middle = Offset(_radius, _radius);
+    double axis(double d) {
+      final n = d.abs();
+      if (n < _radius) return d * 1.63;
+      if (n == _radius) return d.sign * (_radius + 1.15);
+      return d.sign * (_radius + 2.39 + (n - _radius - 1) * .45);
     }
 
-    return Offset(axis(cell.x, sheet.origin.x), axis(cell.y, sheet.origin.y));
+    if (!sheet.rotates) {
+      // The fixed lessons have only bare fiber between their sockets and terminals.
+      double fixedAxis(double d) {
+        if (d.abs() <= _radius ||
+            sheet.stock.containsKey(BuildTool.clock) ||
+            sheet.stock.containsKey(BuildTool.invert)) {
+          return d;
+        }
+        return d.sign * (_radius + 1.02 + .36 * (d.abs() - _radius));
+      }
+
+      return middle + Offset(fixedAxis(delta.dx), fixedAxis(delta.dy));
+    }
+    var offset = Offset(axis(delta.dx), axis(delta.dy));
+    if (delta.dx.abs() < _radius && delta.dy.abs() < _radius) {
+      // Keep the corner sockets inside the rounded face as it turns.
+      final safeRadius = rim.width / 2 - .96;
+      if (offset.distance > safeRadius) offset *= safeRadius / offset.distance;
+    }
+    return middle + offset;
   }
+
+  Offset point(Cell cell) => plateOrigin + localPoint(cell - sheet.origin);
 
   // Leave some plate visible beyond the complete socket face on fixed sheets.
   // The turntable already has a row of fixed fibers around its editable sockets.
@@ -40,7 +65,7 @@ class MazeBoardLayout {
   // to the routing plate. Keep enough paper beyond the outermost fitting.
   late final Rect field = sheet.outside.keys
       .fold<Rect>(
-        rim.outerRect.shift(point(sheet.origin)).inflate(.17),
+        rim.outerRect.shift(plateOrigin).inflate(.17),
         (area, cell) => area.expandToInclude(
           Rect.fromCircle(
             center: point(cell),
@@ -66,11 +91,12 @@ class MazeBoardLayout {
 
   Rect _opening(Cell local, int inward) {
     final bounds = rim.outerRect;
+    final port = localPoint(local);
     final center = switch (inward) {
-      0 => Offset(bounds.left, local.y.toDouble()),
-      1 => Offset(local.x.toDouble(), bounds.top),
-      2 => Offset(bounds.right, local.y.toDouble()),
-      _ => Offset(local.x.toDouble(), bounds.bottom),
+      0 => Offset(bounds.left, port.dy),
+      1 => Offset(port.dx, bounds.top),
+      2 => Offset(bounds.right, port.dy),
+      _ => Offset(port.dx, bounds.bottom),
     };
     return Rect.fromCenter(center: center, width: .70, height: .70);
   }
@@ -81,12 +107,12 @@ class MazeBoardLayout {
     final pa = point(a), pb = point(b);
     if (sheet.onPlate(a) == sheet.onPlate(b)) return (pa + pb) / 2;
     final direction = Offset((b.x - a.x).toDouble(), (b.y - a.y).toDouble());
-    final reach = sheet.rotates ? 1.99 : .5;
+    final reach = sheet.rotates ? .84 : .5;
     return sheet.onPlate(a) ? pa + direction * reach : pb - direction * reach;
   }
 
   Path plateLanePath(Cell local, FiberLane lane) =>
-      lanePath(sheet.origin + local, lane).shift(-point(sheet.origin));
+      lanePath(sheet.origin + local, lane).shift(-plateOrigin);
 
   Path lanePath(Cell cell, FiberLane lane) {
     final center = point(cell);

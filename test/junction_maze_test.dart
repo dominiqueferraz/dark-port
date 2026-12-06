@@ -136,14 +136,17 @@ void main() {
       final layout = MazeBoardLayout(sheet);
       for (var turn = 0; turn < (sheet.rotates ? 4 : 1); turn++) {
         run.turns = turn;
-        final sockets = sheet.sockets.map(run.worldCell);
-        final clear = headings.any(
-          (direction) => sockets.every((socket) {
-            final delta = layout.point(delivery) - layout.point(socket);
-            return delta.dx * direction.x + delta.dy * direction.y >= 3;
-          }),
+        final sockets = sheet.sockets.map(
+          (p) => layout.point(run.worldCell(p)),
         );
-        expect(clear, isTrue, reason: '${sheet.title}, turn $turn');
+        final nearest = sockets
+            .map((p) => (p - layout.point(delivery)).distance)
+            .reduce(math.min);
+        expect(
+          nearest,
+          inInclusiveRange(1.6, 2.9),
+          reason: '${sheet.title}, turn $turn',
+        );
       }
     }
   });
@@ -158,7 +161,7 @@ void main() {
       ]) {
         final layout = MazeBoardLayout(sheet);
         final rim = layout.rim;
-        final origin = layout.point(sheet.origin);
+        final origin = layout.plateOrigin;
         final plateArea =
             rim.width * rim.height -
             (4 - math.pi) * rim.tlRadiusX * rim.tlRadiusX;
@@ -206,7 +209,7 @@ void main() {
             );
           } else {
             expect(
-              rim.outerRect.inflate(.95).contains(center),
+              rim.outerRect.inflate(.875).contains(center),
               isFalse,
               reason: '${sheet.title} fitting $cell',
             );
@@ -224,6 +227,15 @@ void main() {
               final join = layout.joint(entry.key, inside);
               expect(layout.joint(inside, entry.key), join);
               if (sheet.rotates) {
+                // Measure the whole feeder, from its first possible clip to the
+                // first routing cell, including the fixed collar at the rim.
+                final routingCell = inside + headings[d];
+                expect(
+                  (layout.point(routingCell) - layout.point(entry.key))
+                      .distance,
+                  lessThan(2.2),
+                  reason: 'Long feeder at ${entry.key}',
+                );
                 expect(
                   (join - origin - rim.center).distance,
                   greaterThan(sweep + .15),

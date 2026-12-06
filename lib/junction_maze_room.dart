@@ -803,7 +803,7 @@ class _FiberDrawing extends CustomPainter {
       shadow(strands);
       drawStrands(map, strands);
       for (final e in map.entries.where((e) => e.value.length > 1)) {
-        final center = onPlate ? _point(e.key) : layout.point(e.key);
+        final center = onPlate ? layout.localPoint(e.key) : layout.point(e.key);
         canvas.save();
         canvas.clipRect(Rect.fromCenter(center: center, width: .7, height: .7));
         final bridge = onPlate
@@ -858,7 +858,7 @@ class _FiberDrawing extends CustomPainter {
     final outerStrands = strandPath(board.outside, layout.lanePath);
     final innerStrands = strandPath(board.fixedPlate, layout.plateLanePath);
     final radius = (board.side - 1) / 2;
-    final middle = layout.point(board.origin) + Offset(radius, radius);
+    final middle = layout.plateOrigin + Offset(radius, radius);
     void toPlateCoordinates() {
       canvas.translate(middle.dx, middle.dy);
       canvas.rotate(angle.value * math.pi / 2);
@@ -888,9 +888,9 @@ class _FiberDrawing extends CustomPainter {
     toPlateCoordinates();
     for (final local in board.sockets) {
       final box = Rect.fromCenter(
-        center: _point(local),
-        width: .89,
-        height: .89,
+        center: layout.localPoint(local),
+        width: board.rotates ? .94 : .89,
+        height: board.rotates ? .94 : .89,
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(box, const Radius.circular(.13)),
@@ -908,8 +908,8 @@ class _FiberDrawing extends CustomPainter {
             continue;
           }
           final v = vec(d),
-              start = _point(e.key) + v * .02,
-              end = _point(e.key) + v * .27;
+              start = layout.localPoint(e.key) + v * .02,
+              end = layout.localPoint(e.key) + v * .27;
           canvas.drawLine(
             start,
             end,
