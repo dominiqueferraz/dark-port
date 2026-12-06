@@ -83,7 +83,16 @@ void main() {
 
   test('Return Crossing has two routes with interchangeable clock mounts', () {
     final sheet = MazeSheet.atSlot(21);
-    final sites = sheet.clockSites!.keys.toList();
+    final empty = JunctionMaze(sheet: sheet);
+    final sites = [
+      for (final entry in sheet.outside.entries)
+        if (entry.value.length == 1 &&
+            entry.value.single.a >= 0 &&
+            entry.value.single.b == (entry.value.single.a + 2) % 4 &&
+            entry.key != sheet.source &&
+            !sheet.fixedReaders.containsKey(entry.key))
+          entry.key,
+    ];
     expect(sheet.stock, {BuildTool.junction: 2, BuildTool.clock: 3});
     expect(sheet.junctions, isEmpty);
     expect(sheet.has(FiberPart.clock), isFalse);
@@ -101,12 +110,11 @@ void main() {
       }
     }
 
-    final placements = clockBuilds(MazeBuild(sheet), 0).toList();
     final wins = <(int, int, bool), int>{};
     var builds = 0;
-    for (var near = 0; near <= 3; near++) {
-      for (var far = 0; far <= 3; far++) {
-        for (final build in placements) {
+    for (final build in clockBuilds(empty.build, 0)) {
+      for (var near = 0; near <= 3; near++) {
+        for (var far = 0; far <= 3; far++) {
           final run = JunctionMaze.fromBuild(build);
           for (var i = 0; i < near; i++) {
             expect(run.fit(const Cell(8, 6), BuildTool.junction), isTrue);
@@ -131,23 +139,6 @@ void main() {
           expect(clocks, [0, 1, 0]);
           expect(crossings, run.token ? [(6, 0), (4, 2)] : [(4, 0), (6, 2)]);
           expect(run.beat, 74);
-          // One clock on each working stretch, aimed along the winning pulse.
-          final readers = run.build.readers;
-          expect(
-            [for (var y = 1; y <= 2; y++) readers[Cell(6, y)]?.heading]
-                .whereType<int>(),
-            [3],
-          );
-          expect(
-            [for (var x = 17; x <= 18; x++) readers[Cell(x, 2)]?.heading]
-                .whereType<int>(),
-            [2],
-          );
-          expect(
-            [for (var x = 13; x <= 15; x++) readers[Cell(x, 9)]?.heading]
-                .whereType<int>(),
-            [2],
-          );
           wins.update(
             (near, far, run.token),
             (count) => count + 1,
@@ -156,8 +147,21 @@ void main() {
         }
       }
     }
-    expect(builds, 32784);
-    expect(wins, {(1, 3, false): 12, (2, 1, true): 12});
+    expect(builds, 494640);
+    expect(wins, {(1, 3, false): 120, (2, 1, true): 120});
+  });
+
+  test('a misplaced Return Crossing clock lets the bit run to the gap', () {
+    final run = assemble(21, routes[21]!.first);
+    // Move the departure CLK onto the upright below the left crossing.
+    expect(run.dropFitting(const Cell(6, 2), const Cell(8, 7)), isTrue);
+    expect(run.fittedToolAt(const Cell(8, 7)), BuildTool.clock);
+    play(run);
+    expect(run.ending, MazeEnding.openEnd);
+    expect(run.position, const Cell(4, 1));
+    expect(run.openJoint, const Cell(4, 2));
+    expect(run.rotations, [0, 0]);
+    expect(run.litSinks, isEmpty);
   });
 
   test(

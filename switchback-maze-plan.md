@@ -8,7 +8,7 @@ Group 1 has **22 playable sheets**. After the introductions at 1.0 and 1.0b, she
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
-The player finishes building before launch. Play runs it, Step follows one beat, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, directional NOTs and directional CLKs. Sources, crossings, dock B, token station T and archive A are fixed features of the sheet. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. The board and its clock sites carry matching letters.
+The player finishes building before launch. Play runs it, Step follows one beat, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, directional NOTs and directional CLKs. Sources, crossings, dock B, token station T and archive A are fixed features of the sheet. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
 
 ## Maze construction rules
 
@@ -29,7 +29,7 @@ The 49 builds below differ in their physical itineraries. Beats count cell advan
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
 | 1.0 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 34% | 50 / 74 |
-| 1.0b · Return Crossing | Fit both crossings and choose their pairings. Choose among two departure mounts, two East loop mounts and three homeward mounts. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 30% | 74 / 74 |
+| 1.0b · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 30% | 74 / 74 |
 | 1.1 · First light | Pair the inlet and outlet junctions for one of two passages around the center. | 74% | 17 / 27 |
 | 1.2 · Underpass | Fit the elbows to cross the bridges or take the return and enter the outlet from the far side. | 90% | 25 / 73 |
 | 1.3 · Turn the insert | Pair A with the outlet. One build uses its second passage on the way back. | 89% | 35 / 63 |

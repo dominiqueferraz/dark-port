@@ -90,21 +90,6 @@ class MazeBoardLayout {
     return RRect.fromRectAndRadius(surface, const Radius.circular(.23));
   }
 
-  // Keep the frame identifier off the tracks when a lead follows its edge.
-  late final Offset? labelPoint = _labelPoint();
-
-  Offset? _labelPoint() {
-    if (plate.rotates) return rim.outerRect.topLeft + const Offset(.38, .42);
-    for (var y = 0; y < plate.side; y++) {
-      final cell = Cell(0, y);
-      if (!plate.fixedPlate.containsKey(cell) &&
-          !plate.sockets.contains(cell)) {
-        return localPoint(cell);
-      }
-    }
-    return null;
-  }
-
   // The outermost point of a rounded square during a quarter turn.
   late final double _sweep =
       math.sqrt2 * (rim.width / 2 - rim.tlRadiusX) + rim.tlRadiusX;

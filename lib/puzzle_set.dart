@@ -16,6 +16,7 @@ MazeSheet _chart({
   required Map<BuildTool, int> stock,
   required List<FiberReceiver> fixtures,
   Map<Cell, int>? clocks,
+  int Function(Cell)? outerClockTarget,
   Set<Cell>? inverters,
   List<Dispatch> dispatches = const [],
 }) {
@@ -86,7 +87,15 @@ MazeSheet _chart({
     rotors: [for (var i = 0; i < axles.length; i++) axles[i]!],
     fixtures: fixtures,
     stock: stock,
-    clockSites: clocks,
+    clockSites: outerClockTarget == null
+        ? clocks
+        : {
+            for (final entry in outside.entries)
+              if (entry.value.length == 1 &&
+                  entry.value.single.b == (entry.value.single.a + 2) % 4)
+                entry.key: outerClockTarget(entry.key),
+            ...?clocks,
+          },
     inverterSites: inverters,
     dispatches: dispatches,
   );
@@ -147,14 +156,10 @@ final _sheets = [
       FiberReceiver(Cell(10, 4), 2, FiberPart.token),
       FiberReceiver(Cell(0, 5), 2, FiberPart.receiver),
     ],
-    clocks: {
-      for (var y = 1; y <= 2; y++) Cell(6, y): 0,
-      for (var x = 13; x <= 15; x++) Cell(x, 9): 0,
-      for (var x = 17; x <= 18; x++) Cell(x, 2): 1,
-      for (var x = 9; x <= 11; x++) Cell(x, 6): 1,
-      const Cell(9, 4): 1,
-      const Cell(11, 4): 1,
-    },
+    // The departure loop and the lower return turn West. The transfer
+    // tracks and the loop beyond East turn East.
+    outerClockTarget: (p) =>
+        (p.x <= 6 && p.y <= 3) || (p.x >= 12 && p.y >= 7) ? 0 : 1,
   ),
   _chart(
     slot: 1,

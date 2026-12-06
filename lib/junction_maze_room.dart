@@ -395,7 +395,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         : receipt != null && receipt.beat == run.beat
         ? dockStatus
         : run.clockInput != null
-        ? (widget.sheet.east == null && widget.sheet.rotors.isEmpty
+        ? (run.clockTarget < widget.sheet.plates.length
                   ? ''
                   : '${widget.sheet.targetMark(run.clockTarget)} · ') +
               context.t(
@@ -677,7 +677,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const clockTargetRule =
-    'W, M and E mark the west, middle and east plates. Each clock turns the plate or insert with the matching letter. On an uninterrupted stretch with several matching mounts, moving the clock changes when the pulse triggers it.';
+    'A clock acts when the bit reaches it in the direction of its arrow. If the plate turns too early or too late, the bit stops at the first gap.';
 
 const junctionSettingNames = [
   'Straight crossing',
@@ -1458,17 +1458,6 @@ class _FiberDrawing extends CustomPainter {
       for (final tip in contacts[index].moving) {
         drawContact(tip, plateJoint(tip) - drawing.plateOrigin);
       }
-      final mark = drawing.labelPoint;
-      if (board.east != null && mark != null) {
-        canvas.translate(mark.dx, mark.dy);
-        canvas.rotate(-angles[index].value * math.pi / 2);
-        lettering(
-          board.targetMark(index),
-          Offset.zero,
-          .56,
-          painted ? ink : SheetStyle.mazeIvory,
-        );
-      }
       canvas.restore();
     }
     void device(
@@ -1610,8 +1599,9 @@ class _FiberDrawing extends CustomPainter {
         }
       }
     }
-    if (board.east != null || board.rotors.isNotEmpty) {
+    if (board.rotors.isNotEmpty) {
       for (final site in (board.clockSites ?? const <Cell, int>{}).entries) {
+        if (site.value < board.plates.length) continue;
         final lane = run.lanesAt(site.key)?.singleOrNull;
         final labelOffset = lane != null && lane.a.isOdd
             ? const Offset(.5, 0)
