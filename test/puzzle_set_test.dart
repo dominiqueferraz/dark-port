@@ -81,7 +81,7 @@ void main() {
     );
   }
 
-  test('Return Crossing has exactly two wins across all launch settings', () {
+  test('Return Crossing has two routes with interchangeable clock mounts', () {
     final sheet = MazeSheet.atSlot(21);
     final sites = sheet.clockSites!.keys.toList();
     expect(sheet.stock, {BuildTool.junction: 2, BuildTool.clock: 3});
@@ -102,24 +102,24 @@ void main() {
     }
 
     final placements = clockBuilds(MazeBuild(sheet), 0).toList();
-    final wins = <(int, int, bool)>{};
+    final wins = <(int, int, bool), int>{};
     var builds = 0;
     for (var near = 0; near <= 3; near++) {
       for (var far = 0; far <= 3; far++) {
         for (final build in placements) {
           final run = JunctionMaze.fromBuild(build);
           for (var i = 0; i < near; i++) {
-            expect(run.fit(const Cell(10, 6), BuildTool.junction), isTrue);
+            expect(run.fit(const Cell(8, 6), BuildTool.junction), isTrue);
           }
           for (var i = 0; i < far; i++) {
-            expect(run.fit(const Cell(18, 6), BuildTool.junction), isTrue);
+            expect(run.fit(const Cell(12, 6), BuildTool.junction), isTrue);
           }
           builds++;
           final crossings = <(int, int)>[];
           final clocks = <int>[];
           while (run.ending == null && run.beat < 300) {
             run.step();
-            if (run.position.x == 14) {
+            if (run.position.x == 10) {
               crossings.add((run.position.y, run.heading));
             }
             if (run.clockInput != null) clocks.add(run.clockTarget);
@@ -129,20 +129,42 @@ void main() {
           expect(run.build.remaining(BuildTool.clock), 0);
           expect(run.build.remaining(BuildTool.junction), 0);
           expect(clocks, [0, 1, 0]);
-          expect(crossings, run.token ? [(6, 0), (3, 2)] : [(3, 0), (6, 2)]);
-          expect(wins.add((near, far, run.token)), isTrue);
+          expect(crossings, run.token ? [(6, 0), (4, 2)] : [(4, 0), (6, 2)]);
+          expect(run.beat, 74);
+          // One clock on each working stretch, aimed along the winning pulse.
+          final readers = run.build.readers;
+          expect(
+            [for (var y = 1; y <= 2; y++) readers[Cell(6, y)]?.heading]
+                .whereType<int>(),
+            [3],
+          );
+          expect(
+            [for (var x = 17; x <= 18; x++) readers[Cell(x, 2)]?.heading]
+                .whereType<int>(),
+            [2],
+          );
+          expect(
+            [for (var x = 13; x <= 15; x++) readers[Cell(x, 9)]?.heading]
+                .whereType<int>(),
+            [2],
+          );
+          wins.update(
+            (near, far, run.token),
+            (count) => count + 1,
+            ifAbsent: () => 1,
+          );
         }
       }
     }
-    expect(builds, 2096);
-    expect(wins, {(1, 3, false), (2, 1, true)});
+    expect(builds, 32784);
+    expect(wins, {(1, 3, false): 12, (2, 1, true): 12});
   });
 
   test(
     'moving a crossing keeps its pairing and removing it restores stock',
     () {
       final run = JunctionMaze(sheet: MazeSheet.atSlot(21));
-      const left = Cell(10, 6), right = Cell(18, 6);
+      const left = Cell(8, 6), right = Cell(12, 6);
       expect(run.turnJunction(left), isFalse);
       expect(run.fit(left, BuildTool.junction), isTrue);
       expect(run.turnJunction(left), isTrue);
@@ -150,7 +172,7 @@ void main() {
       expect(run.lanesAt(left), isNull);
       expect(run.junctionSetting(right), 1);
       expect(run.build.remaining(BuildTool.junction), 1);
-      expect(run.dropFitting(right, const Cell(7, 2)), isTrue);
+      expect(run.dropFitting(right, const Cell(6, 2)), isTrue);
       expect(run.lanesAt(right), isNull);
       expect(run.build.remaining(BuildTool.junction), 2);
     },

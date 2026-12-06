@@ -677,7 +677,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const clockTargetRule =
-    'W, M and E mark the west, middle and east plates. Each clock turns the plate or insert with the matching letter.';
+    'W, M and E mark the west, middle and east plates. Each clock turns the plate or insert with the matching letter. On an uninterrupted stretch with several matching mounts, moving the clock changes when the pulse triggers it.';
 
 const junctionSettingNames = [
   'Straight crossing',
@@ -1623,9 +1623,13 @@ class _FiberDrawing extends CustomPainter {
     }
     if (board.east != null || board.rotors.isNotEmpty) {
       for (final site in (board.clockSites ?? const <Cell, int>{}).entries) {
+        final lane = run.lanesAt(site.key)?.singleOrNull;
+        final labelOffset = lane != null && lane.a.isOdd
+            ? const Offset(.5, 0)
+            : const Offset(0, -.56);
         lettering(
           board.targetMark(site.value),
-          layout.point(site.key) + const Offset(0, -.56),
+          layout.point(site.key) + labelOffset,
           .52,
           !painted && board.onPlate(site.key) ? SheetStyle.mazeIvory : ink,
         );
