@@ -205,7 +205,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   context.t(
                     context.sheet.usesFiberConsole
                         ? 'At a crossing, the pulse stays on its strand beneath or across the raised joint. Follow the bright tip along the red core. Fixed fibers have black jackets. Fitted fibers have red jackets.'
-                        : 'At a crossing, the pulse stays on its strand beneath or across the raised joint. Teal strokes mark fixed fibers. Each fiber you fit leaves an ochre stroke.',
+                        : 'At a crossing, the strand with a pale highlight passes over the gap in the other strand. The pulse stays on its own strand. Teal strokes mark fixed fibers. Each fiber you fit leaves an ochre stroke.',
                   ),
                 ].join('\n\n'),
               ),
@@ -800,18 +800,32 @@ class _FiberDrawing extends CustomPainter {
         }
       }
 
+      final crossings = map.entries.where((e) => e.value.length > 1);
+      Offset centerOf(Cell cell) =>
+          onPlate ? layout.localPoint(cell) : layout.point(cell);
+      canvas.save();
+      if (painted && crossings.isNotEmpty) {
+        // Expose the original plate wash on either side of the upper strand.
+        final strandMask = Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(strands.getBounds().inflate(1));
+        for (final crossing in crossings) {
+          strandMask.addOval(
+            Rect.fromCircle(center: centerOf(crossing.key), radius: .33),
+          );
+        }
+        canvas.clipPath(strandMask);
+      }
       shadow(strands);
       drawStrands(map, strands);
-      for (final e in map.entries.where((e) => e.value.length > 1)) {
-        final center = onPlate ? layout.localPoint(e.key) : layout.point(e.key);
+      canvas.restore();
+      for (final e in crossings) {
+        final center = centerOf(e.key);
         canvas.save();
         canvas.clipRect(Rect.fromCenter(center: center, width: .7, height: .7));
         final bridge = onPlate
             ? layout.plateLanePath(e.key, e.value.last)
             : layout.lanePath(e.key, e.value.last);
-        if (painted) {
-          WatercolourArt.turn.paint(canvas, center, .61);
-        }
         // The bridge sleeve occludes the lower fiber at this joint.
         shadow(bridge);
         canvas.drawPath(
@@ -824,6 +838,19 @@ class _FiberDrawing extends CustomPainter {
                 : SheetStyle.fiberJacket,
         );
         drawStrands((e.key, e.value.last), bridge);
+        if (painted) {
+          // A short brush highlight follows the raised strand through the gap.
+          final axis = vec(e.value.last.a);
+          final glint = center + Offset(-axis.dy, axis.dx) * .042;
+          canvas.drawLine(
+            glint - axis * .21,
+            glint + axis * .21,
+            Paint()
+              ..color = const Color(0xb3e9f1db)
+              ..strokeWidth = .044
+              ..strokeCap = StrokeCap.round,
+          );
+        }
         canvas.restore();
       }
     }
