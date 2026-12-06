@@ -302,6 +302,7 @@ void main() {
           }
           final digits = find.byType(PuzzleDigitSocket);
           for (var i = 0; i < digits.evaluate().length; i++) {
+            expect(t.getSize(digits.at(i)), const Size.square(20));
             await checkVisible(digits.at(i));
           }
           expect(t.takeException(), isNull);

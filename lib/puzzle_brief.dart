@@ -120,7 +120,11 @@ class _TargetReadings extends StatelessWidget {
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       columnWidths: {
         0: const IntrinsicColumnWidth(),
-        if (hasRoles)
+        if (hasRoles && readings.every((r) => r.digits.length == 1))
+          2: FixedColumnWidth(
+            MediaQuery.textScalerOf(context).scale(PuzzleDigitSocket.diameter),
+          )
+        else if (hasRoles)
           1: const MinColumnWidth(
             IntrinsicColumnWidth(),
             FractionColumnWidth(.58),
@@ -161,6 +165,8 @@ class _TargetReadings extends StatelessWidget {
 }
 
 class PuzzleDigitSocket extends StatelessWidget {
+  static const double diameter = 20;
+
   const PuzzleDigitSocket(
     this.digit, {
     super.key,
@@ -175,10 +181,10 @@ class PuzzleDigitSocket extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final fill = color ?? sheet.approval;
-    final diameter = MediaQuery.textScalerOf(context).scale(25);
+    final size = MediaQuery.textScalerOf(context).scale(diameter);
     return Container(
-      width: diameter,
-      height: diameter,
+      width: size,
+      height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -189,7 +195,7 @@ class PuzzleDigitSocket extends StatelessWidget {
         '$digit',
         style:
             draftingLettering(
-              20,
+              16,
               spacing: 0,
               weight: FontWeight.w600,
               color: filled ? sheet.paper : sheet.ink,
