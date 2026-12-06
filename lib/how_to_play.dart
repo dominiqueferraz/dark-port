@@ -12,6 +12,7 @@ import 'junction_maze_room.dart'
         rotationContactRule;
 import 'localization.dart';
 import 'sheet_style.dart';
+import 'terminal_badge.dart';
 
 class HowToPlay extends StatelessWidget {
   const HowToPlay({super.key});
@@ -31,6 +32,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Source',
+          leading: TerminalBadge.source(),
           description: 'The source sends a 1.',
         ),
         HelpEntry(
@@ -99,14 +101,17 @@ class HowToPlay extends StatelessWidget {
       'Terminals': const [
         HelpEntry(
           title: 'R1 · Receiver',
+          leading: TerminalBadge(FiberPart.receiver),
           description: 'R1 lights when a 1 arrives in the marked direction.',
         ),
         HelpEntry(
           title: 'B0 · Dock',
+          leading: TerminalBadge(FiberPart.dock),
           description: 'B0 records the first 0 travelling with its arrow. The bit continues along the fiber. R1 can then accept a 1.',
         ),
         HelpEntry(
           title: 'T1 · Token',
+          leading: TerminalBadge(FiberPart.token),
           description: 'Loads the token onto a 1 arriving in the marked direction. The bit carries it onward.',
         ),
       ],

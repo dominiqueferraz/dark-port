@@ -8,6 +8,7 @@ import 'junction_maze.dart';
 import 'junction_maze_room.dart' show MazeToolIcon;
 import 'sheet_style.dart';
 import 'watercolour_rules.dart';
+import 'watercolour_icons.dart';
 
 /// Player preferences and the local progress reset.
 class SettingsScreen extends StatefulWidget {
@@ -34,7 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: [
           DraftingDialogButton(
             context.t('Reset progress'),
-            Icons.restart_alt,
+            const SheetIcon(SheetGlyph.reset, size: 16),
             () => Navigator.pop(context, true),
             primary: true,
           ),

@@ -40,7 +40,7 @@ class TitleCover extends StatelessWidget {
         actions: [
           DraftingDialogButton(
             context.t('Open-source licenses'),
-            Icons.article_outlined,
+            const Icon(Icons.article_outlined, size: 16),
             () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const LicensesScreen()),
             ),

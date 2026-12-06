@@ -8,6 +8,7 @@ import 'localization.dart';
 import 'junction_maze.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
+import 'watercolour_icons.dart';
 
 class SheetPicker extends StatefulWidget {
   const SheetPicker({
@@ -182,7 +183,7 @@ class _SheetPickerState extends State<SheetPicker> {
       open: widget.onGroup,
       current: done < members.length,
       complete: done == members.length,
-      icon: Icons.arrow_forward,
+      icon: const Icon(Icons.arrow_forward, size: 13),
       starLabel: context.t('{earned} of {total} Solution Stars', {
         'earned': earned,
         'total': total,
@@ -239,10 +240,10 @@ class _SheetPickerState extends State<SheetPicker> {
       current: current,
       complete: complete,
       icon: !unlocked
-          ? Icons.lock_outline
+          ? const Icon(Icons.lock_outline, size: 13)
           : complete
-          ? Icons.replay
-          : Icons.play_arrow,
+          ? const SheetIcon(SheetGlyph.reset, size: 13)
+          : const SheetIcon(SheetGlyph.play, size: 13),
       awards: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 2,
@@ -268,7 +269,7 @@ class _SheetPickerState extends State<SheetPicker> {
     required VoidCallback? open,
     required bool current,
     required bool complete,
-    required IconData icon,
+    required Widget icon,
     required Widget awards,
   }) {
     final sheet = context.sheet;
@@ -324,10 +325,11 @@ class _SheetPickerState extends State<SheetPicker> {
                               ),
                             ),
                           ),
-                          Icon(
-                            icon,
-                            size: 13,
-                            color: complete ? sheet.stamp : sheet.ink,
+                          IconTheme.merge(
+                            data: IconThemeData(
+                              color: complete ? sheet.stamp : sheet.ink,
+                            ),
+                            child: icon,
                           ),
                         ],
                       ),

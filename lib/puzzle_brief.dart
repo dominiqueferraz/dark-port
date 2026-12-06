@@ -6,6 +6,7 @@ import 'localization.dart';
 import 'sheet_style.dart';
 
 typedef PuzzleReading = ({
+  Widget? badge,
   String label,
   String? role,
   String description,
@@ -89,23 +90,10 @@ class _TargetReadings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = draftingLettering(15, spacing: .05);
-    Widget label(String text, {bool terminal = false}) => ExcludeSemantics(
+    Widget label(String text, {Widget? badge}) => ExcludeSemantics(
       child: Padding(
         padding: const EdgeInsets.only(right: 6),
-        child: terminal
-            ? Container(
-                margin: const EdgeInsets.symmetric(vertical: 1.5),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  color: context.sheet.usesFiberConsole
-                      ? SheetStyle.fiberPlate
-                      : context.sheet.ink,
-                ),
-                child: Text(text, style: style.copyWith(color: Colors.white)),
-              )
-            : Text(text, style: style),
+        child: badge ?? Text(text, style: style),
       ),
     );
     return Table(
@@ -126,7 +114,7 @@ class _TargetReadings extends StatelessWidget {
         for (final reading in readings)
           TableRow(
             children: [
-              label(reading.label, terminal: true),
+              label(reading.label, badge: reading.badge),
               if (hasRoles) label(reading.role ?? ''),
               Semantics(
                 label: reading.description,

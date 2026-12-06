@@ -17,6 +17,7 @@ import 'parts_tray.dart';
 import 'puzzle_console.dart';
 import 'puzzle_brief.dart';
 import 'sheet_style.dart';
+import 'terminal_badge.dart';
 import 'watercolour_art.dart';
 import 'watercolour_icons.dart';
 
@@ -466,6 +467,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       int digit,
       bool complete,
     ) => (
+      badge: TerminalBadge(part),
       label: part.label,
       role: context.t(role),
       description: part == FiberPart.dock && dockStatus != null
@@ -609,6 +611,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   ),
                 for (final (i, dispatch) in widget.sheet.dispatches.indexed)
                   (
+                    badge: null,
                     label: 'S${i + 1} · ${dispatch.digit}',
                     role: '→ R${i + 1}',
                     description: context.t(
@@ -772,7 +775,7 @@ class MazePartRules extends StatelessWidget {
       ),
       const HelpEntry(
         title: 'Part directions',
-        description: 'CLK and NOT act when the pulse follows their arrow. A straight, elbow or crossing carries the pulse either way along each connected passage.',
+        description: 'The round CLK and capsule-shaped NOT act when the pulse follows their arrow. A straight, elbow or crossing carries the pulse either way along each connected passage.',
       ),
       for (final tool in tools)
         HelpEntry(
@@ -855,17 +858,13 @@ void _paintClip(Canvas canvas, BuildTool tool, SheetStyle sheet, int heading) {
   final clock = tool == BuildTool.clock;
   final art = clock ? WatercolourArt.turn : WatercolourArt.invert;
   final slot = Rect.fromCenter(center: Offset.zero, width: .82, height: .74);
-  final face = art.faceIn(slot);
   final painted = sheet.usesWatercolourPaper;
-  final body = RRect.fromRectAndRadius(
-    face,
-    Radius.circular(painted ? face.height / 2 : .12),
+  art.paintSymbolFace(
+    canvas,
+    slot,
+    painted: painted,
+    fill: painted ? SheetStyle.mazeIvory : SheetStyle.fittingInk,
   );
-  canvas.drawRRect(
-    body,
-    Paint()..color = painted ? SheetStyle.mazeIvory : SheetStyle.fittingInk,
-  );
-  if (painted) art.paintIn(canvas, slot);
 
   final mark = Paint()
     ..style = PaintingStyle.stroke
@@ -1480,89 +1479,57 @@ class _FiberDrawing extends CustomPainter {
     void device(
       Cell cell,
       int direction,
-      String label,
       Color fill,
       Color ink, {
-      bool terminal = false,
-      bool numbered = false,
+      FiberPart? part,
+      String? numberedLabel,
     }) {
       final c = layout.point(cell);
+      final terminal =
+          part == FiberPart.receiver || part == FiberPart.zeroReceiver;
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.scale(MazeBoardLayout.deviceScale);
-      canvas.translate(-c.dx, -c.dy);
-      final rect = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: c,
-          width: numbered ? 1.48 : .91,
-          height: numbered ? 1.02 : .70,
-        ),
-        Radius.circular(numbered && !terminal ? .52 : .15),
-      );
-      var face = rect.outerRect;
-      if (painted && !numbered) {
-        final art = switch (label) {
-          '1' => WatercolourArt.source,
-          'T1' => WatercolourArt.token,
-          _ => WatercolourArt.sink,
-        };
-        face = art.faceIn(face);
-        final backing = Paint()
-          ..color = fill == targetInk ? fill : SheetStyle.mazeIvory;
-        if (art == WatercolourArt.token) {
-          canvas.drawPath(
-            Path()..addPolygon([
-              face.topCenter,
-              face.centerRight,
-              face.bottomCenter,
-              face.centerLeft,
-            ], true),
-            backing,
-          );
-        } else {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              face.deflate(.015),
-              Radius.circular(face.height / 2),
-            ),
-            backing,
-          );
-        }
-        art.paintIn(canvas, rect.outerRect);
-      } else {
-        canvas.drawRRect(
-          rect,
-          pen
-            ..style = PaintingStyle.fill
-            ..color = fill,
+      final Size face;
+      if (numberedLabel != null) {
+        face = const Size(1.48, 1.02);
+        final body = RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: face.width,
+            height: face.height,
+          ),
+          Radius.circular(terminal ? .15 : .52),
         );
+        canvas.drawRRect(body, Paint()..color = fill);
         canvas.drawRRect(
-          rect,
-          pen
-            ..style = PaintingStyle.stroke
+          body,
+          Paint()
             ..color = ink
-            ..strokeWidth = numbered ? .075 : .035,
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .075,
         );
+        lettering(numberedLabel, Offset.zero, .78, ink);
+      } else {
+        // Lay out the terminal lettering in logical pixels.
+        canvas.save();
+        canvas.scale(1 / u);
+        face =
+            paintTerminalBadge(
+              canvas,
+              part,
+              sheet,
+              u,
+              fill: fill,
+              ink: ink,
+            ).size /
+            u;
+        canvas.restore();
       }
-      final textSize = numbered
-          ? .78
-          : painted
-          ? math.min(
-              .46,
-              math.min(face.height * .90, face.width / (label.length * .62)),
-            )
-          : .46;
-      lettering(
-        label,
-        face.center,
-        textSize,
-        !painted && fill == targetInk ? Colors.white : ink,
-      );
       final halfExtent = (direction.isEven ? face.width : face.height) / 2;
       // A receiver's arrow enters its face. Through stations and sources
       // show their working direction at the outgoing edge.
-      final tip =
-          c + vec(direction) * (terminal ? -halfExtent : halfExtent + .17);
+      final tip = vec(direction) * (terminal ? -halfExtent : halfExtent + .17);
       _paintDirectionArrow(canvas, tip, direction, sheet.ink);
       canvas.restore();
     }
@@ -1609,16 +1576,15 @@ class _FiberDrawing extends CustomPainter {
         ? _drawTravelLight(canvas, currentStrand!)
         : null;
     if (board.dispatches.isEmpty) {
-      device(board.source, board.sourceHeading, '1', SheetStyle.mazeIvory, ink);
+      device(board.source, board.sourceHeading, SheetStyle.mazeIvory, ink);
     } else {
       for (final (i, dispatch) in board.dispatches.indexed) {
         device(
           dispatch.source,
           dispatch.heading,
-          'S${i + 1}',
           SheetStyle.mazeIvory,
           ink,
-          numbered: true,
+          numberedLabel: 'S${i + 1}',
         );
       }
     }
@@ -1643,12 +1609,10 @@ class _FiberDrawing extends CustomPainter {
       device(
         d.at,
         d.heading,
-        receiver < 0 ? d.part.label : 'R${receiver + 1}',
         lit ? targetInk : SheetStyle.mazeIvory,
         lit ? SheetStyle.mazeIvory : ink,
-        numbered: receiver >= 0,
-        terminal:
-            d.part == FiberPart.receiver || d.part == FiberPart.zeroReceiver,
+        part: d.part,
+        numberedLabel: receiver < 0 ? null : 'R${receiver + 1}',
       );
     }
     final c = layout.point(run.position);
@@ -1666,20 +1630,20 @@ class _FiberDrawing extends CustomPainter {
                 );
       canvas.drawCircle(
         pos,
-        painted ? .245 : .197,
+        .245,
         pen
           ..style = PaintingStyle.fill
           ..color = SheetStyle.mazeIvory,
       );
       canvas.drawCircle(
         pos,
-        painted ? .2 : .17,
+        .2,
         pen..color = painted ? field.beam : SheetStyle.fittingInk,
       );
       lettering(
         '${run.digit}',
         pos,
-        painted ? .32 : .29,
+        .32,
         painted ? SheetStyle.mazeIvory : Colors.white,
       );
     }

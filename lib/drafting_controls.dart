@@ -275,7 +275,7 @@ class DraftingDialogButton extends StatelessWidget {
     this.primary = false,
   });
   final String label;
-  final IconData icon;
+  final Widget icon;
   final VoidCallback? onPressed;
   final bool primary;
 
@@ -284,7 +284,7 @@ class DraftingDialogButton extends StatelessWidget {
     final sheet = context.sheet;
     return FilledButton.icon(
       onPressed: onPressed,
-      icon: Icon(icon, size: 16),
+      icon: icon,
       label: Text(label),
       style: FilledButton.styleFrom(
         backgroundColor: primary
@@ -510,7 +510,7 @@ class ConsoleTools extends StatelessWidget {
           key: undoKey,
           tooltip: context.t('Undo'),
           onPressed: onUndo,
-          icon: const Icon(Icons.undo),
+          icon: const SheetIcon(SheetGlyph.undo),
         ),
       ),
       const DraftingCellDivider(),
@@ -519,7 +519,7 @@ class ConsoleTools extends StatelessWidget {
           key: redoKey,
           tooltip: context.t('Redo'),
           onPressed: onRedo,
-          icon: const Icon(Icons.redo),
+          icon: const SheetIcon(SheetGlyph.redo),
         ),
       ),
       const DraftingCellDivider(),
@@ -527,7 +527,7 @@ class ConsoleTools extends StatelessWidget {
         child: consoleButton(
           tooltip: context.t('Reset room'),
           onPressed: onReset,
-          icon: const Icon(Icons.restart_alt),
+          icon: const SheetIcon(SheetGlyph.reset),
         ),
       ),
     ],

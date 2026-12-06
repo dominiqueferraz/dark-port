@@ -189,6 +189,46 @@ enum WatercolourArt {
     slot,
   );
 
+  /// The outline and backing share a silhouette in both themes. Painted
+  /// outlines carry their own pigment around the edge of the face.
+  Rect paintSymbolFace(
+    Canvas canvas,
+    Rect slot, {
+    required bool painted,
+    required Color fill,
+    Color? outline,
+    double strokeWidth = 1,
+  }) {
+    final face = faceIn(slot);
+    final path = Path();
+    if (this == token) {
+      path.addPolygon([
+        face.topCenter,
+        face.centerRight,
+        face.bottomCenter,
+        face.centerLeft,
+      ], true);
+    } else {
+      path.addRRect(
+        RRect.fromRectAndRadius(face, Radius.circular(face.height / 2)),
+      );
+    }
+    canvas.drawPath(path, Paint()..color = fill);
+    if (painted) {
+      paintIn(canvas, slot);
+    } else if (outline != null) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = outline
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+    return face;
+  }
+
   void paintIn(Canvas canvas, Rect slot) {
     final source = _pigmentBounds;
     final face = faceIn(slot);
