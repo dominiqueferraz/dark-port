@@ -79,24 +79,6 @@ enum WatercolourArt {
     _ => throw ArgumentError.value(group, 'group'),
   };
 
-  // A crop of the unprinted paper keeps the board grain at the same scale
-  // as the surrounding sheet without repeating the painted page margins.
-  static void paintPaperGrain(Canvas canvas, Rect bounds) {
-    final image = paper._image;
-    if (image == null) return;
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(
-        image.width * .22,
-        image.height * .20,
-        image.width * .56,
-        image.height * .60,
-      ),
-      bounds,
-      Paint()..filterQuality = FilterQuality.medium,
-    );
-  }
-
   // Follow the painted edge of the original Turn or Copy sprite along a fiber.
   // Each row samples pigment across the stroke, including its irregular edge.
   static final _shaders = <WatercolourArt, ui.ImageShader>{};
@@ -260,18 +242,22 @@ enum WatercolourArt {
     child: CustomPaint(painter: _StationIllustration(_image!, etched)),
   );
 
-  Widget illustration({BoxFit fit = BoxFit.contain, Color? paperTint}) =>
-      RawImage(
-        image: _image,
-        fit: fit,
-        filterQuality: FilterQuality.medium,
-        color: switch (this) {
-          paper => paperTint ?? const Color(0xffd7d4cf),
-          tabWash => const Color(0xffbfbcb6),
-          _ => null,
-        },
-        colorBlendMode: BlendMode.screen,
-      );
+  Widget illustration({
+    Key? key,
+    BoxFit fit = BoxFit.contain,
+    Color? paperTint,
+  }) => RawImage(
+    key: key,
+    image: _image,
+    fit: fit,
+    filterQuality: FilterQuality.medium,
+    color: switch (this) {
+      paper => paperTint ?? const Color(0xffd7d4cf),
+      tabWash => const Color(0xffbfbcb6),
+      _ => null,
+    },
+    colorBlendMode: BlendMode.screen,
+  );
 }
 
 class _StationIllustration extends CustomPainter {

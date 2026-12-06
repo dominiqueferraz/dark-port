@@ -459,6 +459,17 @@ void main() {
           await t.pumpAndSettle();
           final board = t.getRect(find.byKey(const ValueKey('playing-area')));
           final info = t.getRect(find.byKey(const ValueKey('puzzle-info')));
+          final wash = find.byKey(const ValueKey('board-wash'));
+          if (style.usesWatercolourPaper) {
+            expect(t.getRect(wash), board);
+            await t.tap(find.byTooltip('Zoom in'));
+            await t.pumpAndSettle();
+            expect(t.getRect(wash), board);
+            await t.tap(find.byTooltip('Fit board'));
+            await t.pumpAndSettle();
+          } else {
+            expect(wash, findsNothing);
+          }
           final layout = MazeBoardLayout(sheet);
           final socket = sheet.sockets.first + sheet.origin;
           final pitch = t

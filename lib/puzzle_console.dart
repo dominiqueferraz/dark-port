@@ -163,75 +163,83 @@ class PuzzleConsole extends StatelessWidget {
     final sheet = context.sheet;
     return Scaffold(
       backgroundColor: boardColor ?? sheet.paper,
-      body: CustomPaint(
-        painter: sheet.usesWatercolourPaper ? const _PaperGrain() : null,
-        child: LayoutBuilder(
-          builder: (context, bounds) {
-            final insets = MediaQuery.paddingOf(context);
-            final safeWidth = bounds.maxWidth - insets.horizontal;
-            final width = math.min(
-              safeWidth * .50,
-              math.max(
-                safeWidth < 600 ? 4 * consoleButtonSize.width : 198.0,
-                safeWidth / 3,
-              ),
-            );
-            return BoardViewport(
-              lessonTarget: lessonTarget,
-              cellCenter: cellCenter,
-              board: board,
-              layout: (viewport, zoom) => Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: SafeArea(
-                      right: false,
-                      // Balance the device insets around the board's centre.
-                      // The info panel owns the physical right edge.
-                      minimum: EdgeInsets.symmetric(
-                        horizontal: insets.left,
-                        vertical: math.max(insets.top, insets.bottom),
+      body: LayoutBuilder(
+        builder: (context, bounds) {
+          final insets = MediaQuery.paddingOf(context);
+          final safeWidth = bounds.maxWidth - insets.horizontal;
+          final width = math.min(
+            safeWidth * .50,
+            math.max(
+              safeWidth < 600 ? 4 * consoleButtonSize.width : 198.0,
+              safeWidth / 3,
+            ),
+          );
+          return BoardViewport(
+            lessonTarget: lessonTarget,
+            cellCenter: cellCenter,
+            board: board,
+            layout: (viewport, zoom) => Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (sheet.usesWatercolourPaper)
+                        WatercolourArt.paper.illustration(
+                          key: const ValueKey('board-wash'),
+                          fit: BoxFit.fill,
+                          paperTint: Colors.black,
+                        ),
+                      SafeArea(
+                        right: false,
+                        // Balance the device insets around the board's centre.
+                        // The info panel owns the physical right edge.
+                        minimum: EdgeInsets.symmetric(
+                          horizontal: insets.left,
+                          vertical: math.max(insets.top, insets.bottom),
+                        ),
+                        child: viewport,
                       ),
-                      child: viewport,
-                    ),
+                    ],
                   ),
-                  SizedBox(
-                    width: width + insets.right,
-                    child: DecoratedBox(
-                      key: const ValueKey('puzzle-info'),
-                      decoration: BoxDecoration(
-                        color: sheet.paper,
-                        border: sheet.usesWatercolourPaper
-                            ? null
-                            : Border(left: BorderSide(color: sheet.fineRule)),
-                      ),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (sheet.usesWatercolourPaper)
-                            RotatedBox(
-                              quarterTurns: 1,
-                              child: WatercolourArt.paper.illustration(
-                                fit: BoxFit.fill,
-                                paperTint: const Color(0xff726c60),
-                              ),
-                            ),
-                          SafeArea(
-                            left: false,
-                            child: DefaultTextStyle.merge(
-                              style: TextStyle(color: sheet.ink),
-                              child: _info(context, zoom),
+                ),
+                SizedBox(
+                  width: width + insets.right,
+                  child: DecoratedBox(
+                    key: const ValueKey('puzzle-info'),
+                    decoration: BoxDecoration(
+                      color: sheet.paper,
+                      border: sheet.usesWatercolourPaper
+                          ? null
+                          : Border(left: BorderSide(color: sheet.fineRule)),
+                    ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (sheet.usesWatercolourPaper)
+                          RotatedBox(
+                            quarterTurns: 1,
+                            child: WatercolourArt.paper.illustration(
+                              fit: BoxFit.fill,
+                              paperTint: const Color(0xff726c60),
                             ),
                           ),
-                        ],
-                      ),
+                        SafeArea(
+                          left: false,
+                          child: DefaultTextStyle.merge(
+                            style: TextStyle(color: sheet.ink),
+                            child: _info(context, zoom),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            );
-          },
-        ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -476,15 +484,4 @@ class _ConsoleFrame extends CustomPainter {
 
   @override
   bool shouldRepaint(_ConsoleFrame old) => sheet != old.sheet;
-}
-
-class _PaperGrain extends CustomPainter {
-  const _PaperGrain();
-
-  @override
-  void paint(Canvas canvas, Size size) =>
-      WatercolourArt.paintPaperGrain(canvas, Offset.zero & size);
-
-  @override
-  bool shouldRepaint(_PaperGrain oldDelegate) => false;
 }
