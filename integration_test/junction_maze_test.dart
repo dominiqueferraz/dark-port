@@ -91,7 +91,11 @@ void main() {
         expect(tester.getRect(mark).right, lessThan(info.left));
       }
 
-      void checkBoardCentre(String firstSocket, String oppositeSocket) {
+      void checkBoardCentre(
+        String firstSocket,
+        String oppositeSocket, {
+        double extraColumnsOnRight = 0,
+      }) {
         final console = tester.getRect(find.byType(PuzzleConsole));
         final panel = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
         final centre = Offset(
@@ -100,7 +104,10 @@ void main() {
         );
         final first = tester.getCenter(find.byKey(ValueKey(firstSocket)));
         final opposite = tester.getCenter(find.byKey(ValueKey(oppositeSocket)));
-        expect(((first + opposite) / 2 - centre).distance, lessThan(.01));
+        final pitch = tester.getSize(find.byKey(ValueKey(firstSocket))).width;
+        final boardCentre =
+            (first + opposite) / 2 + Offset(extraColumnsOnRight * pitch / 2, 0);
+        expect((boardCentre - centre).distance, lessThan(.01));
       }
 
       void checkProgress() {
@@ -155,7 +162,7 @@ void main() {
       }
 
       checkProgress();
-      checkBoardCentre('fit-2-3', 'fit-6-3');
+      checkBoardCentre('fit-2-3', 'fit-6-3', extraColumnsOnRight: 1);
       expect(find.text('1.1'), findsOneWidget);
       expect(find.text('Light the receiver.'), findsOneWidget);
       expect(find.text('R1'), findsOneWidget);
@@ -205,7 +212,7 @@ void main() {
       await fit('straight', 6, 3, 1);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
-      expect(find.text('Beat 8'), findsOneWidget);
+      expect(find.text('Beat 9'), findsOneWidget);
       expect(
         find.byWidgetPredicate((w) => w is PuzzleDigitSocket && w.filled),
         findsOneWidget,
@@ -217,7 +224,7 @@ void main() {
       await fit('elbow', 6, 3, 4);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
-      expect(find.text('Beat 12'), findsOneWidget);
+      expect(find.text('Beat 13'), findsOneWidget);
       await capture('first-light-detour');
       await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();
@@ -231,7 +238,7 @@ void main() {
       await fit('elbow', 7, 3, 3);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
-      expect(find.text('Beat 9'), findsOneWidget);
+      expect(find.text('Beat 11'), findsOneWidget);
       await tester.tap(find.byTooltip('Edit launch build'));
       await tester.pumpAndSettle();
       await fit('elbow', 2, 4, 3);
@@ -244,7 +251,7 @@ void main() {
       await fit('elbow', 8, 3, 2);
       await tester.tap(find.byTooltip('Play'));
       await waitForBoardResult('The receiver lit up.');
-      expect(find.text('Beat 21'), findsOneWidget);
+      expect(find.text('Beat 23'), findsOneWidget);
       await capture('underpass-return');
       await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();

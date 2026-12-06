@@ -102,7 +102,7 @@ void main() {
         trace(direct),
         containsAllInOrder([const Cell(3, 3), crossing, const Cell(5, 3)]),
       );
-      expect(direct.beat, 8);
+      expect(direct.beat, 9);
       for (var tap = 0; tap < 3; tap++) {
         expect(r.fit(inlet, BuildTool.elbow), isTrue);
       }
@@ -112,9 +112,36 @@ void main() {
       expect(r.build.remaining(BuildTool.straight), 2);
       expect(r.build.remaining(BuildTool.elbow), 0);
       expect(trace(r), isNot(contains(crossing)));
-      expect(r.beat, 12);
+      expect(r.beat, 13);
     },
   );
+
+  test('delivery has a clear lead beyond the editable routing area', () {
+    for (final sheet in [
+      MazeSheet.firstLight,
+      MazeSheet.underpass,
+      MazeSheet.switchback,
+    ]) {
+      final run = JunctionMaze(sheet: sheet);
+      final delivery = sheet.fixtures
+          .singleWhere(
+            (r) => r.part == FiberPart.receiver || r.part == FiberPart.archive,
+          )
+          .at;
+      expect(sheet.onPlate(delivery), isFalse, reason: sheet.title);
+      for (var turn = 0; turn < (sheet.rotates ? 4 : 1); turn++) {
+        run.turns = turn;
+        final sockets = sheet.sockets.map(run.worldCell);
+        final clear = headings.any(
+          (direction) => sockets.every((socket) {
+            final delta = delivery - socket;
+            return delta.x * direction.x + delta.y * direction.y >= 3;
+          }),
+        );
+        expect(clear, isTrue, reason: '${sheet.title}, turn $turn');
+      }
+    }
+  });
 
   test('Underpass keeps both bridges on their own strand', () {
     final sheet = MazeSheet.underpass;
@@ -146,7 +173,7 @@ void main() {
       }
       expect(crossings, [(first, winding ? 3 : 0), (second, winding ? 1 : 0)]);
       expect(run.ending, MazeEnding.lit);
-      expect(run.beat, winding ? 21 : 9);
+      expect(run.beat, winding ? 23 : 11);
     }
   });
 

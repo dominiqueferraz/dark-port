@@ -120,16 +120,16 @@ class MazeSheet {
     objective: 'Light the receiver.',
     guide: 'The plate stays still. Send the 1 to R1. Choose a straight or elbow and tap an outlined gap to fit it. Tap the fitted piece again to turn it. Lift returns it to the tray. At a crossing the pulse follows the same strand. Play runs your route, Step follows one cell and Rewind lets you edit it.',
     initialTool: BuildTool.straight,
-    width: 9,
+    width: 10,
     height: 7,
     source: const Cell(0, 3),
     origin: _firstOrigin,
     side: _firstSide,
     sockets: _firstGaps,
     stock: const {BuildTool.straight: 2, BuildTool.elbow: 2},
-    fixtures: const [FiberReceiver(Cell(8, 3), 0, FiberPart.receiver)],
+    fixtures: const [FiberReceiver(Cell(9, 3), 0, FiberPart.receiver)],
     outside: _lay(const [
-      [Cell(0, 3), Cell(8, 3)],
+      [Cell(0, 3), Cell(9, 3)],
     ], (p) => !_inside(p - _firstOrigin, _firstSide)),
     fixedPlate: _lay(const [
       [Cell(0, 2), Cell(4, 2)],
@@ -138,6 +138,7 @@ class MazeSheet {
     ], (p) => !_firstGaps.contains(p)),
   );
 
+  static const _underpassOrigin = Cell(2, 1), _underpassSide = 7;
   static final _underpassGaps = {
     const Cell(0, 3),
     const Cell(5, 2),
@@ -152,14 +153,15 @@ class MazeSheet {
     width: 10,
     height: 9,
     source: const Cell(0, 4),
-    origin: const Cell(2, 1),
-    side: 7,
+    origin: _underpassOrigin,
+    side: _underpassSide,
     sockets: _underpassGaps,
     stock: const {BuildTool.elbow: 3},
-    fixtures: const [FiberReceiver(Cell(7, 2), 3, FiberPart.receiver)],
+    fixtures: const [FiberReceiver(Cell(7, 0), 3, FiberPart.receiver)],
     outside: _lay(const [
       [Cell(0, 4), Cell(2, 4)],
-    ], (p) => p.x < 2),
+      [Cell(7, 1), Cell(7, 0)],
+    ], (p) => !_inside(p - _underpassOrigin, _underpassSide)),
     fixedPlate: _lay(const [
       // The winding passage runs underneath the direct strand at both bridges.
       [
@@ -174,8 +176,8 @@ class MazeSheet {
         Cell(5, 2),
       ],
       [Cell(0, 3), Cell(0, 2), Cell(5, 2)],
-      [Cell(5, 2), Cell(5, 1)],
-    ], (p) => !_underpassGaps.contains(p)),
+      [Cell(5, 2), Cell(5, -1)],
+    ], (p) => _inside(p, _underpassSide) && !_underpassGaps.contains(p)),
   );
 
   static const _origin = Cell(4, 3), _side = 7, _source = Cell(0, 1);
