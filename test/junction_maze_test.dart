@@ -178,6 +178,61 @@ void main() {
     expect(footer.right, header.right);
   });
 
+  testWidgets('Double Spiral fills the usable pane on resize at Fit', (
+    t,
+  ) async {
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    const insets = EdgeInsets.fromLTRB(58, 0, 22, 18);
+    for (final size in [
+      const Size(950, 430),
+      const Size(1024, 768),
+      const Size(1200, 350),
+    ]) {
+      await t.binding.setSurfaceSize(size);
+      await t.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(padding: insets),
+            child: child!,
+          ),
+          home: JunctionMazeRoom(sheet: doubleSpiral),
+        ),
+      );
+      await t.pumpAndSettle();
+      final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
+      final view = t.getRect(find.byKey(const ValueKey('playing-area')));
+      expect(
+        view,
+        Rect.fromLTRB(
+          pane.left + insets.left,
+          pane.top,
+          pane.right,
+          pane.bottom - insets.bottom,
+        ),
+      );
+      final disc = t.getRect(find.byKey(const ValueKey('rotor-A')));
+      expect(disc.width, closeTo(disc.height, .01));
+      final pitch = disc.width / 3;
+      final layout = MazeBoardLayout(doubleSpiral).fittedTo(view.size);
+      expect(layout.field.width * pitch, closeTo(view.width, .01));
+      expect(layout.field.height * pitch, closeTo(view.height, .01));
+
+      await t.tap(find.byKey(const ValueKey('tool-clock')));
+      await t.pump();
+      for (final cell in doubleSpiral.clockSites!.keys) {
+        final target = t.getCenter(
+          find.byKey(ValueKey('fit-${cell.x}-${cell.y}')),
+        );
+        final expected =
+            view.center + (layout.point(cell) - layout.field.center) * pitch;
+        expect((target - expected).distance, lessThan(.01));
+        if (cell.y == 0) {
+          expect(target.dy - view.top, closeTo(.84 * pitch, .01));
+        }
+      }
+    }
+  });
+
   testWidgets(
     'short landscape fits the maze and keeps every tray part and reading reachable',
     (t) async {
@@ -185,7 +240,7 @@ void main() {
       addTearDown(() => t.binding.setSurfaceSize(null));
       final tileSizes = <(MazeSheet, BuildTool), Size>{};
       for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
-        for (final sheet in allMazeSheets) {
+        for (final sheet in {...allMazeSheets, doubleSpiral}) {
           await t.pumpWidget(
             MaterialApp(
               home: SheetLook(
@@ -246,7 +301,7 @@ void main() {
           } else {
             expect(wash, findsNothing);
           }
-          final layout = MazeBoardLayout(sheet);
+          final layout = MazeBoardLayout(sheet).fittedTo(board.size);
           final build = JunctionMaze(sheet: sheet);
           final socket = [
             ...sheet.routingSites,

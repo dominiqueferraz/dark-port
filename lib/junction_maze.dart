@@ -2,6 +2,7 @@ import 'maze_grid.dart' show Cell, headings;
 
 part 'puzzle_set.dart';
 part 'branching_passages.dart';
+part 'dense_maze.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
 typedef Rotor = ({int plate, Cell center, InsertPattern pattern});
@@ -186,7 +187,9 @@ final branchingPassages = (
   title: 'Branching Passages',
   sheets: List<MazeSheet>.unmodifiable(_branchingSheets),
 );
-final mazeGroups = [puzzleSet, branchingPassages];
+final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
+    ? [(number: 1, title: 'Maze Lab', sheets: [doubleSpiral])]
+    : [puzzleSet, branchingPassages];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];
 
 class MazePlate {
@@ -274,6 +277,7 @@ class MazeSheet {
     required this.slot,
     this.group = 1,
     this.parBeats,
+    this.fillPlayingArea = false,
     this.routingSites = const {},
     required this.routeGoal,
     required this.progressId,
@@ -301,6 +305,7 @@ class MazeSheet {
   });
   final int group, slot;
   final int? parBeats;
+  final bool fillPlayingArea;
   final Set<Cell> routingSites;
   final MazeRouteGoal routeGoal;
   String get number => '$group.$slot';

@@ -89,7 +89,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Zoom in',
-          description: 'Pinch or scroll to zoom around a point. Drag to pan. Tap the magnifier to choose a scale up to 10× or fit the whole maze.',
+          description: 'Choose Fit board in the magnifier to see every plate and outer lead. Pinch or scroll to zoom around a point, or choose a scale up to 10×. Drag to pan.',
         ),
       ],
       'Parts': [

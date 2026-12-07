@@ -9,6 +9,7 @@ MazeSheet _chart({
   required int slot,
   int group = 1,
   int? parBeats,
+  bool fillPlayingArea = false,
   required MazeRouteGoal routeGoal,
   required String progressId,
   required String title,
@@ -54,6 +55,10 @@ MazeSheet _chart({
   final outsideSockets = <Cell>{};
   final axles = <int, Rotor>{};
   final routingSites = <Cell>{};
+  final fixedTurns = {
+    for (final fixture in fixtures)
+      if (fixture.part == FiberPart.turn) fixture.at,
+  };
   final junctions = <Cell, int>{};
   for (final (y, row) in rows.indexed) {
     assert(row.length == rows.first.length);
@@ -96,7 +101,17 @@ MazeSheet _chart({
           pattern: insertPatterns[index],
         );
       } else {
-        (owner < 0 ? outside : plates[owner].fixedPlate)[local] = marks[mark]!;
+        final lanes = marks[mark]!;
+        final field = owner < 0 ? outside : plates[owner].fixedPlate;
+        if (fixedTurns.contains(cell)) {
+          // An inline Turn on a bend joins its two existing leads at the arrow.
+          final lane = lanes.single;
+          assert(lane.a >= 0 && lane.b >= 0);
+          routingSites.add(cell);
+          field[local] = [(a: lane.a, b: -1), (a: lane.b, b: -1)];
+        } else {
+          field[local] = lanes;
+        }
       }
     }
   }
@@ -104,6 +119,7 @@ MazeSheet _chart({
     slot: slot,
     group: group,
     parBeats: parBeats,
+    fillPlayingArea: fillPlayingArea,
     routingSites: routingSites,
     routeGoal: routeGoal,
     progressId: progressId,

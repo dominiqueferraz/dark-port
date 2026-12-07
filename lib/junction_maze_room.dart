@@ -42,7 +42,9 @@ class JunctionMazeRoom extends StatefulWidget {
 class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late var run = JunctionMaze(sheet: widget.sheet);
-  late final layout = MazeBoardLayout(widget.sheet);
+  late final baseLayout = MazeBoardLayout(widget.sheet);
+  late var layout = baseLayout;
+  Size? fittedSize;
   late BuildTool selected = widget.sheet.initialTool;
   final boardKey = GlobalKey();
   Cell? dragging;
@@ -486,6 +488,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       filled: complete ? 1 : 0,
     );
     final console = PuzzleConsole(
+      fillPlayingArea: widget.sheet.fillPlayingArea,
       titleAccent: SheetStyle.fiberPlate,
       boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
@@ -543,6 +546,16 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       ),
       board: (_) => LayoutBuilder(
         builder: (context, box) {
+          if (widget.sheet.fillPlayingArea && fittedSize != box.biggest) {
+            fittedSize = box.biggest;
+            layout = baseLayout.fittedTo(box.biggest);
+            for (final fiber in paintedFibers.values) {
+              fiber.dispose();
+            }
+            paintedFibers.clear();
+            previousStrands.clear();
+            currentStrands.clear();
+          }
           final grid = _FiberGrid(box.biggest, layout);
           return Stack(
             key: boardKey,
@@ -1903,6 +1916,7 @@ class _FiberDrawing extends CustomPainter {
 
   @override
   bool shouldRepaint(_FiberDrawing old) =>
+      old.layout != layout ||
       old.run != run ||
       old.beat != beat ||
       old.openJoint != openJoint ||

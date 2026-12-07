@@ -62,12 +62,40 @@ List<RotationContacts> rotationContacts(MazeBuild build) {
   ];
 }
 
+typedef _PlateSpan = ({int start, int end, double space});
+
 /// Drawing coordinates in cell units. The routing model always advances one cell.
 class MazeBoardLayout {
-  MazeBoardLayout(this.sheet, {MazePlate? plate})
+  MazeBoardLayout(this.sheet, {MazePlate? plate, this.leadSpacing = Size.zero})
     : plate = plate ?? sheet.plates.first;
-  final MazePlate plate;
   final MazeSheet sheet;
+  final MazePlate plate;
+  final Size leadSpacing;
+
+  /// Distribute spare room across the steps between stationary cells and
+  /// plate edges. The grid within each plate stays square at every bearing.
+  MazeBoardLayout fittedTo(Size viewport) {
+    if (!sheet.fillPlayingArea || viewport.isEmpty) return this;
+    final pitch = math.min(
+      viewport.width / field.width,
+      viewport.height / field.height,
+    );
+    double spacing(double spare, int cells, List<_PlateSpan> spans) {
+      final steps =
+          cells -
+          1 -
+          spans.fold(0, (total, span) => total + span.end - span.start - 1);
+      return steps > 0 ? math.max(0.0, spare) / steps : 0.0;
+    }
+
+    return MazeBoardLayout(
+      sheet,
+      leadSpacing: Size(
+        spacing(viewport.width / pitch - field.width, sheet.width, _xSpans),
+        spacing(viewport.height / pitch - field.height, sheet.height, _ySpans),
+      ),
+    );
+  }
 
   static const deviceScale = .90;
   static const contactRadius = .17;
@@ -77,7 +105,10 @@ class MazeBoardLayout {
   final _drawings = <MazePlate, MazeBoardLayout>{};
   MazeBoardLayout forPlate(MazePlate p) => p == plate
       ? this
-      : _drawings.putIfAbsent(p, () => MazeBoardLayout(sheet, plate: p));
+      : _drawings.putIfAbsent(
+          p,
+          () => MazeBoardLayout(sheet, plate: p, leadSpacing: leadSpacing),
+        );
 
   late final Offset plateOrigin = point(plate.origin);
   Offset localPoint(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
@@ -108,19 +139,26 @@ class MazeBoardLayout {
 
   double _axisShift(int value, bool horizontal) {
     var shift = 0.0;
+    var stationarySteps = value;
     for (final span in (horizontal ? _xSpans : _ySpans)) {
       if (value < span.start) shift -= span.space;
       if (value >= span.end) shift += span.space;
+      stationarySteps -= (value - span.start).clamp(
+        0,
+        span.end - span.start - 1,
+      );
     }
+    shift +=
+        stationarySteps * (horizontal ? leadSpacing.width : leadSpacing.height);
     return shift;
   }
 
   late final _xSpans = _spans(true), _ySpans = _spans(false);
-  List<({int start, int end, double space})> _spans(bool horizontal) {
+  List<_PlateSpan> _spans(bool horizontal) {
     int start(MazePlate p) => horizontal ? p.origin.x : p.origin.y;
     final ordered = [...sheet.plates]
       ..sort((a, b) => start(a).compareTo(start(b)));
-    final result = <({int start, int end, double space})>[];
+    final result = <_PlateSpan>[];
     for (final p in ordered) {
       var lo = start(p), hi = lo + p.side;
       var space = p.rotates
