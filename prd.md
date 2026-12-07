@@ -48,11 +48,11 @@ The first five sheets progress from closing a return in two places to routing th
 
 ## Maze Lab · Double Spiral
 
-Double Spiral launches a 1 from the left edge. The fixed south-facing CLK turns disc A on beat 1. A separate vertical fiber carries returning bits past the source lead. On the Full Coverage route the carrier picks up T1 and drives a south-facing CLK on the B lead on beat 22. Both discs have turned before Copy splits the pulse. The diamond marks the bit carrying the token. The two bits approach the same Sorter from the same side. The carrier turns toward A1 as a 1, while its inverted copy travels straight to B0. B0 receives the 0 on beat 95, and A1 receives the token on beat 119. Together the paths cover all 143 cells.
+Double Spiral fills a 13 × 7 grid. A 1 launches from the bottom and clocks disc A on beat 4. Copy between the discs sends a duplicate back through A on beat 12. The original takes the right branch of the central Sorter and crosses B in its opening position. The duplicate turns B on beat 25, just after the original clears the disc. On its return the original finds a passage toward T1. The two parallel leads on the left accept either CLK or NOT. If the duplicate reaches NOT first, its 0 holds B still and the original returns to the closed side of the Sorter.
 
-Another build fits Copy downstream of the Sorter. The 1 uses the Sorter on beat 49 and splits at Copy on beat 52. Its duplicate returns to the Sorter as a 0 on beat 79 and unlocks A1 on beat 83. Every transverse arrival at Copy splits, including a returning bit. Travel parallel to the branch arrow uses its straight fiber.
+On the winning route the duplicate reaches NOT after CLK. It returns to the central Turn and passes straight through the same Sorter as a 0. A second Turn merges the approaches to the receivers. The first arrival takes the Toggle’s straight exit to B0 on beat 54. The token-bearing 1 takes its right exit to A1 on beat 63. Together the bits visit all 91 cells.
 
-Short Passage has a par of 89 beats. Leave B in its printed position and use the crossing to shorten the copy’s route to B0. Removing that crossing brings the carrier to a locked archive on the same beat. B0 must register a 0 at least one beat before delivery.
+Short Passage has a par of 57 beats. An elbow pairing at K2 shortens the carrier’s second trip around B. The duplicate still docks on beat 54. The crossing at K5 offers two tempting cuts. One brings the carrier to an unlocked archive without T1. The other sends a 1 into B0 before the duplicate arrives.
 
 ## Shared puzzle layout
 

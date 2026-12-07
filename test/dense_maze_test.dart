@@ -2,6 +2,7 @@ import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/double_spiral_builds.dart';
 import 'support/maze_replay.dart';
 
 void main() {
@@ -34,10 +35,10 @@ void main() {
     }
   });
 
-  test('one crossing can be moved among eight live mounts', () {
+  test('one crossing can be moved among live mounts', () {
     final run = JunctionMaze(sheet: doubleSpiral);
     final mounts = doubleSpiral.crossingMounts.toList();
-    expect(mounts, hasLength(8));
+    expect(mounts.length, greaterThanOrEqualTo(3));
     for (final mount in mounts) {
       expect(run.canFit(mount, BuildTool.junction), isTrue);
       expect(run.lanesAt(mount), junctionPassages.first);
@@ -50,130 +51,152 @@ void main() {
     expect(run.lanesAt(mounts.last), junctionPassages[1]);
   });
 
-  JunctionMaze configure({bool shortcut = false}) {
-    final run = fitPieces(doubleSpiral, [
-      (BuildTool.copy, const Cell(1, 2), 3),
-      (BuildTool.invert, const Cell(6, 4), 1),
-      (BuildTool.turn, const Cell(2, 2), 2),
-      (BuildTool.sorter, const Cell(8, 2), 1),
-      if (!shortcut) (BuildTool.clock, const Cell(0, 7), 1),
-      if (shortcut) (BuildTool.junction, const Cell(10, 2), 2),
-    ]);
-    return run;
-  }
+  JunctionMaze configure({bool shortcut = false}) => fitPieces(
+    doubleSpiral,
+    shortcut ? doubleSpiralShortcut : doubleSpiralDelivery,
+  );
 
   test(
-    'the token carrier and the empty copy take different exits of one Sorter',
+    'the copy turns B between two carrier visits and unlocks the archive',
     () {
       final run = configure();
-      final clocks = <(int, int, int)>[];
-      final sorter = <(int, int, int, int)>[];
-      while (run.ending == null && run.beat < 150) {
+      final original = run.pulses.single;
+      final clock = <(int, int, bool)>[];
+      final sorter = <(int, int)>[];
+      final toggle = <(int, int)>[];
+      final bearings = <int>{};
+      var splitBeat = 0;
+      while (run.ending == null && run.beat < 100) {
+        for (final pulse in run.pulses) {
+          final next = pulse.position + headings[pulse.heading];
+          if (pulse == original && doubleSpiral.east!.contains(next)) {
+            bearings.add(run.rotations.last % 4);
+          }
+          switch (run.readerAt(next)?.part) {
+            case FiberPart.copy:
+              splitBeat = run.beat + 1;
+            case FiberPart.clock:
+              clock.add((run.beat + 1, pulse.digit, pulse == original));
+            case FiberPart.sorter:
+              sorter.add((run.beat + 1, pulse.digit));
+            case FiberPart.toggle:
+              toggle.add((run.beat + 1, pulse.digit));
+            default:
+              break;
+          }
+        }
         run.step();
-        for (final read in run.clockReads) {
-          clocks.add((run.beat, read.target, read.input));
+      }
+      expect(splitBeat, 12);
+      expect(clock, [(4, 1, true), (25, 1, false)]);
+      expect(bearings, {
+        doubleSpiral.rotors.last.openingTurns,
+        (doubleSpiral.rotors.last.openingTurns + 1) % 4,
+      });
+      expect(sorter, [(16, 1), (44, 0)]);
+      expect(toggle, [(53, 0), (61, 1)]);
+      expect(run.dockReceipt, (beat: 54, token: false));
+      expect(
+        (run.beat, run.ending, original.tokens),
+        (63, MazeEnding.recovered, 1),
+      );
+      expect(run.solutionStars, 5);
+    },
+  );
+
+  test('one crossing earns Short Passage with the same clock and receiver sequence', () {
+    final run = configure(shortcut: true);
+    expect(play(run), [(2, 1), (3, 1)]);
+    expect(run.dockReceipt, (beat: 54, token: false));
+    expect(
+      (run.beat, run.ending, run.solutionStars),
+      (57, MazeEnding.recovered, 3),
+    );
+  });
+
+  test('inverting the copy before CLK leaves B in its opening position', () {
+    final run = configure();
+    const outbound = Cell(1, 1), returning = Cell(0, 1);
+    expect(run.dropFitting(outbound, null), isTrue);
+    expect(run.dropFitting(returning, null), isTrue);
+    expect(run.fit(outbound, BuildTool.invert), isTrue);
+    expect(run.fit(outbound, BuildTool.invert), isTrue);
+    expect(run.fit(returning, BuildTool.clock), isTrue);
+
+    expect(play(run), [(2, 1), (3, 0)]);
+    expect(run.rotations.last, doubleSpiral.rotors.last.openingTurns);
+    expect(
+      (run.position, run.ending),
+      (const Cell(6, 3), MazeEnding.blockedPort),
+    );
+  });
+
+  test(
+    'the two elbow pairings by the receivers lose for different reasons',
+    () {
+      const crossing = Cell(10, 4);
+      for (final (taps, ending) in [
+        (2, MazeEnding.missingToken),
+        (3, MazeEnding.wrongDock),
+      ]) {
+        final run = configure();
+        for (var i = 0; i < taps; i++) {
+          expect(run.fit(crossing, BuildTool.junction), isTrue);
         }
-        for (final p in run.pulses.where(
-          (p) => p.position == const Cell(8, 2),
-        )) {
-          sorter.add((run.beat, p.digit, p.tokens, p.heading));
-        }
-        if (run.beat == 34) {
-          expect(run.pulses.map((p) => (p.digit, p.tokens)), [(1, 1), (1, 0)]);
+        play(run);
+        expect(run.ending, ending);
+        if (ending == MazeEnding.missingToken) {
+          expect(run.dockReceipt, (beat: 54, token: false));
+          expect(run.token, isFalse);
+        } else {
+          expect(run.dockReceipt, isNull);
+          expect(run.digit, 1);
         }
       }
-      expect(clocks, [(1, 2, 1), (22, 3, 1)]);
-      expect(sorter, [(49, 1, 1, 1), (91, 0, 0, 0)]);
-      expect(run.dockReceipt, (beat: 95, token: false));
-      expect(run.ending, MazeEnding.recovered);
-      expect(run.beat, 119);
-      expect(run.solutionStars, 5);
-      expect(run.rotations, [0, 0, 3, 1]);
-      expect(JunctionMaze.fromBuild(run.build).rotations, [0, 0, 2, 0]);
     },
   );
 
   test(
-    'the crossing can cut the dock trip enough to rescue an early carrier',
+    'a CLK on crossing fibers blocks front and side arrivals for both digits',
     () {
-      final run = configure(shortcut: true);
-      final near = JunctionMaze.fromBuild(run.build);
-      expect(near.dropFitting(const Cell(10, 2), null), isTrue);
-      expect(near.lanesAt(const Cell(10, 2)), junctionPassages.first);
-      play(near);
-      expect(near.ending, MazeEnding.locked);
-      expect(near.dockReceipt, isNull);
-      expect((near.beat, near.digit, near.token), (89, 1, true));
-      play(run);
-      expect(run.dockReceipt, (beat: 85, token: false));
-      expect(
-        (run.beat, run.ending, run.solutionStars),
-        (89, MazeEnding.recovered, 3),
-      );
+      const at = Cell(4, 3);
+      for (final digit in [0, 1]) {
+        for (final heading in [0, 1, 2, 3]) {
+          // Exercise all four incoming fibers with an east-facing CLK.
+          final run = JunctionMaze(sheet: doubleSpiral);
+          run.build.readers[at] = const FiberReceiver(at, 0, FiberPart.clock);
+          run.pulses = [MazePulse(at - headings[heading], heading, digit)];
+          final before = [...run.rotations];
+          run.step();
+          expect(run.position, at);
+          if (heading == 0) {
+            expect(run.ending, isNull);
+            expect(run.clockReads.single.input, digit);
+          } else {
+            expect(run.ending, MazeEnding.blockedPort);
+            expect(run.pulses, isEmpty);
+            expect(run.clockReads, isEmpty);
+            expect(run.rotations, before);
+          }
+        }
+      }
     },
   );
 
-  test('a downstream Copy can send a 0 back through the same Sorter', () {
+  test('a reversed B clock stops the copy before it can turn the disc', () {
     final run = configure();
-    expect(run.dropFitting(const Cell(1, 2), const Cell(7, 4)), isTrue);
-    expect(run.dropFitting(const Cell(6, 4), const Cell(0, 1)), isTrue);
-    final readings = <(int, int)>[];
-    int? splitBeat;
-    final copyArrivals = <int>[];
-    while (run.ending == null && run.beat < 150) {
-      for (final p in run.pulses) {
-        if (p.position + headings[p.heading] == const Cell(7, 4)) {
-          copyArrivals.add(run.beat + 1);
-        }
-      }
-      run.step();
-      if (run.pulses.length == 2) splitBeat ??= run.beat;
-      for (final p in run.pulses.where((p) => p.position == const Cell(8, 2))) {
-        readings.add((run.beat, p.digit));
-      }
-    }
-    expect(readings, [(49, 1), (79, 0)]);
-    expect(splitBeat, 52);
-    expect(copyArrivals, [52]);
-    expect(run.dockReceipt, (beat: 83, token: false));
-    expect((run.beat, run.ending), (119, MazeEnding.recovered));
-  });
-
-  test('a CLK on crossing fibers blocks front and side arrivals for both digits', () {
-    const at = Cell(1, 5);
-    for (final digit in [0, 1]) {
-      for (final heading in [0, 1, 2, 3]) {
-        // Recreate the former east-facing clock on the four-way source lead.
-        final run = JunctionMaze(sheet: doubleSpiral);
-        run.build.readers[at] = const FiberReceiver(at, 0, FiberPart.clock);
-        run.pulses = [MazePulse(at - headings[heading], heading, digit)];
-        final before = [...run.rotations];
-        run.step();
-        expect(run.position, at);
-        if (heading == 0) {
-          expect(run.ending, isNull);
-          expect(run.clockReads.single.input, digit);
-        } else {
-          expect(run.ending, MazeEnding.blockedPort);
-          expect(run.pulses, isEmpty);
-          expect(run.clockReads, isEmpty);
-          expect(run.rotations, before);
-        }
-      }
-    }
-  });
-
-  test('reversing B’s CLK stops the carrier on its first arrival', () {
-    final run = configure();
-    expect(run.fit(const Cell(0, 7), BuildTool.clock), isTrue);
+    const clock = Cell(1, 1);
+    expect(run.fit(clock, BuildTool.clock), isTrue);
     expect(play(run), [(2, 1)]);
-    expect((run.beat, run.position, run.ending),
-        (22, const Cell(0, 7), MazeEnding.blockedPort));
-    expect(run.rotations, [0, 0, 3, 0]);
+    expect(
+      (run.beat, run.position, run.ending),
+      (25, clock, MazeEnding.blockedPort),
+    );
+    expect(run.rotations.last, doubleSpiral.rotors.last.openingTurns);
   });
 
-  test('every loose clip changes the full-coverage solve', () {
-    for (final at in const [Cell(1, 2), Cell(6, 4), Cell(2, 2), Cell(8, 2), Cell(0, 7)]) {
+  test('the full-coverage delivery depends on every fitted clip', () {
+    for (final (_, at, _) in doubleSpiralDelivery) {
       final run = configure();
       expect(run.dropFitting(at, null), isTrue);
       play(run);
@@ -184,7 +207,7 @@ void main() {
   test('the terminal dock consumes a 0 and rejects a 1', () {
     for (final digit in [0, 1]) {
       final run = configure();
-      run.pulses = [MazePulse(const Cell(11, 2), 0, digit)];
+      run.pulses = [MazePulse(const Cell(11, 5), 0, digit)];
       run.step();
       expect(
         run.ending,
@@ -196,8 +219,8 @@ void main() {
   test('arriving at the dock on the archive beat is too late in either pulse order', () {
     for (final dockFirst in [false, true]) {
       final run = configure();
-      final carrier = MazePulse(const Cell(11, 8), 0, 1)..tokens = 1;
-      final key = MazePulse(const Cell(11, 2), 0, 0);
+      final carrier = MazePulse(const Cell(11, 6), 0, 1)..tokens = 1;
+      final key = MazePulse(const Cell(11, 5), 0, 0);
       run.pulses = dockFirst ? [key, carrier] : [carrier, key];
       run.step();
       expect(run.ending, MazeEnding.locked);

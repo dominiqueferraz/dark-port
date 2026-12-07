@@ -36,7 +36,7 @@ Use the same command for a booted iOS simulator. For Android, run `flutter run -
 
 Launch with `flutter run --flavor DarkPort --dart-define=DENSE_MAZE=true -d <device-id>`, then choose **Play → Maze Lab → Double Spiral**. This build opens a one-sheet lab with its own progress ID. Launch normally to play the campaign.
 
-Double Spiral sends one bit into a 13 × 11 board with two clock-driven discs. The archive requires a token-bearing 1 and a prior 0 at the terminal dock. The source lead clocks A. Fit CLK on a marked B lead to turn the other disc. The tray also supplies Copy, NOT, Turn, Sorter and one Crossing. A verified build visits all 143 cells in 119 beats. Another reaches the archive in 89 beats. To replay both builds in both themes on a simulator, run `flutter test --flavor DarkPort --dart-define=DENSE_MAZE=true -d <device-id> integration_test/dense_maze_test.dart`.
+Double Spiral sends one bit into a 13 × 7 board with two clock-driven discs. Copy splits it between the discs. The duplicate turns B for the returning carrier, then becomes the 0 needed at the dock. Two bits share the central Sorter and reach the receivers through one Toggle. Full Coverage visits all 91 cells in 63 beats. A crossing shortens delivery to 57 beats. To replay both builds in both themes on a simulator, run `flutter test --flavor DarkPort --dart-define=DENSE_MAZE=true -d <device-id> integration_test/dense_maze_test.dart`.
 
 ## Archive for iPhone and iPad
 

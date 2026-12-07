@@ -291,7 +291,10 @@ void main() {
   });
 
   test('Copy splits either digit from either side of its arrow', () {
-    const cell = Cell(7, 4);
+    final blank = JunctionMaze(sheet: doubleSpiral);
+    final cell = doubleSpiral.outside.keys.firstWhere(
+      (at) => blank.canFit(at, BuildTool.copy),
+    );
     for (var heading = 0; heading < 4; heading++) {
       for (final digit in [0, 1]) {
         final run = fitPieces(doubleSpiral, [(BuildTool.copy, cell, 3)]);

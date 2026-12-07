@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../test/support/double_spiral_builds.dart';
 import 'support/landscape.dart';
 
 void main() {
@@ -75,20 +76,10 @@ void main() {
       for (final marks in [5, 7]) {
         await press('open-${doubleSpiral.progressId}');
         if (marks == 5) await capture('opening');
-        if (marks == 5) {
-          await press('tool-clock');
-          await press('fit-0-7');
-        } else {
-          await press('fit-10-2', 2);
-        }
-        for (final (tool, at, taps) in [
-          ('copy', '1-2', 3),
-          ('invert', '6-4', 1),
-          ('turn', '2-2', 2),
-          ('sorter', '8-2', 1),
-        ]) {
-          await press('tool-$tool');
-          await press('fit-$at', taps);
+        final fits = marks == 5 ? doubleSpiralDelivery : doubleSpiralShortcut;
+        for (final (tool, at, taps) in fits) {
+          await press('tool-${tool.name}');
+          await press('fit-${at.x}-${at.y}', taps);
         }
         await capture('built-$marks');
         await tester.tap(find.byTooltip('Play'));
@@ -99,11 +90,7 @@ void main() {
         while (result.evaluate().isEmpty && DateTime.now().isBefore(until)) {
           await tester.pump(const Duration(milliseconds: 120));
           if (!sawSplit &&
-              find.text('2 pulses in flight').evaluate().isNotEmpty &&
-              find
-                  .textContaining(RegExp(r'^Beat 5[0-9]$'))
-                  .evaluate()
-                  .isNotEmpty) {
+              find.text('2 pulses in flight').evaluate().isNotEmpty) {
             sawSplit = true;
             await capture('split-$marks');
           }
