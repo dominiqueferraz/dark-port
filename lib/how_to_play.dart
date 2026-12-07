@@ -71,7 +71,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Fit a clip',
-          description: 'CLK and NOT fit on straight fibers and read bits travelling with their arrows. Copy fits on a fixed outer crossing and points toward the new branch.',
+          description: 'CLK and NOT fit on straight fibers. Approach CLK from behind its arrow to pass. NOT reads bits following its arrow. Fit Copy on a fixed outer crossing and aim it along the branch.',
         ),
         const HelpEntry(
           title: 'Move or remove a part',

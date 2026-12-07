@@ -115,7 +115,7 @@ enum BuildTool {
     toggle => 'Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.',
     sorter => 'Feed the back. A 0 goes straight and a 1 turns right. Tap the fitted Sorter to rotate its ports.',
     copy => 'Aim Copy’s arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
-    clock => 'A bit following the arrow turns the connected plate or insert 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
+    clock => 'Enter CLK from behind its arrow. A 1 turns the connected plate or insert 90° clockwise. A 0 holds it still. Entry from the front or either side stops the run. Tap a fitted clock to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
 
@@ -731,6 +731,10 @@ class JunctionMaze {
       pulse.position = next;
       var exit = lane.a == entry ? lane.b : lane.a;
       final device = readerAt(next);
+      if (device?.part == FiberPart.clock && !device!.reads(heading)) {
+        ending = MazeEnding.blockedPort;
+        break;
+      }
       if (sheet.routingSites.contains(next)) {
         if (device == null) {
           openJoint = next;

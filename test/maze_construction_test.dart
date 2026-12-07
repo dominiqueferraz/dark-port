@@ -402,6 +402,15 @@ void main() {
         if (!blind) {
           for (final (tool, cell, _) in route.fits) {
             final edit = JunctionMaze.fromBuild(run.build);
+            if (tool == BuildTool.clock) {
+              final unwired = JunctionMaze.fromBuild(run.build);
+              unwired.dropFitting(cell, null);
+              play(unwired);
+              if (unwired.ending == MazeEnding.openEnd && unwired.openJoint == null) {
+                blind = true;
+                break;
+              }
+            }
             for (var turn = 0; turn < 3 && edit.fit(cell, tool); turn++) {
               final miss = JunctionMaze.fromBuild(edit.build);
               play(miss);

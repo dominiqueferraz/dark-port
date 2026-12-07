@@ -82,7 +82,7 @@ void main() {
           expect(run.pulses.map((p) => (p.digit, p.tokens)), [(1, 1), (1, 0)]);
         }
       }
-      expect(clocks, [(1, 2, 1), (20, 3, 1)]);
+      expect(clocks, [(1, 2, 1), (22, 3, 1)]);
       expect(sorter, [(49, 1, 1, 1), (91, 0, 0, 0)]);
       expect(run.dockReceipt, (beat: 95, token: false));
       expect(run.ending, MazeEnding.recovered);
@@ -137,6 +137,39 @@ void main() {
     expect(copyArrivals, [52]);
     expect(run.dockReceipt, (beat: 83, token: false));
     expect((run.beat, run.ending), (119, MazeEnding.recovered));
+  });
+
+  test('a CLK on crossing fibers blocks front and side arrivals for both digits', () {
+    const at = Cell(1, 5);
+    for (final digit in [0, 1]) {
+      for (final heading in [0, 1, 2, 3]) {
+        // Recreate the former east-facing clock on the four-way source lead.
+        final run = JunctionMaze(sheet: doubleSpiral);
+        run.build.readers[at] = const FiberReceiver(at, 0, FiberPart.clock);
+        run.pulses = [MazePulse(at - headings[heading], heading, digit)];
+        final before = [...run.rotations];
+        run.step();
+        expect(run.position, at);
+        if (heading == 0) {
+          expect(run.ending, isNull);
+          expect(run.clockReads.single.input, digit);
+        } else {
+          expect(run.ending, MazeEnding.blockedPort);
+          expect(run.pulses, isEmpty);
+          expect(run.clockReads, isEmpty);
+          expect(run.rotations, before);
+        }
+      }
+    }
+  });
+
+  test('reversing B’s CLK stops the carrier on its first arrival', () {
+    final run = configure();
+    expect(run.fit(const Cell(0, 7), BuildTool.clock), isTrue);
+    expect(play(run), [(2, 1)]);
+    expect((run.beat, run.position, run.ending),
+        (22, const Cell(0, 7), MazeEnding.blockedPort));
+    expect(run.rotations, [0, 0, 3, 0]);
   });
 
   test('every loose clip changes the full-coverage solve', () {

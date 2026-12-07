@@ -545,14 +545,17 @@ void main() {
     }
   });
 
-  test('each feedback clock and the inverter change the recorded sequence', () {
+  test('reversed feedback clocks stop the bit and a reversed inverter changes OUT', () {
     for (final slot in [4, 5]) {
       for (final route in routes[slot]!) {
         for (final (tool, at, _) in route.fits.where((a) => a.$1.part != null)) {
           final run = assemble(slot, route);
           expect(run.fit(at, tool), isTrue);
           play(run);
-          expect(run.ending, MazeEnding.wrongOutput);
+          expect(run.ending, tool == BuildTool.clock
+              ? MazeEnding.blockedPort
+              : MazeEnding.wrongOutput);
+          if (tool == BuildTool.clock) expect(run.position, at);
           expect(run.outputFilled, lessThan(3));
           expect(run.solutionStars, 0);
         }
@@ -822,7 +825,8 @@ void main() {
       final reversed = assemble(1, route);
       expect(reversed.fit(clock, BuildTool.clock), isTrue);
       expect(play(reversed), isEmpty);
-      expect(reversed.ending, MazeEnding.openEnd);
+      expect(reversed.ending, MazeEnding.blockedPort);
+      expect(reversed.position, clock);
 
       final once = assemble(1, route);
       while (once.turns == 0 && once.ending == null) {

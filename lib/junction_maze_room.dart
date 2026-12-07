@@ -868,7 +868,7 @@ class MazePartRules extends StatelessWidget {
       ),
       const HelpEntry(
         title: 'Part directions',
-        description: 'The round CLK and capsule-shaped NOT act when the pulse follows their arrow. A straight, elbow or crossing carries the pulse either way along each connected passage.',
+        description: 'CLK accepts entry only from behind its arrow. NOT flips a bit travelling with its arrow. A straight, elbow or crossing carries the pulse either way along each connected passage.',
       ),
       for (final tool in tools)
         HelpEntry(
