@@ -66,31 +66,27 @@ void main() {
 
       await tap(find.text('Play'));
       await tap(find.byKey(const ValueKey('group-1')));
-      await tap(find.byKey(const ValueKey('open-lab-double-spiral-exchange')));
       Future<void> press(String key, [int times = 1]) async {
         for (var i = 0; i < times; i++) {
           await tap(find.byKey(ValueKey(key)));
         }
       }
 
-      await capture('opening');
-      await press('rotor-A', 2);
-      await press('rotor-B', 2);
-      await press('junction-7-1');
-      await press('junction-4-9');
-      await press('tool-clock');
-      await press('fit-2-9');
-      await press('fit-6-0', 2);
-      await press('tool-invert');
-      await press('fit-3-3');
-      await capture('built');
       for (final marks in [5, 7]) {
-        if (marks == 7) {
-          await press('rotor-A', 2);
-          await press('rotor-B', 3);
-          await press('junction-7-1');
-          await press('junction-4-9');
+        await press('open-lab-double-spiral-six-pairs');
+        if (marks == 5) await capture('opening');
+        await press('rotor-A', marks == 5 ? 3 : 1);
+        await press('rotor-B', 3);
+        if (marks == 5) {
+          await press('fit-2-9', 2);
+          await press('fit-6-6', 3);
+          await press('fit-10-3', 2);
+        } else {
+          await press('fit-5-7', 2);
+          await press('fit-6-9', 2);
+          await press('fit-11-2', 2);
         }
+        await capture('built-$marks');
         await tester.tap(find.byTooltip('Play'));
         final result = find.byKey(const ValueKey('maze-board-result'));
         final until = DateTime.now().add(const Duration(seconds: 75));
@@ -100,11 +96,11 @@ void main() {
         expect(result, findsOneWidget);
         expect(
           tester.widget<Semantics>(result).properties.label,
-          (marks == 7 ? MazeEnding.escorted : MazeEnding.recovered).message,
+          MazeEnding.allLit.message,
         );
         expect((await store.load())[doubleSpiral.progressId], marks);
         await capture('solved-$marks');
-        await tap(find.byTooltip('Edit launch build'));
+        await tap(find.byTooltip('Back to group'));
       }
     }, skip: !const bool.fromEnvironment('DENSE_MAZE'));
   }

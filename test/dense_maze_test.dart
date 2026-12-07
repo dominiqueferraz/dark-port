@@ -32,114 +32,110 @@ void main() {
     }
   });
 
-  test('every winning build drives both discs and par is attainable', () {
-    final sheet = doubleSpiral;
-    Iterable<MazeBuild> settings(
-      Iterable<MazeBuild> starts,
-      int count,
-      bool Function(JunctionMaze) adjust,
-    ) sync* {
-      for (final start in starts) {
-        yield start;
-        final run = JunctionMaze.fromBuild(start);
-        for (var setting = 1; setting < count; setting++) {
-          if (!adjust(run)) break;
-          yield run.build.copy();
+  test(
+    'live mounts share three crossings and restore straight paths when moved',
+    () {
+      final run = JunctionMaze(sheet: doubleSpiral);
+      final mounts = doubleSpiral.crossingMounts.toList();
+      expect(mounts, hasLength(10));
+      for (final p in mounts) {
+        expect(run.lanesAt(p), junctionPassages.first);
+        expect(run.canFit(p, BuildTool.junction), isTrue);
+        expect(run.canFit(p, BuildTool.elbow), isFalse);
+      }
+      for (final p in mounts.take(3)) {
+        run.fit(p, BuildTool.junction);
+        run.fit(p, BuildTool.junction);
+      }
+      expect(run.fit(mounts[3], BuildTool.junction), isFalse);
+      expect(run.dropFitting(mounts[0], mounts[3]), isTrue);
+      expect(run.lanesAt(mounts[0]), junctionPassages.first);
+      expect(run.lanesAt(mounts[3]), junctionPassages[1]);
+      expect(run.dropFitting(mounts[3], null), isTrue);
+      expect(run.lanesAt(mounts[3]), junctionPassages.first);
+      expect(run.build.remaining(BuildTool.junction), 1);
+    },
+  );
+
+  test(
+    'six static pairs require three placements, with distinct winning wirings',
+    () {
+      final sheet = doubleSpiral, mounts = sheet.crossingMounts.toList();
+      // A fitted straight crossing has the same two paths as an empty mount.
+      Iterable<MazeBuild> layouts(MazeBuild build, int start) sync* {
+        yield build;
+        if (build.remaining(BuildTool.junction) == 0) return;
+        for (var i = start; i < mounts.length; i++) {
+          final run = JunctionMaze.fromBuild(build);
+          run.fit(mounts[i], BuildTool.junction);
+          for (var pairing = 1; pairing <= 2; pairing++) {
+            run.fit(mounts[i], BuildTool.junction);
+            yield* layouts(run.build.copy(), i + 1);
+          }
         }
       }
-    }
 
-    Iterable<MazeBuild> builds = [MazeBuild(sheet)];
-    for (final (disc, _) in sheet.rotors.indexed) {
-      builds = settings(builds, 4, (run) => run.turnRotor(disc));
-    }
-    for (final cell in sheet.junctions.keys) {
-      builds = settings(builds, 3, (run) => run.turnJunction(cell));
-    }
-    for (final cell in sheet.clockSites!.keys) {
-      builds = settings(builds, 3, (run) => run.fit(cell, BuildTool.clock));
-    }
-    for (final cell in sheet.inverterSites!) {
-      builds = settings(builds, 3, (run) => run.fit(cell, BuildTool.invert));
-    }
+      var count = 0;
+      final results = <(int, int), int>{};
+      final winningMounts = <Cell>{};
+      final bearings = JunctionMaze(sheet: sheet);
+      for (var a = 0; a < 4; a++, bearings.turnRotor(0)) {
+        for (var b = 0; b < 4; b++, bearings.turnRotor(1)) {
+          for (final build in layouts(bearings.build, 0)) {
+            final run = JunctionMaze.fromBuild(build);
+            final initial = [...run.rotations];
+            count++;
+            while (run.ending == null && run.beat <= 400) {
+              run.step();
+            }
+            expect(run.ending, isNotNull);
+            expect(run.rotations, initial);
+            if (!run.ending!.won) continue;
+            expect(run.litSinks, hasLength(6));
+            expect(build.remaining(BuildTool.junction), 0);
+            winningMounts.addAll(build.tiles.keys.map((p) => p.local));
+            results.update(
+              (run.beat, run.solutionStars),
+              (v) => v + 1,
+              ifAbsent: () => 1,
+            );
+          }
+        }
+      }
+      expect(count, 18576);
+      expect(results, {(163, 3): 4, (171, 5): 8});
+      expect(winningMounts, hasLength(7));
+    },
+  );
 
-    var launches = 0;
-    final wins = <int, int>{};
-    for (final build in builds) {
-      launches++;
-      final run = JunctionMaze.fromBuild(build);
-      while (run.ending == null && run.beat < 1500) {
-        run.step();
-      }
-      expect(run.ending, isNotNull);
-      if (!run.ending!.won) continue;
-      for (final (i, initial) in build.rotorTurns.indexed) {
-        expect(run.rotations[sheet.plates.length + i], greaterThan(initial));
-      }
-      wins.update(run.beat, (count) => count + 1, ifAbsent: () => 1);
-    }
-    expect(launches, 9072);
-    expect(wins, {166: 3, 182: 1, 200: 2});
-    expect(sheet.parBeats, 166);
-  });
-
-  for (final (short, beats, cells) in [(false, 200, 143), (true, 166, 121)]) {
-    test('Double Spiral delivers in $beats beats through $cells cells', () {
-      final run = fitPieces(doubleSpiral, const [
-        (BuildTool.clock, Cell(2, 9), 1),
-        (BuildTool.clock, Cell(6, 0), 2),
-        (BuildTool.invert, Cell(3, 3), 1),
-      ]);
-      if (!short) {
-        run.turnRotor(0);
-        run.turnRotor(0);
-        run.turnRotor(1);
-      }
+  test('one misplaced crossing exchanges the last two receivers', () {
+    final run = fitPieces(doubleSpiral, const [
+      (BuildTool.junction, Cell(2, 9), 2),
+      (BuildTool.junction, Cell(6, 6), 3),
+      (BuildTool.junction, Cell(10, 3), 2),
+    ]);
+    for (var i = 0; i < 3; i++) {
+      run.turnRotor(0);
       run.turnRotor(1);
-      for (final cell in [const Cell(7, 1), const Cell(4, 9)]) {
-        run.turnJunction(cell);
-        if (short) run.turnJunction(cell);
-      }
-      final visited = {run.position};
-      final ticks = <(int, int)>[];
-      int? pickup;
-      while (run.ending == null && run.beat <= beats) {
-        run.step();
-        visited.add(run.position);
-        if (run.token) pickup ??= run.beat;
-        for (final read in run.clockReads) {
-          ticks.add((read.target, read.input));
-        }
-      }
-      expect(run.ending, short ? MazeEnding.escorted : MazeEnding.recovered);
-      expect(run.beat, beats);
-      expect(visited, hasLength(cells));
-      expect(pickup, 44);
-      expect(run.dockReceipt, (beat: short ? 122 : 14, token: short));
-      expect(ticks, [(2, 1), if (!short) (2, 1), (3, 1)]);
-      expect(run.solutionStars, short ? 7 : 5);
-      for (final cell in [const Cell(2, 9), const Cell(6, 0)]) {
-        final missed = JunctionMaze.fromBuild(run.build);
-        expect(missed.fit(cell, BuildTool.clock), isTrue);
-        play(missed);
-        expect(missed.ending?.won, isFalse);
-      }
-      if (short) {
-        // The upper transfer must reach CLK B. The lower one must approach
-        // the one-way Turn from its open side after collecting the token.
-        for (final (switchCell, stop) in [
-          (const Cell(7, 1), const Cell(11, 5)),
-          (const Cell(4, 9), const Cell(3, 9)),
-        ]) {
-          final missed = JunctionMaze.fromBuild(run.build);
-          missed.turnJunction(switchCell);
-          play(missed);
-          expect(missed.ending, MazeEnding.blockedPort);
-          expect(missed.position, stop);
-          expect(missed.rotations[3], run.build.rotorTurns[1]);
-          expect(missed.dockReceipt, isNull);
-        }
-      }
-    });
-  }
+    }
+    final moved = JunctionMaze.fromBuild(run.build);
+    expect(moved.dropFitting(const Cell(2, 9), const Cell(1, 1)), isTrue);
+    play(moved);
+    expect(
+      moved.litSinks,
+      doubleSpiral.dispatches.take(4).map((d) => d.sink).toSet(),
+    );
+    expect(moved.sourceIndex, 4);
+    expect(moved.ending, MazeEnding.wrongSink);
+    expect(moved.position, doubleSpiral.dispatches[5].sink);
+    final users = {for (final p in run.build.tiles.keys) p.local: <int>{}};
+    while (run.ending == null && run.beat < 200) {
+      run.step();
+      users[run.position]?.add(run.sourceIndex);
+    }
+    // Each of the three pieces must carry two independent deliveries.
+    expect(users.values.map((sources) => sources.length), everyElement(2));
+    expect(run.ending, MazeEnding.allLit);
+    expect(run.solutionStars, 5);
+  });
 }

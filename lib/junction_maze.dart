@@ -278,6 +278,8 @@ class MazeSheet {
     this.group = 1,
     this.parBeats,
     this.fillPlayingArea = false,
+    this.coverageStar = false,
+    this.crossingMounts = const {},
     this.routingSites = const {},
     required this.routeGoal,
     required this.progressId,
@@ -305,7 +307,15 @@ class MazeSheet {
   });
   final int group, slot;
   final int? parBeats;
-  final bool fillPlayingArea;
+  final bool fillPlayingArea, coverageStar;
+  final Set<Cell> crossingMounts;
+  // Draw each live mount separately so a fitted crossing replaces both strands.
+  late final outerField = crossingMounts.isEmpty
+      ? outside
+      : (Map.of(outside)..removeWhere((p, _) => crossingMounts.contains(p)));
+  late final mountFibers = {
+    for (final p in crossingMounts) p: {p: outside[p]!},
+  };
   final Set<Cell> routingSites;
   final MazeRouteGoal routeGoal;
   String get number => '$group.$slot';
@@ -377,7 +387,11 @@ class MazeSheet {
   int plateIndex(Cell p) => plates.indexWhere((plate) => plate.contains(p));
   PlateSocket? socketAt(Cell p) {
     final i = plateIndex(p);
-    if (i < 0) return outsideSockets.contains(p) ? (plate: -1, local: p) : null;
+    if (i < 0) {
+      return outsideSockets.contains(p) || crossingMounts.contains(p)
+          ? (plate: -1, local: p)
+          : null;
+    }
     final local = p - plates[i].origin;
     return plates[i].sockets.contains(local) ? (plate: i, local: local) : null;
   }
@@ -524,6 +538,7 @@ class JunctionMaze {
   bool get canBuild => beat == 0 && ending == null;
   bool canFit(Cell p, BuildTool tool) {
     if (!canBuild) return false;
+    if (sheet.crossingMounts.contains(p) && tool != BuildTool.junction) return false;
     if (tool.part == null) {
       final socket = sheet.socketAt(p);
       return socket != null &&
@@ -646,6 +661,7 @@ class JunctionMaze {
   final _seen = <String>{};
   final turnedToggles = <Cell>{};
   bool _passedRouteGoal = false;
+  final _coveredCells = <Cell>{};
 
   int get solutionStars {
     if (ending?.won != true) return 0;
@@ -658,7 +674,10 @@ class JunctionMaze {
     final allTokens =
         collectedTokens.isNotEmpty &&
         collectedTokens.length == sheet.tokenStations;
-    return 1 | (route ? 2 : 0) | (allTokens ? 4 : 0);
+    final bonus = sheet.coverageStar
+        ? _coveredCells.length == sheet.width * sheet.height
+        : allTokens;
+    return 1 | (route ? 2 : 0) | (bonus ? 4 : 0);
   }
 
   void step() {
@@ -715,6 +734,10 @@ class JunctionMaze {
       advanced = true;
       pulse.incoming = heading;
       if (sheet.routeGoal.passage == (next, heading)) _passedRouteGoal = true;
+      if (sheet.coverageStar) {
+        _coveredCells.add(pulse.position);
+        _coveredCells.add(next);
+      }
       pulse.position = next;
       var exit = lane.a == entry ? lane.b : lane.a;
       final device = readerAt(next);

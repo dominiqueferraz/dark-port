@@ -10,6 +10,7 @@ MazeSheet _chart({
   int group = 1,
   int? parBeats,
   bool fillPlayingArea = false,
+  bool coverageStar = false,
   required MazeRouteGoal routeGoal,
   required String progressId,
   required String title,
@@ -53,6 +54,7 @@ MazeSheet _chart({
   ];
   final outside = <Cell, List<FiberLane>>{};
   final outsideSockets = <Cell>{};
+  final crossingMounts = <Cell>{};
   final axles = <int, Rotor>{};
   final routingSites = <Cell>{};
   final fixedTurns = {
@@ -91,6 +93,11 @@ MazeSheet _chart({
         assert(owner < 0);
         outsideSockets.add(cell);
         outside[cell] = [(a: mark == '<' ? 2 : 0, b: -1)];
+      } else if (mark == '*') {
+        // A live crossing mount conducts straight through until patched.
+        assert(owner < 0);
+        crossingMounts.add(cell);
+        outside[cell] = junctionPassages.first;
       } else if (mark == 'o') {
         (owner < 0 ? outsideSockets : plates[owner].sockets).add(local);
       } else if ('ABCD'.contains(mark)) {
@@ -120,6 +127,8 @@ MazeSheet _chart({
     group: group,
     parBeats: parBeats,
     fillPlayingArea: fillPlayingArea,
+    coverageStar: coverageStar,
+    crossingMounts: crossingMounts,
     routingSites: routingSites,
     routeGoal: routeGoal,
     progressId: progressId,

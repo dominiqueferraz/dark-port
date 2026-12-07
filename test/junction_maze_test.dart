@@ -217,18 +217,13 @@ void main() {
       expect(layout.field.width * pitch, closeTo(view.width, .01));
       expect(layout.field.height * pitch, closeTo(view.height, .01));
 
-      await t.tap(find.byKey(const ValueKey('tool-clock')));
-      await t.pump();
-      for (final cell in doubleSpiral.clockSites!.keys) {
+      for (final cell in doubleSpiral.crossingMounts) {
         final target = t.getCenter(
           find.byKey(ValueKey('fit-${cell.x}-${cell.y}')),
         );
         final expected =
             view.center + (layout.point(cell) - layout.field.center) * pitch;
         expect((target - expected).distance, lessThan(.01));
-        if (cell.y == 0) {
-          expect(target.dy - view.top, closeTo(.84 * pitch, .01));
-        }
       }
     }
   });

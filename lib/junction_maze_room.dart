@@ -180,7 +180,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             for (final (mask, title, text) in [
               (1, 'Delivery', widget.sheet.objective),
               (2, goal.title, goal.description),
-              (4, 'Token Run', widget.sheet.tokenGoal),
+              if (widget.sheet.coverageStar)
+                (4, 'Full Coverage', 'Connect every pair and carry a pulse through every cell.')
+              else
+                (4, 'Token Run', widget.sheet.tokenGoal),
             ])
               Semantics(
                 label: context.t(marks & mask != 0 ? 'Earned' : 'Unearned'),
@@ -528,6 +531,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 junctions: widget.sheet.junctions.isNotEmpty,
                 rotating: widget.sheet.plates.any((p) => p.rotates),
                 outerSockets: widget.sheet.outsideSockets.isNotEmpty,
+                crossingMounts: widget.sheet.crossingMounts.isNotEmpty,
                 paired: widget.sheet.east != null,
                 clipMountRule: widget.sheet.clipMountRule,
                 inserts: widget.sheet.rotors.isNotEmpty,
@@ -790,6 +794,7 @@ class MazePartRules extends StatelessWidget {
     super.key,
     this.junctions = true,
     this.outerSockets = false,
+    this.crossingMounts = false,
     this.paired = false,
     this.clipMountRule,
     this.inserts = false,
@@ -797,7 +802,7 @@ class MazePartRules extends StatelessWidget {
     this.dispatches = false,
     this.output = false,
   });
-  final bool junctions, outerSockets, paired, inserts, rotating, dispatches, output;
+  final bool junctions, outerSockets, crossingMounts, paired, inserts, rotating, dispatches, output;
   final String? clipMountRule;
   final Iterable<BuildTool> tools;
 
@@ -821,6 +826,11 @@ class MazePartRules extends StatelessWidget {
           title: 'Outer sockets',
           description: 'Fit a fiber piece in an outlined socket. Pieces outside the plate stay in place when it turns.',
         ),
+      if (crossingMounts)
+        const HelpEntry(
+          title: 'Crossing mounts',
+          description: 'An outlined crossing carries both fibers straight through. Fit a Crossing and tap it to pair the four leads differently. Removing it restores the straight paths.',
+        ),
       if (junctions)
         const HelpEntry(title: 'Four-port junction', description: junctionRule),
       if (rotating || inserts)
@@ -831,9 +841,11 @@ class MazePartRules extends StatelessWidget {
       if (inserts)
         const HelpEntry(title: 'Turning inserts', description: insertRule),
       if (dispatches)
-        const HelpEntry(
+        HelpEntry(
           title: 'Numbered deliveries',
-          description: dispatchRule,
+          description: !tools.contains(BuildTool.toggle) && !tools.contains(BuildTool.clock)
+              ? 'Connect each source to its matching receiver. Trace the pairs in any order. The connections stay fixed throughout the run.'
+              : dispatchRule,
         ),
       if (clipMountRule != null)
         HelpEntry(title: 'Clock targets', description: clipMountRule!)
@@ -1522,7 +1534,7 @@ class _FiberDrawing extends CustomPainter {
       );
     }
 
-    final outerStrands = strandPath(board.outside, (cell, lane) {
+    final outerStrands = strandPath(board.outerField, (cell, lane) {
       if (!board.outsideSockets.contains(cell)) {
         return layout.lanePath(cell, lane);
       }
@@ -1533,7 +1545,13 @@ class _FiberDrawing extends CustomPainter {
         ..moveTo(rim.dx, rim.dy)
         ..lineTo(edge.dx, edge.dy);
     });
-    fibers(board.outside, outerStrands, false, layout);
+    fibers(board.outerField, outerStrands, false, layout);
+    for (final mount in board.mountFibers.entries) {
+      if (run.fittedToolAt(mount.key) == null || dragging == mount.key) {
+        fibers(mount.value, strandPath(mount.value, layout.lanePath), false, layout);
+        drawSocket(layout.point(mount.key));
+      }
+    }
     for (final cell in board.outsideSockets) {
       drawSocket(layout.point(cell));
     }
