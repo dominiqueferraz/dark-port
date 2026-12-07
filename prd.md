@@ -48,7 +48,9 @@ The first five sheets progress from closing a return in two places to routing th
 
 ## Maze Lab · Double Spiral
 
-Double Spiral presents all six source–receiver assignments at launch. Three loose crossings can replace the default straight passages at ten marked mounts. Removing a crossing restores both straight passages. The player sets both disc bearings before launch. Every delivery uses that same wiring. Full Coverage rewards a winning wiring whose six paths together visit every cell.
+Double Spiral starts with one 1. The player can set two discs and fit Copy, NOT, Turn, Sorter and a single crossing before launch. T1 gives its token to the original. A travelling digit with a token has a diamond outline. Copy creates a second bit with empty hands. On the Full Coverage route both bits enter the same Sorter from the same side. The token carrier turns toward A1 as a 1. Its copy passes a NOT and comes through the Sorter as a 0 on the way to B0. The terminal dock absorbs that 0 on beat 105, four beats before the carrier reaches the archive. The two routes together visit all 143 cells. Routing stays fixed throughout playback. An alternate build places Copy beyond the Sorter. The original takes the archive exit first, then the copy returns as a 0 to that same Sorter and reaches B0 on beat 83.
+
+Short Passage has a par of 89 beats. A different disc bearing brings the carrier to A1 sooner, while a crossing gives the copy a shorter route to B0. Removing that crossing leaves the carrier at the locked archive on beat 89. A receipt must precede delivery by at least one beat, including when both arrivals belong to different pulses.
 
 ## Shared puzzle layout
 

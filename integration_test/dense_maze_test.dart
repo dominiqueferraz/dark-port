@@ -73,30 +73,52 @@ void main() {
       }
 
       for (final marks in [5, 7]) {
-        await press('open-lab-double-spiral-six-pairs');
+        await press('open-${doubleSpiral.progressId}');
         if (marks == 5) await capture('opening');
-        await press('rotor-A', marks == 5 ? 3 : 1);
-        await press('rotor-B', 3);
+        await press('rotor-A', 3);
         if (marks == 5) {
-          await press('fit-2-9', 2);
-          await press('fit-6-6', 3);
-          await press('fit-10-3', 2);
+          await press('rotor-B', 2);
         } else {
-          await press('fit-5-7', 2);
-          await press('fit-6-9', 2);
-          await press('fit-11-2', 2);
+          await press('fit-10-2', 2);
+        }
+        for (final (tool, at, taps) in [
+          ('copy', '1-2', 3),
+          ('invert', '6-4', 1),
+          ('turn', '2-2', 2),
+          ('sorter', '8-2', 1),
+        ]) {
+          await press('tool-$tool');
+          await press('fit-$at', taps);
         }
         await capture('built-$marks');
         await tester.tap(find.byTooltip('Play'));
         final result = find.byKey(const ValueKey('maze-board-result'));
         final until = DateTime.now().add(const Duration(seconds: 75));
+        var sawSplit = false;
+        var sawUnlock = false;
         while (result.evaluate().isEmpty && DateTime.now().isBefore(until)) {
           await tester.pump(const Duration(milliseconds: 120));
+          if (!sawSplit &&
+              find.text('2 pulses in flight').evaluate().isNotEmpty &&
+              find
+                  .textContaining(RegExp(r'^Beat 5[0-9]$'))
+                  .evaluate()
+                  .isNotEmpty) {
+            sawSplit = true;
+            await capture('split-$marks');
+          }
+          if (!sawUnlock &&
+              find.text('Archive unlocked').evaluate().isNotEmpty) {
+            sawUnlock = true;
+            await capture('unlocked-$marks');
+          }
         }
+        expect(sawSplit, isTrue);
+        expect(sawUnlock, isTrue);
         expect(result, findsOneWidget);
         expect(
           tester.widget<Semantics>(result).properties.label,
-          MazeEnding.allLit.message,
+          MazeEnding.recovered.message,
         );
         expect((await store.load())[doubleSpiral.progressId], marks);
         await capture('solved-$marks');

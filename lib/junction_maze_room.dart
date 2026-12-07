@@ -181,7 +181,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               (1, 'Delivery', widget.sheet.objective),
               (2, goal.title, goal.description),
               if (widget.sheet.coverageStar)
-                (4, 'Full Coverage', 'Connect every pair and carry a pulse through every cell.')
+                (4, 'Full Coverage', 'Complete the delivery and carry a pulse through every cell.')
               else
                 (4, 'Token Run', widget.sheet.tokenGoal),
             ])
@@ -448,7 +448,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final status = end != null || run.beat == 0
         ? null
         : receipt != null && receipt.beat == run.beat
-        ? dockStatus
+        ? (widget.sheet.has(FiberPart.archive)
+              ? context.t('B0 registered a 0. A1 is unlocked.')
+              : dockStatus)
         : run.clockInput != null
         ? (run.clockTarget < widget.sheet.plates.length
                   ? ''
@@ -537,6 +539,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 inserts: widget.sheet.rotors.isNotEmpty,
                 dispatches: widget.sheet.dispatches.isNotEmpty,
                 output: widget.sheet.outputTarget.isNotEmpty,
+                archive: widget.sheet.has(FiberPart.archive),
               ),
             ),
           );
@@ -655,7 +658,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 if (widget.sheet.has(FiberPart.archive))
                   reading(
                     FiberPart.archive,
-                    'Archive + token',
+                    receipt != null && end == null
+                        ? 'Archive unlocked'
+                        : 'Archive + token',
                     'A 1 and the token at A',
                     1,
                     end?.won == true,
@@ -757,8 +762,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
 const outputRule =
     'Bring the bits to OUT in the order shown, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.';
+const dockRule =
+    'B0 records the first 0 that follows its arrow. An inline dock passes the bit on. At a fiber end, B0 takes the 0 and the other bits keep moving.';
+const archiveRule =
+    'A1 accepts a 1 carrying the token after B0 has registered a 0 on an earlier beat.';
 const tokenRule =
-    'Each T1 gives one token to the first 1 that follows its arrow. You can fill OUT without collecting any tokens. Collect every token and complete delivery to earn Token Run.';
+    'Each T1 gives one token to the first 1 that follows its arrow. A diamond around a moving digit marks its token. At Copy, the original keeps its tokens and the duplicate starts empty. For Token Run, collect every token and complete the delivery.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const copyClockRule =
@@ -801,7 +810,9 @@ class MazePartRules extends StatelessWidget {
     this.rotating = false,
     this.dispatches = false,
     this.output = false,
+    this.archive = false,
   });
+  final bool archive;
   final bool junctions, outerSockets, crossingMounts, paired, inserts, rotating, dispatches, output;
   final String? clipMountRule;
   final Iterable<BuildTool> tools;
@@ -809,13 +820,25 @@ class MazePartRules extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
+      if (archive) ...const [
+        HelpEntry(
+          title: 'B0 · Dock',
+          description: dockRule,
+          leading: TerminalBadge(FiberPart.dock),
+        ),
+        HelpEntry(
+          title: 'A1 · Archive',
+          description: archiveRule,
+          leading: TerminalBadge(FiberPart.archive),
+        ),
+      ],
       if (output)
         const HelpEntry(
           title: 'Output',
           description: outputRule,
           leading: TerminalBadge(FiberPart.output),
         ),
-      if (tools.contains(BuildTool.copy))
+      if (archive || tools.contains(BuildTool.copy))
         const HelpEntry(
           title: 'T1 · Token',
           description: tokenRule,
@@ -1869,18 +1892,26 @@ class _FiberDrawing extends CustomPainter {
                     (pulse.position.y == 0 ? 1 : -1) *
                         (run.readerAt(pulse.position) == null ? .31 : .56),
                   );
-        canvas.drawCircle(
-          pos,
-          .245,
-          pen
-            ..style = PaintingStyle.fill
-            ..color = SheetStyle.mazeIvory,
-        );
-        canvas.drawCircle(
-          pos,
-          .2,
-          pen..color = painted ? field.beam : SheetStyle.fittingInk,
-        );
+        final pulseInk = painted ? field.beam : SheetStyle.fittingInk;
+        if (pulse.tokens > 0) {
+          WatercolourArt.token.paintSymbolFace(
+            canvas,
+            Rect.fromCenter(center: pos, width: .62, height: .62),
+            painted: false,
+            fill: pulseInk,
+            outline: SheetStyle.mazeIvory,
+            strokeWidth: .045,
+          );
+        } else {
+          canvas.drawCircle(
+            pos,
+            .245,
+            pen
+              ..style = PaintingStyle.fill
+              ..color = SheetStyle.mazeIvory,
+          );
+          canvas.drawCircle(pos, .2, pen..color = pulseInk);
+        }
         lettering(
           '${pulse.digit}',
           pos,

@@ -6,7 +6,9 @@ import 'junction_maze.dart';
 import 'junction_maze_room.dart'
     show
         MazePartRules,
+        archiveRule,
         clockTargetRule,
+        dockRule,
         junctionRule,
         moveFittingRule,
         outputRule,
@@ -115,12 +117,12 @@ class HowToPlay extends StatelessWidget {
         HelpEntry(
           title: 'A1 · Archive',
           leading: TerminalBadge(FiberPart.archive),
-          description: 'Accepts a 1 carrying the token in the marked direction once the dock has registered a 0.',
+          description: archiveRule,
         ),
         HelpEntry(
           title: 'B0 · Dock',
           leading: TerminalBadge(FiberPart.dock),
-          description: 'B0 records the first 0 travelling with its arrow. The bit continues along the fiber. R1 can then accept a 1.',
+          description: dockRule,
         ),
         HelpEntry(
           title: 'T1 · Token',

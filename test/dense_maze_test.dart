@@ -32,110 +32,134 @@ void main() {
     }
   });
 
-  test(
-    'live mounts share three crossings and restore straight paths when moved',
-    () {
-      final run = JunctionMaze(sheet: doubleSpiral);
-      final mounts = doubleSpiral.crossingMounts.toList();
-      expect(mounts, hasLength(10));
-      for (final p in mounts) {
-        expect(run.lanesAt(p), junctionPassages.first);
-        expect(run.canFit(p, BuildTool.junction), isTrue);
-        expect(run.canFit(p, BuildTool.elbow), isFalse);
-      }
-      for (final p in mounts.take(3)) {
-        run.fit(p, BuildTool.junction);
-        run.fit(p, BuildTool.junction);
-      }
-      expect(run.fit(mounts[3], BuildTool.junction), isFalse);
-      expect(run.dropFitting(mounts[0], mounts[3]), isTrue);
-      expect(run.lanesAt(mounts[0]), junctionPassages.first);
-      expect(run.lanesAt(mounts[3]), junctionPassages[1]);
-      expect(run.dropFitting(mounts[3], null), isTrue);
-      expect(run.lanesAt(mounts[3]), junctionPassages.first);
-      expect(run.build.remaining(BuildTool.junction), 1);
-    },
-  );
+  test('one crossing can be moved among eight live mounts', () {
+    final run = JunctionMaze(sheet: doubleSpiral);
+    final mounts = doubleSpiral.crossingMounts.toList();
+    expect(mounts, hasLength(8));
+    for (final mount in mounts) {
+      expect(run.canFit(mount, BuildTool.junction), isTrue);
+      expect(run.lanesAt(mount), junctionPassages.first);
+    }
+    expect(run.fit(mounts.first, BuildTool.junction), isTrue);
+    expect(run.fit(mounts.first, BuildTool.junction), isTrue);
+    expect(run.fit(mounts.last, BuildTool.junction), isFalse);
+    expect(run.dropFitting(mounts.first, mounts.last), isTrue);
+    expect(run.lanesAt(mounts.first), junctionPassages.first);
+    expect(run.lanesAt(mounts.last), junctionPassages[1]);
+  });
 
-  test(
-    'six static pairs require three placements, with distinct winning wirings',
-    () {
-      final sheet = doubleSpiral, mounts = sheet.crossingMounts.toList();
-      // A fitted straight crossing has the same two paths as an empty mount.
-      Iterable<MazeBuild> layouts(MazeBuild build, int start) sync* {
-        yield build;
-        if (build.remaining(BuildTool.junction) == 0) return;
-        for (var i = start; i < mounts.length; i++) {
-          final run = JunctionMaze.fromBuild(build);
-          run.fit(mounts[i], BuildTool.junction);
-          for (var pairing = 1; pairing <= 2; pairing++) {
-            run.fit(mounts[i], BuildTool.junction);
-            yield* layouts(run.build.copy(), i + 1);
-          }
-        }
-      }
-
-      var count = 0;
-      final results = <(int, int), int>{};
-      final winningMounts = <Cell>{};
-      final bearings = JunctionMaze(sheet: sheet);
-      for (var a = 0; a < 4; a++, bearings.turnRotor(0)) {
-        for (var b = 0; b < 4; b++, bearings.turnRotor(1)) {
-          for (final build in layouts(bearings.build, 0)) {
-            final run = JunctionMaze.fromBuild(build);
-            final initial = [...run.rotations];
-            count++;
-            while (run.ending == null && run.beat <= 400) {
-              run.step();
-            }
-            expect(run.ending, isNotNull);
-            expect(run.rotations, initial);
-            if (!run.ending!.won) continue;
-            expect(run.litSinks, hasLength(6));
-            expect(build.remaining(BuildTool.junction), 0);
-            winningMounts.addAll(build.tiles.keys.map((p) => p.local));
-            results.update(
-              (run.beat, run.solutionStars),
-              (v) => v + 1,
-              ifAbsent: () => 1,
-            );
-          }
-        }
-      }
-      expect(count, 18576);
-      expect(results, {(163, 3): 4, (171, 5): 8});
-      expect(winningMounts, hasLength(7));
-    },
-  );
-
-  test('one misplaced crossing exchanges the last two receivers', () {
-    final run = fitPieces(doubleSpiral, const [
-      (BuildTool.junction, Cell(2, 9), 2),
-      (BuildTool.junction, Cell(6, 6), 3),
-      (BuildTool.junction, Cell(10, 3), 2),
+  JunctionMaze configure({bool shortcut = false}) {
+    final run = fitPieces(doubleSpiral, [
+      (BuildTool.copy, const Cell(1, 2), 3),
+      (BuildTool.invert, const Cell(6, 4), 1),
+      (BuildTool.turn, const Cell(2, 2), 2),
+      (BuildTool.sorter, const Cell(8, 2), 1),
+      if (shortcut) (BuildTool.junction, const Cell(10, 2), 2),
     ]);
     for (var i = 0; i < 3; i++) {
       run.turnRotor(0);
+    }
+    if (!shortcut) {
+      run.turnRotor(1);
       run.turnRotor(1);
     }
-    final moved = JunctionMaze.fromBuild(run.build);
-    expect(moved.dropFitting(const Cell(2, 9), const Cell(1, 1)), isTrue);
-    play(moved);
-    expect(
-      moved.litSinks,
-      doubleSpiral.dispatches.take(4).map((d) => d.sink).toSet(),
-    );
-    expect(moved.sourceIndex, 4);
-    expect(moved.ending, MazeEnding.wrongSink);
-    expect(moved.position, doubleSpiral.dispatches[5].sink);
-    final users = {for (final p in run.build.tiles.keys) p.local: <int>{}};
-    while (run.ending == null && run.beat < 200) {
+    return run;
+  }
+
+  test(
+    'the token carrier and the empty copy take different exits of one Sorter',
+    () {
+      final run = configure();
+      final bearings = [...run.rotations];
+      final sorter = <(int, int, int, int)>[];
+      while (run.ending == null && run.beat < 150) {
+        run.step();
+        expect(run.rotations, bearings);
+        for (final p in run.pulses.where(
+          (p) => p.position == const Cell(8, 2),
+        )) {
+          sorter.add((run.beat, p.digit, p.tokens, p.heading));
+        }
+        if (run.beat == 34) {
+          expect(run.pulses.map((p) => (p.digit, p.tokens)), [(1, 1), (1, 0)]);
+        }
+      }
+      expect(sorter, [(49, 1, 1, 1), (101, 0, 0, 0)]);
+      expect(run.dockReceipt, (beat: 105, token: false));
+      expect(run.ending, MazeEnding.recovered);
+      expect(run.beat, 109);
+      expect(run.solutionStars, 5);
+    },
+  );
+
+  test(
+    'the crossing can cut the dock trip enough to rescue an early carrier',
+    () {
+      final run = configure(shortcut: true);
+      final near = JunctionMaze.fromBuild(run.build);
+      expect(near.dropFitting(const Cell(10, 2), null), isTrue);
+      expect(near.lanesAt(const Cell(10, 2)), junctionPassages.first);
+      play(near);
+      expect(near.ending, MazeEnding.locked);
+      expect(near.dockReceipt, isNull);
+      expect((near.beat, near.digit, near.token), (89, 1, true));
+      play(run);
+      expect(run.dockReceipt, (beat: 85, token: false));
+      expect(
+        (run.beat, run.ending, run.solutionStars),
+        (89, MazeEnding.recovered, 3),
+      );
+    },
+  );
+
+  test('a downstream Copy can send a 0 back through the same Sorter', () {
+    final run = configure();
+    expect(run.dropFitting(const Cell(1, 2), const Cell(7, 4)), isTrue);
+    expect(run.dropFitting(const Cell(6, 4), const Cell(0, 1)), isTrue);
+    final readings = <(int, int)>[];
+    int? splitBeat;
+    while (run.ending == null && run.beat < 150) {
       run.step();
-      users[run.position]?.add(run.sourceIndex);
+      if (run.pulses.length == 2) splitBeat ??= run.beat;
+      for (final p in run.pulses.where((p) => p.position == const Cell(8, 2))) {
+        readings.add((run.beat, p.digit));
+      }
     }
-    // Each of the three pieces must carry two independent deliveries.
-    expect(users.values.map((sources) => sources.length), everyElement(2));
-    expect(run.ending, MazeEnding.allLit);
-    expect(run.solutionStars, 5);
+    expect(readings, [(49, 1), (79, 0)]);
+    expect(splitBeat, 52);
+    expect(run.dockReceipt, (beat: 83, token: false));
+    expect((run.beat, run.ending), (109, MazeEnding.recovered));
+  });
+
+  test('every loose clip changes the full-coverage solve', () {
+    for (final at in const [Cell(1, 2), Cell(6, 4), Cell(2, 2), Cell(8, 2)]) {
+      final run = configure();
+      expect(run.dropFitting(at, null), isTrue);
+      play(run);
+      expect(run.ending!.won, isFalse, reason: cellLabel(at));
+    }
+  });
+
+  test('the terminal dock consumes a 0 and rejects a 1', () {
+    for (final digit in [0, 1]) {
+      final run = configure();
+      run.pulses = [MazePulse(const Cell(11, 2), 0, digit)];
+      run.step();
+      expect(
+        run.ending,
+        digit == 0 ? MazeEnding.archiveShort : MazeEnding.wrongDock,
+      );
+    }
+  });
+
+  test('arriving at the dock on the archive beat is too late in either pulse order', () {
+    for (final dockFirst in [false, true]) {
+      final run = configure();
+      final carrier = MazePulse(const Cell(11, 8), 0, 1)..tokens = 1;
+      final key = MazePulse(const Cell(11, 2), 0, 0);
+      run.pulses = dockFirst ? [key, carrier] : [carrier, key];
+      run.step();
+      expect(run.ending, MazeEnding.locked);
+    }
   });
 }

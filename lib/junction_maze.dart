@@ -779,6 +779,10 @@ class JunctionMaze {
       if (exit >= 0) {
         pulse.heading = exit;
         survivors.add(pulse);
+      } else if (device?.part == FiberPart.dock) {
+        if (!device!.accepts(heading, pulse.digit)) {
+          ending = MazeEnding.wrongDock;
+        }
       } else if (device?.part != FiberPart.output ||
           device?.reads(heading) != true) {
         if (!_nextSource) ending ??= MazeEnding.openEnd;
@@ -796,7 +800,9 @@ class JunctionMaze {
     pulses = [...survivors, ...copies];
     if (ending != null || _nextSource) return;
     if (pulses.isEmpty) {
-      ending = MazeEnding.outputShort;
+      ending = sheet.has(FiberPart.archive)
+          ? MazeEnding.archiveShort
+          : MazeEnding.outputShort;
       return;
     }
     _focus = pulses.first;
@@ -868,7 +874,7 @@ class JunctionMaze {
             }
           }
         case FiberPart.archive:
-          ending = dockReceipt == null
+          ending = dockReceipt == null || dockReceipt!.beat == beat
               ? MazeEnding.locked
               : pulse.tokens == 0
               ? MazeEnding.missingToken
@@ -892,11 +898,13 @@ enum MazeEnding {
   allLit('All assigned receivers lit up.'),
   wrongSink('This pulse reached another source’s receiver.'),
   escorted('Archived. The token travelled through Dock B with the bit.'),
-  recovered('Archived. The returning bit recovered the token after Dock B.'),
+  recovered('Archived. B0 received a 0 and the token arrived at A1 with a 1.'),
   wrongReceiver('The bit reached the receiver with the wrong digit.'),
   missingReceipt('Dock B needs a 0 before delivery.'),
-  locked('Archive A is locked. Dock B has no 0.'),
+  locked('A1 is locked. B0 needs a 0 on an earlier beat.'),
   missingToken('The bit reached A without the token.'),
+  wrongDock('The terminal dock needs a 0 in the marked direction.'),
+  archiveShort('The last bit stopped at B0. A1 still needs its delivery.'),
   wrongArchive('The data arrived as a 0. Archive A needs a 1.'),
   openEnd('The pulse reached the end of the fiber.'),
   orbit('The pulse is circulating in a closed loop.');
