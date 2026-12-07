@@ -413,18 +413,6 @@ void main() {
             if (blind) break;
           }
         }
-        for (var i = 0; !blind && i < sheet.rotors.length; i++) {
-          final edit = JunctionMaze.fromBuild(run.build);
-          for (var turn = 0; turn < 3; turn++) {
-            edit.turnRotor(i);
-            final miss = JunctionMaze.fromBuild(edit.build);
-            play(miss);
-            if (miss.ending == MazeEnding.openEnd && miss.openJoint == null) {
-              blind = true;
-              break;
-            }
-          }
-        }
         if (blind) continue;
         for (final p in choices) {
           for (var n = 1; n <= 2; n++) {

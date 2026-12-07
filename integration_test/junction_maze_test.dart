@@ -189,13 +189,7 @@ void main() {
               await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
             }
           }
-          for (final (i, turns) in route.inserts.indexed) {
-            for (var n = 0; n < turns; n++) {
-              await tap(
-                find.byKey(ValueKey('rotor-${String.fromCharCode(65 + i)}')),
-              );
-            }
-          }
+
           if (sheet.slot == 1) {
             final (tool, at, taps) = route.fits.last;
             final fitted = find.byKey(ValueKey('fit-${at.x}-${at.y}'));

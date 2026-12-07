@@ -28,7 +28,9 @@ MazeSheet _chart({
   List<int> outputTarget = const [],
   List<Dispatch> dispatches = const [],
   List<InsertPattern> insertPatterns = const [],
+  List<int> openingTurns = const [],
 }) {
+  assert(openingTurns.isEmpty || openingTurns.length == insertPatterns.length);
   const marks = <String, List<FiberLane>>{
     '─': [(a: 0, b: 2)],
     '│': [(a: 1, b: 3)],
@@ -106,6 +108,7 @@ MazeSheet _chart({
           plate: owner,
           center: local,
           pattern: insertPatterns[index],
+          openingTurns: openingTurns.elementAtOrNull(index) ?? 0,
         );
       } else {
         final lanes = marks[mark]!;
@@ -470,12 +473,14 @@ final _sheets = [
     stock: const {
       BuildTool.junction: 1,
       BuildTool.invert: 2,
+      BuildTool.clock: 2,
     },
     fixtures: const [
       FiberReceiver(Cell(7, 0), 0, FiberPart.dock),
       FiberReceiver(Cell(7, 6), 0, FiberPart.token),
       FiberReceiver(Cell(13, 3), 0, FiberPart.archive),
     ],
+    driveSites: {Cell(1, 3): 2, Cell(6, 6): 3},
     inverterSites: {Cell(5, 0), Cell(8, 0), Cell(9, 0)},
   ),
   _chart(

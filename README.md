@@ -12,7 +12,7 @@ Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **
 | 1.6 · Carbon Copy | Wire two paths through the panel, or fit the outer loop and send the copy up through the panel. The center lead and outer loop can fill OUT with zero tokens. |
 | 1.7 · Relay Copies | Clock the plate with the first copy, or send that copy over the top and clock the plate with the original. The left and right clocks each support a three-token route. The center clock opens a route that bypasses every T1. A single Copy can also feed itself through the fixed NOT and send three deliveries across the turning plate. |
 | 1.8 · Hold Position | Use the same clock twice. A 0 holds the plate on the first lap and a 1 turns it on the return. Two fittings choose the final passage. |
-| 1.9 · Twin Needles | Fit the crossing between the frames. Set the two eight-contact inserts and their junctions to choose whether the token or the dock comes first. |
+| 1.9 · Twin Needles | Fit the crossing between the frames. Use CLK to turn the two eight-contact inserts and set their junctions to choose whether the token or the dock comes first. |
 | 1.10 · Halfway Round | Turn a seven-cell-wide plate through 180°. Fit two clocks for the short orbit or pass the same clock twice on the token route. |
 | 1.11 · Change of Shift | Deliver two sources in order. The first turns an insert inside the fixed frame. The second inherits its setting. |
 | 1.12 · Negative Space | Split a 0 on a fixed panel. Choose which pulse to invert so OUT receives 0 then 1. |
@@ -36,7 +36,7 @@ Use the same command for a booted iOS simulator. For Android, run `flutter run -
 
 Launch with `flutter run --flavor DarkPort --dart-define=DENSE_MAZE=true -d <device-id>`, then choose **Play → Maze Lab → Double Spiral**. This build opens a one-sheet lab with its own progress ID. Launch normally to play the campaign.
 
-Double Spiral sends one bit into a 13 × 11 board with two hand-set discs. The archive requires a token-bearing 1 and a prior 0 at the terminal dock. The tray supplies Copy, NOT, Turn, Sorter and one optional Crossing. A verified build visits all 143 cells in 109 beats. Another reaches the archive in 89 beats. To replay both builds in both themes on a simulator, run `flutter test --flavor DarkPort --dart-define=DENSE_MAZE=true -d <device-id> integration_test/dense_maze_test.dart`.
+Double Spiral sends one bit into a 13 × 11 board with two clock-driven discs. The archive requires a token-bearing 1 and a prior 0 at the terminal dock. The source lead clocks A. Fit CLK on a marked B lead to turn the other disc. The tray also supplies Copy, NOT, Turn, Sorter and one Crossing. A verified build visits all 143 cells in 119 beats. Another reaches the archive in 89 beats. To replay both builds in both themes on a simulator, run `flutter test --flavor DarkPort --dart-define=DENSE_MAZE=true -d <device-id> integration_test/dense_maze_test.dart`.
 
 ## Archive for iPhone and iPad
 

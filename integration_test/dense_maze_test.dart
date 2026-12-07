@@ -75,9 +75,9 @@ void main() {
       for (final marks in [5, 7]) {
         await press('open-${doubleSpiral.progressId}');
         if (marks == 5) await capture('opening');
-        await press('rotor-A', 3);
         if (marks == 5) {
-          await press('rotor-B', 2);
+          await press('tool-clock');
+          await press('fit-0-7');
         } else {
           await press('fit-10-2', 2);
         }

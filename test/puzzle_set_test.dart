@@ -57,7 +57,7 @@ void main() {
           final edit = JunctionMaze.fromBuild(run.build);
           expect(edit.rotations, [
             for (final _ in run.sheet.plates) 0,
-            ...run.build.rotorTurns,
+            for (final rotor in run.sheet.rotors) rotor.openingTurns,
           ]);
           expect(edit.beat, 0);
           expect(edit.litSinks, isEmpty);
@@ -91,9 +91,9 @@ void main() {
       }
 
       expect(firstOutlet(), const Cell(3, 1));
-      expect(twin.turnRotor(0), isTrue);
+      expect(twin.fit(const Cell(1, 3), BuildTool.clock), isTrue);
       expect(firstOutlet(), const Cell(4, 5));
-      expect(twin.rotations, [0, 0, 1, 0]);
+      expect(twin.rotations, [0, 0, 0, 0]);
       for (final route in routes[11]!) {
         final shift = assemble(11, route);
         while (shift.sourceIndex == 0 && shift.ending == null) {
@@ -148,21 +148,6 @@ void main() {
               : MazeEnding.openEnd,
         );
         expect(miss.openJoint, isNull);
-      }
-    }
-  });
-
-  test('a half-turn of any insert breaks its winning connection', () {
-    for (final sheet in puzzleSet.sheets.where((s) => s.rotors.isNotEmpty)) {
-      for (final route in routes[sheet.slot]!) {
-        for (var i = 0; i < sheet.rotors.length; i++) {
-          final run = assemble(sheet.slot, route);
-          expect(run.turnRotor(i), isTrue);
-          expect(run.turnRotor(i), isTrue);
-          play(run);
-          expect(run.ending!.won, isFalse, reason: sheet.title);
-          expect(run.openJoint, isNull, reason: sheet.title);
-        }
       }
     }
   });
@@ -301,6 +286,23 @@ void main() {
       if (turn == 0) {
         expect(layout.joint(a, b), edge);
         expect(layout.joint(b, a), edge);
+      }
+    }
+  });
+
+  test('Copy splits either digit from either side of its arrow', () {
+    const cell = Cell(7, 4);
+    for (var heading = 0; heading < 4; heading++) {
+      for (final digit in [0, 1]) {
+        final run = fitPieces(doubleSpiral, [(BuildTool.copy, cell, 3)]);
+        final original = MazePulse(cell - headings[heading], heading, digit)..tokens = 1;
+        run.pulses = [original];
+        run.step();
+        expect(run.pulses.first, same(original));
+        expect(run.pulses.map((p) => (p.position, p.heading, p.digit, p.tokens)), [
+          (cell, heading, digit, 1),
+          if (heading.isOdd) (cell, 2, digit, 0),
+        ]);
       }
     }
   });
@@ -1145,13 +1147,11 @@ void main() {
                 await t.pump();
               }
             }
-            for (final (j, count) in actions.inserts.indexed) {
-              for (var n = 0; n < count; n++) {
-                await t.tap(
-                  find.byKey(ValueKey('rotor-${String.fromCharCode(65 + j)}')),
-                );
-                await t.pump();
-              }
+            // Touching a disc during construction must leave its launch bearing intact.
+            for (final (i, _) in sheet.rotors.indexed) {
+              final mark = sheet.targetMark(sheet.plates.length + i);
+              await t.tapAt(t.getCenter(find.byKey(ValueKey('rotor-$mark'))));
+              await t.pump();
             }
             final stars = find.byKey(const ValueKey('solution-stars'));
             expect(stars, findsOneWidget);

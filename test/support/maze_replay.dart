@@ -10,11 +10,6 @@ JunctionMaze assemble(int slot, MazeRoute route) {
       expect(run.turnJunction(at), isTrue);
     }
   }
-  for (final (index, count) in route.inserts.indexed) {
-    for (var i = 0; i < count; i++) {
-      expect(run.turnRotor(index), isTrue);
-    }
-  }
   return run;
 }
 

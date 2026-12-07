@@ -8,8 +8,10 @@ void main() {
   test('Double Spiral has real fiber in every cell at every bearing', () {
     final run = JunctionMaze(sheet: doubleSpiral);
     expect(doubleSpiral.rotors, hasLength(2));
-    for (var a = 0; a < 4; a++, run.turnRotor(0)) {
-      for (var b = 0; b < 4; b++, run.turnRotor(1)) {
+    for (var a = 0; a < 4; a++) {
+      for (var b = 0; b < 4; b++) {
+        run.rotations[2] = a;
+        run.rotations[3] = b;
         for (var y = 0; y < doubleSpiral.height; y++) {
           for (var x = 0; x < doubleSpiral.width; x++) {
             final cell = Cell(x, y);
@@ -54,15 +56,9 @@ void main() {
       (BuildTool.invert, const Cell(6, 4), 1),
       (BuildTool.turn, const Cell(2, 2), 2),
       (BuildTool.sorter, const Cell(8, 2), 1),
+      if (!shortcut) (BuildTool.clock, const Cell(0, 7), 1),
       if (shortcut) (BuildTool.junction, const Cell(10, 2), 2),
     ]);
-    for (var i = 0; i < 3; i++) {
-      run.turnRotor(0);
-    }
-    if (!shortcut) {
-      run.turnRotor(1);
-      run.turnRotor(1);
-    }
     return run;
   }
 
@@ -70,11 +66,13 @@ void main() {
     'the token carrier and the empty copy take different exits of one Sorter',
     () {
       final run = configure();
-      final bearings = [...run.rotations];
+      final clocks = <(int, int, int)>[];
       final sorter = <(int, int, int, int)>[];
       while (run.ending == null && run.beat < 150) {
         run.step();
-        expect(run.rotations, bearings);
+        for (final read in run.clockReads) {
+          clocks.add((run.beat, read.target, read.input));
+        }
         for (final p in run.pulses.where(
           (p) => p.position == const Cell(8, 2),
         )) {
@@ -84,11 +82,14 @@ void main() {
           expect(run.pulses.map((p) => (p.digit, p.tokens)), [(1, 1), (1, 0)]);
         }
       }
-      expect(sorter, [(49, 1, 1, 1), (101, 0, 0, 0)]);
-      expect(run.dockReceipt, (beat: 105, token: false));
+      expect(clocks, [(1, 2, 1), (20, 3, 1)]);
+      expect(sorter, [(49, 1, 1, 1), (91, 0, 0, 0)]);
+      expect(run.dockReceipt, (beat: 95, token: false));
       expect(run.ending, MazeEnding.recovered);
-      expect(run.beat, 109);
+      expect(run.beat, 119);
       expect(run.solutionStars, 5);
+      expect(run.rotations, [0, 0, 3, 1]);
+      expect(JunctionMaze.fromBuild(run.build).rotations, [0, 0, 2, 0]);
     },
   );
 
@@ -118,7 +119,13 @@ void main() {
     expect(run.dropFitting(const Cell(6, 4), const Cell(0, 1)), isTrue);
     final readings = <(int, int)>[];
     int? splitBeat;
+    final copyArrivals = <int>[];
     while (run.ending == null && run.beat < 150) {
+      for (final p in run.pulses) {
+        if (p.position + headings[p.heading] == const Cell(7, 4)) {
+          copyArrivals.add(run.beat + 1);
+        }
+      }
       run.step();
       if (run.pulses.length == 2) splitBeat ??= run.beat;
       for (final p in run.pulses.where((p) => p.position == const Cell(8, 2))) {
@@ -127,12 +134,13 @@ void main() {
     }
     expect(readings, [(49, 1), (79, 0)]);
     expect(splitBeat, 52);
+    expect(copyArrivals, [52]);
     expect(run.dockReceipt, (beat: 83, token: false));
-    expect((run.beat, run.ending), (109, MazeEnding.recovered));
+    expect((run.beat, run.ending), (119, MazeEnding.recovered));
   });
 
   test('every loose clip changes the full-coverage solve', () {
-    for (final at in const [Cell(1, 2), Cell(6, 4), Cell(2, 2), Cell(8, 2)]) {
+    for (final at in const [Cell(1, 2), Cell(6, 4), Cell(2, 2), Cell(8, 2), Cell(0, 7)]) {
       final run = configure();
       expect(run.dropFitting(at, null), isTrue);
       play(run);

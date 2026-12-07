@@ -5,7 +5,7 @@ part 'branching_passages.dart';
 part 'dense_maze.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
-typedef Rotor = ({int plate, Cell center, InsertPattern pattern});
+typedef Rotor = ({int plate, Cell center, InsertPattern pattern, int openingTurns});
 
 enum InsertPattern {
   highOutlet([
@@ -114,7 +114,7 @@ enum BuildTool {
     turn => 'Aim the arrow to join passages. A bit entering from behind or either side leaves along the arrow. The front blocks.',
     toggle => 'Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.',
     sorter => 'Feed the back. A 0 goes straight and a 1 turns right. Tap the fitted Sorter to rotate its ports.',
-    copy => 'Turn Copy to aim its branch. A bit crossing the arrow continues straight with its tokens and sends a duplicate along the arrow. Both move one cell per beat. A returning bit can split here again.',
+    copy => 'Aim Copy’s arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
     clock => 'A bit following the arrow turns the connected plate or insert 90° clockwise on 1 and holds it still on 0. Select CLK to see open clock sites. Tap a clock you installed to reverse its arrow.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
@@ -158,7 +158,6 @@ class MazeBuild {
 
   final MazeSheet sheet;
   MazeBuild(this.sheet);
-  late final rotorTurns = List.filled(sheet.rotors.length, 0);
 
   int remaining(BuildTool tool) {
     final stock = sheet.stock[tool] ?? 0;
@@ -170,7 +169,6 @@ class MazeBuild {
 
   MazeBuild copy() => MazeBuild(sheet)
     ..junctionSettings.addAll(junctionSettings)
-    ..rotorTurns.setAll(0, rotorTurns)
     ..tiles.addAll(tiles)
     ..readers.addAll(readers);
 }
@@ -450,17 +448,9 @@ class JunctionMaze {
   MazeSheet get sheet => build.sheet;
   late final rotations = [
     ...List.filled(sheet.plates.length, 0),
-    ...build.rotorTurns,
+    for (final rotor in sheet.rotors) rotor.openingTurns,
   ];
-  bool turnRotor(int index) {
-    if (!canBuild) return false;
-    rotations[sheet.plates.length + index]++;
-    build.rotorTurns[index] = (build.rotorTurns[index] + 1) % 4;
-    return true;
-  }
-
   int get turns => rotations.first;
-  set turns(int value) => rotations[0] = value;
   FiberMap get plate => {
     ...sheet.fixedPlate,
     for (final e in build.tiles.entries)

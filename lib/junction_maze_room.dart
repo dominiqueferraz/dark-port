@@ -52,7 +52,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   late var contacts = rotationContacts(run.build);
   final paintedFibers = <Object, ui.Picture>{};
   late final angles = [
-    for (final _ in run.rotations) AnimationController.unbounded(vsync: this),
+    for (final turns in run.rotations)
+      AnimationController.unbounded(vsync: this, value: turns.toDouble()),
   ];
   static const beatDuration = Duration(milliseconds: 115);
   late final travel = AnimationController(vsync: this, duration: beatDuration);
@@ -343,7 +344,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     ),
   );
 
-  Widget _rotorTarget(_FiberGrid grid, int index, Rotor rotor) {
+  Widget _rotorLabel(_FiberGrid grid, int index, Rotor rotor) {
     final sheet = run.sheet;
     final target = sheet.plates.length + index;
     final mark = sheet.targetMark(target);
@@ -353,26 +354,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         width: 3 * grid.pitch,
         height: 3 * grid.pitch,
       ),
-      child: Semantics(
-        button: true,
-        label: context.t('Turn insert {mark}', {'mark': mark}),
-        child: GestureDetector(
+      child: IgnorePointer(
+        child: Semantics(
           key: ValueKey('rotor-$mark'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() {
-            if (!run.turnRotor(index)) return;
-            revision++;
-            final angle = run.rotations[target].toDouble();
-            if (MediaQuery.disableAnimationsOf(context)) {
-              angles[target].value = angle;
-            } else {
-              angles[target].animateTo(
-                angle,
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOut,
-              );
-            }
-          }),
+          label: context.t('Insert {mark}', {'mark': mark}),
+          child: const SizedBox.expand(),
         ),
       ),
     );
@@ -601,9 +587,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               if (run.canBuild)
                 for (final cell in widget.sheet.junctions.keys)
                   _junctionTarget(grid, cell),
-              if (run.canBuild)
-                for (final (i, rotor) in run.sheet.rotors.indexed)
-                  _rotorTarget(grid, i, rotor),
+              for (final (i, rotor) in run.sheet.rotors.indexed)
+                _rotorLabel(grid, i, rotor),
             ],
           );
         },
@@ -793,7 +778,7 @@ const rotationContactRule =
     'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The corner triangle shows the plate’s orientation.';
 
 const insertRule =
-    'Tap a lettered disc to turn its four passages. All eight contacts meet the frame after each quarter-turn. Follow the fiber to find its new exit. A matching CLK turns the disc on a 1.';
+    'A 1 following the arrow on a matching CLK turns the lettered disc a quarter-turn clockwise. A 0 holds it still. Rewind restores the printed starting position.';
 const dispatchRule =
     'Sources launch in number order. Send S1 to R1, S2 to R2, and so on with the required digits. Each source inherits the switch positions left by the previous pulse.';
 
