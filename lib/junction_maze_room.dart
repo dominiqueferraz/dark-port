@@ -349,14 +349,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       dragAnchorStrategy: pointerDragAnchorStrategy,
       feedback: FractionalTranslation(
         translation: const Offset(-.5, -.5),
-        child: RotatedBox(
-          quarterTurns: quarterTurns,
-          child: MazeToolIcon(
-            tool,
-            junctionSetting: junctionSetting,
-            size: size,
-            style: context.sheet,
-          ),
+        child: MazeToolIcon(
+          tool,
+          heading: quarterTurns,
+          junctionSetting: junctionSetting,
+          size: size,
+          style: context.sheet,
         ),
       ),
       onDragStarted: () => setState(() => dragging = part),
@@ -983,6 +981,7 @@ class MazeToolIcon extends StatelessWidget {
     super.key,
     this.size = 20,
     this.style,
+    this.heading = 0,
     this.junctionSetting = 0,
     this.nextRight = false,
   });
@@ -990,7 +989,7 @@ class MazeToolIcon extends StatelessWidget {
   final SheetStyle? style;
   final BuildTool tool;
   final double size;
-  final int junctionSetting;
+  final int heading, junctionSetting;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox.square(
@@ -999,6 +998,7 @@ class MazeToolIcon extends StatelessWidget {
         painter: _ToolDrawing(
           tool,
           style ?? context.sheet,
+          heading,
           junctionSetting,
           nextRight,
         ),
@@ -1011,11 +1011,12 @@ class _ToolDrawing extends CustomPainter {
   const _ToolDrawing(
     this.tool,
     this.sheet,
+    this.heading,
     this.junctionSetting,
     this.nextRight,
   );
   final bool nextRight;
-  final int junctionSetting;
+  final int heading, junctionSetting;
   final BuildTool tool;
   final SheetStyle sheet;
   @override
@@ -1025,10 +1026,11 @@ class _ToolDrawing extends CustomPainter {
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(u);
     if (tool.part != null) {
-      _paintClip(canvas, tool, sheet, 0, nextRight: nextRight);
+      _paintClip(canvas, tool, sheet, heading, nextRight: nextRight);
     } else {
       // A loose fiber shows the ports it connects on the first tap. Center
       // the visible quarter-turn within the tray slot.
+      canvas.rotate(heading * math.pi / 2);
       canvas.scale(tool == BuildTool.junction ? 1.0 : .86);
       if (tool == BuildTool.elbow) canvas.translate(-.25, -.25);
       Offset tip(int side) => _point(headings[side]) * .5;
@@ -1050,6 +1052,7 @@ class _ToolDrawing extends CustomPainter {
   bool shouldRepaint(_ToolDrawing old) =>
       old.tool != tool ||
       old.sheet != sheet ||
+      old.heading != heading ||
       old.junctionSetting != junctionSetting ||
       old.nextRight != nextRight;
 }
@@ -1065,6 +1068,39 @@ void _paintClip(
 }) {
   canvas.save();
   canvas.rotate(heading * math.pi / 2);
+  if (tool == BuildTool.copy) {
+    // The offset back face keeps the duplicate visible at board scale.
+    final ink = sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk;
+    final pen = Paint()..color = ink;
+    const corner = Radius.circular(.065);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(-.44, -.40, .15, .19),
+        corner,
+      ),
+      pen,
+    );
+    final front = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(-.26, -.21, .33, .39),
+      corner,
+    );
+    canvas.drawRRect(front, pen..color = SheetStyle.mazeIvory);
+    canvas.drawRRect(
+      front,
+      pen
+        ..color = ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .065,
+    );
+    pen
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = .075;
+    canvas.drawLine(const Offset(0, -.12), const Offset(0, .28), pen);
+    canvas.drawLine(Offset.zero, const Offset(.39, 0), pen);
+    _paintDirectionArrow(canvas, const Offset(.5, 0), 0, ink);
+    canvas.restore();
+    return;
+  }
   if (tool.routing) {
     final ink = sheet.usesWatercolourPaper ? sheet.ink : Colors.white;
     final body = RRect.fromRectAndRadius(
@@ -1089,20 +1125,29 @@ void _paintClip(
     } else {
       canvas.drawLine(Offset.zero, const Offset(0, .42), pen);
       if (tool == BuildTool.sorter) {
-        paintLettering(
-          canvas,
-          '0',
-          const Offset(.22, -.18),
-          size: .27,
-          color: ink,
+        // Keep the digits upright while their exits rotate with the fitting.
+        final digit = Paint()
+          ..color = ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .06
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round;
+        canvas.save();
+        canvas.translate(.20, -.19);
+        canvas.rotate(-heading * math.pi / 2);
+        canvas.drawOval(const Rect.fromLTRB(-.089, -.13, .089, .13), digit);
+        canvas.restore();
+        canvas.save();
+        canvas.translate(-.20, .20);
+        canvas.rotate(-heading * math.pi / 2);
+        canvas.drawPath(
+          Path()
+            ..moveTo(-.075, -.055)
+            ..lineTo(.015, -.13)
+            ..lineTo(.015, .13),
+          digit,
         );
-        paintLettering(
-          canvas,
-          '1',
-          const Offset(-.18, .23),
-          size: .27,
-          color: ink,
-        );
+        canvas.restore();
       }
       _paintDirectionArrow(
         canvas,
@@ -1125,30 +1170,12 @@ void _paintClip(
   final clock = tool == BuildTool.clock;
   final slot = Rect.fromCenter(center: Offset.zero, width: .82, height: .74);
   final painted = sheet.usesWatercolourPaper;
-  if (tool == BuildTool.copy) {
-    final face = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset.zero, width: .68, height: .65),
-      const Radius.circular(.09),
-    );
-    canvas.drawRRect(
-      face,
-      Paint()..color = painted ? SheetStyle.mazeIvory : SheetStyle.fittingInk,
-    );
-    canvas.drawRRect(
-      face,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .045
-        ..color = sheet.ink,
-    );
-  } else {
-    (clock ? WatercolourArt.turn : WatercolourArt.invert).paintSymbolFace(
-      canvas,
-      slot,
-      painted: painted,
-      fill: painted ? SheetStyle.mazeIvory : SheetStyle.fittingInk,
-    );
-  }
+  (clock ? WatercolourArt.turn : WatercolourArt.invert).paintSymbolFace(
+    canvas,
+    slot,
+    painted: painted,
+    fill: painted ? SheetStyle.mazeIvory : SheetStyle.fittingInk,
+  );
 
   final mark = Paint()
     ..style = PaintingStyle.stroke
@@ -1156,10 +1183,7 @@ void _paintClip(
     ..strokeJoin = StrokeJoin.round
     ..strokeWidth = .065
     ..color = painted ? sheet.ink : Colors.white;
-  if (tool == BuildTool.copy) {
-    canvas.drawLine(const Offset(0, -.21), const Offset(0, .21), mark);
-    canvas.drawLine(Offset.zero, const Offset(.21, 0), mark);
-  } else if (clock) {
+  if (clock) {
     // In canvas coordinates a positive sweep turns clockwise.
     canvas.drawArc(
       const Rect.fromLTWH(-.22, -.18, .36, .36),

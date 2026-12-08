@@ -154,14 +154,12 @@ class _LessonExample extends StatelessWidget {
           painter: _PlateSymbol(lesson == PuzzleLesson.insert, context.sheet),
         ),
       ),
-      _ when tool != null => RotatedBox(
-        quarterTurns: junction ? 0 : turns,
-        child: MazeToolIcon(
-          tool,
-          size: 30,
-          junctionSetting: junction ? setting : 0,
-          nextRight: nextRight,
-        ),
+      _ when tool != null => MazeToolIcon(
+        tool,
+        size: 30,
+        heading: junction ? 0 : turns,
+        junctionSetting: junction ? setting : 0,
+        nextRight: nextRight,
       ),
       _ => TerminalBadge(lesson.terminal!),
     };
