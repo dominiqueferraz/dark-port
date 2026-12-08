@@ -789,7 +789,7 @@ const junctionRule =
     'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.';
 
 const rotationContactRule =
-    'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The corner triangle shows the plate’s orientation.';
+    'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The outlined triangle moves with the plate or disc and shows its current orientation.';
 
 const insertRule =
     'A 1 following the arrow on a matching CLK turns the lettered disc a quarter-turn clockwise. A 0 holds it still. Rewind restores the printed starting position.';
@@ -1501,6 +1501,23 @@ class _FiberDrawing extends CustomPainter {
       canvas.restore();
     }
 
+    void orientationMark(Offset corner) {
+      final mark = Path()
+        ..moveTo(corner.dx, corner.dy)
+        ..relativeLineTo(.39, 0)
+        ..relativeLineTo(-.39, .39)
+        ..close();
+      canvas.drawPath(
+        mark,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = .09
+          ..color = SheetStyle.mazeIvory,
+      );
+      canvas.drawPath(mark, Paint()..color = painted ? SheetStyle.mazeInk : fittingInk);
+    }
+
     void targetBadge(int target, Offset center, {double counterTurn = 0}) {
       canvas.save();
       canvas.translate(center.dx, center.dy);
@@ -1632,18 +1649,6 @@ class _FiberDrawing extends CustomPainter {
       canvas.rotate(angles[index].value * math.pi / 2);
       canvas.translate(-radius, -radius);
       drawPlate(drawing.rim, drawing);
-      if (plate.rotates) {
-        final corner = drawing.rim.outerRect.topLeft + const Offset(.12, .12);
-        canvas.drawPath(
-          Path()
-            ..moveTo(corner.dx, corner.dy)
-            ..relativeLineTo(.22, 0)
-            ..relativeLineTo(-.22, .19)
-            ..close(),
-          pen..style = PaintingStyle.fill,
-        );
-      }
-
       for (final local in plate.sockets) {
         drawSocket(drawing.localPoint(local));
       }
@@ -1720,6 +1725,7 @@ class _FiberDrawing extends CustomPainter {
         for (final tip in contacts[target].moving) {
           drawContact(tip, insertJoint(tip));
         }
+        orientationMark(const Offset(-.62, -1.25));
         targetBadge(
           target,
           const Offset(.5, -.5),
@@ -1740,6 +1746,7 @@ class _FiberDrawing extends CustomPainter {
         drawContact(tip, plateJoint(tip) - drawing.plateOrigin);
       }
       if (plate.rotates) {
+        orientationMark(drawing.rim.outerRect.topLeft + const Offset(.12, .12));
         targetBadge(
           index,
           drawing.rim.outerRect.topLeft - const Offset(.14, .14),
