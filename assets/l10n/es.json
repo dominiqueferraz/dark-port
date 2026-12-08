@@ -231,7 +231,7 @@
   "Straight crossing": "Cruce recto",
   "East to south": "Este a sur",
   "East to north": "Este a norte",
-  "Spread two fingers to zoom in. Pinch them together to see the whole board again. While zoomed in, drag the board background to pan.": "Separa dos dedos para ampliar. Acércalos para volver a ver todo el tablero. Con el tablero ampliado, arrastra el fondo para desplazarte.",
+  "Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.": "Separa dos dedos para ampliar. Acércalos para ajustar y centrar el tablero. Arrastra el fondo para desplazarte con el tablero ampliado.",
   "Endless Mode": "Modo sin fin",
   "Back to Endless Mode": "Volver al modo sin fin",
   "{done} of {total} complete": "{done} de {total} completados",

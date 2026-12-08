@@ -429,11 +429,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 
   Widget _junctionTarget(_FiberGrid grid, Cell cell) => Positioned.fromRect(
-    rect: Rect.fromCenter(
-      center: grid.center(cell),
-      width: grid.pitch,
-      height: grid.pitch,
-    ),
+    rect: grid.bounds(cell),
     child: Semantics(
       button: true,
       label: context.t('Set junction at {cell}', {'cell': cellLabel(cell)}),
@@ -607,7 +603,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     }
 
     final console = PuzzleConsole(
-      fillPlayingArea: widget.sheet.fillPlayingArea,
       titleAccent: SheetStyle.fiberPlate,
       boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
@@ -918,7 +913,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const fitAndTurnRule =
     'Drag a tray part to an empty compatible spot, or select it and tap the spot. Tap the fitted part with the same tool selected, or hold it, to turn it.';
 const boardGestureRule =
-    'Spread two fingers to zoom in. Pinch them together to see the whole board again. While zoomed in, drag the board background to pan.';
+    'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. While editing, Erase returns all fitted parts to the tray and restores the printed junction settings.';
 const copyClockRule =
@@ -1318,8 +1313,24 @@ class _FiberGrid {
   Offset project(Offset point) =>
       size.center(Offset.zero) + (point - layout.field.center) * pitch;
   Offset center(Cell c) => project(layout.point(c));
-  Rect bounds(Cell c) =>
-      Rect.fromCenter(center: center(c), width: pitch, height: pitch);
+  Rect bounds(Cell cell) {
+    final c = center(cell);
+    // Keep each target within the space it shares with its closest neighbor.
+    // Center the target on the fitting, even at the ends of a compact run.
+    final width = math.min(
+      c.dx - center(cell - const Cell(1, 0)).dx,
+      center(cell + const Cell(1, 0)).dx - c.dx,
+    );
+    final height = math.min(
+      c.dy - center(cell - const Cell(0, 1)).dy,
+      center(cell + const Cell(0, 1)).dy - c.dy,
+    );
+    return Rect.fromCenter(
+      center: c,
+      width: math.min(pitch, width),
+      height: math.min(pitch, height),
+    );
+  }
 }
 
 class _MazeResultMark extends StatelessWidget {

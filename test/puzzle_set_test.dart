@@ -890,6 +890,38 @@ void main() {
       }
     }
   });
+  test('stationary loops compact on both sides of the Arrival Order link row', () {
+    final layout = MazeBoardLayout(branchingPassages.sheets[5]);
+    final link = layout.point(const Cell(8, 4));
+    final socketSide = layout.point(const Cell(9, 4));
+    expect(link.dy, closeTo(socketSide.dy, 1e-9));
+    expect(link.dy - layout.point(const Cell(8, 0)).dy, lessThan(3.3));
+    expect(layout.point(const Cell(8, 9)).dy - link.dy, lessThan(3.2));
+
+    final negativeSpace = MazeBoardLayout(MazeSheet.atSlot(12));
+    final token = negativeSpace.point(const Cell(10, 3));
+    final output = negativeSpace.point(const Cell(11, 3));
+    expect(output.dx - token.dx, greaterThan(1));
+  });
+
+  test('the plate rims retain their original padding and insert mounts', () {
+    for (final sheet in {...allMazeSheets, doubleSpiral}) {
+      final layout = MazeBoardLayout(sheet);
+      for (final plate in sheet.plates) {
+        final rim = layout.forPlate(plate).rim;
+        final innerSpan = plate.side - (plate.rotates ? 3 : 1);
+        expect(rim.width, closeTo(innerSpan + 1.10, 1e-9), reason: sheet.title);
+        expect(rim.height, closeTo(rim.width, 1e-9), reason: sheet.title);
+        expect(rim.tlRadiusX, .23, reason: sheet.title);
+      }
+    }
+    final shift = MazeSheet.atSlot(11);
+    final plate = shift.plates[shift.rotors.single.plate];
+    expect(plate.side, 5);
+    expect(plate.origin, const Cell(3, 3));
+    expect(shift.rotors.single.center, const Cell(2, 2));
+  });
+
   test('fixed and loose devices clear every plate in the set', () {
     for (final sheet in puzzleSet.sheets) {
       final run = JunctionMaze(sheet: sheet);
@@ -1002,7 +1034,7 @@ void main() {
   );
 
   test('stationary crossings and junctions clear the swept rim', () {
-    for (final sheet in puzzleSet.sheets) {
+    for (final sheet in {...allMazeSheets, doubleSpiral}) {
       final crossings = {
         for (final e in sheet.outside.entries)
           if (e.value.length > 1) e.key,
@@ -1036,6 +1068,19 @@ void main() {
             tip.cell + headings[tip.direction],
             rotatingTip: true,
           );
+          final stub = layout.point(tip.cell);
+          final lead = layout.point(tip.cell + headings[tip.direction]);
+          final lanes = plate.fixedPlate[tip.cell - plate.origin];
+          if (lanes != null &&
+              (lanes.length > 1 ||
+                  lanes.any((lane) => lane.b != (lane.a + 2) % 4))) {
+            expect(
+              (joint - stub).distance,
+              greaterThan(.49),
+              reason: sheet.title,
+            );
+          }
+          expect((lead - joint).distance, greaterThan(.49), reason: sheet.title);
           for (final d in headings) {
             final edge =
                 joint +

@@ -62,7 +62,8 @@ List<RotationContacts> rotationContacts(MazeBuild build) {
   ];
 }
 
-typedef _PlateSpan = ({int start, int end, double space});
+typedef _PlateSpan = ({int start, int end, double before, double after});
+typedef _SideRuns = ({int edge, bool left, int row, List<double> savings});
 
 /// Drawing coordinates in cell units. The routing model always advances one cell.
 class MazeBoardLayout {
@@ -100,6 +101,7 @@ class MazeBoardLayout {
   static const deviceScale = .90;
   static const contactRadius = .17;
   static const _contactClearance = .20;
+  static const _stubContactReach = .50;
   static const socketWidth = .68;
 
   final _drawings = <MazePlate, MazeBoardLayout>{};
@@ -133,16 +135,66 @@ class MazeBoardLayout {
   Offset _project(Cell cell) {
     // Expand each distinct plate span once. Transfer strands share one sheet
     // coordinate system even when the plates are in different orientations.
-    return localPoint(cell) +
-        Offset(_axisShift(cell.x, true), _axisShift(cell.y, false));
+    return localPoint(cell) + Offset(_axisShift(cell.x, true), _rowShift(cell));
+  }
+
+  double _rowShift(Cell cell) {
+    for (final side in _sideRuns) {
+      if ((cell.x < side.edge) != side.left) continue;
+      final row = cell.y.clamp(0, sheet.height - 1);
+      return _axisShift(side.row, false) +
+          side.savings[side.row] -
+          side.savings[row];
+    }
+    return _axisShift(cell.y, false);
+  }
+
+  late final _sideRuns = _findSideRuns();
+
+  // A stationary field with a single link row beside its plate can use its
+  // own vertical spacing. Anchor it at that row so fibers meet across the
+  // boundary, and leave the plate itself on its original square grid.
+  List<_SideRuns> _findSideRuns() {
+    if (sheet.fillPlayingArea ||
+        sheet.plates.length != 1 ||
+        sheet.rotors.isNotEmpty ||
+        plate.rotates) {
+      return const [];
+    }
+    bool reaches(Cell cell, int heading) =>
+        (sheet.socketAt(cell) != null) ||
+        (_launch
+                .lanesAt(cell)
+                ?.any((lane) => lane.a == heading || lane.b == heading) ??
+            false);
+    final sides = <_SideRuns>[];
+    for (final left in [true, false]) {
+      final edge = plate.origin.x + (left ? 0 : plate.side);
+      if (edge <= 0 || edge >= sheet.width) continue;
+      final rows = [
+        for (var y = 0; y < sheet.height; y++)
+          if (reaches(Cell(edge - 1, y), 0) || reaches(Cell(edge, y), 2)) y,
+      ];
+      if (rows.length != 1) continue;
+      sides.add((
+        edge: edge,
+        left: left,
+        row: rows.single,
+        savings: _stationarySavings(
+          false,
+          include: (cell) => (cell.x < edge) == left,
+        ),
+      ));
+    }
+    return sides;
   }
 
   double _axisShift(int value, bool horizontal) {
     var shift = 0.0;
     var stationarySteps = value;
     for (final span in (horizontal ? _xSpans : _ySpans)) {
-      if (value < span.start) shift -= span.space;
-      if (value >= span.end) shift += span.space;
+      if (value < span.start) shift -= span.before;
+      if (value >= span.end) shift += span.after;
       stationarySteps -= (value - span.start).clamp(
         0,
         span.end - span.start - 1,
@@ -150,7 +202,74 @@ class MazeBoardLayout {
     }
     shift +=
         stationarySteps * (horizontal ? leadSpacing.width : leadSpacing.height);
-    return shift;
+    return shift -
+        (horizontal ? _xSavings : _ySavings)[value.clamp(
+          0,
+          (horizontal ? sheet.width : sheet.height) - 1,
+        )];
+  }
+
+  late final _xSavings = _stationarySavings(true);
+  late final _ySavings = _stationarySavings(false);
+
+  // Fit empty bands and long runs of straight fiber more tightly. Bends,
+  // fittings and their selectable mounts need more room than an unfitted run.
+  // Keep the grid on and beside a plate square for its rim and moving contacts.
+  List<double> _stationarySavings(
+    bool horizontal, {
+    bool Function(Cell)? include,
+  }) {
+    final count = horizontal ? sheet.width : sheet.height;
+    final savings = List.filled(count, 0.0);
+    if (sheet.fillPlayingArea) return savings;
+    int axis(Cell cell) => horizontal ? cell.x : cell.y;
+    final direction = horizontal ? 0 : 1;
+    bool inField(Cell cell) => include?.call(cell) ?? true;
+    final spans = include == null
+        ? (horizontal ? _xSpans : _ySpans)
+        : const <_PlateSpan>[];
+    final fittings = {
+      ..._stations,
+      ...sheet.outsideSockets,
+      ...sheet.junctions.keys,
+      ...sheet.routingSites,
+    };
+    bool isPlain(FiberLane lane) =>
+        (lane.a == direction && lane.b == direction + 2) ||
+        (lane.b == direction && lane.a == direction + 2);
+    final bendsAndCrossings = {
+      for (final entry in sheet.outside.entries)
+        if (!entry.value.every(isPlain)) entry.key,
+    };
+    final landmarks = {
+      ...fittings.where(inField).map(axis),
+      ...bendsAndCrossings.where(inField).map(axis),
+    };
+    final buildable = _fittings.where(inField).map(axis).toSet();
+    final extraClearance = {
+      for (final cell in _stations.where(inField))
+        for (final d in [direction, direction + 2])
+          if (fittings.contains(cell + headings[d]) ||
+              bendsAndCrossings.contains(cell + headings[d]))
+            math.max(axis(cell), axis(cell + headings[d])),
+    };
+    for (var i = 1; i < count; i++) {
+      final besidePlate = spans.any((span) => i >= span.start && i <= span.end);
+      final plainBefore = !landmarks.contains(i - 1);
+      final plainAfter = !landmarks.contains(i);
+      final besideMount = buildable.contains(i - 1) || buildable.contains(i);
+      final adjustment = besidePlate
+          ? 0.0
+          : extraClearance.contains(i)
+          ? .18
+          : plainBefore && plainAfter && !besideMount
+          ? -.52
+          : plainBefore || plainAfter
+          ? -.24
+          : 0.0;
+      savings[i] = savings[i - 1] - adjustment;
+    }
+    return savings;
   }
 
   late final _xSpans = _spans(true), _ySpans = _spans(false);
@@ -159,59 +278,132 @@ class MazeBoardLayout {
     final ordered = [...sheet.plates]
       ..sort((a, b) => start(a).compareTo(start(b)));
     final result = <_PlateSpan>[];
+    final direction = horizontal ? 0 : 1;
     for (final p in ordered) {
       var lo = start(p), hi = lo + p.side;
-      var space = p.rotates
-          ? math.max(0.0, forPlate(p)._sweep + .66 - (p.side + 1) / 2)
-          : .45;
+      var before = _plateGap(p, direction + 2);
+      var after = _plateGap(p, direction);
       if (result.isNotEmpty && lo < result.last.end) {
         final previous = result.removeLast();
         lo = previous.start;
         hi = math.max(hi, previous.end);
-        space = math.max(space, previous.space);
+        before = math.max(before, previous.before);
+        after = math.max(after, previous.after);
       }
-      result.add((start: lo, end: hi, space: space));
+      result.add((start: lo, end: hi, before: before, after: after));
     }
     return result;
   }
 
+  late final _stations = {
+    sheet.source,
+    for (final launch in sheet.dispatches) launch.source,
+    ...sheet.fixedReaders.keys,
+  };
+  late final _fittings = {
+    ..._stations,
+    ...sheet.junctions.keys,
+    ...sheet.routingSites,
+    ...sheet.outsideSockets,
+    ...sheet.crossingMounts,
+    for (final entry in sheet.outside.entries)
+      if (entry.value.length > 1 ||
+          _clipTools.any((tool) => _launch.canFit(entry.key, tool)))
+        entry.key,
+  };
+  late final _launch = JunctionMaze(sheet: sheet);
+  late final _clipTools = sheet.stock.keys.where((tool) => tool.part != null);
+
+  double _plateGap(MazePlate p, int direction) {
+    final drawing = forPlate(p);
+    final half = (p.side - 1) / 2;
+    // Allow for a full turn next to the field, then enlarge only the edges
+    // where a contact actually faces a fitting that needs more room.
+    var gap = p.rotates ? 0.0 : .12;
+    final outward = headings[direction];
+    final transverse = headings[direction.isEven ? 1 : 0];
+    final edge = direction < 2 ? p.side - 1 : 0;
+    final first = p.origin + (direction.isEven ? Cell(edge, 0) : Cell(0, edge));
+    for (var offset = -1; offset <= p.side; offset++) {
+      final outside =
+          first + Cell(transverse.x * offset, transverse.y * offset) + outward;
+      if (!p.rotates) {
+        if (_fittings.contains(outside)) return .45;
+        continue;
+      }
+      final lanes = _launch.lanesAt(outside);
+      final hasFitting = _fittings.contains(outside);
+      if (!hasFitting && lanes == null) continue;
+      final across = offset - half;
+      final sweepRadius = drawing._sweep + (hasFitting ? .68 : .30);
+      final distance = math.sqrt(
+        math.max(0.0, sweepRadius * sweepRadius - across * across),
+      );
+      gap = math.max(gap, distance - half - 1);
+
+      if (offset < 0 || offset >= p.side) continue;
+      final entry = (direction + 2) % 4;
+      final accepts =
+          sheet.outsideSockets.contains(outside) ||
+          (lanes?.any((lane) => lane.a == entry || lane.b == entry) ?? false);
+      if (!accepts) continue;
+      final clearance = _stations.contains(outside)
+          ? .78
+          : hasFitting
+          ? .68
+          : .50;
+      gap = math.max(gap, drawing._contactReach(across) + clearance - 1);
+    }
+    return gap;
+  }
+
   // Allow for tap targets, directional arrows and the travelling digit beside
   // the outermost fiber, including a clip fitted after the board is laid out.
-  late final Rect field = sheet.outside.keys
-      .followedBy(sheet.outsideSockets)
-      .followedBy(sheet.junctions.keys.where((p) => !sheet.onPlate(p)))
-      .followedBy([sheet.source])
-      .fold(
-        sheet.plates
-            .map((p) {
-              final drawing = forPlate(p);
-              if (p.rotates) {
-                return Rect.fromCircle(
-                  center: drawing.plateOrigin + drawing.rim.center,
-                  radius:
-                      drawing._sweep + _contactClearance + contactRadius + .04,
-                );
-              }
-              return drawing.rim.outerRect
-                  .shift(drawing.plateOrigin)
-                  .inflate(.17);
-            })
-            .reduce((a, b) => a.expandToInclude(b)),
-        (area, cell) => area.expandToInclude(
-          Rect.fromCircle(center: point(cell), radius: .84),
-        ),
+  late final Rect field = [
+    for (final p in sheet.plates) _plateBounds(forPlate(p)),
+    for (final cell in {
+      ...sheet.outside.keys,
+      ...sheet.outsideSockets,
+      ...sheet.junctions.keys.where((p) => !sheet.onPlate(p)),
+      sheet.source,
+    })
+      Rect.fromCircle(center: point(cell), radius: .84),
+  ].reduce((a, b) => a.expandToInclude(b));
+
+  Rect _plateBounds(MazeBoardLayout drawing) {
+    if (drawing.plate.rotates) {
+      final center = drawing.plateOrigin + drawing.rim.center;
+      var reach = drawing._sweep + _contactClearance;
+      for (final tip in drawing._rimTips) {
+        final cell = drawing.plate.origin + tip.cell;
+        final joint = drawing.joint(
+          cell,
+          cell + headings[tip.direction],
+          rotatingTip: true,
+        );
+        reach = math.max(reach, (joint - center).distance);
+      }
+      return Rect.fromCircle(
+        center: center,
+        radius: reach + contactRadius + .04,
       );
+    }
+    return drawing.rim.outerRect.shift(drawing.plateOrigin).inflate(.17);
+  }
+
+  late final _rimTips = <FiberTip>{
+    for (final entry in plate.fixedPlate.entries)
+      for (final lane in entry.value)
+        for (final d in [lane.a, lane.b])
+          if (d >= 0 && !plate.contains(plate.origin + entry.key + headings[d]))
+            (cell: entry.key, direction: d),
+  };
 
   /// Break the outline on either side of each entering or leaving fiber.
   late final List<Rect> rimOpenings = [
-    if (plate.rotates) ...[
-      for (final entry in plate.fixedPlate.entries)
-        for (final lane in entry.value)
-          for (final d in [lane.a, lane.b])
-            if (d >= 0 &&
-                !plate.contains(plate.origin + entry.key + headings[d]))
-              _opening(entry.key, (d + 2) % 4),
-    ] else
+    if (plate.rotates)
+      for (final tip in _rimTips) _opening(tip.cell, (tip.direction + 2) % 4)
+    else
       for (final entry in {
         ...sheet.outside,
         for (final e in sheet.junctions.entries)
@@ -289,13 +481,32 @@ class MazeBoardLayout {
     final outward = localPoint(headings[direction]);
     if (!mates && !rotatingTip) return port + outward * .21;
     if (!plate.rotates) return port + outward * .5;
-    // End the stationary lead just outside the corner's swept circle.
+    // Clear both the turning rim and the fitting at the center of the stub.
+    // Near a corner, the swept-circle clearance alone can put the dot over
+    // the elbow or crossing that feeds it.
     final offset = port - plateOrigin - rim.center;
     final along = direction.isEven ? offset.dy : offset.dx;
+    return port + outward * _contactReach(along);
+  }
+
+  // Opposite edges have the same contact geometry through quarter turns.
+  // A crossing, bend or cap at a stub needs space between its mark and the dot.
+  late final _crowdedOffsets = {
+    for (final tip in _rimTips)
+      if (plate.fixedPlate[tip.cell]!.length > 1 ||
+          plate.fixedPlate[tip.cell]!.any((lane) => lane.b != (lane.a + 2) % 4))
+        (2 * (tip.direction.isEven ? tip.cell.y : tip.cell.x) - plate.side + 1)
+            .abs(),
+  };
+
+  double _contactReach(double across) {
     final clear = _sweep + _contactClearance;
     final reach =
-        math.sqrt(clear * clear - along * along) - (plate.side - 1) / 2;
-    return port + outward * reach;
+        math.sqrt(clear * clear - across * across) - (plate.side - 1) / 2;
+    final minimum = _crowdedOffsets.contains((across.abs() * 2).round())
+        ? _stubContactReach
+        : 0.0;
+    return math.max(minimum, reach);
   }
 
   Path plateLanePath(Cell local, FiberLane lane) => lanePath(

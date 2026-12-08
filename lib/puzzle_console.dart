@@ -137,7 +137,6 @@ class PuzzleConsole extends StatelessWidget {
     super.key,
     required this.board,
     this.boardColor,
-    this.fillPlayingArea = false,
     required this.header,
     required this.panel,
     required this.title,
@@ -151,7 +150,6 @@ class PuzzleConsole extends StatelessWidget {
   });
   final String title;
   final Color? boardColor;
-  final bool fillPlayingArea;
   final Widget? status;
   final Color titleAccent;
   final math.Point<int>? lessonTarget;
@@ -192,12 +190,13 @@ class PuzzleConsole extends StatelessWidget {
                         paperTint: Colors.black,
                       ),
                     Padding(
-                      padding: fillPlayingArea
-                          ? EdgeInsets.fromLTRB(insets.left, insets.top, 0, insets.bottom)
-                          : EdgeInsets.symmetric(
-                              horizontal: insets.left,
-                              vertical: math.max(insets.top, insets.bottom),
-                            ),
+                      // The side panel already accounts for the right inset.
+                      padding: EdgeInsets.fromLTRB(
+                        insets.left,
+                        insets.top,
+                        0,
+                        insets.bottom,
+                      ),
                       child: BoardViewport(
                         key: const ValueKey('playing-area'),
                         lessonTarget: lessonTarget,

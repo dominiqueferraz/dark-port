@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 
 import 'package:dark_port/junction_maze.dart';
@@ -216,34 +218,94 @@ void main() {
       expect(t.getRect(fibers), fitted);
     },
   );
-  testWidgets('Fit centers the field with asymmetric landscape safe areas', (
+  testWidgets('Fit scales and centers all boards on both axes after resize', (
     t,
   ) async {
-    await t.binding.setSurfaceSize(const Size(950, 430));
     addTearDown(() => t.binding.setSurfaceSize(null));
-    final sheet = MazeSheet.atSlot(2);
-    await t.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(padding: const EdgeInsets.fromLTRB(58, 0, 22, 18)),
-          child: child!,
-        ),
-        home: JunctionMazeRoom(sheet: sheet),
-      ),
-    );
-    final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
-    final layout = MazeBoardLayout(sheet);
-    final socket = t.getRect(find.byKey(const ValueKey('fit-8-6')));
-    final fieldCenter =
-        socket.center +
-        (layout.field.center - layout.point(const Cell(8, 6))) * socket.width;
-    expect((fieldCenter - pane.center).distance, lessThan(.01));
-    final footer = t.getRect(find.byKey(const ValueKey('edit-toolbar-frame')));
-    final header = t.getRect(find.byType(PuzzleNavigation));
-    expect(footer.bottom, 430 - 18 - header.top);
-    expect(footer.left, header.left);
-    expect(footer.right, header.right);
+    const viewports = [
+      (Size(950, 430), EdgeInsets.fromLTRB(58, 0, 22, 18)),
+      (Size(1024, 768), EdgeInsets.fromLTRB(0, 24, 58, 0)),
+    ];
+    for (final style in SheetStyle.playerThemes) {
+      for (final sheet in {...allMazeSheets, doubleSpiral}) {
+        final run = JunctionMaze(sheet: sheet);
+        final mounts = [
+          for (var y = 0; y < sheet.height; y++)
+            for (var x = 0; x < sheet.width; x++)
+              if (run.canFit(Cell(x, y), sheet.initialTool)) Cell(x, y),
+        ];
+        for (final (size, insets) in viewports) {
+          await t.binding.setSurfaceSize(size);
+          await t.pumpWidget(
+            MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(padding: insets),
+                child: child!,
+              ),
+              home: SheetLook(
+                choice: SheetLookChoice(style: style),
+                child: JunctionMazeRoom(
+                  key: ValueKey((sheet, style)),
+                  sheet: sheet,
+                ),
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          final reason = '${sheet.title}, ${style.name}, $size';
+          final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
+          final view = t.getRect(find.byKey(const ValueKey('playing-area')));
+          expect(
+            view,
+            Rect.fromLTRB(
+              pane.left + insets.left,
+              pane.top + insets.top,
+              pane.right,
+              pane.bottom - insets.bottom,
+            ),
+            reason: reason,
+          );
+          final layout = MazeBoardLayout(sheet).fittedTo(view.size);
+          final first = mounts.first;
+          final last = mounts.last;
+          Offset target(Cell cell) => t.getCenter(
+            find.byKey(ValueKey('fit-${cell.x}-${cell.y}')),
+          );
+          final pitch = first == last
+              ? math.min(
+                  view.width / layout.field.width,
+                  view.height / layout.field.height,
+                )
+              : (target(last) - target(first)).distance /
+                    (layout.point(last) - layout.point(first)).distance;
+          final field = Rect.fromCenter(
+            center:
+                target(first) + (layout.field.center - layout.point(first)) * pitch,
+            width: layout.field.width * pitch,
+            height: layout.field.height * pitch,
+          );
+          final left = field.left - view.left;
+          final right = view.right - field.right;
+          final top = field.top - view.top;
+          final bottom = view.bottom - field.bottom;
+          expect(left, closeTo(right, .01), reason: 'Horizontal center: $reason');
+          expect(top, closeTo(bottom, .01), reason: 'Vertical center: $reason');
+          expect(math.min(left, top), closeTo(0, .01), reason: 'Fit: $reason');
+
+          final footer = t.getRect(
+            find.byKey(const ValueKey('edit-toolbar-frame')),
+          );
+          final header = t.getRect(find.byType(PuzzleNavigation));
+          expect(
+            footer.bottom,
+            closeTo(size.height - insets.bottom - header.top + insets.top, .01),
+            reason: reason,
+          );
+          expect(footer.left, header.left);
+          expect(footer.right, header.right);
+        }
+      }
+    }
   });
 
   testWidgets('Double Spiral fills the usable pane on resize at Fit', (
@@ -373,12 +435,24 @@ void main() {
             ...sheet.routingSites,
             ...sheet.outside.keys,
             ...sheet.outsideSockets,
-            ...sheet.sockets.map((p) => p + sheet.origin),
+            for (final plate in sheet.plates)
+              ...plate.sockets.map((p) => p + plate.origin),
             ...?sheet.clockSites?.keys,
           ].firstWhere((p) => build.canFit(p, sheet.initialTool));
-          final pitch = t
-              .getSize(find.byKey(ValueKey('fit-${socket.x}-${socket.y}')))
-              .width;
+          final target = t.getCenter(
+            find.byKey(ValueKey('fit-${socket.x}-${socket.y}')),
+          );
+          final pitch = math.min(
+            board.width / layout.field.width,
+            board.height / layout.field.height,
+          );
+          final expected =
+              board.center + (layout.point(socket) - layout.field.center) * pitch;
+          expect(
+            (target - expected).distance,
+            lessThan(.01),
+            reason: sheet.title,
+          );
           for (final cell in sheet.outside.keys) {
             final center =
                 board.center +
