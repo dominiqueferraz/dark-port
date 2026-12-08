@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. The four group cards track 87, 48, 81 and 42 stars. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. The four group cards track 87, 48, 81 and 75 stars. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
 
 ## How to play
 
@@ -74,13 +74,17 @@ Each sheet awards Delivery and Short Passage. The first 24 offer a longer Token 
 
 ## Route Memory
 
-Group 4 has 14 sheets. Read and Write share one register, M. It starts at 0. A pulse following Write’s arrow stores its digit and keeps moving. A pulse following Read’s arrow takes the value M held at the start of that beat. Other pulses pass through these clips unchanged. Writes on one beat take effect in pulse order at the end of the beat. M persists between sources. Rewind clears M and all waiting gate inputs while preserving the build.
+Group 4 has 25 sheets. Read and Write share one register, M. It starts at 0. A pulse following Write’s arrow stores its digit and keeps moving. A pulse following Read’s arrow takes the value M held at the start of that beat. Other pulses pass through these clips unchanged. Writes on one beat take effect in pulse order at the end of the beat. M persists between sources. Rewind clears M and all waiting gate inputs while preserving the build.
 
 Fit XOR, AND or OR where fiber leads meet. Aim the arrow toward the outgoing fiber. The rear inlet and the side inlet each hold one digit, shown in that order on the face. A dot marks an empty inlet. Both digits may arrive on the same beat or on different beats. When both are present, the gate emits one bit carrying their tokens, clears the inputs and advances the result along the outgoing fiber on the next beat. XOR emits 1 for unequal digits, AND for two ones, and OR for at least one 1. A second arrival at an occupied inlet stops the run.
 
 The first five sheets pair each new fitting with a route decision. Initial Value sends the original 1 through OUT, then returns with the initial 0 from M. Saved Bit requires a dock receipt between saving and restoring the digit. The gate introductions ask which fiber should deliver the second operand.
 
-Saved Dispatch routes a restored bit onto a radio channel. Second Shift carries M and the plate position across two numbered launches. One Behind samples M on the same beat another pulse replaces it. Quiet Reference times two transmitters to cancel at the middle receiver while the outer receivers deliver. Four Samples sends every pair of binary inputs through OR. Sum and Carry feeds the same pairs through XOR and AND and records both results at one OUT. The last three sheets award Full Coverage for visiting 16, 20 and 153 cells. Final Dispatch feeds a three-gate result into the familiar Last Broadcast network. Its par build reaches the archive in 108 beats. [Route Memory route record](switchback-maze-plan.md#group-4--route-memory)
+Saved Dispatch routes a restored bit onto a radio channel. Second Shift carries M and the plate position across two numbered launches. One Behind samples M on the same beat another pulse replaces it. Quiet Reference times two transmitters to cancel at the middle receiver while the outer receivers deliver. Four Samples sends every pair of binary inputs through OR. Sum and Carry feeds the same pairs through XOR and AND and records both results at one OUT.
+
+Sheets 4.12–4.22 use the stored digit to control a return, supply a gate operand or change which passage a later pulse can enter. On Running Difference, OUT records whether the carrier changed since its preceding lap. Counterweight crosses two plates on the outbound trip and crosses them in reverse order after both turn. On Exchange Register, the gate at B0 waits for both branches before releasing the receipt. Each sheet offers a faster delivery and a longer route through T1.
+
+The last three sheets award Full Coverage for visiting 16, 20 and 153 cells. Final Dispatch feeds a three-gate result into the familiar Last Broadcast network. Its par build reaches the archive in 108 beats. [Route Memory route record](switchback-maze-plan.md#group-4--route-memory)
 
 ## Maze Lab · Double Spiral
 

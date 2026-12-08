@@ -123,6 +123,215 @@ final memoryBuilds = <List<ReplayRoute>>[
           stars: short ? 3 : 5,
         ),
     ],
+  // Pilot Loop
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.write, Cell(1, 5), 1),
+          (BuildTool.read, Cell(6, 0), 2),
+          (BuildTool.clock, Cell(3, 2), 1),
+          if (short)
+            (BuildTool.straight, Cell(8, 8), 2)
+          else
+            (BuildTool.elbow, Cell(8, 8), 4),
+        ],
+        junctions: [],
+        beats: short ? 39 : 47,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Witness Pair
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.copy, Cell(2, 5), 4),
+          (BuildTool.clock, Cell(2, 4), 2),
+          (BuildTool.read, Cell(4, 5), 1),
+          (BuildTool.xor, Cell(12, 8), 2),
+          if (short)
+            (BuildTool.elbow, Cell(2, 2), 1)
+          else
+            (BuildTool.straight, Cell(2, 2), 2),
+        ],
+        junctions: [],
+        beats: short ? 22 : 26,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Twin Aerials
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.directionalAntenna, Cell(4, 2), 2),
+          (BuildTool.xor, Cell(12, 3), 1),
+          (BuildTool.read, Cell(9, 0), 1),
+          (BuildTool.elbow, Cell(9, 5), short ? 3 : 2),
+        ],
+        junctions: [],
+        beats: short ? 16 : 25,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Watch Change
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.write, Cell(1, 6), 1),
+          (BuildTool.clock, Cell(7, 3), 2),
+          (BuildTool.read, Cell(5, 6), 1),
+          if (short) (BuildTool.junction, Cell(8, 3), 3),
+        ],
+        junctions: [],
+        beats: short ? 29 : 39,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Running Difference
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.copy, Cell(5, 4), 4),
+          (BuildTool.copy, Cell(5, 2), 1),
+          (BuildTool.read, Cell(6, 2), 1),
+          (BuildTool.write, Cell(9, 4), 1),
+          (BuildTool.xor, Cell(10, 2), 1),
+          (BuildTool.toggle, Cell(10, 4), 1),
+          if (short)
+            (BuildTool.straight, Cell(6, 8), 1)
+          else
+            (BuildTool.elbow, Cell(6, 8), 1),
+        ],
+        junctions: [],
+        beats: short ? 122 : 138,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Relief Watch
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.clock, Cell(5, 2), 2),
+          (BuildTool.write, Cell(3, 1), 2),
+          (BuildTool.read, Cell(1, 8), 1),
+          (BuildTool.copy, Cell(1, 7), 1),
+          (BuildTool.and, Cell(1, 10), 2),
+          (BuildTool.junction, Cell(5, 1), short ? 3 : 1),
+        ],
+        junctions: [],
+        beats: short ? 34 : 42,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Counterweight
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.write, Cell(8, 2), 1),
+          (BuildTool.read, Cell(10, 0), 2),
+          (BuildTool.clock, Cell(8, 0), 2),
+          (BuildTool.clock, Cell(5, 0), 2),
+          if (short)
+            (BuildTool.straight, Cell(8, 8), 1)
+          else
+            (BuildTool.elbow, Cell(8, 8), 2),
+        ],
+        junctions: [],
+        beats: short ? 81 : 85,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Proof of Carry
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.copy, Cell(7, 5), 4),
+          (BuildTool.read, Cell(4, 5), 1),
+          (BuildTool.xor, Cell(7, 1), 1),
+          (BuildTool.and, Cell(9, 5), 1),
+          (BuildTool.clock, Cell(9, 1), 1),
+          if (short)
+            (BuildTool.straight, Cell(5, 2), 2)
+          else
+            (BuildTool.elbow, Cell(5, 2), 3),
+        ],
+        junctions: [],
+        beats: short ? 35 : 39,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Receipt Carrier
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.copy, Cell(1, 10), 4),
+          (BuildTool.write, Cell(1, 6), 2),
+          (BuildTool.read, Cell(2, 6), 1),
+          (BuildTool.clock, Cell(2, 9), 1),
+          (BuildTool.clock, Cell(12, 9), 3),
+          (BuildTool.and, Cell(9, 6), 1),
+          if (short)
+            (BuildTool.elbow, Cell(6, 11), 4)
+          else
+            (BuildTool.straight, Cell(6, 11), 2),
+        ],
+        junctions: [],
+        beats: short ? 59 : 64,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Split Verdict
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.clock, Cell(7, 5), 2),
+          (BuildTool.clock, Cell(7, 4), 2),
+          (BuildTool.toggle, Cell(7, 3), 4),
+          (BuildTool.xor, Cell(7, 1), 4),
+          if (short) ...[
+            (BuildTool.junction, Cell(12, 12), 3),
+            (BuildTool.copy, Cell(2, 10), 2),
+            (BuildTool.read, Cell(10, 14), 1),
+          ] else ...[
+            (BuildTool.junction, Cell(12, 12), 2),
+            (BuildTool.copy, Cell(2, 10), 4),
+            (BuildTool.read, Cell(10, 6), 1),
+          ],
+        ],
+        junctions: [],
+        beats: short ? 45 : 49,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Exchange Register
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.or, Cell(1, 2), 3),
+          (BuildTool.write, Cell(1, 12), 1),
+          (BuildTool.copy, Cell(11, 2), 3),
+          (BuildTool.read, Cell(8, 1), 2),
+          (BuildTool.xor, Cell(10, 1), 2),
+          (BuildTool.sorter, Cell(4, 2), 3),
+          (BuildTool.clock, Cell(6, 2), 4),
+          (BuildTool.clock, Cell(12, 4), 6),
+          if (short) (BuildTool.straight, Cell(4, 4), 1),
+        ],
+        junctions: short ? [(Cell(5, 4), 2)] : [],
+        beats: short ? 95 : 101,
+        stars: short ? 3 : 5,
+      ),
+  ],
   [
     (fits: _held, junctions: [], beats: 15, stars: 5),
     (

@@ -1,6 +1,6 @@
 # Switchback maze plan
 
-Puzzle Set contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 14 sheets, from Initial Value through Final Dispatch. Groups 5–8 are proposals.
+Puzzle Set contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Groups 5–8 are proposals.
 
 ## Fiber maze groups
 
@@ -166,7 +166,7 @@ The [reference builds](test/support/radio_builds.dart) record every radio sheet.
 
 ## Group 4 · Route Memory
 
-Read and Write share M. Change Detector, Permission and Either High introduce one gate each. Stored and waiting digits are visible while stepping. The first eleven sheets award Token Run. The three closing sheets award Full Coverage. The shorter and longer builds below have been replayed through the engine. [Reference builds](test/support/memory_builds.dart)
+Read and Write share M. Change Detector, Permission and Either High introduce one gate each. Stored and waiting digits are visible while stepping. The first 22 sheets award Token Run. The three closing sheets award Full Coverage. The shorter and longer builds below have been replayed through the engine. [Reference builds](test/support/memory_builds.dart)
 
 | Sheet | Decision and earlier lesson | Beats |
 | --- | --- | ---: |
@@ -181,9 +181,20 @@ Read and Write share M. Change Detector, Permission and Either High introduce on
 | 4.9 · Quiet Reference | Match the two TX arrival times as in **3.24 Quiet Crossing**. Only the middle RX should lose both calls. Save 1 before the split, recover 0 on the lower RX and restore 1 for the turned plate. The upper socket and lower junction must agree on the short or token route. | 28 / 32 |
 | 4.10 · Four Samples | Toggle from **2.2 Next Exit** chooses which laps go through NOT. Pair the upper junction to hold back the rear operand until the side lead can keep up. OR reports 1, 1, 0, 1. A straight plate fitting collects T1 and an elbow shortens the return, revisiting **1.1 First Fiber** and **1.2 Token Bend**. | 80 / 84 |
 | 4.11 · Sum and Carry | Follow the two printed Copies from **1.13 Two Arrivals** to see which operands reach each gate. Choose XOR for the short sum lead and AND for the longer carry lead. The ordered OUT from **2.8 Second Switch** needs eight reports, one sum then one carry per pair. The elbow saves four beats. | 87 / 91 |
-| 4.12 · Held Comparison | Aim Copy from **1.13 Two Arrivals** into one XOR inlet. Read must change exactly one operand. A crossing diverts the other pulse through the Turn from **2.1 One Arrow** to skip the outer return. | 9 / 15 |
-| 4.13 · Two Reports | Use **1.8 Dock Receipt** to register the 0 between the two copies. Restore the saved 1 before the second split. Choose which pair feeds AND and which feeds OR. A crossing shortens the rear input’s journey. | 15 / 19 |
-| 4.14 · Final Dispatch | Sample a 0, a saved 1 and its complement. Fit the gates to supply the 1 that starts the clock and carrier network from **3.27 Last Broadcast**. As in **2.16 Spiral Relay**, the receipt must arrive before the carrier reaches A1. The efficient build changes the fiber pair at West and shortens the archive lead. | 108 / 134 |
+| 4.12 · Pilot Loop | The first passage leads to B0. Restore the saved pilot before CLK and the Sorter from **2.3 Read the Bit** so the second visit takes the southern rim. Fit the straight for R1 or bend through T1. | 39 / 47 |
+| 4.13 · Witness Pair | Aim Copy from **1.13 Two Arrivals** up the clock lead. Its sibling reads 0 and needs the new bearing before reaching the west rim. XOR compares them after the crossing. The elbow shortens the clock-side approach to the gate. | 22 / 26 |
+| 4.14 · Twin Aerials | Aim the sector from **3.3 Aiming Line** to cover both listeners. One receiver supplies the initial M and the other supplies the broadcast digit. Taking the outer elbow carries T1 into XOR. Aiming south reaches only the lower listener and leaves one XOR inlet waiting. | 16 / 25 |
+| 4.15 · Watch Change | S1 stores 1 and turns the plate before becoming the 0 for its own receiver. Like **1.22 Change of Shift**, S2 inherits the bearing. It also needs S1’s saved digit on the common approach. Patching the upper crossing skips the token loop. | 29 / 39 |
+| 4.16 · Running Difference | Use Toggle from **2.2 Next Exit** to invert alternate laps. The branch must sample the preceding lap before Write commits the current one. XOR reports 1, 1, 0, 1, 0. A straight shortens four returns. The elbow collects T1 on the longer build. | 122 / 138 |
+| 4.17 · Relief Watch | CLK turns the offset disc from **1.22 Change of Shift** for S2. Save S1’s bit after the disc. Split S2’s zero between NOT and Read so both AND inputs receive 1. The crossing takes S1 to its sink directly or around the pilot’s token loop. | 34 / 42 |
+| 4.18 · Counterweight | Aim the two clocks from **1.24 Counterflow** at different plates. Store 1 on the outward transfer, register 0 at B0, then restore the 1 to turn both plates. The lower link feeds East in reverse and sends the bit back through West. An elbow adds a token detour to this link. | 81 / 85 |
+| 4.19 · Proof of Carry | Reuse the copy timing from **2.9 Arrival Order**. Two gates receive the same pair, 1 and the initial M. Send XOR’s 1 to CLK and invert it for B0. Send the AND result through the turned plate to R0. Taking T1 delays one carry operand by four beats. | 35 / 39 |
+| 4.20 · Receipt Carrier | As on **3.13 Chain of Custody**, keep a token on fiber while two radio calls prepare the return. The reply reaches B0 as 0. Read restores the pilot so the Sorter admits it to West’s clock. AND reunites the token branch with the returned bit before A1. The outer transmitter route adds the second T1. | 59 / 64 |
+| 4.21 · Split Verdict | Clock the insert and its host as in **1.25 Borrowed Turn**. Read must send a 0 through the moved insert behind the original 1. Toggle assigns the two arrivals to separate XOR inputs. Choosing the opposite Copy branch changes the crossing pairing and where Read belongs. | 45 / 49 |
+| 4.22 · Exchange Register | The three plates from **3.22 Harbour Exchange** require two C replies. Split each reply between XOR’s rear input and a side input reading the saved pilot. OR at the dock holds the first report until the other Sorter branch reports. The upper straight and the lower junction decide whether the second reply visits T1. | 95 / 101 |
+| 4.23 · Held Comparison | Aim Copy from **1.13 Two Arrivals** into one XOR inlet. Read must change exactly one operand. A crossing diverts the other pulse through the Turn from **2.1 One Arrow** to skip the outer return. | 9 / 15 |
+| 4.24 · Two Reports | Use **1.8 Dock Receipt** to register the 0 between the two copies. Restore the saved 1 before the second split. Choose which pair feeds AND and which feeds OR. A crossing shortens the rear input’s journey. | 15 / 19 |
+| 4.25 · Final Dispatch | Sample a 0, a saved 1 and its complement. Fit the gates to supply the 1 that starts the clock and carrier network from **3.27 Last Broadcast**. As in **2.16 Spiral Relay**, the receipt must arrive before the carrier reaches A1. The efficient build changes the fiber pair at West and shortens the archive lead. | 108 / 134 |
 
 Across Four Samples and Sum and Carry the input pairs are 11, 10, 00 and 01. Each gate clears and accepts another pair. The sample benches and Held Comparison exercise rear-first, side-first and same-beat arrivals. Feeding the rear from the direct lead can overrun its occupied inlet. Final Dispatch requires all twelve earlier tray tools and all five Group 4 tools. [Scenario replays](test/route_memory_scenarios_test.dart) · [Finale tool-removal checks](test/campaign_progression_test.dart)
 

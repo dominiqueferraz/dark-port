@@ -132,11 +132,12 @@ void main() {
           }
         }
       }
-      // These two inverters guard a shortcut. Without each one, omitting
-      // the corresponding clock would deliver the correct output for free.
+      // These inverters guard shortcuts. Removing one lets the build win
+      // without clocking the corresponding plate or insert.
       final guard = switch (sheet.progressId) {
         'relay-copies' => (4, const Cell(2, 4), const Cell(13, 0)),
         'borrowed-turn' => (0, const Cell(7, 2), const Cell(10, 2)),
+        'memory-split-verdict' => (0, const Cell(7, 5), const Cell(10, 5)),
         _ => null,
       };
       if (guard != null) {
@@ -144,12 +145,18 @@ void main() {
         final miss = _assemble(sheet, builds[route]);
         expect(miss.dropFitting(clock, null), isTrue);
         play(miss);
-        expect(miss.ending, MazeEnding.wrongOutput);
+        expect(
+          miss.ending,
+          sheet.outputTarget.isEmpty ? MazeEnding.wrongReceiver : MazeEnding.wrongOutput,
+        );
         final fixture = sheet.fixedReaders.remove(inverter)!;
         try {
           final bypass = JunctionMaze.fromBuild(miss.build);
           play(bypass);
-          expect(bypass.ending, MazeEnding.outputFull);
+          expect(
+            bypass.ending,
+            sheet.outputTarget.isEmpty ? MazeEnding.lit : MazeEnding.outputFull,
+          );
         } finally {
           sheet.fixedReaders[inverter] = fixture;
         }

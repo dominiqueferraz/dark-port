@@ -6,6 +6,15 @@ import 'support/memory_builds.dart';
 import 'support/maze_replay.dart';
 
 void main() {
+  test('the 25 memory sheets keep the Full Coverage trio at the end', () {
+    expect(routeMemory.sheets.map((s) => s.slot), [
+      for (var i = 1; i <= 25; i++) i,
+    ]);
+    expect(
+      routeMemory.sheets.where((s) => s.coverageStar).map((s) => s.progressId),
+      ['memory-held-comparison', 'memory-two-reports', 'memory-final-dispatch'],
+    );
+  });
   final gateAt = const Cell(6, 2);
   JunctionMaze comparison(BuildTool gate) {
     final run = JunctionMaze(sheet: routeMemory.sheets[2]);
@@ -106,7 +115,7 @@ void main() {
       expect(run.ending, MazeEnding.wrongReceiver);
     }
     // Swapping the gates in Two Reports makes the stored 0 veto the final 1.
-    final run = assembleRoute(routeMemory.sheets[12], memoryBuilds[12].first);
+    final run = assembleRoute(routeMemory.sheets[23], memoryBuilds[23].first);
     for (final cell in [const Cell(3, 1), const Cell(6, 1)]) {
       expect(run.dropFitting(cell, null), isTrue);
     }
@@ -135,7 +144,11 @@ void main() {
           final miss = JunctionMaze.fromBuild(run.build);
           expect(miss.dropFitting(cell, null), isTrue);
           play(miss);
-          expect(miss.ending!.won, isFalse, reason: 'Removed ${tool.label} at $cell');
+          expect(
+            miss.ending!.won,
+            isFalse,
+            reason: 'Removed ${tool.label} at $cell',
+          );
         }
       }
       expect(stars, 7);

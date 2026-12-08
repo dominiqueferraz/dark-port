@@ -46,7 +46,7 @@ void main() {
       for (final (slot, at, ending) in [
         (5, const Cell(2, 2), MazeEnding.gateBusy),
         (9, const Cell(6, 8), MazeEnding.wrongDock),
-        (14, const Cell(14, 4), MazeEnding.locked),
+        (25, const Cell(14, 4), MazeEnding.locked),
       ]) {
         final run = assembleRoute(
           routeMemory.sheets[slot - 1],
@@ -83,13 +83,148 @@ void main() {
       expect(swapped.ending, MazeEnding.wrongOutput);
       expect(swapped.outputFilled, 0);
       final beforeCopy = assembleRoute(
-        routeMemory.sheets[11],
-        memoryBuilds[11].first,
+        routeMemory.sheets[22],
+        memoryBuilds[22].first,
       );
       expect(beforeCopy.dropFitting(const Cell(3, 0), null), isTrue);
       expect(beforeCopy.fit(const Cell(1, 0), BuildTool.read), isTrue);
       play(beforeCopy);
       expect(beforeCopy.ending, MazeEnding.wrongReceiver);
+    },
+  );
+
+  test('the later sheets need each moving bearing on both routes', () {
+    for (final sheet in routeMemory.sheets.skip(11).take(11)) {
+      for (final route in memoryBuilds[sheet.slot - 1]) {
+        for (final target in sheet.clockTargets) {
+          final run = assembleRoute(sheet, route);
+          final held = run.rotations[target];
+          while (run.ending == null && run.beat < 2500) {
+            run.step();
+            run.rotations[target] = held;
+          }
+          expect(
+            run.ending?.won,
+            isFalse,
+            reason:
+                '${sheet.title}, ${route.beats} beats, held ${sheet.targetMark(target)}',
+          );
+        }
+      }
+    }
+  });
+
+  test('changing the sample or the clock lead breaks a fitted delivery', () {
+    // Move one correctly oriented clip while keeping all the other fittings.
+    for (final (slot, tool, from, to, taps, ending) in [
+      (
+        12,
+        BuildTool.read,
+        const Cell(6, 0),
+        const Cell(2, 4),
+        1,
+        MazeEnding.openEnd,
+      ),
+      (
+        13,
+        BuildTool.clock,
+        const Cell(2, 4),
+        const Cell(6, 2),
+        1,
+        MazeEnding.openEnd,
+      ),
+      (
+        15,
+        BuildTool.write,
+        const Cell(1, 6),
+        const Cell(3, 4),
+        1,
+        MazeEnding.wrongReceiver,
+      ),
+      (
+        16,
+        BuildTool.write,
+        const Cell(9, 4),
+        const Cell(6, 4),
+        1,
+        MazeEnding.wrongOutput,
+      ),
+      (
+        17,
+        BuildTool.write,
+        const Cell(3, 1),
+        const Cell(1, 9),
+        1,
+        MazeEnding.wrongReceiver,
+      ),
+      (
+        20,
+        BuildTool.read,
+        const Cell(2, 6),
+        const Cell(2, 10),
+        1,
+        MazeEnding.openEnd,
+      ),
+      (
+        21,
+        BuildTool.read,
+        const Cell(10, 14),
+        const Cell(1, 10),
+        1,
+        MazeEnding.openEnd,
+      ),
+      (
+        22,
+        BuildTool.read,
+        const Cell(8, 1),
+        const Cell(10, 3),
+        1,
+        MazeEnding.missingReceipt,
+      ),
+    ]) {
+      final sheet = routeMemory.sheets[slot - 1];
+      final run = assembleRoute(sheet, memoryBuilds[slot - 1].first);
+      expect(run.dropFitting(from, null), isTrue);
+      for (var i = 0; i < taps; i++) {
+        expect(run.fit(to, tool), isTrue);
+      }
+      play(run);
+      expect(run.ending, ending, reason: sheet.title);
+    }
+  });
+
+  test(
+    'receiver coverage, clock targets and gate assignment change the result',
+    () {
+      JunctionMaze shortRoute(int slot) => assembleRoute(
+        routeMemory.sheets[slot - 1],
+        memoryBuilds[slot - 1].first,
+      );
+
+      final singleListener = shortRoute(14);
+      expect(
+        singleListener.fit(const Cell(4, 2), BuildTool.directionalAntenna),
+        isTrue,
+      );
+      play(singleListener);
+      expect(singleListener.ending, MazeEnding.gateWaiting);
+
+      final onePlate = shortRoute(18);
+      // Keep the input facing west and target the other plate.
+      for (var i = 0; i < 2; i++) {
+        expect(onePlate.fit(const Cell(5, 0), BuildTool.clock), isTrue);
+      }
+      play(onePlate);
+      expect(onePlate.ending, MazeEnding.orbit);
+
+      final swapped = shortRoute(19);
+      const pilot = Cell(7, 1), carry = Cell(9, 5);
+      expect(swapped.dropFitting(pilot, null), isTrue);
+      expect(swapped.dropFitting(carry, null), isTrue);
+      expect(swapped.fit(pilot, BuildTool.and), isTrue);
+      expect(swapped.fit(carry, BuildTool.xor), isTrue);
+      play(swapped);
+      expect(swapped.ending, MazeEnding.wrongDock);
     },
   );
 
@@ -212,7 +347,7 @@ void main() {
     'all gate input pairs and arrival orders occur in playable circuits',
     () {
       final timing = <int>{};
-      for (final slot in [10, 11, 12]) {
+      for (final slot in [10, 11, 23]) {
         final sheet = routeMemory.sheets[slot - 1];
         for (final route in memoryBuilds[slot - 1]) {
           final run = assembleRoute(sheet, route);
@@ -237,7 +372,7 @@ void main() {
               (samples[run.readerAt(at)!.part] ??= []).add((a, b, p.digit));
             }
           }
-          if (slot == 12) {
+          if (slot == 23) {
             expect(run.ending, MazeEnding.lit);
             expect(samples[FiberPart.xor], hasLength(1));
             continue;
@@ -265,7 +400,7 @@ void main() {
             });
           }
         }
-        if (slot == 12) continue;
+        if (slot == 23) continue;
         final direct = fitPieces(sheet, memoryBuilds[slot - 1].first.fits);
         play(direct);
         expect(direct.ending, MazeEnding.gateBusy);
