@@ -917,13 +917,41 @@ void main() {
     final link = layout.point(const Cell(8, 4));
     final socketSide = layout.point(const Cell(9, 4));
     expect(link.dy, closeTo(socketSide.dy, 1e-9));
-    expect(link.dy - layout.point(const Cell(8, 0)).dy, lessThan(3.3));
+    expect(
+      link.dy - layout.point(const Cell(8, 0)).dy,
+      inInclusiveRange(3.0, 3.5),
+    );
     expect(layout.point(const Cell(8, 9)).dy - link.dy, lessThan(3.2));
 
     final negativeSpace = MazeBoardLayout(MazeSheet.atSlot(23));
     final token = negativeSpace.point(const Cell(10, 3));
     final output = negativeSpace.point(const Cell(11, 3));
     expect(output.dx - token.dx, greaterThan(1));
+  });
+
+  test('small sheets leave visible fiber between a station and a loose clip', () {
+    final sheet = routeMemory.sheets.first;
+    final layout = MazeBoardLayout(sheet);
+    const token = Cell(2, 2), clip = Cell(3, 2);
+    expect(JunctionMaze(sheet: sheet).canFit(clip, BuildTool.read), isTrue);
+    expect(layout.point(clip).dx - layout.point(token).dx, greaterThan(1.25));
+    expect(
+      layout.point(sheet.source).dy - layout.point(const Cell(0, 0)).dy,
+      greaterThanOrEqualTo(2),
+    );
+
+    for (final size in [const Size(350, 240), const Size(540, 310)]) {
+      for (final sheet in allMazeSheets) {
+        final field = MazeBoardLayout(sheet).fittedTo(size).field;
+        final pitch = math.min(
+          size.width / field.width,
+          size.height / field.height,
+        );
+        final scale = MazeBoardLayout.deviceScale(pitch);
+        expect(pitch * scale, lessThanOrEqualTo(48.0001), reason: sheet.number);
+        if (pitch <= 48) expect(scale, .90, reason: sheet.number);
+      }
+    }
   });
 
   test('the plate rims retain their original padding and insert mounts', () {

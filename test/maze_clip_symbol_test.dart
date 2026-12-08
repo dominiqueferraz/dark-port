@@ -228,7 +228,8 @@ void main() {
           final target = find.byKey(ValueKey('fit-${cell.x}-${cell.y}'));
           final board = find.byKey(const ValueKey('maze-fibers'));
           final center = t.getCenter(target) - t.getTopLeft(board);
-          final side = t.getSize(target).width * MazeBoardLayout.deviceScale;
+          final pitch = t.getSize(target).width;
+          final side = pitch * MazeBoardLayout.deviceScale(pitch);
           for (final facing in [axis, axis + 2]) {
             await t.tap(target);
             await t.pump();

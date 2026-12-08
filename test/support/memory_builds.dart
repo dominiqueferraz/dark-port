@@ -7,17 +7,23 @@ import 'maze_replay.dart';
 final memoryBuilds = <List<ReplayRoute>>[
   [
     (
-      fits: [(BuildTool.read, Cell(3, 1), 1)],
+      fits: [(BuildTool.read, Cell(4, 2), 1)],
       junctions: [],
-      beats: 9,
+      beats: 12,
       stars: 7,
+    ),
+    (
+      fits: [(BuildTool.read, Cell(1, 2), 1)],
+      junctions: [],
+      beats: 12,
+      stars: 3,
     ),
   ],
   [
     (
       fits: [(BuildTool.write, Cell(1, 0), 1)],
       junctions: [],
-      beats: 11,
+      beats: 14,
       stars: 7,
     ),
   ],

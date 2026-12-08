@@ -52,8 +52,8 @@ void main() {
     // Each counterbuild spends the whole tray. The insert also has a faster win.
     const alternatives =
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
-          'memory-initial-value': ([(Cell(3, 1), 2)], [], MazeEnding.wrongReceiver, 9, 0),
-          'memory-saved-bit': ([(Cell(1, 0), 2)], [], MazeEnding.wrongReceiver, 11, 0),
+          'memory-initial-value': ([(Cell(4, 2), 2)], [], MazeEnding.wrongReceiver, 12, 0),
+          'memory-saved-bit': ([(Cell(1, 0), 2)], [], MazeEnding.wrongReceiver, 14, 0),
           'memory-change-detector': ([(Cell(6, 2), 3)], [], MazeEnding.blockedPort, 6, 0),
           'memory-permission': ([(Cell(2, 2), 1)], [], MazeEnding.blockedPort, 6, 0),
           'memory-either-high': ([(Cell(5, 1), 3)], [], MazeEnding.blockedPort, 5, 0),

@@ -2190,7 +2190,7 @@ class _FiberDrawing extends CustomPainter {
           part == FiberPart.receiver || part == FiberPart.zeroReceiver;
       canvas.save();
       canvas.translate(c.dx, c.dy);
-      canvas.scale(MazeBoardLayout.deviceScale);
+      canvas.scale(MazeBoardLayout.deviceScale(u));
       final Size face;
       if (numberedLabel != null) {
         face = const Size(1.48, 1.02);
@@ -2453,7 +2453,7 @@ class _FiberDrawing extends CustomPainter {
         final center = layout.point(d.at);
         canvas.save();
         canvas.translate(center.dx, center.dy);
-        canvas.scale(MazeBoardLayout.deviceScale);
+        canvas.scale(MazeBoardLayout.deviceScale(u));
         _paintClip(
           canvas,
           tool,

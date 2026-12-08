@@ -119,7 +119,9 @@ class MazeBoardLayout {
     );
   }
 
-  static const deviceScale = .90;
+  // Small sheets can have very large cells at Fit. Keep the fiber visible
+  // between neighboring faces and retain the whole cell as the touch target.
+  static double deviceScale(double pitch) => math.min(.90, 48 / pitch);
   static const contactRadius = .17;
   static const _contactClearance = .20;
   static const _stubContactReach = .50;
@@ -314,9 +316,9 @@ class MazeBoardLayout {
     };
     final buildable = _fittings.where(inField).map(axis).toSet();
     final extraClearance = {
-      for (final cell in _stations.where(inField))
+      for (final cell in fittings.where(inField))
         for (final d in [direction, direction + 2])
-          if (fittings.contains(cell + headings[d]) ||
+          if (_fittings.contains(cell + headings[d]) ||
               bendsAndCrossings.contains(cell + headings[d]))
             math.max(axis(cell), axis(cell + headings[d])),
     };
@@ -325,10 +327,12 @@ class MazeBoardLayout {
       final plainBefore = !landmarks.contains(i - 1);
       final plainAfter = !landmarks.contains(i);
       final besideMount = buildable.contains(i - 1) || buildable.contains(i);
+      // Keep a visible lead beside a station even when the adjacent clip is
+      // still in the tray. Empty runs can give space back to those pairs.
       final adjustment = besidePlate
           ? 0.0
           : extraClearance.contains(i)
-          ? .18
+          ? .32
           : plainBefore && plainAfter && !besideMount
           ? -.52
           : plainBefore || plainAfter

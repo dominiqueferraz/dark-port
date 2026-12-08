@@ -75,13 +75,13 @@ void main() {
       for (final writeFirst in [true, false]) {
         final run = assembleRoute(routeMemory.sheets[1], memoryBuilds[1].first);
         final writer = MazePulse(const Cell(0, 0), 0, 1);
-        final reader = MazePulse(const Cell(3, 1), 2, 1);
+        final reader = MazePulse(const Cell(4, 2), 2, 1);
         run.pulses = writeFirst ? [writer, reader] : [reader, writer];
         run.step();
         expect(reader.digit, 0);
         expect(writer.digit, 1);
         expect(run.registerBit, 1);
-        run.pulses = [MazePulse(const Cell(3, 1), 2, 0)];
+        run.pulses = [MazePulse(const Cell(4, 2), 2, 0)];
         run.step();
         expect(run.pulses.single.digit, 1);
         expect(run.registerBit, 1);

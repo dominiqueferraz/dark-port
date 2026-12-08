@@ -8,7 +8,7 @@ Group 1 teaches straight and elbow fittings, one clocked plate, and crossing pai
 
 From .6 onward in each group with predecessors, record the earlier sheet and the connection, clock input or arrival it changes on each new sheet. Vary the callback across the group. When a layout admits a longer win and a shortcut, replay both with the group's mechanic and a meaningful earlier callback. Set par after measuring the gain.
 
-For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Reduce unused space between stations and around plates. Run fixed leads only far enough to carry their components and leave clear space at terminals, junctions and moving contacts. Keep the plate rims and the frames around round inserts.
+For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Give adjacent fittings and parallel routes a visible span of fiber or open ground between them, especially on teaching sheets. Use an extra row when it separates the outgoing and return routes. Shorten uninterrupted leads beyond that clearance. Run fixed leads only far enough to carry their components and leave clear space at terminals, junctions and moving contacts. Keep the plate rims and the frames around round inserts.
 
 The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, four-port crossings and directional clocks, inverters and Copies. Switchback supplies two NOT clips. Each feedback sheet supplies one. The source, dock, token station, receiver and OUT are fixed. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. Tap a fitted CLK to cycle through both directions on each moving plate or insert. The mount sets its initial target. The tray identifies the current target and can highlight it on the board.
 
@@ -170,8 +170,8 @@ Read and Write share M. Change Detector, Permission and Either High introduce on
 
 | Sheet | Decision and earlier lesson | Beats |
 | --- | --- | ---: |
-| 4.1 · Initial Value | Aim Read to turn the launch 1 into the initial 0 after T1. Reversing the clip leaves R0 with a 1. | 9 |
-| 4.2 · Saved Bit | Write the 1 before NOT. B0 registers the 0 and the fitted Read restores the saved 1 for R1. | 11 |
+| 4.1 · Initial Value | Fit Read before or after T1. Both builds deliver the initial 0, but only the later read collects the token. Reversing the clip leaves R0 with a 1. | 12 |
+| 4.2 · Saved Bit | Write the 1 before NOT. B0 registers the 0 and the fitted Read restores the saved 1 for R1. | 14 |
 | 4.3 · Change Detector | Compare the changed 0 with its saved original. Pair the junction toward Read or bypass it and compare two zeros. | 12 |
 | 4.4 · Permission | AND needs the request and the saved permission. Bypassing Read leaves one input at 0. | 12 |
 | 4.5 · Either High | Read supplies a 0. Bring the 1 into OR by the direct side lead or through T1 on the lower arm. | 9 / 11 |
@@ -218,7 +218,7 @@ Verify that interference moves the bright output when phase changes, that path m
 
 ## Implementation and playtest order
 
-All 33 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All 81 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 
