@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final radioSheets = allMazeSheets.where((s) => s.radioMounts.isNotEmpty);
   setUpAll(WatercolourArt.load);
   testWidgets('TX and RX are separated on the grid and at Fit', (t) async {
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -32,7 +33,7 @@ void main() {
     for (final size in [const Size(568, 320), const Size(874, 402)]) {
       await t.binding.setSurfaceSize(size);
       for (final style in SheetStyle.playerThemes) {
-        for (final sheet in radioLinks.sheets) {
+        for (final sheet in radioSheets) {
           await t.pumpWidget(
             MaterialApp(
               home: SheetLook(
@@ -73,7 +74,7 @@ void main() {
   test(
     'TX and RX have a straight lead and plates retain their square pitch',
     () {
-      for (final sheet in radioLinks.sheets) {
+      for (final sheet in radioSheets) {
         final layout = MazeBoardLayout(sheet).fittedTo(const Size(540, 310));
         for (final entry in sheet.radioMounts.entries) {
           final mount = entry.value;
@@ -131,7 +132,7 @@ void main() {
   );
 
   test('drawn coverage follows the logical grid over extended radio leads', () {
-    for (final sheet in radioLinks.sheets) {
+    for (final sheet in radioSheets) {
       final layout = MazeBoardLayout(sheet);
       for (final station in sheet.radioMounts.keys) {
         for (final antenna in RadioAntenna.values) {

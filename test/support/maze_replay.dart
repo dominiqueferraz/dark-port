@@ -1,4 +1,5 @@
 import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/maze_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'group_builds.dart';
@@ -36,6 +37,23 @@ JunctionMaze fitPieces(MazeSheet sheet, List<FitAction> fits) {
           ? run.turnJunction(at)
           : run.fit(at, tool);
       expect(changed, isTrue, reason: '${sheet.number} $tool at $at');
+    }
+  }
+  return run;
+}
+
+typedef ReplayRoute = ({
+  List<FitAction> fits,
+  List<(Cell, int)> junctions,
+  int beats,
+  int stars,
+});
+
+JunctionMaze assembleRoute(MazeSheet sheet, ReplayRoute route) {
+  final run = fitPieces(sheet, route.fits);
+  for (final (cell, taps) in route.junctions) {
+    for (var n = 0; n < taps; n++) {
+      expect(run.turnJunction(cell), isTrue);
     }
   }
   return run;

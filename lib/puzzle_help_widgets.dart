@@ -86,7 +86,11 @@ class _LessonExample extends StatelessWidget {
   int get count => switch (lesson) {
     PuzzleLesson.fixedJunction ||
     PuzzleLesson.crossing => junctionPassages.length,
-    PuzzleLesson.straight || PuzzleLesson.clock || PuzzleLesson.invert => 2,
+    PuzzleLesson.straight ||
+    PuzzleLesson.clock ||
+    PuzzleLesson.invert ||
+    PuzzleLesson.read ||
+    PuzzleLesson.write => 2,
     PuzzleLesson.rotating || PuzzleLesson.insert => 4,
     PuzzleLesson.transceiver || PuzzleLesson.omniAntenna => 1,
     _ when lesson.tool != null => 4,
@@ -95,7 +99,9 @@ class _LessonExample extends StatelessWidget {
   bool get junction =>
       lesson.tool == BuildTool.junction || lesson == PuzzleLesson.fixedJunction;
   int get turns =>
-      lesson.tool == BuildTool.clock || lesson.tool == BuildTool.invert
+      lesson.tool == BuildTool.clock ||
+      lesson.tool == BuildTool.invert ||
+      lesson.tool?.memoryClip == true
       ? setting * 2
       : setting;
   String get stateName => switch (lesson) {

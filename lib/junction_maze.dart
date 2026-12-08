@@ -7,6 +7,7 @@ part 'campaign_finales.dart';
 part 'maze_radio.dart';
 part 'radio_links.dart';
 part 'radio_finales.dart';
+part 'route_memory.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
 typedef Rotor = ({int plate, Cell center, InsertPattern pattern, int openingTurns});
@@ -51,6 +52,11 @@ enum FiberPart {
   sorter('Sorter'),
   copy('Copy'),
   clock('CLK'),
+  write('Write'),
+  read('Read'),
+  xor('XOR'),
+  and('AND'),
+  or('OR'),
   invert('NOT'),
   dock('B0'),
   token('T1'),
@@ -68,6 +74,11 @@ enum FiberPart {
     sorter => BuildTool.sorter,
     copy => BuildTool.copy,
     clock => BuildTool.clock,
+    write => BuildTool.write,
+    read => BuildTool.read,
+    xor => BuildTool.xor,
+    and => BuildTool.and,
+    or => BuildTool.or,
     invert => BuildTool.invert,
     _ => null,
   };
@@ -83,8 +94,12 @@ class FiberReceiver {
       heading = 0;
   // Each inlet is a travel heading that terminates at this station.
   final List<int> inlets;
-  bool reads(int travel) =>
-      inlets.isEmpty ? heading == travel : inlets.contains(travel);
+  bool reads(int travel) {
+    if (part == FiberPart.turn || part.clipTool?.gate == true) {
+      return (travel + 2) % 4 != heading;
+    }
+    return inlets.isEmpty ? heading == travel : inlets.contains(travel);
+  }
   final Cell at;
   final int heading;
   final FiberPart part;
@@ -108,6 +123,11 @@ enum BuildTool {
   sorter('Sorter'),
   copy('Copy'),
   clock('CLK'),
+  write('Write'),
+  read('Read'),
+  xor('XOR'),
+  and('AND'),
+  or('OR'),
   invert('NOT'),
   transceiver('Transceiver'),
   omniAntenna('Omnidirectional antenna'),
@@ -118,7 +138,9 @@ enum BuildTool {
   bool get routing => this == turn || this == toggle || this == sorter;
   bool get radio =>
       this == transceiver || this == omniAntenna || this == directionalAntenna;
-  bool get fourHeadings => routing || this == copy;
+  bool get gate => this == xor || this == and || this == or;
+  bool get memoryClip => this == write || this == read;
+  bool get fourHeadings => routing || gate || this == copy;
   String get rule => switch (this) {
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
@@ -131,6 +153,11 @@ enum BuildTool {
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
+    write => 'Write saves the passing bit in M and lets it continue. Aim the arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat.',
+    read => 'Read replaces the passing bit with the value in M when the pulse follows the arrow. Read uses the value at the start of the beat. Rewind resets M to 0.',
+    xor => 'XOR sends 1 if exactly one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs.',
+    and => 'AND sends 1 if both inputs are 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs.',
+    or => 'OR sends 1 if at least one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs.',
     invert => 'Fit NOT on a straight fiber. It flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
 
@@ -146,6 +173,11 @@ enum BuildTool {
     sorter => FiberPart.sorter,
     copy => FiberPart.copy,
     clock => FiberPart.clock,
+    write => FiberPart.write,
+    read => FiberPart.read,
+    xor => FiberPart.xor,
+    and => FiberPart.and,
+    or => FiberPart.or,
     invert => FiberPart.invert,
     _ => null,
   };
@@ -219,11 +251,16 @@ final radioLinks = (
   title: 'Radio Links',
   sheets: List<MazeSheet>.unmodifiable(_radioSheets),
 );
+final routeMemory = (
+  number: 4,
+  title: 'Route Memory',
+  sheets: List<MazeSheet>.unmodifiable(_memorySheets),
+);
 final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
     ? [
         (number: 1, title: 'Maze Lab', sheets: [doubleSpiral]),
       ]
-    : [puzzleSet, branchingPassages, radioLinks];
+    : [puzzleSet, branchingPassages, radioLinks, routeMemory];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];
 
 class MazePlate {
@@ -606,8 +643,8 @@ class JunctionMaze {
         !sheet.stock.containsKey(tool)) {
       return false;
     }
-    if (tool.routing || sheet.routingSites.contains(p)) {
-      return tool.routing &&
+    if (tool.routing || tool.gate || sheet.routingSites.contains(p)) {
+      return (tool.routing || tool.gate) &&
           sheet.routingSites.contains(p) &&
           !sheet.fixedReaders.containsKey(p) &&
           (build.readers[p]?.part == tool.part ||
@@ -757,6 +794,13 @@ class JunctionMaze {
   final radioMisses = <Cell>{};
   (MazeEnding, Cell)? _radioFailure;
   final turnedToggles = <Cell>{};
+  int registerBit = 0;
+  // Slot 0 is the rear inlet, slot 1 is the side inlet.
+  final _gateInputs = <Cell, List<({int bit, int tokens})?>>{};
+  String gateReading(Cell at) {
+    final pair = _gateInputs[at];
+    return "${pair?[0]?.bit ?? '·'} ${pair?[1]?.bit ?? '·'}";
+  }
   bool _passedRouteGoal = false;
   final _coveredCells = <Cell>{};
 
@@ -815,6 +859,8 @@ class JunctionMaze {
     beat++;
     final radioAdvanced = _onAir.isNotEmpty;
     final received = _receiveRadio();
+    int? writtenBit;
+    final readyGates = <FiberReceiver>[];
     var advanced = radioAdvanced;
     for (final pulse in pulses) {
       _focus = pulse;
@@ -868,11 +914,20 @@ class JunctionMaze {
           break;
         }
         final forward = device.heading;
-        if (device.part == FiberPart.turn
-            ? entry == forward
-            : heading != forward) {
+        if (!device.reads(heading)) {
           ending = MazeEnding.blockedPort;
           break;
+        }
+        if (device.part.clipTool?.gate == true) {
+          final inputs = _gateInputs.putIfAbsent(next, () => [null, null]);
+          final inlet = heading == forward ? 0 : 1;
+          if (inputs[inlet] != null) {
+            ending = MazeEnding.gateBusy;
+            break;
+          }
+          inputs[inlet] = (bit: pulse.digit, tokens: pulse.tokens);
+          if (inputs.every((input) => input != null)) readyGates.add(device);
+          continue;
         }
         var right = device.part == FiberPart.sorter && pulse.digit == 1;
         if (device.part == FiberPart.toggle) {
@@ -895,6 +950,9 @@ class JunctionMaze {
         ending = MazeEnding.outputBusy;
         break;
       }
+      if (device?.part == FiberPart.write && device!.reads(heading)) {
+        writtenBit = pulse.digit;
+      }
       _read(pulse, device);
       if (exit >= 0) {
         pulse.heading = exit;
@@ -909,6 +967,8 @@ class JunctionMaze {
       }
       if (ending != null) break;
     }
+    if (writtenBit != null) registerBit = writtenBit;
+    if (ending == null) _releaseGates(readyGates, survivors);
     if (!advanced) beat--;
     for (final read in clockReads) {
       if (read.input == 1 &&
@@ -925,6 +985,11 @@ class JunctionMaze {
         _focus = MazePulse(cell, 0, 0);
         return;
       }
+      if (_gateInputs.isNotEmpty) {
+        ending = MazeEnding.gateWaiting;
+        _focus = MazePulse(_gateInputs.keys.first, 0, 0);
+        return;
+      }
       ending = sheet.has(FiberPart.archive)
           ? MazeEnding.archiveShort
           : MazeEnding.outputShort;
@@ -938,8 +1003,13 @@ class JunctionMaze {
       ..write(
         '/$outputFilled/${collectedTokens.length}/${dockReceipt != null}',
       );
+    state.write('/M$registerBit');
     for (final cell in sheet.routingSites) {
       state.write(turnedToggles.contains(cell) ? 'R' : 'S');
+      final inputs = _gateInputs[cell];
+      if (inputs != null) {
+        state.write('/G${cell.x},${cell.y}:${inputs[0]}:${inputs[1]}');
+      }
     }
     for (final p in pulses) {
       state.write(
@@ -952,6 +1022,29 @@ class JunctionMaze {
     if (!_seen.add(state.toString())) ending = MazeEnding.orbit;
   }
 
+  // Release after all arrivals so a full inlet cannot be reused on this beat.
+  void _releaseGates(List<FiberReceiver> readyGates, List<MazePulse> survivors) {
+    for (final gate in readyGates) {
+      final cell = gate.at;
+      if (!lanesAt(cell)!.any((lane) => lane.a == gate.heading)) {
+        openJoint = cell;
+        ending = MazeEnding.openEnd;
+        break;
+      }
+      final inputs = _gateInputs.remove(cell)!;
+      final a = inputs[0]!, b = inputs[1]!;
+      final bit = switch (gate.part) {
+        FiberPart.and => a.bit & b.bit,
+        FiberPart.or => a.bit | b.bit,
+        FiberPart.xor => a.bit ^ b.bit,
+        _ => throw StateError('Expected logic gate'),
+      };
+      survivors.add(
+        MazePulse(cell, gate.heading, bit)..tokens = a.tokens + b.tokens,
+      );
+    }
+  }
+
   void _read(MazePulse pulse, FiberReceiver? device) {
     final next = pulse.position, heading = pulse.heading, digit = pulse.digit;
     if (device != null && device.reads(heading)) {
@@ -960,7 +1053,13 @@ class JunctionMaze {
         case FiberPart.toggle:
         case FiberPart.sorter:
         case FiberPart.copy:
+        case FiberPart.write:
+        case FiberPart.and:
+        case FiberPart.or:
+        case FiberPart.xor:
           break;
+        case FiberPart.read:
+          pulse.digit = registerBit;
         case FiberPart.clock:
           clockReads.add((target: clockTargetAt(next), input: digit));
         case FiberPart.invert:
@@ -1017,6 +1116,8 @@ class JunctionMaze {
 }
 
 enum MazeEnding {
+  gateBusy('A second bit reached an occupied gate input.'),
+  gateWaiting('The gate still needs its other input.'),
   blockedPort('The bit reached a closed port.'),
   radioUnheard('No matching antenna received the bit.'),
   radioCollision('Two radio bits reached the same receiver on the same beat.'),

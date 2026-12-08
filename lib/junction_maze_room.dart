@@ -864,6 +864,21 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               if (run.canBuild)
                 for (final cell in widget.sheet.junctions.keys)
                   _junctionTarget(grid, cell),
+              for (final device in [...widget.sheet.fixtures, ...run.build.readers.values])
+                if ((!run.canBuild || widget.sheet.fixedReaders.containsKey(device.at)) &&
+                    (device.part.clipTool?.memoryClip == true || device.part.clipTool?.gate == true))
+                  Positioned.fromRect(
+                    rect: grid.bounds(device.at),
+                    child: IgnorePointer(
+                      child: Semantics(
+                        label: '${context.t(device.part.label)} · ${cellLabel(device.at)}',
+                        value: device.part.clipTool!.memoryClip
+                            ? context.t('Register M holds {bit}', {'bit': run.registerBit})
+                            : context.t('Rear and side inputs: {pair}', {'pair': run.gateReading(device.at)}),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
               for (final (i, rotor) in run.sheet.rotors.indexed)
                 _rotorLabel(grid, i, rotor),
             ],
@@ -1287,6 +1302,7 @@ void _paintClip(
   SheetStyle sheet,
   int heading, {
   bool nextRight = false,
+  String? stateLabel,
 }) {
   canvas.save();
   canvas.rotate(heading * math.pi / 2);
@@ -1294,6 +1310,26 @@ void _paintClip(
     const Rect.fromLTWH(-.43, -.41, .86, .82),
     const Radius.circular(.10),
   );
+  if (tool.memoryClip || tool.gate) {
+    final ink = sheet.ink;
+    canvas.drawRRect(body, Paint()..color = SheetStyle.mazeIvory);
+    canvas.drawRRect(body, Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .045);
+    _paintDirectionArrow(canvas, const Offset(.52, 0), 0, ink);
+    canvas.rotate(-heading * math.pi / 2);
+    canvas.scale(.01);
+    final name = tool.memoryClip ? (tool == BuildTool.write ? 'W' : 'R') : tool.label;
+    paintLettering(canvas, name, Offset(0, stateLabel == null ? 0 : -13),
+        size: 39, color: ink, maxWidth: 74);
+    if (stateLabel != null) {
+      paintLettering(canvas, stateLabel, const Offset(0, 21),
+          size: 30, color: ink, maxWidth: 74);
+    }
+    canvas.restore();
+    return;
+  }
   if (tool == BuildTool.copy) {
     final ink = sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk;
     final pen = Paint()..color = SheetStyle.mazeIvory;
@@ -2424,6 +2460,8 @@ class _FiberDrawing extends CustomPainter {
           sheet,
           d.heading,
           nextRight: run.turnedToggles.contains(d.at),
+          stateLabel: tool.memoryClip ? 'M${run.registerBit}'
+              : tool.gate ? run.gateReading(d.at) : null,
         );
         canvas.restore();
         if (tool == BuildTool.clock && inspectedClock == d.at) {

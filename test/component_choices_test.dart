@@ -6,11 +6,14 @@ import 'support/branch_builds.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
+import 'support/memory_builds.dart';
 
 typedef _Build = (List<FitAction>, List<(Cell, int)>);
 
 List<_Build> _builds(MazeSheet sheet) => sheet.group == 1
     ? [for (final r in routes[sheet.slot]!) (r.fits, r.junctions)]
+    : sheet.group == 4
+    ? [for (final r in memoryBuilds[sheet.slot - 1]) (r.fits, r.junctions)]
     : sheet.group == 3
     ? [for (final r in radioBuilds[sheet.slot - 1]) (r.fits, r.junctions)]
     : [for (final fits in branchBuilds[sheet.slot - 1]) (fits, [])];

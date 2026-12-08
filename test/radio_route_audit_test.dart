@@ -8,10 +8,11 @@ import 'support/radio_builds.dart';
 // and rotating an omnidirectional antenna never changes its coverage.
 int _settings(BuildTool tool, MazeSheet sheet) => switch (tool) {
   BuildTool.transceiver || BuildTool.omniAntenna => 1,
-  BuildTool.straight || BuildTool.invert => 2,
+  BuildTool.straight || BuildTool.invert || BuildTool.read || BuildTool.write => 2,
   BuildTool.junction => 3,
   BuildTool.clock => 2 * sheet.clockTargets.length,
   BuildTool.elbow ||
+  BuildTool.and || BuildTool.or || BuildTool.xor ||
   BuildTool.turn ||
   BuildTool.toggle ||
   BuildTool.sorter ||

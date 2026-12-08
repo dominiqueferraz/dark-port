@@ -1,26 +1,8 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
-import 'package:flutter_test/flutter_test.dart' show expect, isTrue;
 
 import 'group_builds.dart';
 import 'maze_replay.dart';
-
-typedef RadioRoute = ({
-  List<FitAction> fits,
-  List<(Cell, int)> junctions,
-  int beats,
-  int stars,
-});
-
-JunctionMaze assembleRadio(MazeSheet sheet, RadioRoute route) {
-  final run = fitPieces(sheet, route.fits);
-  for (final (cell, taps) in route.junctions) {
-    for (var n = 0; n < taps; n++) {
-      expect(run.turnJunction(cell), isTrue);
-    }
-  }
-  return run;
-}
 
 const _crossedChannels = [
   (BuildTool.sorter, Cell(8, 3), 1),
@@ -46,7 +28,7 @@ const _twoPlates = [
   (BuildTool.invert, Cell(11, 3), 1),
   (BuildTool.clock, Cell(19, 7), 3),
 ];
-const radioBuilds = <List<RadioRoute>>[
+const radioBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [(BuildTool.transceiver, Cell(8, 2), 1)],

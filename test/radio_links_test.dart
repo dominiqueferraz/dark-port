@@ -9,13 +9,13 @@ void main() {
   test(
     'Radio Links follows the existing campaign with independent progress',
     () {
-      expect(mazeGroups.map((group) => group.number), [1, 2, 3]);
+      expect(mazeGroups.map((group) => group.number), [1, 2, 3, 4]);
       expect(radioLinks.sheets.map((sheet) => sheet.number), [
         for (var n = 1; n <= 27; n++) '3.$n',
       ]);
       expect(
         allMazeSheets.map((sheet) => sheet.progressId).toSet(),
-        hasLength(72),
+        hasLength(81),
       );
     },
   );
@@ -24,7 +24,7 @@ void main() {
     test('${sheet.number} ${sheet.title} earns its stars through radio', () {
       var stars = 0;
       for (final route in radioBuilds[index]) {
-        final run = assembleRadio(sheet, route);
+        final run = assembleRoute(sheet, route);
         final hops = <RadioHop>[];
         while (run.ending == null && run.beat <= route.beats) {
           run.step();
@@ -51,7 +51,7 @@ void main() {
   }
 
   test('A transmitted 0 arrives one beat later with an empty carrier', () {
-    final run = assembleRadio(radioLinks.sheets[5], radioBuilds[5][1]);
+    final run = assembleRoute(radioLinks.sheets[5], radioBuilds[5][1]);
     for (var i = 0; i < 10; i++) {
       run.step();
     }
@@ -115,7 +115,7 @@ void main() {
     'B turns the fitted north–south passage before A crosses it westbound',
     () {
       for (final route in radioBuilds[9]) {
-        final run = assembleRadio(radioLinks.sheets[9], route);
+        final run = assembleRoute(radioLinks.sheets[9], route);
         final crossings = <(int, int, int)>[];
         while (run.ending == null) {
           run.step();
@@ -132,7 +132,7 @@ void main() {
 
   test('Second Call holds West, turns East by relay, then turns West', () {
     for (final route in radioBuilds[13]) {
-      final run = assembleRadio(radioLinks.sheets[13], route);
+      final run = assembleRoute(radioLinks.sheets[13], route);
       final calls = <(String, int)>[];
       final clocks = <(int, int, int)>[];
       while (run.ending == null) {
@@ -153,7 +153,7 @@ void main() {
   test('Split Horizon separates two simultaneous calls by antenna aim', () {
     final sheet = radioLinks.sheets[17];
     final route = radioBuilds[17].first;
-    final separate = assembleRadio(sheet, route);
+    final separate = assembleRoute(sheet, route);
     while (!separate.radioInFlight) {
       separate.step();
     }
@@ -164,7 +164,7 @@ void main() {
     ]);
     expect(separate.radioCollisions, isEmpty);
 
-    final overlap = assembleRadio(sheet, route);
+    final overlap = assembleRoute(sheet, route);
     for (var turn = 0; turn < 3; turn++) {
       expect(
         overlap.fit(const Cell(2, 7), BuildTool.directionalAntenna),
@@ -178,7 +178,7 @@ void main() {
 
   test('Harbour Exchange needs both B listeners before the last A call', () {
     for (final route in radioBuilds[21]) {
-      final run = assembleRadio(radioLinks.sheets[21], route);
+      final run = assembleRoute(radioLinks.sheets[21], route);
       final calls = <List<(String, int)>>[];
       final clocks = <(int, int)>[];
       while (run.ending == null) {
@@ -211,7 +211,7 @@ void main() {
     'Selective Hearing can lose one call while the other RX still launches',
     () {
       final sheet = radioLinks.sheets[22];
-      final run = assembleRadio(sheet, radioBuilds[22].first);
+      final run = assembleRoute(sheet, radioBuilds[22].first);
       const upper = Cell(8, 2), lower = Cell(8, 6);
       // Turn the upper receiver from south back to west. Both TX are now in its sector.
       expect(run.fit(upper, BuildTool.directionalAntenna), isTrue);
@@ -233,7 +233,7 @@ void main() {
       final sheet = radioLinks.sheets[23];
       const shared = Cell(10, 5);
       for (final route in radioBuilds[23]) {
-        final run = assembleRadio(sheet, route);
+        final run = assembleRoute(sheet, route);
         while (!run.radioInFlight && run.ending == null) {
           run.step();
         }
@@ -268,7 +268,7 @@ void main() {
     () {
       final sheet = radioLinks.sheets[25];
       final full = radioBuilds[25].first;
-      final run = assembleRadio(sheet, (
+      final run = assembleRoute(sheet, (
         fits: full.fits,
         junctions: [(const Cell(3, 2), 1)],
         beats: 15,

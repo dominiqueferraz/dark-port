@@ -71,14 +71,24 @@ final _radioFinales = [
     inverterSites: {Cell(2, 4), Cell(3, 0)},
     heading: 3,
   ),
-  _radioChart(
-    slot: 27,
-    id: 'last-broadcast',
-    title: 'Last Broadcast',
+  _dispatchFinale(memory: false),
+];
+
+MazeSheet _dispatchFinale({required bool memory}) {
+  // The memory finale restores the receiver network after comparing three
+  // pairs on the two new rows above its original launch point.
+  Cell at(int x, int y) => Cell(x, y + (memory ? 2 : 0));
+  return _chart(
+    group: memory ? 4 : 3,
+    slot: memory ? 9 : 27,
+    routeGoal: MazeRouteGoal.shortPassage,
+    progressId: memory ? 'memory-final-dispatch' : 'radio-last-broadcast',
+    title: memory ? 'Final Dispatch' : 'Last Broadcast',
     objective: 'Register a radio-delivered 0 at B0 and carry the token by fiber to A1.',
-    par: 74,
-    rows: const [
-      '┌┐┌─┐┌┐┌┐┌─┐┌╴╷┌┐',
+    parBeats: memory ? 108 : 74,
+    rows: [
+      if (memory) ...['┌─────+───+───+─┐', '└──╴┌─┴───┴───┴─┘'],
+      memory ? '┌┐┌─┤┌┐┌┐┌─┐┌╴╷┌┐' : '┌┐┌─┐┌┐┌┐┌─┐┌╴╷┌┐',
       '└ba┐│oo*v*─┘│┌aa┘',
       '┌aab┘└...│┌┐│└a┘╷',
       '└ax+┬┬.A.+┘│└─+╴│',
@@ -86,8 +96,9 @@ final _radioFinales = [
       '│└xx┐│└*┐├┬─a┘┌+┐',
       '└─┘└┘└─┘└┘└─┘╶┘└┘',
     ],
-    source: const Cell(4, 0),
-    stock: const {
+    source: memory ? const Cell(3, 1) : at(4, 0),
+    stock: {
+      if (memory) ...{BuildTool.write: 1, BuildTool.read: 1, BuildTool.xor: 1, BuildTool.and: 1, BuildTool.or: 1},
       BuildTool.straight: 1,
       BuildTool.elbow: 1,
       BuildTool.junction: 2,
@@ -101,27 +112,35 @@ final _radioFinales = [
       BuildTool.omniAntenna: 1,
       BuildTool.directionalAntenna: 1,
     },
-    mounts: {
-      Cell(12, 4): RadioMount.tx('A', 3, tool: BuildTool.transceiver),
-      Cell(15, 3): RadioMount.rx(
+    radioMounts: {
+      at(12, 4): RadioMount.tx('A', 3, tool: BuildTool.transceiver),
+      at(15, 3): RadioMount.rx(
         'A',
         2,
         tool: BuildTool.directionalAntenna,
         aim: 1,
       ),
-      Cell(13, 0): RadioMount.tx('A', 0, tool: BuildTool.omniAntenna),
-      Cell(16, 2): RadioMount.rx('A', 1),
+      at(13, 0): RadioMount.tx('A', 0, tool: BuildTool.omniAntenna),
+      at(16, 2): RadioMount.rx('A', 1),
     },
-    fixtures: const [
-      FiberReceiver(Cell(4, 1), 3, FiberPart.clock),
-      FiberReceiver(Cell(9, 2), 1, FiberPart.token),
-      FiberReceiver(Cell(13, 6), 2, FiberPart.dock),
-      FiberReceiver(Cell(14, 0), 3, FiberPart.archive),
+    fixtures: [
+      if (memory) ...const [
+        FiberReceiver(Cell(2, 0), 0, FiberPart.invert),
+        FiberReceiver(Cell(6, 0), 1, FiberPart.copy),
+        FiberReceiver(Cell(10, 0), 1, FiberPart.copy),
+        FiberReceiver(Cell(14, 0), 1, FiberPart.copy),
+        FiberReceiver(Cell(15, 0), 0, FiberPart.invert),
+        FiberReceiver(Cell(4, 2), 2, FiberPart.turn),
+      ],
+      FiberReceiver(at(4, 1), 3, FiberPart.clock),
+      FiberReceiver(at(9, 2), 1, FiberPart.token),
+      FiberReceiver(at(13, 6), 2, FiberPart.dock),
+      FiberReceiver(at(14, 0), 3, FiberPart.archive),
     ],
     heading: 2,
     coverageStar: true,
-    frames: const [(Cell(1, 2), 2, true), (Cell(6, 2), 3, false)],
+    frames: [(at(1, 2), 2, true), (at(6, 2), 3, false)],
     insertPatterns: const [InsertPattern.lowOutlet],
-    driveSites: {Cell(4, 1): 0, Cell(0, 5): 2, Cell(3, 0): 2},
-  ),
-];
+    driveSites: {at(4, 1): 0, at(0, 5): 2, at(3, 0): 2},
+  );
+}

@@ -1,10 +1,10 @@
 # Switchback maze plan
 
-Puzzle Set contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Groups 4–8 are proposals.
+Puzzle Set contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds nine sheets, from Initial Value through Final Dispatch. Groups 5–8 are proposals.
 
 ## Fiber maze groups
 
-Group 1 teaches straight and elbow fittings, one clocked plate, and crossing pairings in 1.1–1.4. Second Pass and Return Crossing combine those decisions. Later sheets introduce NOT, terminals, Copy, inserts and numbered sources on small boards before reusing them in larger builds. Group 2 teaches switching by arrival order and digit. Group 3 teaches radio links so later groups can use them for triggers and timed deliveries. Groups 4–7 add memory, gearing, timing and paired pulses. Group 8 introduces quantum optics and sends detector reports over the radio links taught in Group 3.
+Group 1 teaches straight and elbow fittings, one clocked plate, and crossing pairings in 1.1–1.4. Second Pass and Return Crossing combine those decisions. Later sheets introduce NOT, terminals, Copy, inserts and numbered sources on small boards before reusing them in larger builds. Group 2 teaches switching by arrival order and digit. Group 3 teaches radio links so later groups can use them for triggers and timed deliveries. Group 4 teaches one-bit memory and two-input logic. Groups 5–7 add gearing, timing and paired pulses. Group 8 introduces quantum optics and sends detector reports over the radio links taught in Group 3.
 
 From .6 onward in each group with predecessors, record the earlier sheet and the connection, clock input or arrival it changes on each new sheet. Vary the callback across the group. When a layout admits a longer win and a shortcut, replay both with the group's mechanic and a meaningful earlier callback. Set par after measuring the gain.
 
@@ -164,13 +164,28 @@ The [reference builds](test/support/radio_builds.dart) record every radio sheet.
 - **Infrared emitter and detector.** Bridge a gap with a narrow, line-of-sight optical beam that a blocked path stops and a mirror can steer. Use it where visibility and reflection determine the route.
 - **Photodetector and LED driver.** Consider this pair if a wired group returns. A photodetector recovers the optical bit and drives a local circuit against its reference. An LED driver reads the wired state and launches a new optical pulse.
 
-## Parts reserved for Groups 4–7
+## Group 4 · Route Memory
+
+Read and Write share M. Change Detector, Permission and Either High introduce one gate each. Stored and waiting digits are visible while stepping. The first six sheets award Token Run. The three closing sheets award Full Coverage. The shorter and longer builds below have been replayed through the engine. [Reference builds](test/support/memory_builds.dart)
+
+| Sheet | Decision and earlier lesson | Beats |
+| --- | --- | ---: |
+| 4.1 · Initial Value | Aim Read to turn the launch 1 into the initial 0 after T1. Reversing the clip leaves R0 with a 1. | 9 |
+| 4.2 · Saved Bit | Write the 1 before NOT. B0 registers the 0 and the fitted Read restores the saved 1 for R1. | 11 |
+| 4.3 · Change Detector | Compare the changed 0 with its saved original. Pair the junction toward Read or bypass it and compare two zeros. | 12 |
+| 4.4 · Permission | AND needs the request and the saved permission. Bypassing Read leaves one input at 0. | 12 |
+| 4.5 · Either High | Read supplies a 0. Bring the 1 into OR by the direct side lead or through T1 on the lower arm. | 9 / 11 |
+| 4.6 · Saved Dispatch | Use **2.3 Read the Bit** and **3.4 Two Channels** to send the restored 1 to TX A after B0. The crossing from **1.4 Four Ends** cuts the receiver loop. The longer build collects T1. | 15 / 27 |
+| 4.7 · Held Comparison | Aim Copy from **1.13 Two Arrivals** into one XOR inlet. Read must change exactly one operand. A crossing diverts the other pulse through the Turn from **2.1 One Arrow** to skip the outer return. | 9 / 15 |
+| 4.8 · Two Reports | Use **1.8 Dock Receipt** to register the 0 between the two copies. Restore the saved 1 before the second split. Choose which pair feeds AND and which feeds OR. A crossing shortens the rear input’s journey. | 15 / 19 |
+| 4.9 · Final Dispatch | Sample a 0, a saved 1 and its complement. Fit the gates to supply the 1 that starts the clock and carrier network from **3.27 Last Broadcast**. As in **2.16 Spiral Relay**, the receipt must arrive before the carrier reaches A1. The efficient build changes the fiber pair at West and shortens the archive lead. | 108 / 134 |
+
+## Parts reserved for Groups 5–7
 
 Introduce each group's parts in the first five sheets. The later examples combine the new part with an earlier radio lesson that affects the winning route.
 
 | Group | New parts and operating rules | First five lessons | Example from .6 onward |
 | --- | --- | --- | --- |
-| **4 · Route memory** | **Write clip** copies a passing bit to its labeled one-bit register and lets the pulse continue. **Read clip** replaces the passing bit with that register's current value. Both clips are directional. A register starts at 0 and shows its value. | 4.1 write and inspect, 4.2 read an initial 0, 4.3 recover a previously written 1, 4.4 overwrite between visits, 4.5 place a write and read around a return. | **4.6 Saved Dispatch.** Write the launch `1`, invert it to register a `0` at B0, then read back the `1` before the Sorter. Reuse **3.4 Two Channels** to choose which TX receives the restored bit. The correct receiver clocks the plate for a second source. |
 | **5 · Plate gearing** | **Idler gear** fits a plate's drive socket and reverses each commanded quarter-turn. **Half-turn gear** fits the same socket and makes each command turn that plate 180°. One gear per plate. An empty socket retains the ordinary clockwise quarter-turn. | 5.1 predict a reversed turn, 5.2 choose which plate to reverse, 5.3 cross to the opposite port in one command, 5.4 choose a gear for an intermediate port, 5.5 connect two plates that turn by different amounts. | **5.6 Remote Drive.** Reuse the beam aiming from **3.7 Narrow Beam** to reach East's clock while leaving West's clock idle. Gear East so its single turn aligns the transfer to West's unturned inlet. |
 | **6 · Timed passages** | **Delay coil** holds each arriving pulse for one extra beat before releasing it in order. **Shutter** opens on alternate beats. A fitted shutter has a fixed phase. For a loose shutter the player chooses odd or even before launch. An arrival on a closed beat stops at the shutter. Show its phase while stepping. | 6.1 read the open beat, 6.2 shift one arrival with a coil, 6.3 align a second shutter, 6.4 revisit the same shutter, 6.5 choose a detour through a fitted coil or put a loose coil between two fixed shutters. | **6.6 Clear Air.** Reuse the collision rule from **3.5 Shared Channel**. A coil separates two competing TX arrivals by one beat. On the RX side, a Sorter sends each digit to its own shutter. Set the phases for the resulting arrival beats. |
 | **7 · Paired pulses** | **Copy** returns from 1.13. Its straight strand keeps the incoming pulse and its tokens, and its arrow emits a second pulse with the same bit. **Coincidence gate** emits one `1` only when a `1` reaches each of its two inlets on the same beat. Unmatched arrivals expire on that beat. A successful output carries any arriving token. | 7.1 trace both copies, 7.2 choose the token strand, 7.3 meet at the gate, 7.4 correct a one-beat miss, 7.5 split around an obstacle and reunite before A. | **7.6 Two Ways Home.** Reuse the radio crossing from **3.6 Across the Gap** to bring one copy to the far inlet. Its sibling carries the token by fiber. A coil from **6.2** aligns the arrivals at the gate. |
@@ -207,7 +222,7 @@ All 33 campaign sheets have automated launch-to-result replays. The rim checks c
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 
-**Prototype later parts one teaching pair at a time.** Reuse the Sorter and its two marked exits when introducing stored bits. Show register contents, gear direction and shutter phase while paused and restore them on Rewind. For Group 7, resolve both pulse arrivals on the same beat using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Loop detection includes in-flight radio hops. Extend that state check when waiting pulses, shutter phase and registers arrive. In Group 8, prototype the interferometer before testing paired detector reports across radio links.
+**Prototype later parts one teaching pair at a time.** Reuse the Sorter and its two marked exits when introducing stored bits. Show register contents, gear direction and shutter phase while paused and restore them on Rewind. For Group 7, resolve both pulse arrivals on the same beat using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Loop detection includes in-flight radio hops. The state check also includes M and held gate inputs. Extend it when delay coils and shutter phase arrive. In Group 8, prototype the interferometer before testing paired detector reports across radio links.
 
 For future sheets, sketch two winning builds and a near miss before fixing the layout. Replay each launch through the player controls and record the next rim connection after a decisive turn. Keep the PRD, Parts guide and lesson text current.
 

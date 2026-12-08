@@ -26,6 +26,11 @@ WatercolourArt _terminalArt(FiberPart? part) => switch (part) {
   FiberPart.sorter ||
   FiberPart.copy ||
   FiberPart.clock ||
+  FiberPart.write ||
+  FiberPart.read ||
+  FiberPart.xor ||
+  FiberPart.and ||
+  FiberPart.or ||
   FiberPart.invert => throw ArgumentError.value(part),
 };
 

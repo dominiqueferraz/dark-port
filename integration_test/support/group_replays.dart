@@ -1,0 +1,128 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/main.dart';
+import 'package:dark_port/maze_store.dart';
+import 'package:dark_port/sheet_style.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../test/support/maze_replay.dart';
+import 'landscape.dart';
+
+void replayGroup({
+  required MazeGroup group,
+  required MazeGroup previous,
+  required List<List<ReplayRoute>> routes,
+  required String capturePrefix,
+  required bool captureBoards,
+}) {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  for (final style in SheetStyle.playerThemes) {
+    testWidgets('${group.title} replays and saves all stars in ${style.name}', (
+      tester,
+    ) async {
+      await useLandscape(tester);
+      final dir = await Directory.systemTemp.createTemp('group-replays');
+      addTearDown(() => dir.delete(recursive: true));
+      final store = MazeStore(
+        locate: () async => File('${dir.path}/progress.json'),
+      );
+      await store.write({previous.sheets.last.progressId: 1});
+      final settings = SettingsStore(
+        locate: () async => File('${dir.path}/settings.json'),
+      );
+      await settings.write(SheetLookChoice(style: style));
+      final boundary = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: DarkPort(
+            store: store,
+            settings: settings,
+            audioEnabled: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> capture(String name) async {
+        if (!captureBoards) return;
+        final box =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final image = await box.toImage(pixelRatio: 2);
+        try {
+          final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+          await File(
+            '${Directory.systemTemp.path}/dark-port-$capturePrefix-${style.name}-$name.png',
+          ).writeAsBytes(
+            png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+          );
+        } finally {
+          image.dispose();
+        }
+      }
+
+      await tap(find.text('Play'));
+      await tap(find.byKey(ValueKey('group-${group.number}')));
+      for (final (index, sheet) in group.sheets.indexed) {
+        for (final (routeIndex, route) in routes[index].indexed) {
+          await tap(find.byKey(ValueKey('open-${sheet.progressId}')));
+          await dismissPuzzleTips(tester);
+          if (routeIndex == 0) await capture('${sheet.number}-opening');
+          for (final (tool, cell, taps) in route.fits) {
+            await tap(find.byKey(ValueKey('tool-${tool.name}')));
+            for (var i = 0; i < taps; i++) {
+              await tap(find.byKey(ValueKey('fit-${cell.x}-${cell.y}')));
+            }
+          }
+          for (final (cell, taps) in route.junctions) {
+            for (var i = 0; i < taps; i++) {
+              await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
+            }
+          }
+          if (group.number == 3 && index == 2) await capture('3.3-coverage');
+          if (sheet.progressId == 'radio-remote-turn' && routeIndex == 0) {
+            await capture('${sheet.number}-build');
+          }
+          await tester.tap(find.byTooltip('Play'));
+          final result = find.byKey(const ValueKey('maze-board-result'));
+          final deadline = DateTime.now().add(
+            Duration(milliseconds: 3000 + 150 * route.beats),
+          );
+          while (result.evaluate().isEmpty &&
+              DateTime.now().isBefore(deadline)) {
+            await tester.pump(const Duration(milliseconds: 120));
+          }
+          expect(result, findsOneWidget, reason: sheet.number);
+          expect(
+            tester.widget<Semantics>(result).properties.label,
+            isIn(
+              MazeEnding.values
+                  .where((end) => end.won)
+                  .map((end) => end.message),
+            ),
+            reason: '${sheet.number}, route ${routeIndex + 1}',
+          );
+          if (routeIndex == 0) await capture('${sheet.number}-solved');
+          await tap(find.byTooltip('Rewind'));
+          await tap(find.byTooltip('Back to group'));
+        }
+        expect((await store.load())[sheet.progressId], 7, reason: sheet.number);
+      }
+      await tap(find.byTooltip('Back to Endless Mode'));
+      final total = group.sheets.length * 3;
+      expect(find.text(' $total / $total'), findsOneWidget);
+    });
+  }
+}

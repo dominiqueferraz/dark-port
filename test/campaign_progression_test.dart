@@ -7,17 +7,19 @@ import 'support/branch_builds.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
+import 'support/memory_builds.dart';
 
-RadioRoute coverageRoute(MazeSheet sheet) => radioBuilds[sheet.slot - 1]
+ReplayRoute coverageRoute(MazeSheet sheet) => radioBuilds[sheet.slot - 1]
     .where((r) => r.stars & 4 != 0)
     .reduce((a, b) => a.beats < b.beats ? a : b);
 
 JunctionMaze fullRoute(MazeSheet sheet) {
+  if (sheet.group == 4) return assembleRoute(sheet, memoryBuilds[sheet.slot - 1].first);
   if (sheet.group == 3) {
     final route = sheet.coverageStar
         ? coverageRoute(sheet)
         : radioBuilds[sheet.slot - 1].first;
-    return assembleRadio(sheet, route);
+    return assembleRoute(sheet, route);
   }
   return sheet.group == 1
       ? assemble(sheet.slot, routes[sheet.slot]!.first)
@@ -50,6 +52,11 @@ void main() {
     // Each counterbuild spends the whole tray. The insert also has a faster win.
     const alternatives =
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
+          'memory-initial-value': ([(Cell(3, 1), 2)], [], MazeEnding.wrongReceiver, 9, 0),
+          'memory-saved-bit': ([(Cell(1, 0), 2)], [], MazeEnding.wrongReceiver, 11, 0),
+          'memory-change-detector': ([(Cell(6, 2), 3)], [], MazeEnding.blockedPort, 6, 0),
+          'memory-permission': ([(Cell(2, 2), 1)], [], MazeEnding.blockedPort, 6, 0),
+          'memory-either-high': ([(Cell(5, 1), 3)], [], MazeEnding.blockedPort, 5, 0),
           'radio-listening-post': (
             [(Cell(7, 0), 1)],
             [(Cell(10, 2), 2)],
@@ -176,7 +183,7 @@ void main() {
   test('Last Broadcast routes the receipt through both radio links', () {
     final sheet = radioLinks.sheets.last;
     for (final route in radioBuilds.last) {
-      final run = assembleRadio(sheet, route);
+      final run = assembleRoute(sheet, route);
       final calls = <RadioHop>[];
       while (run.ending == null && run.beat <= route.beats) {
         run.step();
@@ -265,7 +272,7 @@ void main() {
             ? routes[finale.slot]!.first.fits
             : finale.group == 2
             ? branchBuilds[finale.slot - 1].first
-            : coverageRoute(finale).fits;
+            : finale.group == 4 ? memoryBuilds.last.first.fits : coverageRoute(finale).fits;
         expect(fits.map((f) => f.$1).toSet(), taught);
         for (final tool in taught) {
           final miss = JunctionMaze.fromBuild(run.build);

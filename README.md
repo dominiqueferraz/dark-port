@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 16 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 27 mazes about sending fiber bits by radio.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 16 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 27 mazes about sending fiber bits by radio. Finish Last Broadcast to unlock **Route Memory**, nine sheets that combine a one-bit register with XOR, AND and OR.
 
 On your first visit, a bubble shows how to build and run a puzzle. New parts introduce themselves as you reach them. The bubble shows the available settings, including all three Crossing pairings. Tap anywhere to read the next tip or close the last one. Revisit any example in the sheet’s **Parts guide** or open **How to play** on the title screen to see the parts you’ve encountered.
 
@@ -39,6 +39,8 @@ Tray symbols match the fitted pieces. Follow the arrow on CLK and NOT. Tap a fit
 
 In Radio Links, fit a transceiver or antenna on a labeled TX or RX mount. Match channel letters and aim directional antennas at their partners. Tap a radio station to preview coverage. A recovered bit enters fiber after one radio beat and starts without a token. Two calls reaching the same receiver on one beat silence that receiver. Other receivers within range can still recover a single call. A recovered bit can clock a plate for the next arrival. The first 24 sheets offer a faster delivery and a longer T1 route. The last three award Full Coverage for visiting every cell. [Radio Links route record](switchback-maze-plan.md#group-3--radio-links)
 
+Route Memory opens with Read and Write. Each gate waits for a bit at its rear and side inputs. The two digits on the fitted gate show which input is waiting. Later sheets use the stored value to select a radio channel and pair gate results across a moving board. [Route Memory sheets and builds](switchback-maze-plan.md#group-4--route-memory)
+
 ## Play on iPhone
 
 Run `flutter pub get` and `flutter devices` from this directory. With an iPhone connected and Developer Mode enabled, sign in to the developer team in Xcode Settings → Accounts and run `flutter run --flavor DarkPort -d <device-id>`. The iOS bundle ID and Android application ID are both `group.kleinfour.games.darkport`.
@@ -61,4 +63,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 16 Group 2 sheets. Run the same command with `integration_test/radio_links_test.dart` for Radio Links in both themes.
+Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 16 Group 2 sheets. Run the same command with `integration_test/radio_links_test.dart` for Radio Links in both themes and with `integration_test/route_memory_test.dart` for Route Memory.
