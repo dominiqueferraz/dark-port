@@ -14,12 +14,15 @@ import 'game_audio.dart';
 import 'maze_grid.dart' show Cell, headings, cellLabel;
 import 'maze_board_layout.dart';
 import 'parts_tray.dart';
-import 'puzzle_console.dart';
 import 'puzzle_brief.dart';
+import 'puzzle_console.dart';
+import 'puzzle_lesson.dart';
 import 'sheet_style.dart';
 import 'terminal_badge.dart';
 import 'watercolour_art.dart';
 import 'watercolour_icons.dart';
+
+part 'puzzle_help_widgets.dart';
 
 typedef _PartDrag = ({BuildTool tool, Cell? from});
 
@@ -31,10 +34,14 @@ class JunctionMazeRoom extends StatefulWidget {
     this.onGroup,
     this.onSettings,
     this.onCompleted,
+    this.introductions = const [],
+    this.onAcknowledge,
     this.marks = 0,
   });
   final VoidCallback? onHome, onGroup, onSettings;
   final ValueChanged<int>? onCompleted;
+  final List<PuzzleLesson> introductions;
+  final ValueChanged<Iterable<PuzzleLesson>>? onAcknowledge;
   final int marks;
   final MazeSheet sheet;
   @override
@@ -49,6 +56,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   Size? fittedSize;
   late BuildTool selected = widget.sheet.initialTool;
   final boardKey = GlobalKey();
+  final trayKeys = <BuildTool, GlobalKey>{};
   _PartDrag? dragging;
   int revision = 0;
   late var contacts = rotationContacts(run.build);
@@ -67,6 +75,69 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.introductions.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        revealLesson(widget.introductions.first);
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          useSafeArea: false,
+          barrierColor: Colors.black26,
+          builder: (_) => _LessonBubble(
+            lessons: widget.introductions,
+            target: lessonTarget,
+            onPresent: revealLesson,
+            onAcknowledge: widget.onAcknowledge,
+          ),
+        );
+      });
+    }
+  }
+
+  void revealLesson(PuzzleLesson lesson) {
+    final tile = trayKeys[lesson.tool]?.currentContext;
+    if (tile != null) Scrollable.ensureVisible(tile, alignment: .5);
+  }
+
+  Offset lessonTarget(PuzzleLesson lesson) {
+    final sheet = widget.sheet;
+    final tool = lesson.tool;
+    if (tool != null && sheet.stock.containsKey(tool)) {
+      final tile =
+          trayKeys[tool]?.currentContext?.findRenderObject() as RenderBox?;
+      if (tile != null && tile.hasSize) {
+        return tile.localToGlobal(tile.size.center(Offset.zero));
+      }
+    }
+    final box = boardKey.currentContext!.findRenderObject()! as RenderBox;
+    final cell = switch (lesson) {
+      PuzzleLesson.sockets => sheet.outsideSockets.first,
+      PuzzleLesson.fixedJunction => sheet.junctions.keys.first,
+      PuzzleLesson.mount => sheet.crossingMounts.first,
+      PuzzleLesson.rotating => sheet.plates.firstWhere((p) => p.rotates).origin,
+      PuzzleLesson.insert =>
+        sheet.plates[sheet.rotors.first.plate].origin +
+            sheet.rotors.first.center,
+      PuzzleLesson.fixedCrossing => PuzzleLesson.fixedCrossings(sheet).first,
+      PuzzleLesson.routingSeat => sheet.routingSites.first,
+      PuzzleLesson.plateSockets =>
+        sheet.plates
+            .where((p) => p.sockets.isNotEmpty)
+            .map((p) => p.origin + p.sockets.first)
+            .first,
+      _ =>
+        sheet.fixtures
+                .where(
+                  (f) =>
+                      f.part == lesson.terminal ||
+                      (tool != null && f.part.clipTool == tool),
+                )
+                .firstOrNull
+                ?.at ??
+            sheet.source,
+    };
+    return box.localToGlobal(_FiberGrid(box.size, layout).center(cell));
   }
 
   @override
@@ -399,14 +470,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             context: context,
             builder: (context) => DraftingAlertDialog(
               title: context.t(tool.label),
-              content: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  MazeToolIcon(tool),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(context.t(tool.rule))),
-                ],
-              ),
+              content: LessonEntry(PuzzleLesson.forTool(tool), showTitle: false),
             ),
           );
         },
@@ -424,6 +488,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           symbol: Center(
             child: MazeToolIcon(
               tool,
+              key: trayKeys.putIfAbsent(tool, GlobalKey.new),
               size: tool == BuildTool.junction ? 18 : PartsTray.glyphSize,
             ),
           ),
@@ -533,23 +598,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             context: context,
             builder: (_) => DraftingAlertDialog(
               title: context.t('Parts guide'),
-              content: MazePartRules(
-                {
-                  ...widget.sheet.stock.keys,
-                  for (final fixture in widget.sheet.fixtures)
-                    ?fixture.part.clipTool,
-                },
-                junctions: widget.sheet.junctions.isNotEmpty,
-                rotating: widget.sheet.plates.any((p) => p.rotates),
-                outerSockets: widget.sheet.outsideSockets.isNotEmpty,
-                crossingMounts: widget.sheet.crossingMounts.isNotEmpty,
-                paired: widget.sheet.east != null,
-                clipMountRule: widget.sheet.clipMountRule,
-                inserts: widget.sheet.rotors.isNotEmpty,
-                dispatches: widget.sheet.dispatches.isNotEmpty,
-                output: widget.sheet.outputTarget.isNotEmpty,
-                archive: widget.sheet.has(FiberPart.archive),
-              ),
+              content: MazePartRules(widget.sheet),
             ),
           );
         },
@@ -777,14 +826,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 }
 
-const outputRule =
-    'Bring the bits to OUT in the order shown, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.';
-const dockRule =
-    'B0 records the first 0 that follows its arrow. An inline dock passes the bit on. At a fiber end, B0 takes the 0 and the other bits keep moving.';
-const archiveRule =
-    'A1 accepts a 1 carrying the token after B0 has registered a 0 on an earlier beat.';
-const tokenRule =
-    'Each T1 gives one token to the first 1 that follows its arrow. A diamond around a moving digit marks its token. At Copy, the original keeps its tokens and the duplicate starts empty. For Token Run, collect every token and complete the delivery.';
 const fitAndTurnRule =
     'Drag a tray part to an empty compatible spot, or select it and tap the spot. Tap the fitted part with the same tool selected, or hold it, to turn it.';
 const boardGestureRule =
@@ -807,113 +848,40 @@ const junctionSettingNames = [
   'East to south',
   'East to north',
 ];
-const junctionRule =
-    'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.';
-
-const rotationContactRule =
-    'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The corner triangle shows the plate’s orientation.';
-
-const insertRule =
-    'A 1 following the arrow on a matching CLK turns the lettered disc a quarter-turn clockwise. A 0 holds it still. Rewind restores the printed starting position.';
-const dispatchRule =
-    'Sources launch in number order. Send S1 to R1, S2 to R2, and so on with the required digits. Each source inherits the switch positions left by the previous pulse.';
-
 class MazePartRules extends StatelessWidget {
-  const MazePartRules(
-    this.tools, {
-    super.key,
-    this.junctions = true,
-    this.outerSockets = false,
-    this.crossingMounts = false,
-    this.paired = false,
-    this.clipMountRule,
-    this.inserts = false,
-    this.rotating = false,
-    this.dispatches = false,
-    this.output = false,
-    this.archive = false,
-  });
-  final bool archive;
-  final bool junctions, outerSockets, crossingMounts, paired, inserts, rotating, dispatches, output;
-  final String? clipMountRule;
-  final Iterable<BuildTool> tools;
+  const MazePartRules(this.sheet, {super.key});
+  final MazeSheet sheet;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      if (archive) ...const [
+      for (final lesson in PuzzleLesson.forSheet(sheet))
+        if (lesson != PuzzleLesson.introduction) LessonEntry(lesson),
+      if (sheet.clipMountRule case final rule?)
         HelpEntry(
-          title: 'B0 · Dock',
-          description: dockRule,
-          leading: TerminalBadge(FiberPart.dock),
-        ),
-        HelpEntry(
-          title: 'A1 · Archive',
-          description: archiveRule,
-          leading: TerminalBadge(FiberPart.archive),
-        ),
-      ],
-      if (output)
+          title: 'Clock targets',
+          description: rule,
+          leading: const MazeToolIcon(BuildTool.clock),
+        )
+      else if (sheet.stock.containsKey(BuildTool.clock) &&
+          sheet.stock.containsKey(BuildTool.copy))
         const HelpEntry(
-          title: 'Output',
-          description: outputRule,
-          leading: TerminalBadge(FiberPart.output),
-        ),
-      if (archive || tools.contains(BuildTool.copy))
+          title: 'Clock targets',
+          description: copyClockRule,
+          leading: MazeToolIcon(BuildTool.clock),
+        )
+      else if (sheet.east != null && sheet.stock.containsKey(BuildTool.clock))
         const HelpEntry(
-          title: 'T1 · Token',
-          description: tokenRule,
-          leading: TerminalBadge(FiberPart.token),
+          title: 'Clock targets',
+          description: clockTargetRule,
+          leading: MazeToolIcon(BuildTool.clock),
         ),
-      if (outerSockets)
-        const HelpEntry(
-          title: 'Outer sockets',
-          description: 'Fit a fiber piece in an outlined socket. Pieces outside the plate stay in place when it turns.',
-        ),
-      if (crossingMounts)
-        const HelpEntry(
-          title: 'Crossing mounts',
-          description: 'An outlined crossing carries both fibers straight through. Fit a Crossing and tap it to pair the four leads differently. Removing it restores the straight paths.',
-        ),
-      if (junctions)
-        const HelpEntry(title: 'Four-port junction', description: junctionRule),
-      if (rotating || inserts)
-        const HelpEntry(
-          title: 'Rotating contacts',
-          description: rotationContactRule,
-        ),
-      if (inserts)
-        const HelpEntry(title: 'Turning inserts', description: insertRule),
-      if (dispatches)
-        HelpEntry(
-          title: 'Numbered deliveries',
-          description: !tools.contains(BuildTool.toggle) && !tools.contains(BuildTool.clock)
-              ? 'Connect each source to its matching receiver. Trace the pairs in any order. The connections stay fixed throughout the run.'
-              : dispatchRule,
-        ),
-      if (clipMountRule != null)
-        HelpEntry(title: 'Clock targets', description: clipMountRule!)
-      else if (tools.contains(BuildTool.copy) &&
-          tools.contains(BuildTool.clock))
-        const HelpEntry(title: 'Clock targets', description: copyClockRule)
-      else if (paired && tools.contains(BuildTool.clock))
-        const HelpEntry(title: 'Clock targets', description: clockTargetRule),
       const HelpEntry(title: 'Fit and turn', description: fitAndTurnRule),
       const HelpEntry(
         title: 'Move or remove a part',
         description: moveFittingRule,
       ),
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
-      const HelpEntry(
-        title: 'Part directions',
-        description: 'CLK accepts entry only from behind its arrow. NOT flips a bit travelling with its arrow. A straight, elbow or crossing carries the pulse either way along each connected passage.',
-      ),
-      for (final tool in tools)
-        HelpEntry(
-          title: tool.label,
-          description: tool.rule,
-          leading: MazeToolIcon(tool),
-        ),
     ],
   );
 }
@@ -925,7 +893,9 @@ class MazeToolIcon extends StatelessWidget {
     this.size = 20,
     this.style,
     this.junctionSetting = 0,
+    this.nextRight = false,
   });
+  final bool nextRight;
   final SheetStyle? style;
   final BuildTool tool;
   final double size;
@@ -935,14 +905,25 @@ class MazeToolIcon extends StatelessWidget {
     child: SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: _ToolDrawing(tool, style ?? context.sheet, junctionSetting),
+        painter: _ToolDrawing(
+          tool,
+          style ?? context.sheet,
+          junctionSetting,
+          nextRight,
+        ),
       ),
     ),
   );
 }
 
 class _ToolDrawing extends CustomPainter {
-  const _ToolDrawing(this.tool, this.sheet, this.junctionSetting);
+  const _ToolDrawing(
+    this.tool,
+    this.sheet,
+    this.junctionSetting,
+    this.nextRight,
+  );
+  final bool nextRight;
   final int junctionSetting;
   final BuildTool tool;
   final SheetStyle sheet;
@@ -953,7 +934,7 @@ class _ToolDrawing extends CustomPainter {
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(u);
     if (tool.part != null) {
-      _paintClip(canvas, tool, sheet, 0);
+      _paintClip(canvas, tool, sheet, 0, nextRight: nextRight);
     } else {
       // A loose fiber shows the ports it connects on the first tap. Center
       // the visible quarter-turn within the tray slot.
@@ -978,7 +959,8 @@ class _ToolDrawing extends CustomPainter {
   bool shouldRepaint(_ToolDrawing old) =>
       old.tool != tool ||
       old.sheet != sheet ||
-      old.junctionSetting != junctionSetting;
+      old.junctionSetting != junctionSetting ||
+      old.nextRight != nextRight;
 }
 
 // Clip artwork is drawn facing east. Both the mark and its arrow rotate

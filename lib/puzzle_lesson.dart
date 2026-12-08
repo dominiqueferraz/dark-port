@@ -1,0 +1,131 @@
+import 'junction_maze.dart';
+import 'maze_grid.dart' show Cell;
+
+/// One discovery per mechanic, whether it first appears fitted or in the tray.
+enum PuzzleLesson {
+  introduction(
+    'How to play',
+    'Read the goal beside the board. Trace the fiber from the source, then drag parts from the tray to finish the route. Press Play to send the bit. Rewind to change your build and try again.',
+  ),
+  source('Source', 'The source sends its marked bit along the arrow.'),
+  receiver(
+    'R1 · Receiver',
+    'R1 lights when a 1 arrives in the marked direction.',
+    terminal: FiberPart.receiver,
+  ),
+  zeroReceiver(
+    'R0 · Receiver',
+    'Lights on an aligned 0. If the sheet has a dock, it must first register a 0.',
+    terminal: FiberPart.zeroReceiver,
+  ),
+  dock(
+    'B0 · Dock',
+    'B0 records the first 0 that follows its arrow. An inline dock passes the bit on. At a fiber end, B0 takes the 0 and the other bits keep moving.',
+    terminal: FiberPart.dock,
+  ),
+  archive(
+    'A1 · Archive',
+    'A1 accepts a 1 carrying the token after B0 has registered a 0 on an earlier beat.',
+    terminal: FiberPart.archive,
+  ),
+  token(
+    'T1 · Token',
+    'Each T1 gives one token to the first 1 that follows its arrow. A diamond around a moving digit marks its token. For Token Run, collect every token and complete the delivery.',
+    terminal: FiberPart.token,
+  ),
+  output(
+    'Output',
+    'Bring the bits to OUT in the order shown, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.',
+    terminal: FiberPart.output,
+  ),
+  sockets(
+    'Outer sockets',
+    'Fit a fiber piece in an outlined socket. Pieces outside the plate stay in place when it turns.',
+  ),
+  plateSockets(
+    'Plate sockets',
+    'Fit a fiber piece between the loose ends on the plate. If the plate turns, the fitted piece turns with it.',
+  ),
+  routingSeat(
+    'Routing sockets',
+    'Fit a directional part where the leads meet. Aim its arrow before pressing Play.',
+  ),
+  fixedCrossing(
+    'Fixed crossing',
+    'Two strands cross here. The pulse stays on the strand it entered.',
+  ),
+  rotating(
+    'Rotating contacts',
+    'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The corner triangle shows the plate’s orientation.',
+  ),
+  insert(
+    'Turning inserts',
+    'A 1 following the arrow on a matching CLK turns the lettered disc a quarter-turn clockwise. A 0 holds it still. Rewind restores the printed starting position.',
+  ),
+  fixedJunction(
+    'Four-port junction',
+    'Tap a four-port junction before Play to pair its fibers. It can carry two straight strands or two elbows. Trace both passages. A side passage can return to the maze or end blind.',
+  ),
+  mount(
+    'Crossing mounts',
+    'An outlined crossing carries both fibers straight through. Fit a Crossing and tap it to pair the four leads differently. Removing it restores the straight paths.',
+  ),
+  dispatch(
+    'Numbered deliveries',
+    'Sources launch in number order. Send each bit to its matching receiver with the required digit. Each bit inherits the board settings left by the last one.',
+  ),
+  straight.tool(BuildTool.straight),
+  elbow.tool(BuildTool.elbow),
+  crossing.tool(BuildTool.junction),
+  clock.tool(BuildTool.clock),
+  invert.tool(BuildTool.invert),
+  copy.tool(BuildTool.copy),
+  turn.tool(BuildTool.turn),
+  toggle.tool(BuildTool.toggle),
+  sorter.tool(BuildTool.sorter);
+
+  const PuzzleLesson(this._title, this._rule, {this.terminal}) : tool = null;
+  const PuzzleLesson.tool(this.tool) : _title = '', _rule = '', terminal = null;
+
+  final String _title, _rule;
+  final FiberPart? terminal;
+  final BuildTool? tool;
+  String get title => tool?.label ?? _title;
+  String get rule => tool?.rule ?? _rule;
+
+  static PuzzleLesson forTool(BuildTool tool) =>
+      values.firstWhere((lesson) => lesson.tool == tool);
+
+  static Set<PuzzleLesson> forSheet(MazeSheet sheet) => {
+    if (sheet == allMazeSheets.first) introduction,
+    source,
+    for (final fixture in sheet.fixtures)
+      if (fixture.part.clipTool case final tool?)
+        forTool(tool)
+      else
+        values.firstWhere((lesson) => lesson.terminal == fixture.part),
+    for (final tool in sheet.stock.keys) forTool(tool),
+    if (sheet.outsideSockets.isNotEmpty) sockets,
+    if (sheet.plates.any((p) => p.sockets.isNotEmpty)) plateSockets,
+    if (sheet.routingSites.isNotEmpty) routingSeat,
+    if (sheet.plates.any((p) => p.rotates)) rotating,
+    if (sheet.rotors.isNotEmpty) insert,
+    if (sheet.junctions.isNotEmpty) fixedJunction,
+    if (sheet.crossingMounts.isNotEmpty) mount,
+    if (sheet.dispatches.isNotEmpty) dispatch,
+    if (fixedCrossings(sheet).isNotEmpty) fixedCrossing,
+  };
+
+  static Iterable<Cell> fixedCrossings(MazeSheet sheet) sync* {
+    bool crosses(List<FiberLane> lanes) =>
+        lanes.length == 2 && lanes.every((lane) => lane.b == (lane.a + 2) % 4);
+    for (final e in sheet.outerField.entries) {
+      if (crosses(e.value)) yield e.key;
+    }
+    for (final plate in sheet.plates) {
+      for (final e in plate.fixedPlate.entries) {
+        if (crosses(e.value)) yield plate.origin + e.key;
+      }
+    }
+  }
+}

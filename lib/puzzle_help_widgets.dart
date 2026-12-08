@@ -1,0 +1,426 @@
+part of 'junction_maze_room.dart';
+
+class LessonEntry extends StatefulWidget {
+  const LessonEntry(this.lesson, {super.key, this.showTitle = true});
+  final PuzzleLesson lesson;
+  final bool showTitle;
+
+  @override
+  State<LessonEntry> createState() => _LessonEntryState();
+}
+
+class _LessonEntryState extends State<LessonEntry> {
+  int setting = 0;
+  bool nextRight = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final lesson = widget.lesson;
+    final tool = lesson.tool;
+    final junction =
+        tool == BuildTool.junction || lesson == PuzzleLesson.fixedJunction;
+    final turns = tool == BuildTool.clock || tool == BuildTool.invert
+        ? setting * 2
+        : setting;
+    final count = switch (lesson) {
+      PuzzleLesson.fixedJunction ||
+      PuzzleLesson.crossing => junctionPassages.length,
+      PuzzleLesson.straight || PuzzleLesson.clock || PuzzleLesson.invert => 2,
+      PuzzleLesson.rotating || PuzzleLesson.insert => 4,
+      _ when tool != null => 4,
+      _ => 1,
+    };
+    final symbol = switch (lesson) {
+      PuzzleLesson.introduction => const SheetIcon(SheetGlyph.play, size: 28),
+      PuzzleLesson.source => const TerminalBadge.source(),
+      PuzzleLesson.dispatch => DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: context.sheet.ink),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4),
+          child: Text('S1'),
+        ),
+      ),
+      PuzzleLesson.fixedCrossing => const FixedFiberIcon(crossing: true),
+      PuzzleLesson.mount => const FixedFiberIcon(crossing: true, socket: true),
+      PuzzleLesson.fixedJunction => MazeToolIcon(
+        BuildTool.junction,
+        size: 30,
+        junctionSetting: setting,
+      ),
+      PuzzleLesson.routingSeat ||
+      PuzzleLesson.plateSockets ||
+      PuzzleLesson.sockets => const Icon(Icons.crop_square, size: 30),
+      PuzzleLesson.rotating || PuzzleLesson.insert => RotatedBox(
+        quarterTurns: turns,
+        child: CustomPaint(
+          size: const Size.square(30),
+          painter: _PlateSymbol(lesson == PuzzleLesson.insert, context.sheet),
+        ),
+      ),
+      _ when tool != null => RotatedBox(
+        quarterTurns: junction ? 0 : turns,
+        child: MazeToolIcon(
+          tool,
+          size: 30,
+          junctionSetting: junction ? setting : 0,
+          nextRight: nextRight,
+        ),
+      ),
+      _ => TerminalBadge(lesson.terminal!),
+    };
+    final stateName = switch (lesson) {
+      PuzzleLesson.fixedJunction || PuzzleLesson.crossing => [
+        'East–west and north–south',
+        'East–south and west–north',
+        'East–north and west–south',
+      ][setting],
+      PuzzleLesson.straight => ['East–west', 'North–south'][setting],
+      PuzzleLesson.elbow => [
+        'East–south',
+        'South–west',
+        'West–north',
+        'North–east',
+      ][setting],
+      PuzzleLesson.rotating || PuzzleLesson.insert => '${turns * 90}°',
+      _ when tool != null => ['→', '↓', '←', '↑'][turns],
+      _ => '',
+    };
+    void advance() => setState(() => setting = (setting + 1) % count);
+    final hint = context.t('Try next setting');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (count > 1)
+            IconButton(tooltip: hint, onPressed: advance, icon: symbol)
+          else
+            SizedBox(width: 48, height: 44, child: Center(child: symbol)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.showTitle)
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      context.t(lesson.title),
+                      style: draftingLettering(
+                        16,
+                        weight: FontWeight.w700,
+                        color: context.sheet.controlInk,
+                      ),
+                    ),
+                  ),
+                Text(context.t(lesson.rule)),
+                if (count > 1)
+                  TextButton(
+                    onPressed: advance,
+                    child: Text('$hint · ${context.t(stateName)}'),
+                  ),
+                if (tool == BuildTool.toggle)
+                  TextButton(
+                    onPressed: () => setState(() => nextRight = !nextRight),
+                    child: Text(
+                      context.t(
+                        nextRight
+                            ? 'Pass a bit · next exit turns right'
+                            : 'Pass a bit · next exit straight',
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class FixedFiberIcon extends StatelessWidget {
+  const FixedFiberIcon({super.key, this.crossing = false, this.socket = false});
+  final bool crossing, socket;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size.square(30),
+    painter: _FixedFiberDrawing(context.sheet, crossing, socket),
+  );
+}
+
+class _FixedFiberDrawing extends CustomPainter {
+  const _FixedFiberDrawing(this.sheet, this.crossing, this.socket);
+  final SheetStyle sheet;
+  final bool crossing, socket;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(size.shortestSide);
+    void strand(Offset from, Offset to) {
+      final path = Path()
+        ..moveTo(from.dx, from.dy)
+        ..lineTo(to.dx, to.dy);
+      if (sheet.usesWatercolourPaper) {
+        WatercolourArt.turn.paintFiber(canvas, path);
+      } else {
+        _drawFiber(
+          canvas,
+          path,
+          jacket: SheetStyle.fiberJacket,
+          core: SheetStyle.fiberCore,
+        );
+      }
+    }
+
+    strand(const Offset(-.46, 0), const Offset(.46, 0));
+    if (crossing) {
+      canvas.drawLine(
+        const Offset(0, -.16),
+        const Offset(0, .16),
+        Paint()
+          ..color = sheet.paper
+          ..strokeWidth = .24,
+      );
+      strand(const Offset(0, -.46), const Offset(0, .46));
+    }
+    if (socket) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(-.41, -.41, .82, .82),
+          const Radius.circular(.13),
+        ),
+        Paint()
+          ..color = sheet.controlInk
+          ..strokeWidth = .035
+          ..style = PaintingStyle.stroke,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_FixedFiberDrawing old) =>
+      sheet != old.sheet || crossing != old.crossing || socket != old.socket;
+}
+
+class _PlateSymbol extends CustomPainter {
+  const _PlateSymbol(this.insert, this.sheet);
+  final bool insert;
+  final SheetStyle sheet;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final frame = (Offset.zero & size).deflate(2);
+    final pen = Paint()
+      ..color = sheet.controlInk
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    if (insert) {
+      canvas.drawOval(frame, pen);
+      canvas.drawPath(
+        Path()
+          ..moveTo(frame.left, frame.center.dy)
+          ..lineTo(frame.center.dx, frame.center.dy)
+          ..lineTo(frame.center.dx, frame.top),
+        pen,
+      );
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(frame, const Radius.circular(3)),
+        pen,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(5, 5)
+          ..relativeLineTo(8, 0)
+          ..relativeLineTo(-8, 8)
+          ..close(),
+        pen..style = PaintingStyle.fill,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PlateSymbol old) =>
+      old.insert != insert || old.sheet != sheet;
+}
+
+class _LessonBubble extends StatefulWidget {
+  const _LessonBubble({
+    required this.lessons,
+    required this.target,
+    required this.onPresent,
+    required this.onAcknowledge,
+  });
+  final List<PuzzleLesson> lessons;
+  final Offset Function(PuzzleLesson) target;
+  final ValueChanged<PuzzleLesson> onPresent;
+  final ValueChanged<Iterable<PuzzleLesson>>? onAcknowledge;
+
+  @override
+  State<_LessonBubble> createState() => _LessonBubbleState();
+}
+
+class _LessonBubbleState extends State<_LessonBubble> {
+  int index = 0;
+
+  void advance({bool skip = false}) {
+    widget.onAcknowledge?.call(
+      skip ? widget.lessons.skip(index) : [widget.lessons[index]],
+    );
+    if (skip || index + 1 == widget.lessons.length) {
+      Navigator.pop(context);
+    } else {
+      widget.onPresent(widget.lessons[index + 1]);
+      setState(() => index++);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lesson = widget.lessons[index];
+    final sheet = context.sheet;
+    final padding = MediaQuery.paddingOf(context);
+    return Padding(
+      padding: padding,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final target =
+              widget.target(lesson) - Offset(padding.left, padding.top);
+          final right = target.dx < box.maxWidth / 2;
+          final layout = _BubbleLayout(target, right);
+          return Stack(
+            children: [
+              Positioned(
+                left: target.dx - 15,
+                top: target.dy - 15,
+                child: IgnorePointer(
+                  child: Container(
+                    key: const ValueKey('lesson-target'),
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: sheet.controlInk, width: 2),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: CustomSingleChildLayout(
+                  delegate: layout,
+                  child: CustomPaint(
+                    painter: _BubblePointer(layout, box.biggest, sheet.paper),
+                    child: Material(
+                      key: const ValueKey('puzzle-lesson'),
+                      color: sheet.paper,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Flexible(
+                              child: SingleChildScrollView(
+                                key: ValueKey(lesson),
+                                child: LessonEntry(lesson),
+                              ),
+                            ),
+                            OverflowBar(
+                              children: [
+                                if (index + 1 < widget.lessons.length)
+                                  TextButton(
+                                    onPressed: () => advance(skip: true),
+                                    child: Text(context.t('Skip tips')),
+                                  ),
+                                TextButton(
+                                  key: const ValueKey('next-tip'),
+                                  onPressed: advance,
+                                  child: Text(
+                                    index + 1 == widget.lessons.length
+                                        ? context.t('Got it')
+                                        : '${context.t('Next')} · ${index + 1}/${widget.lessons.length}',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BubbleLayout extends SingleChildLayoutDelegate {
+  const _BubbleLayout(this.target, this.right);
+  final Offset target;
+  final bool right;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(
+        maxWidth: math.min(350, constraints.maxWidth * .65),
+        maxHeight: constraints.maxHeight - 16,
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(
+    (right ? target.dx + 27 : target.dx - childSize.width - 27)
+        .clamp(8, size.width - childSize.width - 8)
+        .toDouble(),
+    (target.dy - childSize.height / 2)
+        .clamp(8, size.height - childSize.height - 8)
+        .toDouble(),
+  );
+
+  @override
+  bool shouldRelayout(_BubbleLayout old) =>
+      old.target != target || old.right != right;
+}
+
+class _BubblePointer extends CustomPainter {
+  const _BubblePointer(this.layout, this.screen, this.color);
+  final _BubbleLayout layout;
+  final Size screen;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final target =
+        layout.target +
+        Offset(layout.right ? 14 : -14, 0) -
+        layout.getPositionForChild(screen, size);
+    final x = layout.right ? 1.0 : size.width - 1;
+    final y = target.dy.clamp(14, size.height - 14);
+    canvas.drawPath(
+      Path()
+        ..moveTo(x, y - 7)
+        ..lineTo(target.dx, target.dy)
+        ..lineTo(x, y + 7)
+        ..close(),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BubblePointer old) =>
+      layout.shouldRelayout(old.layout) ||
+      old.screen != screen ||
+      old.color != color;
+}

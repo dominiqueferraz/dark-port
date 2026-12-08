@@ -2,6 +2,12 @@
 
 Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.15 unlocks Branching Passages. The two group cards track 45 and 30 stars respectively. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
 
+## How to play
+
+The first sheet introduces the goal, construction, Play and Rewind. A bubble points to each new component on the board or in the tray. Tap its example to try its settings. A Crossing cycles through all three pairs of paths. Toggle also lets the player pass a bit to see its next exit change. Next advances one tip. Skip tips dismisses the remaining introductions for this sheet.
+
+How to play lists the symbols and rules from sheets opened on this device, including unfinished sheets. The Parts guide shows the current sheet’s components, including fixed fittings and terminals. Both guides let players repeat the demonstrations. Returning players retain discoveries from their completed sheets. Reset progress clears discoveries and introductions along with stars.
+
 ## Puzzle Set
 
 Build before Play. Fit the tray’s fiber pieces into sockets, set the square junctions and aim directional clips. At a junction, tap to choose two straight-through strands or one of two elbow pairings. A plain crossing carries the pulse along the same strand it entered. Blind passages terminate on the board. The route record includes the construction rules and measured winning builds. [Maze construction and progression](switchback-maze-plan.md#maze-construction-rules)

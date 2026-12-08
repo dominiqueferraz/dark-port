@@ -2,26 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
-import 'junction_maze.dart';
 import 'junction_maze_room.dart'
     show
-        MazePartRules,
-        archiveRule,
+        FixedFiberIcon,
+        LessonEntry,
         boardGestureRule,
-        clockTargetRule,
-        dockRule,
         fitAndTurnRule,
-        junctionRule,
-        moveFittingRule,
-        outputRule,
-        rotationContactRule,
-        tokenRule;
+        moveFittingRule;
+import 'puzzle_lesson.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'terminal_badge.dart';
 
 class HowToPlay extends StatelessWidget {
-  const HowToPlay({super.key});
+  const HowToPlay({super.key, required this.lessons});
+  final Set<PuzzleLesson> lessons;
 
   @override
   Widget build(BuildContext context) {
@@ -36,27 +30,16 @@ class HowToPlay extends StatelessWidget {
           title: 'Solution stars',
           description: 'Each puzzle has three stars. Tap the stars beside the puzzle title to see its goals. The beat count takes their place during playback. A delivery earns the first star. Try another route to collect the other stars across replays.',
         ),
-        const HelpEntry(
-          title: 'Source',
-          leading: TerminalBadge.source(),
-          description: 'The source sends a 1.',
-        ),
-        HelpEntry(
-          title: 'Fibers and crossings',
-          description: sheet.usesWatercolourPaper
-              ? 'Teal fibers are fixed. Ochre fibers are fitted. At a crossing, the pale highlight marks the upper strand. The pulse stays on the strand it entered.'
-              : 'Black jackets mark fixed fibers and red jackets mark fitted fibers. The bright tip shows the pulse. At a crossing, it stays on the strand it entered.',
-        ),
-        const HelpEntry(
-          title: 'Plate',
-          description: 'Fit pieces in outlined sockets. Trace the fixed bends and crossings before you build. A fiber that ends inside the plate stops the pulse. Fitted pieces and fixed fibers turn together.',
-        ),
-        const HelpEntry(
-          title: 'Rotating contacts',
-          description: rotationContactRule,
-        ),
-        const HelpEntry(title: 'Four-port junction', description: junctionRule),
-        const HelpEntry(title: 'Clock targets', description: clockTargetRule),
+        if (lessons.contains(PuzzleLesson.source)) ...[
+          LessonEntry(PuzzleLesson.source),
+          HelpEntry(
+            title: 'Fibers',
+            leading: const FixedFiberIcon(),
+            description: sheet.usesWatercolourPaper
+                ? 'Teal fibers are fixed. Ochre fibers are fitted.'
+                : 'Black jackets mark fixed fibers and red jackets mark fitted fibers. The bright tip shows the pulse.',
+          ),
+        ],
         const HelpEntry(
           title: 'Readings',
           description: 'The goal and required digits appear beside the board. A digit fills when its condition is met.',
@@ -65,16 +48,15 @@ class HowToPlay extends StatelessWidget {
           title: 'End of a run',
           description: 'A check marks the final delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
         ),
+        for (final lesson in lessons)
+          if (lesson.tool == null &&
+              lesson.terminal == null &&
+              lesson != PuzzleLesson.introduction &&
+              lesson != PuzzleLesson.source)
+            LessonEntry(lesson),
       ],
       'Controls': [
-        const HelpEntry(
-          title: 'Fit and turn',
-          description: fitAndTurnRule,
-        ),
-        const HelpEntry(
-          title: 'Fit a clip',
-          description: 'CLK and NOT fit on straight fibers. Approach CLK from behind its arrow to pass. NOT reads bits following its arrow. Fit Copy on a fixed outer crossing and aim it along the branch.',
-        ),
+        const HelpEntry(title: 'Fit and turn', description: fitAndTurnRule),
         const HelpEntry(
           title: 'Move or remove a part',
           description: moveFittingRule,
@@ -93,47 +75,16 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
       ],
-      'Parts': [
-        MazePartRules(
-          {for (final puzzle in allMazeSheets) ...puzzle.stock.keys},
-          outerSockets: true,
-          rotating: true,
-          inserts: true,
-          dispatches: true,
-        ),
-      ],
-      'Terminals': const [
-        HelpEntry(
-          title: 'R1 · Receiver',
-          leading: TerminalBadge(FiberPart.receiver),
-          description: 'R1 lights when a 1 arrives in the marked direction.',
-        ),
-        HelpEntry(
-          title: 'R0 · Receiver',
-          leading: TerminalBadge(FiberPart.zeroReceiver),
-          description: 'Lights on an aligned 0. If the sheet has a dock, it must first register a 0.',
-        ),
-        HelpEntry(
-          title: 'A1 · Archive',
-          leading: TerminalBadge(FiberPart.archive),
-          description: archiveRule,
-        ),
-        HelpEntry(
-          title: 'B0 · Dock',
-          leading: TerminalBadge(FiberPart.dock),
-          description: dockRule,
-        ),
-        HelpEntry(
-          title: 'T1 · Token',
-          leading: TerminalBadge(FiberPart.token),
-          description: tokenRule,
-        ),
-        HelpEntry(
-          title: 'Output',
-          leading: TerminalBadge(FiberPart.output),
-          description: outputRule,
-        ),
-      ],
+      if (lessons.any((l) => l.tool != null))
+        'Parts': [
+          for (final lesson in lessons)
+            if (lesson.tool != null) LessonEntry(lesson),
+        ],
+      if (lessons.any((l) => l.terminal != null))
+        'Terminals': [
+          for (final lesson in lessons)
+            if (lesson.terminal != null) LessonEntry(lesson),
+        ],
     };
     return DefaultTabController(
       length: pages.length,

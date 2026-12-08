@@ -7,6 +7,7 @@ import 'junction_maze.dart';
 import 'junction_maze_room.dart';
 import 'localization.dart';
 import 'maze_store.dart';
+import 'puzzle_lesson.dart';
 import 'settings_screen.dart';
 import 'sheet_picker.dart';
 import 'sheet_style.dart';
@@ -29,6 +30,17 @@ class GameShell extends StatefulWidget {
 class _GameShellState extends State<GameShell> {
   late Future<void> loading = load();
   var stars = <String, int>{};
+  var opened = <String>{};
+  var acknowledged = <String>{};
+  List<PuzzleLesson> introductions = [];
+
+  Set<PuzzleLesson> get discovered => {
+    for (final sheet in allMazeSheets)
+      if (opened.contains(sheet.progressId) ||
+          (stars[sheet.progressId] ?? 0) & 1 != 0)
+        ...PuzzleLesson.forSheet(sheet),
+  };
+
   var inPicker = false;
   MazeSheet? lastOpened;
   var inSet = false;
@@ -38,13 +50,27 @@ class _GameShellState extends State<GameShell> {
 
   Future<void> load() async {
     await WatercolourArt.load();
-    stars = await widget.store.load();
+    final progress = await widget.store.loadProgress();
+    stars = progress.stars;
+    opened = progress.opened;
+    acknowledged = progress.acknowledged;
+    for (final sheet in allMazeSheets) {
+      if ((stars[sheet.progressId] ?? 0) & 1 != 0) {
+        acknowledged.addAll(
+          PuzzleLesson.forSheet(sheet).map((lesson) => lesson.name),
+        );
+      }
+    }
   }
 
   Future<void> save() async {
     final id = ++revision;
     try {
-      await widget.store.write(stars);
+      await widget.store.write(
+        stars,
+        opened: opened,
+        acknowledged: acknowledged,
+      );
     } catch (_) {
       if (mounted && id == revision) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -67,6 +93,9 @@ class _GameShellState extends State<GameShell> {
       setState(() {
         revision++;
         stars.clear();
+        opened.clear();
+        acknowledged.clear();
+        introductions = [];
         inPicker = false;
         lastOpened = null;
         current = null;
@@ -99,8 +128,10 @@ class _GameShellState extends State<GameShell> {
     }
   });
 
-  void help() =>
-      showDialog<void>(context: context, builder: (_) => const HowToPlay());
+  void help() => showDialog<void>(
+    context: context,
+    builder: (_) => HowToPlay(lessons: discovered),
+  );
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
@@ -128,6 +159,11 @@ class _GameShellState extends State<GameShell> {
         page = JunctionMazeRoom(
           key: ValueKey(sheet.number),
           sheet: sheet,
+          introductions: introductions,
+          onAcknowledge: (lessons) {
+            acknowledged.addAll(lessons.map((lesson) => lesson.name));
+            save();
+          },
           onHome: home,
           onGroup: back,
           onSettings: settings,
@@ -152,7 +188,15 @@ class _GameShellState extends State<GameShell> {
             if (lastOpened?.group != number) lastOpened = null;
             inSet = true;
           }),
-          onOpen: (puzzle) => setState(() => current = lastOpened = puzzle),
+          onOpen: (puzzle) {
+            setState(() {
+              current = lastOpened = puzzle;
+              introductions = PuzzleLesson.forSheet(puzzle)
+                  .where((lesson) => !acknowledged.contains(lesson.name))
+                  .toList();
+            });
+            if (opened.add(puzzle.progressId)) save();
+          },
           onBack: back,
         );
       } else {

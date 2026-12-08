@@ -28,7 +28,18 @@ void main() {
         store.write({'second-pass': 7, 'return-crossing': 5}),
       ]);
       expect(await open().load(), {'second-pass': 7, 'return-crossing': 5});
+      await store.write(
+        {'second-pass': 7},
+        opened: {'return-crossing'},
+        acknowledged: {'introduction', 'straight'},
+      );
+      final progress = await open().loadProgress();
+      expect(progress.opened, {'return-crossing'});
+      expect(progress.acknowledged, {'introduction', 'straight'});
       await store.write({});
+      final reset = await open().loadProgress();
+      expect(reset.opened, isEmpty);
+      expect(reset.acknowledged, isEmpty);
       expect(await open().load(), isEmpty);
       expect(await previous.readAsString(), oldSave);
     },
