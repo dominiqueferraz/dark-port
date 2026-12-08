@@ -87,7 +87,7 @@ void main() {
         findsOneWidget,
       );
       await capture('introduction');
-      await tap(find.byKey(const ValueKey('next-tip')));
+      await tap(bubble);
       expect(
         find.descendant(of: bubble, matching: find.text('Source')),
         findsOneWidget,
@@ -131,12 +131,15 @@ void main() {
         tester.getCenter(find.byKey(const ValueKey('lesson-target'))),
         tester.getCenter(trayIcon),
       );
-      for (final expected in [0, 1, 2, 0]) {
-        expect(tester.widget<MazeToolIcon>(glyph).junctionSetting, expected);
-        await capture('crossing-$expected');
-        await tap(glyph);
-      }
-      await dismissPuzzleTips(tester);
+      expect(
+        tester
+            .widgetList<MazeToolIcon>(glyph)
+            .map((icon) => icon.junctionSetting),
+        [0, 1, 2],
+      );
+      await capture('crossing');
+      await tap(glyph.at(1));
+      expect(bubble, findsNothing);
       expect(find.byKey(const ValueKey('tool-junction')), findsOneWidget);
       await tap(find.byTooltip('Home'));
       await tap(find.text('Settings'));

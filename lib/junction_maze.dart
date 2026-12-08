@@ -113,7 +113,7 @@ enum BuildTool {
   String get rule => switch (this) {
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
-    junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. Tap it to cycle through the two elbow pairings.',
+    junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. On the board, tap the fitted crossing to switch between the three pairings.',
     turn => 'Aim the arrow to join passages. A bit entering from behind or either side leaves along the arrow. The front blocks.',
     toggle => 'Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.',
     sorter => 'Feed the back. A 0 goes straight and a 1 turns right. Tap the fitted Sorter to rotate its ports.',

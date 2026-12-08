@@ -17,20 +17,114 @@ class _LessonEntryState extends State<LessonEntry> {
   Widget build(BuildContext context) {
     final lesson = widget.lesson;
     final tool = lesson.tool;
-    final junction =
-        tool == BuildTool.junction || lesson == PuzzleLesson.fixedJunction;
-    final turns = tool == BuildTool.clock || tool == BuildTool.invert
-        ? setting * 2
-        : setting;
-    final count = switch (lesson) {
-      PuzzleLesson.fixedJunction ||
-      PuzzleLesson.crossing => junctionPassages.length,
-      PuzzleLesson.straight || PuzzleLesson.clock || PuzzleLesson.invert => 2,
-      PuzzleLesson.rotating || PuzzleLesson.insert => 4,
-      _ when tool != null => 4,
-      _ => 1,
-    };
-    final symbol = switch (lesson) {
+    final symbol = _LessonExample(
+      lesson,
+      setting: setting,
+      nextRight: nextRight,
+    );
+    final count = symbol.count;
+    void advance() => setState(() => setting = (setting + 1) % count);
+    final hint = context.t('Try next setting');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (count > 1)
+            IconButton(tooltip: hint, onPressed: advance, icon: symbol)
+          else
+            SizedBox(width: 48, height: 44, child: Center(child: symbol)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.showTitle)
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      context.t(lesson.title),
+                      style: draftingLettering(
+                        16,
+                        weight: FontWeight.w700,
+                        color: context.sheet.controlInk,
+                      ),
+                    ),
+                  ),
+                Text(context.t(lesson.rule)),
+                if (count > 1)
+                  TextButton(
+                    onPressed: advance,
+                    child: Text('$hint · ${context.t(symbol.stateName)}'),
+                  ),
+                if (tool == BuildTool.toggle)
+                  TextButton(
+                    onPressed: () => setState(() => nextRight = !nextRight),
+                    child: Text(
+                      context.t(
+                        nextRight
+                            ? 'Pass a bit · next exit turns right'
+                            : 'Pass a bit · next exit straight',
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LessonExample extends StatelessWidget {
+  const _LessonExample(this.lesson, {this.setting = 0, this.nextRight = false});
+  final PuzzleLesson lesson;
+  final int setting;
+  final bool nextRight;
+
+  int get count => switch (lesson) {
+    PuzzleLesson.fixedJunction ||
+    PuzzleLesson.crossing => junctionPassages.length,
+    PuzzleLesson.straight || PuzzleLesson.clock || PuzzleLesson.invert => 2,
+    PuzzleLesson.rotating || PuzzleLesson.insert => 4,
+    _ when lesson.tool != null => 4,
+    _ => 1,
+  };
+  bool get junction =>
+      lesson.tool == BuildTool.junction || lesson == PuzzleLesson.fixedJunction;
+  int get turns =>
+      lesson.tool == BuildTool.clock || lesson.tool == BuildTool.invert
+      ? setting * 2
+      : setting;
+  String get stateName => switch (lesson) {
+    PuzzleLesson.fixedJunction || PuzzleLesson.crossing => [
+      'East–west and north–south',
+      'East–south and west–north',
+      'East–north and west–south',
+    ][setting],
+    PuzzleLesson.straight => ['East–west', 'North–south'][setting],
+    PuzzleLesson.elbow => [
+      'East–south',
+      'South–west',
+      'West–north',
+      'North–east',
+    ][setting],
+    PuzzleLesson.rotating || PuzzleLesson.insert => '${turns * 90}°',
+    _ when lesson.tool != null => ['→', '↓', '←', '↑'][turns],
+    _ => '',
+  };
+  String get tipLabel {
+    if (lesson == PuzzleLesson.toggle) {
+      return nextRight ? 'Right turn' : 'Straight';
+    }
+    return stateName.isEmpty ? lesson.title : stateName;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tool = lesson.tool;
+    return switch (lesson) {
       PuzzleLesson.introduction => const SheetIcon(SheetGlyph.play, size: 28),
       PuzzleLesson.source => const TerminalBadge.source(),
       PuzzleLesson.dispatch => DecoratedBox(
@@ -71,73 +165,53 @@ class _LessonEntryState extends State<LessonEntry> {
       ),
       _ => TerminalBadge(lesson.terminal!),
     };
-    final stateName = switch (lesson) {
-      PuzzleLesson.fixedJunction || PuzzleLesson.crossing => [
-        'East–west and north–south',
-        'East–south and west–north',
-        'East–north and west–south',
-      ][setting],
-      PuzzleLesson.straight => ['East–west', 'North–south'][setting],
-      PuzzleLesson.elbow => [
-        'East–south',
-        'South–west',
-        'West–north',
-        'North–east',
-      ][setting],
-      PuzzleLesson.rotating || PuzzleLesson.insert => '${turns * 90}°',
-      _ when tool != null => ['→', '↓', '←', '↑'][turns],
-      _ => '',
-    };
-    void advance() => setState(() => setting = (setting + 1) % count);
-    final hint = context.t('Try next setting');
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (count > 1)
-            IconButton(tooltip: hint, onPressed: advance, icon: symbol)
-          else
-            SizedBox(width: 48, height: 44, child: Center(child: symbol)),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.showTitle)
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      context.t(lesson.title),
-                      style: draftingLettering(
-                        16,
-                        weight: FontWeight.w700,
-                        color: context.sheet.controlInk,
-                      ),
-                    ),
-                  ),
-                Text(context.t(lesson.rule)),
-                if (count > 1)
-                  TextButton(
-                    onPressed: advance,
-                    child: Text('$hint · ${context.t(stateName)}'),
-                  ),
-                if (tool == BuildTool.toggle)
-                  TextButton(
-                    onPressed: () => setState(() => nextRight = !nextRight),
-                    child: Text(
-                      context.t(
-                        nextRight
-                            ? 'Pass a bit · next exit turns right'
-                            : 'Pass a bit · next exit straight',
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+  }
+}
+
+/// Passive examples keep the entire tutorial overlay available for advancing.
+class _LessonTip extends StatelessWidget {
+  const _LessonTip(this.lesson);
+  final PuzzleLesson lesson;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = _LessonExample(lesson);
+    final examples = [
+      if (lesson == PuzzleLesson.toggle) ...[
+        first,
+        _LessonExample(lesson, nextRight: true),
+      ] else
+        for (var setting = 0; setting < first.count; setting++)
+          _LessonExample(lesson, setting: setting),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.t(lesson.title),
+          style: draftingLettering(
+            16,
+            weight: FontWeight.w700,
+            color: context.sheet.controlInk,
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final example in examples)
+              Semantics(
+                image: true,
+                label: context.t(example.tipLabel),
+                child: example,
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(context.t(lesson.rule)),
+      ],
     );
   }
 }
@@ -271,11 +345,10 @@ class _LessonBubble extends StatefulWidget {
 class _LessonBubbleState extends State<_LessonBubble> {
   int index = 0;
 
-  void advance({bool skip = false}) {
-    widget.onAcknowledge?.call(
-      skip ? widget.lessons.skip(index) : [widget.lessons[index]],
-    );
-    if (skip || index + 1 == widget.lessons.length) {
+  void advance() {
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    widget.onAcknowledge?.call([widget.lessons[index]]);
+    if (index + 1 == widget.lessons.length) {
       Navigator.pop(context);
     } else {
       widget.onPresent(widget.lessons[index + 1]);
@@ -288,7 +361,7 @@ class _LessonBubbleState extends State<_LessonBubble> {
     final lesson = widget.lessons[index];
     final sheet = context.sheet;
     final padding = MediaQuery.paddingOf(context);
-    return Padding(
+    final overlay = Padding(
       padding: padding,
       child: LayoutBuilder(
         builder: (context, box) {
@@ -323,7 +396,7 @@ class _LessonBubbleState extends State<_LessonBubble> {
                       color: sheet.paper,
                       borderRadius: BorderRadius.circular(12),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                        padding: const EdgeInsets.all(12),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -331,26 +404,17 @@ class _LessonBubbleState extends State<_LessonBubble> {
                             Flexible(
                               child: SingleChildScrollView(
                                 key: ValueKey(lesson),
-                                child: LessonEntry(lesson),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: _LessonTip(lesson),
+                                ),
                               ),
                             ),
-                            OverflowBar(
-                              children: [
-                                if (index + 1 < widget.lessons.length)
-                                  TextButton(
-                                    onPressed: () => advance(skip: true),
-                                    child: Text(context.t('Skip tips')),
-                                  ),
-                                TextButton(
-                                  key: const ValueKey('next-tip'),
-                                  onPressed: advance,
-                                  child: Text(
-                                    index + 1 == widget.lessons.length
-                                        ? context.t('Got it')
-                                        : '${context.t('Next')} · ${index + 1}/${widget.lessons.length}',
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(height: 8),
+                            Text(
+                              context.t('Tap anywhere to continue'),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: sheet.controlInk),
                             ),
                           ],
                         ),
@@ -362,6 +426,16 @@ class _LessonBubbleState extends State<_LessonBubble> {
             ],
           );
         },
+      ),
+    );
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        autofocus: true,
+        onTap: advance,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        child: overlay,
       ),
     );
   }

@@ -1,12 +1,56 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/puzzle_lesson.dart';
+import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   setUpAll(WatercolourArt.load);
+
+  testWidgets(
+    'taps on the board advance tips without installing the selected part',
+    (tester) async {
+      final sheet = MazeSheet.atSlot(1);
+      final seen = <PuzzleLesson>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JunctionMazeRoom(
+            sheet: sheet,
+            introductions: const [
+              PuzzleLesson.introduction,
+              PuzzleLesson.source,
+            ],
+            onAcknowledge: seen.addAll,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final cell = sheet.outsideSockets.first;
+      final socket = find.byKey(ValueKey('fit-${cell.x}-${cell.y}'));
+      final position = tester.getCenter(socket);
+      final tile = find.descendant(
+        of: find.byKey(const ValueKey('tool-straight')),
+        matching: find.byType(TrayPartFace),
+      );
+      final initialCount = tester.widget<TrayPartFace>(tile).count;
+      final elbow = tester.getCenter(find.byKey(const ValueKey('tool-elbow')));
+      for (final (location, lesson) in [
+        (elbow, PuzzleLesson.introduction),
+        (position, PuzzleLesson.source),
+      ]) {
+        await tester.tapAt(location);
+        await tester.pumpAndSettle();
+        expect(seen.last, lesson);
+        expect(tester.widget<TrayPartFace>(tile).count, initialCount);
+      }
+      expect(find.byKey(const ValueKey('puzzle-lesson')), findsNothing);
+      await tester.tapAt(position);
+      await tester.pumpAndSettle();
+      expect(tile, findsNothing);
+    },
+  );
 
   testWidgets(
     'every new board mechanic has a reachable introduction on short screens',
@@ -40,23 +84,21 @@ void main() {
             findsOneWidget,
             reason: sheet.number,
           );
+          expect(
+            find.descendant(of: bubble, matching: find.byType(TextButton)),
+            findsNothing,
+          );
+          expect(
+            find.descendant(of: bubble, matching: find.byType(IconButton)),
+            findsNothing,
+          );
           if (lesson == PuzzleLesson.toggle) {
-            final button = find.text('Pass a bit · next exit straight');
-            await tester.ensureVisible(button);
-            await tester.tap(button);
-            await tester.pump();
-            final symbol = tester.widget<MazeToolIcon>(
+            final icons = tester.widgetList<MazeToolIcon>(
               find.descendant(of: bubble, matching: find.byType(MazeToolIcon)),
             );
-            expect(symbol.nextRight, isTrue);
+            expect(icons.map((icon) => icon.nextRight), [false, true]);
           }
-          final next = find.byKey(const ValueKey('next-tip')).hitTestable();
-          expect(
-            next,
-            findsOneWidget,
-            reason: '${sheet.number} ${lesson.title}',
-          );
-          await tester.tap(next);
+          await tester.tap(bubble);
           await tester.pumpAndSettle();
           expect(seen, contains(lesson));
         }

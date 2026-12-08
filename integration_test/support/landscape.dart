@@ -23,10 +23,18 @@ Future<void> useLandscape(WidgetTester tester) async {
 
 Future<void> dismissPuzzleTips(WidgetTester tester) async {
   final bubble = find.byKey(const ValueKey('puzzle-lesson'));
-  if (bubble.evaluate().isEmpty) return;
-  final skip = find.text('Skip tips');
-  await tester.tap(
-    skip.evaluate().isNotEmpty ? skip : find.byKey(const ValueKey('next-tip')),
-  );
-  await tester.pumpAndSettle();
+  while (bubble.evaluate().isNotEmpty) {
+    final tip = tester
+        .widgetList<Text>(
+          find.descendant(of: bubble, matching: find.byType(Text)),
+        )
+        .first;
+    await tester.tap(bubble);
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidget(tip),
+      findsNothing,
+      reason: 'A tap must advance the tip.',
+    );
+  }
 }

@@ -4,7 +4,7 @@ Dark Port is an offline landscape puzzle game for iPhone and Android. The title 
 
 ## How to play
 
-The first sheet introduces the goal, construction, Play and Rewind. A bubble points to each new component on the board or in the tray. Tap its example to try its settings. A Crossing cycles through all three pairs of paths. Toggle also lets the player pass a bit to see its next exit change. Next advances one tip. Skip tips dismisses the remaining introductions for this sheet.
+The first sheet introduces the goal, construction, Play and Rewind. A bubble points to each new component on the board or in the tray. The bubble shows the component’s settings side by side, including all three Crossing pairings and both Toggle exits. A tap anywhere advances one tip. The last tap closes the introduction and returns control to the board.
 
 How to play lists the symbols and rules from sheets opened on this device, including unfinished sheets. The Parts guide shows the current sheet’s components, including fixed fittings and terminals. Both guides let players repeat the demonstrations. Returning players retain discoveries from their completed sheets. Reset progress clears discoveries and introductions along with stars.
 

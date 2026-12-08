@@ -550,7 +550,10 @@ void main() {
       expect(t.widget<InkWell>(second).onTap, isNotNull);
       expect(find.descendant(of: first, matching: find.text('DONE')), findsNothing);
       await tap(first);
-      await tap(find.text('Skip tips'));
+      final bubble = find.byKey(const ValueKey('puzzle-lesson'));
+      while (bubble.evaluate().isNotEmpty) {
+        await tap(bubble);
+      }
       final writesBeforePlaying = store.writes;
       await tap(find.byKey(const ValueKey('solution-stars')));
       expect(find.text('Short Route'), findsOneWidget);
