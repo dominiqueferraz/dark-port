@@ -152,11 +152,11 @@ void main() {
       of: find.widgetWithText(InkWell, name),
       matching: find.byIcon(Icons.radio_button_checked),
     );
-    expect(selectedCard('Watercolour'), findsOneWidget);
-    await _tap(tester, find.text('Fiber Console'));
-    expect(choice.style, SheetStyle.fiberConsole);
     expect(selectedCard('Fiber Console'), findsOneWidget);
-    expect(selectedCard('Watercolour'), findsNothing);
+    await _tap(tester, find.text('Watercolour'));
+    expect(choice.style, SheetStyle.paperSheet);
+    expect(selectedCard('Watercolour'), findsOneWidget);
+    expect(selectedCard('Fiber Console'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -196,6 +196,7 @@ void main() {
       await file.writeAsString('{"style":"blueprint","symbols":"pictogram"}');
       final legacy = await store.load();
       expect(legacy.style, SheetStyle.blueprint);
+      expect(legacy.style.playerTheme, SheetStyle.paperSheet);
       expect(legacy.symbols, PartSymbols.pictogram);
       expect(legacy.audio, const AudioSettings());
       expect(legacy.language, GameLanguage.system);

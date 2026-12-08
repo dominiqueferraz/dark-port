@@ -153,7 +153,7 @@ class SheetStyle {
       : usesWatercolourPaper
       ? watercolourFiberInk
       : ink;
-  SheetStyle get playerTheme => playerThemes.contains(this) ? this : fallback;
+  SheetStyle get playerTheme => playerThemes.contains(this) ? this : paperSheet;
 
   static const aged = SheetStyle(
     id: 'aged',
@@ -285,7 +285,7 @@ class SheetStyle {
     harborWorkshop,
     brass,
   ];
-  static const fallback = paperSheet;
+  static const fallback = fiberConsole;
   static const playerThemes = [paperSheet, fiberConsole];
 
   static SheetStyle byId(String? id) => id == 'watercolour-outline'
