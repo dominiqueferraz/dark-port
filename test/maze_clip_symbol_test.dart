@@ -50,6 +50,26 @@ void main() {
     }
   });
 
+  testWidgets('the tray identifies each installed clock and clears its entry on Erase', (t) async {
+    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(2))));
+    expect(find.text('Clock targets'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('tool-clock')));
+    await t.pump();
+    for (final position in ['6-2', '15-3']) {
+      await t.tap(find.byKey(ValueKey('fit-$position')));
+      await t.pump();
+    }
+    final west = find.widgetWithText(TextButton, 'West plate');
+    final east = find.widgetWithText(TextButton, 'East plate');
+    expect(find.descendant(of: west, matching: find.text('G3')), findsOneWidget);
+    expect(find.descendant(of: east, matching: find.text('P4')), findsOneWidget);
+    await t.tap(east);
+    await t.pump();
+    await t.tap(find.byTooltip('Erase'));
+    await t.pump();
+    expect(find.text('Clock targets'), findsNothing);
+  });
+
   testWidgets('player themes preserve each symbol silhouette', (t) async {
     // Compare occupied pixels so changes of ink and paper texture are allowed.
     Future<void> compare(Widget symbol, String name, double minimum) async {
