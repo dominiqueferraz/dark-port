@@ -1068,45 +1068,35 @@ void _paintClip(
 }) {
   canvas.save();
   canvas.rotate(heading * math.pi / 2);
+  final body = RRect.fromRectAndRadius(
+    const Rect.fromLTWH(-.43, -.41, .86, .82),
+    const Radius.circular(.10),
+  );
   if (tool == BuildTool.copy) {
-    // The offset back face keeps the duplicate visible at board scale.
     final ink = sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk;
-    final pen = Paint()..color = ink;
-    const corner = Radius.circular(.065);
+    final pen = Paint()..color = SheetStyle.mazeIvory;
+    canvas.drawRRect(body, pen);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTRB(-.44, -.40, .15, .19),
-        corner,
-      ),
-      pen,
-    );
-    final front = RRect.fromRectAndRadius(
-      const Rect.fromLTRB(-.26, -.21, .33, .39),
-      corner,
-    );
-    canvas.drawRRect(front, pen..color = SheetStyle.mazeIvory);
-    canvas.drawRRect(
-      front,
+      body,
       pen
         ..color = ink
         ..style = PaintingStyle.stroke
-        ..strokeWidth = .065,
+        ..strokeWidth = .045,
     );
-    pen
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = .075;
-    canvas.drawLine(const Offset(0, -.12), const Offset(0, .28), pen);
-    canvas.drawLine(Offset.zero, const Offset(.39, 0), pen);
-    _paintDirectionArrow(canvas, const Offset(.5, 0), 0, ink);
+    pen.strokeWidth = .08;
+    canvas.drawLine(const Offset(0, -.41), const Offset(0, .41), pen);
+    canvas.drawLine(Offset.zero, const Offset(.26, 0), pen);
+    canvas.drawPath(
+      Path()..addPolygon(const [
+        Offset(.5, 0), Offset(.21, -.17), Offset(.21, .17),
+      ], true),
+      pen..style = PaintingStyle.fill,
+    );
     canvas.restore();
     return;
   }
   if (tool.routing) {
     final ink = sheet.usesWatercolourPaper ? sheet.ink : Colors.white;
-    final body = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(-.43, -.41, .86, .82),
-      const Radius.circular(.10),
-    );
     canvas.drawRRect(
       body,
       Paint()
