@@ -215,10 +215,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       stop();
       return;
     }
-    if (run.ending != null) {
-      rewind();
-      return;
-    }
+    if (run.ending != null) rewind();
     advance();
     if (run.ending == null) {
       clock = Timer.periodic(beatDuration, (_) => setState(advance));
@@ -737,16 +734,19 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         playLabel: playing
             ? 'Pause'
             : end != null
-            ? 'Edit launch build'
+            ? 'Replay'
             : 'Play',
         playIcon: playing
             ? const Icon(Icons.pause, size: 20)
             : end != null
-            ? const SheetIcon(SheetGlyph.reset)
+            ? const Icon(Icons.replay, size: 20)
             : const SheetIcon(SheetGlyph.play),
-        resetLabel: 'Rewind',
-        onReset: run.canBuild ? null : () => setState(rewind),
-        onErase: run.canBuild && run.build.hasEdits ? erase : null,
+        editing: run.canBuild,
+        onEraseOrRewind: !run.canBuild
+            ? () => setState(rewind)
+            : run.build.hasEdits
+            ? erase
+            : null,
         color: sheet.usesFiberConsole ? SheetStyle.fiberPlate : null,
       ),
     );

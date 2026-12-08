@@ -91,7 +91,7 @@ void main() {
             reason: sheet.number,
           );
           await capture('${sheet.number}-solved-$j');
-          await tap(find.byTooltip('Edit launch build'));
+          await tap(find.byTooltip('Rewind'));
           await tap(find.byTooltip('Back to group'));
         }
         expect((await store.load())[sheet.progressId], 7);

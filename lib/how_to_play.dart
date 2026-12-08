@@ -87,7 +87,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Rewind',
-          description: 'Rewind restores the launch layout and remaining stock. After a run, Edit launch build does the same.',
+          description: 'After a run, tap Replay to launch the same build again. To edit it, tap Rewind. The button changes back to Erase when you return to editing.',
         ),
         const HelpEntry(
           title: 'Zoom in',

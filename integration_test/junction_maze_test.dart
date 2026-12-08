@@ -223,7 +223,7 @@ void main() {
           await waitForBoardResult(route.ending.message);
           expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
           await capture('sheet-${sheet.number}-solved');
-          await tap(find.byTooltip('Edit launch build'));
+          await tap(find.byTooltip('Rewind'));
           expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
           await tap(find.byTooltip('Back to group'));
         }

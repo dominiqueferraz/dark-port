@@ -101,11 +101,10 @@ List<IconButton> puzzleTools(
   String speedLabel = 'Normal',
   SheetGlyph speedIcon = SheetGlyph.normal,
   VoidCallback? onSpeed,
-  String resetLabel = 'Reset',
-  VoidCallback? onReset,
+  required bool editing,
+  required VoidCallback? onEraseOrRewind,
   VoidCallback? onUndo,
   VoidCallback? onRedo,
-  VoidCallback? onErase,
   Color? color,
 }) {
   IconButton button(
@@ -123,10 +122,13 @@ List<IconButton> puzzleTools(
   return [
     button(playLabel, playIcon, onPlay, primary: true),
     button(speedLabel, SheetIcon(speedIcon), onSpeed),
-    button(resetLabel, const SheetIcon(SheetGlyph.reset), onReset),
     button('Undo', const SheetIcon(SheetGlyph.undo), onUndo),
     button('Redo', const SheetIcon(SheetGlyph.redo), onRedo),
-    button('Erase', const SheetIcon(SheetGlyph.erase), onErase),
+    button(
+      editing ? 'Erase' : 'Rewind',
+      SheetIcon(editing ? SheetGlyph.erase : SheetGlyph.reset),
+      onEraseOrRewind,
+    ),
   ];
 }
 

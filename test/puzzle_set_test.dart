@@ -1173,7 +1173,7 @@ void main() {
             await t.pump(Duration(milliseconds: 115 * (actions.beats + 1)));
             expect(wins, 1, reason: '${sheet.number} build ${i + 1}');
             expect(stars, findsOneWidget);
-            await t.tap(find.byTooltip('Edit launch build'));
+            await t.tap(find.byTooltip('Rewind'));
             await t.pumpAndSettle();
             expect(stars, findsOneWidget);
           }

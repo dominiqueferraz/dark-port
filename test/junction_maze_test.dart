@@ -57,7 +57,7 @@ void main() {
     expect(canErase(), isTrue);
     await t.tap(find.byTooltip('Play'));
     await t.pump();
-    expect(canErase(), isFalse);
+    expect(erase, findsNothing);
     await t.tap(find.byTooltip('Rewind'));
     await t.pump();
     expect(straight, findsNothing);
@@ -509,8 +509,8 @@ void main() {
       await tap(find.byTooltip('Close'));
       expect(find.byTooltip('Maze help'), findsNothing);
       await t.tap(find.byTooltip('Play'));
-      await until(find.byTooltip('Edit launch build'));
-      await tap(find.byTooltip('Edit launch build'));
+      await until(find.byTooltip('Replay'));
+      await tap(find.byTooltip('Rewind'));
       final route = routes[1]!.first;
       for (final (tool, cell, taps) in route.fits) {
         await fit(tool.name, cell.x, cell.y, taps);
@@ -549,12 +549,14 @@ void main() {
         matching: find.byType(SolutionStar),
       ), findsNothing);
       expect(store.writes, 1);
-      await tap(find.byTooltip('Edit launch build'));
-      await t.tap(find.byTooltip('Play'));
+      await t.tap(find.byTooltip('Replay'));
+      await t.pump();
+      expect(find.text('Beat 1'), findsOneWidget);
+      expect(mark, findsNothing);
       await until(mark);
       expect(store.writes, 1);
       expect(store.stars['second-pass'], 3);
-      await tap(find.byTooltip('Edit launch build'));
+      await tap(find.byTooltip('Rewind'));
       expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
       final clock = find.byKey(const ValueKey('tool-clock'));
       expect(clock, findsNothing);
