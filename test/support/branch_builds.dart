@@ -1,7 +1,6 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 
-import 'double_spiral_builds.dart';
 import 'group_builds.dart' show FitAction;
 
 const branchBuilds = <List<List<FitAction>>>[
@@ -186,45 +185,55 @@ const branchBuilds = <List<List<FitAction>>>[
   // Latch Loop
   [
     [
-      (BuildTool.turn, Cell(4, 2), 2),
-      (BuildTool.toggle, Cell(3, 3), 3),
-      (BuildTool.invert, Cell(0, 1), 1),
+      (BuildTool.turn, Cell(3, 1), 2),
+      (BuildTool.toggle, Cell(1, 3), 3),
+      (BuildTool.invert, Cell(3, 0), 1),
     ],
     [
-      (BuildTool.turn, Cell(4, 2), 2),
-      (BuildTool.toggle, Cell(3, 3), 3),
-      (BuildTool.invert, Cell(0, 1), 1),
-      (BuildTool.junction, Cell(1, 2), 3),
+      (BuildTool.turn, Cell(3, 1), 2),
+      (BuildTool.toggle, Cell(1, 3), 3),
+      (BuildTool.invert, Cell(3, 0), 1),
+      (BuildTool.junction, Cell(1, 1), 2),
     ],
   ],
   // Polarity Loop
   [
     [
-      (BuildTool.turn, Cell(3, 2), 3),
-      (BuildTool.sorter, Cell(4, 0), 1),
-      (BuildTool.invert, Cell(4, 1), 1),
+      (BuildTool.turn, Cell(3, 0), 2),
+      (BuildTool.sorter, Cell(3, 1), 2),
+      (BuildTool.invert, Cell(4, 1), 2),
     ],
     [
-      (BuildTool.turn, Cell(3, 2), 3),
-      (BuildTool.sorter, Cell(4, 0), 1),
-      (BuildTool.invert, Cell(4, 1), 1),
-      (BuildTool.junction, Cell(4, 2), 2),
+      (BuildTool.turn, Cell(3, 0), 2),
+      (BuildTool.sorter, Cell(3, 1), 2),
+      (BuildTool.invert, Cell(4, 1), 2),
+      (BuildTool.junction, Cell(1, 2), 2),
     ],
   ],
   // Spiral Relay
   [
-    [...doubleSpiralDelivery, ..._relayFibers],
-    [...doubleSpiralShortcut, ..._relayFibers],
     [
-      ...doubleSpiralDelivery,
-      (BuildTool.elbow, Cell(6, 4), 2),
-      (BuildTool.straight, Cell(5, 4), 1),
-      (BuildTool.junction, Cell(9, 1), 1),
+      ..._spiralRelay,
+      (BuildTool.straight, Cell(3, 0), 1),
+      (BuildTool.elbow, Cell(3, 1), 2),
     ],
+    [..._spiralRelay, ..._relayCut, (BuildTool.junction, Cell(9, 1), 3)],
+    [..._spiralRelay, ..._relayCut],
   ],
 ];
-const _relayFibers = <FitAction>[
-  (BuildTool.straight, Cell(6, 4), 2),
-  (BuildTool.elbow, Cell(5, 4), 3),
-  (BuildTool.junction, Cell(9, 1), 1),
+
+const _relayCut = <FitAction>[
+  (BuildTool.elbow, Cell(3, 0), 1),
+  (BuildTool.straight, Cell(3, 1), 2),
+];
+
+const _spiralRelay = <FitAction>[
+  (BuildTool.copy, Cell(3, 2), 3),
+  (BuildTool.clock, Cell(2, 5), 1),
+  (BuildTool.invert, Cell(3, 6), 1),
+  (BuildTool.turn, Cell(4, 3), 1),
+  (BuildTool.sorter, Cell(5, 3), 1),
+  (BuildTool.turn, Cell(9, 5), 1),
+  (BuildTool.toggle, Cell(10, 5), 1),
+  (BuildTool.junction, Cell(8, 1), 1),
 ];

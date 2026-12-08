@@ -82,9 +82,10 @@ void main() {
           expect(edit.ending, switch (run.sheet.progressId) {
             'change-bit' || 'dock-receipt' => MazeEnding.wrongReceiver,
             'two-arrivals' => MazeEnding.outputShort,
-            'archive-receipt' || 'sealed-circuit' => MazeEnding.locked,
-            'rim-circuit' => i == 0 ? MazeEnding.wrongReceiver : MazeEnding.missingReceipt,
-            'last-collection' => i == 0 ? MazeEnding.blockedPort : MazeEnding.openEnd,
+            'archive-receipt' => MazeEnding.locked,
+            'sealed-circuit' => MazeEnding.missingToken,
+            'rim-circuit' => MazeEnding.missingReceipt,
+            'last-collection' => i == 1 ? MazeEnding.wrongOutput : MazeEnding.blockedPort,
             _ => MazeEnding.openEnd,
           });
           expect(edit.solutionStars, 0);

@@ -151,6 +151,55 @@ void main() {
     }
   });
 
+  test('a connected fork can spoil a closing delivery', () {
+    // Start with the Full Coverage build and change one printed pairing.
+    for (final (group, slot, at, turns, ending) in [
+      (1, 27, const Cell(1, 1), 1, MazeEnding.missingReceipt),
+      (1, 28, const Cell(4, 2), 1, MazeEnding.missingToken),
+      (1, 29, const Cell(2, 1), 2, MazeEnding.wrongOutput),
+      (2, 14, const Cell(2, 1), 1, MazeEnding.blockedPort),
+      (2, 15, const Cell(3, 2), 2, MazeEnding.wrongReceiver),
+      (2, 16, const Cell(2, 3), 2, MazeEnding.missingToken),
+      (3, 25, const Cell(1, 2), 2, MazeEnding.wrongReceiver),
+      (3, 26, const Cell(3, 2), 1, MazeEnding.radioCollision),
+    ]) {
+      final sheet = mazeGroups[group - 1].sheets[slot - 1];
+      final run = fullRoute(sheet);
+      for (var i = 0; i < turns; i++) {
+        expect(run.turnJunction(at), isTrue);
+      }
+      play(run);
+      expect(run.ending, ending, reason: sheet.title);
+    }
+  });
+
+  test('Last Broadcast routes the receipt through both radio links', () {
+    final sheet = radioLinks.sheets.last;
+    for (final route in radioBuilds.last) {
+      final run = assembleRadio(sheet, route);
+      final calls = <RadioHop>[];
+      while (run.ending == null && run.beat <= route.beats) {
+        run.step();
+        calls.addAll(run.radioHops);
+      }
+      expect(calls, const [
+        (from: Cell(12, 4), to: Cell(15, 3), digit: 0),
+        (from: Cell(13, 0), to: Cell(16, 2), digit: 0),
+      ]);
+      expect(run.ending, MazeEnding.recovered);
+      expect(run.dockReceipt!.beat, lessThan(run.beat));
+    }
+
+    // Both shortcuts feed the archive too early at West's printed pairing.
+    final short = radioBuilds.last.singleWhere(
+      (r) => r.beats == sheet.parBeats,
+    );
+    final early = fitPieces(sheet, short.fits);
+    play(early);
+    expect(early.ending, MazeEnding.locked);
+    expect(early.dockReceipt, isNull);
+  });
+
   for (final group in mazeGroups) {
     for (final sheet in group.sheets.skip(group.sheets.length - 3)) {
       test('${sheet.number} delivers across every cell of the rectangle', () {

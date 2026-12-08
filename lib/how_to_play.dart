@@ -33,7 +33,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Full Coverage',
-          description: 'Complete the delivery and carry a pulse through every cell.',
+          description: 'Visit every cell in one delivery. Copies can cover separate passages. A radio hop counts only its two stations.',
         ),
         if (lessons.contains(PuzzleLesson.source)) ...[
           LessonEntry(PuzzleLesson.source),

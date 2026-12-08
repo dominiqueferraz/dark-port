@@ -92,7 +92,7 @@
   "B0 registered a 0. A1 is unlocked.": "B0 registró un 0. A1 está desbloqueado.",
   "Archive unlocked": "Archivo desbloqueado",
   "Register a 0 at B0 before a 1 carrying the T1 token reaches A1.": "Registra un 0 en B0 antes de que un 1 con la ficha T1 llegue a A1.",
-  "Complete the delivery and carry a pulse through every cell.": "Completa la entrega y haz pasar un pulso por cada casilla.",
+  "Visit every cell in one delivery. Copies can cover separate passages. A radio hop counts only its two stations.": "Pasa por todas las casillas en una sola entrega. Las copias pueden recorrer caminos distintos. En un salto de radio solo cuentan las dos estaciones.",
   "Archived. B0 received a 0 and the token arrived at A1 with a 1.": "Datos archivados. B0 recibió un 0 y la ficha llegó a A1 con un 1.",
   "B0 records the first 0 that follows its arrow. An inline dock passes the bit on. At a fiber end, B0 takes the 0 and the other bits keep moving.": "B0 registra el primer 0 que sigue su flecha. Si la fibra continúa, el bit sigue su camino. Al final de una fibra, B0 recibe el 0 y los demás bits siguen avanzando.",
   "A1 accepts a 1 carrying the token after B0 has registered a 0 on an earlier beat.": "A1 acepta un 1 con la ficha si B0 registró un 0 en un pulso anterior.",

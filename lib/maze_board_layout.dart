@@ -172,7 +172,7 @@ class MazeBoardLayout {
   // square cells on both plates. The nearest plate in the other axis owns
   // the local strip until the shared outer margin takes over.
   double _staggeredGap(Cell cell, bool horizontal) {
-    if (sheet.plates.length < 2 || sheet.radioMounts.isEmpty) return 0;
+    if (sheet.plates.length < 2) return 0;
     final axis = horizontal ? cell.x : cell.y;
     final across = horizontal ? cell.y : cell.x;
     final spans = horizontal ? _xSpans : _ySpans;

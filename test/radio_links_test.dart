@@ -264,18 +264,18 @@ void main() {
   );
 
   test(
-    'Beat Exchange loses both calls when the lower shortcut saves two beats',
+    'Beat Exchange loses both calls when the two transmitter leads tie',
     () {
       final sheet = radioLinks.sheets[25];
       final full = radioBuilds[25].first;
       final run = assembleRadio(sheet, (
         fits: full.fits,
-        junctions: [(const Cell(1, 3), 1), (const Cell(1, 4), 2)],
-        beats: 13,
+        junctions: [(const Cell(3, 2), 1)],
+        beats: 15,
         stars: 0,
       ));
       play(run);
-      expect(run.beat, 13);
+      expect(run.beat, 15);
       expect(run.ending, MazeEnding.radioCollision);
       expect(run.radioCollisions, {const Cell(7, 2)});
       expect(run.outputFilled, 0);
