@@ -177,7 +177,7 @@
   "Plate": "Placa",
   "Fit pieces in outlined sockets. Trace the fixed bends and crossings before you build. A fiber that ends inside the plate stops the pulse. Fitted pieces and fixed fibers turn together.": "Encaixe as peças nos espaços contornados. Antes de montar, siga as curvas e os cruzamentos fixos. Uma fibra que termina dentro da placa interrompe o pulso. As peças, as fibras e os encaixes giram com a placa.",
   "Fit and turn": "Encaixar e girar",
-  "Select a tray part and tap a socket to fit it. Tap again with the same part selected, or hold the fitted piece, to turn it.": "Selecione uma peça na bandeja e toque em um encaixe para colocá-la. Para girá-la, toque de novo com a mesma peça selecionada ou mantenha pressionada a peça no tabuleiro.",
+  "Drag a tray part to an empty compatible spot, or select it and tap the spot. Tap the fitted part with the same tool selected, or hold it, to turn it.": "Arraste uma peça da bandeja até um local compatível e livre ou selecione a peça e toque nesse local. Para girar a peça instalada, toque nela com a mesma ferramenta selecionada ou mantenha a peça pressionada.",
   "Fit a clip": "Encaixar um leitor",
   "Play and Pause": "Jogar e pausar",
   "Play runs the pulse. Pause holds it in place. The tray stays empty during a run, including while paused.": "Jogar põe o pulso em movimento. Pausar o detém onde está. A bandeja fica vazia durante a execução, inclusive nas pausas.",

@@ -9,6 +9,7 @@ import 'junction_maze_room.dart'
         archiveRule,
         clockTargetRule,
         dockRule,
+        fitAndTurnRule,
         junctionRule,
         moveFittingRule,
         outputRule,
@@ -67,7 +68,7 @@ class HowToPlay extends StatelessWidget {
       'Controls': [
         const HelpEntry(
           title: 'Fit and turn',
-          description: 'Select a tray part and tap a socket to fit it. Tap again with the same part selected, or hold the fitted piece, to turn it.',
+          description: fitAndTurnRule,
         ),
         const HelpEntry(
           title: 'Fit a clip',

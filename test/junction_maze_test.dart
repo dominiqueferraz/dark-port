@@ -45,6 +45,57 @@ void main() {
       }
     },
   );
+  testWidgets('tray drops use the dragged tool and consume stock only on placement', (
+    t,
+  ) async {
+    final sheet = MazeSheet.atSlot(2);
+    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
+    final clock = find.byKey(const ValueKey('tool-clock'));
+    final crossing = find.byKey(const ValueKey('tool-junction'));
+    final mount = find.byKey(const ValueKey('fit-6-2'));
+    int count(Finder tile) => t.widget<TrayPartFace>(
+      find.descendant(of: tile, matching: find.byType(TrayPartFace)),
+    ).count!;
+
+    Future<TestGesture> dragClock() async {
+      final gesture = await t.startGesture(t.getCenter(clock));
+      await gesture.moveBy(const Offset(-30, 0));
+      await t.pump();
+      return gesture;
+    }
+
+    final initialCount = count(clock);
+    expect(mount, findsNothing);
+    final canceled = await dragClock();
+    await canceled.moveTo(t.getCenter(mount));
+    await canceled.cancel();
+    await t.pumpAndSettle();
+    expect(count(clock), initialCount);
+    expect(mount, findsNothing);
+
+    final invalid = await dragClock();
+    await invalid.moveTo(t.getCenter(crossing));
+    await invalid.up();
+    await t.pumpAndSettle();
+    expect(count(clock), initialCount);
+
+    final valid = await dragClock();
+    await valid.moveTo(t.getCenter(mount));
+    await valid.up();
+    await t.pumpAndSettle();
+    expect(count(clock), initialCount - 1);
+    final heading = t.getSemantics(mount).value;
+    final occupied = await dragClock();
+    await occupied.moveTo(t.getCenter(mount));
+    await occupied.up();
+    await t.pumpAndSettle();
+    expect(count(clock), initialCount - 1);
+    expect(t.getSemantics(mount).value, heading);
+    await t.tap(mount);
+    await t.pump();
+    expect(t.getSemantics(mount).value, isNot(heading));
+  });
+
   testWidgets('drag fitted pieces between sockets or off the line', (t) async {
     final sheet = MazeSheet.atSlot(1);
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
@@ -62,7 +113,7 @@ void main() {
     await t.pumpAndSettle();
     final from = t.getCenter(target(8, 3));
     final to = t.getCenter(target(7, 7));
-    await t.tapAt(from);
+    await t.drag(straight, from - t.getCenter(straight));
     await t.pump();
     expect(straight, findsNothing);
 
