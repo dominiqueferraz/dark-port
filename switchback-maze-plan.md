@@ -8,7 +8,7 @@ Group 1 introduces a single rotating plate at 1.1 and adds a second plate and pl
 
 For new layouts, reserve most of the fitted puzzle area for the plate or plates. Keep each plate on a uniformly spaced square grid. Run fixed leads outside only far enough to carry their components and clear the moving edges.
 
-The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, four-port crossings and directional clocks, inverters and Copies. Switchback supplies two NOT clips. Each feedback sheet supplies one. The source, dock, token station, receiver and OUT are fixed. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. A clock may target a whole plate or one insert. Lettered inserts and their sites carry matching letters. Whole-plate clock connections have no letter labels.
+The player finishes building before launch. The counter shows the current beat. Play runs the pulse, Pause allows inspection and Rewind restores the build and its initial state. The Group 1 tray carries straight fiber, elbows, four-port crossings and directional clocks, inverters and Copies. Switchback supplies two NOT clips. Each feedback sheet supplies one. The source, dock, token station, receiver and OUT are fixed. Drag a fitted piece to another compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. Tap a fitted CLK to cycle through both directions on each moving plate or insert. The mount sets its initial target. The tray identifies the current target and can highlight it on the board.
 
 ## Maze construction rules
 

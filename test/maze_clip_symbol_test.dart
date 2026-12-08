@@ -30,24 +30,58 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
 
-  test('every CLK drives a moving plate or insert with a unique letter', () {
+  test('every CLK mount cycles through both inputs on every moving target', () {
     for (final sheet in {...puzzleSet.sheets, ...branchingPassages.sheets, doubleSpiral}) {
       final run = JunctionMaze(sheet: sheet);
-      final marks = <String>{};
-      for (var target = 0; target < run.rotations.length; target++) {
-        if (target < sheet.plates.length && !sheet.plates[target].rotates) continue;
-        expect(marks.add(sheet.targetMark(target)), isTrue, reason: sheet.title);
-      }
+      final targets = [
+        for (var i = 0; i < run.rotations.length; i++)
+          if (i >= sheet.plates.length || sheet.plates[i].rotates) i,
+      ];
+      expect(targets.map(sheet.targetMark).toSet(), hasLength(targets.length));
       for (var y = 0; y < sheet.height; y++) {
         for (var x = 0; x < sheet.width; x++) {
           final cell = Cell(x, y);
-          if (run.canFit(cell, BuildTool.clock) || run.readerAt(cell)?.part == FiberPart.clock) {
-            final target = sheet.clockTargetAt(cell);
-            expect(marks, contains(sheet.targetMark(target)), reason: '${sheet.title} at $cell');
+          if (run.readerAt(cell)?.part == FiberPart.clock) {
+            expect(run.fit(cell, BuildTool.clock), isFalse);
+            expect(targets, contains(run.clockTargetAt(cell)));
+            continue;
           }
+          if (!run.fit(cell, BuildTool.clock)) continue;
+          final firstTarget = run.clockTargetAt(cell);
+          final firstHeading = run.readerAt(cell)!.heading;
+          final start = targets.indexOf(firstTarget);
+          expect(start, isNonNegative);
+          for (var i = 0; i < targets.length; i++) {
+            for (final heading in [firstHeading, (firstHeading + 2) % 4]) {
+              expect(run.readerAt(cell)!.heading, heading);
+              expect(run.clockTargetAt(cell), targets[(start + i) % targets.length]);
+              expect(run.fit(cell, BuildTool.clock), isTrue);
+            }
+          }
+          expect(run.clockTargetAt(cell), firstTarget);
+          expect(run.readerAt(cell)!.heading, firstHeading);
+          expect(run.dropFitting(cell, null), isTrue);
         }
       }
     }
+  });
+
+  test('a clock keeps its chosen target when moved, rewound and fired', () {
+    final run = JunctionMaze(sheet: MazeSheet.atSlot(2));
+    const cell = Cell(6, 2), neighbor = Cell(6, 1);
+    expect(run.sheet.initialClockTargetAt(neighbor), 0);
+    for (var i = 0; i < 4; i++) {
+      expect(run.fit(cell, BuildTool.clock), isTrue);
+    }
+    expect(run.dropFitting(cell, neighbor), isTrue);
+    final launch = JunctionMaze.fromBuild(run.build);
+    expect(launch.readerAt(neighbor)!.heading, 3);
+    expect(launch.clockTargetAt(neighbor), 1);
+    while (launch.ending == null && launch.clockReads.isEmpty && launch.beat < 40) {
+      launch.step();
+    }
+    expect(launch.clockReads, [(target: 1, input: 1)]);
+    expect(launch.rotations, [0, 1]);
   });
 
   testWidgets('the tray identifies each installed clock and clears its entry on Erase', (t) async {
@@ -65,6 +99,12 @@ void main() {
     expect(find.descendant(of: east, matching: find.text('P4')), findsOneWidget);
     await t.tap(east);
     await t.pump();
+    for (var i = 0; i < 2; i++) {
+      await t.tap(find.byKey(const ValueKey('fit-15-3')));
+      await t.pump();
+    }
+    expect(east, findsNothing);
+    expect(find.descendant(of: west, matching: find.text('P4')), findsOneWidget);
     await t.tap(find.byTooltip('Erase'));
     await t.pump();
     expect(find.text('Clock targets'), findsNothing);

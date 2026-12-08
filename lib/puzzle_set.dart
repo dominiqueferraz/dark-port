@@ -337,7 +337,7 @@ final _sheets = [
       Cell(7, 9),
       Cell(8, 9),
     },
-    clipMountRule: 'Select a clip to see its mounts. The short transfer clocks East. The stepped return clocks West. NOT fits on either lower lead.',
+    clipMountRule: 'Select a clip to see its mounts. Either transfer can clock West or East. NOT fits on either lower lead.',
     outputTarget: const [1, 1, 0],
   ),
   _chart(
@@ -610,7 +610,7 @@ final _sheets = [
       FiberReceiver(Cell(12, 1), 1, FiberPart.token),
     ],
     driveSites: {Cell(14, 1): 0, Cell(13, 0): 1},
-    clipMountRule: 'On the upper loop the vertical clock site drives West and the horizontal site drives East. Each CLK accepts a bit travelling with its arrow.',
+    clipMountRule: 'Fit CLK on the vertical or horizontal lead of the upper loop. Either mount can drive West or East.',
   ),
   _chart(
     slot: 14,
@@ -651,7 +651,7 @@ final _sheets = [
     driveSites: {Cell(7, 2): 1, Cell(7, 1): 0},
     inverterSites: {Cell(10, 3), Cell(10, 11)},
     outputTarget: const [1, 0],
-    clipMountRule: 'The clock marked A turns the insert inside the plate. The next clock turns the whole plate, carrying A and its current setting with it.',
+    clipMountRule: 'Either fitted CLK can turn disc A or the whole plate. When the plate turns, it carries A and its current setting with it.',
   ),
   _chart(
     slot: 15,
@@ -699,6 +699,6 @@ final _sheets = [
       Cell(17, 10),
       Cell(1, 5),
     },
-    clipMountRule: 'The upper clock over West turns West. The upper clock over East turns East. The middle panel stays fixed.',
+    clipMountRule: 'Either upper CLK can turn West or East. The middle panel stays fixed.',
   ),
 ];

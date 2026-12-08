@@ -136,16 +136,12 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
         ].contains(part?.part)) {
       continue;
     }
-    final clock =
-        sheet.clockSites?[p] ??
-        (part?.part == FiberPart.clock || run.canFit(p, BuildTool.clock)
-            ? 0
-            : null);
+    final clockTargets = part?.part == FiberPart.clock
+        ? [run.clockTargetAt(p)]
+        : run.canFit(p, BuildTool.clock) ? sheet.clockTargets : const <int>[];
     for (final d in exits.where((d) => d >= 0)) {
       pending.add((p, d, turns));
-      if (clock != null &&
-          clock < sheet.plates.length &&
-          sheet.plates[clock].rotates) {
+      for (final clock in clockTargets.where((i) => i < sheet.plates.length)) {
         final shift = 2 * clock;
         final rotated =
             (turns & ~(3 << shift)) |

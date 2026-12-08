@@ -71,9 +71,11 @@ enum FiberPart {
 
 /// A directional, inline optical receiver. Heading is the direction of travel.
 class FiberReceiver {
-  const FiberReceiver(this.at, this.heading, this.part) : inlets = const [];
+  const FiberReceiver(this.at, this.heading, this.part, {this.clockTarget})
+    : inlets = const [];
   const FiberReceiver.collector(this.at, this.inlets)
     : part = FiberPart.output,
+      clockTarget = null,
       heading = 0;
   // Each inlet is a travel heading that terminates at this station.
   final List<int> inlets;
@@ -82,6 +84,7 @@ class FiberReceiver {
   final Cell at;
   final int heading;
   final FiberPart part;
+  final int? clockTarget;
 
   bool accepts(int travel, int bit) =>
       reads(travel) &&
@@ -115,7 +118,7 @@ enum BuildTool {
     toggle => 'Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.',
     sorter => 'Feed the back. A 0 goes straight and a 1 turns right. Tap the fitted Sorter to rotate its ports.',
     copy => 'Aim Copy’s arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
-    clock => 'The straight arrow shows which way the bit must enter CLK. Entry from any other side stops the run. A 1 turns the target shown in the tray 90° clockwise, as shown by the curved arrow. A 0 holds it still. Tap a fitted CLK to reverse its input.',
+    clock => 'Tap a fitted CLK to cycle through both input directions for each moving plate or disc. The tray shows its arrow and target. A bit must enter from behind the arrow. A 1 turns the target 90° clockwise and a 0 holds it still. Entry from any other side stops the run.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
 
@@ -332,7 +335,13 @@ class MazeSheet {
   final List<Dispatch> dispatches;
   final List<int> outputTarget;
   final String? clipMountRule;
-  int clockTargetAt(Cell cell) => clockSites?[cell] ?? 0;
+  int initialClockTargetAt(Cell cell) => clockSites?[cell] ?? clockTargets.first;
+
+  late final clockTargets = [
+    for (final (index, plate) in plates.indexed)
+      if (plate.rotates) index,
+    for (var i = 0; i < rotors.length; i++) plates.length + i,
+  ];
 
   String targetMark(int index) {
     if (index >= plates.length) {
@@ -383,7 +392,7 @@ class MazeSheet {
 
   late final fixedReaders = {for (final part in fixtures) part.at: part};
   final MazePlate? east;
-  // Marked mounts address whole plates first, then their lettered inserts.
+  // Each mount supplies an initial target. Fixed clocks retain that target.
   final Map<Cell, int>? clockSites;
   final Set<Cell>? inverterSites;
   late final plates = [west, ?east, ?third];
@@ -458,6 +467,8 @@ class JunctionMaze {
     for (final rotor in sheet.rotors) rotor.openingTurns,
   ];
   int get turns => rotations.first;
+  int clockTargetAt(Cell cell) =>
+      readerAt(cell)?.clockTarget ?? sheet.initialClockTargetAt(cell);
   FiberMap get plate => {
     ...sheet.fixedPlate,
     for (final e in build.tiles.entries)
@@ -565,8 +576,7 @@ class JunctionMaze {
       return false;
     }
     if (tool == BuildTool.clock &&
-        sheet.clockSites != null &&
-        !sheet.clockSites!.containsKey(p)) {
+        (sheet.clockTargets.isEmpty || sheet.clockSites?.containsKey(p) == false)) {
       return false;
     }
     final lane = _mountLane(p);
@@ -604,7 +614,16 @@ class JunctionMaze {
         null => tool.fourHeadings ? 0 : _mountLane(p)!.a % 2,
         final clip => (clip.heading + (tool.fourHeadings ? 1 : 2)) % 4,
       };
-      build.readers[p] = FiberReceiver(p, heading, part);
+      int? target;
+      if (tool == BuildTool.clock) {
+        target = clockTargetAt(p);
+        // Both headings for this target precede the next target in the cycle.
+        if (old != null && heading < 2) {
+          final targets = sheet.clockTargets;
+          target = targets[(targets.indexOf(target) + 1) % targets.length];
+        }
+      }
+      build.readers[p] = FiberReceiver(p, heading, part, clockTarget: target);
     }
     return true;
   }
@@ -621,7 +640,14 @@ class JunctionMaze {
       final heading = tool.fourHeadings
           ? clip.heading
           : _mountLane(to)!.a % 2 + (clip.heading >= 2 ? 2 : 0);
-      build.readers[to] = FiberReceiver(to, heading, clip.part);
+      build.readers[to] = FiberReceiver(
+        to,
+        heading,
+        clip.part,
+        clockTarget: clip.part == FiberPart.clock
+            ? clip.clockTarget ?? sheet.initialClockTargetAt(from)
+            : null,
+      );
     } else {
       build.tiles[sheet.socketAt(to)!] = tile!;
     }
@@ -835,7 +861,7 @@ class JunctionMaze {
         case FiberPart.copy:
           break;
         case FiberPart.clock:
-          clockReads.add((target: sheet.clockTargetAt(next), input: digit));
+          clockReads.add((target: clockTargetAt(next), input: digit));
         case FiberPart.invert:
           pulse.digit = 1 - digit;
         case FiberPart.token:

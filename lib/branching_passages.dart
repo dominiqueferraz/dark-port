@@ -402,7 +402,7 @@ final _branchingSheets = [
       FiberReceiver(Cell(13, 5), 1, FiberPart.clock),
       FiberReceiver(Cell(6, 3), 0, FiberPart.archive),
     ],
-    clipMountRule: 'The clock site above West drives West. The sites beside East and on its lower return drive East.',
+    clipMountRule: 'The fitted clocks can each drive West or East. The fixed clock keeps its printed target.',
     driveSites: {
       Cell(5, 1): 0,
       Cell(12, 6): 1,

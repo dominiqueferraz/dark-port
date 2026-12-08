@@ -226,7 +226,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void fit(Cell cell, BuildTool tool) => setState(() {
     final fitted = run.fittedToolAt(cell);
     if (run.fit(cell, tool)) {
-      inspectedClock = null;
+      if (inspectedClock != cell) inspectedClock = null;
       GameAudio.play(context, fitted == tool ? BoardCue.turn : BoardCue.place);
       contacts = rotationContacts(run.build);
       revision++;
@@ -262,7 +262,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   Widget _fitTarget(_FiberGrid grid, Cell cell) {
     final fitted = run.fittedToolAt(cell);
-    final tool = run.canFit(cell, selected) ? selected : fitted!;
+    final tool = fitted == BuildTool.clock || !run.canFit(cell, selected)
+        ? fitted!
+        : selected;
     final lanes = run.build.tiles[widget.sheet.socketAt(cell)];
     final pairing = fitted == BuildTool.junction
         ? run.junctionSetting(cell)
@@ -275,7 +277,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       }),
       hint: tool == BuildTool.clock || fitted == BuildTool.clock
           ? context.t('Turns {mark} clockwise on 1', {
-              'mark': run.sheet.targetMark(run.sheet.clockTargetAt(cell)),
+              'mark': run.sheet.targetMark(run.clockTargetAt(cell)),
             })
           : null,
       value: switch ((run.build.readers[cell], pairing)) {
@@ -505,7 +507,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       return row == 0 ? a.at.x.compareTo(b.at.x) : row;
     });
     String clockTargetName(FiberReceiver clock) {
-      final target = widget.sheet.clockTargetAt(clock.at);
+      final target = run.clockTargetAt(clock.at);
       final mark = widget.sheet.targetMark(target);
       if (target >= widget.sheet.plates.length) {
         return context.t('Insert {mark}', {'mark': mark});
@@ -847,7 +849,7 @@ const moveFittingRule =
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. A 1 that reaches an aligned CLK turns its plate for the next beat.';
 const clockTargetRule =
-    'The tray lists each installed CLK by cell and target. Tap an entry to mark the clock and the plate or disc it drives. Tap again to hide the letters.';
+    'Tap the fitted CLK on the board to change its setting. Each target has two input directions. The tray shows the current setting. Tap its tray entry to locate the clock and its target.';
 
 const clipDirectionNames = [
   'Reads east',
@@ -1382,7 +1384,7 @@ class _FiberDrawing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final board = run.sheet;
-    final targetIndex = inspectedClock == null ? null : board.clockTargetAt(inspectedClock!);
+    final targetIndex = inspectedClock == null ? null : run.clockTargetAt(inspectedClock!);
     final grid = _FiberGrid(size, layout), u = grid.pitch;
     // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
@@ -1972,7 +1974,7 @@ class _FiberDrawing extends CustomPainter {
           final offset = d.heading.isOdd
               ? Offset(d.at.x == board.width - 1 ? -.70 : .70, 0)
               : Offset(0, d.at.y == 0 ? .70 : -.70);
-          targetBadge(board.clockTargetAt(d.at), center + offset);
+          targetBadge(run.clockTargetAt(d.at), center + offset);
         }
         continue;
       }
