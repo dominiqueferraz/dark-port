@@ -86,7 +86,9 @@ void main() {
             }
           }
           if (index == 2) await capture('3.3-coverage');
-          if (index == 5 && routeIndex == 0) await capture('3.6-build');
+          if (sheet.progressId == 'radio-remote-turn' && routeIndex == 0) {
+            await capture('${sheet.number}-build');
+          }
           await tester.tap(find.byTooltip('Play'));
           final result = find.byKey(const ValueKey('maze-board-result'));
           final deadline = DateTime.now().add(
@@ -113,7 +115,7 @@ void main() {
         expect((await store.load())[sheet.progressId], 7, reason: sheet.number);
       }
       await tap(find.byTooltip('Back to Endless Mode'));
-      expect(find.text(' 66 / 66'), findsOneWidget);
+      expect(find.text(' 81 / 81'), findsOneWidget);
     });
   }
 }

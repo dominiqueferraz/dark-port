@@ -159,8 +159,46 @@ class MazeBoardLayout {
   Offset _project(Cell cell) {
     // Expand each distinct plate span once. Transfer strands share one sheet
     // coordinate system even when the plates are in different orientations.
-    return localPoint(cell) + Offset(_axisShift(cell.x, true), _rowShift(cell)) +
+    return localPoint(cell) +
+        Offset(
+          _axisShift(cell.x, true) + _staggeredGap(cell, true),
+          _rowShift(cell) + _staggeredGap(cell, false),
+        ) +
         (_radioSpacing.endpoints[cell] ?? Offset.zero);
+  }
+
+  // A staggered plate can end inside another plate’s projected axis span.
+  // Keep its adjacent stationary leads outside the sweep while preserving
+  // square cells on both plates. The nearest plate in the other axis owns
+  // the local strip until the shared outer margin takes over.
+  double _staggeredGap(Cell cell, bool horizontal) {
+    if (sheet.plates.length < 2 || sheet.radioMounts.isEmpty) return 0;
+    final axis = horizontal ? cell.x : cell.y;
+    final across = horizontal ? cell.y : cell.x;
+    final spans = horizontal ? _xSpans : _ySpans;
+    for (final span in spans) {
+      if (axis < span.start || axis >= span.end) continue;
+      MazePlate? nearest;
+      int? distance;
+      for (final frame in sheet.plates) {
+        final start = horizontal ? frame.origin.x : frame.origin.y;
+        if (start < span.start || start + frame.side > span.end) continue;
+        final edge = horizontal ? frame.origin.y : frame.origin.x;
+        final gap = math.max(
+          0,
+          math.max(edge - across, across - edge - frame.side + 1),
+        );
+        if (distance == null || gap < distance) {
+          nearest = frame;
+          distance = gap;
+        }
+      }
+      if (nearest == null) break;
+      final start = horizontal ? nearest.origin.x : nearest.origin.y;
+      if (axis < start) return -span.before;
+      if (axis >= start + nearest.side) return span.after;
+    }
+    return 0;
   }
 
   double _rowShift(Cell cell) {
@@ -372,7 +410,11 @@ class MazeBoardLayout {
     final half = (p.side - 1) / 2;
     // Allow for a full turn next to the field, then enlarge only the edges
     // where a contact actually faces a fitting that needs more room.
-    var gap = p.rotates ? 0.0 : .12;
+    var gap = p.rotates && sheet.radioMounts.isNotEmpty
+        ? math.max(0.0, drawing._sweep + .70 - (p.side + 1) / 2)
+        : p.rotates
+        ? 0.0
+        : .12;
     final outward = headings[direction];
     final transverse = headings[direction.isEven ? 1 : 0];
     final edge = direction < 2 ? p.side - 1 : 0;

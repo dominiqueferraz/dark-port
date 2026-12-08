@@ -13,8 +13,8 @@ import 'support/maze_replay.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
-  final sheet = radioLinks.sheets[21];
-  final route = radioBuilds[21].first;
+  final sheet = radioLinks.sheets[23];
+  final route = radioBuilds[23].first;
   const shared = Cell(10, 5), outer = Cell(14, 2);
 
   test(

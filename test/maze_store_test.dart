@@ -29,6 +29,15 @@ void main() {
       expect(legacy.unlocked, {'second-pass', 'branch-second-exit', 'hold-position'});
       await store.write(legacy.stars, opened: legacy.opened, unlocked: legacy.unlocked);
       expect((await open().loadProgress()).unlocked, legacy.unlocked);
+      await file.writeAsString(
+        '{"version":2,"stars":{"branch-home-signal":1,"radio-within-reach":3},"opened":[]}',
+      );
+      final radio = await open().loadProgress();
+      expect(
+        radio.unlocked,
+        containsAll(['radio-across-the-gap', 'radio-narrow-beam']),
+      );
+      expect(radio.stars, {'branch-home-signal': 1, 'radio-within-reach': 3});
       await Future.wait([
         store.write({'second-pass': 3}),
         store.write({'second-pass': 7, 'return-crossing': 5}),

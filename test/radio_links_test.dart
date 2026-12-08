@@ -5,27 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
 
-JunctionMaze assembleRadio(MazeSheet sheet, RadioRoute route) {
-  final run = fitPieces(sheet, route.fits);
-  for (final (cell, taps) in route.junctions) {
-    for (var n = 0; n < taps; n++) {
-      expect(run.turnJunction(cell), isTrue);
-    }
-  }
-  return run;
-}
-
 void main() {
   test(
     'Radio Links follows the existing campaign with independent progress',
     () {
       expect(mazeGroups.map((group) => group.number), [1, 2, 3]);
       expect(radioLinks.sheets.map((sheet) => sheet.number), [
-        for (var n = 1; n <= 22; n++) '3.$n',
+        for (var n = 1; n <= 27; n++) '3.$n',
       ]);
       expect(
         allMazeSheets.map((sheet) => sheet.progressId).toSet(),
-        hasLength(67),
+        hasLength(72),
       );
     },
   );
@@ -61,7 +51,7 @@ void main() {
   }
 
   test('A transmitted 0 arrives one beat later with an empty carrier', () {
-    final run = assembleRadio(radioLinks.sheets[0], radioBuilds[0].last);
+    final run = assembleRadio(radioLinks.sheets[5], radioBuilds[5][1]);
     for (var i = 0; i < 10; i++) {
       run.step();
     }
@@ -85,7 +75,7 @@ void main() {
     expect(run.radioPeers(const Cell(4, 5)), [const Cell(7, 4)]);
     expect(run.radioPeers(const Cell(4, 1)), [const Cell(7, 2)]);
     final near = JunctionMaze(sheet: radioLinks.sheets[1]);
-    expect(near.fit(const Cell(6, 0), BuildTool.transceiver), isTrue);
+    expect(near.fit(const Cell(6, 0), BuildTool.omniAntenna), isTrue);
     play(near);
     expect(near.ending, MazeEnding.radioUnheard);
     expect(near.position, const Cell(6, 0));
@@ -111,7 +101,7 @@ void main() {
   test(
     'Remote Turn rejects the carrier when it reaches the plate too early',
     () {
-      final run = fitPieces(radioLinks.sheets[5], radioBuilds[5].last.fits);
+      final run = fitPieces(radioLinks.sheets[8], radioBuilds[8].last.fits);
       expect(run.turnJunction(const Cell(4, 6)), isTrue);
       expect(run.turnJunction(const Cell(6, 6)), isTrue);
       expect(run.turnJunction(const Cell(6, 6)), isTrue);
@@ -124,8 +114,8 @@ void main() {
   test(
     'B turns the fitted north–south passage before A crosses it westbound',
     () {
-      for (final route in radioBuilds[6]) {
-        final run = assembleRadio(radioLinks.sheets[6], route);
+      for (final route in radioBuilds[9]) {
+        final run = assembleRadio(radioLinks.sheets[9], route);
         final crossings = <(int, int, int)>[];
         while (run.ending == null) {
           run.step();
@@ -141,8 +131,8 @@ void main() {
   );
 
   test('Second Call holds West, turns East by relay, then turns West', () {
-    for (final route in radioBuilds[7]) {
-      final run = assembleRadio(radioLinks.sheets[7], route);
+    for (final route in radioBuilds[13]) {
+      final run = assembleRadio(radioLinks.sheets[13], route);
       final calls = <(String, int)>[];
       final clocks = <(int, int, int)>[];
       while (run.ending == null) {
@@ -161,8 +151,8 @@ void main() {
   });
 
   test('Split Horizon separates two simultaneous calls by antenna aim', () {
-    final sheet = radioLinks.sheets[15];
-    final route = radioBuilds[15].first;
+    final sheet = radioLinks.sheets[17];
+    final route = radioBuilds[17].first;
     final separate = assembleRadio(sheet, route);
     while (!separate.radioInFlight) {
       separate.step();
@@ -187,8 +177,8 @@ void main() {
   });
 
   test('Harbour Exchange needs both B listeners before the last A call', () {
-    for (final route in radioBuilds[19]) {
-      final run = assembleRadio(radioLinks.sheets[19], route);
+    for (final route in radioBuilds[21]) {
+      final run = assembleRadio(radioLinks.sheets[21], route);
       final calls = <List<(String, int)>>[];
       final clocks = <(int, int)>[];
       while (run.ending == null) {
@@ -220,8 +210,8 @@ void main() {
   test(
     'Selective Hearing can lose one call while the other RX still launches',
     () {
-      final sheet = radioLinks.sheets[20];
-      final run = assembleRadio(sheet, radioBuilds[20].first);
+      final sheet = radioLinks.sheets[22];
+      final run = assembleRadio(sheet, radioBuilds[22].first);
       const upper = Cell(8, 2), lower = Cell(8, 6);
       // Turn the upper receiver from south back to west. Both TX are now in its sector.
       expect(run.fit(upper, BuildTool.directionalAntenna), isTrue);
@@ -240,9 +230,9 @@ void main() {
   test(
     'Quiet Crossing needs a collision at the shared RX for either route',
     () {
-      final sheet = radioLinks.sheets[21];
+      final sheet = radioLinks.sheets[23];
       const shared = Cell(10, 5);
-      for (final route in radioBuilds[21]) {
+      for (final route in radioBuilds[23]) {
         final run = assembleRadio(sheet, route);
         while (!run.radioInFlight && run.ending == null) {
           run.step();
@@ -259,7 +249,7 @@ void main() {
       }
 
       // Shorten only the upper feed. Two distinct arrivals leak onto the dock lead.
-      final mixed = fitPieces(sheet, radioBuilds[21].first.fits);
+      final mixed = fitPieces(sheet, radioBuilds[23].first.fits);
       final leaked = <int>[];
       while (mixed.ending == null) {
         mixed.step();
@@ -273,15 +263,34 @@ void main() {
     },
   );
 
+  test(
+    'Beat Exchange loses both calls when the lower shortcut saves two beats',
+    () {
+      final sheet = radioLinks.sheets[25];
+      final full = radioBuilds[25].first;
+      final run = assembleRadio(sheet, (
+        fits: full.fits,
+        junctions: [(const Cell(1, 3), 1), (const Cell(1, 4), 2)],
+        beats: 13,
+        stars: 0,
+      ));
+      play(run);
+      expect(run.beat, 13);
+      expect(run.ending, MazeEnding.radioCollision);
+      expect(run.radioCollisions, {const Cell(7, 2)});
+      expect(run.outputFilled, 0);
+    },
+  );
+
   test('Moving a radio fitting updates stock and leaves the destination role intact', () {
     final run = JunctionMaze(sheet: radioLinks.sheets[1]);
-    expect(run.fit(const Cell(6, 0), BuildTool.transceiver), isTrue);
+    expect(run.fit(const Cell(6, 0), BuildTool.omniAntenna), isTrue);
     expect(run.dropFitting(const Cell(6, 0), const Cell(6, 3)), isTrue);
-    expect(run.build.remaining(BuildTool.transceiver), 0);
+    expect(run.build.remaining(BuildTool.omniAntenna), 0);
     expect(run.antennaAt(const Cell(6, 0)), isNull);
     expect(run.radioPeers(const Cell(6, 3)), [const Cell(10, 3)]);
     expect(run.dropFitting(const Cell(6, 3), const Cell(10, 3)), isTrue);
-    expect(run.build.remaining(BuildTool.transceiver), 1);
+    expect(run.build.remaining(BuildTool.omniAntenna), 1);
     expect(run.antennaAt(const Cell(10, 3)), RadioAntenna.omni);
     expect(run.build.hasEdits, isFalse);
   });

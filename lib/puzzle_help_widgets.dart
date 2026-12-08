@@ -128,10 +128,8 @@ class _LessonExample extends StatelessWidget {
     return switch (lesson) {
       PuzzleLesson.introduction => const SheetIcon(SheetGlyph.play, size: 28),
       PuzzleLesson.source => const TerminalBadge.source(),
-      PuzzleLesson.radioChannels => const MazeToolIcon(
-        BuildTool.transceiver,
-        size: 30,
-      ),
+      PuzzleLesson.radioChannels || PuzzleLesson.interference =>
+        const MazeToolIcon(BuildTool.transceiver, size: 30),
       PuzzleLesson.dispatch => DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(color: context.sheet.ink),

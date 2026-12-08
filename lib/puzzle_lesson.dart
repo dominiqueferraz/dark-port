@@ -92,7 +92,11 @@ enum PuzzleLesson {
   directionalAntenna.tool(BuildTool.directionalAntenna),
   radioChannels(
     'Radio channels',
-    'Tap a radio mount to see how far its signal reaches across the board in grid cells. Watch the expanding wave carry the bit to each matching RX in range on the next beat. Two calls reaching one RX on the same beat interfere. That RX stays silent. Other receivers can still decode a single call. A recovered 1 turns a CLK target and a 0 holds it.',
+    'Tap a radio mount to see its range. Watch the expanding wave carry the bit to a matching receiver on the next beat.',
+  ),
+  interference(
+    'Radio interference',
+    'Two calls on the same channel reaching one receiver on the same beat cancel there. Other receivers can still decode a single call. Change a fiber route or aim an antenna to separate the arrivals.',
   );
 
   const PuzzleLesson(this._title, this._rule, {this.terminal}) : tool = null;
@@ -118,15 +122,11 @@ enum PuzzleLesson {
     for (final tool in sheet.stock.keys) forTool(tool),
     if (sheet.radioMounts.isNotEmpty) ...{
       transceiver,
-      if (sheet.radioMounts.values.any(
-        (mount) => mount.antenna == RadioAntenna.omni,
-      ))
-        omniAntenna,
-      if (sheet.radioMounts.values.any(
-        (mount) => mount.antenna == RadioAntenna.directional,
-      ))
-        directionalAntenna,
       radioChannels,
+      if (_sharesChannel(sheet) &&
+          (sheet.stock.containsKey(BuildTool.copy) ||
+              sheet.has(FiberPart.copy)))
+        interference,
     },
     if (sheet.outsideSockets.isNotEmpty) sockets,
     if (sheet.plates.any((p) => p.sockets.isNotEmpty)) plateSockets,
@@ -139,6 +139,13 @@ enum PuzzleLesson {
     if (sheet.dispatches.isNotEmpty) dispatch,
     if (fixedCrossings(sheet).isNotEmpty) fixedCrossing,
   };
+
+  static bool _sharesChannel(MazeSheet sheet) {
+    final channels = <String>{};
+    return sheet.radioMounts.values.any(
+      (mount) => mount.transmits && !channels.add(mount.channel),
+    );
+  }
 
   static Iterable<Cell> fixedCrossings(MazeSheet sheet) sync* {
     bool crosses(List<FiberLane> lanes) =>

@@ -242,7 +242,7 @@ void main() {
             fitPieces(sheet, fits)
         else
           for (final route in radioBuilds[sheet.slot - 1])
-            fitPieces(sheet, route.fits),
+            assembleRadio(sheet, route),
       ];
       for (final (index, run) in builds.indexed) {
         // Two bits per moving part enumerate independent plate and insert

@@ -60,8 +60,10 @@ Iterable<MazeBuild> _launches(MazeSheet sheet) {
 
 void main() {
   for (final (i, sheet) in radioLinks.sheets.indexed) {
-    test('${sheet.number} needs a longer route for the token star', () {
-      int? fastestDelivery, fastestToken;
+    // The twelve-tool finale has a separate per-tool and per-target replay.
+    if (sheet == radioLinks.sheets.last) continue;
+    test('${sheet.number} needs a longer route for its third star', () {
+      int? fastestDelivery, fastestBonus;
       for (final build in _launches(sheet)) {
         final run = JunctionMaze.fromBuild(build);
         var received = false;
@@ -69,14 +71,16 @@ void main() {
         while (run.ending == null) {
           run.step();
           received |= run.radioHops.isNotEmpty;
-          if (sheet.slot == 22 &&
+          if (sheet.progressId == 'radio-quiet-crossing' &&
               run.radioCollisions.contains(const Cell(10, 5))) {
             collidedAtSharedRX = true;
           }
         }
         if (!run.ending!.won) continue;
         expect(received, isTrue);
-        if (sheet.slot == 22) expect(collidedAtSharedRX, isTrue);
+        if (sheet.progressId == 'radio-quiet-crossing') {
+          expect(collidedAtSharedRX, isTrue);
+        }
         for (final (plate, frame) in sheet.plates.indexed) {
           if (frame.rotates) expect(run.rotations[plate], greaterThan(0));
         }
@@ -86,30 +90,34 @@ void main() {
             greaterThan(rotor.openingTurns),
           );
         }
-        if (sheet.slot >= 9) {
-          for (final target in sheet.clockTargets) {
-            final held = JunctionMaze.fromBuild(build);
-            final opening = held.rotations[target];
-            while (held.ending == null && held.beat < 2500) {
-              held.step();
-              // Disconnect just this target. Other clock commands still apply.
-              held.rotations[target] = opening;
-            }
-            expect(held.ending, isNotNull);
-            expect(held.ending!.won, isFalse, reason: 'held target $target');
+        for (final target in sheet.clockTargets) {
+          final held = JunctionMaze.fromBuild(build);
+          final opening = held.rotations[target];
+          while (held.ending == null && held.beat < 2500) {
+            held.step();
+            // Disconnect just this target. Other clock commands still apply.
+            held.rotations[target] = opening;
           }
+          expect(held.ending, isNotNull);
+          expect(held.ending!.won, isFalse, reason: 'held target $target');
         }
         if (fastestDelivery == null || run.beat < fastestDelivery) {
           fastestDelivery = run.beat;
         }
         if (run.solutionStars & 4 != 0 &&
-            (fastestToken == null || run.beat < fastestToken)) {
-          fastestToken = run.beat;
+            (fastestBonus == null || run.beat < fastestBonus)) {
+          fastestBonus = run.beat;
         }
       }
       expect(fastestDelivery, sheet.parBeats);
-      expect(fastestToken, radioBuilds[i].last.beats);
-      expect(fastestToken, greaterThan(sheet.parBeats!));
+      expect(
+        fastestBonus,
+        radioBuilds[i]
+            .where((r) => r.stars & 4 != 0)
+            .map((r) => r.beats)
+            .reduce((a, b) => a < b ? a : b),
+      );
+      expect(fastestBonus, greaterThan(sheet.parBeats!));
     });
   }
 }

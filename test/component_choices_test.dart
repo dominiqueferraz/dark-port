@@ -5,11 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/branch_builds.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
+import 'support/radio_builds.dart';
 
 typedef _Build = (List<FitAction>, List<(Cell, int)>);
 
 List<_Build> _builds(MazeSheet sheet) => sheet.group == 1
     ? [for (final r in routes[sheet.slot]!) (r.fits, r.junctions)]
+    : sheet.group == 3
+    ? [for (final r in radioBuilds[sheet.slot - 1]) (r.fits, r.junctions)]
     : [for (final fits in branchBuilds[sheet.slot - 1]) (fits, [])];
 
 JunctionMaze _assemble(MazeSheet sheet, _Build route) {
@@ -87,7 +90,11 @@ void main() {
           for (final pulse in arriving) {
             final fixture = sheet.fixedReaders[pulse.position];
             final heading = pulse.incoming;
-            if (fixture != null && heading != null && fixture.reads(heading)) {
+            if (fixture != null &&
+                heading != null &&
+                (fixture.reads(heading) ||
+                    (fixture.part == FiberPart.copy &&
+                        fixture.heading.isEven != heading.isEven))) {
               readFixtures.add(fixture.at);
             }
           }
@@ -103,7 +110,7 @@ void main() {
             reason:
                 '${tool.label} at ${cellLabel(cell)} changes no pulse or delivery',
           );
-          if (tool.part != null) continue;
+          if (tool.part != null || tool.radio) continue;
           (socketUses[cell] ??= {}).add((tool, turns));
           (leads[cell] ??= {}).addAll(
             _leads(JunctionMaze.fromBuild(run.build), cell),

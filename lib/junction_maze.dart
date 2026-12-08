@@ -6,6 +6,7 @@ part 'dense_maze.dart';
 part 'campaign_finales.dart';
 part 'maze_radio.dart';
 part 'radio_links.dart';
+part 'radio_finales.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
 typedef Rotor = ({int plate, Cell center, InsertPattern pattern, int openingTurns});

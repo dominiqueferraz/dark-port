@@ -68,6 +68,15 @@ class MazeStore {
       'hold-position': 'twin-needles',
       'halfway-round': 'change-of-shift',
       'return-passage': 'branch-second-exit',
+      'branch-home-signal': 'radio-across-the-gap',
+      'radio-across-the-gap': 'radio-within-reach',
+      'radio-within-reach': 'radio-narrow-beam',
+      'radio-narrow-beam': 'radio-two-channels',
+      'radio-shared-channel': 'radio-remote-turn',
+      'radio-crossed-channels': 'radio-second-call',
+      'radio-second-call': 'radio-two-listeners',
+      'radio-two-listeners': 'radio-round-trip',
+      'radio-chain-of-custody': 'radio-call-signs',
     };
     return {
       ...opened,

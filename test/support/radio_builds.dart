@@ -1,7 +1,10 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
+import 'package:flutter_test/flutter_test.dart' show expect, isTrue;
 
+import 'double_spiral_builds.dart';
 import 'group_builds.dart';
+import 'maze_replay.dart';
 
 typedef RadioRoute = ({
   List<FitAction> fits,
@@ -10,8 +13,17 @@ typedef RadioRoute = ({
   int stars,
 });
 
+JunctionMaze assembleRadio(MazeSheet sheet, RadioRoute route) {
+  final run = fitPieces(sheet, route.fits);
+  for (final (cell, taps) in route.junctions) {
+    for (var n = 0; n < taps; n++) {
+      expect(run.turnJunction(cell), isTrue);
+    }
+  }
+  return run;
+}
+
 const _crossedChannels = [
-  (BuildTool.straight, Cell(13, 11), 2),
   (BuildTool.sorter, Cell(8, 3), 1),
   (BuildTool.directionalAntenna, Cell(11, 3), 2),
 ];
@@ -38,29 +50,99 @@ const _twoPlates = [
 const radioBuilds = <List<RadioRoute>>[
   [
     (
-      fits: [..._gapRadios, (BuildTool.invert, Cell(5, 1), 1)],
-      junctions: [(Cell(2, 1), 2), (Cell(4, 1), 1)],
-      beats: 10,
+      fits: [(BuildTool.transceiver, Cell(8, 2), 1)],
+      junctions: [],
+      beats: 9,
       stars: 3,
     ),
     (
-      fits: [..._gapRadios, (BuildTool.invert, Cell(5, 1), 1)],
-      junctions: [(Cell(2, 1), 1), (Cell(4, 1), 2)],
-      beats: 14,
+      fits: [(BuildTool.transceiver, Cell(7, 0), 1)],
+      junctions: [(Cell(10, 2), 2)],
+      beats: 12,
       stars: 5,
     ),
   ],
   [
     (
-      fits: [(BuildTool.transceiver, Cell(6, 3), 1)],
+      fits: [(BuildTool.omniAntenna, Cell(6, 3), 1)],
       junctions: [(Cell(2, 3), 2)],
       beats: 13,
       stars: 3,
     ),
     (
-      fits: [(BuildTool.transceiver, Cell(7, 1), 1)],
+      fits: [(BuildTool.omniAntenna, Cell(7, 1), 1)],
       junctions: [(Cell(2, 1), 1)],
       beats: 16,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [(BuildTool.directionalAntenna, Cell(4, 3), 3)],
+      junctions: [],
+      beats: 9,
+      stars: 3,
+    ),
+    (
+      fits: [(BuildTool.directionalAntenna, Cell(4, 3), 2)],
+      junctions: [(Cell(12, 3), 2)],
+      beats: 18,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: _channelPair,
+      junctions: [(Cell(9, 4), 2), (Cell(11, 4), 1)],
+      beats: 26,
+      stars: 3,
+    ),
+    (
+      fits: _channelPair,
+      junctions: [(Cell(9, 4), 1), (Cell(11, 4), 2)],
+      beats: 30,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [(BuildTool.transceiver, Cell(4, 6), 1)],
+      junctions: [(Cell(2, 4), 2), (Cell(4, 4), 1)],
+      beats: 18,
+      stars: 3,
+    ),
+    (
+      fits: [(BuildTool.transceiver, Cell(6, 6), 1)],
+      junctions: [(Cell(2, 4), 2), (Cell(4, 4), 2)],
+      beats: 20,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [
+        ..._gapRadios,
+        (BuildTool.sorter, Cell(13, 1), 1),
+        (BuildTool.invert, Cell(5, 1), 1),
+      ],
+      junctions: [(Cell(2, 1), 2), (Cell(4, 1), 1)],
+      beats: 15,
+      stars: 3,
+    ),
+    (
+      fits: [
+        ..._gapRadios,
+        (BuildTool.sorter, Cell(13, 1), 1),
+        (BuildTool.invert, Cell(5, 1), 1),
+      ],
+      junctions: [(Cell(2, 1), 1), (Cell(4, 1), 2)],
+      beats: 19,
+      stars: 5,
+    ),
+    (
+      fits: [..._gapRadios, (BuildTool.sorter, Cell(13, 1), 1)],
+      junctions: [(Cell(2, 1), 1), (Cell(4, 1), 2)],
+      beats: 22,
       stars: 5,
     ),
   ],
@@ -88,67 +170,6 @@ const radioBuilds = <List<RadioRoute>>[
   ],
   [
     (
-      fits: _channelPair,
-      junctions: [(Cell(9, 4), 2), (Cell(11, 4), 1)],
-      beats: 26,
-      stars: 3,
-    ),
-    (
-      fits: _channelPair,
-      junctions: [(Cell(9, 4), 1), (Cell(11, 4), 2)],
-      beats: 30,
-      stars: 5,
-    ),
-  ],
-  [
-    (
-      fits: [
-        (BuildTool.transceiver, Cell(4, 6), 1),
-        (BuildTool.toggle, Cell(8, 3), 1),
-      ],
-      junctions: [(Cell(2, 4), 2), (Cell(4, 4), 1)],
-      beats: 18,
-      stars: 3,
-    ),
-    (
-      fits: [
-        (BuildTool.transceiver, Cell(6, 6), 1),
-        (BuildTool.toggle, Cell(8, 3), 1),
-      ],
-      junctions: [(Cell(2, 4), 2), (Cell(4, 4), 2)],
-      beats: 20,
-      stars: 5,
-    ),
-  ],
-  [
-    (
-      fits: [..._remoteClock, (BuildTool.straight, Cell(5, 7), 1)],
-      junctions: [(Cell(4, 7), 2), (Cell(6, 7), 1)],
-      beats: 16,
-      stars: 3,
-    ),
-    (fits: _remoteClock, junctions: [], beats: 20, stars: 5),
-  ],
-  [
-    (
-      fits: [..._crossedChannels, (BuildTool.straight, Cell(4, 5), 1)],
-      junctions: [(Cell(3, 5), 2), (Cell(5, 5), 2)],
-      beats: 33,
-      stars: 3,
-    ),
-    (fits: _crossedChannels, junctions: [], beats: 37, stars: 5),
-  ],
-  [
-    (
-      fits: [..._twoPlates, (BuildTool.straight, Cell(15, 1), 1)],
-      junctions: [(Cell(14, 1), 1), (Cell(16, 1), 1)],
-      beats: 39,
-      stars: 3,
-    ),
-    (fits: _twoPlates, junctions: [], beats: 41, stars: 5),
-  ],
-  [
-    (
       fits: [
         (BuildTool.clock, Cell(7, 0), 1),
         (BuildTool.transceiver, Cell(7, 4), 1),
@@ -166,6 +187,38 @@ const radioBuilds = <List<RadioRoute>>[
       ],
       junctions: [],
       beats: 20,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [..._remoteClock, (BuildTool.straight, Cell(5, 7), 1)],
+      junctions: [(Cell(4, 7), 2), (Cell(6, 7), 1)],
+      beats: 16,
+      stars: 3,
+    ),
+    (fits: _remoteClock, junctions: [], beats: 20, stars: 5),
+  ],
+  [
+    (
+      fits: [
+        ..._crossedChannels,
+        (BuildTool.junction, Cell(13, 11), 1),
+        (BuildTool.straight, Cell(4, 5), 1),
+        (BuildTool.copy, Cell(3, 3), 2),
+      ],
+      junctions: [(Cell(3, 5), 2), (Cell(5, 5), 2)],
+      beats: 33,
+      stars: 3,
+    ),
+    (
+      fits: [
+        ..._crossedChannels,
+        (BuildTool.straight, Cell(13, 11), 2),
+        (BuildTool.copy, Cell(3, 3), 2),
+      ],
+      junctions: [],
+      beats: 37,
       stars: 5,
     ),
   ],
@@ -231,6 +284,24 @@ const radioBuilds = <List<RadioRoute>>[
       ],
       junctions: [(Cell(6, 5), 1), (Cell(10, 5), 2)],
       beats: 29,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [
+        ..._twoPlates,
+        (BuildTool.straight, Cell(15, 1), 1),
+        (BuildTool.invert, Cell(18, 7), 1),
+      ],
+      junctions: [(Cell(14, 1), 1), (Cell(16, 1), 1)],
+      beats: 39,
+      stars: 3,
+    ),
+    (
+      fits: [..._twoPlates, (BuildTool.invert, Cell(18, 7), 1)],
+      junctions: [],
+      beats: 41,
       stars: 5,
     ),
   ],
@@ -427,6 +498,7 @@ const radioBuilds = <List<RadioRoute>>[
         (BuildTool.directionalAntenna, Cell(8, 2), 4),
         (BuildTool.directionalAntenna, Cell(8, 6), 2),
         (BuildTool.straight, Cell(10, 6), 1),
+        (BuildTool.invert, Cell(3, 6), 1),
       ],
       junctions: [],
       beats: 19,
@@ -437,10 +509,22 @@ const radioBuilds = <List<RadioRoute>>[
         (BuildTool.directionalAntenna, Cell(8, 2), 4),
         (BuildTool.directionalAntenna, Cell(8, 6), 2),
         (BuildTool.elbow, Cell(10, 6), 2),
+        (BuildTool.invert, Cell(3, 6), 1),
       ],
       junctions: [],
       beats: 25,
       stars: 5,
+    ),
+    (
+      fits: [
+        (BuildTool.directionalAntenna, Cell(8, 2), 4),
+        (BuildTool.directionalAntenna, Cell(8, 6), 2),
+        (BuildTool.straight, Cell(10, 6), 1),
+        (BuildTool.invert, Cell(9, 2), 1),
+      ],
+      junctions: [],
+      beats: 19,
+      stars: 3,
     ),
   ],
   [
@@ -448,6 +532,7 @@ const radioBuilds = <List<RadioRoute>>[
       fits: [
         (BuildTool.straight, Cell(6, 2), 1),
         (BuildTool.clock, Cell(15, 2), 1),
+        (BuildTool.copy, Cell(2, 5), 2),
       ],
       junctions: [(Cell(6, 8), 2)],
       beats: 28,
@@ -457,9 +542,102 @@ const radioBuilds = <List<RadioRoute>>[
       fits: [
         (BuildTool.elbow, Cell(6, 2), 3),
         (BuildTool.clock, Cell(15, 2), 1),
+        (BuildTool.copy, Cell(2, 5), 2),
       ],
       junctions: [],
       beats: 32,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [
+        (BuildTool.omniAntenna, Cell(8, 0), 1),
+        (BuildTool.turn, Cell(2, 3), 1),
+        (BuildTool.invert, Cell(7, 2), 2),
+        (BuildTool.clock, Cell(7, 4), 2),
+      ],
+      junctions: [(Cell(2, 4), 1)],
+      beats: 40,
+      stars: 3,
+    ),
+    (
+      fits: [
+        (BuildTool.omniAntenna, Cell(8, 0), 1),
+        (BuildTool.turn, Cell(2, 3), 1),
+        (BuildTool.invert, Cell(7, 2), 2),
+        (BuildTool.clock, Cell(7, 4), 2),
+      ],
+      junctions: [(Cell(2, 4), 2)],
+      beats: 44,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [
+        (BuildTool.transceiver, Cell(7, 2), 1),
+        (BuildTool.copy, Cell(2, 2), 4),
+        (BuildTool.toggle, Cell(8, 2), 1),
+        (BuildTool.invert, Cell(1, 0), 1),
+      ],
+      junctions: [],
+      beats: 28,
+      stars: 5,
+    ),
+    (
+      fits: [
+        (BuildTool.transceiver, Cell(7, 2), 1),
+        (BuildTool.copy, Cell(2, 2), 4),
+        (BuildTool.toggle, Cell(8, 2), 1),
+        (BuildTool.invert, Cell(3, 4), 1),
+      ],
+      junctions: [(Cell(2, 3), 1), (Cell(2, 4), 2)],
+      beats: 26,
+      stars: 3,
+    ),
+  ],
+  [
+    (
+      fits: [
+        ...doubleSpiralDelivery,
+        (BuildTool.straight, Cell(6, 4), 2),
+        (BuildTool.elbow, Cell(5, 4), 3),
+        (BuildTool.junction, Cell(9, 1), 1),
+        (BuildTool.transceiver, Cell(19, 5), 1),
+        (BuildTool.directionalAntenna, Cell(16, 3), 2),
+        (BuildTool.omniAntenna, Cell(13, 3), 1),
+      ],
+      junctions: [],
+      beats: 107,
+      stars: 5,
+    ),
+    (
+      fits: [
+        ...doubleSpiralShortcut,
+        (BuildTool.straight, Cell(6, 4), 2),
+        (BuildTool.elbow, Cell(5, 4), 3),
+        (BuildTool.junction, Cell(9, 1), 1),
+        (BuildTool.transceiver, Cell(19, 5), 1),
+        (BuildTool.directionalAntenna, Cell(16, 3), 2),
+        (BuildTool.omniAntenna, Cell(13, 3), 1),
+      ],
+      junctions: [],
+      beats: 101,
+      stars: 3,
+    ),
+    (
+      fits: [
+        ...doubleSpiralDelivery,
+        (BuildTool.elbow, Cell(6, 4), 2),
+        (BuildTool.straight, Cell(5, 4), 1),
+        (BuildTool.junction, Cell(9, 1), 1),
+        (BuildTool.transceiver, Cell(19, 5), 1),
+        (BuildTool.directionalAntenna, Cell(16, 3), 2),
+        (BuildTool.omniAntenna, Cell(13, 3), 1),
+      ],
+      junctions: [],
+      beats: 105,
       stars: 5,
     ),
   ],

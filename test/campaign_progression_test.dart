@@ -6,10 +6,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/branch_builds.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
+import 'support/radio_builds.dart';
 
-JunctionMaze fullRoute(MazeSheet sheet) => sheet.group == 1
-    ? assemble(sheet.slot, routes[sheet.slot]!.first)
-    : fitPieces(sheet, branchBuilds[sheet.slot - 1].first);
+RadioRoute coverageRoute(MazeSheet sheet) => radioBuilds[sheet.slot - 1]
+    .where((r) => r.stars & 4 != 0)
+    .reduce((a, b) => a.beats < b.beats ? a : b);
+
+JunctionMaze fullRoute(MazeSheet sheet) {
+  if (sheet.group == 3) {
+    final route = sheet.coverageStar
+        ? coverageRoute(sheet)
+        : radioBuilds[sheet.slot - 1].first;
+    return assembleRadio(sheet, route);
+  }
+  return sheet.group == 1
+      ? assemble(sheet.slot, routes[sheet.slot]!.first)
+      : fitPieces(sheet, branchBuilds[sheet.slot - 1].first);
+}
 
 void main() {
   test(
@@ -37,6 +50,34 @@ void main() {
     // Each counterbuild spends the whole tray. The insert also has a faster win.
     const alternatives =
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
+          'radio-listening-post': (
+            [(Cell(7, 0), 1)],
+            [(Cell(10, 2), 2)],
+            MazeEnding.lit,
+            12,
+            5,
+          ),
+          'radio-within-reach': (
+            [(Cell(6, 0), 1)],
+            [],
+            MazeEnding.radioUnheard,
+            10,
+            0,
+          ),
+          'radio-aiming-line': (
+            [(Cell(4, 3), 1)],
+            [],
+            MazeEnding.radioUnheard,
+            5,
+            0,
+          ),
+          'radio-shared-channel': (
+            [(Cell(3, 5), 1)],
+            [],
+            MazeEnding.radioCollision,
+            7,
+            0,
+          ),
           'first-fiber': (
             [(Cell(4, 1), 1)],
             [(Cell(2, 1), 1)],
@@ -110,7 +151,7 @@ void main() {
     }
   });
 
-  for (final group in [puzzleSet, branchingPassages]) {
+  for (final group in mazeGroups) {
     for (final sheet in group.sheets.skip(group.sheets.length - 3)) {
       test('${sheet.number} delivers across every cell of the rectangle', () {
         final run = fullRoute(sheet);
@@ -121,6 +162,11 @@ void main() {
           final arriving = [...run.pulses];
           run.step();
           visited.addAll(arriving.map((pulse) => pulse.position));
+          visited.addAll(
+            run.radioHops
+                .where((hop) => !run.radioCollisions.contains(hop.to))
+                .map((hop) => hop.to),
+          );
         }
         expect(run.ending?.won, isTrue);
         expect(visited, {
@@ -168,7 +214,9 @@ void main() {
         };
         final fits = finale.group == 1
             ? routes[finale.slot]!.first.fits
-            : branchBuilds[finale.slot - 1].first;
+            : finale.group == 2
+            ? branchBuilds[finale.slot - 1].first
+            : coverageRoute(finale).fits;
         expect(fits.map((f) => f.$1).toSet(), taught);
         for (final tool in taught) {
           final miss = JunctionMaze.fromBuild(run.build);

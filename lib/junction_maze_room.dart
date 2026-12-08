@@ -124,6 +124,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     }
     final cell = switch (lesson) {
       PuzzleLesson.sockets => sheet.outsideSockets.first,
+      PuzzleLesson.interference =>
+        sheet.radioMounts.entries.firstWhere((e) => !e.value.transmits).key,
       PuzzleLesson.radioChannels ||
       PuzzleLesson.transceiver => sheet.radioMounts.keys.first,
       PuzzleLesson.omniAntenna || PuzzleLesson.directionalAntenna =>
