@@ -1579,17 +1579,18 @@ class _FiberDrawing extends CustomPainter {
     }
 
     void orientationMark(Offset corner) {
+      final side = painted ? .21 : .39;
       final mark = Path()
         ..moveTo(corner.dx, corner.dy)
-        ..relativeLineTo(.39, 0)
-        ..relativeLineTo(-.39, .39)
+        ..relativeLineTo(side, 0)
+        ..relativeLineTo(-side, side)
         ..close();
       canvas.drawPath(
         mark,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = .09
+          ..strokeWidth = painted ? .035 : .09
           ..color = SheetStyle.mazeIvory,
       );
       canvas.drawPath(mark, Paint()..color = painted ? SheetStyle.mazeInk : fittingInk);
@@ -1726,6 +1727,11 @@ class _FiberDrawing extends CustomPainter {
       canvas.rotate(angles[index].value * math.pi / 2);
       canvas.translate(-radius, -radius);
       drawPlate(drawing.rim, drawing);
+      // Print the bearing on the surface, beneath all fittings and fibers.
+      if (plate.rotates) {
+        final inset = painted ? .08 : .12;
+        orientationMark(drawing.rim.outerRect.topLeft + Offset(inset, inset));
+      }
       for (final local in plate.sockets) {
         drawSocket(drawing.localPoint(local));
       }
@@ -1791,6 +1797,7 @@ class _FiberDrawing extends CustomPainter {
             ..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);
         }
 
+        orientationMark(painted ? const Offset(-.52, -1.35) : const Offset(-.62, -1.25));
         final strands = rotor.pattern.fibers;
         fibers(
           strands,
@@ -1802,7 +1809,6 @@ class _FiberDrawing extends CustomPainter {
         for (final tip in contacts[target].moving) {
           drawContact(tip, insertJoint(tip));
         }
-        orientationMark(const Offset(-.62, -1.25));
         if (targetIndex == target) {
           targetBadge(
             target,
@@ -1824,15 +1830,12 @@ class _FiberDrawing extends CustomPainter {
       for (final tip in contacts[index].moving) {
         drawContact(tip, plateJoint(tip) - drawing.plateOrigin);
       }
-      if (plate.rotates) {
-        orientationMark(drawing.rim.outerRect.topLeft + const Offset(.12, .12));
-        if (targetIndex == index) {
-          targetBadge(
-            index,
-            drawing.rim.outerRect.topLeft - const Offset(.14, .14),
-            counterTurn: angles[index].value * math.pi / 2,
-          );
-        }
+      if (plate.rotates && targetIndex == index) {
+        targetBadge(
+          index,
+          drawing.rim.outerRect.topLeft - const Offset(.14, .14),
+          counterTurn: angles[index].value * math.pi / 2,
+        );
       }
       canvas.restore();
     }

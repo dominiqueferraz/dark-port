@@ -47,7 +47,7 @@ void main() {
     final center = layout.plateOrigin + layout.rim.center;
     final corner =
         layout.rim.outerRect.topLeft +
-        const Offset(.22, .22) -
+        const Offset(.14, .14) -
         layout.rim.center;
 
     Future<Color> sample(Offset direction) async {
@@ -80,6 +80,11 @@ void main() {
 
     final turned = Offset(-corner.dy, corner.dx);
     expect(await sample(corner), SheetStyle.mazeInk);
+    // Leave the space between the bearing and the first fiber clear.
+    expect(
+      await sample(corner + const Offset(.03, .22)),
+      isNot(SheetStyle.mazeInk),
+    );
     expect(await sample(turned), isNot(SheetStyle.mazeInk));
     await t.tap(find.byTooltip('Play'));
     await t.pump();
