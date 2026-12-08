@@ -1612,7 +1612,7 @@ class _FiberDrawing extends CustomPainter {
     }
 
     void orientationMark(Offset corner) {
-      final side = painted ? .21 : .39;
+      const side = .21;
       final mark = Path()
         ..moveTo(corner.dx, corner.dy)
         ..relativeLineTo(side, 0)
@@ -1623,7 +1623,7 @@ class _FiberDrawing extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = painted ? .035 : .09
+          ..strokeWidth = .035
           ..color = SheetStyle.mazeIvory,
       );
       canvas.drawPath(mark, Paint()..color = painted ? SheetStyle.mazeInk : fittingInk);
@@ -1760,10 +1760,9 @@ class _FiberDrawing extends CustomPainter {
       canvas.rotate(angles[index].value * math.pi / 2);
       canvas.translate(-radius, -radius);
       drawPlate(drawing.rim, drawing);
-      // Print the bearing on the surface, beneath all fittings and fibers.
+      // Keep the bearing inside the rounded rim and clear of the corner lanes.
       if (plate.rotates) {
-        final inset = painted ? .08 : .12;
-        orientationMark(drawing.rim.outerRect.topLeft + Offset(inset, inset));
+        orientationMark(drawing.rim.outerRect.topLeft + const Offset(.11, .11));
       }
       for (final local in plate.sockets) {
         drawSocket(drawing.localPoint(local));
@@ -1830,7 +1829,8 @@ class _FiberDrawing extends CustomPainter {
             ..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);
         }
 
-        orientationMark(painted ? const Offset(-.52, -1.35) : const Offset(-.62, -1.25));
+        // Print between the two upper leads, inside the disc's outline.
+        orientationMark(const Offset(-.58, -1.28));
         final strands = rotor.pattern.fibers;
         fibers(
           strands,

@@ -56,7 +56,7 @@ enum PuzzleLesson {
   ),
   rotating(
     'Rotating contacts',
-    'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The outlined triangle moves with the plate or disc and shows its current orientation.',
+    'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The small triangle near the rim turns with the plate or disc and shows its orientation.',
   ),
   insert(
     'Turning inserts',
