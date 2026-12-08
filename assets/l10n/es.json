@@ -59,7 +59,7 @@
   "Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.": "Une extremos contiguos de la fibra con una curva de 90°. Toca la pieza colocada para girarla.",
   "Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.": "Cambia 0 por 1 o 1 por 0 cuando el bit sigue la flecha. Toca el lector para invertir la flecha.",
   "Move or remove a part": "Mover o retirar una pieza",
-  "Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.": "Arrastra una pieza o un lector que hayas colocado hasta un punto compatible para moverlo. Suéltalo donde no encaje para devolverlo a la bandeja.",
+  "Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. While editing, Erase returns all fitted parts to the tray and restores the printed junction settings.": "Arrastra una pieza o un lector que hayas colocado hasta un punto compatible para moverlo. Suéltalo donde no encaje para devolverlo a la bandeja. Durante la edición, Borrar devuelve todas las piezas a la bandeja y restaura las posiciones impresas de las uniones.",
   "Return to tray": "Devolver a la bandeja",
   "Watercolour": "Acuarela",
   "Fiber Console": "Consola de fibra",

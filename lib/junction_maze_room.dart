@@ -102,6 +102,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     currentStrands = {};
   }
 
+  void erase() => setState(() {
+    run = JunctionMaze(sheet: widget.sheet);
+    selected = widget.sheet.initialTool;
+    contacts = rotationContacts(run.build);
+    revision++;
+    GameAudio.play(context, BoardCue.disconnect);
+  });
+
   void advance() {
     if (angles.any((a) => a.isAnimating)) {
       if (!run.canBuild) return;
@@ -733,6 +741,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             : const SheetIcon(SheetGlyph.play),
         resetLabel: 'Rewind',
         onReset: run.canBuild ? null : () => setState(rewind),
+        onErase: run.canBuild && run.build.hasEdits ? erase : null,
         color: sheet.usesFiberConsole ? SheetStyle.fiberPlate : null,
       ),
     );
@@ -754,7 +763,7 @@ const archiveRule =
 const tokenRule =
     'Each T1 gives one token to the first 1 that follows its arrow. A diamond around a moving digit marks its token. At Copy, the original keeps its tokens and the duplicate starts empty. For Token Run, collect every token and complete the delivery.';
 const moveFittingRule =
-    'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
+    'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. While editing, Erase returns all fitted parts to the tray and restores the printed junction settings.';
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. A 1 that reaches an aligned CLK turns its plate for the next beat.';
 const clockTargetRule =

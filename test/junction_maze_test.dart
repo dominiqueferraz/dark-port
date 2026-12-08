@@ -45,6 +45,28 @@ void main() {
       }
     },
   );
+  testWidgets('Rewind keeps fitted stock and Erase restores the sheet', (t) async {
+    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(1))));
+    final erase = find.byWidgetPredicate((w) => w is IconButton && w.tooltip == 'Erase');
+    final straight = find.byKey(const ValueKey('tool-straight'));
+    bool canErase() => t.widget<IconButton>(erase).onPressed != null;
+    expect(canErase(), isFalse);
+    await t.tap(find.byKey(const ValueKey('fit-8-3')));
+    await t.pump();
+    expect(straight, findsNothing);
+    expect(canErase(), isTrue);
+    await t.tap(find.byTooltip('Play'));
+    await t.pump();
+    expect(canErase(), isFalse);
+    await t.tap(find.byTooltip('Rewind'));
+    await t.pump();
+    expect(straight, findsNothing);
+    await t.tap(erase);
+    await t.pump();
+    expect(straight, findsOneWidget);
+    expect(canErase(), isFalse);
+  });
+
   testWidgets('drag fitted pieces between sockets or off the line', (t) async {
     final sheet = MazeSheet.atSlot(1);
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));

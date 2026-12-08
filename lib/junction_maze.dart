@@ -159,6 +159,11 @@ class MazeBuild {
   final MazeSheet sheet;
   MazeBuild(this.sheet);
 
+  bool get hasEdits =>
+      tiles.isNotEmpty ||
+      readers.isNotEmpty ||
+      junctionSettings.entries.any((e) => e.value != sheet.junctions[e.key]);
+
   int remaining(BuildTool tool) {
     final stock = sheet.stock[tool] ?? 0;
     if (tool.part case final part?) {
