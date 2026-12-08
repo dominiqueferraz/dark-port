@@ -190,7 +190,7 @@
   "A1 · Archive": "A1 · Arquivo",
   "The goal and required digits appear beside the board. A digit fills when its condition is met.": "O objetivo e os dígitos exigidos aparecem ao lado do tabuleiro. O círculo de cada dígito é preenchido quando sua condição é atendida.",
   "End of a run": "Fim da execução",
-  "A check marks the final delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. The marker shows where it ended.": "Uma marca indica a entrega final. Uma conexão aberta, uma entrega recusada ou um ciclo que repete todo o estado do tabuleiro encerra a execução. O marcador indica onde ela terminou.",
+  "A check marks the final delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.": "Uma marca indica a entrega final. Uma conexão aberta, uma entrega recusada ou um ciclo que repete todo o estado do tabuleiro encerra a execução. Toque no marcador de falha para rebobinar e editar sua montagem.",
   "Back along the strand": "De volta pela fibra",
   "Late pickup": "Coleta tardia",
   "One clock twice": "Duas passagens pelo CLK",

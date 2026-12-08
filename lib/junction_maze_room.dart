@@ -577,6 +577,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   run: run,
                   ending: end,
                   label: resultLabel!,
+                  onRewind: end.won ? null : () => setState(rewind),
                 ),
               if (run.canBuild)
                 for (var y = 0; y < widget.sheet.height; y++)
@@ -1195,11 +1196,13 @@ class _MazeResultMark extends StatelessWidget {
     required this.run,
     required this.ending,
     required this.label,
+    required this.onRewind,
   });
   final _FiberGrid grid;
   final JunctionMaze run;
   final MazeEnding ending;
   final String label;
+  final VoidCallback? onRewind;
 
   @override
   Widget build(BuildContext context) {
@@ -1223,29 +1226,38 @@ class _MazeResultMark extends StatelessWidget {
     final color = ending.won
         ? SheetStyle.paperSheet.approval
         : SheetStyle.paperSheet.stamp;
-    return Positioned(
-      left: (center.dx - size / 2).clamp(
-        0.0,
-        math.max(0.0, grid.size.width - size),
-      ),
-      top: (center.dy - size / 2).clamp(
-        0.0,
-        math.max(0.0, grid.size.height - size),
-      ),
+    final badge = Container(
       width: size,
       height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color,
+        border: Border.all(color: SheetStyle.mazeIvory, width: 1.2),
+      ),
+      child: Icon(icon, size: size * .72, color: Colors.white),
+    );
+    final bounds = Rect.fromLTWH(
+      (center.dx - size / 2).clamp(0.0, math.max(0.0, grid.size.width - size)),
+      (center.dy - size / 2).clamp(0.0, math.max(0.0, grid.size.height - size)),
+      size,
+      size,
+    );
+    return Positioned.fromRect(
+      rect: onRewind == null
+          ? bounds
+          : bounds.inflate((kMinInteractiveDimension - size) / 2),
       child: Semantics(
         key: const ValueKey('maze-board-result'),
         liveRegion: true,
         label: label,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color,
-            border: Border.all(color: SheetStyle.mazeIvory, width: 1.2),
-          ),
-          child: Icon(icon, size: size * .72, color: Colors.white),
-        ),
+        hint: onRewind == null ? null : context.t('Rewind'),
+        child: onRewind == null
+            ? badge
+            : IconButton(
+                onPressed: onRewind,
+                padding: EdgeInsets.zero,
+                icon: badge,
+              ),
       ),
     );
   }

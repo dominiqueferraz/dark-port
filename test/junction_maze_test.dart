@@ -486,11 +486,20 @@ void main() {
       expect(find.textContaining(BuildTool.clock.rule), findsOneWidget);
       await tap(find.byTooltip('Close'));
       expect(find.byTooltip('Maze help'), findsNothing);
-      await t.tap(find.byTooltip('Play'));
-      await until(find.byTooltip('Edit launch build'));
-      await tap(find.byTooltip('Edit launch build'));
       final route = routes[1]!.first;
-      for (final (tool, cell, taps) in route.fits) {
+      final (firstTool, firstCell, firstTaps) = route.fits.first;
+      await fit(firstTool.name, firstCell.x, firstCell.y, firstTaps);
+      await t.tap(find.byTooltip('Play'));
+      final mark = find.byKey(const ValueKey('maze-board-result'));
+      await until(mark);
+      expect(
+        find.descendant(of: mark, matching: find.byIcon(Icons.close)),
+        findsOneWidget,
+      );
+      await tap(mark);
+      expect(mark, findsNothing);
+      expect(find.byTooltip('Play'), findsOneWidget);
+      for (final (tool, cell, taps) in route.fits.skip(1)) {
         await fit(tool.name, cell.x, cell.y, taps);
       }
       for (final (cell, taps) in route.junctions) {
@@ -515,7 +524,6 @@ void main() {
       expect(fitting, findsNothing);
       expect(find.byType(TrayPartFace), findsNothing);
       await t.tap(find.byTooltip('Play'));
-      final mark = find.byKey(const ValueKey('maze-board-result'));
       await until(mark);
       expect(
         t.widget<Semantics>(mark).properties.label,
