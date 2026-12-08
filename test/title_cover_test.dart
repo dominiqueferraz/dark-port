@@ -1,4 +1,5 @@
 import 'package:dark_port/how_to_play.dart';
+import 'package:dark_port/puzzle_lesson.dart';
 import 'package:dark_port/localization.dart';
 import 'package:dark_port/title_cover.dart';
 import 'package:dark_port/watercolour_art.dart';
@@ -45,7 +46,7 @@ void main() {
                   .copyWith(textScaler: const TextScaler.linear(1.5)),
               child: child!,
             ),
-            home: const Scaffold(body: HowToPlay()),
+            home: Scaffold(body: HowToPlay(lessons: PuzzleLesson.values.toSet())),
           ),
         );
         await tester.pumpAndSettle();

@@ -30,7 +30,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context) => DraftingAlertDialog(
         title: context.t('Reset all progress?'),
         content: Text(
-          context.t('This clears earned stars and locks later puzzles again.'),
+          context.t('This clears your stars and parts guide, locks later puzzles and shows introduction tips again.'),
         ),
         actions: [
           DraftingDialogButton(

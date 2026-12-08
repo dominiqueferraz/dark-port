@@ -2,6 +2,8 @@
 
 Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its fifteen sheets unlocks **Branching Passages**, ten mazes built around Turn, Toggle and Sorter.
 
+On your first visit, a bubble shows how to build and run a puzzle. New parts introduce themselves as you reach them. Tap the example to try its settings, including all three Crossing pairings. Revisit any example in the sheet’s **Parts guide** or open **How to play** on the title screen to see the parts you’ve encountered.
+
 | Sheets | What the player builds |
 | --- | --- |
 | 1.1 · Second Pass | Fit three pieces to deliver a 1. The perimeter passage also picks up a token. |

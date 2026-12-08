@@ -106,15 +106,11 @@ void main() {
       await tap(find.byTooltip('Close'));
       await tap(find.text('How to play'));
       await capture('how-to-play');
-      for (final (tab, entry) in [
-        ('Controls', 'Fit and turn'),
-        ('Parts', 'Four-port junction'),
-        ('Terminals', 'R1 · Receiver'),
-      ]) {
-        await tap(find.text(tab));
-        expect(find.text(entry).hitTestable(), findsOneWidget);
-        await capture('help-${tab.toLowerCase()}');
-      }
+      expect(find.text('Parts'), findsNothing);
+      expect(find.text('Terminals'), findsNothing);
+      await tap(find.text('Controls'));
+      expect(find.text('Fit and turn').hitTestable(), findsOneWidget);
+      await capture('help-controls');
       await tap(find.byTooltip('Close'));
       await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
@@ -163,6 +159,7 @@ void main() {
           final card = find.byKey(ValueKey('open-${sheet.progressId}'));
           await tester.ensureVisible(card);
           await tap(card);
+          await dismissPuzzleTips(tester);
           expect(find.text(sheet.number), findsOneWidget);
           final screen = MediaQuery.sizeOf(
             tester.element(find.byType(PuzzleBrief)),

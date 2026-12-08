@@ -550,6 +550,8 @@ void main() {
       expect(t.widget<InkWell>(second).onTap, isNotNull);
       expect(find.descendant(of: first, matching: find.text('DONE')), findsNothing);
       await tap(first);
+      await tap(find.text('Skip tips'));
+      final writesBeforePlaying = store.writes;
       await tap(find.byKey(const ValueKey('solution-stars')));
       expect(find.text('Short Route'), findsOneWidget);
       await tap(find.byTooltip('Close'));
@@ -608,13 +610,13 @@ void main() {
         of: find.byKey(const ValueKey('playing-area')),
         matching: find.byType(SolutionStar),
       ), findsNothing);
-      expect(store.writes, 1);
+      expect(store.writes, writesBeforePlaying + 1);
       await t.tap(find.byTooltip('Replay'));
       await t.pump();
       expect(find.text('Beat 1'), findsOneWidget);
       expect(mark, findsNothing);
       await until(mark);
-      expect(store.writes, 1);
+      expect(store.writes, writesBeforePlaying + 1);
       expect(store.stars['second-pass'], 3);
       await tap(find.byTooltip('Rewind'));
       expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
@@ -640,9 +642,14 @@ class _MemoryMazeStore extends MazeStore {
   int writes = 0;
   Map<String, int> stars = {};
   @override
-  Future<Map<String, int>> load() async => Map.of(stars);
+  Future<MazeProgress> loadProgress() async =>
+      (stars: Map.of(stars), opened: <String>{}, acknowledged: <String>{});
   @override
-  Future<void> write(Map<String, int> values) async {
+  Future<void> write(
+    Map<String, int> values, {
+    Set<String> opened = const {},
+    Set<String> acknowledged = const {},
+  }) async {
     writes++;
     stars = Map.of(values);
   }

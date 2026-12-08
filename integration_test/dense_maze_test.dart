@@ -75,6 +75,7 @@ void main() {
 
       for (final marks in [5, 7]) {
         await press('open-${doubleSpiral.progressId}');
+          await dismissPuzzleTips(tester);
         if (marks == 5) await capture('opening');
         final fits = marks == 5 ? doubleSpiralDelivery : doubleSpiralShortcut;
         for (final (tool, at, taps) in fits) {

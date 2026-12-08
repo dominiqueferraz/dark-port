@@ -71,6 +71,7 @@ void main() {
       for (final (i, sheet) in branchingPassages.sheets.indexed) {
         for (final (j, route) in branchBuilds[i].indexed) {
           await tap(find.byKey(ValueKey('open-${sheet.progressId}')));
+          await dismissPuzzleTips(tester);
           for (final (part, cell, taps) in route) {
             await tap(find.byKey(ValueKey('tool-${part.name}')));
             for (var n = 0; n < taps; n++) {
