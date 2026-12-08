@@ -108,14 +108,19 @@ class TerminalBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pitch = MediaQuery.textScalerOf(context).scale(34);
-    final faceHeight = part == FiberPart.token
-        ? _tokenSlot.height
-        : _terminalArt(part).faceIn(Offset.zero & _terminalSlot).height;
+    final art = part == FiberPart.token
+        ? WatercolourArt.sink
+        : _terminalArt(part);
+    final faceHeight = art.faceIn(Offset.zero & _terminalSlot).height;
+    // The square token shares the capsule height in readings and lesson icons.
+    final drawingPitch = part == FiberPart.token
+        ? pitch * faceHeight / _tokenSlot.height
+        : pitch;
     final height = pitch * (faceHeight + .06);
     return ExcludeSemantics(
       child: CustomPaint(
         size: Size(pitch, height),
-        painter: _TerminalDrawing(part, context.sheet, pitch),
+        painter: _TerminalDrawing(part, context.sheet, drawingPitch),
       ),
     );
   }

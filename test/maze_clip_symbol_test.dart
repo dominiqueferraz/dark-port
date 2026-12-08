@@ -110,6 +110,22 @@ void main() {
     expect(find.text('Clock targets'), findsNothing);
   });
 
+  testWidgets('T1 uses the receiver badge height at each text scale', (t) async {
+    const token = TerminalBadge(FiberPart.token);
+    const receiver = TerminalBadge(FiberPart.receiver);
+    for (final scale in [1.0, 2.0]) {
+      await t.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: const Center(child: Row(children: [token, receiver])),
+          ),
+        ),
+      );
+      expect(t.getSize(find.byWidget(token)), t.getSize(find.byWidget(receiver)));
+    }
+  });
+
   testWidgets('player themes preserve each symbol silhouette', (t) async {
     // Compare occupied pixels so changes of ink and paper texture are allowed.
     Future<void> compare(Widget symbol, String name, double minimum) async {
