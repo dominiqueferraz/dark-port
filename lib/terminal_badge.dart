@@ -8,15 +8,19 @@ import 'sheet_style.dart';
 import 'watercolour_art.dart';
 
 const _terminalSlot = Size(.91, .70);
+const _tokenSlot = Size.square(.78);
+
+Size _slotFor(FiberPart? part) =>
+    part == FiberPart.token ? _tokenSlot : _terminalSlot;
 
 WatercolourArt _terminalArt(FiberPart? part) => switch (part) {
   null => WatercolourArt.source,
-  FiberPart.token => WatercolourArt.token,
   FiberPart.output ||
   FiberPart.dock ||
   FiberPart.archive ||
   FiberPart.receiver ||
   FiberPart.zeroReceiver => WatercolourArt.sink,
+  FiberPart.token ||
   FiberPart.toggle ||
   FiberPart.turn ||
   FiberPart.sorter ||
@@ -24,6 +28,27 @@ WatercolourArt _terminalArt(FiberPart? part) => switch (part) {
   FiberPart.clock ||
   FiberPart.invert => throw ArgumentError.value(part),
 };
+
+void paintTokenFace(
+  Canvas canvas,
+  Rect bounds, {
+  required Color fill,
+  required Color outline,
+  required double strokeWidth,
+}) {
+  final face = RRect.fromRectAndRadius(
+    bounds,
+    Radius.circular(bounds.width * .12),
+  );
+  canvas.drawRRect(face, Paint()..color = fill);
+  canvas.drawRRect(
+    face,
+    Paint()
+      ..color = outline
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth,
+  );
+}
 
 /// Draw the terminal at the origin. A single source is marked with its bit.
 Rect paintTerminalBadge(
@@ -35,11 +60,30 @@ Rect paintTerminalBadge(
   required Color ink,
 }) {
   final label = part?.label ?? '1';
+  final dimensions = _slotFor(part) * pitch;
   final slot = Rect.fromCenter(
     center: Offset.zero,
-    width: pitch * _terminalSlot.width,
-    height: pitch * _terminalSlot.height,
+    width: dimensions.width,
+    height: dimensions.height,
   );
+  if (part == FiberPart.token) {
+    paintTokenFace(
+      canvas,
+      slot,
+      fill: fill,
+      outline: sheet.usesWatercolourPaper ? sheet.approval : ink,
+      strokeWidth: pitch * .045,
+    );
+    paintLettering(
+      canvas,
+      label,
+      Offset.zero,
+      size: pitch * .49,
+      color: ink,
+      maxWidth: slot.width * .73,
+    );
+    return slot;
+  }
   final face = _terminalArt(part).paintSymbolFace(
     canvas,
     slot,
@@ -64,8 +108,10 @@ class TerminalBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pitch = MediaQuery.textScalerOf(context).scale(34);
-    final face = _terminalArt(part).faceIn(Offset.zero & _terminalSlot);
-    final height = pitch * (face.height + .06);
+    final faceHeight = part == FiberPart.token
+        ? _tokenSlot.height
+        : _terminalArt(part).faceIn(Offset.zero & _terminalSlot).height;
+    final height = pitch * (faceHeight + .06);
     return ExcludeSemantics(
       child: CustomPaint(
         size: Size(pitch, height),

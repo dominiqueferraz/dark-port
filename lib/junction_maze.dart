@@ -4,6 +4,8 @@ part 'puzzle_set.dart';
 part 'branching_passages.dart';
 part 'dense_maze.dart';
 part 'campaign_finales.dart';
+part 'maze_radio.dart';
+part 'radio_links.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
 typedef Rotor = ({int plate, Cell center, InsertPattern pattern, int openingTurns});
@@ -105,11 +107,16 @@ enum BuildTool {
   sorter('Sorter'),
   copy('Copy'),
   clock('CLK'),
-  invert('NOT');
+  invert('NOT'),
+  transceiver('Transceiver'),
+  omniAntenna('Omnidirectional antenna'),
+  directionalAntenna('Directional antenna');
 
   const BuildTool(this.label);
   final String label;
   bool get routing => this == turn || this == toggle || this == sorter;
+  bool get radio =>
+      this == transceiver || this == omniAntenna || this == directionalAntenna;
   bool get fourHeadings => routing || this == copy;
   String get rule => switch (this) {
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
@@ -120,6 +127,9 @@ enum BuildTool {
     sorter => 'Feed the back of the numbered fitting. Each bit takes one exit, straight for 0 or right for 1. Tap the fitted Sorter to rotate its ports.',
     copy => 'The straight line on Copy carries the original bit. Its branch arrow shows where the duplicate goes. Fit it on a fixed outer crossing and aim its arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
     clock => 'Fit CLK on a straight fiber. Tap a fitted CLK to cycle through both input directions for each moving plate or disc. The tray shows its arrow and target. A bit must enter from behind the arrow. A 1 turns the target 90° clockwise and a 0 holds it still. Entry from any other side stops the run.',
+    transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
+    omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
+    directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
     invert => 'Fit NOT on a straight fiber. It flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
 
@@ -151,6 +161,7 @@ const junctionPassages = <List<FiberLane>>[
 class MazeBuild {
   final tiles = <PlateSocket, List<FiberLane>>{};
   final readers = <Cell, FiberReceiver>{};
+  final radioFittings = <Cell, int>{};
   final junctionSettings = <Cell, int>{};
   BuildTool? toolAt(PlateSocket? cell) {
     final lanes = tiles[cell];
@@ -166,10 +177,17 @@ class MazeBuild {
   bool get hasEdits =>
       tiles.isNotEmpty ||
       readers.isNotEmpty ||
+      radioFittings.isNotEmpty ||
       junctionSettings.entries.any((e) => e.value != sheet.junctions[e.key]);
 
   int remaining(BuildTool tool) {
     final stock = sheet.stock[tool] ?? 0;
+    if (tool.radio) {
+      return stock -
+          radioFittings.keys
+              .where((cell) => sheet.radioMounts[cell]!.tool == tool)
+              .length;
+    }
     if (tool.part case final part?) {
       return stock - readers.values.where((r) => r.part == part).length;
     }
@@ -179,7 +197,8 @@ class MazeBuild {
   MazeBuild copy() => MazeBuild(sheet)
     ..junctionSettings.addAll(junctionSettings)
     ..tiles.addAll(tiles)
-    ..readers.addAll(readers);
+    ..readers.addAll(readers)
+    ..radioFittings.addAll(radioFittings);
 }
 
 final puzzleSet = (
@@ -194,9 +213,16 @@ final branchingPassages = (
   title: 'Branching Passages',
   sheets: List<MazeSheet>.unmodifiable(_branchingSheets),
 );
+final radioLinks = (
+  number: 3,
+  title: 'Radio Links',
+  sheets: List<MazeSheet>.unmodifiable(_radioSheets),
+);
 final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
-    ? [(number: 1, title: 'Maze Lab', sheets: [doubleSpiral])]
-    : [puzzleSet, branchingPassages];
+    ? [
+        (number: 1, title: 'Maze Lab', sheets: [doubleSpiral]),
+      ]
+    : [puzzleSet, branchingPassages, radioLinks];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];
 
 class MazePlate {
@@ -207,6 +233,12 @@ class MazePlate {
     required this.sockets,
     this.rotates = false,
   }) : assert(side > 0);
+  const MazePlate.field()
+    : origin = const Cell(0, 0),
+      side = 0,
+      rotates = false,
+      fixedPlate = const {},
+      sockets = const {};
   final Cell origin;
   final int side;
   final bool rotates;
@@ -297,6 +329,7 @@ class MazeSheet {
     required this.height,
     required this.source,
     this.sourceHeading = 0,
+    this.radioMounts = const {},
     required this.outside,
     required this.fixtures,
     required this.stock,
@@ -360,6 +393,7 @@ class MazeSheet {
   };
   final BuildTool initialTool;
   final int width, height, sourceHeading;
+  final Map<Cell, RadioMount> radioMounts;
   final Cell source;
   final FiberMap outside;
   final Set<Cell> outsideSockets;
@@ -383,11 +417,16 @@ class MazeSheet {
           ? 'Collect every T1 token and fill OUT.'
           : 'Collect T1 before filling OUT.';
     }
-    if (has(FiberPart.archive)) return 'Carry the T1 token to A1.';
+    if (has(FiberPart.archive)) {
+      return tokenStations > 1
+          ? 'Collect every T1 token and deliver a token-bearing 1 to A1.'
+          : 'Carry the T1 token to A1.';
+    }
     if (dispatches.isNotEmpty) {
       return 'Collect T1 and complete the numbered deliveries.';
     }
     if (has(FiberPart.zeroReceiver)) return 'Collect T1 and deliver a 0 to R0.';
+    if (radioMounts.isNotEmpty) return 'Collect T1 and light R1.';
     return 'Collect T1 and deliver the token to R1.';
   }
 
@@ -396,7 +435,7 @@ class MazeSheet {
   // Each mount supplies an initial target. Fixed clocks retain that target.
   final Map<Cell, int>? clockSites;
   final Set<Cell>? inverterSites;
-  late final plates = [west, ?east, ?third];
+  late final plates = [if (west.side > 0) west, ?east, ?third];
   late final _westToEast = [...plates]
     ..sort((a, b) => a.origin.x.compareTo(b.origin.x));
   int plateIndex(Cell p) => plates.indexWhere((plate) => plate.contains(p));
@@ -467,7 +506,7 @@ class JunctionMaze {
     ...List.filled(sheet.plates.length, 0),
     for (final rotor in sheet.rotors) rotor.openingTurns,
   ];
-  int get turns => rotations.first;
+  int get turns => rotations.firstOrNull ?? 0;
   int clockTargetAt(Cell cell) =>
       readerAt(cell)?.clockTarget ?? sheet.initialClockTargetAt(cell);
   FiberMap get plate => {
@@ -493,8 +532,9 @@ class JunctionMaze {
     return p;
   }
 
-  BuildTool? fittedToolAt(Cell p) =>
-      build.readers[p]?.part.clipTool ?? build.toolAt(sheet.socketAt(p));
+  BuildTool? fittedToolAt(Cell p) => build.radioFittings.containsKey(p)
+      ? sheet.radioMounts[p]!.tool
+      : build.readers[p]?.part.clipTool ?? build.toolAt(sheet.socketAt(p));
 
   int junctionSetting(Cell launchCell) =>
       build.junctionSettings[launchCell] ??
@@ -547,7 +587,14 @@ class JunctionMaze {
   bool get canBuild => beat == 0 && ending == null;
   bool canFit(Cell p, BuildTool tool) {
     if (!canBuild) return false;
-    if (sheet.crossingMounts.contains(p) && tool != BuildTool.junction) return false;
+    final radio = sheet.radioMounts[p];
+    if (radio != null || tool.radio) {
+      return radio?.tool == tool &&
+          (build.radioFittings.containsKey(p) || build.remaining(tool) > 0);
+    }
+    if (sheet.crossingMounts.contains(p) && tool != BuildTool.junction) {
+      return false;
+    }
     if (tool.part == null) {
       final socket = sheet.socketAt(p);
       return socket != null &&
@@ -599,6 +646,14 @@ class JunctionMaze {
 
   bool fit(Cell p, BuildTool tool) {
     if (!canFit(p, tool)) return false;
+    if (tool.radio) {
+      final old = build.radioFittings[p];
+      build.radioFittings[p] =
+          old != null && tool == BuildTool.directionalAntenna
+          ? (old + 1) % 4
+          : old ?? sheet.radioMounts[p]!.aim;
+      return true;
+    }
     final socket = sheet.socketAt(p);
     if (tool == BuildTool.junction) {
       final next = build.toolAt(socket) == tool
@@ -634,6 +689,15 @@ class JunctionMaze {
   bool dropFitting(Cell from, Cell? to) {
     final tool = fittedToolAt(from);
     if (!canBuild || tool == null || from == to) return false;
+    if (tool.radio) {
+      final aim = build.radioFittings.remove(from)!;
+      if (to != null &&
+          !build.radioFittings.containsKey(to) &&
+          canFit(to, tool)) {
+        build.radioFittings[to] = aim;
+      }
+      return true;
+    }
     final clip = build.readers.remove(from);
     final tile = clip == null ? build.tiles.remove(sheet.socketAt(from)) : null;
     if (to == null || !canFit(to, tool)) return true;
@@ -683,6 +747,14 @@ class JunctionMaze {
   Cell? openJoint;
   ({int beat, bool token})? dockReceipt;
   final _seen = <String>{};
+  var _onAir = <RadioWave>[], _arrivingRadio = <RadioWave>[];
+  Iterable<RadioWave> get outgoingRadio => _onAir;
+  Iterable<RadioWave> get arrivingRadio => _arrivingRadio;
+  bool get radioInFlight => _onAir.isNotEmpty;
+  final radioHops = <RadioHop>[];
+  final radioCollisions = <Cell>{};
+  final radioMisses = <Cell>{};
+  (MazeEnding, Cell)? _radioFailure;
   final turnedToggles = <Cell>{};
   bool _passedRouteGoal = false;
   final _coveredCells = <Cell>{};
@@ -715,6 +787,9 @@ class JunctionMaze {
       dockReceipt = null;
       _nextSource = false;
       _seen.clear();
+      _onAir.clear();
+      _receiveRadio();
+      _radioFailure = null;
       beat++;
       return;
     }
@@ -737,7 +812,9 @@ class JunctionMaze {
     // Existing pulses arrive in launch order. New copies start moving next beat.
     // Every strand on this beat uses the same starting plate orientations.
     beat++;
-    var advanced = false;
+    final radioAdvanced = _onAir.isNotEmpty;
+    final received = _receiveRadio();
+    var advanced = radioAdvanced;
     for (final pulse in pulses) {
       _focus = pulse;
       pulse.incoming = null;
@@ -764,6 +841,20 @@ class JunctionMaze {
       }
       pulse.position = next;
       var exit = lane.a == entry ? lane.b : lane.a;
+      final radio = sheet.radioMounts[next];
+      if (radio != null) {
+        if (!radio.transmits || radio.heading != heading) {
+          ending = MazeEnding.blockedPort;
+          break;
+        }
+        if (radio.tool == BuildTool.transceiver && antennaAt(next) == null) {
+          openJoint = next;
+          ending = MazeEnding.openEnd;
+          break;
+        }
+        _transmit(next, pulse.digit);
+        continue;
+      }
       final device = readerAt(next);
       if (device?.part == FiberPart.clock && !device!.reads(heading)) {
         ending = MazeEnding.blockedPort;
@@ -825,15 +916,20 @@ class JunctionMaze {
         rotations[read.target]++;
       }
     }
-    pulses = [...survivors, ...copies];
+    pulses = [...survivors, ...copies, ...received];
     if (ending != null || _nextSource) return;
-    if (pulses.isEmpty) {
+    if (pulses.isEmpty && _onAir.isEmpty) {
+      if (_radioFailure case (final failure, final cell)) {
+        ending = failure;
+        _focus = MazePulse(cell, 0, 0);
+        return;
+      }
       ending = sheet.has(FiberPart.archive)
           ? MazeEnding.archiveShort
           : MazeEnding.outputShort;
       return;
     }
-    _focus = pulses.first;
+    if (pulses.isNotEmpty) _focus = pulses.first;
     // Token pickups are permanent within a run. Their count distinguishes
     // each change to the shared inventory when checking for a loop.
     final state = StringBuffer()
@@ -848,6 +944,9 @@ class JunctionMaze {
       state.write(
         '/${p.position.x},${p.position.y},${p.heading},${p.digit},${p.tokens}',
       );
+    }
+    for (final message in _onAir) {
+      state.write('/TX:${message.from.x},${message.from.y},${message.digit}');
     }
     if (!_seen.add(state.toString())) ending = MazeEnding.orbit;
   }
@@ -918,6 +1017,8 @@ class JunctionMaze {
 
 enum MazeEnding {
   blockedPort('The bit reached a closed port.'),
+  radioUnheard('No matching antenna received the bit.'),
+  radioCollision('Two radio bits reached the same receiver on the same beat.'),
   outputBusy('Two bits reached OUT on the same beat.'),
   outputShort('All pulses arrived before OUT was full.'),
   outputFull('OUT recorded the complete sequence.'),

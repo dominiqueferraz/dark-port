@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 16 mazes built around Turn, Toggle and Sorter.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 16 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 22 mazes about sending fiber bits by radio.
 
 On your first visit, a bubble shows how to build and run a puzzle. New parts introduce themselves as you reach them. The bubble shows the available settings, including all three Crossing pairings. Tap anywhere to read the next tip or close the last one. Revisit any example in the sheet’s **Parts guide** or open **How to play** on the title screen to see the parts you’ve encountered.
 
@@ -37,6 +37,8 @@ Dots mark the fiber contacts on both sides of a moving rim. They meet at every q
 
 Tray symbols match the fitted pieces. Follow the arrow on CLK and NOT. Tap a fitted CLK to cycle through both input directions on each moving plate or disc. The parts tray shows the current target. Straights, elbows and each passage through a crossing carry the pulse in either direction. Drag a part from the tray to an empty socket or compatible mount, or select it and tap its destination. Drag a fitted piece to move it, or drop it anywhere it cannot fit to return it to the tray. Spread two fingers to zoom in up to 10×. Drag the background to pan, and pinch inward to return to the full board. Back returns to the set. Home returns to the title. Each puzzle awards a Delivery star and two route stars across replays. Tap the stars beside the puzzle title to see the goals. During playback the beat count occupies that spot. Hold a tray icon to see the part name and rule. Group cards show the total earned on this device. The Watercolour and Fiber Console themes share the same board geometry and tray. [Game rules](prd.md).
 
+In Radio Links, fit a transceiver or antenna on a labeled TX or RX mount. Match channel letters and aim directional antennas at their partners. Tap a radio station to preview coverage. A recovered bit enters fiber after one radio beat and starts without a token. Two calls reaching the same receiver on one beat silence that receiver. Other receivers within range can still recover a single call. A recovered bit can clock a plate for the next arrival. Each sheet has a fast passage and a longer T1 route. [Radio Links route record](switchback-maze-plan.md#group-3--radio-links)
+
 ## Play on iPhone
 
 Run `flutter pub get` and `flutter devices` from this directory. With an iPhone connected and Developer Mode enabled, sign in to the developer team in Xcode Settings → Accounts and run `flutter run --flavor DarkPort -d <device-id>`. The iOS bundle ID and Android application ID are both `group.kleinfour.games.darkport`.
@@ -59,4 +61,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 16 Group 2 sheets.
+Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 16 Group 2 sheets. Run the same command with `integration_test/radio_links_test.dart` for Radio Links in both themes.

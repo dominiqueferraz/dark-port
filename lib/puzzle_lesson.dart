@@ -30,7 +30,7 @@ enum PuzzleLesson {
   ),
   token(
     'T1 · Token',
-    'Each T1 gives one token to the first 1 that follows its arrow. A diamond around a moving digit marks its token. For Token Run, collect every token and complete the delivery.',
+    'Each T1 gives one token to the first 1 that follows its arrow. A square around a moving digit marks its token. For Token Run, collect every token and complete the delivery.',
     terminal: FiberPart.token,
   ),
   output(
@@ -86,7 +86,14 @@ enum PuzzleLesson {
   copy.tool(BuildTool.copy),
   turn.tool(BuildTool.turn),
   toggle.tool(BuildTool.toggle),
-  sorter.tool(BuildTool.sorter);
+  sorter.tool(BuildTool.sorter),
+  transceiver.tool(BuildTool.transceiver),
+  omniAntenna.tool(BuildTool.omniAntenna),
+  directionalAntenna.tool(BuildTool.directionalAntenna),
+  radioChannels(
+    'Radio channels',
+    'Tap a radio mount to see how far its signal reaches across the board in grid cells. Watch the expanding wave carry the bit to each matching RX in range on the next beat. Two calls reaching one RX on the same beat interfere. That RX stays silent. Other receivers can still decode a single call. A recovered 1 turns a CLK target and a 0 holds it.',
+  );
 
   const PuzzleLesson(this._title, this._rule, {this.terminal}) : tool = null;
   const PuzzleLesson.tool(this.tool) : _title = '', _rule = '', terminal = null;
@@ -109,6 +116,18 @@ enum PuzzleLesson {
       else
         values.firstWhere((lesson) => lesson.terminal == fixture.part),
     for (final tool in sheet.stock.keys) forTool(tool),
+    if (sheet.radioMounts.isNotEmpty) ...{
+      transceiver,
+      if (sheet.radioMounts.values.any(
+        (mount) => mount.antenna == RadioAntenna.omni,
+      ))
+        omniAntenna,
+      if (sheet.radioMounts.values.any(
+        (mount) => mount.antenna == RadioAntenna.directional,
+      ))
+        directionalAntenna,
+      radioChannels,
+    },
     if (sheet.outsideSockets.isNotEmpty) sockets,
     if (sheet.plates.any((p) => p.sockets.isNotEmpty)) plateSockets,
     if (sheet.routingSites.isNotEmpty) routingSeat,

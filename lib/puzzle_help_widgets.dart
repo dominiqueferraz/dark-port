@@ -88,6 +88,7 @@ class _LessonExample extends StatelessWidget {
     PuzzleLesson.crossing => junctionPassages.length,
     PuzzleLesson.straight || PuzzleLesson.clock || PuzzleLesson.invert => 2,
     PuzzleLesson.rotating || PuzzleLesson.insert => 4,
+    PuzzleLesson.transceiver || PuzzleLesson.omniAntenna => 1,
     _ when lesson.tool != null => 4,
     _ => 1,
   };
@@ -127,6 +128,10 @@ class _LessonExample extends StatelessWidget {
     return switch (lesson) {
       PuzzleLesson.introduction => const SheetIcon(SheetGlyph.play, size: 28),
       PuzzleLesson.source => const TerminalBadge.source(),
+      PuzzleLesson.radioChannels => const MazeToolIcon(
+        BuildTool.transceiver,
+        size: 30,
+      ),
       PuzzleLesson.dispatch => DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(color: context.sheet.ink),

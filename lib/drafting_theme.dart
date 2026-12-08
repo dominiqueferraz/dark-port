@@ -184,9 +184,18 @@ void paintLettering(
   Offset center, {
   double size = 10,
   required Color color,
+  double? maxWidth,
 }) {
   final painter = layoutDraftingLettering(text, size: size, color: color);
-  painter.paint(canvas, center - painter.size.center(Offset.zero));
+  if (maxWidth != null && painter.width > maxWidth) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(maxWidth / painter.width);
+    painter.paint(canvas, -painter.size.center(Offset.zero));
+    canvas.restore();
+  } else {
+    painter.paint(canvas, center - painter.size.center(Offset.zero));
+  }
   painter.dispose();
 }
 

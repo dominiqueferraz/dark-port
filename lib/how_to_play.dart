@@ -85,7 +85,8 @@ class HowToPlay extends StatelessWidget {
       if (lessons.any((l) => l.tool != null))
         'Parts': [
           for (final lesson in lessons)
-            if (lesson.tool != null) LessonEntry(lesson),
+            if (lesson.tool != null || lesson == PuzzleLesson.radioChannels)
+              LessonEntry(lesson),
         ],
       if (lessons.any((l) => l.terminal != null))
         'Terminals': [

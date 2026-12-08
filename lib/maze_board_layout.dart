@@ -62,13 +62,34 @@ List<RotationContacts> rotationContacts(MazeBuild build) {
   ];
 }
 
+/// Distances on the drawing keep the expanding front round even where the
+/// chart gives optical leads extra space. Eligibility still uses grid cells.
+class RadioWavefront {
+  RadioWavefront(this.coverage, this.distances, this.reach);
+
+  final Path coverage;
+  final Map<Cell, double> distances;
+  final double reach;
+  late final double _boundary = distances.isEmpty
+      ? reach
+      : .8 * distances.values.reduce(math.min);
+
+  double radiusAt(double progress, {required bool receiving}) {
+    if (!receiving) return _boundary * progress;
+    // Finish sweeping the coverage area by the last quarter of the receive
+    // beat so even the farthest listener can show its digit before moving it.
+    final speed = math.max(_boundary, (reach - _boundary) / .75);
+    return math.min(reach, _boundary + speed * progress);
+  }
+}
+
 typedef _PlateSpan = ({int start, int end, double before, double after});
 typedef _SideRuns = ({int edge, bool left, int row, List<double> savings});
 
 /// Drawing coordinates in cell units. The routing model always advances one cell.
 class MazeBoardLayout {
   MazeBoardLayout(this.sheet, {MazePlate? plate, this.leadSpacing = Size.zero})
-    : plate = plate ?? sheet.plates.first;
+    : plate = plate ?? sheet.west;
   final MazeSheet sheet;
   final MazePlate plate;
   final Size leadSpacing;
@@ -103,6 +124,8 @@ class MazeBoardLayout {
   static const _contactClearance = .20;
   static const _stubContactReach = .50;
   static const socketWidth = .68;
+  static const radioBadgeSize = Size(1.20, .74);
+  static const _antennaLead = .65;
 
   final _drawings = <MazePlate, MazeBoardLayout>{};
   MazeBoardLayout forPlate(MazePlate p) => p == plate
@@ -136,7 +159,8 @@ class MazeBoardLayout {
   Offset _project(Cell cell) {
     // Expand each distinct plate span once. Transfer strands share one sheet
     // coordinate system even when the plates are in different orientations.
-    return localPoint(cell) + Offset(_axisShift(cell.x, true), _rowShift(cell));
+    return localPoint(cell) + Offset(_axisShift(cell.x, true), _rowShift(cell)) +
+        (_radioSpacing.endpoints[cell] ?? Offset.zero);
   }
 
   double _rowShift(Cell cell) {
@@ -157,6 +181,7 @@ class MazeBoardLayout {
   // boundary, and leave the plate itself on its original square grid.
   List<_SideRuns> _findSideRuns() {
     if (sheet.fillPlayingArea ||
+        sheet.radioMounts.isNotEmpty ||
         sheet.plates.length != 1 ||
         sheet.rotors.isNotEmpty ||
         plate.rotates) {
@@ -203,6 +228,9 @@ class MazeBoardLayout {
     }
     shift +=
         stationarySteps * (horizontal ? leadSpacing.width : leadSpacing.height);
+    for (final gap in (horizontal ? _radioSpacing.columns : _radioSpacing.rows)) {
+      if (value > gap) shift += _antennaLead;
+    }
     return shift -
         (horizontal ? _xSavings : _ySavings)[value.clamp(
           0,
@@ -222,7 +250,7 @@ class MazeBoardLayout {
   }) {
     final count = horizontal ? sheet.width : sheet.height;
     final savings = List.filled(count, 0.0);
-    if (sheet.fillPlayingArea) return savings;
+    if (sheet.fillPlayingArea || sheet.radioMounts.isNotEmpty) return savings;
     int axis(Cell cell) => horizontal ? cell.x : cell.y;
     final direction = horizontal ? 0 : 1;
     bool inField(Cell cell) => include?.call(cell) ?? true;
@@ -271,6 +299,30 @@ class MazeBoardLayout {
       savings[i] = savings[i - 1] - adjustment;
     }
     return savings;
+  }
+
+  late final _radioSpacing = _spaceRadioLeads();
+
+  ({Set<int> columns, Set<int> rows, Map<Cell, Offset> endpoints})
+  _spaceRadioLeads() {
+    final columns = <int>{}, rows = <int>{};
+    final offsets = <Cell, Offset>{};
+    for (final entry in sheet.radioMounts.entries) {
+      final cell = entry.key, mount = entry.value;
+      final lead = headings[(mount.heading + (mount.transmits ? 2 : 0)) % 4];
+      final horizontal = lead.y == 0;
+      final next = cell + lead;
+      final gap = horizontal ? math.min(cell.x, next.x) : math.min(cell.y, next.y);
+      final spans = horizontal ? _xSpans : _ySpans;
+      if (spans.any((span) => span.start <= gap && gap < span.end - 1)) {
+        // A plate needs its square pitch. Extend only the stationary endpoint
+        // on the parallel track, staying within its original half-cell.
+        offsets[cell] = -localPoint(lead) * .42;
+      } else {
+        (horizontal ? columns : rows).add(gap);
+      }
+    }
+    return (columns: columns, rows: rows, endpoints: offsets);
   }
 
   late final _xSpans = _spans(true), _ySpans = _spans(false);
@@ -399,6 +451,70 @@ class MazeBoardLayout {
           if (d >= 0 && !plate.contains(plate.origin + entry.key + headings[d]))
             (cell: entry.key, direction: d),
   };
+
+  /// Project fractional cell coordinates for the range preview. Range and aim
+  /// use the logical grid even where optical leads occupy extra drawing space.
+  Offset _projectSample(Offset sample) {
+    final x = sample.dx.floor(), y = sample.dy.floor();
+    final dx = sample.dx - x, dy = sample.dy - y;
+    final top = Offset.lerp(point(Cell(x, y)), point(Cell(x + 1, y)), dx)!;
+    final bottom = Offset.lerp(point(Cell(x, y + 1)), point(Cell(x + 1, y + 1)), dx)!;
+    return Offset.lerp(top, bottom, dy)!;
+  }
+
+  final _wavefronts = Expando<RadioWavefront>();
+
+  RadioWavefront wavefront(RadioWave wave) =>
+      _wavefronts[wave] ??= _wavefront(wave);
+
+  RadioWavefront _wavefront(RadioWave wave) {
+    final antenna = wave.antenna;
+    if (antenna == null) return RadioWavefront(Path(), const {}, 0);
+    final center = point(wave.from);
+    final outline = _coverageOutline(wave.from, antenna, wave.aim);
+    final distances = {
+      for (final rx in wave.receivers) rx: (point(rx) - center).distance,
+    };
+    // A listener can sit exactly on the boundary between two arc samples.
+    final reach = [
+      for (final p in outline) (p - center).distance,
+      ...distances.values,
+    ].reduce(math.max);
+    return RadioWavefront(Path()..addPolygon(outline, true), distances, reach);
+  }
+
+  bool radioArrivedAt(JunctionMaze run, Cell cell, double progress) {
+    for (final wave in run.arrivingRadio) {
+      if (!wave.receivers.contains(cell)) continue;
+      final front = wavefront(wave);
+      if (front.radiusAt(progress, receiving: true) < front.distances[cell]!) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Path radioCoverage(Cell station, RadioAntenna antenna, int aim) =>
+      Path()..addPolygon(_coverageOutline(station, antenna, aim), true);
+
+  List<Offset> _coverageOutline(Cell station, RadioAntenna antenna, int aim) {
+    final center = localPoint(station);
+    final radius = antenna.range.toDouble();
+    final directional = antenna == RadioAntenna.directional;
+    final start = directional ? (aim * 2 - 1) * math.pi / 4 : 0.0;
+    final steps = directional ? 24 : 96;
+    Offset sample(double angle, double distance) => _projectSample(
+      center + Offset(math.cos(angle), math.sin(angle)) * distance,
+    );
+    return [
+      if (directional)
+        for (var i = 0; i < antenna.range * 2; i++) sample(start, i / 2),
+      for (var i = 0; i <= steps; i++) sample(start + i * math.pi / 48, radius),
+      if (directional)
+        for (var i = antenna.range * 2 - 1; i > 0; i--)
+          sample(start + math.pi / 2, i / 2),
+    ];
+  }
 
   /// Break the outline on either side of each entering or leaving fiber.
   late final List<Rect> rimOpenings = [

@@ -58,7 +58,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   final boardKey = GlobalKey();
   final trayKeys = <BuildTool, GlobalKey>{};
   _PartDrag? dragging;
-  Cell? inspectedClock;
+  Cell? inspectedClock, inspectedRadio;
   int revision = 0;
   late var contacts = rotationContacts(run.build);
   final paintedFibers = <Object, ui.Picture>{};
@@ -71,6 +71,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   Map<MazePulse, ui.PathMetric> previousStrands = {};
   Map<MazePulse, ui.PathMetric> currentStrands = {};
   Timer? clock;
+  bool pausedRadio = false;
   bool get playing => clock != null;
   @override
   void initState() {
@@ -123,6 +124,18 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     }
     final cell = switch (lesson) {
       PuzzleLesson.sockets => sheet.outsideSockets.first,
+      PuzzleLesson.radioChannels ||
+      PuzzleLesson.transceiver => sheet.radioMounts.keys.first,
+      PuzzleLesson.omniAntenna || PuzzleLesson.directionalAntenna =>
+        sheet.radioMounts.entries
+            .firstWhere(
+              (entry) =>
+                  entry.value.antenna ==
+                  (lesson == PuzzleLesson.omniAntenna
+                      ? RadioAntenna.omni
+                      : RadioAntenna.directional),
+            )
+            .key,
       PuzzleLesson.fixedJunction => sheet.junctions.keys.first,
       PuzzleLesson.mount => sheet.crossingMounts.first,
       PuzzleLesson.insert =>
@@ -164,6 +177,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 
   void stop() {
+    if (playing &&
+        run.ending == null &&
+        travel.isAnimating &&
+        (run.radioInFlight || run.arrivingRadio.isNotEmpty)) {
+      travel.stop();
+      pausedRadio = true;
+    }
     clock?.cancel();
     clock = null;
   }
@@ -179,6 +199,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     for (final (i, angle) in angles.indexed) {
       angle.value = run.rotations[i].toDouble();
     }
+    pausedRadio = false;
+    travel.removeListener(radioAlarmAtCapture);
     travel.reset();
     previousStrands = {};
     currentStrands = {};
@@ -188,6 +210,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     run = JunctionMaze(sheet: widget.sheet);
     selected = widget.sheet.initialTool;
     inspectedClock = null;
+    inspectedRadio = null;
     contacts = rotationContacts(run.build);
     revision++;
     GameAudio.play(context, BoardCue.disconnect);
@@ -211,6 +234,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         !run.justLaunched &&
         run.ending == null) {
       for (final pulse in run.pulses) {
+        // RX launches a new pulse at its mount without an incoming fiber.
+        if (pulse.incoming == null) continue;
         final entry = (pulse.incoming! + 2) % 4;
         var path = layout.lanePath(
           pulse.position,
@@ -218,13 +243,21 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           run: run,
           rotatingTip: run.sheet.onPlate(pulse.position),
         );
-        if (launching) {
-          final launch = layout.lanePath(source, (a: -1, b: launchHeading));
+        final previous = pulse.position + headings[entry];
+        if (launching || widget.sheet.radioMounts[previous]?.transmits == false) {
+          final launch = layout.lanePath(
+            launching ? source : previous,
+            (a: -1, b: launching ? launchHeading : pulse.incoming!),
+          );
           launch.extendWithPath(path, Offset.zero);
           path = launch;
         }
         currentStrands[pulse] = path.computeMetrics().first;
       }
+    }
+    if (currentStrands.isNotEmpty ||
+        run.radioInFlight ||
+        run.arrivingRadio.isNotEmpty) {
       if (MediaQuery.disableAnimationsOf(context)) {
         travel.value = 1;
       } else {
@@ -251,11 +284,22 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     if (run.ending != null) {
       stop();
       if (run.ending!.won) widget.onCompleted?.call(run.solutionStars);
-      GameAudio.play(
-        context,
-        run.ending!.won ? BoardCue.solved : BoardCue.alarm,
-      );
+      if (run.ending == MazeEnding.radioCollision &&
+          !layout.radioArrivedAt(run, run.position, travel.value)) {
+        travel.addListener(radioAlarmAtCapture);
+      } else {
+        GameAudio.play(
+          context,
+          run.ending!.won ? BoardCue.solved : BoardCue.alarm,
+        );
+      }
     }
+  }
+
+  void radioAlarmAtCapture() {
+    if (!layout.radioArrivedAt(run, run.position, travel.value)) return;
+    travel.removeListener(radioAlarmAtCapture);
+    GameAudio.play(context, BoardCue.alarm);
   }
 
   void showStars() {
@@ -299,14 +343,33 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       return;
     }
     if (run.ending != null) rewind();
+    if (pausedRadio) {
+      pausedRadio = false;
+      final remaining = beatDuration * (1 - travel.value);
+      travel.forward();
+      clock = Timer(remaining, () => setState(startClock));
+    } else {
+      startClock();
+    }
+  });
+
+  void startClock() {
     advance();
     if (run.ending == null) {
       clock = Timer.periodic(beatDuration, (_) => setState(advance));
     }
-  });
+  }
   void fit(Cell cell, BuildTool tool) => setState(() {
     final fitted = run.fittedToolAt(cell);
     if (run.fit(cell, tool)) {
+      if (tool.radio) {
+        inspectedRadio =
+            fitted == tool &&
+                tool != BuildTool.directionalAntenna &&
+                inspectedRadio == cell
+            ? null
+            : cell;
+      }
       if (inspectedClock != cell) inspectedClock = null;
       GameAudio.play(context, fitted == tool ? BoardCue.turn : BoardCue.place);
       contacts = rotationContacts(run.build);
@@ -320,17 +383,23 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     inspectedClock = null;
     final moved = to != null && run.fittedToolAt(to) == tool;
     GameAudio.play(context, moved ? BoardCue.place : BoardCue.disconnect);
+    if (tool.radio) inspectedRadio = moved ? to : null;
     if (!moved && run.build.remaining(selected) == 0) selected = tool;
     contacts = rotationContacts(run.build);
     revision++;
   });
 
-  Cell? cellAtDrop(Offset global) {
+  Cell? cellAtDrop(Offset global, BuildTool tool) {
     final board = boardKey.currentContext!;
     if (!BoardViewport.containsPointer(board, global)) return null;
     final box = board.findRenderObject()! as RenderBox;
     final point = box.globalToLocal(global);
     final grid = _FiberGrid(box.size, layout);
+    if (tool.radio) {
+      return widget.sheet.radioMounts.keys
+          .where((cell) => grid.bounds(cell).contains(point))
+          .firstOrNull;
+    }
     for (var y = 0; y < widget.sheet.height; y++) {
       for (var x = 0; x < widget.sheet.width; x++) {
         final cell = Cell(x, y);
@@ -393,19 +462,21 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               'mark': run.sheet.targetMark(run.clockTargetAt(cell)),
             })
           : null,
-      value: switch ((run.build.readers[cell], pairing)) {
-        (final clip?, _) when clip.part == FiberPart.copy => context.t(
-          [
-            'Copies east',
-            'Copies south',
-            'Copies west',
-            'Copies north',
-          ][clip.heading],
-        ),
-        (final clip?, _) => context.t(clipDirectionNames[clip.heading]),
-        (_, final setting?) => context.t(junctionSettingNames[setting]),
-        _ => null,
-      },
+      value: tool.radio
+          ? _radioDescription(cell)
+          : switch ((run.build.readers[cell], pairing)) {
+              (final clip?, _) when clip.part == FiberPart.copy => context.t(
+                [
+                  'Copies east',
+                  'Copies south',
+                  'Copies west',
+                  'Copies north',
+                ][clip.heading],
+              ),
+              (final clip?, _) => context.t(clipDirectionNames[clip.heading]),
+              (_, final setting?) => context.t(junctionSettingNames[setting]),
+              _ => null,
+            },
       customSemanticsActions: fitted == null
           ? null
           : {
@@ -428,13 +499,47 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               tool: fitted,
               from: cell,
               quarterTurns:
-                  run.build.readers[cell]?.heading ?? lanes?.singleOrNull?.a ?? 0,
+                  run.build.radioFittings[cell] ??
+                  run.build.readers[cell]?.heading ??
+                  lanes?.singleOrNull?.a ??
+                  0,
               junctionSetting: pairing ?? 0,
               size: math.max(28, grid.pitch),
               child: target,
             ),
     );
   }
+
+  String _radioDescription(Cell cell) {
+    final mount = run.sheet.radioMounts[cell]!;
+    final antenna = run.antennaAt(cell);
+    if (antenna == null) return mount.mark;
+    final reach = context.t('{n} cells', {'n': antenna.range});
+    final matching = context.t('{n} matching stations', {
+      'n': run.radioPeers(cell).length,
+    });
+    final aim = antenna == RadioAntenna.directional
+        ? ' · ${context.t(clipDirectionNames[run.aimAt(cell)])}'
+        : '';
+    return '${mount.mark} · $reach$aim · $matching';
+  }
+
+  Widget _radioTarget(_FiberGrid grid, Cell cell) => Positioned.fromRect(
+    rect: grid.bounds(cell),
+    child: Semantics(
+      button: true,
+      label: _radioDescription(cell),
+      hint: context.t('Show antenna coverage'),
+      selected: inspectedRadio == cell,
+      child: GestureDetector(
+        key: ValueKey('radio-${cell.x}-${cell.y}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(
+          () => inspectedRadio = inspectedRadio == cell ? null : cell,
+        ),
+      ),
+    ),
+  );
 
   Widget _junctionTarget(_FiberGrid grid, Cell cell) => Positioned.fromRect(
     rect: grid.bounds(cell),
@@ -520,11 +625,43 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   BuildTool get activeTool => dragging?.tool ?? selected;
 
+  String radioStatus(double progress) {
+    final collided = run.radioCollisions.where(
+      (cell) => layout.radioArrivedAt(run, cell, progress),
+    );
+    final decoded = run.radioHops.where(
+      (hop) =>
+          !run.radioCollisions.contains(hop.to) &&
+          layout.radioArrivedAt(run, hop.to, progress),
+    );
+    if (collided.isNotEmpty) {
+      return context.t('Interference at {cells} · {count} RX decoded', {
+        'cells': collided.map(cellLabel).join(', '),
+        'count': decoded.length,
+      });
+    }
+    if (run.radioMisses.isNotEmpty) {
+      return context.t(MazeEnding.radioUnheard.message);
+    }
+    if (decoded.length > 1) {
+      return context.t('Decoded at {count} receivers', {
+        'count': decoded.length,
+      });
+    }
+    if (decoded.isNotEmpty) {
+      return context.t('Radio received {digit}', {
+        'digit': decoded.first.digit,
+      });
+    }
+    return context.t('Radio bit in flight');
+  }
+
   @override
   Widget build(BuildContext context) {
     final end = run.ending;
     final gap = run.openJoint;
     final receipt = run.dockReceipt;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final dockStatus = receipt == null
         ? null
         : context.t(
@@ -539,6 +676,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         : context.t(end.message);
     final status = end != null || run.beat == 0
         ? null
+        : run.radioInFlight || run.arrivingRadio.isNotEmpty
+        ? context.t('Radio bit in flight')
         : receipt != null && receipt.beat == run.beat
         ? (widget.sheet.has(FiberPart.archive)
               ? context.t('B0 registered a 0. A1 is unlocked.')
@@ -676,24 +815,38 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   layout,
                   angles,
                   travel,
+                  reduceMotion,
                   previousStrands,
                   currentStrands,
                   context.sheet,
                   activeTool,
                   dragging?.from,
                   inspectedClock,
+                  inspectedRadio,
                   revision,
                   contacts,
                   paintedFibers,
                 ),
               ),
               if (end != null)
-                _MazeResultMark(
-                  grid: grid,
-                  run: run,
-                  ending: end,
-                  label: resultLabel!,
-                  onRewind: end.won ? null : () => setState(rewind),
+                AnimatedBuilder(
+                  animation: travel,
+                  child: _MazeResultMark(
+                    grid: grid,
+                    run: run,
+                    ending: end,
+                    label: resultLabel!,
+                    onRewind: end.won ? null : () => setState(rewind),
+                  ),
+                  builder: (_, mark) =>
+                      end == MazeEnding.radioCollision &&
+                          !layout.radioArrivedAt(
+                            run,
+                            run.position,
+                            reduceMotion ? 1 : travel.value,
+                          )
+                      ? const SizedBox.shrink()
+                      : mark!,
                 ),
               if (run.canBuild)
                 for (var y = 0; y < widget.sheet.height; y++)
@@ -701,6 +854,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     if (run.canFit(Cell(x, y), activeTool) ||
                         run.fittedToolAt(Cell(x, y)) != null)
                       _fitTarget(grid, Cell(x, y)),
+              if (run.canBuild)
+                for (final cell in widget.sheet.radioMounts.keys)
+                  if (!run.canFit(cell, activeTool) &&
+                      run.fittedToolAt(cell) == null)
+                    _radioTarget(grid, cell),
               if (run.canBuild)
                 for (final cell in widget.sheet.junctions.keys)
                   _junctionTarget(grid, cell),
@@ -819,7 +977,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   ),
                   const SizedBox(width: 5),
                   Expanded(
-                    child: Text(status, style: TextStyle(color: sheet.ink)),
+                    child: run.arrivingRadio.isEmpty
+                        ? Text(status, style: TextStyle(color: sheet.ink))
+                        : AnimatedBuilder(
+                            animation: travel,
+                            builder: (_, _) => Text(
+                              radioStatus(reduceMotion ? 1 : travel.value),
+                              style: TextStyle(color: sheet.ink),
+                            ),
+                          ),
                   ),
                 ],
               ),
@@ -903,8 +1069,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     );
     return DragTarget<_PartDrag>(
       onAcceptWithDetails: (details) {
-        final to = cellAtDrop(details.offset);
         final (:tool, :from) = details.data;
+        final to = cellAtDrop(details.offset, tool);
         if (from != null) {
           drop(from, to);
         } else if (to != null && run.fittedToolAt(to) == null && run.canFit(to, tool)) {
@@ -1028,7 +1194,10 @@ class _ToolDrawing extends CustomPainter {
     final u = size.shortestSide;
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(u);
-    if (tool.part != null) {
+    if (tool.radio) {
+      canvas.scale(.88);
+      _paintRadioIcon(canvas, tool, sheet, heading);
+    } else if (tool.part != null) {
       _paintClip(canvas, tool, sheet, heading, nextRight: nextRight);
     } else {
       // A loose fiber shows the ports it connects on the first tap. Center
@@ -1058,6 +1227,54 @@ class _ToolDrawing extends CustomPainter {
       old.heading != heading ||
       old.junctionSetting != junctionSetting ||
       old.nextRight != nextRight;
+}
+
+void _paintRadioIcon(
+  Canvas canvas,
+  BuildTool tool,
+  SheetStyle sheet,
+  int heading, {
+  Color? color,
+}) {
+  final ink = color ??
+      (sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk);
+  final pen = Paint()
+    ..color = ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = .065
+    ..strokeCap = StrokeCap.round;
+  if (tool == BuildTool.transceiver) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-.35, -.25, .70, .50),
+        const Radius.circular(.08),
+      ),
+      pen,
+    );
+    canvas.drawLine(const Offset(-.48, 0), const Offset(-.35, 0), pen);
+    canvas.drawArc(
+      const Rect.fromLTWH(-.21, -.21, .42, .42),
+      -.8,
+      1.6,
+      false,
+      pen,
+    );
+    canvas.drawCircle(const Offset(-.07, 0), .041, Paint()..color = ink);
+  } else if (tool == BuildTool.omniAntenna) {
+    canvas.drawCircle(Offset.zero, .29, pen);
+    canvas.drawCircle(Offset.zero, .12, pen);
+  } else {
+    canvas.save();
+    canvas.rotate(heading * math.pi / 2);
+    canvas.drawArc(
+      const Rect.fromLTWH(-.37, -.37, .74, .74),
+      -math.pi / 4,
+      math.pi / 2,
+      true,
+      pen,
+    );
+    canvas.restore();
+  }
 }
 
 // Clip artwork is drawn facing east. Both the mark and its arrow rotate
@@ -1371,7 +1588,7 @@ class _MazeResultMark extends StatelessWidget {
       MazeEnding.recovered => Icons.check,
       MazeEnding.orbit => Icons.loop,
       MazeEnding.locked => Icons.lock_outline,
-      MazeEnding.missingToken => Icons.diamond_outlined,
+      MazeEnding.missingToken => Icons.crop_square,
       _ => Icons.close,
     };
     final color = ending.won
@@ -1420,12 +1637,14 @@ class _FiberDrawing extends CustomPainter {
     this.layout,
     this.angles,
     this.travel,
+    this.reduceMotion,
     this.previousStrands,
     this.currentStrands,
     this.sheet,
     this.selected,
     this.dragging,
     this.inspectedClock,
+    this.inspectedRadio,
     this.revision,
     this.contacts,
     this.paintedFibers,
@@ -1436,13 +1655,14 @@ class _FiberDrawing extends CustomPainter {
   final MazeBoardLayout layout;
   final List<Animation<double>> angles;
   final Animation<double> travel;
+  final bool reduceMotion;
   final Map<MazePulse, ui.PathMetric> previousStrands, currentStrands;
   final SheetStyle sheet;
   final int beat;
   final List<RotationContacts> contacts;
   final Map<Object, ui.Picture> paintedFibers;
   final BuildTool selected;
-  final Cell? dragging, inspectedClock;
+  final Cell? dragging, inspectedClock, inspectedRadio;
   final int revision;
   final Cell? openJoint;
   @override
@@ -1561,6 +1781,7 @@ class _FiberDrawing extends CustomPainter {
         if (lane == null || lane.b >= 0) continue;
         final cell = onPlate ? drawing.plate.origin + e.key : e.key;
         if (cell == board.source ||
+            board.radioMounts.containsKey(cell) ||
             board.outsideSockets.contains(cell) ||
             board.fixedReaders.containsKey(cell) ||
             board.dispatches.any((d) => d.source == cell)) {
@@ -1636,11 +1857,24 @@ class _FiberDrawing extends CustomPainter {
       canvas.restore();
     }
 
-    void lettering(String text, Offset c, double size, Color ink) {
+    void lettering(
+      String text,
+      Offset c,
+      double size,
+      Color ink, {
+      double? maxWidth,
+    }) {
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.scale(1 / u);
-      paintLettering(canvas, text, Offset.zero, size: size * u, color: ink);
+      paintLettering(
+        canvas,
+        text,
+        Offset.zero,
+        size: size * u,
+        color: ink,
+        maxWidth: maxWidth == null ? null : maxWidth * u,
+      );
       canvas.restore();
     }
 
@@ -1995,6 +2229,87 @@ class _FiberDrawing extends CustomPainter {
         }
       }
     }
+    if (inspectedRadio case final cell? when run.canBuild) {
+      final antenna = run.antennaAt(cell);
+      if (antenna != null) {
+        final sector = layout.radioCoverage(cell, antenna, run.aimAt(cell));
+        canvas.drawPath(
+          sector,
+          Paint()..color = targetInk.withValues(alpha: .10),
+        );
+        canvas.drawPath(
+          sector,
+          Paint()
+            ..color = targetInk.withValues(alpha: .55)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .045,
+        );
+        for (final peer in run.radioPeers(cell)) {
+          canvas.drawCircle(
+            layout.point(peer),
+            .70,
+            Paint()
+              ..color = targetInk
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = .065,
+          );
+        }
+      }
+    }
+    final radioProgress = reduceMotion ? 1.0 : travel.value;
+    final airborneBits = <(Offset, int)>[];
+    void radioFront(RadioWave wave, {required bool receiving}) {
+      final antenna = wave.antenna;
+      if (antenna == null) return;
+      if (reduceMotion) {
+        if (!receiving) airborneBits.add((layout.point(wave.from), wave.digit));
+        return;
+      }
+      final front = layout.wavefront(wave);
+      final center = layout.point(wave.from);
+      final radius = front.radiusAt(radioProgress, receiving: receiving);
+      final opacity = receiving ? 1 - radioProgress * radioProgress : 1.0;
+      if (opacity <= 0) return;
+      if (radius > 0) {
+        canvas.save();
+        canvas.clipPath(front.coverage);
+        canvas.drawCircle(
+          center,
+          radius,
+          Paint()..color = targetInk.withValues(alpha: .09 * opacity),
+        );
+        canvas.drawCircle(
+          center,
+          radius,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .085
+            ..color = targetInk.withValues(alpha: .85 * opacity),
+        );
+        canvas.restore();
+      }
+      if (front.distances.isEmpty && !receiving) {
+        airborneBits.add((center, wave.digit));
+      }
+      for (final peer in front.distances.entries) {
+        if (receiving && radius >= peer.value) continue;
+        final pos = Offset.lerp(
+          center,
+          layout.point(peer.key),
+          radius / peer.value,
+        )!;
+        airborneBits.add((pos, wave.digit));
+      }
+    }
+
+    for (final wave in run.arrivingRadio) {
+      radioFront(wave, receiving: true);
+    }
+    if (run.ending == null) {
+      for (final wave in run.outgoingRadio) {
+        radioFront(wave, receiving: false);
+      }
+    }
     // Draw the light beneath the fittings so it goes through each clip.
     final heads = {
       if (!painted)
@@ -2018,6 +2333,81 @@ class _FiberDrawing extends CustomPainter {
       if (run.readerAt(cell) == null || cell == dragging) {
         drawSocket(layout.point(cell));
       }
+    }
+    for (final entry in board.radioMounts.entries) {
+      final cell = entry.key, mount = entry.value;
+      final center = layout.point(cell);
+      final antenna = cell == dragging ? null : run.antennaAt(cell);
+      final reached = layout.radioArrivedAt(run, cell, radioProgress);
+      final collision = reached && run.radioCollisions.contains(cell);
+      final missed = run.radioMisses.contains(cell);
+      final received =
+          reached && !collision && run.radioHops.any((hop) => hop.to == cell);
+      final tint = collision || missed
+          ? field.stamp
+          : received
+          ? targetInk
+          : ink;
+      final bounds = Rect.fromCenter(
+        center: center,
+        width: MazeBoardLayout.radioBadgeSize.width,
+        height: MazeBoardLayout.radioBadgeSize.height,
+      );
+      final face = RRect.fromRectAndRadius(
+        bounds,
+        const Radius.circular(.13),
+      );
+      canvas.drawRRect(face, Paint()..color = SheetStyle.mazeIvory);
+      canvas.drawRRect(
+        face,
+        Paint()
+          ..color = tint.withValues(alpha: antenna == null ? .48 : 1)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = collision || missed || received ? .083 : .054,
+      );
+      // Give the icon and label separate slots inside the badge outline.
+      final content = bounds.deflate(.10);
+      const iconWidth = .34, gap = .07;
+      final labelLeft = content.left + iconWidth + gap;
+      lettering(
+        mount.mark,
+        Offset((labelLeft + content.right) / 2, center.dy),
+        .40,
+        tint,
+        maxWidth: content.right - labelLeft,
+      );
+      final symbol = switch (antenna) {
+        RadioAntenna.omni => BuildTool.omniAntenna,
+        RadioAntenna.directional => BuildTool.directionalAntenna,
+        null => mount.tool!,
+      };
+      canvas.save();
+      canvas.translate(content.left + iconWidth / 2, center.dy);
+      canvas.scale(switch (symbol) {
+        BuildTool.transceiver => .32,
+        BuildTool.omniAntenna => .50,
+        _ => .41,
+      });
+      if (collision) {
+        lettering('×', Offset.zero, .95, tint);
+      } else {
+        _paintRadioIcon(
+          canvas,
+          symbol,
+          sheet,
+          run.aimAt(cell),
+          color: antenna == null ? tint.withValues(alpha: .58) : null,
+        );
+      }
+      canvas.restore();
+      final extent = (mount.heading.isEven ? bounds.width : bounds.height) / 2;
+      _paintDirectionArrow(
+        canvas,
+        center +
+            vec(mount.heading) * (mount.transmits ? -extent : extent + .15),
+        mount.heading,
+        tint,
+      );
     }
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       if (d.at == dragging && run.build.readers.containsKey(d.at)) continue;
@@ -2059,8 +2449,21 @@ class _FiberDrawing extends CustomPainter {
         numberedLabel: receiver < 0 ? null : 'R${receiver + 1}',
       );
     }
-    if (run.beat > 0 && run.ending?.won != true) {
+    final pulseInk = painted ? field.beam : SheetStyle.fittingInk;
+    for (final (pos, digit) in airborneBits) {
+      canvas.drawCircle(pos, .245, Paint()..color = SheetStyle.mazeIvory);
+      canvas.drawCircle(pos, .2, Paint()..color = pulseInk);
+      lettering('$digit', pos, .27, SheetStyle.mazeIvory);
+    }
+    if (run.beat > 0 &&
+        run.ending?.won != true &&
+        run.ending != MazeEnding.radioCollision &&
+        run.ending != MazeEnding.radioUnheard) {
       for (final pulse in run.visiblePulses) {
+        if (pulse.incoming == null &&
+            !layout.radioArrivedAt(run, pulse.position, radioProgress)) {
+          continue;
+        }
         final c = layout.point(pulse.position);
         final head = heads[pulse];
         final shift = run.readerAt(pulse.position) != null
@@ -2074,12 +2477,10 @@ class _FiberDrawing extends CustomPainter {
                     (pulse.position.y == 0 ? 1 : -1) *
                         (run.readerAt(pulse.position) == null ? .31 : .56),
                   );
-        final pulseInk = painted ? field.beam : SheetStyle.fittingInk;
         if (pulse.tokens > 0) {
-          WatercolourArt.token.paintSymbolFace(
+          paintTokenFace(
             canvas,
-            Rect.fromCenter(center: pos, width: .62, height: .62),
-            painted: false,
+            Rect.fromCenter(center: pos, width: .52, height: .52),
             fill: pulseInk,
             outline: SheetStyle.mazeIvory,
             strokeWidth: .045,
@@ -2154,6 +2555,8 @@ class _FiberDrawing extends CustomPainter {
       old.selected != selected ||
       old.dragging != dragging ||
       old.inspectedClock != inspectedClock ||
+      old.inspectedRadio != inspectedRadio ||
       old.revision != revision ||
+      old.reduceMotion != reduceMotion ||
       old.sheet != sheet;
 }

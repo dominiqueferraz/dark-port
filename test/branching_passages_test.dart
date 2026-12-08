@@ -65,7 +65,7 @@ void main() {
     expect(branchingPassages.sheets.map((s) => s.number), [
       for (var i = 1; i <= 16; i++) '2.$i',
     ]);
-    expect(allMazeSheets.map((s) => s.progressId).toSet(), hasLength(45));
+    expect([...puzzleSet.sheets, ...branchingPassages.sheets].map((s) => s.progressId).toSet(), hasLength(45));
   });
   test('Quarter Shift holds the shared clock on the first visit', () {
     final short = fitPieces(

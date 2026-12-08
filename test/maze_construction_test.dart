@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/branch_builds.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
+import 'support/radio_builds.dart';
 
 bool accepts(JunctionMaze run, Cell cell, int entry) =>
     run.lanesAt(cell)?.any((lane) => lane.a == entry || lane.b == entry) ??
@@ -236,9 +237,12 @@ void main() {
         JunctionMaze(sheet: sheet),
         if (sheet.group == 1)
           for (final route in routes[sheet.slot]!) assemble(sheet.slot, route)
-        else
+        else if (sheet.group == 2)
           for (final fits in branchBuilds[sheet.slot - 1])
-            fitPieces(sheet, fits),
+            fitPieces(sheet, fits)
+        else
+          for (final route in radioBuilds[sheet.slot - 1])
+            fitPieces(sheet, route.fits),
       ];
       for (final (index, run) in builds.indexed) {
         // Two bits per moving part enumerate independent plate and insert
