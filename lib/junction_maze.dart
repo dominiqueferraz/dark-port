@@ -115,7 +115,7 @@ enum BuildTool {
     toggle => 'Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.',
     sorter => 'Feed the back. A 0 goes straight and a 1 turns right. Tap the fitted Sorter to rotate its ports.',
     copy => 'Aim Copy’s arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
-    clock => 'Enter CLK from behind its arrow. A 1 turns the connected plate or insert 90° clockwise. A 0 holds it still. Entry from the front or either side stops the run. Tap a fitted clock to reverse its arrow.',
+    clock => 'The straight arrow shows which way the bit must enter CLK. Entry from any other side stops the run. A 1 turns the plate or disc with the matching letter 90° clockwise, as shown by the curved arrow. A 0 holds it still. Tap a fitted CLK to reverse its input.',
     invert => 'Flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap the clip to reverse its arrow.',
   };
 
@@ -332,6 +332,8 @@ class MazeSheet {
   final List<Dispatch> dispatches;
   final List<int> outputTarget;
   final String? clipMountRule;
+  int clockTargetAt(Cell cell) => clockSites?[cell] ?? 0;
+
   String targetMark(int index) {
     if (index >= plates.length) {
       return String.fromCharCode(65 + index - plates.length);
@@ -833,7 +835,7 @@ class JunctionMaze {
         case FiberPart.copy:
           break;
         case FiberPart.clock:
-          clockReads.add((target: sheet.clockSites?[next] ?? 0, input: digit));
+          clockReads.add((target: sheet.clockTargetAt(next), input: digit));
         case FiberPart.invert:
           pulse.digit = 1 - digit;
         case FiberPart.token:

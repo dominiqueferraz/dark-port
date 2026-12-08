@@ -30,6 +30,26 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
 
+  test('every CLK drives a moving plate or insert with a unique letter', () {
+    for (final sheet in {...puzzleSet.sheets, ...branchingPassages.sheets, doubleSpiral}) {
+      final run = JunctionMaze(sheet: sheet);
+      final marks = <String>{};
+      for (var target = 0; target < run.rotations.length; target++) {
+        if (target < sheet.plates.length && !sheet.plates[target].rotates) continue;
+        expect(marks.add(sheet.targetMark(target)), isTrue, reason: sheet.title);
+      }
+      for (var y = 0; y < sheet.height; y++) {
+        for (var x = 0; x < sheet.width; x++) {
+          final cell = Cell(x, y);
+          if (run.canFit(cell, BuildTool.clock) || run.readerAt(cell)?.part == FiberPart.clock) {
+            final target = sheet.clockTargetAt(cell);
+            expect(marks, contains(sheet.targetMark(target)), reason: '${sheet.title} at $cell');
+          }
+        }
+      }
+    }
+  });
+
   testWidgets('player themes preserve each symbol silhouette', (t) async {
     // Compare occupied pixels so changes of ink and paper texture are allowed.
     Future<void> compare(Widget symbol, String name, double minimum) async {

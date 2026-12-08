@@ -272,6 +272,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         'part': context.t(tool.label),
         'cell': cellLabel(cell),
       }),
+      hint: tool == BuildTool.clock || fitted == BuildTool.clock
+          ? context.t('Turns {mark} clockwise on 1', {
+              'mark': run.sheet.targetMark(run.sheet.clockTargetAt(cell)),
+            })
+          : null,
       value: switch ((run.build.readers[cell], pairing)) {
         (final clip?, _) when clip.part == FiberPart.copy => context.t(
           [
@@ -446,15 +451,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               ? context.t('B0 registered a 0. A1 is unlocked.')
               : dockStatus)
         : run.clockInput != null
-        ? (run.clockTarget < widget.sheet.plates.length
-                  ? ''
-                  : '${widget.sheet.targetMark(run.clockTarget)} · ') +
-              context.t(
-                run.clockInput == 1
-                    ? 'CLK read 1. Turning to {angle}°.'
-                    : 'CLK read 0. Holding at {angle}°.',
-                {'angle': (run.rotations[run.clockTarget] % 4) * 90},
-              )
+        ? context.t(
+            run.clockInput == 1
+                ? '{mark} · CLK read 1. Turning to {angle}°.'
+                : '{mark} · CLK read 0. Holding at {angle}°.',
+            {
+              'mark': widget.sheet.targetMark(run.clockTarget),
+              'angle': (run.rotations[run.clockTarget] % 4) * 90,
+            },
+          )
         : run.pulses.length > 1
         ? context.t('{n} pulses in flight', {'n': run.pulses.length})
         : widget.sheet.simpleReceiver
@@ -767,7 +772,7 @@ const moveFittingRule =
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. A 1 that reaches an aligned CLK turns its plate for the next beat.';
 const clockTargetRule =
-    'CLK reads a bit travelling with its arrow. Its timing selects which connected passage the next pulse enters.';
+    'Select CLK to see target letters on available mounts. Match the letter beside a fitted CLK to the letter on a plate or disc. Fixed frames have a plain rim.';
 
 const clipDirectionNames = [
   'Reads east',
@@ -1058,13 +1063,21 @@ void _paintClip(
     canvas.drawLine(const Offset(0, -.21), const Offset(0, .21), mark);
     canvas.drawLine(Offset.zero, const Offset(.21, 0), mark);
   } else if (clock) {
-    canvas.drawPath(
-      Path()
-        ..moveTo(-.22, .12)
-        ..lineTo(-.05, .12)
-        ..lineTo(-.05, -.12)
-        ..lineTo(.20, -.12),
+    // In canvas coordinates a positive sweep turns clockwise.
+    canvas.drawArc(
+      const Rect.fromLTWH(-.22, -.18, .36, .36),
+      math.pi * .48,
+      math.pi * 1.52,
+      false,
       mark,
+    );
+    canvas.drawPath(
+      Path()..addPolygon(const [
+        Offset(.03, -.025),
+        Offset(.25, -.025),
+        Offset(.14, .145),
+      ], true),
+      Paint()..color = mark.color,
     );
   } else {
     canvas.drawPath(
@@ -1474,7 +1487,7 @@ class _FiberDrawing extends CustomPainter {
         plateRect,
         pen
           ..style = PaintingStyle.stroke
-          ..color = fittingInk
+          ..color = drawing.plate.rotates ? fittingInk : sheet.fineRule
           ..strokeWidth = painted ? .065 : .045,
       );
       canvas.restore();
@@ -1485,6 +1498,26 @@ class _FiberDrawing extends CustomPainter {
       canvas.translate(c.dx, c.dy);
       canvas.scale(1 / u);
       paintLettering(canvas, text, Offset.zero, size: size * u, color: ink);
+      canvas.restore();
+    }
+
+    void targetBadge(int target, Offset center, {double counterTurn = 0}) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(-counterTurn);
+      final badge = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: .57, height: .56),
+        const Radius.circular(.10),
+      );
+      canvas.drawRRect(badge, Paint()..color = SheetStyle.mazeIvory);
+      canvas.drawRRect(
+        badge,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .04
+          ..color = ink,
+      );
+      lettering(board.targetMark(target), Offset.zero, .48, ink);
       canvas.restore();
     }
 
@@ -1628,7 +1661,7 @@ class _FiberDrawing extends CustomPainter {
                 start,
                 end,
                 pen
-                  ..color = fittingInk
+                  ..color = sheet.fineRule
                   ..strokeCap = StrokeCap.butt
                   ..strokeWidth = .36,
               );
@@ -1687,13 +1720,12 @@ class _FiberDrawing extends CustomPainter {
         for (final tip in contacts[target].moving) {
           drawContact(tip, insertJoint(tip));
         }
-        canvas.restore();
-        lettering(
-          board.targetMark(target),
-          axle + const Offset(1.30, -1.30),
-          .60,
-          painted ? ink : SheetStyle.mazeIvory,
+        targetBadge(
+          target,
+          const Offset(.5, -.5),
+          counterTurn: (angles[index].value + angles[target].value) * math.pi / 2,
         );
+        canvas.restore();
       }
       for (final cell in board.junctions.keys.where(plate.contains)) {
         drawRoutingPiece(
@@ -1706,6 +1738,13 @@ class _FiberDrawing extends CustomPainter {
       drawFitted(index, drawing);
       for (final tip in contacts[index].moving) {
         drawContact(tip, plateJoint(tip) - drawing.plateOrigin);
+      }
+      if (plate.rotates) {
+        targetBadge(
+          index,
+          drawing.rim.outerRect.topLeft - const Offset(.14, .14),
+          counterTurn: angles[index].value * math.pi / 2,
+        );
       }
       canvas.restore();
     }
@@ -1780,6 +1819,12 @@ class _FiberDrawing extends CustomPainter {
         ...?board.clockSites?.keys,
       }) {
         if (run.canFit(p, selected)) {
+          if (selected == BuildTool.clock) {
+            if (run.readerAt(p) == null) {
+              targetBadge(board.clockTargetAt(p), layout.point(p));
+            }
+            continue;
+          }
           canvas.drawCircle(
             layout.point(p),
             .17,
@@ -1796,21 +1841,6 @@ class _FiberDrawing extends CustomPainter {
               ..color = targetInk,
           );
         }
-      }
-    }
-    if (board.rotors.isNotEmpty) {
-      for (final site in (board.clockSites ?? const <Cell, int>{}).entries) {
-        if (site.value < board.plates.length) continue;
-        final lane = run.lanesAt(site.key)?.singleOrNull;
-        final labelOffset = lane != null && lane.a.isOdd
-            ? const Offset(.5, 0)
-            : const Offset(0, -.56);
-        lettering(
-          board.targetMark(site.value),
-          layout.point(site.key) + labelOffset,
-          .52,
-          !painted && board.onPlate(site.key) ? SheetStyle.mazeIvory : ink,
-        );
       }
     }
     // Draw the light beneath the fittings so it goes through each clip.
@@ -1852,6 +1882,12 @@ class _FiberDrawing extends CustomPainter {
           nextRight: run.turnedToggles.contains(d.at),
         );
         canvas.restore();
+        if (tool == BuildTool.clock) {
+          final offset = d.heading.isOdd
+              ? Offset(d.at.x == board.width - 1 ? -.70 : .70, 0)
+              : Offset(0, d.at.y == 0 ? .70 : -.70);
+          targetBadge(board.clockTargetAt(d.at), center + offset);
+        }
         continue;
       }
       final lit = switch (d.part) {
