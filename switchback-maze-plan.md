@@ -1,6 +1,6 @@
 # Switchback maze plan
 
-Puzzle Set contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds nine sheets, from Initial Value through Final Dispatch. Groups 5–8 are proposals.
+Puzzle Set contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 14 sheets, from Initial Value through Final Dispatch. Groups 5–8 are proposals.
 
 ## Fiber maze groups
 
@@ -166,19 +166,26 @@ The [reference builds](test/support/radio_builds.dart) record every radio sheet.
 
 ## Group 4 · Route Memory
 
-Read and Write share M. Change Detector, Permission and Either High introduce one gate each. Stored and waiting digits are visible while stepping. The first six sheets award Token Run. The three closing sheets award Full Coverage. The shorter and longer builds below have been replayed through the engine. [Reference builds](test/support/memory_builds.dart)
+Read and Write share M. Change Detector, Permission and Either High introduce one gate each. Stored and waiting digits are visible while stepping. The first eleven sheets award Token Run. The three closing sheets award Full Coverage. The shorter and longer builds below have been replayed through the engine. [Reference builds](test/support/memory_builds.dart)
 
 | Sheet | Decision and earlier lesson | Beats |
 | --- | --- | ---: |
-| 4.1 · Initial Value | Fit Read before or after T1. Both builds deliver the initial 0, but only the later read collects the token. Reversing the clip leaves R0 with a 1. | 12 |
-| 4.2 · Saved Bit | Write the 1 before NOT. B0 registers the 0 and the fitted Read restores the saved 1 for R1. | 14 |
+| 4.1 · Initial Value | Send 1 past OUT, turn it onto the return and read M before the next pass. Reading after T1 also collects the token. Reading before the first pass spoils the first digit. | 16 |
+| 4.2 · Saved Bit | Save the 1 before NOT and take the upper dock branch. The printed Read restores the 1 on the lower return. The direct route reaches R1 without a receipt. | 24 |
 | 4.3 · Change Detector | Compare the changed 0 with its saved original. Pair the junction toward Read or bypass it and compare two zeros. | 12 |
 | 4.4 · Permission | AND needs the request and the saved permission. Bypassing Read leaves one input at 0. | 12 |
 | 4.5 · Either High | Read supplies a 0. Bring the 1 into OR by the direct side lead or through T1 on the lower arm. | 9 / 11 |
-| 4.6 · Saved Dispatch | Use **2.3 Read the Bit** and **3.4 Two Channels** to send the restored 1 to TX A after B0. The crossing from **1.4 Four Ends** cuts the receiver loop. The longer build collects T1. | 15 / 27 |
-| 4.7 · Held Comparison | Aim Copy from **1.13 Two Arrivals** into one XOR inlet. Read must change exactly one operand. A crossing diverts the other pulse through the Turn from **2.1 One Arrow** to skip the outer return. | 9 / 15 |
-| 4.8 · Two Reports | Use **1.8 Dock Receipt** to register the 0 between the two copies. Restore the saved 1 before the second split. Choose which pair feeds AND and which feeds OR. A crossing shortens the rear input’s journey. | 15 / 19 |
-| 4.9 · Final Dispatch | Sample a 0, a saved 1 and its complement. Fit the gates to supply the 1 that starts the clock and carrier network from **3.27 Last Broadcast**. As in **2.16 Spiral Relay**, the receipt must arrive before the carrier reaches A1. The efficient build changes the fiber pair at West and shortens the archive lead. | 108 / 134 |
+| 4.6 · Saved Dispatch | Use **2.3 Read the Bit** and **3.4 Two Channels** to send the restored 1 to TX A after B0. The crossing from **1.4 Four Ends** cuts the receiver loop. Set the inlet junction to visit B0 before restoring the bit. The longer build collects T1. | 21 / 35 |
+| 4.7 · Second Shift | As in **3.4 Two Channels**, S1 clocks the plate on channel A, opening B for S2. Save the first 1 before it reaches NOT and restore it after B recovers the second source’s 0. Choose the clock lead or its T1 detour. | 26 / 30 |
+| 4.8 · One Behind | Use Copy from **1.13 Two Arrivals** to send one pulse across Read while the carrier writes on the same beat. NOT reverses the carrier on each lap. OUT from **1.10 First Write** must receive 0, 1, 0, 1. Patching the crossing shortens the report lead. | 64 / 68 |
+| 4.9 · Quiet Reference | Match the two TX arrival times as in **3.24 Quiet Crossing**. Only the middle RX should lose both calls. Save 1 before the split, recover 0 on the lower RX and restore 1 for the turned plate. The upper socket and lower junction must agree on the short or token route. | 28 / 32 |
+| 4.10 · Four Samples | Toggle from **2.2 Next Exit** chooses which laps go through NOT. Pair the upper junction to hold back the rear operand until the side lead can keep up. OR reports 1, 1, 0, 1. A straight plate fitting collects T1 and an elbow shortens the return, revisiting **1.1 First Fiber** and **1.2 Token Bend**. | 80 / 84 |
+| 4.11 · Sum and Carry | Follow the two printed Copies from **1.13 Two Arrivals** to see which operands reach each gate. Choose XOR for the short sum lead and AND for the longer carry lead. The ordered OUT from **2.8 Second Switch** needs eight reports, one sum then one carry per pair. The elbow saves four beats. | 87 / 91 |
+| 4.12 · Held Comparison | Aim Copy from **1.13 Two Arrivals** into one XOR inlet. Read must change exactly one operand. A crossing diverts the other pulse through the Turn from **2.1 One Arrow** to skip the outer return. | 9 / 15 |
+| 4.13 · Two Reports | Use **1.8 Dock Receipt** to register the 0 between the two copies. Restore the saved 1 before the second split. Choose which pair feeds AND and which feeds OR. A crossing shortens the rear input’s journey. | 15 / 19 |
+| 4.14 · Final Dispatch | Sample a 0, a saved 1 and its complement. Fit the gates to supply the 1 that starts the clock and carrier network from **3.27 Last Broadcast**. As in **2.16 Spiral Relay**, the receipt must arrive before the carrier reaches A1. The efficient build changes the fiber pair at West and shortens the archive lead. | 108 / 134 |
+
+Across Four Samples and Sum and Carry the input pairs are 11, 10, 00 and 01. Each gate clears and accepts another pair. The sample benches and Held Comparison exercise rear-first, side-first and same-beat arrivals. Feeding the rear from the direct lead can overrun its occupied inlet. Final Dispatch requires all twelve earlier tray tools and all five Group 4 tools. [Scenario replays](test/route_memory_scenarios_test.dart) · [Finale tool-removal checks](test/campaign_progression_test.dart)
 
 ## Parts reserved for Groups 5–7
 
@@ -218,7 +225,7 @@ Verify that interference moves the bright output when phase changes, that path m
 
 ## Implementation and playtest order
 
-All 81 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All 86 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

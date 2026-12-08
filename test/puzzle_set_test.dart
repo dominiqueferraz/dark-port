@@ -930,15 +930,15 @@ void main() {
   });
 
   test('small sheets leave visible fiber between a station and a loose clip', () {
-    final sheet = routeMemory.sheets.first;
-    final layout = MazeBoardLayout(sheet);
-    const token = Cell(2, 2), clip = Cell(3, 2);
-    expect(JunctionMaze(sheet: sheet).canFit(clip, BuildTool.read), isTrue);
-    expect(layout.point(clip).dx - layout.point(token).dx, greaterThan(1.25));
-    expect(
-      layout.point(sheet.source).dy - layout.point(const Cell(0, 0)).dy,
-      greaterThanOrEqualTo(2),
-    );
+    for (final (sheet, tool, token, clip, returnLead) in [
+      (routeMemory.sheets[0], BuildTool.read, const Cell(5, 0), const Cell(4, 0), const Cell(4, 2)),
+      (routeMemory.sheets[1], BuildTool.write, const Cell(2, 2), const Cell(1, 2), const Cell(2, 4)),
+    ]) {
+      final layout = MazeBoardLayout(sheet);
+      expect(JunctionMaze(sheet: sheet).canFit(clip, tool), isTrue);
+      expect(layout.point(token).dx - layout.point(clip).dx, greaterThan(1.25));
+      expect(layout.point(returnLead).dy - layout.point(token).dy, greaterThanOrEqualTo(2));
+    }
 
     for (final size in [const Size(350, 240), const Size(540, 310)]) {
       for (final sheet in allMazeSheets) {

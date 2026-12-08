@@ -80,7 +80,7 @@ MazeSheet _dispatchFinale({required bool memory}) {
   Cell at(int x, int y) => Cell(x, y + (memory ? 2 : 0));
   return _chart(
     group: memory ? 4 : 3,
-    slot: memory ? 9 : 27,
+    slot: memory ? 14 : 27,
     routeGoal: MazeRouteGoal.shortPassage,
     progressId: memory ? 'memory-final-dispatch' : 'radio-last-broadcast',
     title: memory ? 'Final Dispatch' : 'Last Broadcast',

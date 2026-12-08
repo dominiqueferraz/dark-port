@@ -1,0 +1,276 @@
+import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/maze_grid.dart';
+import 'package:dark_port/puzzle_lesson.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/maze_replay.dart';
+import 'support/memory_builds.dart';
+
+void main() {
+  for (final sheet in routeMemory.sheets.take(5)) {
+    test(
+      '${sheet.number} requires a routing decision with any legal fitting',
+      () {
+        final tool = sheet.stock.keys.single;
+        expect(sheet.stock[tool], 1);
+        final empty = JunctionMaze(sheet: sheet);
+        play(empty);
+        expect(empty.ending!.won, isFalse);
+        var legal = 0;
+        for (var y = 0; y < sheet.height; y++) {
+          for (var x = 0; x < sheet.width; x++) {
+            final at = Cell(x, y);
+            final build = JunctionMaze(sheet: sheet);
+            if (!build.canFit(at, tool)) continue;
+            for (var turn = 0; turn < (tool.fourHeadings ? 4 : 2); turn++) {
+              expect(build.fit(at, tool), isTrue);
+              final run = JunctionMaze.fromBuild(build.build);
+              play(run);
+              expect(
+                run.ending!.won,
+                isFalse,
+                reason: '${tool.label} at $at, turn $turn',
+              );
+              legal++;
+            }
+          }
+        }
+        expect(legal, greaterThan(1));
+      },
+    );
+  }
+
+  test(
+    'fully fitted routes still depend on dock, branch and clock choices',
+    () {
+      for (final (slot, at, ending) in [
+        (5, const Cell(2, 2), MazeEnding.gateBusy),
+        (9, const Cell(6, 8), MazeEnding.wrongDock),
+        (14, const Cell(14, 4), MazeEnding.locked),
+      ]) {
+        final run = assembleRoute(
+          routeMemory.sheets[slot - 1],
+          memoryBuilds[slot - 1].first,
+        );
+        expect(run.turnJunction(at), isTrue);
+        play(run);
+        expect(run.ending, ending, reason: run.sheet.number);
+      }
+      final undocked = fitPieces(
+        routeMemory.sheets[5],
+        memoryBuilds[5].first.fits,
+      );
+      play(undocked);
+      expect(undocked.ending, MazeEnding.missingReceipt);
+      final handoff = assembleRoute(
+        routeMemory.sheets[6],
+        memoryBuilds[6].first,
+      );
+      expect(handoff.dropFitting(const Cell(8, 4), null), isTrue);
+      expect(handoff.fit(const Cell(9, 2), BuildTool.write), isTrue);
+      play(handoff);
+      expect(handoff.ending, MazeEnding.wrongReceiver);
+      final swapped = assembleRoute(
+        routeMemory.sheets[10],
+        memoryBuilds[10].first,
+      );
+      const sum = Cell(16, 0), carry = Cell(14, 4);
+      expect(swapped.dropFitting(sum, null), isTrue);
+      expect(swapped.dropFitting(carry, null), isTrue);
+      expect(swapped.fit(sum, BuildTool.and), isTrue);
+      expect(swapped.fit(carry, BuildTool.xor), isTrue);
+      play(swapped);
+      expect(swapped.ending, MazeEnding.wrongOutput);
+      expect(swapped.outputFilled, 0);
+      final beforeCopy = assembleRoute(
+        routeMemory.sheets[11],
+        memoryBuilds[11].first,
+      );
+      expect(beforeCopy.dropFitting(const Cell(3, 0), null), isTrue);
+      expect(beforeCopy.fit(const Cell(1, 0), BuildTool.read), isTrue);
+      play(beforeCopy);
+      expect(beforeCopy.ending, MazeEnding.wrongReceiver);
+    },
+  );
+
+  test(
+    'all earlier parts, terminals and board mechanics return in Group 4',
+    () {
+      final previous = mazeGroups.take(3).expand((g) => g.sheets);
+      final earlier = previous.expand(PuzzleLesson.forSheet).toSet()
+        ..remove(PuzzleLesson.introduction);
+      expect(
+        routeMemory.sheets.expand(PuzzleLesson.forSheet).toSet(),
+        containsAll(earlier),
+      );
+      final revisited = <FiberPart>{};
+      for (final (i, sheet) in routeMemory.sheets.indexed) {
+        for (final route in memoryBuilds[i]) {
+          final run = assembleRoute(sheet, route);
+          while (run.ending == null && run.beat <= route.beats) {
+            final arriving = [...run.pulses];
+            run.step();
+            for (final p in arriving) {
+              final part = run.readerAt(p.position);
+              final heading = p.incoming;
+              if (part == null || heading == null) continue;
+              if (part.reads(heading) ||
+                  (part.part == FiberPart.copy &&
+                      part.heading.isEven != heading.isEven)) {
+                revisited.add(part.part);
+              }
+            }
+          }
+          expect(run.ending?.won, isTrue, reason: sheet.number);
+        }
+      }
+      expect(
+        revisited,
+        containsAll(
+          previous.expand((s) => s.fixtures).map((f) => f.part).toSet(),
+        ),
+      );
+    },
+  );
+
+  test(
+    'Second Shift hands the plate position and stored bit to source two',
+    () {
+      final sheet = routeMemory.sheets[6];
+      for (final route in memoryBuilds[6]) {
+        final run = assembleRoute(sheet, route);
+        final hops = <(int, String, int)>{};
+        while (run.ending == null && run.beat <= route.beats) {
+          run.step();
+          if (run.sourceIndex == 1) {
+            expect(run.registerBit, 1);
+            expect(run.rotations.single, 1);
+          }
+          for (final hop in run.radioHops) {
+            hops.add((
+              run.sourceIndex,
+              sheet.radioMounts[hop.from]!.channel,
+              hop.digit,
+            ));
+          }
+        }
+        expect(hops, {(0, 'A', 1), (1, 'B', 0)});
+        expect(run.ending, MazeEnding.allLit);
+      }
+    },
+  );
+
+  test('One Behind reports the old bit on each overwrite', () {
+    final sheet = routeMemory.sheets[7];
+    for (final route in memoryBuilds[7]) {
+      final run = assembleRoute(sheet, route);
+      final changes = <int>[];
+      final reads = <int>[];
+      while (run.ending == null && run.beat <= route.beats) {
+        final old = run.registerBit;
+        run.step();
+        if (run.registerBit != old) {
+          changes.add(run.registerBit);
+          reads.add(
+            run.pulses.singleWhere((p) => p.position == const Cell(4, 3)).digit,
+          );
+        }
+      }
+      expect(changes, [1, 0, 1, 0]);
+      expect(reads, [0, 1, 0, 1]);
+      expect(run.ending, MazeEnding.outputFull);
+      final late = assembleRoute(sheet, route);
+      expect(late.dropFitting(const Cell(4, 3), null), isTrue);
+      expect(late.fit(const Cell(5, 4), BuildTool.read), isTrue);
+      play(late);
+      expect(late.ending, MazeEnding.wrongOutput);
+    }
+  });
+
+  test('Quiet Reference cancels only the middle receiver', () {
+    for (final route in memoryBuilds[8]) {
+      final run = assembleRoute(routeMemory.sheets[8], route);
+      final collisions = <Cell>[];
+      final decoded = <(Cell, int)>{};
+      while (run.ending == null && run.beat <= route.beats) {
+        run.step();
+        collisions.addAll(run.radioCollisions);
+        for (final hop in run.radioHops) {
+          if (!run.radioCollisions.contains(hop.to)) {
+            decoded.add((hop.to, hop.digit));
+          }
+        }
+      }
+      expect(collisions, [const Cell(10, 5)]);
+      expect(decoded, {(const Cell(14, 2), 1), (const Cell(14, 8), 0)});
+      expect(run.dockReceipt, isNotNull);
+      expect(run.ending, MazeEnding.lit);
+    }
+  });
+
+  test(
+    'all gate input pairs and arrival orders occur in playable circuits',
+    () {
+      final timing = <int>{};
+      for (final slot in [10, 11, 12]) {
+        final sheet = routeMemory.sheets[slot - 1];
+        for (final route in memoryBuilds[slot - 1]) {
+          final run = assembleRoute(sheet, route);
+          final rear = <Cell, (int, int)>{}, side = <Cell, (int, int)>{};
+          final samples = <FiberPart, List<(int, int, int)>>{};
+          while (run.ending == null && run.beat <= route.beats) {
+            for (final p in run.pulses) {
+              final at = p.position + headings[p.heading];
+              final gate = run.readerAt(at);
+              if (gate?.part.clipTool?.gate != true) continue;
+              final inlet = p.heading == gate!.heading ? rear : side;
+              expect(inlet.containsKey(at), isFalse);
+              inlet[at] = (p.digit, run.beat + 1);
+            }
+            run.step();
+            for (final p in run.pulses) {
+              final at = p.position;
+              if (!rear.containsKey(at) || !side.containsKey(at)) continue;
+              final (a, rearBeat) = rear.remove(at)!;
+              final (b, sideBeat) = side.remove(at)!;
+              timing.add(rearBeat.compareTo(sideBeat));
+              (samples[run.readerAt(at)!.part] ??= []).add((a, b, p.digit));
+            }
+          }
+          if (slot == 12) {
+            expect(run.ending, MazeEnding.lit);
+            expect(samples[FiberPart.xor], hasLength(1));
+            continue;
+          }
+          expect(run.ending, MazeEnding.outputFull);
+          expect(
+            samples.keys.toSet(),
+            slot == 10 ? {FiberPart.or} : {FiberPart.xor, FiberPart.and},
+          );
+          for (final entry in samples.entries) {
+            // The next lap can already be in flight when OUT accepts the last carry.
+            expect(entry.value.take(4).toSet(), {
+              for (final a in [0, 1])
+                for (final b in [0, 1])
+                  (
+                    a,
+                    b,
+                    switch (entry.key) {
+                      FiberPart.or => a | b,
+                      FiberPart.and => a & b,
+                      FiberPart.xor => a ^ b,
+                      _ => throw StateError('Unexpected gate'),
+                    },
+                  ),
+            });
+          }
+        }
+        if (slot == 12) continue;
+        final direct = fitPieces(sheet, memoryBuilds[slot - 1].first.fits);
+        play(direct);
+        expect(direct.ending, MazeEnding.gateBusy);
+      }
+      expect(timing, {-1, 0, 1});
+    },
+  );
+}

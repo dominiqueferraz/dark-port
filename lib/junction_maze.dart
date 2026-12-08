@@ -153,7 +153,7 @@ enum BuildTool {
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
-    write => 'Write saves the passing bit in M and lets it continue. Aim the arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat.',
+    write => 'Write saves the passing bit in M and lets it continue. Aim the arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat. M keeps its value between sources.',
     read => 'Read replaces the passing bit with the value in M when the pulse follows the arrow. Read uses the value at the start of the beat. Rewind resets M to 0.',
     xor => 'XOR sends 1 if exactly one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs.',
     and => 'AND sends 1 if both inputs are 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs.',

@@ -7,30 +7,30 @@ import 'maze_replay.dart';
 final memoryBuilds = <List<ReplayRoute>>[
   [
     (
-      fits: [(BuildTool.read, Cell(4, 2), 1)],
-      junctions: [],
-      beats: 12,
+      fits: [(BuildTool.read, Cell(3, 0), 2)],
+      junctions: [(Cell(6, 2), 1)],
+      beats: 16,
       stars: 7,
     ),
     (
-      fits: [(BuildTool.read, Cell(1, 2), 1)],
-      junctions: [],
-      beats: 12,
+      fits: [(BuildTool.read, Cell(6, 1), 2)],
+      junctions: [(Cell(6, 2), 1)],
+      beats: 16,
       stars: 3,
     ),
   ],
   [
     (
-      fits: [(BuildTool.write, Cell(1, 0), 1)],
-      junctions: [],
-      beats: 14,
+      fits: [(BuildTool.write, Cell(1, 2), 1)],
+      junctions: [(Cell(4, 2), 1)],
+      beats: 24,
       stars: 7,
     ),
   ],
   [
     (
       fits: [(BuildTool.xor, Cell(6, 2), 1)],
-      junctions: [],
+      junctions: [(Cell(3, 1), 2)],
       beats: 12,
       stars: 7,
     ),
@@ -38,29 +38,91 @@ final memoryBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [(BuildTool.and, Cell(2, 2), 3)],
-      junctions: [],
+      junctions: [(Cell(5, 0), 2)],
       beats: 12,
       stars: 7,
     ),
   ],
   [
-    (fits: [(BuildTool.or, Cell(5, 1), 1)], junctions: [], beats: 11, stars: 5),
     (
       fits: [(BuildTool.or, Cell(5, 1), 1)],
       junctions: [(Cell(2, 2), 2)],
+      beats: 11,
+      stars: 5,
+    ),
+    (
+      fits: [(BuildTool.or, Cell(5, 1), 1)],
+      junctions: [(Cell(2, 2), 1)],
       beats: 9,
       stars: 3,
     ),
   ],
   [
     (
-      fits: [..._dispatch, (BuildTool.junction, Cell(14, 3), 3)],
-      junctions: [],
-      beats: 15,
+      fits: [..._dispatch, (BuildTool.junction, Cell(16, 4), 3)],
+      junctions: [(Cell(3, 2), 1)],
+      beats: 21,
       stars: 3,
     ),
-    (fits: _dispatch, junctions: [], beats: 27, stars: 5),
+    (fits: _dispatch, junctions: [(Cell(3, 2), 1)], beats: 35, stars: 5),
   ],
+  [
+    for (final route in radioBuilds[3])
+      (
+        fits: [
+          ...route.fits,
+          (BuildTool.write, Cell(8, 4), 1),
+          (BuildTool.read, Cell(8, 2), 1),
+        ],
+        junctions: route.junctions,
+        beats: route.beats,
+        stars: route.stars,
+      ),
+  ],
+  [
+    (
+      fits: [..._oneBehind, (BuildTool.junction, Cell(6, 4), 3)],
+      junctions: [],
+      beats: 64,
+      stars: 3,
+    ),
+    (fits: _oneBehind, junctions: [], beats: 68, stars: 5),
+  ],
+  [
+    for (final route in radioBuilds[23])
+      (
+        fits: [
+          ...route.fits,
+          (BuildTool.write, Cell(1, 5), 1),
+          (BuildTool.read, Cell(15, 8), 1),
+        ],
+        junctions: route.junctions,
+        beats: route.beats,
+        stars: route.stars,
+      ),
+  ],
+  for (final halfAdder in [false, true])
+    [
+      for (final short in [true, false])
+        (
+          fits: [
+            (BuildTool.toggle, Cell(5, 2), 1),
+            (BuildTool.invert, Cell(3, 4), 2),
+            if (short)
+              (BuildTool.elbow, Cell(6, 2), 2)
+            else
+              (BuildTool.straight, Cell(6, 2), 1),
+            if (halfAdder) ...[
+              (BuildTool.and, Cell(14, 4), 1),
+              (BuildTool.xor, Cell(16, 0), 1),
+            ] else
+              (BuildTool.or, Cell(14, 0), 1),
+          ],
+          junctions: [(Cell(10, 0), 2)],
+          beats: (halfAdder ? 87 : 80) + (short ? 0 : 4),
+          stars: short ? 3 : 5,
+        ),
+    ],
   [
     (fits: _held, junctions: [], beats: 15, stars: 5),
     (
@@ -101,10 +163,16 @@ final memoryBuilds = <List<ReplayRoute>>[
   ],
 ];
 
+const _oneBehind = [
+  (BuildTool.copy, Cell(4, 2), 2),
+  (BuildTool.write, Cell(5, 2), 1),
+  (BuildTool.read, Cell(4, 3), 1),
+];
+
 const _dispatch = [
-  (BuildTool.write, Cell(1, 1), 1),
-  (BuildTool.read, Cell(4, 1), 1),
-  (BuildTool.sorter, Cell(5, 1), 1),
+  (BuildTool.write, Cell(1, 2), 1),
+  (BuildTool.read, Cell(6, 2), 1),
+  (BuildTool.sorter, Cell(7, 2), 1),
 ];
 
 const _held = [

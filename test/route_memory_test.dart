@@ -74,14 +74,14 @@ void main() {
     () {
       for (final writeFirst in [true, false]) {
         final run = assembleRoute(routeMemory.sheets[1], memoryBuilds[1].first);
-        final writer = MazePulse(const Cell(0, 0), 0, 1);
-        final reader = MazePulse(const Cell(4, 2), 2, 1);
+        final writer = MazePulse(const Cell(0, 2), 0, 1);
+        final reader = MazePulse(const Cell(4, 4), 2, 1);
         run.pulses = writeFirst ? [writer, reader] : [reader, writer];
         run.step();
         expect(reader.digit, 0);
         expect(writer.digit, 1);
         expect(run.registerBit, 1);
-        run.pulses = [MazePulse(const Cell(4, 2), 2, 0)];
+        run.pulses = [MazePulse(const Cell(4, 4), 2, 0)];
         run.step();
         expect(run.pulses.single.digit, 1);
         expect(run.registerBit, 1);
@@ -106,7 +106,7 @@ void main() {
       expect(run.ending, MazeEnding.wrongReceiver);
     }
     // Swapping the gates in Two Reports makes the stored 0 veto the final 1.
-    final run = assembleRoute(routeMemory.sheets[7], memoryBuilds[7].first);
+    final run = assembleRoute(routeMemory.sheets[12], memoryBuilds[12].first);
     for (final cell in [const Cell(3, 1), const Cell(6, 1)]) {
       expect(run.dropFitting(cell, null), isTrue);
     }

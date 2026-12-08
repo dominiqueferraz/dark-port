@@ -38,6 +38,16 @@ void main() {
         containsAll(['radio-across-the-gap', 'radio-narrow-beam']),
       );
       expect(radio.stars, {'branch-home-signal': 1, 'radio-within-reach': 3});
+      await file.writeAsString(
+        '{"version":3,"stars":{"memory-saved-dispatch":1},"unlocked":[]}',
+      );
+      final memory = await open().loadProgress();
+      expect(memory.unlocked, {'memory-held-comparison'});
+      expect(memory.stars, {'memory-saved-dispatch': 1});
+      await store.write(memory.stars, unlocked: memory.unlocked);
+      expect((await open().loadProgress()).unlocked, memory.unlocked);
+      await store.write(memory.stars);
+      expect((await open().loadProgress()).unlocked, isEmpty);
       await Future.wait([
         store.write({'second-pass': 3}),
         store.write({'second-pass': 7, 'return-crossing': 5}),

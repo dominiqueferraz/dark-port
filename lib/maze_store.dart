@@ -40,7 +40,7 @@ class MazeStore {
         unlocked: _previousUnlocks(stars, {}),
       );
     }
-    if (saved is! Map || !const {2, 3}.contains(saved['version'])) {
+    if (saved is! Map || !const {2, 3, 4}.contains(saved['version'])) {
       throw const FormatException('Unknown maze progress format');
     }
     final stars = Map<String, int>.from(saved['stars'] as Map);
@@ -51,7 +51,13 @@ class MazeStore {
       acknowledged: Set<String>.from(saved['acknowledged'] as List? ?? []),
       unlocked: saved['version'] == 2
           ? _previousUnlocks(stars, opened)
-          : Set<String>.from(saved['unlocked'] as List? ?? []),
+          : {
+              ...Set<String>.from(saved['unlocked'] as List? ?? []),
+              // Saved Dispatch used to open Held Comparison directly.
+              if (saved['version'] == 3 &&
+                  ((stars['memory-saved-dispatch'] ?? 0) & 1) != 0)
+                'memory-held-comparison',
+            },
     );
   }
 
@@ -93,7 +99,7 @@ class MazeStore {
     Set<String> unlocked = const {},
   }) {
     final snapshot = jsonEncode({
-      'version': 3,
+      'version': 4,
       'unlocked': unlocked.toList(),
       'stars': stars,
       'opened': opened.toList(),

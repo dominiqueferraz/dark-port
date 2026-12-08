@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 16 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 27 mazes about sending fiber bits by radio. Finish Last Broadcast to unlock **Route Memory**, nine sheets that combine a one-bit register with XOR, AND and OR.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 16 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 27 mazes about sending fiber bits by radio. Finish Last Broadcast to unlock **Route Memory**, 14 sheets that combine a one-bit register with XOR, AND and OR.
 
 On your first visit, a bubble shows how to build and run a puzzle. New parts introduce themselves as you reach them. The bubble shows the available settings, including all three Crossing pairings. Tap anywhere to read the next tip or close the last one. Revisit any example in the sheet’s **Parts guide** or open **How to play** on the title screen to see the parts you’ve encountered.
 
@@ -39,7 +39,7 @@ Tray symbols match the fitted pieces. Follow the arrow on CLK and NOT. Tap a fit
 
 In Radio Links, fit a transceiver or antenna on a labeled TX or RX mount. Match channel letters and aim directional antennas at their partners. Tap a radio station to preview coverage. A recovered bit enters fiber after one radio beat and starts without a token. Two calls reaching the same receiver on one beat silence that receiver. Other receivers within range can still recover a single call. A recovered bit can clock a plate for the next arrival. The first 24 sheets offer a faster delivery and a longer T1 route. The last three award Full Coverage for visiting every cell. [Radio Links route record](switchback-maze-plan.md#group-3--radio-links)
 
-Route Memory opens with Read and Write. Each gate waits for a bit at its rear and side inputs. The two digits on the fitted gate show which input is waiting. Later sheets use the stored value to select a radio channel and pair gate results across a moving board. [Route Memory sheets and builds](switchback-maze-plan.md#group-4--route-memory)
+Route Memory opens with Read and Write. Each gate waits for a bit at its rear and side inputs. The two digits on the fitted gate show which input is waiting. The opening sheets ask players to choose the return or operand path. Later sheets pass M between sources, sample it before an overwrite and combine XOR and AND to report a sum and a carry. Final Dispatch uses all twelve tray tools from the earlier groups. [Route Memory sheets and builds](switchback-maze-plan.md#group-4--route-memory)
 
 ## Play on iPhone
 
