@@ -7,8 +7,10 @@ import 'junction_maze_room.dart'
     show
         MazePartRules,
         archiveRule,
+        boardGestureRule,
         clockTargetRule,
         dockRule,
+        fitAndTurnRule,
         junctionRule,
         moveFittingRule,
         outputRule,
@@ -61,13 +63,13 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'End of a run',
-          description: 'A check marks the final delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. The marker shows where it ended.',
+          description: 'A check marks the final delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
         ),
       ],
       'Controls': [
         const HelpEntry(
           title: 'Fit and turn',
-          description: 'Select a tray part and tap a socket to fit it. Tap again with the same part selected, or hold the fitted piece, to turn it.',
+          description: fitAndTurnRule,
         ),
         const HelpEntry(
           title: 'Fit a clip',
@@ -83,16 +85,13 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Play and Pause',
-          description: 'Play runs the pulse. Pause holds it in place. The tray stays empty during a run, including while paused.',
+          description: 'Play runs the pulse. Pause holds it in place. During a run, the tray shows the targets of installed clocks.',
         ),
         const HelpEntry(
           title: 'Rewind',
           description: 'After a run, tap Replay to launch the same build again. To edit it, tap Rewind. The button changes back to Erase when you return to editing.',
         ),
-        const HelpEntry(
-          title: 'Zoom in',
-          description: 'Choose Fit board in the magnifier to see every plate and outer lead. Pinch or scroll to zoom around a point, or choose a scale up to 10×. Drag to pan.',
-        ),
+        const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
       ],
       'Parts': [
         MazePartRules(

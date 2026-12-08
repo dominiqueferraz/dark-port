@@ -78,8 +78,18 @@ void main() {
         if (marks == 5) await capture('opening');
         final fits = marks == 5 ? doubleSpiralDelivery : doubleSpiralShortcut;
         for (final (tool, at, taps) in fits) {
-          await press('tool-${tool.name}');
-          await press('fit-${at.x}-${at.y}', taps);
+          final tile = find.byKey(ValueKey('tool-${tool.name}'));
+          final target = find.byKey(ValueKey('fit-${at.x}-${at.y}'));
+          await tester.ensureVisible(tile);
+          final drag = await tester.startGesture(tester.getCenter(tile));
+          await drag.moveBy(const Offset(-30, 0));
+          await tester.pump();
+          await drag.moveTo(tester.getCenter(target));
+          await drag.up();
+          await tester.pumpAndSettle();
+          for (var i = 1; i < taps; i++) {
+            await tap(target);
+          }
         }
         await capture('built-$marks');
         await tester.tap(find.byTooltip('Play'));

@@ -21,6 +21,8 @@ import 'terminal_badge.dart';
 import 'watercolour_art.dart';
 import 'watercolour_icons.dart';
 
+typedef _PartDrag = ({BuildTool tool, Cell? from});
+
 class JunctionMazeRoom extends StatefulWidget {
   const JunctionMazeRoom({
     super.key,
@@ -47,7 +49,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   Size? fittedSize;
   late BuildTool selected = widget.sheet.initialTool;
   final boardKey = GlobalKey();
-  Cell? dragging;
+  _PartDrag? dragging;
   Cell? inspectedClock;
   int revision = 0;
   late var contacts = rotationContacts(run.build);
@@ -235,7 +237,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   void drop(Cell from, Cell? to) => setState(() {
     final tool = run.fittedToolAt(from);
-    dragging = null;
     if (tool == null || !run.dropFitting(from, to)) return;
     inspectedClock = null;
     final moved = to != null && run.fittedToolAt(to) == tool;
@@ -260,11 +261,46 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     return null;
   }
 
+  Widget _draggablePart({
+    required BuildTool tool,
+    required Widget child,
+    Cell? from,
+    int quarterTurns = 0,
+    int junctionSetting = 0,
+    double size = PartsTray.glyphSize,
+  }) {
+    final part = (tool: tool, from: from);
+    return Draggable<_PartDrag>(
+      data: part,
+      maxSimultaneousDrags: dragging == null ? 1 : 0,
+      // Leave vertical swipes available to the scrollable tray.
+      affinity: from == null ? Axis.horizontal : null,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: FractionalTranslation(
+        translation: const Offset(-.5, -.5),
+        child: RotatedBox(
+          quarterTurns: quarterTurns,
+          child: MazeToolIcon(
+            tool,
+            junctionSetting: junctionSetting,
+            size: size,
+            style: context.sheet,
+          ),
+        ),
+      ),
+      onDragStarted: () => setState(() => dragging = part),
+      onDragEnd: (_) {
+        if (dragging == part) setState(() => dragging = null);
+      },
+      child: child,
+    );
+  }
+
   Widget _fitTarget(_FiberGrid grid, Cell cell) {
     final fitted = run.fittedToolAt(cell);
-    final tool = fitted == BuildTool.clock || !run.canFit(cell, selected)
+    final tool = fitted == BuildTool.clock || !run.canFit(cell, activeTool)
         ? fitted!
-        : selected;
+        : activeTool;
     final lanes = run.build.tiles[widget.sheet.socketAt(cell)];
     final pairing = fitted == BuildTool.junction
         ? run.junctionSetting(cell)
@@ -311,29 +347,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       rect: grid.bounds(cell),
       child: fitted == null
           ? target
-          : Draggable<Cell>(
-              data: cell,
-              maxSimultaneousDrags: dragging == null ? 1 : 0,
-              dragAnchorStrategy: pointerDragAnchorStrategy,
-              feedback: FractionalTranslation(
-                translation: const Offset(-.5, -.5),
-                child: RotatedBox(
-                  quarterTurns:
-                      run.build.readers[cell]?.heading ??
-                      lanes?.singleOrNull?.a ??
-                      0,
-                  child: MazeToolIcon(
-                    fitted,
-                    junctionSetting: pairing ?? 0,
-                    size: math.max(28, grid.pitch),
-                    style: context.sheet,
-                  ),
-                ),
-              ),
-              onDragStarted: () => setState(() => dragging = cell),
-              onDragEnd: (_) {
-                if (dragging == cell) setState(() => dragging = null);
-              },
+          : _draggablePart(
+              tool: fitted,
+              from: cell,
+              quarterTurns:
+                  run.build.readers[cell]?.heading ?? lanes?.singleOrNull?.a ?? 0,
+              junctionSetting: pairing ?? 0,
+              size: math.max(28, grid.pitch),
               child: target,
             ),
     );
@@ -382,10 +402,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   Widget _trayTile(BuildContext context, BuildTool tool) {
     final sheet = context.sheet;
-    final chosen = selected == tool;
+    final chosen = activeTool == tool;
     final count = run.build.remaining(tool);
     final accent = sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk;
-    return Semantics(
+    final tile = Semantics(
       selected: chosen,
       child: TextButton(
         key: ValueKey('tool-${tool.name}'),
@@ -428,7 +448,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ),
       ),
     );
+    return _draggablePart(tool: tool, child: tile);
   }
+
+  BuildTool get activeTool => dragging?.tool ?? selected;
 
   @override
   Widget build(BuildContext context) {
@@ -579,7 +602,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 widget.onSettings!();
               },
       ),
-      board: (_) => LayoutBuilder(
+      board: LayoutBuilder(
         builder: (context, box) {
           if (widget.sheet.fillPlayingArea && fittedSize != box.biggest) {
             fittedSize = box.biggest;
@@ -606,8 +629,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   previousStrands,
                   currentStrands,
                   context.sheet,
-                  selected,
-                  dragging,
+                  activeTool,
+                  dragging?.from,
                   inspectedClock,
                   revision,
                   contacts,
@@ -620,11 +643,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   run: run,
                   ending: end,
                   label: resultLabel!,
+                  onRewind: end.won ? null : () => setState(rewind),
                 ),
               if (run.canBuild)
                 for (var y = 0; y < widget.sheet.height; y++)
                   for (var x = 0; x < widget.sheet.width; x++)
-                    if (run.canFit(Cell(x, y), selected) ||
+                    if (run.canFit(Cell(x, y), activeTool) ||
                         run.fittedToolAt(Cell(x, y)) != null)
                       _fitTarget(grid, Cell(x, y)),
               if (run.canBuild)
@@ -827,9 +851,17 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         color: sheet.usesFiberConsole ? SheetStyle.fiberPlate : null,
       ),
     );
-    return DragTarget<Cell>(
-      onAcceptWithDetails: (details) =>
-          drop(details.data, cellAtDrop(details.offset)),
+    return DragTarget<_PartDrag>(
+      onAcceptWithDetails: (details) {
+        final to = cellAtDrop(details.offset);
+        final (:tool, :from) = details.data;
+        if (from != null) {
+          drop(from, to);
+        } else if (to != null && run.fittedToolAt(to) == null && run.canFit(to, tool)) {
+          selected = tool;
+          fit(to, tool);
+        }
+      },
       builder: (_, _, _) =>
           IgnorePointer(ignoring: dragging != null, child: console),
     );
@@ -844,6 +876,10 @@ const archiveRule =
     'A1 accepts a 1 carrying the token after B0 has registered a 0 on an earlier beat.';
 const tokenRule =
     'Each T1 gives one token to the first 1 that follows its arrow. A diamond around a moving digit marks its token. At Copy, the original keeps its tokens and the duplicate starts empty. For Token Run, collect every token and complete the delivery.';
+const fitAndTurnRule =
+    'Drag a tray part to an empty compatible spot, or select it and tap the spot. Tap the fitted part with the same tool selected, or hold it, to turn it.';
+const boardGestureRule =
+    'Spread two fingers to zoom in. Pinch them together to see the whole board again. While zoomed in, drag the board background to pan.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. While editing, Erase returns all fitted parts to the tray and restores the printed junction settings.';
 const copyClockRule =
@@ -953,10 +989,12 @@ class MazePartRules extends StatelessWidget {
         const HelpEntry(title: 'Clock targets', description: copyClockRule)
       else if (paired && tools.contains(BuildTool.clock))
         const HelpEntry(title: 'Clock targets', description: clockTargetRule),
+      const HelpEntry(title: 'Fit and turn', description: fitAndTurnRule),
       const HelpEntry(
         title: 'Move or remove a part',
         description: moveFittingRule,
       ),
+      const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
       const HelpEntry(
         title: 'Part directions',
         description: 'CLK accepts entry only from behind its arrow. NOT flips a bit travelling with its arrow. A straight, elbow or crossing carries the pulse either way along each connected passage.',
@@ -1294,11 +1332,13 @@ class _MazeResultMark extends StatelessWidget {
     required this.run,
     required this.ending,
     required this.label,
+    required this.onRewind,
   });
   final _FiberGrid grid;
   final JunctionMaze run;
   final MazeEnding ending;
   final String label;
+  final VoidCallback? onRewind;
 
   @override
   Widget build(BuildContext context) {
@@ -1322,29 +1362,38 @@ class _MazeResultMark extends StatelessWidget {
     final color = ending.won
         ? SheetStyle.paperSheet.approval
         : SheetStyle.paperSheet.stamp;
-    return Positioned(
-      left: (center.dx - size / 2).clamp(
-        0.0,
-        math.max(0.0, grid.size.width - size),
-      ),
-      top: (center.dy - size / 2).clamp(
-        0.0,
-        math.max(0.0, grid.size.height - size),
-      ),
+    final badge = Container(
       width: size,
       height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color,
+        border: Border.all(color: SheetStyle.mazeIvory, width: 1.2),
+      ),
+      child: Icon(icon, size: size * .72, color: Colors.white),
+    );
+    final bounds = Rect.fromLTWH(
+      (center.dx - size / 2).clamp(0.0, math.max(0.0, grid.size.width - size)),
+      (center.dy - size / 2).clamp(0.0, math.max(0.0, grid.size.height - size)),
+      size,
+      size,
+    );
+    return Positioned.fromRect(
+      rect: onRewind == null
+          ? bounds
+          : bounds.inflate((kMinInteractiveDimension - size) / 2),
       child: Semantics(
         key: const ValueKey('maze-board-result'),
         liveRegion: true,
         label: label,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color,
-            border: Border.all(color: SheetStyle.mazeIvory, width: 1.2),
-          ),
-          child: Icon(icon, size: size * .72, color: Colors.white),
-        ),
+        hint: onRewind == null ? null : context.t('Rewind'),
+        child: onRewind == null
+            ? badge
+            : IconButton(
+                onPressed: onRewind,
+                padding: EdgeInsets.zero,
+                icon: badge,
+              ),
       ),
     );
   }

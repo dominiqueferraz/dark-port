@@ -1,23 +1,18 @@
-import 'dart:math' show Point, exp;
+import 'dart:math' show Point;
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'localization.dart';
-import 'watercolour_icons.dart';
 
 /// Gives a board a camera while keeping its layout and hit testing in board coordinates.
 class BoardViewport extends StatefulWidget {
   const BoardViewport({
     super.key,
     required this.board,
-    required this.layout,
     this.cellCenter,
     this.lessonTarget,
   });
 
-  final Widget Function(Widget viewport, Widget zoomButton) layout;
-  final Widget Function(bool zoomed) board;
+  final Widget board;
   final Point<int>? lessonTarget;
   final Offset Function(Size, Point<int>)? cellCenter;
 
@@ -76,17 +71,6 @@ class _BoardViewportState extends State<BoardViewport> {
     );
   }
 
-  void _scroll(Size size, PointerSignalEvent signal) {
-    if (signal is! PointerScrollEvent) return;
-    GestureBinding.instance.pointerSignalResolver.register(signal, (_) {
-      final scale = (_scale * exp(-signal.scrollDelta.dy * .0025)).clamp(
-        1.0,
-        _maxScale,
-      );
-      _move(size, scale, signal.localPosition, signal.localPosition);
-    });
-  }
-
   @override
   void didUpdateWidget(BoardViewport oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -111,61 +95,29 @@ class _BoardViewportState extends State<BoardViewport> {
     }
   }
 
-  void _setZoom(double scale) {
-    final surface = _surface.currentContext?.findRenderObject();
-    if (surface is! RenderBox || !surface.hasSize) return;
-    final center = surface.size.center(Offset.zero);
-    _move(surface.size, scale, center, center);
-    _revealLessonTarget();
-  }
-
   @override
-  Widget build(BuildContext context) => widget.layout(
-    KeyedSubtree(
-      key: const ValueKey('playing-area'),
-      child: _playableSurface(),
-    ),
-    PopupMenuButton<double>(
-      tooltip: context.t('Board zoom'),
-      icon: SheetIcon(_scale == 1 ? SheetGlyph.zoom : SheetGlyph.fit),
-      padding: EdgeInsets.zero,
-      onSelected: _setZoom,
-      itemBuilder: (context) => [
-        for (final scale in [1, 2, 4, 6, 8, 10])
-          CheckedPopupMenuItem(
-            value: scale.toDouble(),
-            checked: _scale == scale,
-            child: Text(scale == 1 ? context.t('Fit board') : '$scale×'),
-          ),
-      ],
-    ),
-  );
-
-  Widget _playableSurface() => LayoutBuilder(
+  Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final size = constraints.biggest;
       final offset = _boundedOffset(size, _scale, _offset);
       return ClipRect(
         key: _surface,
-        child: Listener(
-          onPointerSignal: (signal) => _scroll(size, signal),
-          child: RawGestureDetector(
-            behavior: HitTestBehavior.opaque,
-            gestures: {
-              _BoardScale: GestureRecognizerFactoryWithHandlers<_BoardScale>(
-                _BoardScale.new,
-                (recognizer) {
-                  recognizer.onStart = (_) => _gestureStartScale = _scale;
-                  recognizer.onUpdate = (details) => _update(size, details);
-                },
-              ),
-            },
-            child: Transform(
-              transform: Matrix4.identity()
-                ..translateByDouble(offset.dx, offset.dy, 0, 1)
-                ..scaleByDouble(_scale, _scale, 1, 1),
-              child: widget.board(_scale > 1),
+        child: RawGestureDetector(
+          behavior: HitTestBehavior.opaque,
+          gestures: {
+            _BoardScale: GestureRecognizerFactoryWithHandlers<_BoardScale>(
+              _BoardScale.new,
+              (recognizer) {
+                recognizer.onStart = (_) => _gestureStartScale = _scale;
+                recognizer.onUpdate = (details) => _update(size, details);
+              },
             ),
+          },
+          child: Transform(
+            transform: Matrix4.identity()
+              ..translateByDouble(offset.dx, offset.dy, 0, 1)
+              ..scaleByDouble(_scale, _scale, 1, 1),
+            child: widget.board,
           ),
         ),
       );

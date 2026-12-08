@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../test/support/board_gestures.dart';
 import '../test/support/group_builds.dart';
 import 'support/landscape.dart';
 
@@ -203,20 +204,20 @@ void main() {
           }
           await capture('sheet-${sheet.number}-built');
           if (sheet.slot == 2) {
-            await tester.tap(find.byTooltip('Board zoom'));
-            await tester.pumpAndSettle();
-            await tap(
-              find.byWidgetPredicate(
-                (w) => w is CheckedPopupMenuItem<double> && w.value == 4,
-              ),
+            final fibers = find.byKey(const ValueKey('maze-fibers'));
+            final fitted = tester.getRect(fibers);
+            await pinchBoard(tester, fitted.center, fromRadius: 20, toRadius: 80);
+            expect(tester.getRect(fibers).width, closeTo(4 * fitted.width, .01));
+            final beforePan = tester.getTopLeft(fibers);
+            const pan = Offset(32, -24);
+            await panWithTwoFingers(tester, fitted.center - const Offset(24, 0), pan);
+            expect(
+              (tester.getTopLeft(fibers) - beforePan - pan).distance,
+              lessThan(.01),
             );
             await capture('sheet-${sheet.number}-zoom');
-            await tap(find.byTooltip('Board zoom'));
-            await tap(
-              find.byWidgetPredicate(
-                (w) => w is CheckedPopupMenuItem<double> && w.value == 1,
-              ),
-            );
+            await pinchBoard(tester, fitted.center, fromRadius: 96, toRadius: 20);
+            expect(tester.getRect(fibers), fitted);
             await capture('sheet-${sheet.number}-refit');
           }
           await tester.tap(find.byTooltip('Play'));
