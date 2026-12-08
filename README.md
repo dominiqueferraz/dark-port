@@ -1,26 +1,35 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its fifteen sheets unlocks **Branching Passages**, ten mazes built around Turn, Toggle and Sorter.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 16 mazes built around Turn, Toggle and Sorter.
 
 On your first visit, a bubble shows how to build and run a puzzle. New parts introduce themselves as you reach them. The bubble shows the available settings, including all three Crossing pairings. Tap anywhere to read the next tip or close the last one. Revisit any example in the sheet’s **Parts guide** or open **How to play** on the title screen to see the parts you’ve encountered.
 
 | Sheets | What the player builds |
 | --- | --- |
-| 1.1 · Second Pass | Fit three pieces to deliver a 1. The perimeter passage also picks up a token. |
-| 1.2 · Return Crossing | Place two crossings and three directional clocks. Try a clock on any free straight outer fiber. Travel to East on one track and return to West on the other. |
-| 1.3 · Switchback | Wire the six loose ends on the 7×7 turntable. Aim the NOT clips to register a 0 at B0 and deliver a 1 to R1. |
-| 1.4 · Bit Wheel | Wire the open squares around two crossings on a 9×9 plate. Different rim pairings can write 0, 1, 1. |
-| 1.5 · Coupled Return | Fit passages on the 8×8 West plate and the 5×5 East plate. Bring the pulse past the same OUT three times to write 1, 1, 0. |
-| 1.6 · Carbon Copy | Wire two paths through the panel, or fit the outer loop and send the copy up through the panel. The center lead and outer loop can fill OUT with zero tokens. |
-| 1.7 · Relay Copies | Clock the plate with the first copy, or send that copy over the top and clock the plate with the original. The left and right clocks each support a three-token route. The center clock opens a route that bypasses every T1. A single Copy can also feed itself through the fixed NOT and send three deliveries across the turning plate. |
-| 1.8 · Hold Position | Use the same clock twice. A 0 holds the plate on the first lap and a 1 turns it on the return. Two fittings choose the final passage. |
-| 1.9 · Twin Needles | Fit the crossing between the frames. Use CLK to turn the two eight-contact inserts and set their junctions to choose whether the token or the dock comes first. |
-| 1.10 · Halfway Round | Turn a seven-cell-wide plate through 180°. Fit two clocks for the short orbit or pass the same clock twice on the token route. |
-| 1.11 · Change of Shift | Deliver two sources in order. The first turns an insert inside the fixed frame. The second inherits its setting. |
-| 1.12 · Negative Space | Split a 0 on a fixed panel. Choose which pulse to invert so OUT receives 0 then 1. |
-| 1.13 · Counterflow | Connect a seven-cell-wide plate to a five-cell-wide plate. Send the bit both ways over the same transfer and choose when to visit the dock. |
-| 1.14 · Borrowed Turn | Send the original through an off-center insert. It clocks the insert, then its host plate. The copy returns to the shifted insert from the east. |
-| 1.15 · Return Passage | Build the transfer across a fixed middle panel. West turns, East turns, then West turns again. A crossing shortens the return to the archive. |
+| 1.1–1.4 · First lessons | Join a straight, bend through T1, clock one small plate, then pair four fiber ends. Each sheet gives you one fitting. |
+| 1.5 · Second Pass | Fit three pieces to deliver a 1. The perimeter passage also picks up a token. |
+| 1.6 · Return Crossing | Place two crossings and three directional clocks. Try a clock on any free straight outer fiber. Travel to East on one track and return to West on the other. |
+| 1.7–1.8 · Change Bit and Dock Receipt | Aim NOT, then make B0 register the 0 before delivery. |
+| 1.9 · Switchback | Wire the six loose ends on the 7×7 turntable. Aim the NOT clips to register a 0 at B0 and deliver a 1 to R1. |
+| 1.10 · First Write | Bridge a loop and set a junction to write the digit at OUT. |
+| 1.11 · Bit Wheel | Wire the open squares around two crossings on a 9×9 plate. Different rim pairings can write 0, 1, 1. |
+| 1.12 · Coupled Return | Fit passages on the 8×8 West plate and the 5×5 East plate. Bring the pulse past the same OUT three times to write 1, 1, 0. |
+| 1.13 · Two Arrivals | Aim a single Copy so both branches reach the same collector. |
+| 1.14 · Carbon Copy | Wire two paths through the panel, or fit the outer loop and send the copy up through the panel. The center lead and outer loop can fill OUT with zero tokens. |
+| 1.15 · Relay Copies | Clock the plate with the first copy, or send that copy over the top and clock the plate with the original. The left and right clocks each support a three-token route. The center clock opens a route that bypasses every T1. A single Copy can also feed itself through the fixed NOT and send three deliveries across the turning plate. |
+| 1.16 · Hold Position | Use the same clock twice. A 0 holds the plate on the first lap and a 1 turns it on the return. Two fittings choose the final passage. |
+| 1.17–1.18 · Needle Eye and Archive Receipt | Clock one insert, then carry a token past B0 to A1 on the next sheet. |
+| 1.19 · Twin Needles | Fit the crossing between the frames. Use CLK to turn the two eight-contact inserts and set their junctions to choose whether the token or the dock comes first. |
+| 1.20 · Halfway Round | Turn a seven-cell-wide plate through 180°. Fit two clocks for the short orbit or pass the same clock twice on the token route. |
+| 1.21 · Two Sources | Send each source to its own receiver through one shared junction. |
+| 1.22 · Change of Shift | Deliver two sources in order. The first turns an insert inside the fixed frame. The second inherits its setting. |
+| 1.23 · Negative Space | Split a 0 on a fixed panel. Choose which pulse to invert so OUT receives 0 then 1. |
+| 1.24 · Counterflow | Connect a seven-cell-wide plate to a five-cell-wide plate. Send the bit both ways over the same transfer and choose when to visit the dock. |
+| 1.25 · Borrowed Turn | Send the original through an off-center insert. It clocks the insert, then its host plate. The copy returns to the shifted insert from the east. |
+| 1.26 · Return Passage | Build the transfer across a fixed middle panel. West turns, East turns, then West turns again. A crossing shortens the return to the archive. |
+| 1.27–1.29 · Full Coverage | Guide a pulse through a turning plate, secure an archive receipt and divide the final collection between two pulses. |
+
+Branching Passages starts with one Turn, one Toggle and one Sorter on separate sheets. Its last three boards revisit every cell on the Full Coverage build. Spiral Relay uses all nine tray tools.
 
 The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats. The [Group 2 register](switchback-maze-plan.md#group-2--branching-passages) covers the three-source switchboard, six-digit feedback circuit and two-plate return to the archive.
 
@@ -50,4 +59,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover all 57 reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for both routes on all ten Group 2 sheets.
+Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 16 Group 2 sheets.

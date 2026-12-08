@@ -75,7 +75,7 @@ void main() {
     testWidgets('${style.name} turns the compact plate mark with the plate', (
       t,
     ) async {
-      final sheet = MazeSheet.atSlot(2);
+      final sheet = MazeSheet.atSlot(6);
       await openSheet(t, sheet, style);
       await t.tap(find.byKey(const ValueKey('tool-clock')));
       await t.pump();
@@ -120,7 +120,7 @@ void main() {
     testWidgets('${style.name} keeps the disc mark between its fibers', (
       t,
     ) async {
-      final sheet = MazeSheet.atSlot(14);
+      final sheet = MazeSheet.atSlot(25);
       await openSheet(t, sheet, style);
       final layout = MazeBoardLayout(sheet);
       final rotor = sheet.rotors.single;

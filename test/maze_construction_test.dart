@@ -1,5 +1,6 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
+import 'package:dark_port/puzzle_lesson.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/branch_builds.dart';
@@ -294,14 +295,7 @@ void main() {
       };
       final arrivals = <Cell, Set<int>>{};
       final accessible = connectedCells(s, arrivals);
-      final bridges = {
-        for (final e in s.outside.entries)
-          if (e.value.length == 2) e.key,
-        for (final plate in s.plates)
-          for (final e in plate.fixedPlate.entries)
-            if (e.value.length == 2) plate.origin + e.key,
-      };
-      for (final p in bridges) {
+      for (final p in PuzzleLesson.fixedCrossings(s)) {
         expect(arrivals[p], {
           0,
           1,
@@ -317,6 +311,7 @@ void main() {
 
   for (final sheet in puzzleSet.sheets) {
     test('${sheet.number} has usable contacts, route choices and blind passages', () {
+      final openConstruction = routes[sheet.slot]!.length > 1 && sheet.stock.length > 1 && !sheet.coverageStar;
       final paths = <String>{};
       var blind = false;
       for (final route in routes[sheet.slot]!) {
@@ -349,19 +344,20 @@ void main() {
         }
         expect(run.ending, route.ending);
         expect(bends, route.bends);
-        expect(bends, greaterThanOrEqualTo(6));
+        if (openConstruction) expect(bends, greaterThanOrEqualTo(6));
         final choices = [
           ...route.junctions.map((j) => j.$1),
           ...fittedCrossings,
         ];
-        if (sheet.slot == 2) expect(choices.length, greaterThanOrEqualTo(2));
+        if (sheet.slot == 6) expect(choices.length, greaterThanOrEqualTo(2));
         expect(
           paths.add(trace.join('/')),
           isTrue,
           reason: 'Duplicate itinerary on ${sheet.title}',
         );
+        if (!openConstruction) continue;
         // Starting from a win, send the pulse down a different physical branch.
-        if (sheet.slot == 1) {
+        if (sheet.slot == 5) {
           final miss = JunctionMaze(sheet: sheet);
           for (var i = 0; i < 3; i++) {
             expect(miss.fit(const Cell(8, 3), BuildTool.elbow), isTrue);
@@ -372,7 +368,7 @@ void main() {
           expect(miss.openJoint, isNull);
           blind = miss.ending == MazeEnding.openEnd;
         }
-        if (sheet.slot == 3 && route == routes[3]!.first) {
+        if (sheet.slot == 9 && route == routes[9]!.first) {
           final miss = JunctionMaze.fromBuild(run.build);
           for (var i = 0; i < 2; i++) {
             expect(miss.fit(const Cell(8, 6), BuildTool.elbow), isTrue);
@@ -383,7 +379,7 @@ void main() {
           expect(miss.openJoint, isNull);
           blind = miss.ending == MazeEnding.openEnd;
         }
-        if (sheet.slot == 7 && route == routes[7]![4]) {
+        if (sheet.slot == 15 && route == routes[15]![4]) {
           final miss = JunctionMaze.fromBuild(run.build);
           for (var i = 0; i < 3; i++) {
             expect(miss.fit(const Cell(1, 6), BuildTool.elbow), isTrue);
@@ -445,11 +441,10 @@ void main() {
           if (blind) break;
         }
       }
-      expect(
-        blind,
-        isTrue,
-        reason: 'No reachable blind passage on ${sheet.title}',
-      );
+      // The original open construction boards each offer a capped detour.
+      if (openConstruction) {
+        expect(blind, isTrue, reason: 'No reachable blind passage on ${sheet.title}');
+      }
     });
   }
 }

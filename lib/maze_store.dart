@@ -7,6 +7,7 @@ typedef MazeProgress = ({
   Map<String, int> stars,
   Set<String> opened,
   Set<String> acknowledged,
+  Set<String> unlocked,
 });
 
 class MazeStore {
@@ -26,34 +27,65 @@ class MazeStore {
         stars: <String, int>{},
         opened: <String>{},
         acknowledged: <String>{},
+        unlocked: <String>{},
       );
     }
     final saved = jsonDecode(await file.readAsString());
     if (saved is List) {
-      // The original save recorded delivery alone, keyed by puzzle identity.
+      final stars = {for (final id in saved.whereType<String>()) id: 1};
       return (
-        stars: {for (final id in saved.whereType<String>()) id: 1},
+        stars: stars,
         opened: <String>{},
         acknowledged: <String>{},
+        unlocked: _previousUnlocks(stars, {}),
       );
     }
-    if (saved is! Map || saved['version'] != 2) {
+    if (saved is! Map || !const {2, 3}.contains(saved['version'])) {
       throw const FormatException('Unknown maze progress format');
     }
+    final stars = Map<String, int>.from(saved['stars'] as Map);
+    final opened = Set<String>.from(saved['opened'] as List? ?? []);
     return (
-      stars: Map<String, int>.from(saved['stars'] as Map),
-      opened: Set<String>.from(saved['opened'] as List? ?? []),
+      stars: stars,
+      opened: opened,
       acknowledged: Set<String>.from(saved['acknowledged'] as List? ?? []),
+      unlocked: saved['version'] == 2
+          ? _previousUnlocks(stars, opened)
+          : Set<String>.from(saved['unlocked'] as List? ?? []),
     );
+  }
+
+  // Preserve access across the lessons inserted between previously adjacent
+  // sheets. An unlock carries neither stars nor a discovery in the Parts guide.
+  static Set<String> _previousUnlocks(
+    Map<String, int> stars,
+    Set<String> opened,
+  ) {
+    const successors = {
+      'return-crossing': '1.8',
+      '1.8': 'bit-wheel',
+      'coupled-return': 'carbon-copy',
+      'hold-position': 'twin-needles',
+      'halfway-round': 'change-of-shift',
+      'return-passage': 'branch-second-exit',
+    };
+    return {
+      ...opened,
+      if (opened.isNotEmpty || stars.isNotEmpty) 'second-pass',
+      for (final entry in successors.entries)
+        if ((stars[entry.key] ?? 0) & 1 != 0) entry.value,
+    };
   }
 
   Future<void> write(
     Map<String, int> stars, {
     Set<String> opened = const {},
     Set<String> acknowledged = const {},
+    Set<String> unlocked = const {},
   }) {
     final snapshot = jsonEncode({
-      'version': 2,
+      'version': 3,
+      'unlocked': unlocked.toList(),
       'stars': stars,
       'opened': opened.toList(),
       'acknowledged': acknowledged.toList(),

@@ -3,6 +3,7 @@ import 'maze_grid.dart' show Cell, headings;
 part 'puzzle_set.dart';
 part 'branching_passages.dart';
 part 'dense_maze.dart';
+part 'campaign_finales.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
 typedef Rotor = ({int plate, Cell center, InsertPattern pattern, int openingTurns});

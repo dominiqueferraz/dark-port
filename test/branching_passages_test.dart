@@ -11,40 +11,43 @@ import 'support/maze_replay.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
-  const times = [
-    (22, 26),
-    (47, 49),
-    (31, 43),
-    (33, 41),
-    (81, 83),
-    (22, 24),
-    (46, 52),
-    (44, 48),
-    (36, 50),
-    (90, 94),
+  // Each entry records (beats, star mask) in reference-build order.
+  const results = [
+    [(7, 7)],
+    [(17, 7)],
+    [(14, 7)],
+    [(22, 3), (26, 5)],
+    [(47, 3), (49, 5)],
+    [(31, 3), (43, 5)],
+    [(33, 3), (41, 5)],
+    [(81, 3), (83, 5)],
+    [(22, 3), (24, 5)],
+    [(46, 7), (52, 5)],
+    [(44, 3), (48, 5)],
+    [(36, 3), (50, 5)],
+    [(90, 7), (94, 5)],
+    [(25, 5), (21, 3)],
+    [(38, 5), (34, 3)],
+    [(63, 5), (57, 3), (61, 5)],
   ];
   for (final (i, sheet) in branchingPassages.sheets.indexed) {
     test(
-      '${sheet.number} ${sheet.title} wins by both routes and rejects a wrong fitting',
+      '${sheet.number} ${sheet.title} wins its reference builds and rejects a wrong fitting',
       () {
         final itineraries = <String>{};
         for (final (j, fits) in branchBuilds[i].indexed) {
           final run = fitPieces(sheet, fits);
           final trail = <String>[];
-          while (run.ending == null && run.beat <= times[i].$2) {
+          while (run.ending == null && run.beat < 2500) {
             run.step();
             trail.add(run.pulses.map((p) => p.position).join(','));
           }
           expect(run.ending?.won, isTrue);
-          expect(run.beat, j == 0 ? times[i].$1 : times[i].$2);
-          expect(
-            run.solutionStars,
-            j == 0 ? (sheet.has(FiberPart.archive) ? 7 : 3) : 5,
-          );
+          expect((run.beat, run.solutionStars), results[i][j]);
           itineraries.add(trail.join('/'));
           final rewind = JunctionMaze.fromBuild(run.build);
           expect(rewind.turnedToggles, isEmpty);
-          expect(rewind.rotations.every((turns) => turns == 0), isTrue);
+          expect(rewind.rotations, JunctionMaze(sheet: sheet).rotations);
           play(rewind);
           expect(rewind.solutionStars, run.solutionStars);
           final miss = JunctionMaze.fromBuild(run.build);
@@ -54,31 +57,31 @@ void main() {
           expect(miss.ending?.won, isFalse);
           expect(miss.solutionStars, 0);
         }
-        expect(itineraries, hasLength(2));
+        expect(itineraries, hasLength(results[i].length));
       },
     );
   }
-  test(
-    'Group 2 has ten stable identities and three attainable stars per sheet',
-    () {
-      expect(branchingPassages.sheets.map((s) => s.number), [
-        for (var i = 1; i <= 10; i++) '2.$i',
-      ]);
-      expect(allMazeSheets.map((s) => s.progressId).toSet(), hasLength(25));
-    },
-  );
+  test('Group 2 has sixteen stable identities and three attainable stars per sheet', () {
+    expect(branchingPassages.sheets.map((s) => s.number), [
+      for (var i = 1; i <= 16; i++) '2.$i',
+    ]);
+    expect(allMazeSheets.map((s) => s.progressId).toSet(), hasLength(45));
+  });
   test('Quarter Shift holds the shared clock on the first visit', () {
-    final short = fitPieces(branchingPassages.sheets[7], branchBuilds[7].first);
+    final short = fitPieces(
+      branchingPassages.sheets[10],
+      branchBuilds[10].first,
+    );
     expect(play(short), [(0, 0), (0, 1)]);
-    final long = fitPieces(branchingPassages.sheets[7], branchBuilds[7].last);
+    final long = fitPieces(branchingPassages.sheets[10], branchBuilds[10].last);
     expect(play(long), [(0, 1)]);
     expect(short.ending, MazeEnding.lit);
     expect(long.ending, MazeEnding.lit);
   });
 
   test('Home Signal needs both independently clocked plates', () {
-    for (final (route, fits) in branchBuilds.last.indexed) {
-      final sheet = branchingPassages.sheets.last;
+    for (final (route, fits) in branchBuilds[12].indexed) {
+      final sheet = branchingPassages.sheets[12];
       final win = fitPieces(sheet, fits);
       expect(play(win), [(0, 1), (1, 1)]);
       expect(win.ending, MazeEnding.escorted);
@@ -112,8 +115,8 @@ void main() {
         (6, BuildTool.copy, const Cell(2, 4), 2, MazeEnding.wrongOutput, 2),
       ]) {
         final run = fitPieces(
-          branchingPassages.sheets[slot - 1],
-          branchBuilds[slot - 1].first,
+          branchingPassages.sheets[slot + 2],
+          branchBuilds[slot + 2].first,
         );
         for (var i = 0; i < taps; i++) {
           expect(run.fit(at, tool), isTrue);
@@ -126,14 +129,14 @@ void main() {
   );
 
   test('Signed Return accepts both station orders and needs the matching exit polarity', () {
-    final sheet = branchingPassages.sheets[6];
-    final dockFirst = fitPieces(sheet, branchBuilds[6].first);
-    final tokenFirst = fitPieces(sheet, branchBuilds[6].last);
+    final sheet = branchingPassages.sheets[9];
+    final dockFirst = fitPieces(sheet, branchBuilds[9].first);
+    final tokenFirst = fitPieces(sheet, branchBuilds[9].last);
     play(dockFirst);
     play(tokenFirst);
     expect(dockFirst.ending, MazeEnding.recovered);
     expect(tokenFirst.ending, MazeEnding.escorted);
-    final miss = fitPieces(sheet, branchBuilds[6].first);
+    final miss = fitPieces(sheet, branchBuilds[9].first);
     for (var i = 0; i < 4; i++) {
       expect(miss.fit(const Cell(11, 6), BuildTool.elbow), isTrue);
     }
@@ -142,24 +145,21 @@ void main() {
   });
 
   test('the short dispatch needs the crossing to exchange its two strands', () {
-    final run = fitPieces(branchingPassages.sheets[8], branchBuilds[8].first);
+    final run = fitPieces(branchingPassages.sheets[11], branchBuilds[11].first);
     expect(run.fit(const Cell(5, 4), BuildTool.junction), isTrue);
     play(run);
     expect(run.ending, MazeEnding.wrongOutput);
     expect(run.outputFilled, 0);
   });
   test('a reversed switch blocks the bit at its inlet', () {
-    final run = fitPieces(
-      branchingPassages.sheets.first,
-      branchBuilds.first.first,
-    );
+    final run = fitPieces(branchingPassages.sheets[3], branchBuilds[3].first);
     expect(run.fit(const Cell(5, 3), BuildTool.toggle), isTrue);
     play(run);
     expect(run.ending, MazeEnding.blockedPort);
     expect(run.position, const Cell(5, 3));
   });
   testWidgets(
-    'Return Passage unlocks Group 2 and stars stay with their group',
+    'Last Collection unlocks Group 2 and stars stay with their group',
     (t) async {
       int? selected;
       Future<void> picker(Map<String, int> stars, {bool inside = false}) async {
@@ -181,24 +181,16 @@ void main() {
       final card = find.byKey(const ValueKey('group-2'));
       await picker({});
       expect(t.widget<InkWell>(card).onTap, isNull);
-      await picker({'return-passage': 1});
+      await picker({'last-collection': 1});
       await t.tap(card);
       expect(selected, 2);
-      await picker({'return-passage': 1}, inside: true);
+      await picker({'last-collection': 1}, inside: true);
       expect(
-        t
-            .widget<InkWell>(
-              find.byKey(const ValueKey('open-branch-second-exit')),
-            )
-            .onTap,
+        t.widget<InkWell>(find.byKey(const ValueKey('open-one-arrow'))).onTap,
         isNotNull,
       );
       expect(
-        t
-            .widget<InkWell>(
-              find.byKey(const ValueKey('open-branch-shift-change')),
-            )
-            .onTap,
+        t.widget<InkWell>(find.byKey(const ValueKey('open-next-exit'))).onTap,
         isNull,
       );
     },

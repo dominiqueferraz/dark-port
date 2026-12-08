@@ -40,7 +40,7 @@ enum PuzzleLesson {
   ),
   sockets(
     'Outer sockets',
-    'Fit a fiber piece in an outlined socket. Pieces outside the plate stay in place when it turns.',
+    'Trace both ends of a loose fiber before fitting it. At a shared socket a different orientation can send the bit onto another strand. Pieces outside a plate stay in place when it turns.',
   ),
   plateSockets(
     'Plate sockets',
@@ -54,8 +54,12 @@ enum PuzzleLesson {
     'Fixed crossing',
     'Two strands cross here. The pulse stays on the strand it entered.',
   ),
+  fixedFrame(
+    'Fixed plate',
+    'The plain rim holds these fibers in place. Trace each strand through the frame to find its exit.',
+  ),
   rotating(
-    'Rotating contacts',
+    'Rotating plate',
     'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The small triangle near the rim turns with the plate or disc and shows its orientation.',
   ),
   insert(
@@ -108,6 +112,7 @@ enum PuzzleLesson {
     if (sheet.outsideSockets.isNotEmpty) sockets,
     if (sheet.plates.any((p) => p.sockets.isNotEmpty)) plateSockets,
     if (sheet.routingSites.isNotEmpty) routingSeat,
+    if (sheet.plates.any((p) => !p.rotates)) fixedFrame,
     if (sheet.plates.any((p) => p.rotates)) rotating,
     if (sheet.rotors.isNotEmpty) insert,
     if (sheet.junctions.isNotEmpty) fixedJunction,

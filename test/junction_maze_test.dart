@@ -49,7 +49,7 @@ void main() {
     },
   );
   testWidgets('Rewind keeps fitted stock and Erase restores the sheet', (t) async {
-    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(1))));
+    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(5))));
     final erase = find.byWidgetPredicate((w) => w is IconButton && w.tooltip == 'Erase');
     final straight = find.byKey(const ValueKey('tool-straight'));
     bool canErase() => t.widget<IconButton>(erase).onPressed != null;
@@ -73,7 +73,7 @@ void main() {
   testWidgets('tray drops use the dragged tool and consume stock only on placement', (
     t,
   ) async {
-    final sheet = MazeSheet.atSlot(2);
+    final sheet = MazeSheet.atSlot(6);
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
     final clock = find.byKey(const ValueKey('tool-clock'));
     final crossing = find.byKey(const ValueKey('tool-junction'));
@@ -122,7 +122,7 @@ void main() {
   });
 
   testWidgets('drag fitted pieces between sockets or off the line', (t) async {
-    final sheet = MazeSheet.atSlot(1);
+    final sheet = MazeSheet.atSlot(5);
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
     Finder target(int x, int y) => find.byKey(ValueKey('fit-$x-$y'));
     final straight = find.byKey(const ValueKey('tool-straight'));
@@ -162,7 +162,7 @@ void main() {
   testWidgets(
     'a board can be zoomed at a socket, panned, edited and fitted',
     (t) async {
-      final sheet = MazeSheet.atSlot(2);
+      final sheet = MazeSheet.atSlot(6);
       await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
       final board = find.byKey(const ValueKey('playing-area'));
       final center = t.getCenter(board);
@@ -557,20 +557,20 @@ void main() {
 
       await picker(false, {'second-pass': 7, 'return-crossing': 7});
       final group = find.bySemanticsLabel('Group 1. Puzzle Set');
-      expect(t.getSemantics(group).value, contains('6 of 45 Solution Stars'));
+      expect(t.getSemantics(group).value, contains('6 of 87 Solution Stars'));
       await picker(true, {});
-      final locked = find.bySemanticsLabel('1.2. Return Crossing');
+      final locked = find.bySemanticsLabel('1.6. Return Crossing');
       expect(t.getSemantics(locked).hint, 'Complete Second Pass to unlock');
       expect(t.getSemantics(locked).value, contains('Locked'));
       await picker(true, {'second-pass': 3});
       expect(t.getSemantics(locked).value, contains('Start'));
       expect(
-        t.getSemantics(find.bySemanticsLabel('1.1. Second Pass')).value,
+        t.getSemantics(find.bySemanticsLabel('1.5. Second Pass')).value,
         contains('2 of 3 Solution Stars'),
       );
       final switchback = find.byKey(const ValueKey('open-1.8'));
       expect(t.widget<InkWell>(switchback).onTap, isNull);
-      await picker(true, {'second-pass': 3, 'return-crossing': 1});
+      await picker(true, {'second-pass': 3, 'dock-receipt': 1});
       expect(t.widget<InkWell>(switchback).onTap, isNotNull);
       await picker(true, {'1.8': 1});
       expect(t.widget<InkWell>(switchback).onTap, isNotNull);
@@ -583,7 +583,7 @@ void main() {
       await t.binding.setSurfaceSize(const Size(667, 375));
       addTearDown(() => t.binding.setSurfaceSize(null));
       final store = _MemoryMazeStore()
-        ..stars = {'1.1': 1, '1.2': 1, 'return-crossing': 1};
+        ..stars = {'1.1': 1, 'four-ends': 1, 'return-crossing': 1};
       await t.runAsync(() async {
         await t.pumpWidget(
           MaterialApp(
@@ -639,7 +639,7 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await until(find.byTooltip('Replay'));
       await tap(find.byTooltip('Rewind'));
-      final route = routes[1]!.first;
+      final route = routes[5]!.first;
       final (firstTool, firstCell, firstTaps) = route.fits.first;
       await fit(firstTool.name, firstCell.x, firstCell.y, firstTaps);
       await t.tap(find.byTooltip('Play'));
@@ -710,7 +710,7 @@ void main() {
       await tap(find.text('Play'));
       expect(store.stars['second-pass'], 3);
       expect(store.stars['return-crossing'], 1);
-      expect(find.text(' 3 / 45'), findsOneWidget);
+      expect(find.text(' 4 / 87'), findsOneWidget);
     },
   );
 }
@@ -720,12 +720,13 @@ class _MemoryMazeStore extends MazeStore {
   Map<String, int> stars = {};
   @override
   Future<MazeProgress> loadProgress() async =>
-      (stars: Map.of(stars), opened: <String>{}, acknowledged: <String>{});
+      (stars: Map.of(stars), opened: <String>{}, unlocked: <String>{}, acknowledged: <String>{});
   @override
   Future<void> write(
     Map<String, int> values, {
     Set<String> opened = const {},
     Set<String> acknowledged = const {},
+    Set<String> unlocked = const {},
   }) async {
     writes++;
     stars = Map.of(values);

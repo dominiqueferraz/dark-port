@@ -1,0 +1,188 @@
+import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/maze_grid.dart';
+import 'package:dark_port/puzzle_lesson.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/branch_builds.dart';
+import 'support/group_builds.dart';
+import 'support/maze_replay.dart';
+
+JunctionMaze fullRoute(MazeSheet sheet) => sheet.group == 1
+    ? assemble(sheet.slot, routes[sheet.slot]!.first)
+    : fitPieces(sheet, branchBuilds[sheet.slot - 1].first);
+
+void main() {
+  test(
+    'each first encounter has one tray tool and at most two loose parts',
+    () {
+      final learned = <PuzzleLesson>{};
+      for (final sheet in allMazeSheets) {
+        final lessons = PuzzleLesson.forSheet(sheet);
+        if (lessons.difference(learned).isNotEmpty) {
+          expect(sheet.stock, hasLength(1), reason: sheet.number);
+          expect(
+            sheet.stock.values.single,
+            lessThanOrEqualTo(2),
+            reason: sheet.number,
+          );
+          expect(sheet.plates, hasLength(1), reason: sheet.number);
+        }
+        learned.addAll(lessons);
+      }
+      expect(learned, containsAll(PuzzleLesson.values));
+    },
+  );
+
+  test('an alternative fully fitted introduction changes the delivery', () {
+    // Each counterbuild spends the whole tray. The insert also has a faster win.
+    const alternatives =
+        <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
+          'first-fiber': (
+            [(Cell(4, 1), 1)],
+            [(Cell(2, 1), 1)],
+            MazeEnding.openEnd,
+            7,
+            0,
+          ),
+          'token-bend': ([(Cell(0, 1), 1)], [], MazeEnding.openEnd, 10, 0),
+          'quarter-turn': ([(Cell(6, 3), 2)], [], MazeEnding.openEnd, 22, 0),
+          'four-ends': ([(Cell(2, 1), 1)], [], MazeEnding.openEnd, 16, 0),
+          'change-bit': (
+            [(Cell(2, 1), 1)],
+            [(Cell(1, 1), 2)],
+            MazeEnding.lit,
+            7,
+            3,
+          ),
+          'dock-receipt': (
+            [(Cell(1, 1), 2)],
+            [],
+            MazeEnding.missingReceipt,
+            7,
+            0,
+          ),
+          'first-write': ([(Cell(1, 1), 1)], [], MazeEnding.openEnd, 10, 0),
+          'two-arrivals': ([(Cell(1, 1), 4)], [], MazeEnding.wrongOutput, 5, 0),
+          'needle-eye': ([(Cell(3, 1), 1)], [], MazeEnding.lit, 13, 7),
+          'archive-receipt': (
+            [(Cell(1, 0), 1), (Cell(2, 1), 2)],
+            [],
+            MazeEnding.missingToken,
+            9,
+            0,
+          ),
+          'two-sources': ([(Cell(2, 1), 1)], [], MazeEnding.wrongSink, 4, 0),
+          'one-arrow': ([(Cell(0, 1), 4)], [], MazeEnding.orbit, 13, 0),
+          'next-exit': ([(Cell(2, 2), 1)], [], MazeEnding.wrongReceiver, 9, 0),
+          'read-the-bit': ([(Cell(2, 1), 1)], [], MazeEnding.blockedPort, 8, 0),
+        };
+    final learned = <PuzzleLesson>{};
+    for (final sheet in allMazeSheets) {
+      final newLessons = PuzzleLesson.forSheet(sheet).difference(learned);
+      learned.addAll(newLessons);
+      final alternative = alternatives[sheet.progressId];
+      if (newLessons.isNotEmpty) {
+        expect(alternative, isNotNull, reason: sheet.title);
+      }
+      if (alternative == null) continue;
+      final (fits, junctions, ending, beats, stars) = alternative;
+      final tool = sheet.stock.keys.single;
+      expect(fits, hasLength(sheet.stock[tool]!));
+      final run = fitPieces(sheet, [for (final (p, n) in fits) (tool, p, n)]);
+      for (final (p, n) in junctions) {
+        for (var i = 0; i < n; i++) {
+          expect(run.turnJunction(p), isTrue);
+        }
+      }
+      play(run);
+      expect(
+        (run.ending, run.beat, run.solutionStars),
+        (ending, beats, stars),
+        reason: sheet.title,
+      );
+      final reference = fullRoute(sheet);
+      play(reference);
+      expect(
+        (run.ending, run.beat, run.solutionStars),
+        isNot((reference.ending, reference.beat, reference.solutionStars)),
+        reason: sheet.title,
+      );
+    }
+  });
+
+  for (final group in [puzzleSet, branchingPassages]) {
+    for (final sheet in group.sheets.skip(group.sheets.length - 3)) {
+      test('${sheet.number} delivers across every cell of the rectangle', () {
+        final run = fullRoute(sheet);
+        final visited = {sheet.source};
+        while (run.ending == null && run.beat < 2500) {
+          // A collector consumes its arrival. Retain the arriving pulse to
+          // count its last movement even when it leaves the live pulse list.
+          final arriving = [...run.pulses];
+          run.step();
+          visited.addAll(arriving.map((pulse) => pulse.position));
+        }
+        expect(run.ending?.won, isTrue);
+        expect(visited, {
+          for (var y = 0; y < sheet.height; y++)
+            for (var x = 0; x < sheet.width; x++) Cell(x, y),
+        });
+        expect(run.solutionStars & 4, 4);
+      });
+    }
+
+    test(
+      'both the plate and the insert must turn in ${group.sheets.last.title}',
+      () {
+        final sheet = group.sheets.last;
+        final build = fullRoute(sheet).build;
+        expect(sheet.plates.where((p) => p.rotates), hasLength(1));
+        expect(sheet.rotors, hasLength(1));
+        for (final target in sheet.clockTargets) {
+          final run = JunctionMaze.fromBuild(build);
+          final bearing = run.rotations[target];
+          while (run.ending == null && run.beat < 2500) {
+            run.step();
+            run.rotations[target] = bearing;
+          }
+          expect(run.ending, isNotNull);
+          expect(
+            run.ending!.won,
+            isFalse,
+            reason: 'Held ${sheet.targetMark(target)}',
+          );
+        }
+      },
+    );
+
+    test(
+      'Group ${group.number} ends with a build that needs every earlier tray tool',
+      () {
+        final finale = group.sheets.last;
+        final run = fullRoute(finale);
+        final taught = {
+          for (final sheet in allMazeSheets.takeWhile(
+            (sheet) => sheet != finale,
+          ))
+            ...sheet.stock.keys,
+        };
+        final fits = finale.group == 1
+            ? routes[finale.slot]!.first.fits
+            : branchBuilds[finale.slot - 1].first;
+        expect(fits.map((f) => f.$1).toSet(), taught);
+        for (final tool in taught) {
+          final miss = JunctionMaze.fromBuild(run.build);
+          for (final (part, cell, _) in fits) {
+            if (part == tool) expect(miss.dropFitting(cell, null), isTrue);
+          }
+          play(miss);
+          expect(
+            miss.ending?.won,
+            isFalse,
+            reason: '${finale.title} without ${tool.label}',
+          );
+        }
+      },
+    );
+  }
+}

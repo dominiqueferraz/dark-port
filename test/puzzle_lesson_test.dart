@@ -12,7 +12,7 @@ void main() {
   testWidgets(
     'taps on the board advance tips without installing the selected part',
     (tester) async {
-      final sheet = MazeSheet.atSlot(1);
+      final sheet = MazeSheet.atSlot(5);
       final seen = <PuzzleLesson>[];
       await tester.pumpWidget(
         MaterialApp(

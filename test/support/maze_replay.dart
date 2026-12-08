@@ -32,7 +32,10 @@ JunctionMaze fitPieces(MazeSheet sheet, List<FitAction> fits) {
   final run = JunctionMaze(sheet: sheet);
   for (final (tool, at, taps) in fits) {
     for (var i = 0; i < taps; i++) {
-      expect(run.fit(at, tool), isTrue, reason: '${sheet.number} $tool at $at');
+      final changed = tool == BuildTool.junction && sheet.junctions.containsKey(at)
+          ? run.turnJunction(at)
+          : run.fit(at, tool);
+      expect(changed, isTrue, reason: '${sheet.number} $tool at $at');
     }
   }
   return run;

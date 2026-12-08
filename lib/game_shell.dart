@@ -31,6 +31,7 @@ class _GameShellState extends State<GameShell> {
   late Future<void> loading = load();
   var stars = <String, int>{};
   var opened = <String>{};
+  var unlocked = <String>{};
   var acknowledged = <String>{};
   List<PuzzleLesson> introductions = [];
 
@@ -53,11 +54,17 @@ class _GameShellState extends State<GameShell> {
     final progress = await widget.store.loadProgress();
     stars = progress.stars;
     opened = progress.opened;
+    unlocked = progress.unlocked;
     acknowledged = progress.acknowledged;
+    // Explicit acknowledgments resume even a partially read introduction.
+    // Stars-only saves predate component tips for fixed frames.
+    if (acknowledged.isNotEmpty) return;
     for (final sheet in allMazeSheets) {
       if ((stars[sheet.progressId] ?? 0) & 1 != 0) {
         acknowledged.addAll(
-          PuzzleLesson.forSheet(sheet).map((lesson) => lesson.name),
+          PuzzleLesson.forSheet(sheet)
+              .where((lesson) => lesson != PuzzleLesson.fixedFrame)
+              .map((lesson) => lesson.name),
         );
       }
     }
@@ -69,6 +76,7 @@ class _GameShellState extends State<GameShell> {
       await widget.store.write(
         stars,
         opened: opened,
+        unlocked: unlocked,
         acknowledged: acknowledged,
       );
     } catch (_) {
@@ -94,6 +102,7 @@ class _GameShellState extends State<GameShell> {
         revision++;
         stars.clear();
         opened.clear();
+        unlocked.clear();
         acknowledged.clear();
         introductions = [];
         inPicker = false;
@@ -181,6 +190,7 @@ class _GameShellState extends State<GameShell> {
           key: ValueKey(inSet),
           inGroup: inSet,
           stars: stars,
+          unlocked: unlocked,
           focus: lastOpened,
           groupNumber: groupNumber,
           onGroup: (number) => setState(() {

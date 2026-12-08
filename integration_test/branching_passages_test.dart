@@ -25,7 +25,7 @@ void main() {
       final store = MazeStore(
         locate: () async => File('${dir.path}/progress.json'),
       );
-      await store.write({'return-passage': 1});
+      await store.write({'last-collection': 1});
       final settings = SettingsStore(
         locate: () async => File('${dir.path}/settings.json'),
       );
@@ -73,6 +73,12 @@ void main() {
           await tap(find.byKey(ValueKey('open-${sheet.progressId}')));
           await dismissPuzzleTips(tester);
           for (final (part, cell, taps) in route) {
+            if (part == BuildTool.junction && sheet.junctions.containsKey(cell)) {
+              for (var n = 0; n < taps; n++) {
+                await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
+              }
+              continue;
+            }
             await tap(find.byKey(ValueKey('tool-${part.name}')));
             for (var n = 0; n < taps; n++) {
               await tap(find.byKey(ValueKey('fit-${cell.x}-${cell.y}')));
@@ -98,7 +104,7 @@ void main() {
         expect((await store.load())[sheet.progressId], 7);
       }
       await tap(find.byTooltip('Back to Endless Mode'));
-      expect(find.text(' 30 / 30'), findsOneWidget);
+      expect(find.text(' 48 / 48'), findsOneWidget);
     });
   }
 }

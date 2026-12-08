@@ -119,7 +119,8 @@ class MazeBoardLayout {
   late final RRect rim = _plateRim();
 
   RRect _plateRim() {
-    final first = plate.rotates ? 1.0 : 0.0;
+    // A three-cell turntable carries working fibers in its outer cells.
+    final first = plate.rotates && plate.side > 3 ? 1.0 : 0.0;
     final last = plate.side - 1 - first;
     final surface = Rect.fromLTRB(first, first, last, last).inflate(.55);
     return RRect.fromRectAndRadius(surface, const Radius.circular(.23));

@@ -19,6 +19,7 @@ class SheetPicker extends StatefulWidget {
     required this.onOpen,
     required this.onGroup,
     this.focus,
+    this.unlocked = const {},
     this.groupNumber = 1,
   });
   final Map<String, int> stars;
@@ -28,6 +29,7 @@ class SheetPicker extends StatefulWidget {
   final int groupNumber;
   final ValueChanged<MazeSheet> onOpen;
   final MazeSheet? focus;
+  final Set<String> unlocked;
 
   @override
   State<SheetPicker> createState() => _SheetPickerState();
@@ -175,12 +177,20 @@ class _SheetPickerState extends State<SheetPicker> {
   int _marks(MazeSheet sheet) => widget.stars[sheet.progressId] ?? 0;
   int _count(int marks) => [1, 2, 4].where((mask) => marks & mask != 0).length;
 
+  bool _groupOpen(MazeGroup group) {
+    final prior = allMazeSheets.indexOf(group.sheets.first) - 1;
+    return prior < 0 ||
+        _marks(allMazeSheets[prior]) & 1 != 0 ||
+        group.sheets.any(
+          (s) => _marks(s) & 1 != 0 || widget.unlocked.contains(s.progressId),
+        );
+  }
+
   Widget _groupCard(BuildContext context, double side, MazeGroup group) {
     final members = group.sheets;
     final done = members.where((s) => _marks(s) & 1 != 0).length;
     final prior = allMazeSheets.indexOf(members.first) - 1;
-    final unlocked =
-        done > 0 || prior < 0 || _marks(allMazeSheets[prior]) & 1 != 0;
+    final unlocked = _groupOpen(group);
     final earned = members.fold(0, (sum, sheet) => sum + _count(_marks(sheet)));
     final total = members.length * 3;
     return _card(
@@ -228,7 +238,10 @@ class _SheetPickerState extends State<SheetPicker> {
     final marks = _marks(level);
     final complete = marks & 1 != 0;
     final unlocked =
-        complete || i == 0 || _marks(allMazeSheets[i - 1]) & 1 != 0;
+        complete ||
+        widget.unlocked.contains(level.progressId) ||
+        (level.slot == 1 && _groupOpen(mazeGroups[level.group - 1])) ||
+        (i > 0 && _marks(allMazeSheets[i - 1]) & 1 != 0);
     final status = context.t(
       !unlocked
           ? 'Locked'

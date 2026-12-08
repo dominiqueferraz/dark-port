@@ -144,6 +144,10 @@ class _LessonExample extends StatelessWidget {
         size: 30,
         junctionSetting: setting,
       ),
+      PuzzleLesson.fixedFrame => CustomPaint(
+        size: const Size.square(30),
+        painter: _PlateSymbol(false, context.sheet, fixed: true),
+      ),
       PuzzleLesson.routingSeat ||
       PuzzleLesson.plateSockets ||
       PuzzleLesson.sockets => const Icon(Icons.crop_square, size: 30),
@@ -283,7 +287,8 @@ class _FixedFiberDrawing extends CustomPainter {
 }
 
 class _PlateSymbol extends CustomPainter {
-  const _PlateSymbol(this.insert, this.sheet);
+  const _PlateSymbol(this.insert, this.sheet, {this.fixed = false});
+  final bool fixed;
   final bool insert;
   final SheetStyle sheet;
 
@@ -308,6 +313,7 @@ class _PlateSymbol extends CustomPainter {
         RRect.fromRectAndRadius(frame, const Radius.circular(3)),
         pen,
       );
+      if (fixed) return;
       canvas.drawPath(
         Path()
           ..moveTo(5, 5)
@@ -321,7 +327,7 @@ class _PlateSymbol extends CustomPainter {
 
   @override
   bool shouldRepaint(_PlateSymbol old) =>
-      old.insert != insert || old.sheet != sheet;
+      old.insert != insert || old.fixed != fixed || old.sheet != sheet;
 }
 
 class _LessonBubble extends StatefulWidget {

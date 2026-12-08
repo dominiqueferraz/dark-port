@@ -112,11 +112,19 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       }
     }
     final box = boardKey.currentContext!.findRenderObject()! as RenderBox;
+    final grid = _FiberGrid(box.size, layout);
+    if (lesson == PuzzleLesson.fixedFrame || lesson == PuzzleLesson.rotating) {
+      final moving = lesson == PuzzleLesson.rotating;
+      final plate = sheet.plates.firstWhere((p) => p.rotates == moving);
+      final drawing = layout.forPlate(plate);
+      final rim = drawing.rim.outerRect;
+      final point = moving ? rim.topLeft + const Offset(.20, .20) : rim.topCenter;
+      return box.localToGlobal(grid.project(drawing.plateOrigin + point));
+    }
     final cell = switch (lesson) {
       PuzzleLesson.sockets => sheet.outsideSockets.first,
       PuzzleLesson.fixedJunction => sheet.junctions.keys.first,
       PuzzleLesson.mount => sheet.crossingMounts.first,
-      PuzzleLesson.rotating => sheet.plates.firstWhere((p) => p.rotates).origin,
       PuzzleLesson.insert =>
         sheet.plates[sheet.rotors.first.plate].origin +
             sheet.rotors.first.center,
@@ -138,7 +146,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 ?.at ??
             sheet.source,
     };
-    return box.localToGlobal(_FiberGrid(box.size, layout).center(cell));
+    return box.localToGlobal(grid.center(cell));
   }
 
   @override

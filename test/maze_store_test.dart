@@ -23,6 +23,12 @@ void main() {
         'return-crossing': 1,
         '1.1': 1,
       });
+      expect((await open().loadProgress()).unlocked, contains('1.8'));
+      await file.writeAsString('{"version":2,"stars":{"return-passage":1},"opened":["hold-position"]}');
+      final legacy = await open().loadProgress();
+      expect(legacy.unlocked, {'second-pass', 'branch-second-exit', 'hold-position'});
+      await store.write(legacy.stars, opened: legacy.opened, unlocked: legacy.unlocked);
+      expect((await open().loadProgress()).unlocked, legacy.unlocked);
       await Future.wait([
         store.write({'second-pass': 3}),
         store.write({'second-pass': 7, 'return-crossing': 5}),
@@ -39,6 +45,7 @@ void main() {
       await store.write({});
       final reset = await open().loadProgress();
       expect(reset.opened, isEmpty);
+      expect(reset.unlocked, isEmpty);
       expect(reset.acknowledged, isEmpty);
       expect(await open().load(), isEmpty);
       expect(await previous.readAsString(), oldSave);

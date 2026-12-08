@@ -67,7 +67,7 @@ void main() {
   });
 
   test('a clock keeps its chosen target when moved, rewound and fired', () {
-    final run = JunctionMaze(sheet: MazeSheet.atSlot(2));
+    final run = JunctionMaze(sheet: MazeSheet.atSlot(6));
     const cell = Cell(6, 2), neighbor = Cell(6, 1);
     expect(run.sheet.initialClockTargetAt(neighbor), 0);
     for (var i = 0; i < 4; i++) {
@@ -85,7 +85,7 @@ void main() {
   });
 
   testWidgets('the tray identifies each installed clock and clears its entry on Erase', (t) async {
-    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(2))));
+    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(6))));
     expect(find.text('Clock targets'), findsNothing);
     await t.tap(find.byKey(const ValueKey('tool-clock')));
     await t.pump();
@@ -180,7 +180,7 @@ void main() {
   testWidgets('installed clips show the tray face and arrow at each heading', (
     t,
   ) async {
-    final sheet = MazeSheet.atSlot(3);
+    final sheet = MazeSheet.atSlot(9);
     for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
       for (final tool in [BuildTool.clock, BuildTool.invert]) {
         for (final (cell, axis) in [

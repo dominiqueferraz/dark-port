@@ -114,7 +114,7 @@ void main() {
       await tap(find.byTooltip('Close'));
       await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
-      expect(find.text(' 0 / 45'), findsOneWidget);
+      expect(find.text(' 0 / 87'), findsOneWidget);
       await capture('groups');
       await tap(find.byKey(const ValueKey('group-1')));
       expect(find.text('Complete Second Pass to unlock'), findsOneWidget);
@@ -188,7 +188,7 @@ void main() {
             }
           }
 
-          if (sheet.slot == 1) {
+          if (sheet.slot == 5) {
             final (tool, at, taps) = route.fits.last;
             final fitted = find.byKey(ValueKey('fit-${at.x}-${at.y}'));
             final panel = tester.getRect(
@@ -200,7 +200,7 @@ void main() {
             await fit(tool.name, at.x, at.y, taps);
           }
           await capture('sheet-${sheet.number}-built');
-          if (sheet.slot == 2) {
+          if (sheet.slot == 6) {
             final fibers = find.byKey(const ValueKey('maze-fibers'));
             final fitted = tester.getRect(fibers);
             await pinchBoard(tester, fitted.center, fromRadius: 20, toRadius: 80);
@@ -228,7 +228,7 @@ void main() {
         expect((await store.load())[sheet.progressId], 7);
       }
       await tap(find.byTooltip('Back to Endless Mode'));
-      expect(find.text(' 45 / 45'), findsOneWidget);
+      expect(find.text(' 87 / 87'), findsOneWidget);
       await capture('groups-complete');
       await tap(find.byTooltip('Return to title'));
     }

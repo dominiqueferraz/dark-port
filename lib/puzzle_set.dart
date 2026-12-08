@@ -2,7 +2,7 @@ part of 'junction_maze.dart';
 
 // Each row is one sheet row, including the fixed field around the plates.
 // o is an empty fiber socket. x, a and b are the three initial pairings of
-// a four-port junction. < and > are outer sockets fed from the west or east rim.
+// a four-port junction. <, > and v are sockets with a west, east or south lead.
 // Tees and ✚ mark seats for a directional routing part.
 // Letters A–D mark insert axles. O is a terminal OUT. Half-lines are ends.
 MazeSheet _chart({
@@ -91,10 +91,10 @@ MazeSheet _chart({
         (owner < 0 ? outside : plates[owner].fixedPlate)[local] = [
           for (final d in station.inlets) (a: (d + 2) % 4, b: -1),
         ];
-      } else if (mark == '<' || mark == '>') {
+      } else if (const {'<', '>', 'v'}.contains(mark)) {
         assert(owner < 0);
         outsideSockets.add(cell);
-        outside[cell] = [(a: mark == '<' ? 2 : 0, b: -1)];
+        outside[cell] = [(a: switch (mark) { '<' => 2, 'v' => 1, _ => 0 }, b: -1)];
       } else if (mark == '*') {
         // A live crossing mount conducts straight through until patched.
         assert(owner < 0);
@@ -169,6 +169,95 @@ MazeSheet _chart({
 final _sheets = [
   _chart(
     slot: 1,
+    progressId: 'first-fiber',
+    title: 'First Fiber',
+    objective: 'Deliver the 1 to R1.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 8,
+    frames: const [(Cell(4, 1), 1, false)],
+    rows: const [
+      '..┌─┐.',
+      '╶─b─o┐',
+      '..╵.└┘',
+    ],
+    source: const Cell(0, 1),
+    heading: 0,
+    stock: const {BuildTool.straight: 1},
+    fixtures: const [
+      FiberReceiver(Cell(3, 0), 0, FiberPart.token),
+      FiberReceiver(Cell(5, 2), 0, FiberPart.receiver),
+    ],
+  ),
+  _chart(
+    slot: 2,
+    progressId: 'token-bend',
+    title: 'Token Bend',
+    objective: 'Deliver the 1 to R1.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 6,
+    frames: const [(Cell(2, 0), 2, false)],
+    rows: const [
+      '┌──┐',
+      'o╴.│',
+      '└──┘',
+    ],
+    source: const Cell(1, 1),
+    heading: 2,
+    stock: const {BuildTool.elbow: 1},
+    fixtures: const [
+      FiberReceiver(Cell(1, 0), 0, FiberPart.token),
+      FiberReceiver(Cell(3, 1), 1, FiberPart.receiver),
+    ],
+  ),
+  _chart(
+    slot: 3,
+    progressId: 'quarter-turn',
+    title: 'Quarter Turn',
+    objective: 'Deliver the 1 to R1.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 7,
+    frames: const [(Cell(2, 2), 3, true)],
+    rows: const [
+      '...┌──┐',
+      '...│..│',
+      '...└┐.│',
+      '╶──┐└╴│',
+      '...│..│',
+      '...└──┘',
+    ],
+    source: const Cell(0, 3),
+    heading: 0,
+    stock: const {BuildTool.clock: 1},
+    fixtures: const [
+      FiberReceiver(Cell(3, 1), 3, FiberPart.token),
+      FiberReceiver(Cell(4, 0), 0, FiberPart.receiver),
+    ],
+    driveSites: {Cell(1, 3): 0, Cell(6, 3): 0},
+  ),
+  _chart(
+    slot: 4,
+    progressId: 'four-ends',
+    title: 'Four Ends',
+    objective: 'Deliver the 1 to R1.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 13,
+    frames: const [(Cell(2, 2), 2, false)],
+    rows: const [
+      '..┌─┐..',
+      '╶─*─+─┐',
+      '..│.└─┘',
+      '..╵....',
+    ],
+    source: const Cell(0, 1),
+    heading: 0,
+    stock: const {BuildTool.junction: 1},
+    fixtures: const [
+      FiberReceiver(Cell(4, 2), 1, FiberPart.token),
+      FiberReceiver(Cell(3, 1), 2, FiberPart.receiver),
+    ],
+  ),
+  _chart(
+    slot: 5,
     routeGoal: MazeRouteGoal.shortRoute,
     progressId: 'second-pass',
     title: 'Second Pass',
@@ -194,7 +283,7 @@ final _sheets = [
     ],
   ),
   _chart(
-    slot: 2,
+    slot: 6,
     routeGoal: MazeRouteGoal.lowerReturn,
     progressId: 'return-crossing',
     title: 'Return Crossing',
@@ -225,7 +314,49 @@ final _sheets = [
         (p.x <= 6 && p.y <= 3) || (p.x >= 10 && p.y >= 7) ? 0 : 1,
   ),
   _chart(
-    slot: 3,
+    slot: 7,
+    progressId: 'change-bit',
+    title: 'Change Bit',
+    objective: 'Deliver the 0 to R0.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 7,
+    frames: const [(Cell(1, 1), 1, false)],
+    rows: const [
+      '.┌──┐',
+      '╶a──┘',
+      '.╵...',
+    ],
+    source: const Cell(0, 1),
+    heading: 0,
+    stock: const {BuildTool.invert: 1},
+    fixtures: const [
+      FiberReceiver(Cell(3, 1), 0, FiberPart.token),
+      FiberReceiver(Cell(2, 0), 2, FiberPart.zeroReceiver),
+    ],
+  ),
+  _chart(
+    slot: 8,
+    progressId: 'dock-receipt',
+    title: 'Dock Receipt',
+    objective: 'Register a 0 at B0 and deliver it to R0.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 7,
+    coverageStar: true,
+    frames: const [(Cell(2, 0), 2, false)],
+    rows: const [
+      '╶──┐',
+      '╶──┘',
+    ],
+    source: const Cell(0, 0),
+    heading: 0,
+    stock: const {BuildTool.invert: 1},
+    fixtures: const [
+      FiberReceiver(Cell(2, 1), 2, FiberPart.dock),
+      FiberReceiver(Cell(0, 1), 2, FiberPart.zeroReceiver),
+    ],
+  ),
+  _chart(
+    slot: 9,
     routeGoal: MazeRouteGoal.lowerLoop,
     // Keep delivery credit from the original Switchback save.
     progressId: '1.8',
@@ -259,7 +390,29 @@ final _sheets = [
     ],
   ),
   _chart(
-    slot: 4,
+    slot: 10,
+    progressId: 'first-write',
+    title: 'First Write',
+    objective: 'Fill OUT with the digits shown in order.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 4,
+    frames: const [(Cell(0, 0), 2, false)],
+    rows: const [
+      '.┌──┐',
+      '╶o──┘',
+      '.╵...',
+    ],
+    source: const Cell(0, 1),
+    heading: 0,
+    stock: const {BuildTool.junction: 1},
+    fixtures: const [
+      FiberReceiver(Cell(2, 0), 0, FiberPart.token),
+      FiberReceiver(Cell(3, 0), 0, FiberPart.output),
+    ],
+    outputTarget: const [1],
+  ),
+  _chart(
+    slot: 11,
     routeGoal: MazeRouteGoal.shortCircuit,
     progressId: 'bit-wheel',
     title: 'Bit Wheel',
@@ -281,8 +434,8 @@ final _sheets = [
     source: const Cell(3, 0),
     heading: 0,
     stock: const {
-      BuildTool.elbow: 9,
-      BuildTool.straight: 9,
+      BuildTool.elbow: 8,
+      BuildTool.straight: 8,
       BuildTool.clock: 1,
       BuildTool.invert: 1,
     },
@@ -293,7 +446,7 @@ final _sheets = [
     outputTarget: const [0, 1, 1],
   ),
   _chart(
-    slot: 5,
+    slot: 12,
     routeGoal: MazeRouteGoal.shortExchange,
     progressId: 'coupled-return',
     title: 'Coupled Return',
@@ -316,8 +469,8 @@ final _sheets = [
     heading: 1,
     stock: const {
       BuildTool.junction: 1,
-      BuildTool.elbow: 5,
-      BuildTool.straight: 4,
+      BuildTool.elbow: 4,
+      BuildTool.straight: 3,
       BuildTool.clock: 2,
       BuildTool.invert: 1,
     },
@@ -341,7 +494,30 @@ final _sheets = [
     outputTarget: const [1, 1, 0],
   ),
   _chart(
-    slot: 6,
+    slot: 13,
+    progressId: 'two-arrivals',
+    title: 'Two Arrivals',
+    objective: 'Fill OUT with the digits shown in order.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 5,
+    frames: const [(Cell(2, 0), 2, false)],
+    rows: const [
+      '.┌─┐',
+      '╶+─O',
+      '.└─┘',
+    ],
+    source: const Cell(0, 1),
+    heading: 0,
+    stock: const {BuildTool.copy: 1},
+    fixtures: const [
+      FiberReceiver(Cell(2, 1), 0, FiberPart.token),
+      FiberReceiver(Cell(2, 2), 0, FiberPart.invert),
+      FiberReceiver.collector(Cell(3, 1), [0, 1, 3]),
+    ],
+    outputTarget: const [1, 0],
+  ),
+  _chart(
+    slot: 14,
     routeGoal: MazeRouteGoal.twinDelivery,
     progressId: 'carbon-copy',
     title: 'Carbon Copy',
@@ -374,7 +550,7 @@ final _sheets = [
     outputTarget: const [1, 0],
   ),
   _chart(
-    slot: 7,
+    slot: 15,
     routeGoal: MazeRouteGoal.relayDelivery,
     progressId: 'relay-copies',
     title: 'Relay Copies',
@@ -418,7 +594,7 @@ final _sheets = [
     outputTarget: const [1, 0, 1],
   ),
   _chart(
-    slot: 8,
+    slot: 16,
     routeGoal: MazeRouteGoal.upperPassage,
     progressId: 'hold-position',
     title: 'Hold Position',
@@ -441,7 +617,7 @@ final _sheets = [
     stock: const {
       BuildTool.straight: 1,
       BuildTool.elbow: 1,
-      BuildTool.invert: 2,
+      BuildTool.invert: 1,
     },
     fixtures: const [
       FiberReceiver(Cell(0, 6), 2, FiberPart.receiver),
@@ -452,7 +628,55 @@ final _sheets = [
     driveSites: {Cell(5, 0): 0},
   ),
   _chart(
-    slot: 9,
+    slot: 17,
+    progressId: 'needle-eye',
+    title: 'Needle Eye',
+    objective: 'Deliver the 1 to R1.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 13,
+    frames: const [(Cell(3, 2), 3, false)],
+    rows: const [
+      '...┌┐..',
+      '...││..',
+      '......╴',
+      '╶──.A.┐',
+      '..╶...│',
+      '....╵└┘',
+    ],
+    source: const Cell(0, 3),
+    heading: 0,
+    stock: const {BuildTool.clock: 1},
+    fixtures: const [
+      FiberReceiver(Cell(6, 2), 0, FiberPart.receiver),
+      FiberReceiver(Cell(1, 3), 0, FiberPart.token),
+    ],
+    driveSites: {Cell(2, 3): 1, Cell(3, 1): 1},
+    insertPatterns: const [InsertPattern.highOutlet],
+  ),
+  _chart(
+    slot: 18,
+    progressId: 'archive-receipt',
+    title: 'Archive Receipt',
+    objective: 'Carry a token-bearing 1 to A1 after registering a 0 at B0.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 9,
+    frames: const [(Cell(2, 0), 2, false)],
+    rows: const [
+      '╶───┐',
+      '╶───┘',
+    ],
+    source: const Cell(0, 0),
+    heading: 0,
+    stock: const {BuildTool.invert: 2},
+    inverterSites: {Cell(1, 0), Cell(3, 0), Cell(2, 1), Cell(1, 1)},
+    fixtures: const [
+      FiberReceiver(Cell(2, 0), 0, FiberPart.token),
+      FiberReceiver(Cell(3, 1), 2, FiberPart.dock),
+      FiberReceiver(Cell(0, 1), 2, FiberPart.archive),
+    ],
+  ),
+  _chart(
+    slot: 19,
     routeGoal: MazeRouteGoal.tokenEscort,
     progressId: 'twin-needles',
     title: 'Twin Needles',
@@ -484,7 +708,7 @@ final _sheets = [
     inverterSites: {Cell(5, 0), Cell(8, 0), Cell(9, 0)},
   ),
   _chart(
-    slot: 10,
+    slot: 20,
     routeGoal: MazeRouteGoal.shortOrbit,
     progressId: 'halfway-round',
     title: 'Halfway Round',
@@ -515,7 +739,34 @@ final _sheets = [
     driveSites: {Cell(10, 4): 0, Cell(5, 8): 0},
   ),
   _chart(
-    slot: 11,
+    slot: 21,
+    progressId: 'two-sources',
+    title: 'Two Sources',
+    objective: 'Deliver a 1 from S1 and a 0 from S2.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 8,
+    frames: const [(Cell(1, 1), 2, false)],
+    rows: const [
+      '..╷..',
+      '╶─o─╴',
+      '..│..',
+      '..╵..',
+    ],
+    source: const Cell(0, 1),
+    heading: 0,
+    stock: const {BuildTool.junction: 1},
+    fixtures: const [
+      FiberReceiver(Cell(2, 3), 1, FiberPart.receiver),
+      FiberReceiver(Cell(1, 1), 0, FiberPart.token),
+      FiberReceiver(Cell(4, 1), 0, FiberPart.zeroReceiver),
+    ],
+    dispatches: const [
+      (source: Cell(0, 1), heading: 0, digit: 1, sink: Cell(2, 3)),
+      (source: Cell(2, 0), heading: 1, digit: 0, sink: Cell(4, 1)),
+    ],
+  ),
+  _chart(
+    slot: 22,
     routeGoal: MazeRouteGoal.earlyShift,
     progressId: 'change-of-shift',
     title: 'Change of Shift',
@@ -549,7 +800,7 @@ final _sheets = [
     ],
   ),
   _chart(
-    slot: 12,
+    slot: 23,
     routeGoal: MazeRouteGoal.quickPair,
     progressId: 'negative-space',
     title: 'Negative Space',
@@ -562,12 +813,12 @@ final _sheets = [
       '╶──+─o─┐.┌─O',
       '...│.│.╵.│.│',
       '...│.│...│.│',
-      '...│.o───┘.│',
+      '...│.└───┘.│',
       '...└───────┘',
     ],
     source: const Cell(0, 3),
     heading: 0,
-    stock: const {BuildTool.elbow: 2, BuildTool.copy: 1, BuildTool.invert: 1},
+    stock: const {BuildTool.elbow: 1, BuildTool.copy: 1, BuildTool.invert: 1},
     fixtures: const [
       FiberReceiver(Cell(1, 3), 0, FiberPart.invert),
       FiberReceiver(Cell(10, 3), 0, FiberPart.token),
@@ -577,7 +828,7 @@ final _sheets = [
     outputTarget: const [0, 1],
   ),
   _chart(
-    slot: 13,
+    slot: 24,
     routeGoal: MazeRouteGoal.outboundDock,
     progressId: 'counterflow',
     title: 'Counterflow',
@@ -613,7 +864,7 @@ final _sheets = [
     clipMountRule: 'Fit CLK on the vertical or horizontal lead of the upper loop. Either mount can drive West or East.',
   ),
   _chart(
-    slot: 14,
+    slot: 25,
     routeGoal: MazeRouteGoal.shortRelay,
     progressId: 'borrowed-turn',
     title: 'Borrowed Turn',
@@ -654,7 +905,7 @@ final _sheets = [
     clipMountRule: 'Either fitted CLK can turn disc A or the whole plate. When the plate turns, it carries A and its current setting with it.',
   ),
   _chart(
-    slot: 15,
+    slot: 26,
     routeGoal: MazeRouteGoal.homeRun,
     progressId: 'return-passage',
     title: 'Return Passage',
@@ -671,7 +922,7 @@ final _sheets = [
       '....│.│.........│.│...',
       '....│.│....┌─┐..│.│...',
       '╶───┘┌+──<─oo+──+─┘┌─┐',
-      '....┌o│..└─+┘│..│┌─┘.│',
+      '....┌┘│..└─+┘│..│┌─┘.│',
       '╶───x─┘.┌──┘.└──+oo──┘',
       '....│...│.......│╵│...',
       '....│.┌─┘.......│.│...',
@@ -681,7 +932,7 @@ final _sheets = [
     heading: 0,
     stock: const {
       BuildTool.straight: 3,
-      BuildTool.elbow: 5,
+      BuildTool.elbow: 4,
       BuildTool.invert: 2,
       BuildTool.clock: 2,
       BuildTool.junction: 1,
@@ -701,4 +952,5 @@ final _sheets = [
     },
     clipMountRule: 'Either upper CLK can turn West or East. The middle panel stays fixed.',
   ),
+  ..._group1Finales,
 ];

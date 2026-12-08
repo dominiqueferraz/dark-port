@@ -13,6 +13,50 @@ typedef MazeRoute = ({
 
 const routes = <int, List<MazeRoute>>{
   1: [
+    // First Fiber
+    (
+      fits: [(BuildTool.straight, Cell(4, 1), 2)],
+      junctions: [(Cell(2, 1), 2)],
+      beats: 8,
+      bends: 5,
+      stars: 7,
+      ending: MazeEnding.lit,
+    ),
+  ],
+  2: [
+    // Token Bend
+    (
+      fits: [(BuildTool.elbow, Cell(0, 1), 4)],
+      junctions: [],
+      beats: 6,
+      bends: 3,
+      stars: 7,
+      ending: MazeEnding.lit,
+    ),
+  ],
+  3: [
+    // Quarter Turn
+    (
+      fits: [(BuildTool.clock, Cell(1, 3), 1)],
+      junctions: [],
+      beats: 7,
+      bends: 2,
+      stars: 7,
+      ending: MazeEnding.lit,
+    ),
+  ],
+  4: [
+    // Four Ends
+    (
+      fits: [(BuildTool.junction, Cell(2, 1), 2)],
+      junctions: [],
+      beats: 13,
+      bends: 6,
+      stars: 7,
+      ending: MazeEnding.lit,
+    ),
+  ],
+  5: [
     (
       fits: [
         (BuildTool.elbow, Cell(8, 3), 2),
@@ -38,7 +82,7 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.lit,
     ),
   ],
-  2: [
+  6: [
     (
       fits: [
         (BuildTool.clock, Cell(6, 2), 2),
@@ -68,7 +112,29 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.lit,
     ),
   ],
-  3: [
+  7: [
+    // Change Bit
+    (
+      fits: [(BuildTool.invert, Cell(3, 0), 2)],
+      junctions: [(Cell(1, 1), 2)],
+      beats: 7,
+      bends: 2,
+      stars: 7,
+      ending: MazeEnding.lit,
+    ),
+  ],
+  8: [
+    // Dock Receipt
+    (
+      fits: [(BuildTool.invert, Cell(1, 0), 1)],
+      junctions: [],
+      beats: 7,
+      bends: 2,
+      stars: 7,
+      ending: MazeEnding.lit,
+    ),
+  ],
+  9: [
     // Dock to receiver.
     (
       fits: [
@@ -157,7 +223,18 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.lit,
     ),
   ],
-  4: [
+  10: [
+    // First Write
+    (
+      fits: [(BuildTool.junction, Cell(1, 1), 2)],
+      junctions: [],
+      beats: 4,
+      bends: 2,
+      stars: 7,
+      ending: MazeEnding.outputFull,
+    ),
+  ],
+  11: [
     (
       fits: [
         (BuildTool.straight, Cell(9, 3), 1),
@@ -207,7 +284,7 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.outputFull,
     ),
   ],
-  5: [
+  12: [
     (
       fits: [
         (BuildTool.junction, Cell(5, 4), 3),
@@ -247,7 +324,18 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.outputFull,
     ),
   ],
-  6: [
+  13: [
+    // Two Arrivals
+    (
+      fits: [(BuildTool.copy, Cell(1, 1), 2)],
+      junctions: [],
+      beats: 5,
+      bends: 3,
+      stars: 7,
+      ending: MazeEnding.outputFull,
+    ),
+  ],
+  14: [
     (
       fits: [
         (BuildTool.elbow, Cell(4, 4), 4),
@@ -336,7 +424,7 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.outputFull,
     ),
   ],
-  7: [
+  15: [
     (
       fits: [
         (BuildTool.elbow, Cell(12, 4), 1),
@@ -434,7 +522,7 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.outputFull,
     ),
   ],
-  8: [
+  16: [
     (
       fits: [
         (BuildTool.straight, Cell(3, 4), 1),
@@ -460,7 +548,40 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.lit,
     ),
   ],
-  9: [
+  17: [
+    // Needle Eye
+    (
+      fits: [(BuildTool.clock, Cell(2, 3), 1)],
+      junctions: [],
+      beats: 21,
+      bends: 10,
+      stars: 5,
+      ending: MazeEnding.lit,
+    ),
+    (
+      fits: [(BuildTool.clock, Cell(3, 1), 1)],
+      junctions: [],
+      beats: 13,
+      bends: 4,
+      stars: 7,
+      ending: MazeEnding.lit,
+    ),
+  ],
+  18: [
+    // Archive Receipt
+    (
+      fits: [
+        (BuildTool.invert, Cell(3, 0), 1),
+        (BuildTool.invert, Cell(2, 1), 2),
+      ],
+      junctions: [],
+      beats: 9,
+      bends: 2,
+      stars: 7,
+      ending: MazeEnding.escorted,
+    ),
+  ],
+  19: [
     (
       fits: [
         (BuildTool.junction, Cell(6, 3), 1),
@@ -488,7 +609,7 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.recovered,
     ),
   ],
-  10: [
+  20: [
     (
       fits: [
         (BuildTool.elbow, Cell(3, 3), 2),
@@ -515,7 +636,18 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.lit,
     ),
   ],
-  11: [
+  21: [
+    // Two Sources
+    (
+      fits: [(BuildTool.junction, Cell(2, 1), 3)],
+      junctions: [],
+      beats: 8,
+      bends: 2,
+      stars: 7,
+      ending: MazeEnding.allLit,
+    ),
+  ],
+  22: [
     (
       fits: [
         (BuildTool.junction, Cell(5, 1), 3),
@@ -539,11 +671,10 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.allLit,
     ),
   ],
-  12: [
+  23: [
     (
       fits: [
         (BuildTool.elbow, Cell(5, 3), 2),
-        (BuildTool.elbow, Cell(5, 6), 4),
         (BuildTool.copy, Cell(3, 3), 4),
         (BuildTool.invert, Cell(9, 4), 2),
       ],
@@ -556,7 +687,6 @@ const routes = <int, List<MazeRoute>>{
     (
       fits: [
         (BuildTool.elbow, Cell(5, 3), 2),
-        (BuildTool.elbow, Cell(5, 6), 4),
         (BuildTool.copy, Cell(3, 3), 2),
         (BuildTool.invert, Cell(11, 6), 2),
       ],
@@ -567,7 +697,7 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.outputFull,
     ),
   ],
-  13: [
+  24: [
     (
       fits: [
         (BuildTool.elbow, Cell(3, 4), 2),
@@ -605,7 +735,7 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.recovered,
     ),
   ],
-  14: [
+  25: [
     (
       fits: [
         (BuildTool.junction, Cell(12, 9), 3),
@@ -635,13 +765,12 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.outputFull,
     ),
   ],
-  15: [
+  26: [
     (
       fits: [
         (BuildTool.junction, Cell(11, 5), 1),
         (BuildTool.straight, Cell(9, 5), 1),
         (BuildTool.straight, Cell(12, 5), 1),
-        (BuildTool.elbow, Cell(5, 6), 3),
         (BuildTool.straight, Cell(17, 7), 1),
         (BuildTool.elbow, Cell(18, 7), 2),
         (BuildTool.clock, Cell(5, 2), 1),
@@ -660,7 +789,6 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.straight, Cell(11, 5), 2),
         (BuildTool.elbow, Cell(9, 5), 2),
         (BuildTool.elbow, Cell(12, 5), 1),
-        (BuildTool.elbow, Cell(5, 6), 3),
         (BuildTool.elbow, Cell(17, 7), 3),
         (BuildTool.elbow, Cell(18, 7), 1),
         (BuildTool.clock, Cell(5, 2), 1),
@@ -673,6 +801,95 @@ const routes = <int, List<MazeRoute>>{
       bends: 28,
       stars: 5,
       ending: MazeEnding.escorted,
+    ),
+  ],
+  27: [
+    // Rim Circuit
+    (
+      fits: [
+        (BuildTool.clock, Cell(1, 4), 1),
+        (BuildTool.invert, Cell(4, 3), 2),
+      ],
+      junctions: [],
+      beats: 27,
+      bends: 17,
+      stars: 5,
+      ending: MazeEnding.lit,
+    ),
+    (
+      fits: [
+        (BuildTool.clock, Cell(1, 4), 1),
+        (BuildTool.invert, Cell(4, 3), 2),
+      ],
+      junctions: [(Cell(3, 2), 1)],
+      beats: 21,
+      bends: 13,
+      stars: 3,
+      ending: MazeEnding.lit,
+    ),
+  ],
+  28: [
+    // Sealed Circuit
+    (
+      fits: [
+        (BuildTool.clock, Cell(1, 4), 1),
+        (BuildTool.invert, Cell(4, 3), 1),
+        (BuildTool.invert, Cell(5, 3), 1),
+        (BuildTool.junction, Cell(4, 2), 3),
+      ],
+      junctions: [],
+      beats: 40,
+      bends: 25,
+      stars: 5,
+      ending: MazeEnding.escorted,
+    ),
+    (
+      fits: [
+        (BuildTool.clock, Cell(1, 4), 1),
+        (BuildTool.invert, Cell(4, 3), 1),
+        (BuildTool.invert, Cell(5, 3), 1),
+        (BuildTool.junction, Cell(4, 2), 3),
+      ],
+      junctions: [(Cell(4, 1), 1)],
+      beats: 36,
+      bends: 21,
+      stars: 3,
+      ending: MazeEnding.escorted,
+    ),
+  ],
+  29: [
+    // Last Collection
+    (
+      fits: [
+        (BuildTool.clock, Cell(3, 0), 2),
+        (BuildTool.clock, Cell(8, 0), 1),
+        (BuildTool.junction, Cell(9, 2), 1),
+        (BuildTool.straight, Cell(4, 5), 1),
+        (BuildTool.elbow, Cell(4, 4), 3),
+        (BuildTool.copy, Cell(12, 1), 4),
+        (BuildTool.invert, Cell(14, 2), 1),
+      ],
+      junctions: [],
+      beats: 112,
+      bends: 68,
+      stars: 5,
+      ending: MazeEnding.outputFull,
+    ),
+    (
+      fits: [
+        (BuildTool.clock, Cell(3, 0), 2),
+        (BuildTool.clock, Cell(8, 0), 1),
+        (BuildTool.junction, Cell(9, 2), 2),
+        (BuildTool.elbow, Cell(4, 5), 4),
+        (BuildTool.straight, Cell(4, 4), 2),
+        (BuildTool.copy, Cell(12, 1), 4),
+        (BuildTool.invert, Cell(14, 2), 1),
+      ],
+      junctions: [],
+      beats: 78,
+      bends: 46,
+      stars: 3,
+      ending: MazeEnding.outputFull,
     ),
   ],
 };

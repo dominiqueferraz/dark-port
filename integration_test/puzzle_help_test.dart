@@ -80,7 +80,7 @@ void main() {
       expect(find.text('Parts'), findsNothing);
       expect(find.text('Terminals'), findsNothing);
       await tap(find.byTooltip('Close'));
-      await enter('second-pass');
+      await enter('first-fiber');
       final bubble = find.byKey(const ValueKey('puzzle-lesson'));
       expect(
         find.descendant(of: bubble, matching: find.text('How to play')),
@@ -92,7 +92,14 @@ void main() {
         find.descendant(of: bubble, matching: find.text('Source')),
         findsOneWidget,
       );
-      await dismissPuzzleTips(tester);
+      final firstTitles = <String>[];
+      while (bubble.evaluate().isNotEmpty) {
+        firstTitles.add(tester.widget<Text>(
+          find.descendant(of: bubble, matching: find.byType(Text)).first,
+        ).data!);
+        await tap(bubble);
+      }
+      expect(firstTitles, containsAll(['Straight', 'Fixed plate', 'Four-port junction']));
 
       await launch();
       await tap(find.text('How to play'));
@@ -107,14 +114,32 @@ void main() {
         findsWidgets,
       );
       await tap(find.byTooltip('Close'));
-      await enter('second-pass');
+      await enter('first-fiber');
       expect(bubble, findsNothing);
       await tap(find.byTooltip('Home'));
 
-      // A stars-only save is sufficient to unlock 1.2 and remember 1.1's parts.
-      await store.write({'second-pass': 1});
+      final learned = await store.loadProgress();
+      await store.write(
+        {'first-fiber': 1, 'token-bend': 1},
+        opened: learned.opened,
+        acknowledged: learned.acknowledged,
+      );
       await launch();
-      await enter('return-crossing');
+      await enter('quarter-turn');
+      final plateTips = <String>[];
+      while (bubble.evaluate().isNotEmpty) {
+        plateTips.add(tester.widget<Text>(
+          find.descendant(of: bubble, matching: find.byType(Text)).first,
+        ).data!);
+        await tap(bubble);
+      }
+      expect(plateTips, containsAll(['CLK', 'Rotating plate']));
+      expect(plateTips, isNot(contains('Fixed plate')));
+
+      // A stars-only save is sufficient to unlock Four Ends and remember earlier parts.
+      await store.write({'first-fiber': 1, 'token-bend': 1, 'quarter-turn': 1});
+      await launch();
+      await enter('four-ends');
       expect(
         find.descendant(of: bubble, matching: find.text('Crossing')),
         findsOneWidget,
@@ -139,6 +164,7 @@ void main() {
       );
       await capture('crossing');
       await tap(glyph.at(1));
+      await dismissPuzzleTips(tester);
       expect(bubble, findsNothing);
       expect(find.byKey(const ValueKey('tool-junction')), findsOneWidget);
       await tap(find.byTooltip('Home'));
@@ -147,7 +173,7 @@ void main() {
       await tap(find.text('Reset progress'));
       await tap(find.text('Reset progress').last);
       await tap(find.byTooltip('Back'));
-      await enter('second-pass');
+      await enter('first-fiber');
       expect(
         find.descendant(of: bubble, matching: find.text('How to play')),
         findsOneWidget,

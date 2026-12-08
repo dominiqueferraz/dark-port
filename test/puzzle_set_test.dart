@@ -19,21 +19,35 @@ void main() {
 
   test('Group 1 numbers the mazes and preserves their completion IDs', () {
     expect(puzzleSet.sheets.map((s) => (s.number, s.title, s.progressId)), [
-      ('1.1', 'Second Pass', 'second-pass'),
-      ('1.2', 'Return Crossing', 'return-crossing'),
-      ('1.3', 'Switchback', '1.8'),
-      ('1.4', 'Bit Wheel', 'bit-wheel'),
-      ('1.5', 'Coupled Return', 'coupled-return'),
-      ('1.6', 'Carbon Copy', 'carbon-copy'),
-      ('1.7', 'Relay Copies', 'relay-copies'),
-      ('1.8', 'Hold Position', 'hold-position'),
-      ('1.9', 'Twin Needles', 'twin-needles'),
-      ('1.10', 'Halfway Round', 'halfway-round'),
-      ('1.11', 'Change of Shift', 'change-of-shift'),
-      ('1.12', 'Negative Space', 'negative-space'),
-      ('1.13', 'Counterflow', 'counterflow'),
-      ('1.14', 'Borrowed Turn', 'borrowed-turn'),
-      ('1.15', 'Return Passage', 'return-passage'),
+      ('1.1', 'First Fiber', 'first-fiber'),
+      ('1.2', 'Token Bend', 'token-bend'),
+      ('1.3', 'Quarter Turn', 'quarter-turn'),
+      ('1.4', 'Four Ends', 'four-ends'),
+      ('1.5', 'Second Pass', 'second-pass'),
+      ('1.6', 'Return Crossing', 'return-crossing'),
+      ('1.7', 'Change Bit', 'change-bit'),
+      ('1.8', 'Dock Receipt', 'dock-receipt'),
+      ('1.9', 'Switchback', '1.8'),
+      ('1.10', 'First Write', 'first-write'),
+      ('1.11', 'Bit Wheel', 'bit-wheel'),
+      ('1.12', 'Coupled Return', 'coupled-return'),
+      ('1.13', 'Two Arrivals', 'two-arrivals'),
+      ('1.14', 'Carbon Copy', 'carbon-copy'),
+      ('1.15', 'Relay Copies', 'relay-copies'),
+      ('1.16', 'Hold Position', 'hold-position'),
+      ('1.17', 'Needle Eye', 'needle-eye'),
+      ('1.18', 'Archive Receipt', 'archive-receipt'),
+      ('1.19', 'Twin Needles', 'twin-needles'),
+      ('1.20', 'Halfway Round', 'halfway-round'),
+      ('1.21', 'Two Sources', 'two-sources'),
+      ('1.22', 'Change of Shift', 'change-of-shift'),
+      ('1.23', 'Negative Space', 'negative-space'),
+      ('1.24', 'Counterflow', 'counterflow'),
+      ('1.25', 'Borrowed Turn', 'borrowed-turn'),
+      ('1.26', 'Return Passage', 'return-passage'),
+      ('1.27', 'Rim Circuit', 'rim-circuit'),
+      ('1.28', 'Sealed Circuit', 'sealed-circuit'),
+      ('1.29', 'Last Collection', 'last-collection'),
     ]);
     expect(routes.keys, puzzleSet.sheets.map((s) => s.slot));
   });
@@ -41,7 +55,7 @@ void main() {
   for (final entry in routes.entries) {
     final slot = entry.key;
     test(
-      '1.$slot completes every reference build and marks a broken joint',
+      '1.$slot replays each reference build and rejects an incomplete one',
       () {
         for (final (i, actions) in entry.value.indexed) {
           final run = assemble(slot, actions);
@@ -49,7 +63,7 @@ void main() {
           expect(run.ending!.won, isTrue);
           expect(run.beat, actions.beats);
           expect(run.solutionStars, actions.stars);
-          if (slot == 1) {
+          if (slot == 5) {
             expect(clocks, [(0, 1), (0, 1)]);
             expect(run.token, i == 1);
           }
@@ -65,7 +79,14 @@ void main() {
           expect(edit.dockReceipt, isNull);
           expect(edit.dropFitting(actions.fits.first.$2, null), isTrue);
           play(edit);
-          expect(edit.ending, MazeEnding.openEnd);
+          expect(edit.ending, switch (run.sheet.progressId) {
+            'change-bit' || 'dock-receipt' => MazeEnding.wrongReceiver,
+            'two-arrivals' => MazeEnding.outputShort,
+            'archive-receipt' || 'sealed-circuit' => MazeEnding.locked,
+            'rim-circuit' => i == 0 ? MazeEnding.wrongReceiver : MazeEnding.missingReceipt,
+            'last-collection' => i == 0 ? MazeEnding.blockedPort : MazeEnding.openEnd,
+            _ => MazeEnding.openEnd,
+          });
           expect(edit.solutionStars, 0);
           expect(edit.build.junctionSettings, run.build.junctionSettings);
         }
@@ -76,7 +97,7 @@ void main() {
   test(
     'local turns exchange insert passages while their frames stay still',
     () {
-      final twin = assemble(9, routes[9]!.last);
+      final twin = assemble(19, routes[19]!.last);
       Cell firstOutlet() {
         final pulse = JunctionMaze.fromBuild(twin.build);
         // Both settings read the same west inlet on beat 2.
@@ -94,8 +115,8 @@ void main() {
       expect(twin.fit(const Cell(1, 3), BuildTool.clock), isTrue);
       expect(firstOutlet(), const Cell(4, 5));
       expect(twin.rotations, [0, 0, 0, 0]);
-      for (final route in routes[11]!) {
-        final shift = assemble(11, route);
+      for (final route in routes[22]!) {
+        final shift = assemble(22, route);
         while (shift.sourceIndex == 0 && shift.ending == null) {
           shift.step();
         }
@@ -110,8 +131,8 @@ void main() {
   );
 
   test('Borrowed Turn needs both the insert turn and its host plate turn', () {
-    for (final route in routes[14]!) {
-      final run = assemble(14, route);
+    for (final route in routes[25]!) {
+      final run = assemble(25, route);
       final insert = run.sheet.rotors.single;
       Cell axle() => run.worldCell(insert.center, insert.plate);
       final start = axle();
@@ -153,8 +174,8 @@ void main() {
   });
 
   test('the new side contacts have reachable capped ends', () {
-    for (final route in routes[5]!) {
-      final run = assemble(5, route);
+    for (final route in routes[12]!) {
+      final run = assemble(12, route);
       expect(run.turnJunction(const Cell(18, 3)), isTrue);
       play(run);
       expect(
@@ -163,8 +184,8 @@ void main() {
       );
       expect(run.ending, MazeEnding.openEnd);
     }
-    for (final route in routes[13]!) {
-      final run = assemble(13, route);
+    for (final route in routes[24]!) {
+      final run = assemble(24, route);
       expect(run.dropFitting(const Cell(3, 4), null), isTrue);
       for (var tap = 0; tap < 3; tap++) {
         expect(run.fit(const Cell(3, 4), BuildTool.elbow), isTrue);
@@ -191,14 +212,14 @@ void main() {
   test('Copy branches reach the same terminal OUT on separate beats', () {
     // Each write records its beat and travel heading into the single OUT.
     for (final (slot, index, arrivals, clockBeats, pickups) in [
-      (6, 0, [(17, 1), (19, 3)], <int>[], 1),
-      (6, 1, [(17, 1), (23, 2)], <int>[], 2),
-      (6, 2, [(21, 0), (23, 1)], <int>[], 1),
-      (6, 3, [(19, 3), (21, 0)], <int>[], 0),
-      (7, 0, [(11, 0), (19, 1), (29, 2)], [3], 2),
-      (7, 1, [(11, 0), (19, 3), (31, 2)], [3], 3),
-      (7, 2, [(19, 3), (23, 0), (33, 2)], [9], 3),
-      (7, 3, [(11, 1), (17, 3), (33, 2)], [6], 0),
+      (14, 0, [(17, 1), (19, 3)], <int>[], 1),
+      (14, 1, [(17, 1), (23, 2)], <int>[], 2),
+      (14, 2, [(21, 0), (23, 1)], <int>[], 1),
+      (14, 3, [(19, 3), (21, 0)], <int>[], 0),
+      (15, 0, [(11, 0), (19, 1), (29, 2)], [3], 2),
+      (15, 1, [(11, 0), (19, 3), (31, 2)], [3], 3),
+      (15, 2, [(19, 3), (23, 0), (33, 2)], [9], 3),
+      (15, 3, [(11, 1), (17, 3), (33, 2)], [6], 0),
     ]) {
       final run = assemble(slot, routes[slot]![index]);
       final writes = <(int, int)>[];
@@ -232,7 +253,7 @@ void main() {
       }
       expect(writes, arrivals);
       expect(turns, clockBeats);
-      expect(mostPulses, slot == 6 ? 2 : 3);
+      expect(mostPulses, slot == 14 ? 2 : 3);
       expect(run.ending, MazeEnding.outputFull);
       expect(run.collectedTokens.length, pickups);
       final rewind = JunctionMaze.fromBuild(run.build);
@@ -253,7 +274,7 @@ void main() {
         (BuildTool.straight, const Cell(14, 4), 1),
       ], const Cell(15, 6)),
     ]) {
-      final run = assemble(7, routes[7]![route]);
+      final run = assemble(15, routes[15]![route]);
       for (final (tool, cell, taps) in changes) {
         if (run.fittedToolAt(cell) != null) {
           expect(run.dropFitting(cell, null), isTrue);
@@ -270,7 +291,7 @@ void main() {
   });
 
   test('the Relay blind tip meets the socket edge through every turn', () {
-    final run = JunctionMaze(sheet: MazeSheet.atSlot(7));
+    final run = JunctionMaze(sheet: MazeSheet.atSlot(15));
     final layout = MazeBoardLayout(run.sheet);
     const socket = Cell(11, 3), tip = Cell(12, 3);
     for (var turn = 0; turn < 4; turn++) {
@@ -311,7 +332,7 @@ void main() {
   });
 
   test('a copied bit returns to the same Copy and feeds the next delivery', () {
-    final run = assemble(7, routes[7]![4]);
+    final run = assemble(15, routes[15]![4]);
     const copy = Cell(2, 3), inverter = Cell(1, 7);
     expect(run.sheet.fixedReaders[inverter]?.part, FiberPart.invert);
     expect(
@@ -350,7 +371,7 @@ void main() {
   });
 
   test('Relay can divert just the second copy through one token station', () {
-    final run = assemble(7, routes[7]![3]);
+    final run = assemble(15, routes[15]![3]);
     expect(run.dropFitting(const Cell(5, 7), const Cell(5, 6)), isTrue);
     expect(run.turnJunction(const Cell(2, 6)), isTrue);
     expect(run.dropFitting(const Cell(4, 10), const Cell(4, 9)), isTrue);
@@ -362,10 +383,10 @@ void main() {
 
   test('the two three-token Relay builds exchange clock and plate duties', () {
     for (final (route, originalClocks) in [
-      (routes[7]![1], false),
-      (routes[7]![2], true),
+      (routes[15]![1], false),
+      (routes[15]![2], true),
     ]) {
-      final run = assemble(7, route);
+      final run = assemble(15, route);
       final original = run.pulses.single;
       final clockedBy = <MazePulse>[], crossedBy = <MazePulse>[];
       while (run.ending == null && run.beat < route.beats) {
@@ -393,7 +414,7 @@ void main() {
     'Copy duplicates either digit and leaves carried tokens on the original',
     () {
       for (final bit in [0, 1]) {
-        final run = assemble(6, routes[6]!.first);
+        final run = assemble(14, routes[14]!.first);
         final original = run.pulses.single;
         original.digit = bit;
         original.tokens = 1;
@@ -411,7 +432,7 @@ void main() {
         ]);
       }
 
-      final straight = assemble(6, routes[6]!.first);
+      final straight = assemble(14, routes[14]!.first);
       expect(straight.fit(const Cell(2, 3), BuildTool.copy), isTrue);
       play(straight);
       expect(straight.outputFilled, 1);
@@ -421,7 +442,7 @@ void main() {
   );
 
   test('turning into the capped upper lead stops Carbon Copy', () {
-    final run = assemble(6, routes[6]!.first);
+    final run = assemble(14, routes[14]!.first);
     expect(run.fit(const Cell(7, 3), BuildTool.elbow), isTrue);
     play(run);
     expect(run.ending, MazeEnding.openEnd);
@@ -431,7 +452,7 @@ void main() {
 
   test('a busy OUT rejects both arrivals, including on the final slot', () {
     for (final filled in [0, 1]) {
-      final run = assemble(6, routes[6]!.first);
+      final run = assemble(14, routes[14]!.first);
       run.outputFilled = filled;
       run.pulses.single
         ..position = const Cell(13, 4)
@@ -447,7 +468,7 @@ void main() {
   });
 
   test('lengthening a Carbon Copy branch by two cells causes a collision', () {
-    final run = assemble(6, routes[6]!.first);
+    final run = assemble(14, routes[14]!.first);
     for (var x = 4; x <= 7; x++) {
       expect(run.dropFitting(Cell(x, 4), Cell(x, 5)), isTrue);
     }
@@ -462,7 +483,7 @@ void main() {
   });
 
   test('a T1 pays out once when two copies reach it together', () {
-    final pickup = assemble(6, routes[6]!.first);
+    final pickup = assemble(14, routes[14]!.first);
     pickup.pulses.single.position = const Cell(10, 3);
     pickup.pulses.add(MazePulse(const Cell(10, 3), 0, 1));
     pickup.step();
@@ -471,7 +492,7 @@ void main() {
   });
 
   test('a sibling clock changes the plate only after all pulses advance', () {
-    final run = assemble(7, routes[7]!.first);
+    final run = assemble(15, routes[15]!.first);
     run.pulses.single
       ..position = const Cell(2, 3)
       ..heading = 1;
@@ -484,7 +505,7 @@ void main() {
   });
 
   test('the feedback routes revisit one physical OUT for all three digits', () {
-    for (final slot in [4, 5]) {
+    for (final slot in [11, 12]) {
       for (final (i, route) in routes[slot]!.indexed) {
         final run = assemble(slot, route);
         final writes = <(int, Cell, int)>[];
@@ -501,14 +522,14 @@ void main() {
         expect(run.ending, MazeEnding.outputFull);
         const out = Cell(1, 2), transfer = Cell(9, 3);
         expect(writes, switch ((slot, i)) {
-          (4, 0) => [(50, out, 0), (104, out, 1), (130, out, 1)],
-          (4, _) => [(44, out, 0), (92, out, 1), (118, out, 1)],
-          (5, 0) => [(11, transfer, 1), (45, transfer, 1), (139, transfer, 0)],
+          (11, 0) => [(50, out, 0), (104, out, 1), (130, out, 1)],
+          (11, _) => [(44, out, 0), (92, out, 1), (118, out, 1)],
+          (12, 0) => [(11, transfer, 1), (45, transfer, 1), (139, transfer, 0)],
           _ => [(11, transfer, 1), (45, transfer, 1), (141, transfer, 0)],
         });
         expect(clocks, switch ((slot, i)) {
-          (4, 0) => [(0, 1), (0, 0), (0, 1)],
-          (4, _) => [(0, 0), (0, 1)],
+          (11, 0) => [(0, 1), (0, 0), (0, 1)],
+          (11, _) => [(0, 0), (0, 1)],
           _ => [(1, 1), (0, 1), (1, 1), (0, 0)],
         });
         for (final head in run.sheet.fixtures.where((f) => f.part == FiberPart.output)) {
@@ -526,15 +547,15 @@ void main() {
   });
 
   test('each feedback plate supports two different player-built passages', () {
-    for (final slot in [4, 5]) {
+    for (final slot in [11, 12]) {
       final second = assemble(
         slot,
-        slot == 4 ? routes[slot]!.last : routes[slot]!.first,
+        slot == 11 ? routes[slot]!.last : routes[slot]!.first,
       );
       for (final (i, plate) in second.sheet.plates.indexed) {
         final first = assemble(
           slot,
-          slot == 4 ? routes[slot]!.first : routes[slot]!.last,
+          slot == 11 ? routes[slot]!.first : routes[slot]!.last,
         );
         final firstOnly = first.build.tiles.keys.where(
           (socket) => socket.plate == i && !second.build.tiles.containsKey(socket),
@@ -549,7 +570,7 @@ void main() {
   });
 
   test('reversed feedback clocks stop the bit and a reversed inverter changes OUT', () {
-    for (final slot in [4, 5]) {
+    for (final slot in [11, 12]) {
       for (final route in routes[slot]!) {
         for (final (tool, at, _) in route.fits.where((a) => a.$1.part != null)) {
           final run = assemble(slot, route);
@@ -568,11 +589,11 @@ void main() {
 
   test('Switchback preserves the dock, token and clock order of the original builds', () {
     for (final (route, dock, pickup, clock) in [
-      (routes[3]![1], 12, 22, null),
-      (routes[3]![2], 32, 14, null),
-      (routes[3]![3], 12, 22, 8),
+      (routes[9]![1], 12, 22, null),
+      (routes[9]![2], 32, 14, null),
+      (routes[9]![3], 12, 22, 8),
     ]) {
-      final run = assemble(3, route);
+      final run = assemble(9, route);
       int? tokenBeat;
       final turns = <int>[];
       while (run.ending == null && run.beat < 100) {
@@ -588,7 +609,7 @@ void main() {
   });
 
   test('Switchback keeps working clip choices on its shortened leads', () {
-    final direct = routes[3]!.first;
+    final direct = routes[9]!.first;
     // Both upper mounts and both source mounts can supply the dock with a 0.
     for (final (at, taps) in [
       (const Cell(5, 1), 2),
@@ -597,7 +618,7 @@ void main() {
       (const Cell(2, 4), 1),
     ]) {
       for (final receiverX in [11, 12]) {
-        final run = assemble(3, direct);
+        final run = assemble(9, direct);
         for (final clip in run.build.readers.keys.toList()) {
           run.dropFitting(clip, null);
         }
@@ -612,9 +633,9 @@ void main() {
     }
 
     // On the clocked build either free straight before T1 restores the 1.
-    final clocked = routes[3]!.last;
+    final clocked = routes[9]!.last;
     for (final beforeToken in [5, 7]) {
-      final run = assemble(3, clocked);
+      final run = assemble(9, clocked);
       run.dropFitting(const Cell(10, 5), null);
       expect(run.fit(Cell(10, beforeToken), BuildTool.invert), isTrue);
       expect(play(run), [(0, 1)]);
@@ -624,8 +645,8 @@ void main() {
   });
 
   test('Switchback requires a dock receipt and the right delivery digit', () {
-    final route = routes[3]!.first;
-    final missingReceipt = assemble(3, route);
+    final route = routes[9]!.first;
+    final missingReceipt = assemble(9, route);
     for (final (tool, at, _) in route.fits.where((a) => a.$1 == BuildTool.invert)) {
       expect(missingReceipt.fit(at, tool), isTrue);
     }
@@ -633,7 +654,7 @@ void main() {
     expect(missingReceipt.ending, MazeEnding.missingReceipt);
     expect(missingReceipt.solutionStars, 0);
 
-    final wrongDigit = assemble(3, route);
+    final wrongDigit = assemble(9, route);
     expect(wrongDigit.fit(const Cell(11, 6), BuildTool.invert), isTrue);
     play(wrongDigit);
     expect(wrongDigit.ending, MazeEnding.wrongReceiver);
@@ -642,7 +663,7 @@ void main() {
 
   test('directional clips act only along their fitted arrow on both axes', () {
     for (final tool in [BuildTool.clock, BuildTool.invert]) {
-      final edit = JunctionMaze(sheet: MazeSheet.atSlot(3));
+      final edit = JunctionMaze(sheet: MazeSheet.atSlot(9));
       for (final (cell, axis) in [
         (const Cell(6, 0), 0),
         (const Cell(5, 1), 1),
@@ -687,7 +708,7 @@ void main() {
         BuildTool.junction,
       ]) {
         final edit = JunctionMaze(
-          sheet: MazeSheet.atSlot(tool == BuildTool.junction ? 2 : 1),
+          sheet: MazeSheet.atSlot(tool == BuildTool.junction ? 6 : 5),
         );
         final at = tool == BuildTool.junction ? cell : const Cell(8, 3);
         for (
@@ -720,7 +741,7 @@ void main() {
   );
 
   test('Return Crossing has two routes with interchangeable clock mounts', () {
-    final sheet = MazeSheet.atSlot(2);
+    final sheet = MazeSheet.atSlot(6);
     final empty = JunctionMaze(sheet: sheet);
     final sites = [
       for (final entry in sheet.outside.entries)
@@ -791,7 +812,7 @@ void main() {
   });
 
   test('a misplaced Return Crossing clock sends the bit into the capped return', () {
-    final run = assemble(2, routes[2]!.first);
+    final run = assemble(6, routes[6]!.first);
     // Move the departure CLK onto the upright below the left crossing.
     expect(run.dropFitting(const Cell(6, 2), const Cell(8, 7)), isTrue);
     expect(run.fittedToolAt(const Cell(8, 7)), BuildTool.clock);
@@ -806,7 +827,7 @@ void main() {
   test(
     'moving a crossing keeps its pairing and removing it restores stock',
     () {
-      final run = JunctionMaze(sheet: MazeSheet.atSlot(2));
+      final run = JunctionMaze(sheet: MazeSheet.atSlot(6));
       const left = Cell(8, 6), right = Cell(10, 6);
       expect(run.turnJunction(left), isFalse);
       expect(run.fit(left, BuildTool.junction), isTrue);
@@ -823,15 +844,15 @@ void main() {
   );
 
   test('Second Pass requires a working clock on both laps', () {
-    for (final route in routes[1]!) {
+    for (final route in routes[5]!) {
       final clock = route.fits.last.$2;
-      final reversed = assemble(1, route);
+      final reversed = assemble(5, route);
       expect(reversed.fit(clock, BuildTool.clock), isTrue);
       expect(play(reversed), isEmpty);
       expect(reversed.ending, MazeEnding.blockedPort);
       expect(reversed.position, clock);
 
-      final once = assemble(1, route);
+      final once = assemble(5, route);
       while (once.turns == 0 && once.ending == null) {
         once.step();
       }
@@ -845,7 +866,7 @@ void main() {
   test(
     'moving the last fitting carries its orientation and obeys clip mounts',
     () {
-      final run = assemble(1, routes[1]!.first);
+      final run = assemble(5, routes[5]!.first);
       const elbow = Cell(8, 3), otherSocket = Cell(7, 2);
       final lane = run.lanesAt(elbow);
       expect(run.dropFitting(elbow, elbow), isFalse);
@@ -891,14 +912,14 @@ void main() {
     }
   });
   test('stationary loops compact on both sides of the Arrival Order link row', () {
-    final layout = MazeBoardLayout(branchingPassages.sheets[5]);
+    final layout = MazeBoardLayout(branchingPassages.sheets[8]);
     final link = layout.point(const Cell(8, 4));
     final socketSide = layout.point(const Cell(9, 4));
     expect(link.dy, closeTo(socketSide.dy, 1e-9));
     expect(link.dy - layout.point(const Cell(8, 0)).dy, lessThan(3.3));
     expect(layout.point(const Cell(8, 9)).dy - link.dy, lessThan(3.2));
 
-    final negativeSpace = MazeBoardLayout(MazeSheet.atSlot(12));
+    final negativeSpace = MazeBoardLayout(MazeSheet.atSlot(23));
     final token = negativeSpace.point(const Cell(10, 3));
     final output = negativeSpace.point(const Cell(11, 3));
     expect(output.dx - token.dx, greaterThan(1));
@@ -909,13 +930,13 @@ void main() {
       final layout = MazeBoardLayout(sheet);
       for (final plate in sheet.plates) {
         final rim = layout.forPlate(plate).rim;
-        final innerSpan = plate.side - (plate.rotates ? 3 : 1);
+        final innerSpan = plate.side - (plate.rotates && plate.side > 3 ? 3 : 1);
         expect(rim.width, closeTo(innerSpan + 1.10, 1e-9), reason: sheet.title);
         expect(rim.height, closeTo(rim.width, 1e-9), reason: sheet.title);
         expect(rim.tlRadiusX, .23, reason: sheet.title);
       }
     }
-    final shift = MazeSheet.atSlot(11);
+    final shift = MazeSheet.atSlot(22);
     final plate = shift.plates[shift.rotors.single.plate];
     expect(plate.side, 5);
     expect(plate.origin, const Cell(3, 3));

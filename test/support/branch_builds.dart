@@ -1,9 +1,22 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 
+import 'double_spiral_builds.dart';
 import 'group_builds.dart' show FitAction;
 
 const branchBuilds = <List<List<FitAction>>>[
+  // One Arrow
+  [
+    [(BuildTool.turn, Cell(0, 1), 2)],
+  ],
+  // Next Exit
+  [
+    [(BuildTool.toggle, Cell(2, 2), 1), (BuildTool.junction, Cell(3, 1), 1)],
+  ],
+  // Read the Bit
+  [
+    [(BuildTool.sorter, Cell(2, 1), 1), (BuildTool.junction, Cell(3, 1), 1)],
+  ],
   [
     // Second Exit
     [
@@ -170,4 +183,48 @@ const branchBuilds = <List<List<FitAction>>>[
       (BuildTool.junction, Cell(16, 7), 2),
     ],
   ],
+  // Latch Loop
+  [
+    [
+      (BuildTool.turn, Cell(4, 2), 2),
+      (BuildTool.toggle, Cell(3, 3), 3),
+      (BuildTool.invert, Cell(0, 1), 1),
+    ],
+    [
+      (BuildTool.turn, Cell(4, 2), 2),
+      (BuildTool.toggle, Cell(3, 3), 3),
+      (BuildTool.invert, Cell(0, 1), 1),
+      (BuildTool.junction, Cell(1, 2), 3),
+    ],
+  ],
+  // Polarity Loop
+  [
+    [
+      (BuildTool.turn, Cell(3, 2), 3),
+      (BuildTool.sorter, Cell(4, 0), 1),
+      (BuildTool.invert, Cell(4, 1), 1),
+    ],
+    [
+      (BuildTool.turn, Cell(3, 2), 3),
+      (BuildTool.sorter, Cell(4, 0), 1),
+      (BuildTool.invert, Cell(4, 1), 1),
+      (BuildTool.junction, Cell(4, 2), 2),
+    ],
+  ],
+  // Spiral Relay
+  [
+    [...doubleSpiralDelivery, ..._relayFibers],
+    [...doubleSpiralShortcut, ..._relayFibers],
+    [
+      ...doubleSpiralDelivery,
+      (BuildTool.elbow, Cell(6, 4), 2),
+      (BuildTool.straight, Cell(5, 4), 1),
+      (BuildTool.junction, Cell(9, 1), 1),
+    ],
+  ],
+];
+const _relayFibers = <FitAction>[
+  (BuildTool.straight, Cell(6, 4), 2),
+  (BuildTool.elbow, Cell(5, 4), 3),
+  (BuildTool.junction, Cell(9, 1), 1),
 ];
