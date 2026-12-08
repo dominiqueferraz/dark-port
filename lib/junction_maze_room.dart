@@ -560,7 +560,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 widget.onSettings!();
               },
       ),
-      board: (_) => LayoutBuilder(
+      board: LayoutBuilder(
         builder: (context, box) {
           if (widget.sheet.fillPlayingArea && fittedSize != box.biggest) {
             fittedSize = box.biggest;
@@ -787,6 +787,8 @@ const tokenRule =
     'Each T1 gives one token to the first 1 that follows its arrow. A diamond around a moving digit marks its token. At Copy, the original keeps its tokens and the duplicate starts empty. For Token Run, collect every token and complete the delivery.';
 const fitAndTurnRule =
     'Drag a tray part to an empty compatible spot, or select it and tap the spot. Tap the fitted part with the same tool selected, or hold it, to turn it.';
+const boardGestureRule =
+    'Spread two fingers to zoom in. Pinch them together to see the whole board again. While zoomed in, drag the board background to pan.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const copyClockRule =
@@ -901,6 +903,7 @@ class MazePartRules extends StatelessWidget {
         title: 'Move or remove a part',
         description: moveFittingRule,
       ),
+      const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
       const HelpEntry(
         title: 'Part directions',
         description: 'CLK accepts entry only from behind its arrow. NOT flips a bit travelling with its arrow. A straight, elbow or crossing carries the pulse either way along each connected passage.',

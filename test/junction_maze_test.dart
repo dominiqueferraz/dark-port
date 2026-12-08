@@ -16,6 +16,7 @@ import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/board_gestures.dart';
 import 'support/group_builds.dart';
 
 void main() {
@@ -101,13 +102,8 @@ void main() {
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
     Finder target(int x, int y) => find.byKey(ValueKey('fit-$x-$y'));
     final straight = find.byKey(const ValueKey('tool-straight'));
-    await t.tap(find.byTooltip('Board zoom'));
-    await t.pumpAndSettle();
-    await t.tap(find.byWidgetPredicate(
-      (w) => w is CheckedPopupMenuItem<double> && w.value == 2,
-    ));
-    await t.pumpAndSettle();
     final board = t.getRect(find.byKey(const ValueKey('playing-area')));
+    await pinchBoard(t, board.center, fromRadius: 30, toRadius: 60);
     final midpoint = (t.getCenter(target(8, 3)) + t.getCenter(target(7, 7))) / 2;
     await t.dragFrom(board.center, board.center - midpoint);
     await t.pumpAndSettle();
@@ -157,46 +153,45 @@ void main() {
       );
       final target = points.first;
       final at = t.getCenter(target);
+      final fibers = find.byKey(const ValueKey('maze-fibers'));
+      final fitted = t.getRect(fibers);
       await t.sendEventToBinding(
         PointerScrollEvent(position: at, scrollDelta: const Offset(0, -300)),
       );
       await t.pump();
+      expect(t.getRect(fibers), fitted);
+
+      await pinchBoard(t, at, fromRadius: 22, toRadius: 44);
+      expect(t.getRect(fibers).width, closeTo(fitted.width * 2, .01));
       expect((t.getCenter(target) - at).distance, lessThan(.01));
-      expect(find.byTooltip('Board zoom'), findsOneWidget);
-      await t.dragFrom(center, const Offset(18, 22));
+
+      const pan = Offset(42, -56);
+      await t.dragFrom(center, pan);
       await t.pump();
+      expect((t.getCenter(target) - at - pan).distance, lessThan(.01));
+      final fittedPiece = find.ancestor(
+        of: target,
+        matching: find.byWidgetPredicate((widget) => widget is Draggable<Object>),
+      );
       await t.tap(target);
       await t.pump();
-      await t.tap(find.byTooltip('Board zoom'));
-      await t.pumpAndSettle();
-      await t.tap(
-        find.byWidgetPredicate(
-          (w) => w is CheckedPopupMenuItem<double> && w.value == 1,
-        ),
-      );
+      expect(fittedPiece, findsOneWidget);
+
+      // Start on the fitted part. The second finger should pan the board
+      // without picking up or turning the part.
+      final before = t.getCenter(target);
+      const slide = Offset(-20, 16);
+      await panWithTwoFingers(t, before, slide);
+      expect((t.getCenter(target) - before - slide).distance, lessThan(.01));
+      expect(fittedPiece, findsOneWidget);
+
+      await pinchBoard(t, center, fromRadius: 12, toRadius: 96);
+      expect(t.getRect(fibers).width, closeTo(fitted.width * 10, .01));
+      await pinchBoard(t, center, fromRadius: 110, toRadius: 9);
+      expect(t.getRect(fibers), fitted);
+      await t.dragFrom(center, pan);
       await t.pump();
-      expect(t.getCenter(target), at);
-      await t.tap(find.byTooltip('Board zoom'));
-      await t.pumpAndSettle();
-      await t.tap(
-        find.byWidgetPredicate(
-          (w) => w is CheckedPopupMenuItem<double> && w.value == 10,
-        ),
-      );
-      await t.pumpAndSettle();
-      expect(
-        t.getRect(target).width / t.getSize(target).width,
-        closeTo(10, .001),
-      );
-      await t.tap(find.byTooltip('Board zoom'));
-      await t.pumpAndSettle();
-      await t.tap(
-        find.byWidgetPredicate(
-          (w) => w is CheckedPopupMenuItem<double> && w.value == 1,
-        ),
-      );
-      await t.pump();
-      expect(t.getCenter(target), at);
+      expect(t.getRect(fibers), fitted);
     },
   );
   testWidgets('Fit centers the field with asymmetric landscape safe areas', (
@@ -313,7 +308,7 @@ void main() {
             t.getCenter(find.byTooltip('Back to group')).dx,
           );
           expect(
-            t.getCenter(find.byTooltip('Board zoom')).dx,
+            t.getCenter(find.byTooltip('Erase')).dx,
             t.getCenter(find.byTooltip('Settings')).dx,
           );
           final brief = t.getRect(
@@ -325,28 +320,31 @@ void main() {
           expect(tray.left, brief.left);
           expect(tray.right, brief.right);
           final wash = find.byKey(const ValueKey('board-wash'));
+          final fibers = find.byKey(const ValueKey('maze-fibers'));
+          final fitted = t.getRect(fibers);
+          expect(find.byTooltip('Board zoom'), findsNothing);
+          await pinchBoard(t, board.center, fromRadius: 24, toRadius: 48);
+          expect(t.getRect(fibers).width, closeTo(fitted.width * 2, .01));
+          final drag = await t.startGesture(board.center);
+          await drag.moveBy(const Offset(-32, 24));
+          await t.pump();
+          final beforePan = t.getTopLeft(fibers);
+          const pan = Offset(-32, 24);
+          await drag.moveBy(pan);
+          await drag.up();
+          await t.pump();
+          expect(
+            (t.getTopLeft(fibers) - beforePan - pan).distance,
+            lessThan(.01),
+            reason: '${sheet.title} in ${style.name}',
+          );
           if (style.usesWatercolourPaper) {
             expect(t.getRect(wash), board);
-            await t.tap(find.byTooltip('Board zoom'));
-            await t.pumpAndSettle();
-            await t.tap(
-              find.byWidgetPredicate(
-                (w) => w is CheckedPopupMenuItem<double> && w.value == 2,
-              ),
-            );
-            await t.pumpAndSettle();
-            expect(t.getRect(wash), board);
-            await t.tap(find.byTooltip('Board zoom'));
-            await t.pumpAndSettle();
-            await t.tap(
-              find.byWidgetPredicate(
-                (w) => w is CheckedPopupMenuItem<double> && w.value == 1,
-              ),
-            );
-            await t.pumpAndSettle();
           } else {
             expect(wash, findsNothing);
           }
+          await pinchBoard(t, board.center, fromRadius: 64, toRadius: 20);
+          expect(t.getRect(fibers), fitted);
           final layout = MazeBoardLayout(sheet).fittedTo(board.size);
           final build = JunctionMaze(sheet: sheet);
           final socket = [

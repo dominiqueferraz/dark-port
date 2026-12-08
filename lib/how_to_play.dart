@@ -7,6 +7,7 @@ import 'junction_maze_room.dart'
     show
         MazePartRules,
         archiveRule,
+        boardGestureRule,
         clockTargetRule,
         dockRule,
         fitAndTurnRule,
@@ -90,10 +91,7 @@ class HowToPlay extends StatelessWidget {
           title: 'Rewind',
           description: 'Rewind restores the launch layout and remaining stock. After a run, Edit launch build does the same.',
         ),
-        const HelpEntry(
-          title: 'Zoom in',
-          description: 'Choose Fit board in the magnifier to see every plate and outer lead. Pinch or scroll to zoom around a point, or choose a scale up to 10×. Drag to pan.',
-        ),
+        const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
       ],
       'Parts': [
         MazePartRules(

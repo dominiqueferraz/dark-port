@@ -155,7 +155,7 @@ class PuzzleConsole extends StatelessWidget {
   final math.Point<int>? lessonTarget;
   final Offset Function(Size, math.Point<int>)? cellCenter;
   final Key? trayRegionKey;
-  final Widget Function(bool zoomed) board;
+  final Widget board;
   final Widget header, panel, tray;
   final List<IconButton> tools;
 
@@ -175,77 +175,77 @@ class PuzzleConsole extends StatelessWidget {
               safeWidth / 3,
             ),
           );
-          return BoardViewport(
-            lessonTarget: lessonTarget,
-            cellCenter: cellCenter,
-            board: board,
-            layout: (viewport, zoom) => Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Stack(
+                  key: const ValueKey('board-pane'),
+                  fit: StackFit.expand,
+                  children: [
+                    if (sheet.usesWatercolourPaper)
+                      WatercolourArt.paper.illustration(
+                        key: const ValueKey('board-wash'),
+                        fit: BoxFit.fill,
+                        paperTint: Colors.black,
+                      ),
+                    Padding(
+                      padding: fillPlayingArea
+                          ? EdgeInsets.fromLTRB(insets.left, insets.top, 0, insets.bottom)
+                          : EdgeInsets.symmetric(
+                              horizontal: insets.left,
+                              vertical: math.max(insets.top, insets.bottom),
+                            ),
+                      child: BoardViewport(
+                        key: const ValueKey('playing-area'),
+                        lessonTarget: lessonTarget,
+                        cellCenter: cellCenter,
+                        board: board,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: width + insets.right,
+                child: DecoratedBox(
+                  key: const ValueKey('puzzle-info'),
+                  decoration: BoxDecoration(
+                    color: sheet.paper,
+                    border: sheet.usesWatercolourPaper
+                        ? null
+                        : Border(left: BorderSide(color: sheet.fineRule)),
+                  ),
                   child: Stack(
-                    key: const ValueKey('board-pane'),
                     fit: StackFit.expand,
                     children: [
                       if (sheet.usesWatercolourPaper)
-                        WatercolourArt.paper.illustration(
-                          key: const ValueKey('board-wash'),
-                          fit: BoxFit.fill,
-                          paperTint: Colors.black,
+                        RotatedBox(
+                          quarterTurns: 1,
+                          child: WatercolourArt.paper.illustration(
+                            fit: BoxFit.fill,
+                            paperTint: WatercolourArt.pageWashTint,
+                          ),
                         ),
-                      Padding(
-                        padding: fillPlayingArea
-                            ? EdgeInsets.fromLTRB(insets.left, insets.top, 0, insets.bottom)
-                            : EdgeInsets.symmetric(
-                                horizontal: insets.left,
-                                vertical: math.max(insets.top, insets.bottom),
-                              ),
-                        child: viewport,
+                      SafeArea(
+                        left: false,
+                        child: DefaultTextStyle.merge(
+                          style: TextStyle(color: sheet.ink),
+                          child: _info(context),
+                        ),
                       ),
                     ],
                   ),
                 ),
-                SizedBox(
-                  width: width + insets.right,
-                  child: DecoratedBox(
-                    key: const ValueKey('puzzle-info'),
-                    decoration: BoxDecoration(
-                      color: sheet.paper,
-                      border: sheet.usesWatercolourPaper
-                          ? null
-                          : Border(left: BorderSide(color: sheet.fineRule)),
-                    ),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (sheet.usesWatercolourPaper)
-                          RotatedBox(
-                            quarterTurns: 1,
-                            child: WatercolourArt.paper.illustration(
-                              fit: BoxFit.fill,
-                              paperTint: WatercolourArt.pageWashTint,
-                            ),
-                          ),
-                        SafeArea(
-                          left: false,
-                          child: DefaultTextStyle.merge(
-                            style: TextStyle(color: sheet.ink),
-                            child: _info(context, zoom),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           );
         },
       ),
     );
   }
 
-  Widget _info(BuildContext context, Widget zoom) {
+  Widget _info(BuildContext context) {
     const gap = 8.0;
     return Padding(
       padding: const EdgeInsets.all(6),
@@ -325,7 +325,7 @@ class PuzzleConsole extends StatelessWidget {
             ),
           ),
           const SizedBox(height: gap),
-          _ToolStrip(tools: tools, zoom: zoom),
+          _ToolStrip(tools: tools),
         ],
       ),
     );
@@ -333,9 +333,8 @@ class PuzzleConsole extends StatelessWidget {
 }
 
 class _ToolStrip extends StatelessWidget {
-  const _ToolStrip({required this.tools, required this.zoom});
+  const _ToolStrip({required this.tools});
   final List<IconButton> tools;
-  final Widget zoom;
 
   @override
   Widget build(BuildContext context) {
@@ -374,8 +373,9 @@ class _ToolStrip extends StatelessWidget {
                     ],
                   ),
                 ),
-                for (final button in tools.skip(1)) Expanded(child: button),
-                SizedBox(width: edge, child: zoom),
+                for (final button in tools.sublist(1, tools.length - 1))
+                  Expanded(child: button),
+                SizedBox(width: edge, child: tools.last),
               ],
             );
           },

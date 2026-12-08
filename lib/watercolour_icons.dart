@@ -19,8 +19,6 @@ enum SheetGlyph {
   slow,
   normal,
   fast,
-  zoom,
-  fit,
 }
 
 /// Fine pen drawings for the puzzle controls. The button supplies the ink,
@@ -184,29 +182,6 @@ class _SheetIconDrawing extends CustomPainter {
             ..lineTo(left + 5, 12)
             ..lineTo(left, 18);
         }
-      case SheetGlyph.zoom:
-        path
-          ..addOval(const Rect.fromLTWH(2.5, 2.5, 14, 14))
-          ..moveTo(14.7, 14.7)
-          ..lineTo(21, 21)
-          ..moveTo(6.7, 9.5)
-          ..lineTo(12.3, 9.5)
-          ..moveTo(9.5, 6.7)
-          ..lineTo(9.5, 12.3);
-      case SheetGlyph.fit:
-        path
-          ..moveTo(8, 4)
-          ..lineTo(3, 4)
-          ..lineTo(3, 9)
-          ..moveTo(16, 4)
-          ..lineTo(21, 4)
-          ..lineTo(21, 9)
-          ..moveTo(3, 15)
-          ..lineTo(3, 20)
-          ..lineTo(8, 20)
-          ..moveTo(16, 20)
-          ..lineTo(21, 20)
-          ..lineTo(21, 15);
     }
     canvas.drawPath(path, pen);
     canvas.restore();
