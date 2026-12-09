@@ -559,7 +559,7 @@
   "Fixed plate": "Placa fixa",
   "Rotating plate": "Placa giratória",
   "The plain rim holds its fibers and fitted pieces in place. Trace the strand from its inlet to its exit.": "A borda lisa mantém as fibras e as peças encaixadas no lugar. Siga a fibra da entrada até a saída.",
-  "Join neighboring sockets with straights and elbows to build a passage between leads. You can leave sockets empty. At a shared socket, turning a piece can send the bit onto another strand. On a plate, NOT, Read and Write can bridge two ends. AND, OR and XOR join two inputs to one output.": "Ligue encaixes vizinhos com peças retas e curvas para construir uma passagem entre as pontas de fibra. Você pode deixar encaixes vazios. Em um encaixe compartilhado, girar a peça pode enviar o bit por outra fibra. Na placa, NOT, Ler e Gravar podem ligar duas pontas. AND, OR e XOR ligam duas entradas a uma saída.",
+  "Follow the outer fiber from its last bend straight into the plate contact. Join neighboring sockets with straights and elbows to build a passage between leads. You can leave sockets empty. At a shared socket, turning a piece can send the bit onto another strand. On a plate, NOT, Read and Write can bridge two ends. AND, OR and XOR join two inputs to one output.": "Siga a fibra externa da última curva pelo trecho reto até o contato da placa. Ligue encaixes vizinhos com peças retas e curvas para construir uma passagem entre as pontas de fibra. Você pode deixar encaixes vazios. Em um encaixe compartilhado, girar a peça pode enviar o bit por outra fibra. Na placa, NOT, Ler e Gravar podem ligar duas pontas. AND, OR e XOR ligam duas entradas a uma saída.",
   "Open Return": "Retorno aberto",
   "Customs Yard": "Pátio da alfândega",
   "Turning Loom": "Tear giratório",

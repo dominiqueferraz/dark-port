@@ -163,7 +163,66 @@ class MazeBoardLayout {
       math.sqrt2 * (rim.width / 2 - rim.tlRadiusX) + rim.tlRadiusX;
 
   final _points = <Cell, Offset>{};
-  Offset point(Cell cell) => _points.putIfAbsent(cell, () => _project(cell));
+  Offset point(Cell cell) => _points.putIfAbsent(cell, () {
+    final original = _project(cell);
+    if (sheet.plates.isEmpty || _plateStopAt(cell) || sheet.radioMounts.containsKey(cell)) {
+      return original;
+    }
+    return Offset(
+      _approachCoordinate(cell, original.dx, horizontal: false),
+      _approachCoordinate(cell, original.dy, horizontal: true),
+    );
+  });
+
+  bool _plateStopAt(Cell cell) => sheet.plates.any((frame) =>
+      frame.contains(cell) ||
+      (frame.railOffset != null && frame.contains(cell - frame.railOffset!)));
+
+  bool _hasLead(Cell cell, int direction) =>
+      sheet.junctions.containsKey(cell) || sheet.outsideSockets.contains(cell) ||
+      (sheet.outside[cell]?.any((lane) => lane.a == direction || lane.b == direction) ??
+          false);
+
+  Cell? _plateAhead(Cell cell, int direction) {
+    var p = cell;
+    while (_hasLead(p, direction)) {
+      p += headings[direction];
+      if (_plateStopAt(p)) return p;
+      if (sheet.radioMounts.containsKey(p) || !_hasLead(p, (direction + 2) % 4)) break;
+    }
+    return null;
+  }
+
+  // Carry the contact's row or column back along the stationary fiber, as far
+  // as its last elbow or station. At a corner the two axes are independent.
+  double _approachCoordinate(Cell cell, double original, {required bool horizontal}) {
+    Cell? nearest;
+    for (final direction in horizontal ? const [0, 2] : const [1, 3]) {
+      final port = _plateAhead(cell, direction);
+      if (port != null && (nearest == null ||
+          cell.squaredDistanceTo(port) < cell.squaredDistanceTo(nearest))) {
+        nearest = port;
+      }
+    }
+    if (nearest == null) return original;
+    final port = _project(nearest);
+    final coordinate = horizontal ? port.dy : port.dx;
+    if (coordinate == original) return original;
+    // Preserve the clearance of a run skirting the side of a second plate.
+    for (final frame in sheet.plates) {
+      for (final shift in [const Cell(0, 0), ?frame.railOffset]) {
+        final local = cell - frame.origin - shift;
+        final along = horizontal ? local.x : local.y;
+        final across = horizontal ? local.y : local.x;
+        if (along >= 0 && along < frame.side &&
+            ((across == -1 && coordinate > original) ||
+             (across == frame.side && coordinate < original))) {
+          return original;
+        }
+      }
+    }
+    return coordinate;
+  }
 
   late final _railGrid = sheet.plates.isNotEmpty &&
       sheet.plates.every((p) => p.railOffset != null);
@@ -203,6 +262,36 @@ class MazeBoardLayout {
   // grid while the fibers inside each plate retain their rigid local pitch.
   static const _radioPitch = 1.5;
 
+  // A radio station cannot leave its coverage grid. When its fiber feeds a
+  // fixed plate along a straight, align the plate with the nearest such lead.
+  late final _radioPlateOffsets = {
+    for (final frame in sheet.plates)
+      if (!frame.rotates && frame.railOffset == null) frame: _radioPlateOffset(frame),
+  };
+
+  Offset _radioPlateOffset(MazePlate frame) {
+    final columns = <(int, double)>[], rows = <(int, double)>[];
+    final half = (frame.side - 1) / 2;
+    for (final entry in sheet.radioMounts.entries) {
+      final mount = entry.value;
+      final axis = (mount.heading + (mount.transmits ? 2 : 0)) % 4;
+      final port = _plateAhead(entry.key, axis);
+      if (port == null || !frame.contains(port)) continue;
+      final distance = entry.key.squaredDistanceTo(port);
+      final local = port - frame.origin;
+      final shift = ((axis.isEven ? local.y : local.x) - half) * (_radioPitch - 1);
+      (axis.isEven ? rows : columns).add((distance, shift));
+    }
+
+    double nearestOffset(List<(int, double)> leads) {
+      if (leads.isEmpty) return 0;
+      final nearest = leads.map((lead) => lead.$1).reduce(math.min);
+      return {for (final (length, shift) in leads) if (length == nearest) shift}
+          .singleOrNull ?? 0;
+    }
+    return Offset(nearestOffset(columns), nearestOffset(rows));
+  }
+
   Offset _radioPoint(Cell cell) {
     for (final frame in sheet.plates) {
       for (final shift in [const Cell(0, 0), ?frame.railOffset]) {
@@ -211,7 +300,8 @@ class MazeBoardLayout {
         final midpoint = Offset(half, half);
         final origin = frame.origin + shift;
         return (localPoint(origin) + midpoint) * _radioPitch +
-            localPoint(cell - origin) - midpoint;
+            localPoint(cell - origin) - midpoint +
+            (_radioPlateOffsets[frame] ?? Offset.zero);
       }
     }
     return localPoint(cell) * _radioPitch;
@@ -637,7 +727,20 @@ class MazeBoardLayout {
     }
     final aOnPlate = plate.contains(a), bOnPlate = plate.contains(b);
     if (aOnPlate == bOnPlate) {
-      final midpoint = (pa + pb) / 2;
+      var midpoint = (pa + pb) / 2;
+      if (!aOnPlate && pa.dx != pb.dx && pa.dy != pb.dy) {
+        // An offset beside a station needs room for the badge and a visible
+        // straight lead. Put the shared turn closer to the optical fitting.
+        final fromRadio = sheet.radioMounts.containsKey(a);
+        if (fromRadio != sheet.radioMounts.containsKey(b)) {
+          final station = fromRadio ? pa : pb;
+          final fiber = fromRadio ? pb : pa;
+          final turn = Offset.lerp(station, fiber, .70)!;
+          midpoint = a.y == b.y
+              ? Offset(turn.dx, midpoint.dy)
+              : Offset(midpoint.dx, turn.dy);
+        }
+      }
       // Fixed fibers and fitted pieces share the edge of the outlined socket.
       // The painter uses launch coordinates; a moving pulse uses the turned grid.
       Cell local(Cell p) => run?.localCell(p, index) ?? p - plate.origin;
@@ -723,36 +826,54 @@ class MazeBoardLayout {
     Offset end(int d) => d < 0
         ? center
         : joint(cell, cell + headings[d], rotatingTip: rotatingTip, run: run);
-    final mount = sheet.radioMounts[cell];
-    if (mount != null && (lane.a < 0 || lane.b < 0)) {
-      final d = (mount.heading + (mount.transmits ? 2 : 0)) % 4;
-      final port = end(d);
-      final axis = localPoint(headings[d]);
-      final delta = port - center;
-      final along = delta.dx * axis.dx + delta.dy * axis.dy;
-      if (delta == axis * along) {
-        final from = end(lane.a), to = end(lane.b);
-        return Path()..moveTo(from.dx, from.dy)..lineTo(to.dx, to.dy);
-      }
-      // Where a rigid plate meets the radio grid, keep a straight stem at
-      // the badge and ease the remaining offset into the plate contact.
-      final stemLength = math.min(.85, along);
-      final stem = center + axis * stemLength;
-      final bend = axis * ((along - stemLength) / 2);
-      if (lane.b < 0) {
-        return Path()
-          ..moveTo(port.dx, port.dy)
-          ..cubicTo(port.dx - bend.dx, port.dy - bend.dy,
-              stem.dx + bend.dx, stem.dy + bend.dy, stem.dx, stem.dy)
-          ..lineTo(center.dx, center.dy);
-      }
-      return Path()
-        ..moveTo(center.dx, center.dy)
-        ..lineTo(stem.dx, stem.dy)
-        ..cubicTo(stem.dx + bend.dx, stem.dy + bend.dy,
-            port.dx - bend.dx, port.dy - bend.dy, port.dx, port.dy);
+    final a = end(lane.a), b = end(lane.b);
+    bool aligned(Offset port) => port.dx == center.dx || port.dy == center.dy;
+    if ((run?.plateAt(cell) ?? sheet.plateIndex(cell)) >= 0) {
+      return fiberPassage(center, a, b);
     }
-    return fiberPassage(center, end(lane.a), end(lane.b));
+    if (aligned(a) && aligned(b)) {
+      if (a != b && (a.dx == b.dx || a.dy == b.dy)) {
+        return Path()..moveTo(a.dx, a.dy)..lineTo(b.dx, b.dy);
+      }
+      return fiberPassage(center, a, b);
+    }
+
+    // Keep each lead on its grid axis. An offset between the stationary
+    // field and a plate is taken up by two rounded elbows between the ports.
+    List<Offset> arm(int side, Offset port) {
+      if (port == center) return [];
+      if (aligned(port)) return [port];
+      final horizontal = side.isEven;
+      final along = horizontal ? port.dx - center.dx : port.dy - center.dy;
+      final neighbor = cell + headings[side];
+      var stem = along.abs();
+      if ((run?.plateAt(neighbor) ?? sheet.plateIndex(neighbor)) >= 0) {
+        final minimum = sheet.radioMounts.containsKey(cell) ? .85 : socketWidth / 2;
+        stem = math.min(stem, math.max(minimum, stem / 3));
+      }
+      final turn = center + localPoint(headings[side]) * stem;
+      final across = horizontal ? Offset(turn.dx, port.dy) : Offset(port.dx, turn.dy);
+      return [turn, across, if ((across - port).distance > .000001) port];
+    }
+
+    final points = [...arm(lane.a, a).reversed, center, ...arm(lane.b, b)];
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length - 1; i++) {
+      final corner = points[i];
+      final back = points[i - 1] - corner, ahead = points[i + 1] - corner;
+      // Leave a straight tangent at both ends of the offset. Each elbow gets
+      // at most half of a shared leg, so consecutive turns cannot overlap.
+      var radius = math.min(.5, math.min(back.distance, ahead.distance) * .45);
+      if (sheet.radioMounts.containsKey(cell) &&
+          (points[i - 1] == center || points[i + 1] == center)) {
+        radius = math.min(radius, math.max(0, (corner - center).distance - .90));
+      }
+      final entry = corner + back / back.distance * radius;
+      final exit = corner + ahead / ahead.distance * radius;
+      path.lineTo(entry.dx, entry.dy);
+      path.quadraticBezierTo(corner.dx, corner.dy, exit.dx, exit.dy);
+    }
+    return path..lineTo(points.last.dx, points.last.dy);
   }
 }
 

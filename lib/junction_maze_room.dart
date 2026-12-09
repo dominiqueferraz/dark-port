@@ -2200,12 +2200,11 @@ class _FiberDrawing extends CustomPainter {
       if (!board.outsideSockets.contains(cell)) {
         return layout.lanePath(cell, lane);
       }
-      final rim = layout.joint(cell, cell + headings[lane.a]);
-      final edge =
-          layout.point(cell) + vec(lane.a) * (MazeBoardLayout.socketWidth / 2);
-      return Path()
-        ..moveTo(rim.dx, rim.dy)
-        ..lineTo(edge.dx, edge.dy);
+      final lead = layout
+          .lanePath(cell, (a: lane.a, b: -1))
+          .computeMetrics()
+          .first;
+      return lead.extractPath(0, lead.length - MazeBoardLayout.socketWidth / 2);
     });
     drawField(-1, layout, board.outerField, outerStrands);
     for (final mount in board.mountFibers.entries) {
