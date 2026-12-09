@@ -98,7 +98,7 @@ enum PuzzleLesson {
   directionalAntenna.tool(BuildTool.directionalAntenna),
   radioChannels(
     'Radio channels',
-    'Tap an antenna to see its range. An omnidirectional antenna shows a circle. A directional antenna shows a quarter circle pointing in its aim direction. Highlighted stations can exchange a bit on the next beat.',
+    'Tap an antenna to see its range. An omnidirectional antenna shows a circle. A directional antenna shows a quarter circle pointing in its aim direction. Highlighted stations can exchange a bit on the next beat. A recovered pulse can feed a transmitter on the same channel or a different one.',
   ),
   interference(
     'Radio interference',

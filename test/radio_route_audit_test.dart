@@ -74,6 +74,38 @@ Iterable<MazeBuild> _launches(MazeSheet sheet) {
 }
 
 void main() {
+  test('revised radio builds use each transmitter in the intended order', () {
+    for (final (slot, expected) in [
+      (11, [('A', 1), ('A', 1)]),
+      (12, [('A', 1), ('B', 0), ('A', 1), ('B', 1)]),
+      (15, [('A', 1), ('B', 0), ('B', 1)]),
+      (20, [('A', 1), ('A', 0), ('A', 0), ('A', 1), ('A', 1)]),
+    ]) {
+      final sheet = radioLinks.sheets[slot - 1];
+      final transmitters = {
+        for (final entry in sheet.radioMounts.entries)
+          if (entry.value.transmits) entry.key,
+      };
+      for (final route in radioBuilds[slot - 1]) {
+        final run = assembleRoute(sheet, route);
+        final hops = <RadioHop>[];
+        while (run.ending == null && run.beat <= route.beats) {
+          run.step();
+          hops.addAll(run.radioHops);
+        }
+        expect(run.ending?.won, isTrue, reason: sheet.title);
+        expect(run.beat, route.beats, reason: sheet.title);
+        expect(run.solutionStars, route.stars, reason: sheet.title);
+        expect(
+          hops.map((hop) => (sheet.radioMounts[hop.from]!.channel, hop.digit)),
+          expected,
+          reason: sheet.title,
+        );
+        expect(hops.map((hop) => hop.from).toSet(), transmitters);
+      }
+    }
+  });
+
   for (final (i, sheet) in radioLinks.sheets.indexed) {
     // The twelve-tool finale has a separate per-tool and per-target replay.
     if (sheet == radioLinks.sheets.last) continue;
