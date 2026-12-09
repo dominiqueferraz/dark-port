@@ -4,7 +4,7 @@ Fiber Foundations contains 29 playable sheets, from First Fiber through Last Col
 
 ## Fiber maze groups
 
-Group 1 teaches straight and elbow fittings, one clocked plate, and crossing pairings in 1.1–1.4. Second Pass and Return Crossing combine those decisions. Later sheets introduce NOT, terminals, Copy, inserts and numbered sources on small boards before reusing them in larger builds. Group 2 teaches switching by arrival order and digit. Group 3 teaches radio links so later groups can use them for triggers and timed deliveries. Group 4 teaches one-bit memory and two-input logic. Group 5 carries pulses between fixed leads on rails. Groups 6 and 7 propose timing and paired pulses. Group 8 introduces quantum optics and sends detector reports over the radio links taught in Group 3.
+Group 1 teaches straight and elbow fittings, one clocked plate, and crossing pairings in 1.1–1.4. Second Pass and Return Crossing combine those decisions. Later sheets introduce NOT, terminals, Copy, inserts and numbered sources on small boards before reusing them in larger builds. Group 2 teaches switching by arrival order and digit. Group 3 teaches radio links so later groups can use them for triggers and timed deliveries. Group 4 teaches one-bit memory and two-input logic. Group 5 carries pulses between fixed leads on rails. Group 6 combines timed passages and pulse pairs. Group 7 adds two phase lanes per radio channel. Group 8 introduces quantum optics and sends detector reports over radio.
 
 From .6 onward in each group with predecessors, record the earlier sheet and the connection, clock input or arrival it changes on each new sheet. Vary the callback across the group. When a layout admits a longer win and a shortcut, replay both with the group's mechanic and a meaningful earlier callback. Set par after measuring the gain.
 
@@ -300,14 +300,36 @@ The following builds extend final-state awards to 25 of the 130 campaign sheets.
 | 5.14 · Closing Time | Opening Stop | Add a trip switch at C2 on the coverage route. The returning bit reaches it after crossing the lower stop and leaves the plate at its opening stop in 17 beats. |
 | 5.16 · Receipt Handoff | Insert Half Turn | On the coverage layout, clock A using I5. The 132-beat delivery leaves A turned twice within its frame, with the sliding plate still carrying the dock reply. |
 
-## Parts reserved for Groups 6–7
+## Proposed Group 6 · Timed Passages
 
-Introduce each group's parts in the first five sheets. The later examples combine the new part with an earlier radio lesson that affects the winning route.
+Teach timing on one pulse before asking the player to align a pair. A **shutter** opens on either odd or even beats. A printed shutter has a fixed setting. Set a loose shutter before launch. A pulse arriving on a closed beat stops there. A **delay coil** adds one beat to each pulse's passage, preserving its digit and tokens. The **coincidence gate** emits one `1` when exactly one `1` arrives at each of its two inlets on the same beat. Arrivals expire at the end of that beat. A successful output carries the arriving tokens. Copy supplies the pair, with the original retaining its tokens as in 1.13. Show a shutter's open beat, a pulse held in a coil and both gate arrivals while stepping.
 
-| Group | New parts and operating rules | First five lessons | Example from .6 onward |
-| --- | --- | --- | --- |
-| **6 · Timed passages** | **Delay coil** holds each arriving pulse for one extra beat before releasing it in order. **Shutter** opens on alternate beats. A fitted shutter has a fixed phase. For a loose shutter the player chooses odd or even before launch. An arrival on a closed beat stops at the shutter. Show its phase while stepping. | 6.1 read the open beat, 6.2 shift one arrival with a coil, 6.3 align a second shutter, 6.4 revisit the same shutter, 6.5 choose a detour through a fitted coil or put a loose coil between two fixed shutters. | **6.6 Clear Air.** Reuse the collision rule from **3.5 Shared Channel**. A coil separates two competing TX arrivals by one beat. On the RX side, a Sorter sends each digit to its own shutter. Set the phases for the resulting arrival beats. |
-| **7 · Paired pulses** | **Copy** returns from 1.13. Its straight strand keeps the incoming pulse and its tokens, and its arrow emits a second pulse with the same bit. **Coincidence gate** emits one `1` only when a `1` reaches each of its two inlets on the same beat. Unmatched arrivals expire on that beat. A successful output carries any arriving token. | 7.1 trace both copies, 7.2 choose the token strand, 7.3 meet at the gate, 7.4 correct a one-beat miss, 7.5 split around an obstacle and reunite before A. | **7.6 Two Ways Home.** Reuse the radio crossing from **3.6 Across the Gap** to bring one copy to the far inlet. Its sibling carries the token by fiber. A coil from **6.2** aligns the arrivals at the gate. |
+| Sheet | Proposed routing decision |
+| --- | --- |
+| **6.1 · Open Beat** | Pick the short return or the T1 loop. One reaches the shutter on an odd beat and the other on an even beat. Set it to match the chosen route. |
+| **6.2 · One Beat Later** | Fit a coil on the short route to pass a fixed shutter, or take the longer return whose arrival already matches. |
+| **6.3 · Two Shutters** | Choose a coil between the printed shutters or take the outer lead to the second one. The first shutter admits both builds. |
+| **6.4 · Meet in the Middle** | Use Copy to feed opposite inlets of a coincidence gate. Choose which inlet the original feeds. The route to one inlet passes T1. Balance both branches to deliver the paired `1`s. |
+| **6.5 · Catch Up** | Add a coil to the early branch or re-pair the crossing so both pulses take equal-length bypasses. A fixed shutter on the gate's exit checks the resulting beat. |
+| **6.6 · Clear Air** | Reuse **3.5 Shared Channel**. A coil separates two calls by one beat, or the T1 loop delays one call on the longer build. On the receiving side, a Sorter sends each digit to its own shutter. Set the shutters for the resulting arrival beats. |
+| **6.7 · Two Ways Home** | Reuse the radio hop from **3.6 Across the Gap** to feed the far inlet of a coincidence gate. Its sibling takes fiber and carries the token. Choose the carrier's T1 loop and delay the radio branch to match, or collect T1 on the final fiber and align the shorter approaches. |
+
+## Proposed Group 7 · Phase Links
+
+A phase-selectable transceiver sends or listens on **I** or **Q**. These are two phase lanes on a single channel, inspired by the two components of quadrature modulation, a quarter-cycle apart. Each lane can carry either digit. For example, channel A can carry `1` on I and `0` on Q in the same beat. Use a shared phase reference across stations for this idealized game rule. [Quadrature signals](https://www.tek.com/en/blog/quadrature-iq-signals-explained)
+
+- A mount sets its channel and fiber direction. The player sets I or Q on phase-selectable stations before launch. Antenna type and aim still determine mutual coverage. Standard stations use I on mixed boards.
+- A receiver considers calls on its channel and lane within mutual coverage. One matching call produces one optical bit on the next beat. Two or more matching calls collide at that receiver. A call on the other lane can still be recovered by its own receiver on that beat. With no matching call the receiver stays silent. Recovered bits start without tokens.
+- Put the channel and lane on the station face, for example `TX A·I` and `RX A·Q`. Keep lane selection independent of antenna aim. In the coverage preview, identify matching listeners. In playback, label the two digits with I and Q and show interference at the affected receiver. Use the same labels while paused and with Reduce Motion.
+
+| Sheet | Proposed routing decision |
+| --- | --- |
+| **7.1 · Second Lane** | Switch one TX between I and Q. Its two fixed listeners feed the direct return and the T1 loop. Both paths deliver the same digit. |
+| **7.2 · Same Beat** | Transmit `1` and `0` together on A. Set the TX lanes so the bits reach the display's assigned contacts. On the alternate build, swap lanes and cross the receiver leads to restore the reading. |
+| **7.3 · Clear Lane** | An extra call on I silences the shared I listener while Q still delivers. Aim the extra transmitter at its remote listener, or send it around the return to reach the shared listener on a later beat. |
+| **7.4 · Shared Aerial** | Leave the standard radio call on I. Set the phase-selectable TX to Q and choose which Q listener the directional antenna reaches. The listeners deliver a clock pulse to different plates, opening the direct return or the T1 route. |
+| **7.5 · Four Bits Across** | Send two I/Q pairs on channels A and B on one beat. Pair the fiber crossings so each recovered bit reaches the intended display contact. The short and outer routes require different assignments of the bits to the four links. |
+| **7.6 · In Step** | Reuse the coil from **6.2 One Beat Later** and the gate from **6.4 Meet in the Middle**. Bring two `1`s over A on I and Q and feed the gate from separate RX stations. Add a coil on the early lead for the direct route, or use matched outer leads and collect T1 after reception. A one-beat miss leaves the gate silent. Putting both TX stations on one lane loses the pair at the receivers. |
 
 ## Proposed Group 8 · Quantum Optics
 
@@ -331,7 +353,7 @@ Physics references for the ideal rules and limits. [Single-photon interferometer
 | **8.4 · Mark the Path** | Record which path was taken and recover equal output probabilities. Compare the two phase settings with the marker present. |
 | **8.5 · Paired Signal** | Choose matching analyser settings and compare complete pairs of reports. Each individual stream still reads 50/50. Try mixed settings and read the four joint probabilities. |
 | **8.6 · Light the Remote Clock** | Choose the detector with the phase plate, then reuse **3.4 Two Channels** to deliver its classical trigger to the correct plate. An antenna on the wrong channel loses the trigger even with the phase set correctly. |
-| **8.7 · Match the Reports** | Set both analysers to the requested basis and bring both classical reports from each trial to the comparison terminal. Reuse the collision lesson from **3.5 Shared Channel**. A longer fiber lead separates two transmissions, or a coil from **6.2** separates them on the shorter build. The terminal matches trial identifiers regardless of arrival order. Changing the route or delaying a report changes when the comparison appears. |
+| **8.7 · Match the Reports** | Set both analysers to the requested basis and bring both classical reports from each trial to the comparison terminal. Reuse **3.5 Shared Channel** to separate calls in time with a longer fiber lead or a coil from **6.2 One Beat Later**. Reuse **7.2 Same Beat** to send both reports together on A using I and Q. The terminal matches trial identifiers regardless of arrival order. The comparison appears once both reports arrive. |
 
 Verify that interference moves the bright output when phase changes, that path marking restores the 50/50 split, and that the pair's local predictions remain 50/50 for either remote setting. Require both delivered reports for each comparison and include missed reports in the delivery check. Avoid using lucky samples to satisfy a target.
 
@@ -353,7 +375,7 @@ All 130 campaign sheets have automated launch-to-result replays. The rim checks 
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 
-**Prototype later parts one teaching pair at a time.** Reuse the Sorter and its two marked exits when introducing stored bits. Show register contents, rail position and shutter phase while paused and restore them on Rewind. For Group 7, resolve both pulse arrivals on the same beat using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Loop detection includes in-flight radio hops. The state check also includes M and held gate inputs. Extend it when delay coils and shutter phase arrive. In Group 8, prototype the interferometer before testing paired detector reports across radio links.
+**Prototype later parts one teaching pair at a time.** In Group 6, resolve both pulse arrivals using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Include held coil pulses and shutter parity in loop detection. Rewind clears pending pulses and restores the opening beat and retained settings. In Group 7, replay all four pairs (`00`, `01`, `10`, `11`), a silent lane, two calls colliding on I while Q decodes, and separate receivers decoding the same lane through distinct coverage. Include the lane in in-flight radio state. In Group 8, prototype the interferometer before testing paired detector reports across radio links.
 
 For future sheets, sketch two winning builds and a near miss before fixing the layout. Replay each launch through the player controls and record the next rim connection after a decisive turn. Keep the PRD, Parts guide and lesson text current.
 

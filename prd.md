@@ -106,6 +106,14 @@ Sheets 5.14–5.16 award Full Coverage. Closing Time shares one piece of fiber b
 
 In Stop Check (5.20), two test bits cross both sliding plates through a shared pair of fibers. The fibers meet only when both plates are at the same stop. The display reads 6 from the upper stop and 9 from the lower stop because the two stops wire the bits to different display inputs. The goal is 9. Two trip switches move the plates before the lower crossing. A detour collects T1 and trips the plates in the opposite order.
 
+## Proposed campaign groups
+
+**6 · Timed Passages.** A shutter passes pulses on its selected odd or even beats. A delay coil adds one beat to a pulse's trip. The first sheets teach single-pulse timing, then bring back Copy to feed a coincidence gate. The gate emits `1` when one `1` arrives at each inlet on the same beat and carries their tokens forward. Later sheets use timing to separate radio calls or reunite a radio-recovered bit with a token carrier on fiber. [Timed Passages lessons](switchback-maze-plan.md#proposed-group-6--timed-passages)
+
+**7 · Phase Links.** A phase-selectable transceiver uses I or Q on its printed radio channel. Aim and lane are separate settings. A receiver decodes one matching call within mutual coverage on the next beat and the recovered bit enters fiber on the following beat. Calls sharing one lane can collide at a receiver while the other lane delivers. The group builds from two simultaneous bits on channel A to four using I and Q on channels A and B. Show the lane beside the channel and on the moving bit. [Phase Links lessons](switchback-maze-plan.md#proposed-group-7--phase-links)
+
+**8 · Quantum Optics.** Begin with single-photon interference, then use entangled pairs and send the resulting classical detector reports to a comparison terminal. Phase Links lets two reports from a trial share a radio channel and arrive on the same beat. [Quantum Optics lessons](switchback-maze-plan.md#proposed-group-8--quantum-optics)
+
 ## Final-state stars
 
 Twenty-five of the 130 campaign sheets offer a fourth star. Award it from the board state when a successful delivery ends. It can depend on a plate bearing, the Toggle’s next exit, the value held in M or a sliding plate’s stop. Tap the stars beside the title to read the target in Solution Stars. The fourth star is optional for campaign progression. [Final-state reference routes](switchback-maze-plan.md#final-state-stars)
