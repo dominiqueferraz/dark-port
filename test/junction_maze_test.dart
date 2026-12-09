@@ -48,26 +48,61 @@ void main() {
       }
     },
   );
-  testWidgets('Rewind keeps fitted stock and Erase restores the sheet', (t) async {
+  testWidgets('Undo and Redo track build edits, including Erase during playback', (t) async {
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(5))));
-    final erase = find.byWidgetPredicate((w) => w is IconButton && w.tooltip == 'Erase');
     final straight = find.byKey(const ValueKey('tool-straight'));
-    bool canErase() => t.widget<IconButton>(erase).onPressed != null;
-    expect(canErase(), isFalse);
-    await t.tap(find.byKey(const ValueKey('fit-8-3')));
-    await t.pump();
-    expect(straight, findsNothing);
-    expect(canErase(), isTrue);
-    await t.tap(find.byTooltip('Play'));
-    await t.pump();
-    expect(erase, findsNothing);
-    await t.tap(find.byTooltip('Rewind'));
-    await t.pump();
-    expect(straight, findsNothing);
-    await t.tap(erase);
-    await t.pump();
+    final socket = find.byKey(const ValueKey('fit-8-3'));
+    bool enabled(String label) => t.widget<IconButton>(
+      find.byWidgetPredicate((w) => w is IconButton && w.tooltip == label),
+    ).onPressed != null;
+    Future<void> tap(Finder target) async {
+      await t.tap(target);
+      await t.pump();
+    }
+
+    expect(enabled('Undo'), isFalse);
+    expect(enabled('Redo'), isFalse);
+    expect(enabled('Erase'), isFalse);
+    await tap(socket);
+    await tap(find.byTooltip('Undo'));
     expect(straight, findsOneWidget);
-    expect(canErase(), isFalse);
+    await tap(find.byTooltip('Redo'));
+    expect(straight, findsNothing);
+    await tap(find.byTooltip('Play'));
+    expect(enabled('Undo'), isFalse);
+    await tap(find.byTooltip('Rewind'));
+    expect(straight, findsNothing);
+    await tap(find.byTooltip('Play'));
+    expect(enabled('Erase'), isTrue);
+    await tap(find.byTooltip('Erase'));
+    await t.pump(const Duration(seconds: 1));
+    expect(straight, findsOneWidget);
+    expect(enabled('Erase'), isFalse);
+    await tap(find.byTooltip('Undo'));
+    expect(straight, findsNothing);
+    await tap(find.byTooltip('Redo'));
+    expect(straight, findsOneWidget);
+    await tap(find.byTooltip('Undo'));
+    await tap(socket);
+    expect(enabled('Redo'), isFalse);
+    await tap(find.byTooltip('Undo'));
+    expect(straight, findsNothing);
+  });
+
+  testWidgets('Undo and Redo restore a printed junction pairing', (t) async {
+    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(1))));
+    final junction = find.byKey(const ValueKey('junction-4-1'));
+    final opening = t.getSemantics(junction).value;
+    await t.tap(junction);
+    await t.pump();
+    final turned = t.getSemantics(junction).value;
+    expect(turned, isNot(opening));
+    await t.tap(find.byTooltip('Undo'));
+    await t.pump();
+    expect(t.getSemantics(junction).value, opening);
+    await t.tap(find.byTooltip('Redo'));
+    await t.pump();
+    expect(t.getSemantics(junction).value, turned);
   });
 
   testWidgets('tray drops use the dragged tool and consume stock only on placement', (
@@ -118,7 +153,14 @@ void main() {
     expect(t.getSemantics(mount).value, heading);
     await t.tap(mount);
     await t.pump();
-    expect(t.getSemantics(mount).value, isNot(heading));
+    final turned = t.getSemantics(mount).value;
+    expect(turned, isNot(heading));
+    await t.tap(find.byTooltip('Undo'));
+    await t.pump();
+    expect(t.getSemantics(mount).value, heading);
+    await t.tap(find.byTooltip('Redo'));
+    await t.pump();
+    expect(t.getSemantics(mount).value, turned);
   });
 
   testWidgets('drag fitted pieces between sockets or off the line', (t) async {

@@ -9,6 +9,7 @@ import 'junction_maze_room.dart'
         clockTargetRule,
         boardGestureRule,
         fitAndTurnRule,
+        editHistoryRule,
         moveFittingRule;
 import 'puzzle_lesson.dart';
 import 'localization.dart';
@@ -78,8 +79,9 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Rewind',
-          description: 'After a run, tap Replay to launch the same build again. To edit it, tap Rewind. The button changes back to Erase when you return to editing.',
+          description: 'After a run, tap Replay to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.',
         ),
+        const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
         const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
       ],
       if (lessons.any((l) => l.tool != null))

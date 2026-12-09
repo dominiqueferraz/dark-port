@@ -51,6 +51,8 @@ class JunctionMazeRoom extends StatefulWidget {
 class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late var run = JunctionMaze(sheet: widget.sheet);
+  final undoBuilds = <MazeBuild>[];
+  final redoBuilds = <MazeBuild>[];
   late final baseLayout = MazeBoardLayout(widget.sheet);
   late var layout = baseLayout;
   Size? fittedSize;
@@ -196,9 +198,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     if (state != AppLifecycleState.resumed && playing) setState(stop);
   }
 
-  void rewind() {
+  void rewind() => restoreBuild(run.build);
+
+  void restoreBuild(MazeBuild build) {
     stop();
-    run = JunctionMaze.fromBuild(run.build);
+    run = JunctionMaze.fromBuild(build);
+    inspectedClock = null;
+    inspectedRadio = null;
+    contacts = rotationContacts(run.build);
+    revision++;
     for (final (i, angle) in angles.indexed) {
       angle.value = run.rotations[i].toDouble();
     }
@@ -209,13 +217,20 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     currentStrands = {};
   }
 
+  void rememberEdit(MazeBuild previous) {
+    undoBuilds.add(previous);
+    redoBuilds.clear();
+  }
+
+  void restoreEdit(List<MazeBuild> from, List<MazeBuild> to) => setState(() {
+    to.add(run.build);
+    restoreBuild(from.removeLast());
+  });
+
   void erase() => setState(() {
-    run = JunctionMaze(sheet: widget.sheet);
+    if (run.build.hasEdits) rememberEdit(run.build);
+    restoreBuild(MazeBuild(widget.sheet));
     selected = widget.sheet.initialTool;
-    inspectedClock = null;
-    inspectedRadio = null;
-    contacts = rotationContacts(run.build);
-    revision++;
     GameAudio.play(context, BoardCue.disconnect);
   });
 
@@ -372,7 +387,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
   void fit(Cell cell, BuildTool tool) => setState(() {
     final fitted = run.fittedToolAt(cell);
+    final previous = run.build.copy();
     if (run.fit(cell, tool)) {
+      if (!tool.radio || previous.radioFittings[cell] != run.build.radioFittings[cell]) {
+        rememberEdit(previous);
+      }
       if (tool.radio) {
         inspectedRadio =
             fitted == tool &&
@@ -390,7 +409,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   void drop(Cell from, Cell? to) => setState(() {
     final tool = run.fittedToolAt(from);
+    final previous = run.build.copy();
     if (tool == null || !run.dropFitting(from, to)) return;
+    rememberEdit(previous);
     inspectedClock = null;
     final moved = to != null && run.fittedToolAt(to) == tool;
     GameAudio.play(context, moved ? BoardCue.place : BoardCue.disconnect);
@@ -565,7 +586,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         key: ValueKey('junction-${cell.x}-${cell.y}'),
         behavior: HitTestBehavior.opaque,
         onTap: () => setState(() {
-          run.turnJunction(cell);
+          final previous = run.build.copy();
+          if (!run.turnJunction(cell)) return;
+          rememberEdit(previous);
           revision++;
         }),
       ),
@@ -1090,12 +1113,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             : end != null
             ? const Icon(Icons.replay, size: 20)
             : const SheetIcon(SheetGlyph.play),
-        editing: run.canBuild,
-        onEraseOrRewind: !run.canBuild
-            ? () => setState(rewind)
-            : run.build.hasEdits
-            ? erase
+        onRewind: run.canBuild ? null : () => setState(rewind),
+        onUndo: run.canBuild && undoBuilds.isNotEmpty
+            ? () => restoreEdit(undoBuilds, redoBuilds)
             : null,
+        onRedo: run.canBuild && redoBuilds.isNotEmpty
+            ? () => restoreEdit(redoBuilds, undoBuilds)
+            : null,
+        onErase: run.build.hasEdits || !run.canBuild ? erase : null,
         color: sheet.usesFiberConsole ? SheetStyle.fiberPlate : null,
       ),
     );
@@ -1116,12 +1141,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 }
 
+const editHistoryRule =
+    'Undo reverses the last build edit. Redo restores it. Erase returns all parts to the tray and resets junctions, even during playback. Undo can restore an erased build.';
 const fitAndTurnRule =
     'Drag a tray part to an empty compatible spot, or select it and tap the spot. Tap the fitted part with the same tool selected, or hold it, to turn it.';
 const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
-    'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray. While editing, Erase returns all fitted parts to the tray and restores the printed junction settings.';
+    'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. A 1 that reaches an aligned CLK turns its plate for the next beat.';
 const clockTargetRule =
@@ -1171,6 +1198,7 @@ class MazePartRules extends StatelessWidget {
         title: 'Move or remove a part',
         description: moveFittingRule,
       ),
+      const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
     ],
   );
