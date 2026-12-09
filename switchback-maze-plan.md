@@ -187,7 +187,7 @@ Read and Write share M. Change Detector, Permission and Either High introduce on
 | 4.13 · Witness Pair | Aim Copy from **1.13 Two Arrivals** up the clock lead. Its sibling reads 0 and needs the new bearing before reaching the west rim. XOR compares them after the crossing. The elbow shortens the clock-side approach to the gate. | 22 / 26 |
 | 4.14 · Twin Aerials | Aim the sector from **3.3 Aiming Line** to cover both listeners. One receiver supplies the initial M and the other supplies the broadcast digit. Taking the outer elbow carries T1 into XOR. Aiming south reaches only the lower listener and leaves one XOR inlet waiting. | 16 / 25 |
 | 4.15 · Watch Change | S1 stores 1 and turns the plate before becoming the 0 for its own receiver. Like **1.22 Change of Shift**, S2 inherits the bearing. It also needs S1’s saved digit on the common approach. Patching the upper crossing skips the token loop. | 29 / 39 |
-| 4.16 · Running Difference | Use Toggle from **2.2 Next Exit** to invert alternate laps. The branch must sample the preceding lap before Write commits the current one. XOR reports 1, 1, 0, 1, 0. A straight shortens four returns. The elbow collects T1 on the longer build. | 122 / 138 |
+| 4.16 · Running Difference | Use Toggle from **2.2 Next Exit** to invert alternate laps. The branch must sample the preceding lap before Write commits the current one. XOR reports 1, 1, 0, 1, 0. The compact return keeps the inverter and separates the three vertical leads. A straight shortens four returns. The elbow collects T1 on the longer build. | 106 / 122 |
 | 4.17 · Relief Watch | CLK turns the offset disc from **1.22 Change of Shift** for S2. Save S1’s bit after the disc. Split S2’s zero between NOT and Read so both AND inputs receive 1. The crossing takes S1 to its sink directly or around the pilot’s token loop. | 34 / 42 |
 | 4.18 · Counterweight | Aim the two clocks from **1.24 Counterflow** at different plates. Store 1 on the outward transfer, register 0 at B0, then restore the 1 to turn both plates. The lower link feeds East in reverse and sends the bit back through West. An elbow adds a token detour to this link. | 81 / 85 |
 | 4.19 · Proof of Carry | Reuse the copy timing from **2.9 Arrival Order**. Two gates receive the same pair, 1 and the initial M. Send XOR’s 1 to CLK and invert it for B0. Send the AND result through the turned plate to R0. Taking T1 delays one carry operand by four beats. | 35 / 39 |
@@ -221,7 +221,7 @@ The first two sheets share a reversible route. The 1 crosses the upper bridge an
 | 5.13 · Cargo Manifest | Revisit the radio crossing from **3.6 Across the Gap** and the AND gate from **4.4 Permission**. The cargo and decoded pilot use different stops of one horizontal slider. The radio can call the bridge on the shortcut. On the T1 detour that call comes too early, so move the switch to the cargo exit. | 24 / 30 |
 | 5.14 · Closing Time | Invert before B0 as in **1.8 Dock Receipt**. Let the bit clear the upper bridge before moving it to the return row. Patch the crossing from **1.4 Four Ends** to skip the far end. | 13 / 17 |
 | 5.15 · Berth Ledger | Revisit **4.2 Saved Bit**. Write on the top row, register the inverted bit at B0, then Read on the bottom row. Move each bridge only after crossing it on its first track. | 28 / 32 |
-| 5.16 · Port Authority | In the comparison from **4.25 Final Dispatch**, wait until the upper operand crosses the bridge before moving it to the gate return. The resulting 1 starts the radio receipt and archive network from **3.27 Last Broadcast**. | 108 / 134 |
+| 5.16 · Port Authority | Reuse the comparison from **4.25 Final Dispatch** and the split receipt and token from **3.27 Last Broadcast**. As in **5.7 Deck Crew**, the receipt must move the ferry after the other pulse clears it. The short carrier route clears the bend in time for the switch near RX. Full Coverage takes longer, so trip the switch on the lower dock approach. The same bend carries the token-bearing bit at the upper stop and turns the radio receipt into B0 at the lower stop. | 108 / 134 |
 
 The bonus is Token Run through 5.13. The final three Full Coverage builds visit all 18, 33 and 153 cells. Port Authority needs the trip switch and all seventeen earlier tray tools. [Reference builds](test/support/rail_builds.dart)
 
@@ -259,6 +259,18 @@ Physics references for the ideal rules and limits. [Single-photon interferometer
 | **8.7 · Match the Reports** | Set both analysers to the requested basis and bring both classical reports from each trial to the comparison terminal. Reuse the collision lesson from **3.5 Shared Channel**. A longer fiber lead separates two transmissions, or a coil from **6.2** separates them on the shorter build. The terminal matches trial identifiers regardless of arrival order. Changing the route or delaying a report changes when the comparison appears. |
 
 Verify that interference moves the bright output when phase changes, that path marking restores the 50/50 split, and that the pair's local predictions remain 50/50 for either remote setting. Require both delivered reports for each comparison and include missed reports in the delivery check. Avoid using lucky samples to satisfy a target.
+
+## Reuse across groups
+
+The variety review traced 241 reference builds across all 113 campaign sheets and Double Spiral. It compared the traveled legs, repeated circuits and the roles of devices on each route.
+
+| Group | Result |
+| --- | --- |
+| Puzzle Set | Relay Copies has a parallel-copy build and a one-Copy feedback build. Its unvisited inverter is a wrong-turn outcome covered by the component-choice replay. |
+| Branching Passages | Second Switch generates a word through a continuous fiber return. Arrival Order instead uses two copies to change the delivery order. |
+| Radio Links | Carrier Word uses the same word to apply that earlier lesson to radio. Round Trip reuses a transmitter through plate turns. Parity Loop alternates channels without Copy. |
+| Route Memory | Running Difference samples the old register value before committing the new one. Its two splits serve separate operands and keep the carrier in motion. Shorter fixed leads cut 16 beats from each build. |
+| Sliding Plates | Port Authority and Final Dispatch previously used the same directed paths. The ferry now changes the receipt route after the carrier clears its upper stop. |
 
 ## Implementation and playtest order
 

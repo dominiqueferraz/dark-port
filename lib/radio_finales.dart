@@ -87,18 +87,18 @@ MazeSheet _dispatchFinale({required bool memory, bool rail = false}) {
     progressId: rail ? 'rail-port-authority' : memory ? 'memory-final-dispatch' : 'radio-last-broadcast',
     title: rail ? 'Port Authority' : memory ? 'Final Dispatch' : 'Last Broadcast',
     objective: rail
-        ? 'Move the comparison lead to the return row, register the radio receipt and carry the token to A1.'
+        ? 'Share the ferry between the carrier and the radio receipt. Register 0 at B0 and carry the token to A1.'
         : 'Register a radio-delivered 0 at B0 and carry the token by fiber to A1.',
     parBeats: memory ? 108 : 74,
     rows: [
-      if (memory) ...['┌─────+───+───+─┐', rail ? '└──╴┌─┴───┴─.─┴─┘' : '└──╴┌─┴───┴───┴─┘'],
+      if (memory) ...['┌─────+───+───+─┐', '└──╴┌─┴───┴───┴─┘'],
       memory ? '┌┐┌─┤┌┐┌┐┌─┐┌╴╷┌┐' : '┌┐┌─┐┌┐┌┐┌─┐┌╴╷┌┐',
       '└ba┐│oo*v*─┘│┌aa┘',
       '┌aab┘└...│┌┐│└a┘╷',
       '└ax+┬┬.A.+┘│└─+╴│',
       '┌aba┘│...*─┘╷┌┘┌┘',
-      '│└xx┐│└*┐├┬─a┘┌+┐',
-      '└─┘└┘└─┘└┘└─┘╶┘└┘',
+      rail ? '│└xx┐│└*┐├┬─a┘┐└┐' : '│└xx┐│└*┐├┬─a┘┌+┐',
+      rail ? '└─┘└┘└─┘└┘└─┘╵└─┘' : '└─┘└┘└─┘└┘└─┘╶┘└┘',
     ],
     source: memory ? const Cell(3, 1) : at(4, 0),
     stock: {
@@ -139,14 +139,18 @@ MazeSheet _dispatchFinale({required bool memory, bool rail = false}) {
       ],
       FiberReceiver(at(4, 1), 3, FiberPart.clock),
       FiberReceiver(at(9, 2), 1, FiberPart.token),
-      FiberReceiver(at(13, 6), 2, FiberPart.dock),
+      FiberReceiver(at(13, 6), rail ? 1 : 2, FiberPart.dock),
       FiberReceiver(at(14, 0), 3, FiberPart.archive),
     ],
     heading: 2,
     coverageStar: true,
-    frames: [(at(1, 2), 2, true), (at(6, 2), 3, false), if (rail) (const Cell(12, 0), 1, false)],
+    frames: [
+      (at(1, 2), 2, true),
+      (at(6, 2), 3, false),
+      if (rail) (at(13, 4), 1, false),
+    ],
     rails: rail ? {2: const Cell(0, 1)} : const {},
-    switchSites: rail ? {const Cell(13, 0): 2, const Cell(11, 0): 2} : const {},
+    switchSites: rail ? {at(16, 3): 2, at(15, 6): 2} : const {},
     insertPatterns: const [InsertPattern.lowOutlet],
     driveSites: {at(4, 1): 0, at(0, 5): rail ? 3 : 2, at(3, 0): rail ? 3 : 2},
   );

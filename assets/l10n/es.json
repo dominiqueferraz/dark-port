@@ -35,7 +35,7 @@
   "Get the cargo and the radio pilot across the sliding bridge to AND.": "Lleva la carga y la señal piloto de radio hasta AND por el puente deslizante.",
   "Register the outbound 0 and bring it back through the same sliding fiber.": "Registra el 0 a la ida y tráelo de vuelta por la misma fibra deslizante.",
   "Save the 1, register a 0 on the middle track and restore the 1 for delivery.": "Guarda el 1, registra un 0 en la vía central y recupera el 1 para la entrega.",
-  "Move the comparison lead to the return row, register the radio receipt and carry the token to A1.": "Mueve la fibra de comparación a la vía de vuelta, registra la llegada por radio y lleva la ficha a A1.",
+  "Share the ferry between the carrier and the radio receipt. Register 0 at B0 and carry the token to A1.": "Usa el mismo transbordador para la señal principal y la confirmación por radio. Registra 0 en B0 y lleva la ficha a A1.",
   "Sliding Plates": "Placas deslizantes",
   "First Ferry": "Primera travesía",
   "Return Ticket": "Billete de vuelta",

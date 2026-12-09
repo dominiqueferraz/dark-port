@@ -343,7 +343,14 @@ final railBuilds = <List<ReplayRoute>>[
   [
     for (final route in memoryBuilds.last)
       (
-        fits: [...route.fits, (BuildTool.tripSwitch, const Cell(13, 0), 1)],
+        fits: [
+          ...route.fits,
+          (
+            BuildTool.tripSwitch,
+            route.stars & 4 != 0 ? const Cell(15, 8) : const Cell(16, 5),
+            1,
+          ),
+        ],
         junctions: route.junctions,
         beats: route.beats,
         stars: route.stars,

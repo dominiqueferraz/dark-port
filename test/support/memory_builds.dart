@@ -220,12 +220,12 @@ final memoryBuilds = <List<ReplayRoute>>[
           (BuildTool.xor, Cell(10, 2), 1),
           (BuildTool.toggle, Cell(10, 4), 1),
           if (short)
-            (BuildTool.straight, Cell(6, 8), 1)
+            (BuildTool.straight, Cell(6, 6), 1)
           else
-            (BuildTool.elbow, Cell(6, 8), 1),
+            (BuildTool.elbow, Cell(6, 6), 1),
         ],
         junctions: [],
-        beats: short ? 122 : 138,
+        beats: short ? 106 : 122,
         stars: short ? 3 : 5,
       ),
   ],

@@ -380,6 +380,18 @@ void main() {
     expect(early.dockReceipt, isNull);
   });
 
+  test('Port Authority’s coverage route needs the later ferry call', () {
+    final sheet = slidingPlates.sheets.last;
+    final coverage = railBuilds.last.singleWhere((route) => route.stars & 4 != 0);
+    final early = assembleRoute(sheet, coverage);
+    expect(early.dropFitting(const Cell(15, 8), const Cell(16, 5)), isTrue);
+    play(early);
+    expect(early.shiftedPlates, {2});
+    expect(early.ending, MazeEnding.openEnd);
+    expect(early.openJoint, const Cell(13, 7));
+    expect(early.dockReceipt, isNull);
+  });
+
   for (final group in mazeGroups) {
     for (final sheet in group.sheets.skip(group.sheets.length - 3)) {
       test('${sheet.number} delivers across every cell of the rectangle', () {
