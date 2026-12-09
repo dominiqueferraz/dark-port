@@ -89,7 +89,7 @@ void main() {
       '${style.name} applies 2× and 4× to the current playback beat',
       (t) async {
         final sheet = MazeSheet.atSlot(1);
-        final route = routes[1]!.single;
+        final route = routes[1]!.first;
         await openSheet(t, sheet, style, reduceMotion: false);
         await replayFit(t, sheet, route.fits.single);
         for (final (cell, taps) in route.junctions) {

@@ -1,0 +1,104 @@
+import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/junction_maze_room.dart';
+import 'package:dark_port/sheet_style.dart';
+import 'package:dark_port/watercolour_art.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/board_gestures.dart';
+import 'support/board_paint.dart';
+import 'support/group_builds.dart';
+import 'support/maze_replay.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(WatercolourArt.load);
+
+  testWidgets('Fit recenters settled artwork and preserves a zoomed edit', (
+    tester,
+  ) async {
+    final sheet = MazeSheet.atSlot(2);
+    final route = routes[2]!.first;
+    await openSheet(tester, sheet, SheetStyle.fiberConsole);
+    await settleArtworkFit(tester);
+    final viewport = tester.getRect(find.byKey(const ValueKey('playing-area')));
+    final openingOrigin = boardPaintProjection(tester)(Offset.zero);
+
+    await pinchBoard(tester, viewport.center, fromRadius: 40, toRadius: 48);
+    for (final action in route.fits) {
+      await replayFit(tester, sheet, action);
+    }
+    await settleArtworkFit(tester);
+    expect(boardPaintProjection(tester)(Offset.zero), openingOrigin);
+
+    await pinchBoard(tester, viewport.center, fromRadius: 64, toRadius: 20);
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pump(JunctionMazeRoom.beatDurationFor(sheet) * route.beats);
+    expect(find.byKey(const ValueKey('maze-delivery-result')), findsOneWidget);
+    await settleArtworkFit(tester);
+
+    final offset = (await paintedBoardBounds(tester)).center - viewport.center;
+    expect(offset.dx, closeTo(0, 2));
+    expect(offset.dy, closeTo(0, 2));
+  });
+
+  testWidgets('Visible puzzle bounds center at Fit in both themes', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const viewports = [
+      (Size(568, 320), EdgeInsets.zero),
+      (Size(874, 402), EdgeInsets.fromLTRB(62, 0, 62, 21)),
+      (Size(950, 430), EdgeInsets.fromLTRB(22, 0, 58, 18)),
+      (Size(1024, 768), EdgeInsets.fromLTRB(0, 24, 58, 0)),
+    ];
+    const tolerance = 2.0;
+    final flagged = <String, List<String>>{};
+    for (final style in SheetStyle.playerThemes) {
+      for (final sheet in {...allMazeSheets, doubleSpiral}) {
+        for (final (size, insets) in viewports) {
+          await tester.binding.setSurfaceSize(size);
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(padding: insets, disableAnimations: true),
+                child: child!,
+              ),
+              home: SheetLook(
+                choice: SheetLookChoice(style: style),
+                child: JunctionMazeRoom(
+                  key: ValueKey((sheet, style)),
+                  sheet: sheet,
+                ),
+              ),
+            ),
+          );
+          await settleArtworkFit(tester);
+          final viewport = tester.getRect(
+            find.byKey(const ValueKey('playing-area')),
+          );
+          final artwork = await paintedBoardBounds(tester);
+          final offset = artwork.center - viewport.center;
+          if (offset.dx.abs() > tolerance || offset.dy.abs() > tolerance) {
+            final label = '${sheet.number} ${sheet.title}';
+            flagged
+                .putIfAbsent(label, () => [])
+                .add(
+                  '${style.name} ${size.width.toInt()}×${size.height.toInt()} '
+                  'x=${offset.dx.toStringAsFixed(1)}, y=${offset.dy.toStringAsFixed(1)}',
+                );
+          }
+        }
+      }
+    }
+    expect(
+      flagged.length,
+      0,
+      reason:
+          '${flagged.length} puzzles exceed the $tolerance pt center tolerance. '
+          'Positive x is right and positive y is down.\n'
+          '${flagged.entries.map((entry) => '${entry.key}: ${entry.value.join(', ')}').join('\n')}',
+    );
+  });
+}

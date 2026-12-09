@@ -31,8 +31,20 @@ class BoardViewport extends StatefulWidget {
   static bool containsPointer(BuildContext boardContext, Offset global) =>
       surfaceBounds(boardContext)?.contains(global) ?? true;
 
+  static bool isAtFit(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_BoardFitStatus>()?.atFit ?? true;
+
   @override
   State<BoardViewport> createState() => _BoardViewportState();
+}
+
+class _BoardFitStatus extends InheritedWidget {
+  const _BoardFitStatus({required this.atFit, required super.child});
+
+  final bool atFit;
+
+  @override
+  bool updateShouldNotify(_BoardFitStatus oldWidget) => atFit != oldWidget.atFit;
 }
 
 class _BoardViewportState extends State<BoardViewport> {
@@ -117,7 +129,7 @@ class _BoardViewportState extends State<BoardViewport> {
             transform: Matrix4.identity()
               ..translateByDouble(offset.dx, offset.dy, 0, 1)
               ..scaleByDouble(_scale, _scale, 1, 1),
-            child: widget.board,
+            child: _BoardFitStatus(atFit: _scale == 1, child: widget.board),
           ),
         ),
       );

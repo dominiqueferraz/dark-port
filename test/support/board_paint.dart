@@ -1,6 +1,6 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:dark_port/board_artwork.dart';
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
@@ -33,12 +33,7 @@ Future<Color> sampleBoard(
 ) async {
   final board = find.byKey(const ValueKey('maze-fibers'));
   final size = t.getSize(board);
-  final pitch = math.min(
-    size.width / layout.field.width,
-    size.height / layout.field.height,
-  );
-  final point =
-      size.center(Offset.zero) + (position - layout.field.center) * pitch;
+  final point = boardPaintProjection(t)(position);
   final painter = t.widget<CustomPaint>(board).painter!;
   return (await t.runAsync(() async {
     final recorder = ui.PictureRecorder();
@@ -64,4 +59,45 @@ Future<Color> sampleBoard(
       picture.dispose();
     }
   }))!;
+}
+
+Offset Function(Offset) boardPaintProjection(WidgetTester tester) {
+  final board = find.byKey(const ValueKey('maze-fibers'));
+  final canvas = TestRecordingCanvas();
+  tester
+      .widget<CustomPaint>(board)
+      .painter!
+      .paint(canvas, tester.getSize(board));
+  List<Object?> arguments(Symbol method) => canvas.invocations
+      .firstWhere((entry) => entry.invocation.memberName == method)
+      .invocation
+      .positionalArguments;
+  final translate = arguments(#translate);
+  final origin = Offset(translate[0] as double, translate[1] as double);
+  final pitch = arguments(#scale).first as double;
+  return (point) => origin + point * pitch;
+}
+
+/// Bounds of the visible board art in global logical coordinates at Fit.
+Future<Rect> paintedBoardBounds(WidgetTester tester) async {
+  final board = find.byKey(const ValueKey('maze-fibers'));
+  final box = tester.renderObject<RenderBox>(board);
+  final painter = tester.widget<CustomPaint>(board).painter!;
+  final bounds = await tester.runAsync(
+    () => measureBoardArtwork(painter, box.size),
+  );
+  expect(bounds, isNotNull, reason: 'No board artwork found');
+  return Rect.fromPoints(
+    box.localToGlobal(bounds!.topLeft),
+    box.localToGlobal(bounds.bottomRight),
+  );
+}
+
+Future<void> settleArtworkFit(WidgetTester tester) async {
+  final finder = find.byKey(const ValueKey('board-artwork-fit'));
+  final fit = tester.widget<FutureBuilder<Offset>>(finder).future;
+  if (fit != null) {
+    await tester.runAsync(() => fit);
+    await tester.pump();
+  }
 }

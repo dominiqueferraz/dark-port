@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/board_gestures.dart';
+import 'support/board_paint.dart';
 import 'support/group_builds.dart';
 
 void main() {
@@ -298,7 +299,7 @@ void main() {
       expect(t.getRect(fibers), fitted);
     },
   );
-  testWidgets('Fit centers every painted board on both axes in both themes', (
+  testWidgets('Fit keeps the board viewport and drag previews in the safe area', (
     t,
   ) async {
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -359,7 +360,6 @@ void main() {
                 )
               : (target(last) - target(first)).distance /
                     (layout.point(last) - layout.point(first)).distance;
-          expectBoardCentered(t, layout, view, reason);
 
           final footer = t.getRect(
             find.byKey(const ValueKey('edit-toolbar-frame')),
@@ -452,12 +452,12 @@ void main() {
       expect(layout.field.width * pitch, closeTo(view.width, .01));
       expect(layout.field.height * pitch, closeTo(view.height, .01));
 
+      final project = boardPaintProjection(t);
       for (final cell in doubleSpiral.crossingMounts) {
         final target = t.getCenter(
           find.byKey(ValueKey('fit-${cell.x}-${cell.y}')),
         );
-        final expected =
-            view.center + (layout.point(cell) - layout.field.center) * pitch;
+        final expected = view.topLeft + project(layout.point(cell));
         expect((target - expected).distance, lessThan(.01));
       }
     }
@@ -593,7 +593,6 @@ void main() {
           await pinchBoard(t, board.center, fromRadius: 64, toRadius: 20);
           expect(t.getRect(fibers), fitted);
           final layout = MazeBoardLayout(sheet).fittedTo(board.size);
-          expectBoardCentered(t, layout, board, '${sheet.title} after zoom and pan');
           final build = JunctionMaze(sheet: sheet);
           final socket = [
             ...sheet.routingSites,
@@ -606,24 +605,12 @@ void main() {
           final target = t.getCenter(
             find.byKey(ValueKey('fit-${socket.x}-${socket.y}')),
           );
-          final pitch = math.min(
-            board.width / layout.field.width,
-            board.height / layout.field.height,
-          );
-          final expected =
-              board.center + (layout.point(socket) - layout.field.center) * pitch;
-          expect(
-            (target - expected).distance,
-            lessThan(.01),
-            reason: sheet.title,
-          );
+          final project = boardPaintProjection(t);
+          final expected = board.topLeft + project(layout.point(socket));
+          expect((target - expected).distance, lessThan(.01), reason: sheet.title);
           for (final cell in sheet.outside.keys) {
-            final center =
-                board.center +
-                (layout.point(cell) - layout.field.center) * pitch;
-            final margin = .8 * pitch;
             expect(
-              board.deflate(margin).contains(center),
+              board.contains(board.topLeft + project(layout.point(cell))),
               isTrue,
               reason: '${sheet.title} $cell',
             );
@@ -1041,41 +1028,4 @@ class _MemoryMazeStore extends MazeStore {
     stars = Map.of(values);
     this.opened = Set.of(opened);
   }
-}
-
-// Measure the transform used by the live painter and the board camera.
-void expectBoardCentered(
-  WidgetTester tester,
-  MazeBoardLayout layout,
-  Rect view,
-  String reason,
-) {
-  final fibers = find.byKey(const ValueKey('maze-fibers'));
-  final box = tester.renderObject<RenderBox>(fibers);
-  final canvas = TestRecordingCanvas();
-  tester.widget<CustomPaint>(fibers).painter!.paint(canvas, box.size);
-  List<Object?> argumentsOf(Symbol method) => canvas.invocations
-      .firstWhere((entry) => entry.invocation.memberName == method)
-      .invocation
-      .positionalArguments;
-  final translate = argumentsOf(#translate);
-  final origin = Offset(translate[0] as double, translate[1] as double);
-  final scale = argumentsOf(#scale);
-  final dx = scale.first as double;
-  final dy = (scale.elementAtOrNull(1) as double?) ?? dx;
-  Offset painted(Offset point) =>
-      box.localToGlobal(origin + Offset(point.dx * dx, point.dy * dy));
-  final bounds = Rect.fromPoints(
-    painted(layout.field.topLeft),
-    painted(layout.field.bottomRight),
-  );
-  final left = bounds.left - view.left;
-  final right = view.right - bounds.right;
-  final top = bounds.top - view.top;
-  final bottom = view.bottom - bounds.bottom;
-  expect(left, closeTo(right, .01), reason: 'Horizontal center: $reason');
-  expect(top, closeTo(bottom, .01), reason: 'Vertical center: $reason');
-  expect(left, greaterThanOrEqualTo(-.01), reason: 'Horizontal fit: $reason');
-  expect(top, greaterThanOrEqualTo(-.01), reason: 'Vertical fit: $reason');
-  expect(math.min(left, top), closeTo(0, .01), reason: 'Fit scale: $reason');
 }

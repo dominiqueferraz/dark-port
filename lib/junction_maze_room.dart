@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
+import 'board_artwork.dart';
 import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
@@ -71,6 +72,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   late final baseLayout = MazeBoardLayout(widget.sheet);
   late var layout = baseLayout;
   Size? fittedSize;
+  Object? artworkFitKey;
+  Future<Offset>? artworkFit;
+  Offset artworkOffset = Offset.zero;
+  final lessonArtworkOffset = ValueNotifier(Offset.zero);
   late BuildTool selected = widget.sheet.initialTool;
   final boardKey = GlobalKey();
   final trayKeys = <BuildTool, GlobalKey>{};
@@ -108,11 +113,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           barrierDismissible: false,
           useSafeArea: false,
           barrierColor: Colors.black26,
-          builder: (_) => _LessonBubble(
-            pages: pages,
-            target: lessonTarget,
-            onPresent: revealLesson,
-            onAcknowledge: widget.onAcknowledge,
+          builder: (_) => ListenableBuilder(
+            listenable: lessonArtworkOffset,
+            builder: (_, _) => _LessonBubble(
+              pages: pages,
+              target: lessonTarget,
+              onPresent: revealLesson,
+              onAcknowledge: widget.onAcknowledge,
+            ),
           ),
         );
       });
@@ -135,7 +143,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       }
     }
     final box = boardKey.currentContext!.findRenderObject()! as RenderBox;
-    final grid = _FiberGrid(box.size, layout);
+    final grid = _FiberGrid(box.size, layout, artworkOffset);
     if (lesson == PuzzleLesson.fixedFrame || lesson == PuzzleLesson.rotating) {
       final moving = lesson == PuzzleLesson.rotating;
       final plate = sheet.plates.firstWhere((p) => p.rotates == moving && p.railOffset == null);
@@ -185,6 +193,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     stop();
     travel.dispose();
     dragPosition.dispose();
+    lessonArtworkOffset.dispose();
     clearPaintedFibers();
     super.dispose();
   }
@@ -416,7 +425,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     if (!BoardViewport.containsPointer(board, global)) return null;
     final box = board.findRenderObject()! as RenderBox;
     final point = box.globalToLocal(global);
-    final grid = _FiberGrid(box.size, layout);
+    final grid = _FiberGrid(box.size, layout, artworkOffset);
     if (tool.radio) {
       return widget.sheet.radioMounts.keys
           .where((cell) => grid.bounds(cell).contains(point))
@@ -475,7 +484,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     return Builder(
       builder: (context) {
         final box = boardKey.currentContext!.findRenderObject()! as RenderBox;
-        final pitch = _FiberGrid(box.size, layout).pitch;
+        final pitch = _FiberGrid(box.size, layout, artworkOffset).pitch;
         final localSize = tool.part == null
             ? pitch
             : pitch * MazeBoardLayout.deviceScale(pitch);
@@ -917,30 +926,42 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             previousStrands.clear();
             currentStrands.clear();
           }
-          final grid = _FiberGrid(box.biggest, layout);
-          return Stack(
+          final size = box.biggest;
+          _FiberDrawing painter({required bool measuring}) => _FiberDrawing(
+            run,
+            layout,
+            previousAngles,
+            angles,
+            travel,
+            measuring || reduceMotion,
+            previousStrands,
+            currentStrands,
+            context.sheet,
+            activeTool,
+            dragging?.from,
+            measuring ? null : inspectedRadio,
+            revision,
+            contacts,
+            paintedFibers,
+            measuring ? Offset.zero : artworkOffset,
+          );
+          final canFitArtwork =
+              dragging == null && (run.canBuild || end != null);
+          // Measure only settled boards. Keep the same projection through a run.
+          final fitKey = (size, context.sheet, run, revision, activeTool, end);
+          if (canFitArtwork && artworkFitKey != fitKey) {
+            artworkFitKey = fitKey;
+            artworkFit = measureBoardArtwork(painter(measuring: true), size)
+                .then((bounds) =>
+                    bounds == null ? Offset.zero : size.center(Offset.zero) - bounds.center);
+          }
+          Widget fittedBoard(_FiberGrid grid) => Stack(
             key: boardKey,
             fit: StackFit.expand,
             children: [
               CustomPaint(
                 key: const ValueKey('maze-fibers'),
-                painter: _FiberDrawing(
-                  run,
-                  layout,
-                  previousAngles,
-                  angles,
-                  travel,
-                  reduceMotion,
-                  previousStrands,
-                  currentStrands,
-                  context.sheet,
-                  activeTool,
-                  dragging?.from,
-                  inspectedRadio,
-                  revision,
-                  contacts,
-                  paintedFibers,
-                ),
+                painter: painter(measuring: false),
               ),
               if (end != null && !end.won)
                 AnimatedBuilder(
@@ -1050,6 +1071,24 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               for (final (i, rotor) in run.sheet.rotors.indexed)
                 _rotorLabel(grid, i, rotor),
             ],
+          );
+          return FutureBuilder<Offset>(
+            key: const ValueKey('board-artwork-fit'),
+            future: artworkFit,
+            builder: (context, snapshot) {
+              if (canFitArtwork &&
+                  BoardViewport.isAtFit(context) &&
+                  snapshot.hasData &&
+                  snapshot.connectionState == ConnectionState.done &&
+                  artworkOffset != snapshot.requireData) {
+                artworkOffset = snapshot.requireData;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) lessonArtworkOffset.value = artworkOffset;
+                });
+              }
+              final grid = _FiberGrid(size, layout, artworkOffset);
+              return fittedBoard(grid);
+            },
           );
         },
       ),
@@ -1668,7 +1707,7 @@ void _drawFiber(
 Offset _point(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
 
 class _FiberGrid {
-  _FiberGrid(this.size, this.layout)
+  _FiberGrid(this.size, this.layout, this.artworkOffset)
     : pitch = math.min(
         size.width / layout.field.width,
         size.height / layout.field.height,
@@ -1676,8 +1715,9 @@ class _FiberGrid {
   final MazeBoardLayout layout;
   final Size size;
   final double pitch;
+  final Offset artworkOffset;
   Offset project(Offset point) =>
-      size.center(Offset.zero) + (point - layout.field.center) * pitch;
+      size.center(Offset.zero) + artworkOffset + (point - layout.field.center) * pitch;
   Offset center(Cell c) => project(layout.point(c));
   Rect bounds(Cell cell) {
     final c = center(cell);
@@ -1777,6 +1817,7 @@ class _FiberDrawing extends CustomPainter {
     this.revision,
     this.contacts,
     this.paintedFibers,
+    this.artworkOffset,
   ) : beat = run.beat,
       openJoint = run.openJoint,
       super(
@@ -1796,6 +1837,7 @@ class _FiberDrawing extends CustomPainter {
   final bool reduceMotion;
   final Map<MazePulse, ui.PathMetric> previousStrands, currentStrands;
   final SheetStyle sheet;
+  final Offset artworkOffset;
   final int beat;
   final List<RotationContacts> contacts;
   final Map<Object, ui.Picture> paintedFibers;
@@ -1806,7 +1848,7 @@ class _FiberDrawing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final board = run.sheet;
-    final grid = _FiberGrid(size, layout), u = grid.pitch;
+    final grid = _FiberGrid(size, layout, artworkOffset), u = grid.pitch;
     final progress = reduceMotion ? 1.0 : travel.value;
     final plateProgress = Curves.easeInOut.transform(progress);
     double angle(int index) =>
@@ -2835,6 +2877,7 @@ class _FiberDrawing extends CustomPainter {
   @override
   bool shouldRepaint(_FiberDrawing old) =>
       old.layout != layout ||
+      old.artworkOffset != artworkOffset ||
       old.run != run ||
       old.beat != beat ||
       old.openJoint != openJoint ||
