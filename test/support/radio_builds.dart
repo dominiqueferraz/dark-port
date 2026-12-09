@@ -644,23 +644,27 @@ final radioBuilds = [
   ..._radioCampaignBuilds,
   // Relay Yard
   [
-    for (final short in [true, false])
+    for (final beats in [16, 26, 29])
       (
         fits: [
           (BuildTool.transceiver, Cell(6, 1), 1),
           (BuildTool.transceiver, Cell(9, 1), 1),
           (BuildTool.sorter, Cell(13, 1), 1),
-          if (short) ...[
+          if (beats == 16) ...[
             (BuildTool.invert, Cell(5, 1), 1),
             ...passage([(10, 1), (13, 1)]),
           ] else ...[
             ...passage([(10, 1), (11, 1), (11, 2), (10, 2), (10, 3), (11, 3)]),
-            ...passage([(11, 3), (12, 3), (12, 1), (13, 1)]),
+            for (final fitting in passage([(11, 3), (12, 3), (12, 1), (13, 1)]))
+              if (beats == 26 && fitting.$2 == const Cell(12, 2))
+                (BuildTool.invert, Cell(12, 2), 4)
+              else
+                fitting,
           ],
         ],
-        junctions: [(Cell(2, 1), short ? 2 : 1), (Cell(4, 1), short ? 1 : 2)],
-        beats: short ? 16 : 29,
-        stars: short ? 3 : 5,
+        junctions: [(Cell(2, 1), beats == 16 ? 2 : 1), (Cell(4, 1), beats == 16 ? 1 : 2)],
+        beats: beats,
+        stars: beats == 16 ? 3 : 5,
       ),
   ],
   // Air Bridge
