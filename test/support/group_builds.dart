@@ -124,13 +124,22 @@ const routes = <int, List<MazeRoute>>{
     ),
   ],
   8: [
-    // Dock Receipt
+    // Take the direct approach to B0.
     (
-      fits: [(BuildTool.invert, Cell(1, 0), 1)],
+      fits: [(BuildTool.invert, Cell(6, 1), 1)],
       junctions: [],
-      beats: 7,
-      bends: 2,
-      stars: 7,
+      beats: 9,
+      bends: 0,
+      stars: 3,
+      ending: MazeEnding.lit,
+    ),
+    // Take the north loop, pick up T1, then invert on the same dock lead.
+    (
+      fits: [(BuildTool.invert, Cell(6, 1), 1)],
+      junctions: [(Cell(2, 1), 1)],
+      beats: 19,
+      bends: 6,
+      stars: 5,
       ending: MazeEnding.lit,
     ),
   ],
@@ -565,11 +574,11 @@ const routes = <int, List<MazeRoute>>{
     // Archive Receipt
     (
       fits: [
-        (BuildTool.invert, Cell(3, 0), 1),
-        (BuildTool.invert, Cell(2, 1), 2),
+        (BuildTool.invert, Cell(4, 1), 1),
+        (BuildTool.invert, Cell(4, 3), 2),
       ],
       junctions: [],
-      beats: 9,
+      beats: 14,
       bends: 2,
       stars: 7,
       ending: MazeEnding.escorted,

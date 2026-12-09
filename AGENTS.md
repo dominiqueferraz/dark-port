@@ -9,6 +9,7 @@
 
 ## Puzzle progression
 
+- Give every puzzle, including teaching sheets, a meaningful routing choice. Replay a different passage or a different traversal order. Award Full Coverage where the build must choose how to cover the field.
 - Use slots .1–.5 to teach the group’s defining mechanics. Starting at .6 in a group with predecessors, require a meaningful [callback](prd.md#2--callbacks) to an earlier group in every new or redesigned puzzle. Record which earlier sheet taught it and where it affects the solve.
 - Vary the earlier part or rule, the group it comes from and the decision it changes. Count elements that materially affect a winning route.
 - Where the layout supports distinct approaches, keep a longer completion route and let an additional earlier part simplify it. Both routes must use the current group’s insight and an earlier-group callback. Replay both routes and offer par for a verified efficiency gain.

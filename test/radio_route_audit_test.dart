@@ -2,23 +2,8 @@ import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
-
-// Enumerate distinct launch states. A straight has only two distinct bearings,
-// and rotating an omnidirectional antenna never changes its coverage.
-int _settings(BuildTool tool, MazeSheet sheet, Cell at) => switch (tool) {
-  BuildTool.tripSwitch || BuildTool.transceiver || BuildTool.omniAntenna => 1,
-  BuildTool.straight || BuildTool.invert || BuildTool.read || BuildTool.write => 2,
-  BuildTool.junction => 3,
-  BuildTool.clock => 2 * sheet.clockTargetsAt(at).length,
-  BuildTool.elbow ||
-  BuildTool.and || BuildTool.or || BuildTool.xor ||
-  BuildTool.turn ||
-  BuildTool.toggle ||
-  BuildTool.sorter ||
-  BuildTool.copy ||
-  BuildTool.directionalAntenna => 4,
-};
 
 // Radio receivers can affect a transmission before a pulse visits them.
 // Set radio hardware first. Optical parts only affect the run when a pulse
@@ -46,7 +31,7 @@ Iterable<MazeBuild> _launches(MazeSheet sheet) {
     }
     for (final tool in choices[at]!) {
       final run = JunctionMaze.fromBuild(build);
-      for (var k = 0; k < _settings(tool, sheet, at); k++) {
+      for (var k = 0; k < fittingSettings(tool, sheet, at); k++) {
         if (!run.fit(at, tool)) break;
         yield run.build;
       }

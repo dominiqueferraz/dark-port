@@ -20,7 +20,7 @@ enum PuzzleLesson {
   ),
   dock(
     'B0 · Dock',
-    'B0 records the first 0 that follows its arrow. An inline dock passes the bit on. At a fiber end, B0 takes the 0 and the other bits keep moving.',
+    'B0 records the first 0 that follows its arrow. A bypass leaves B0 unread. An inline dock passes the bit on. At a fiber end, B0 takes the 0 and the other bits keep moving.',
     terminal: FiberPart.dock,
   ),
   archive(

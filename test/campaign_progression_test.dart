@@ -1,6 +1,7 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/puzzle_lesson.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/branch_builds.dart';
@@ -53,7 +54,78 @@ Iterable<JunctionMaze> referenceBuilds(MazeSheet sheet) sync* {
   }
 }
 
+// Record the directed legs actually traveled, including arrivals consumed
+// by a collector and completed radio hops.
+List<(Cell, Cell)> traveledLegs(JunctionMaze run) {
+  final legs = <(Cell, Cell)>[];
+  while (run.ending == null && run.beat < 2500) {
+    final departing = [for (final pulse in run.pulses) (pulse, pulse.position)];
+    run.step();
+    for (final (pulse, from) in departing) {
+      if (pulse.position != from) legs.add((from, pulse.position));
+    }
+    for (final hop in run.radioHops) {
+      legs.add((hop.from, hop.to));
+    }
+  }
+  expect(run.ending, isNotNull, reason: run.sheet.title);
+  return legs;
+}
+
+Iterable<JunctionMaze> routeEdits(MazeBuild build) sync* {
+  final sheet = build.sheet;
+  final reference = JunctionMaze.fromBuild(build);
+  for (final at in sheet.junctions.keys) {
+    final edit = JunctionMaze.fromBuild(build);
+    for (var turn = 0; turn < 2; turn++) {
+      expect(edit.turnJunction(at), isTrue);
+      yield JunctionMaze.fromBuild(edit.build);
+    }
+  }
+  for (final from in sheet.cells) {
+    final tool = reference.fittedToolAt(from);
+    if (tool == null) continue;
+    final settings = fittingSettings(tool, sheet, from);
+    final edit = JunctionMaze.fromBuild(build);
+    for (var turn = 1; turn < settings; turn++) {
+      expect(edit.fit(from, tool), isTrue);
+      yield JunctionMaze.fromBuild(edit.build);
+    }
+    for (final to in sheet.cells) {
+      if (to == from || !reference.canFit(to, tool, movingFrom: from)) continue;
+      final moved = JunctionMaze.fromBuild(build);
+      expect(moved.dropFitting(from, to), isTrue);
+      expect(moved.fittedToolAt(to), tool);
+      final count = fittingSettings(tool, sheet, to);
+      for (var turn = 0; turn < count; turn++) {
+        yield JunctionMaze.fromBuild(moved.build);
+        if (turn + 1 < count) expect(moved.fit(to, tool), isTrue);
+      }
+    }
+  }
+}
+
 void main() {
+  for (final sheet in {...allMazeSheets, doubleSpiral}) {
+    test('${sheet.number} ${sheet.title} has a meaningful routing choice', () {
+      final references = referenceBuilds(sheet).toList();
+      final routes = [for (final run in references) traveledLegs(run)];
+      expect(references.every((run) => run.ending?.won == true), isTrue);
+      final first = routes.first;
+      // An ordered trace also detects routes that take the same loops in a
+      // different order, as on Second Switch.
+      if (routes.skip(1).any((route) => !listEquals(first, route))) return;
+
+      final legs = first.toSet();
+      for (final reference in references) {
+        for (final alternative in routeEdits(reference.build)) {
+          if (traveledLegs(alternative).any((leg) => !legs.contains(leg))) return;
+        }
+      }
+      fail('Changing the build must send a pulse down a different passage.');
+    });
+  }
+
   test('reversing any combination of active clocks spoils reference deliveries', () {
     for (final sheet in [...allMazeSheets, doubleSpiral]) {
       if (!sheet.stock.containsKey(BuildTool.clock)) continue;
@@ -173,20 +245,20 @@ void main() {
             3,
           ),
           'dock-receipt': (
-            [(Cell(1, 1), 2)],
+            [(Cell(8, 1), 1)],
             [],
             MazeEnding.missingReceipt,
-            7,
+            9,
             0,
           ),
           'first-write': ([(Cell(1, 1), 1)], [], MazeEnding.openEnd, 10, 0),
           'two-arrivals': ([(Cell(1, 1), 4)], [], MazeEnding.wrongOutput, 5, 0),
           'needle-eye': ([(Cell(3, 1), 1)], [], MazeEnding.lit, 13, 7),
           'archive-receipt': (
-            [(Cell(1, 0), 1), (Cell(2, 1), 2)],
+            [(Cell(1, 1), 1), (Cell(4, 3), 2)],
             [],
             MazeEnding.missingToken,
-            9,
+            14,
             0,
           ),
           'two-sources': ([(Cell(2, 1), 1)], [], MazeEnding.wrongSink, 4, 0),

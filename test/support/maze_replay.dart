@@ -5,6 +5,23 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'group_builds.dart';
 
+// Enumerate distinct launch states. A straight has only two distinct bearings,
+// and rotating an omnidirectional antenna never changes its coverage.
+int fittingSettings(BuildTool tool, MazeSheet sheet, Cell at) => switch (tool) {
+  BuildTool.tripSwitch => sheet.railTargets.length,
+  BuildTool.transceiver || BuildTool.omniAntenna => 1,
+  BuildTool.straight || BuildTool.invert || BuildTool.read || BuildTool.write => 2,
+  BuildTool.junction => 3,
+  BuildTool.clock => 2 * sheet.clockTargetsAt(at).length,
+  BuildTool.elbow ||
+  BuildTool.and || BuildTool.or || BuildTool.xor ||
+  BuildTool.turn ||
+  BuildTool.toggle ||
+  BuildTool.sorter ||
+  BuildTool.copy ||
+  BuildTool.directionalAntenna => 4,
+};
+
 JunctionMaze assemble(int slot, MazeRoute route) {
   final run = fitPieces(MazeSheet.atSlot(slot), route.fits);
   for (final (at, taps) in route.junctions) {

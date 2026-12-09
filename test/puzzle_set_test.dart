@@ -95,6 +95,31 @@ void main() {
     );
   }
 
+  test('Dock Receipt trades the short route for the token loop', () {
+    for (final (route, receiptBeat, token) in [
+      (routes[8]!.first, 7, false),
+      (routes[8]!.last, 17, true),
+    ]) {
+      final run = assemble(8, route);
+      play(run);
+      expect(run.dockReceipt?.beat, receiptBeat);
+      expect(run.token, token);
+    }
+  });
+
+  test('the shortcut brings a token-bearing 1 to the locked archive', () {
+    final run = assemble(18, routes[18]!.single);
+    expect(run.turnJunction(const Cell(3, 1)), isTrue);
+    expect(run.turnJunction(const Cell(3, 1)), isTrue);
+    expect(run.turnJunction(const Cell(3, 3)), isTrue);
+    play(run);
+    expect(run.ending, MazeEnding.locked);
+    expect(run.beat, 8);
+    expect(run.digit, 1);
+    expect(run.token, isTrue);
+    expect(run.dockReceipt, isNull);
+  });
+
   test(
     'local turns exchange insert passages while their frames stay still',
     () {

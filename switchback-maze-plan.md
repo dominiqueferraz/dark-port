@@ -14,7 +14,7 @@ The player finishes building before launch. The counter shows the current beat. 
 
 ## Maze construction rules
 
-1. **Choose the decision first.** Place the source and destination and sketch two working routes. Give the player a reason to choose between their fittings, junction settings, station order or clock placement.
+1. **Choose the decision first.** Place the source and destination and sketch distinct approaches, including on teaching sheets. Give the player a reason to choose between their fittings, junction settings, station order or clock placement. Make that choice change where the pulse travels. Award Full Coverage where reaching every cell requires choosing the route.
 2. **Keep the rim connected at every quarter-turn.** Mate every fixed lead to a moving contact and every moving contact to a fixed lead. Check all four bearings and all combinations of a plate and its inserts. In each completed build, trace a through passage in both directions at every bearing. On an insert, trace all four passages between its eight contacts. Replay a wrong setting to identify its destination.
    All four stationary leads on Second Pass meet the plate in every orientation. Two lead through the elbow and two lead to capped ends. Its open field leaves both returns visible. In Return Crossing, West uses three orientations of an off-center passage. East turns its through passage from horizontal to vertical. The short spur on East catches a pulse that arrives from below too early.
 3. **Design the second visit.** Mark the port the pulse leaves, the clock it reaches and the passage waiting when it comes back. Record which bit turns the part and which bit holds it. Keep the containing frame fixed when only an insert is addressed.
@@ -37,7 +37,7 @@ A new tray mechanic uses a single tray tool. Token Bend introduces its fixed pla
 | 1.5 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow between the two return sockets to take the perimeter and collect T1 before delivering to R1. | 42% | 42 / 54 |
 | 1.6 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 39% | 64 / 64 |
 | 1.7 · Change Bit | Set the junction to reach R0 from the reading side. Let T1 read 1 before NOT flips the bit on the westbound return. An earlier flip misses the token. | — | 7 |
-| 1.8 · Dock Receipt | Choose which side of B0 receives the inverter. A late inversion delivers a 0 without a dock receipt. | — | 7 |
+| 1.8 · Dock Receipt | Keep the junction straight for par or pair it to take the north loop through T1. Fit NOT before B0 on either approach. A late inversion reaches R0 as a 0 without a dock receipt. | — | 9 / 19 |
 | 1.9 · Switchback | Join the six loose ends around two fixed crossings. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 44% | 23 / 35 / 43 / 49 |
 | 1.10 · First Write | Pair the four leads so the bit collects T1 and reaches the inline OUT from the marked side. The reverse circuit misses the write. | — | 4 |
 | 1.11 · Bit Wheel | Pair four off-center rim ends on the open 9×9 plate. CLK holds the plate on the first OUT return and turns on the second. Pair the outer junctions to collect T1 on the shorter route. | 43% | 112 / 118 |
@@ -47,7 +47,7 @@ A new tray mechanic uses a single tray tool. Token Bend introduces its fixed pla
 | 1.15 · Relay Copies | Reuse Second Pass’s CLK to align the open plate for another pulse. Use the left clock lead to open the plate for the original, or the right clock lead to open it for a copy. Both clock placements have a three-token build. The center clock lets all three bits bypass T1. The fixed NOT on the left return also supports a one-Copy loop. Three capped alternatives on the plate can stop a misrouted bit. | 64% | 29 / 31 / 33 / 33 / 63 |
 | 1.16 · Hold Position | Reuse the directional NOT from 1.9 to dock on the first lap and turn the plate on the second. Choose which socket carries the final return. | 38% | 57 / 57 |
 | 1.17 · Needle Eye | Clock the insert before entry for the full loop, or on the upper return to take the 13-beat passage. Both clock placements deliver. | — | 13 / 21 |
-| 1.18 · Archive Receipt | Carry the original 1 through T1, flip before B0 and restore 1 on the westbound return before A1. An early flip loses the token. | — | 9 |
+| 1.18 · Archive Receipt | Choose the dock circuit at both junctions. Carry a 1 through T1, flip before B0 and restore 1 before A1. The eight-beat shortcut carries the token to a locked A1. | — | 14 |
 | 1.19 · Twin Needles | Reuse the crossing from 1.6 between two fixed frames. Set the four junctions around the two inserts to choose the order of T1 and B0 before delivery to A1. The two clock mounts drive their own inserts. | 70% | 41 / 41 |
 | 1.20 · Halfway Round | Reuse the clock from 1.5. Choose two clockwise quarter-turns on different leads or revisit one CLK. A different pairing reaches R1 after one counterclockwise turn. | 47% | 26 / 36 / 42 |
 | 1.21 · Two Sources | Pair both bends at the shared crossing. The straight pairing sends the first bit to the other source’s receiver. | — | 8 |
