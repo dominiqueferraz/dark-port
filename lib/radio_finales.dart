@@ -85,9 +85,9 @@ MazeSheet _dispatchFinale({required bool memory, bool rail = false}) {
     slot: rail ? 16 : memory ? 25 : 27,
     routeGoal: MazeRouteGoal.shortPassage,
     progressId: rail ? 'rail-port-authority' : memory ? 'memory-final-dispatch' : 'radio-last-broadcast',
-    title: rail ? 'Port Authority' : memory ? 'Final Dispatch' : 'Last Broadcast',
+    title: rail ? 'Receipt Handoff' : memory ? 'Final Dispatch' : 'Last Broadcast',
     objective: rail
-        ? 'Share the ferry between the carrier and the radio receipt. Register 0 at B0 and carry the token to A1.'
+        ? 'Use the same sliding plate for the token-bearing bit and the radio reply. Register 0 at B0 and carry the token to A1.'
         : 'Register a radio-delivered 0 at B0 and carry the token by fiber to A1.',
     parBeats: memory ? 108 : 74,
     rows: [

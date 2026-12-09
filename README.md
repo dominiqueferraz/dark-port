@@ -41,7 +41,7 @@ In Radio Links, fit a transceiver or antenna on a labeled TX or RX mount. Match 
 
 Route Memory opens with Read and Write. Each gate waits for a bit at its rear and side inputs. The two digits on the fitted gate show which input is waiting. The opening sheets ask players to choose the return or operand path. Later sheets pass M between sources, sample it before an overwrite and combine XOR and AND to report a sum and a carry. The later sheets compare successive laps, hand a turned disc to the next source and send a reply back through two moving plates. Final Dispatch uses all twelve tray tools from the earlier groups. [Route Memory sheets and builds](switchback-maze-plan.md#group-4--route-memory)
 
-Sliding Plates opens after Final Dispatch. A trip switch moves an empty plate between two stops. Its 16 sheets teach return crossings, clocking an insert inside a sliding frame, and using a copy or radio pilot to set a bridge ahead of another bit. The final three award Full Coverage. Port Authority needs every tray tool taught across the five groups. [Sliding Plates builds](switchback-maze-plan.md#group-5--sliding-plates)
+Sliding Plates opens after Final Dispatch. A trip switch moves an empty plate between two stops. Its 16 sheets teach return crossings, clocking an insert inside a sliding frame, and using a copied or radio-recovered bit to move a plate ahead of another bit. The final three award Full Coverage. Receipt Handoff needs every tray tool taught across the five groups. [Sliding Plates builds](switchback-maze-plan.md#group-5--sliding-plates)
 
 ## Play on iPhone
 

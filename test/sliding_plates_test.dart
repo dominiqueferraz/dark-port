@@ -8,7 +8,7 @@ import 'support/rail_builds.dart';
 void main() {
   for (final (index, sheet) in slidingPlates.sheets.indexed) {
     test(
-      '${sheet.number} replays both berths and keeps the build on Rewind',
+      '${sheet.number} replays both stops and keeps the build on Rewind',
       () {
         for (final route in railBuilds[index]) {
           final run = assembleRoute(sheet, route);
@@ -94,7 +94,7 @@ void main() {
   });
 
   test(
-    'the bonded return needs the saved digit on the correct side of customs',
+    'the stored return needs the saved digit after the receipt',
     () {
       final sheet = slidingPlates.sheets[7];
       final shortcut = assembleRoute(sheet, railBuilds[7].last);
@@ -137,13 +137,13 @@ void main() {
         railBuilds.first.first,
       );
       final signal = MazePulse(const Cell(6, 3), 0, 0);
-      final cargo = MazePulse(const Cell(3, 3), 0, 1)..tokens = 1;
-      run.pulses = reverse ? [signal, cargo] : [cargo, signal];
+      final original = MazePulse(const Cell(3, 3), 0, 1)..tokens = 1;
+      run.pulses = reverse ? [signal, original] : [original, signal];
       run.step();
       expect(run.ending, MazeEnding.occupiedPlate);
       expect(run.shiftedPlates, isEmpty);
       expect(
-        (cargo.position, cargo.digit, cargo.tokens),
+        (original.position, original.digit, original.tokens),
         (const Cell(4, 3), 1, 1),
       );
     }
@@ -169,12 +169,12 @@ void main() {
       slidingPlates.sheets.first,
       railBuilds.first.first,
     );
-    final cargo = MazePulse(const Cell(5, 3), 0, 1);
-    run.pulses = [cargo, MazePulse(const Cell(8, 3), 2, 0)];
+    final original = MazePulse(const Cell(5, 3), 0, 1);
+    run.pulses = [original, MazePulse(const Cell(8, 3), 2, 0)];
     run.step();
     expect(run.ending, isNull);
     expect(run.shiftedPlates, {0});
-    expect(cargo.position, const Cell(6, 3));
+    expect(original.position, const Cell(6, 3));
   });
 
   test(

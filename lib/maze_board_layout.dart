@@ -168,8 +168,8 @@ class MazeBoardLayout {
   late final _railGrid = sheet.plates.isNotEmpty &&
       sheet.plates.every((p) => p.railOffset != null);
 
-  // Keep the pitch inside each berth square. Add room at the edge of the
-  // berth and between stationary controls without stretching a moving plate.
+  // Keep a square cell pitch at both stops. Leave room beside the plate
+  // and between stationary controls without stretching the moving plate.
   late final _railColumns = _railSpacing(true);
   late final _railRows = _railSpacing(false);
 
@@ -219,7 +219,7 @@ class MazeBoardLayout {
 
   Offset _project(Cell cell) {
     if (sheet.radioMounts.isNotEmpty) return _radioPoint(cell);
-    // Both berths share a uniform pitch so the plate meets the fixed leads.
+    // Both stops share a uniform pitch so the plate meets the fixed leads.
     if (_railGrid) {
       return localPoint(cell) + Offset(
         _railColumns[cell.x.clamp(0, sheet.width - 1)],
@@ -617,7 +617,7 @@ class MazeBoardLayout {
   /// Both sides use this endpoint, including the animated pulse.
   Offset joint(Cell a, Cell b, {bool rotatingTip = false, JunctionMaze? run}) {
     final pa = point(a), pb = point(b);
-    // Each moving fiber ends half a cell from its edge, at either berth.
+    // Each moving fiber ends half a cell from its edge, at either stop.
     // The fixed lead spans any additional room reserved for the fittings.
     for (final rail in sheet.plates) {
       final offset = rail.railOffset;

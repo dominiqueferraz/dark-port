@@ -844,7 +844,7 @@ final _radioSheets = [
   _radioChart(
     slot: 22,
     id: 'harbour-exchange',
-    title: 'Harbour Exchange',
+    title: 'Channel Exchange',
     objective: 'Register a 0 at B0 and deliver the final 1 to R1.',
     par: 71,
     rows: const [

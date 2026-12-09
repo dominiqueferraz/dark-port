@@ -95,7 +95,7 @@ final railBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Customs Ferry
+  // Receipt Transfer
   [
     (
       fits: [
@@ -118,7 +118,7 @@ final railBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Deck Crew
+  // Switch Timing
   [
     (
       fits: [
@@ -140,7 +140,7 @@ final railBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Bonded Transfer
+  // Stored Transfer
   [
     (
       fits: [
@@ -168,7 +168,7 @@ final railBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Pilot Radio
+  // Radio Trigger
   [
     (
       fits: [
@@ -192,7 +192,7 @@ final railBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Second Sailing
+  // Alternate Return
   [
     (
       fits: [
@@ -216,7 +216,7 @@ final railBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Held at Dock
+  // Waiting Input
   [
     (
       fits: [
@@ -266,7 +266,7 @@ final railBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Cargo Manifest
+  // Shared Plate
   [
     (
       fits: [
@@ -314,7 +314,7 @@ final railBuilds = <List<ReplayRoute>>[
       stars: 3,
     ),
   ],
-  // Berth Ledger
+  // Middle Track
   [
     (
       fits: [

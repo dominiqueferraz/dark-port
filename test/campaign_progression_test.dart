@@ -380,7 +380,7 @@ void main() {
     expect(early.dockReceipt, isNull);
   });
 
-  test('Port Authority’s coverage route needs the later ferry call', () {
+  test('Receipt Handoff’s coverage route needs the later trip switch', () {
     final sheet = slidingPlates.sheets.last;
     final coverage = railBuilds.last.singleWhere((route) => route.stars & 4 != 0);
     final early = assembleRoute(sheet, coverage);

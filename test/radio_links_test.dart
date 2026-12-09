@@ -176,7 +176,7 @@ void main() {
     expect(overlap.radioCollisions, {const Cell(4, 4)});
   });
 
-  test('Harbour Exchange needs both B listeners before the last A call', () {
+  test('Channel Exchange needs both B listeners before the last A call', () {
     for (final route in radioBuilds[21]) {
       final run = assembleRoute(radioLinks.sheets[21], route);
       final calls = <List<(String, int)>>[];
