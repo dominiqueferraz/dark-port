@@ -960,7 +960,8 @@ void main() {
       for (final plate in sheet.plates) {
         final rim = layout.forPlate(plate).rim;
         final innerSpan = plate.side - (plate.rotates && plate.side > 3 ? 3 : 1);
-        expect(rim.width, closeTo(innerSpan + 1.10, 1e-9), reason: sheet.title);
+        final padding = plate.side == 1 && plate.railOffset != null ? .86 : 1.10;
+        expect(rim.width, closeTo(innerSpan + padding, 1e-9), reason: sheet.title);
         expect(rim.height, closeTo(rim.width, 1e-9), reason: sheet.title);
         expect(rim.tlRadiusX, .23, reason: sheet.title);
       }

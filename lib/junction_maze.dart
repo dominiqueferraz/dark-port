@@ -154,7 +154,7 @@ enum BuildTool {
     toggle => 'Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.',
     sorter => 'Feed the back of the numbered fitting. Each bit takes one exit, straight for 0 or right for 1. Tap the fitted Sorter to rotate its ports.',
     copy => 'The straight line on Copy carries the original bit. Its branch arrow shows where the duplicate goes. Fit it on a fixed outer crossing and aim its arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
-    tripSwitch => 'Fit the switch on a marked fiber. A 0 or 1 crossing it in either direction sends the plate to its other stop. The bit keeps its digit and heading.',
+    tripSwitch => 'Fit the switch on a marked fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, match the switch letter to its plate.',
     clock => 'Fit CLK on a straight fiber. Tap a fitted CLK to cycle through both input directions for each moving plate or disc. The tray shows its arrow and target. A bit must enter from behind the arrow. A 1 turns the target 90° clockwise and a 0 holds it still. Entry from any other side stops the run.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
@@ -266,7 +266,7 @@ final routeMemory = (
 final slidingPlates = (
   number: 5,
   title: 'Sliding Plates',
-  sheets: List<MazeSheet>.unmodifiable([_railSheet(returnTrip: false), _railSheet(returnTrip: true)]),
+  sheets: List<MazeSheet>.unmodifiable([_railSheet(returnTrip: false), _railSheet(returnTrip: true), ..._railApplications]),
 );
 final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
     ? [
@@ -430,6 +430,8 @@ class MazeSheet {
       if (plate.rotates) index,
     for (var i = 0; i < rotors.length; i++) plates.length + i,
   ];
+
+  late final hasSeveralRails = plates.where((p) => p.railOffset != null).length > 1;
 
   String targetMark(int index) {
     if (index >= plates.length) {
@@ -1030,6 +1032,7 @@ class JunctionMaze {
       }
     }
     pulses = [...survivors, ...copies, ...received];
+    if (ending != null) trippedPlates.clear();
     if (trippedPlates.isNotEmpty) _moveTrippedPlates();
     if (ending != null || _nextSource) return;
     if (pulses.isEmpty && _onAir.isEmpty) {
@@ -1078,16 +1081,18 @@ class JunctionMaze {
     if (!_seen.add(state.toString())) ending = MazeEnding.orbit;
   }
 
-  // Every pulse has already taken its fiber step. Move all riders using the
-  // old berth positions before changing the position of any plate.
+  // Resolve every request against the same post-step occupancy. A switch
+  // cannot move an occupied plate, even if a different pulse tripped it.
   void _moveTrippedPlates() {
-    for (final pulse in {...pulses, _focus}) {
-      final index = plateAt(pulse.position);
-      if (!trippedPlates.contains(index)) continue;
-      final offset = sheet.plates[index].railOffset!;
-      pulse.position = shiftedPlates.contains(index)
-          ? pulse.position - offset
-          : pulse.position + offset;
+    bool onRequestedPlate(Cell position) =>
+        trippedPlates.contains(plateAt(position));
+    final occupant = pulses.where((p) => onRequestedPlate(p.position)).firstOrNull;
+    final waitingGate = _gateInputs.keys.where(onRequestedPlate).firstOrNull;
+    if (occupant != null || waitingGate != null) {
+      _focus = occupant ?? MazePulse(waitingGate!, 0, 0);
+      ending = MazeEnding.occupiedPlate;
+      trippedPlates.clear();
+      return;
     }
     for (final index in trippedPlates) {
       if (!shiftedPlates.remove(index)) shiftedPlates.add(index);
@@ -1189,6 +1194,7 @@ class JunctionMaze {
 }
 
 enum MazeEnding {
+  occupiedPlate('A bit is still on the sliding plate. Trip the switch after it clears the rim.'),
   gateBusy('A second bit reached an occupied gate input.'),
   gateWaiting('The gate still needs its other input.'),
   blockedPort('The bit reached a closed port.'),

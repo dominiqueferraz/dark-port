@@ -41,7 +41,7 @@ In Radio Links, fit a transceiver or antenna on a labeled TX or RX mount. Match 
 
 Route Memory opens with Read and Write. Each gate waits for a bit at its rear and side inputs. The two digits on the fitted gate show which input is waiting. The opening sheets ask players to choose the return or operand path. Later sheets pass M between sources, sample it before an overwrite and combine XOR and AND to report a sum and a carry. The later sheets compare successive laps, hand a turned disc to the next source and send a reply back through two moving plates. Final Dispatch uses all twelve tray tools from the earlier groups. [Route Memory sheets and builds](switchback-maze-plan.md#group-4--route-memory)
 
-Sliding Plates opens after Final Dispatch. Fit a trip switch on the plate to ferry the passing bit, or on a fixed lead to call the plate to the other stop. First Ferry teaches boarding. Return Ticket sends a second bit back in the opposite direction. [Sliding Plates builds](switchback-maze-plan.md#group-5--sliding-plates)
+Sliding Plates opens after Final Dispatch. A trip switch moves an empty plate between two stops. Its 16 sheets teach return crossings, clocking an insert inside a sliding frame, and using a copy or radio pilot to set a bridge ahead of another bit. The final three award Full Coverage. Port Authority needs every tray tool taught across the five groups. [Sliding Plates builds](switchback-maze-plan.md#group-5--sliding-plates)
 
 ## Play on iPhone
 
@@ -65,4 +65,4 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 16 Group 2 sheets. Run the same command with `integration_test/radio_links_test.dart` for Radio Links in both themes and with `integration_test/route_memory_test.dart` for Route Memory.
+Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations, both themes and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 16 Group 2 sheets. Run the same command with `integration_test/radio_links_test.dart` for Radio Links in both themes and with `integration_test/route_memory_test.dart` for Route Memory. Run `integration_test/sliding_plates_test.dart` the same way to replay all 32 Group 5 builds in both themes.

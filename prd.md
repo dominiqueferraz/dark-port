@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. The five group cards track 87, 48, 81, 75 and 6 stars. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. The five group cards track 87, 48, 81, 75 and 48 stars. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
 
 ## How to play
 
@@ -88,9 +88,13 @@ The last three sheets award Full Coverage for visiting 16, 20 and 153 cells. Fin
 
 ## Sliding Plates
 
-In 5.1 First Ferry and 5.2 Return Ticket a plate travels on rails between two stops. Fit one trip switch on the approach, on the plate or on the lower return. Either digit crossing it from either direction sends the plate to its other stop. All pulses advance on the current fibers before the plate moves. A pulse on the plate travels with its fittings and keeps its heading, digit and tokens. Multiple trips targeting one plate on the same beat move it once. Rewind restores the opening stop and retains the build.
+Sliding Plates has 16 sheets. Either digit crossing a trip switch in either direction calls its plate to the other stop. Resolve all fiber arrivals first. An empty plate moves once, even if two signals trip it on the same beat. An occupied plate stays put and ends the run. A bit can leave the rim on the switching beat. Rewind restores the opening stop and retains the build.
 
-First Ferry asks for a 1 at the lower receiver. An onboard switch takes the direct route. A switch on the return lets the bit visit T1 before the empty plate slides into place to receive it. Return Ticket adds a source at the far end of the lower lead. Its 0 approaches the same switch from the other side and must reach the upper receiver. [Group 5 builds and pars](switchback-maze-plan.md#group-5--sliding-plates)
+First Ferry crosses the upper berth, then calls the bridge to the lower return. The outer loop visits T1. Return Ticket sends a second source back through the same switch in the opposite direction.
+
+Side Slip moves a bend horizontally. In Call Ahead, the switch moves the empty frame and CLK turns insert A inside it. The insert travels with its frame and keeps its bearing between stops. Middle Landing uses two independent plates. The letters on their mounts identify which plate each switch calls. A copy or a radio pilot can set the bridge ahead of the other pulse. In Held at Dock, a fixed XOR input stores the first operand until its partner arrives. Cargo Manifest pairs a radio operand and a fiber operand at AND.
+
+The last three sheets award Full Coverage. Closing Time shares one piece of fiber between an outbound track and a return. Berth Ledger needs two separate transfers and restores the saved 1 after B0. In Port Authority, the comparison circuit needs the same sliding fiber on both rows before it can start the radio and archive deliveries. [Group 5 builds and pars](switchback-maze-plan.md#group-5--sliding-plates)
 
 ## Maze Lab · Double Spiral
 
@@ -101,6 +105,8 @@ On the winning route the duplicate reaches NOT after CLK. It returns to the cent
 Short Passage has a par of 57 beats. An elbow pairing at K2 shortens the carrier’s second trip around B. The duplicate still docks on beat 54. The crossing at K5 offers two tempting cuts. One brings the carrier to an unlocked archive without T1. The other sends a 1 into B0 before the duplicate arrives.
 
 ## Shared puzzle layout
+
+Leave at least a quarter of a cell between external component artwork and a plate throughout its movement, including both rail stops. Measure from the edge of the fitting and its direction mark. Extend the connecting fiber to span the gap. Keep the cell pitch square on the plate.
 
 The board occupies about two thirds of the safe landscape width. At Fit, scale campaign sheets uniformly to the largest size that fits and center them in the usable board pane. Recalculate the fit when the pane resizes. In Double Spiral the grid fills the usable board pane along both axes. Its stationary leads absorb the available width and height while both round inserts retain a square cell pitch. The campaign finales use uniform Fit. Where adjacent plates have different sizes, the stationary leads beside each rim leave room for that plate’s sweep. The board respects the hardware insets at the screen edges. Inset the puzzle brief and tray beneath the navigation in the adjacent column. The playback and editing controls span the bottom of the info column. The row aligns with the top navigation and mirrors its safe-area padding. The brief and tray scroll independently on short screens. The result appears on the board at the receiver, open joint or radio station. The brief states only the required delivery outcome. For ordered outputs, the OUT row shows the target sequence. Digit sockets fill as their objectives are met. At standard text size each circle is 16 points across and carries a 13-point digit. Leave 10 points of clear space below the readings. Both scale with the player’s text size. Center the visible numeral in each circle in both its empty and filled states.
 

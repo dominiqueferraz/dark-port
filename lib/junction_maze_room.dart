@@ -238,7 +238,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         run.ending == null) {
       for (final pulse in run.pulses) {
         // RX launches a new pulse at its mount without an incoming fiber.
-        if (pulse.incoming == null || run.trippedPlates.contains(run.plateAt(pulse.position))) continue;
+        if (pulse.incoming == null) continue;
         final entry = (pulse.incoming! + 2) % 4;
         var path = layout.lanePath(
           pulse.position,
@@ -472,6 +472,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           ? context.t('Turns {mark} clockwise on 1', {
               'mark': run.sheet.targetMark(run.clockTargetAt(cell)),
             })
+          : tool == BuildTool.tripSwitch && run.sheet.hasSeveralRails
+          ? context.t('Moves plate {mark}', {'mark': run.sheet.targetMark(run.sheet.switchSites[cell]!)})
           : null,
       value: tool.radio
           ? _radioDescription(cell)
@@ -1327,6 +1329,16 @@ void _paintClip(
     final pen = Paint()..color = SheetStyle.mazeIvory;
     canvas.drawRRect(body, pen);
     canvas.drawRRect(body, pen..color = ink..style = PaintingStyle.stroke..strokeWidth = .045);
+    canvas.rotate(-heading * math.pi / 2);
+    if (stateLabel != null) {
+      canvas.save();
+      canvas.scale(.01);
+      paintLettering(canvas, stateLabel, const Offset(21, 0),
+          size: 37, color: ink, maxWidth: 38);
+      canvas.restore();
+      canvas.translate(-.16, 0);
+      canvas.scale(.64);
+    }
     canvas.drawLine(const Offset(-.28, .13), const Offset(.22, -.17), pen..strokeWidth = .08);
     canvas.drawCircle(const Offset(-.28, .13), .07, pen..style = PaintingStyle.fill);
     canvas.drawCircle(const Offset(.25, .13), .065, pen);
@@ -2085,14 +2097,20 @@ class _FiberDrawing extends CustomPainter {
       }
       canvas.save();
       if (plate.railOffset case final offset?) {
-        final travel = _point(offset);
+        final travel = drawing.railTravel;
         final rim = drawing.rim.shift(drawing.plateOrigin);
         final guide = Paint()..color = sheet.fineRule..style = PaintingStyle.stroke..strokeWidth = .055;
-        canvas.drawRRect(rim, guide);
-        canvas.drawRRect(rim.shift(travel), guide);
+        for (final stop in [Offset.zero, travel]) {
+          canvas.save();
+          for (final opening in drawing.rimOpenings) {
+            canvas.clipRect(opening.shift(drawing.plateOrigin + stop), clipOp: ui.ClipOp.difference);
+          }
+          canvas.drawRRect(rim.shift(stop), guide);
+          canvas.restore();
+        }
         final across = offset.x == 0 ? const Offset(1, 0) : const Offset(0, 1);
         for (final sign in [-1, 1]) {
-          final start = middle + across * (sign * radius * .76);
+          final start = middle + across * (sign * math.max(.27, radius * .76));
           canvas.drawLine(start, start + travel, guide);
         }
         final shift = travel * angles[index].value;
@@ -2188,7 +2206,7 @@ class _FiberDrawing extends CustomPainter {
           targetBadge(
             target,
             const Offset(.5, -.5),
-            counterTurn: (angles[index].value + angles[target].value) * math.pi / 2,
+            counterTurn: ((plate.rotates ? angles[index].value : 0) + angles[target].value) * math.pi / 2,
           );
         }
         canvas.restore();
@@ -2204,6 +2222,13 @@ class _FiberDrawing extends CustomPainter {
       drawFitted(index, drawing);
       for (final tip in contacts[index].moving) {
         drawContact(tip, plateJoint(tip) - drawing.plateOrigin);
+      }
+      if (plate.railOffset != null && board.hasSeveralRails) {
+        if (plate.side > 1) {
+          targetBadge(index, drawing.rim.outerRect.topLeft + const Offset(.47, .42));
+        } else {
+          lettering(board.targetMark(index), const Offset(0, -.25), .24, sheet.usesWatercolourPaper ? ink : SheetStyle.mazeIvory);
+        }
       }
       if (plate.rotates && targetIndex == index) {
         targetBadge(
@@ -2287,6 +2312,10 @@ class _FiberDrawing extends CustomPainter {
       }) {
         if (run.canFit(p, selected)) {
           if (selected == BuildTool.clock && run.readerAt(p) != null) continue;
+          if (selected == BuildTool.tripSwitch && board.hasSeveralRails) {
+            if (run.readerAt(p) == null) targetBadge(board.switchSites[p]!, layout.point(p));
+            continue;
+          }
           canvas.drawCircle(
             layout.point(p),
             .17,
@@ -2491,7 +2520,7 @@ class _FiberDrawing extends CustomPainter {
         final owner = board.plateIndex(d.at);
         final offset = owner < 0 ? null : board.plates[owner].railOffset;
         final center = layout.point(d.at) +
-            (offset == null ? Offset.zero : _point(offset) * angles[owner].value);
+            (offset == null ? Offset.zero : layout.forPlate(board.plates[owner]).railTravel * angles[owner].value);
         canvas.save();
         canvas.translate(center.dx, center.dy);
         canvas.scale(MazeBoardLayout.deviceScale(u));
@@ -2501,7 +2530,9 @@ class _FiberDrawing extends CustomPainter {
           sheet,
           d.heading,
           nextRight: run.turnedToggles.contains(d.at),
-          stateLabel: tool.memoryClip ? 'M${run.registerBit}'
+          stateLabel: tool == BuildTool.tripSwitch && board.hasSeveralRails
+              ? board.targetMark(board.switchSites[d.at]!)
+              : tool.memoryClip ? 'M${run.registerBit}'
               : tool.gate ? run.gateReading(d.at) : null,
         );
         canvas.restore();
@@ -2545,11 +2576,7 @@ class _FiberDrawing extends CustomPainter {
             !layout.radioArrivedAt(run, pulse.position, radioProgress)) {
           continue;
         }
-        final owner = run.plateAt(pulse.position);
-        final rail = owner < 0 ? null : board.plates[owner].railOffset;
-        final correction = rail == null ? Offset.zero :
-            _point(rail) * (angles[owner].value - (run.shiftedPlates.contains(owner) ? 1 : 0));
-        final c = layout.point(pulse.position) + correction;
+        final c = layout.point(pulse.position);
         final head = heads[pulse];
         final shift = run.readerAt(pulse.position) != null
             ? vec(pulse.heading) * .35

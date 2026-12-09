@@ -123,6 +123,8 @@ class MazeBoardLayout {
   // between neighboring faces and retain the whole cell as the touch target.
   static double deviceScale(double pitch) => math.min(.90, 48 / pitch);
   static const contactRadius = .17;
+  // Open space between the outermost fitting mark and a moving or fixed rim.
+  static const fittingRimClearance = .25;
   static const _contactClearance = .20;
   static const _stubContactReach = .50;
   static const socketWidth = .68;
@@ -138,6 +140,9 @@ class MazeBoardLayout {
         );
 
   late final Offset plateOrigin = point(plate.origin);
+  // Rail travel uses drawn stop positions, including clearance at radio leads.
+  late final Offset railTravel = point(plate.origin + plate.railOffset!) - plateOrigin;
+
   Offset localPoint(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
 
   // The outer ring of the turntable carries connector stubs beyond the plate.
@@ -147,7 +152,8 @@ class MazeBoardLayout {
     // A three-cell turntable carries working fibers in its outer cells.
     final first = plate.rotates && plate.side > 3 ? 1.0 : 0.0;
     final last = plate.side - 1 - first;
-    final surface = Rect.fromLTRB(first, first, last, last).inflate(.55);
+    final padding = plate.side == 1 && plate.railOffset != null ? .43 : .55;
+    final surface = Rect.fromLTRB(first, first, last, last).inflate(padding);
     return RRect.fromRectAndRadius(surface, const Radius.circular(.23));
   }
 
@@ -158,11 +164,50 @@ class MazeBoardLayout {
   final _points = <Cell, Offset>{};
   Offset point(Cell cell) => _points.putIfAbsent(cell, () => _project(cell));
 
-  late final _hasRails = sheet.plates.any((p) => p.railOffset != null);
+  late final _railGrid = sheet.plates.isNotEmpty &&
+      sheet.plates.every((p) => p.railOffset != null);
+
+  // Keep the pitch inside each berth square. Add room at the edge of the
+  // berth and between stationary controls without stretching a moving plate.
+  late final _railColumns = _railSpacing(true);
+  late final _railRows = _railSpacing(false);
+
+  List<double> _railSpacing(bool horizontal) {
+    final count = horizontal ? sheet.width : sheet.height;
+    final across = horizontal ? sheet.height : sheet.width;
+    final stops = [
+      for (final p in sheet.plates)
+        for (final origin in [p.origin, p.origin + p.railOffset!])
+          (start: horizontal ? origin.x : origin.y, side: p.side),
+    ];
+    final numbered = {for (final d in sheet.dispatches) ...[d.source, d.sink]};
+    final shifts = List.filled(count, 0.0);
+    for (var i = 1; i < count; i++) {
+      shifts[i] = shifts[i - 1];
+      if (stops.any((s) => i > s.start && i < s.start + s.side)) continue;
+      var gap = stops.any((s) => i == s.start || i == s.start + s.side) ? .78 : 0.0;
+      for (var j = 0; j < across; j++) {
+        final a = horizontal ? Cell(i - 1, j) : Cell(j, i - 1);
+        final b = horizontal ? Cell(i, j) : Cell(j, i);
+        if (_fittings.contains(a) && _fittings.contains(b)) {
+          gap = math.max(gap, numbered.contains(a) || numbered.contains(b) ? .68 : .28);
+        }
+      }
+      shifts[i] += gap;
+    }
+    return shifts;
+  }
 
   Offset _project(Cell cell) {
     // Both berths share a uniform pitch so the plate meets the fixed leads.
-    if (_hasRails) return localPoint(cell);
+    if (_railGrid) {
+      return localPoint(cell) + Offset(
+        _railColumns[cell.x.clamp(0, sheet.width - 1)] +
+            _radioSpacing.columns.where((gap) => gap < cell.x).length * _antennaLead,
+        _railRows[cell.y.clamp(0, sheet.height - 1)] +
+            _radioSpacing.rows.where((gap) => gap < cell.y).length * _antennaLead,
+      ) + (_radioSpacing.endpoints[cell] ?? Offset.zero);
+    }
     // Expand each distinct plate span once. Transfer strands share one sheet
     // coordinate system even when the plates are in different orientations.
     return localPoint(cell) +
@@ -349,18 +394,40 @@ class MazeBoardLayout {
 
   late final _radioSpacing = _spaceRadioLeads();
 
+  bool _gapInsidePlate(int gap, {required bool horizontal}) {
+    final spans = horizontal ? _xSpans : _ySpans;
+    if (spans.any((s) => s.start <= gap && gap < s.end - 1)) return true;
+    return sheet.plates.any((plate) {
+      final offset = plate.railOffset;
+      if (offset == null) return false;
+      final stop = plate.origin + offset;
+      final start = horizontal ? stop.x : stop.y;
+      return start <= gap && gap < start + plate.side - 1;
+    });
+  }
+
   ({Set<int> columns, Set<int> rows, Map<Cell, Offset> endpoints})
   _spaceRadioLeads() {
     final columns = <int>{}, rows = <int>{};
     final offsets = <Cell, Offset>{};
     for (final entry in sheet.radioMounts.entries) {
       final cell = entry.key, mount = entry.value;
+      // A radio badge is wider than one cell. Leave a visible gap when a
+      // receiver, fitting or another station occupies the next column.
+      for (final dx in [-1, 1]) {
+        final neighbor = cell + Cell(dx, 0);
+        final gap = math.min(cell.x, neighbor.x);
+        if ((_stations.contains(neighbor) || sheet.routingSites.contains(neighbor) ||
+            sheet.switchSites.containsKey(neighbor) || sheet.radioMounts.containsKey(neighbor)) &&
+            !_gapInsidePlate(gap, horizontal: true)) {
+          columns.add(gap);
+        }
+      }
       final lead = headings[(mount.heading + (mount.transmits ? 2 : 0)) % 4];
       final horizontal = lead.y == 0;
       final next = cell + lead;
       final gap = horizontal ? math.min(cell.x, next.x) : math.min(cell.y, next.y);
-      final spans = horizontal ? _xSpans : _ySpans;
-      if (spans.any((span) => span.start <= gap && gap < span.end - 1)) {
+      if (_gapInsidePlate(gap, horizontal: horizontal)) {
         // A plate needs its square pitch. Extend only the stationary endpoint
         // on the parallel track, staying within its original half-cell.
         offsets[cell] = -localPoint(lead) * .42;
@@ -401,6 +468,8 @@ class MazeBoardLayout {
   };
   late final _fittings = {
     ..._stations,
+    ...sheet.radioMounts.keys,
+    ...sheet.switchSites.keys,
     ...sheet.junctions.keys,
     ...sheet.routingSites,
     ...sheet.outsideSockets,
@@ -431,14 +500,14 @@ class MazeBoardLayout {
       final outside =
           first + Cell(transverse.x * offset, transverse.y * offset) + outward;
       if (!p.rotates) {
-        if (_fittings.contains(outside)) return .45;
+        if (_fittings.contains(outside)) return .52 + fittingRimClearance;
         continue;
       }
       final lanes = _launch.lanesAt(outside);
       final hasFitting = _fittings.contains(outside);
       if (!hasFitting && lanes == null) continue;
       final across = offset - half;
-      final sweepRadius = drawing._sweep + (hasFitting ? .68 : .30);
+      final sweepRadius = drawing._sweep + (hasFitting ? .90 + fittingRimClearance : .30);
       final distance = math.sqrt(
         math.max(0.0, sweepRadius * sweepRadius - across * across),
       );
@@ -465,7 +534,7 @@ class MazeBoardLayout {
   late final Rect field = [
     for (final p in sheet.plates) _plateBounds(forPlate(p)),
     for (final p in sheet.plates)
-      if (p.railOffset case final offset?) _plateBounds(forPlate(p)).shift(localPoint(offset)),
+      if (p.railOffset != null) _plateBounds(forPlate(p)).shift(forPlate(p).railTravel),
     for (final cell in {
       ...sheet.outside.keys,
       ...sheet.outsideSockets,
@@ -606,7 +675,18 @@ class MazeBoardLayout {
   /// Both sides use this endpoint, including the animated pulse.
   Offset joint(Cell a, Cell b, {bool rotatingTip = false, JunctionMaze? run}) {
     final pa = point(a), pb = point(b);
-    if (plate.railOffset != null) return (pa + pb) / 2;
+    // Each moving fiber ends half a cell from its edge, at either berth.
+    // The fixed lead spans any additional room reserved for the fittings.
+    for (final rail in sheet.plates) {
+      final offset = rail.railOffset;
+      if (offset == null) continue;
+      for (final shift in [const Cell(0, 0), offset]) {
+        final insideA = rail.contains(a - shift), insideB = rail.contains(b - shift);
+        if (insideA != insideB) {
+          return insideA ? pa + localPoint(b - a) * .5 : pb + localPoint(a - b) * .5;
+        }
+      }
+    }
     final index = sheet.plateIndex(a);
     final neighbor = index < 0 ? sheet.plateIndex(b) : index;
     if (neighbor >= 0 && sheet.plates[neighbor] != plate) {

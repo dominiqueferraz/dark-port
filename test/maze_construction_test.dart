@@ -8,6 +8,7 @@ import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
 import 'support/memory_builds.dart';
+import 'support/rail_builds.dart';
 
 bool accepts(JunctionMaze run, Cell cell, int entry) =>
     run.lanesAt(cell)?.any((lane) => lane.a == entry || lane.b == entry) ??
@@ -242,7 +243,7 @@ void main() {
           for (final fits in branchBuilds[sheet.slot - 1])
             fitPieces(sheet, fits)
         else
-          for (final route in (sheet.group == 4 ? memoryBuilds : radioBuilds)[sheet.slot - 1])
+          for (final route in (sheet.group == 5 ? railBuilds : sheet.group == 4 ? memoryBuilds : radioBuilds)[sheet.slot - 1])
             assembleRoute(sheet, route),
       ];
       for (final (index, run) in builds.indexed) {

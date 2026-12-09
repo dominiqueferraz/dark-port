@@ -1,6 +1,6 @@
 # Switchback maze plan
 
-Puzzle Set contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates opens with two playable sheets. Groups 6–8 are proposals.
+Puzzle Set contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates adds 16 sheets, from First Ferry through Port Authority. Groups 6–8 are proposals.
 
 ## Fiber maze groups
 
@@ -200,14 +200,28 @@ Across Four Samples and Sum and Carry the input pairs are 11, 10, 00 and 01. Eac
 
 ## Group 5 · Sliding Plates
 
-The first two sheets share the same two stops. The switch fits at C2 on the approach, E2 aboard the plate or E8 on the lower return. At C2 it sends the plate away before the pulse boards. With the switch at E2 the pulse rides to the other stop. At E8 the pulse collects T1 and summons the empty plate to the return lead. A switch responds equally to 0 and 1 in either direction.
+The first two sheets share a reversible route. The 1 crosses the upper bridge and trips a switch on fixed fiber before returning by the lower bridge. Switches respond to either digit in either direction. A plate must be empty after the fiber step on the switching beat.
 
-| Sheet | Routing decision | Short / T1 beats |
+| Sheet | Routing decision | Short / bonus beats |
 | --- | --- | --- |
-| 5.1 · First Ferry | Carry the 1 directly or call the plate after visiting T1 on the fixed return. | 7 / 33 |
-| 5.2 · Return Ticket | The first delivery leaves the plate at the lower stop. The returning 0 crosses the same switch in the opposite direction and must reach the upper receiver. | 16 / 68 |
+| 5.1 · First Ferry | Cross the upper bridge before calling it to the lower return. Pair the junction for the shortcut or take the outer T1 loop. | 19 / 31 |
+| 5.2 · Return Ticket | The first delivery leaves the plate at the lower stop. The returning 0 crosses the same switch in the opposite direction and must reach the upper receiver. | 39 / 63 |
+| 5.3 · Side Slip | Call the bend sideways before the bit reaches the vertical inlet. Pair the exit crossing for the short route or collect T1 on its outer strand. | 11 / 21 |
+| 5.4 · Call Ahead | Call the empty frame to the upper stop. CLK turns insert A from its opening bearing to connect the west inlet to the north exit. Patching the approach crossing skips the T1 loop. | 16 / 28 |
+| 5.5 · Middle Landing | Call West up before entering it, then send East down before the second crossing. The transfer between them is on fixed fiber. | 22 / 32 |
+| 5.6 · Customs Ferry | Use **1.8 Dock Receipt** to time NOT after T1 and before B0. The elbow from **1.2 Token Bend** cuts north. A straight takes the token loop before both paths enter Turn. | 22 / 30 |
+| 5.7 · Deck Crew | Use Copy from **1.13 Two Arrivals** to send a pilot toward the switch and B0. Its sibling approaches the lower berth on fixed fiber. Patch the lower crossing to shorten its route. | 19 / 29 |
+| 5.8 · Bonded Transfer | Borrow Write and Read from **4.2 Saved Bit**. Save before NOT on the transfer lead and restore before R1. The longer exit visits T1 after both rail trips. | 22 / 32 |
+| 5.9 · Pilot Radio | Aim the receiver as in **3.3 Aiming Line**. The decoded 0 must call the empty bridge before its sibling reaches the lower inlet. A late signal misses the crossing. | 19 / 29 |
+| 5.10 · Second Sailing | Toggle from **2.2 Next Exit** directs the first visit to the ferry and the second to R0. Turn admits the returning bit from below. Invert it on the return to keep the T1 option open. | 35 / 45 |
+| 5.11 · Held at Dock | As in **4.3 Change Detector**, one operand waits in a fixed XOR input. Read M on the bridge branch to supply the unequal operand. The token loop delays that second arrival. | 26 / 36 |
+| 5.12 · Opposing Traffic | Reuse the numbered receivers from **1.21 Two Sources**. Each ferry starts the second trip where the first one left it. Aim NOT west to invert only the returning source’s 1. The crossing changes both journeys. | 54 / 74 |
+| 5.13 · Cargo Manifest | Use the gap crossing from **3.6 Across the Gap** for one operand of AND from **4.4 Permission**. Keep the cargo on the ferry branch so its optional token reaches the gate by fiber. | 28 / 38 |
+| 5.14 · Closing Time | Invert before B0 as in **1.8 Dock Receipt**. Let the bit clear the upper bridge before moving it to the return row. Patch the crossing from **1.4 Four Ends** to skip the far end. | 13 / 17 |
+| 5.15 · Berth Ledger | Revisit **4.2 Saved Bit**. Write on the top row, register the inverted bit at B0, then Read on the bottom row. Move each bridge only after crossing it on its first track. | 28 / 32 |
+| 5.16 · Port Authority | In the comparison from **4.25 Final Dispatch**, wait until the upper operand crosses the bridge before moving it to the gate return. The resulting 1 starts the radio receipt and archive network from **3.27 Last Broadcast**. | 108 / 134 |
 
-[Reference builds](test/support/rail_builds.dart)
+The bonus is Token Run through 5.13. The final three Full Coverage builds visit all 18, 33 and 153 cells. Port Authority needs the trip switch and all seventeen earlier tray tools. [Reference builds](test/support/rail_builds.dart)
 
 ## Parts reserved for Groups 6–7
 
@@ -246,7 +260,7 @@ Verify that interference moves the bright output when phase changes, that path m
 
 ## Implementation and playtest order
 
-All 99 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All 113 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

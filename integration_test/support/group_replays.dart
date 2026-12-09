@@ -92,7 +92,7 @@ void replayGroup({
             }
           }
           if (group.number == 3 && index == 2) await capture('3.3-coverage');
-          if (sheet.progressId == 'radio-remote-turn' && routeIndex == 0) {
+          if ((sheet.progressId == 'radio-remote-turn' || group.number == 5) && routeIndex == 0) {
             await capture('${sheet.number}-build');
           }
           await tester.tap(find.byTooltip('Play'));

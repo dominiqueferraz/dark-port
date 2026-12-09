@@ -54,7 +54,7 @@ void main() {
     // Each counterbuild spends the whole tray. The insert also has a faster win.
     const alternatives =
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
-          'rail-first-ferry': ([(Cell(2, 1), 1)], [], MazeEnding.openEnd, 2, 0),
+          'rail-first-ferry': ([(Cell(2, 3), 1)], [], MazeEnding.openEnd, 2, 0),
           'memory-initial-value': ([(Cell(3, 2), 1)], [(Cell(6, 2), 1)], MazeEnding.wrongOutput, 4, 0),
           'memory-saved-bit': ([(Cell(1, 2), 1)], [], MazeEnding.missingReceipt, 20, 0),
           'memory-change-detector': ([(Cell(6, 2), 3)], [], MazeEnding.blockedPort, 6, 0),
@@ -210,8 +210,7 @@ void main() {
     expect(early.dockReceipt, isNull);
   });
 
-  // Groups 1–4 have authored finales. Group 5 currently has its opening pair.
-  for (final group in [puzzleSet, branchingPassages, radioLinks, routeMemory]) {
+  for (final group in mazeGroups) {
     for (final sheet in group.sheets.skip(group.sheets.length - 3)) {
       test('${sheet.number} delivers across every cell of the rectangle', () {
         final run = fullRoute(sheet);
@@ -276,6 +275,7 @@ void main() {
             ? routes[finale.slot]!.first.fits
             : finale.group == 2
             ? branchBuilds[finale.slot - 1].first
+            : finale.group == 5 ? railBuilds.last.first.fits
             : finale.group == 4 ? memoryBuilds.last.first.fits : coverageRoute(finale).fits;
         expect(fits.map((f) => f.$1).toSet(), taught);
         for (final tool in taught) {

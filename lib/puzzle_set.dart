@@ -23,6 +23,8 @@ MazeSheet _chart({
   required Map<BuildTool, int> stock,
   required List<FiberReceiver> fixtures,
   Map<Cell, int>? driveSites,
+  Map<int, Cell> rails = const {},
+  Map<Cell, int> switchSites = const {},
   Set<Cell>? inverterSites,
   String? clipMountRule,
   int Function(Cell)? outerClockTarget,
@@ -46,11 +48,12 @@ MazeSheet _chart({
     '╵': [(a: 3, b: -1)],
   };
   final plates = [
-    for (final (origin, side, rotates) in frames)
+    for (final (index, (origin, side, rotates)) in frames.indexed)
       MazePlate(
         origin: origin,
         side: side,
         rotates: rotates,
+        railOffset: rails[index],
         fixedPlate: {},
         sockets: {},
       ),
@@ -147,6 +150,7 @@ MazeSheet _chart({
     source: source,
     sourceHeading: heading,
     radioMounts: radioMounts,
+    switchSites: switchSites,
     outside: outside,
     outsideSockets: outsideSockets,
     junctions: junctions,

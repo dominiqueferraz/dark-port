@@ -60,7 +60,7 @@ enum PuzzleLesson {
   ),
   sliding(
     'Sliding plate',
-    'The rails connect two stops. When the switch trips, the plate slides after all bits have advanced one cell. A bit aboard rides with the plate. A bit on fixed fiber stays on its track. Rewind returns the plate to its starting stop.',
+    'A plate slides between two stops. All bits advance one cell before the switch moves the plate. Time the signal so the plate is empty at that moment. Rewind returns it to its starting stop.',
   ),
   rotating(
     'Rotating plate',

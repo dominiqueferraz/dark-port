@@ -5,6 +5,7 @@
 - Treat requests about a puzzle component as applying wherever that component appears, even when the request names a single puzzle. Refactor shared behavior and presentation so the component works consistently across puzzles.
 - When changing a puzzle component, update the affected documentation and in-game help in the same change, including the PRD, Parts guide, and lesson instructions where applicable.
 - Apply the [shared puzzle layout](prd.md#shared-puzzle-layout) across all puzzle groups and themes. Reuse the puzzle console, board viewport, and tray, and cover layout changes in the all-puzzle checks.
+- Leave visible space between every external fitting (including its arrow or label) and the plate rim throughout the plate’s travel. Check both themes at Fit.
 
 ## Puzzle progression
 

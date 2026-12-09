@@ -74,20 +74,22 @@ final _radioFinales = [
   _dispatchFinale(memory: false),
 ];
 
-MazeSheet _dispatchFinale({required bool memory}) {
+MazeSheet _dispatchFinale({required bool memory, bool rail = false}) {
   // The memory finale restores the receiver network after comparing three
   // pairs on the two new rows above its original launch point.
   Cell at(int x, int y) => Cell(x, y + (memory ? 2 : 0));
   return _chart(
-    group: memory ? 4 : 3,
-    slot: memory ? 25 : 27,
+    group: rail ? 5 : memory ? 4 : 3,
+    slot: rail ? 16 : memory ? 25 : 27,
     routeGoal: MazeRouteGoal.shortPassage,
-    progressId: memory ? 'memory-final-dispatch' : 'radio-last-broadcast',
-    title: memory ? 'Final Dispatch' : 'Last Broadcast',
-    objective: 'Register a radio-delivered 0 at B0 and carry the token by fiber to A1.',
+    progressId: rail ? 'rail-port-authority' : memory ? 'memory-final-dispatch' : 'radio-last-broadcast',
+    title: rail ? 'Port Authority' : memory ? 'Final Dispatch' : 'Last Broadcast',
+    objective: rail
+        ? 'Move the comparison lead to the return row, register the radio receipt and carry the token to A1.'
+        : 'Register a radio-delivered 0 at B0 and carry the token by fiber to A1.',
     parBeats: memory ? 108 : 74,
     rows: [
-      if (memory) ...['┌─────+───+───+─┐', '└──╴┌─┴───┴───┴─┘'],
+      if (memory) ...['┌─────+───+───+─┐', rail ? '└──╴┌─┴───┴─.─┴─┘' : '└──╴┌─┴───┴───┴─┘'],
       memory ? '┌┐┌─┤┌┐┌┐┌─┐┌╴╷┌┐' : '┌┐┌─┐┌┐┌┐┌─┐┌╴╷┌┐',
       '└ba┐│oo*v*─┘│┌aa┘',
       '┌aab┘└...│┌┐│└a┘╷',
@@ -98,6 +100,7 @@ MazeSheet _dispatchFinale({required bool memory}) {
     ],
     source: memory ? const Cell(3, 1) : at(4, 0),
     stock: {
+      if (rail) BuildTool.tripSwitch: 1,
       if (memory) ...{BuildTool.write: 1, BuildTool.read: 1, BuildTool.xor: 1, BuildTool.and: 1, BuildTool.or: 1},
       BuildTool.straight: 1,
       BuildTool.elbow: 1,
@@ -139,8 +142,10 @@ MazeSheet _dispatchFinale({required bool memory}) {
     ],
     heading: 2,
     coverageStar: true,
-    frames: [(at(1, 2), 2, true), (at(6, 2), 3, false)],
+    frames: [(at(1, 2), 2, true), (at(6, 2), 3, false), if (rail) (const Cell(12, 0), 1, false)],
+    rails: rail ? {2: const Cell(0, 1)} : const {},
+    switchSites: rail ? {const Cell(13, 0): 2, const Cell(11, 0): 2} : const {},
     insertPatterns: const [InsertPattern.lowOutlet],
-    driveSites: {at(4, 1): 0, at(0, 5): 2, at(3, 0): 2},
+    driveSites: {at(4, 1): 0, at(0, 5): rail ? 3 : 2, at(3, 0): rail ? 3 : 2},
   );
 }
