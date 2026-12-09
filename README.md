@@ -2,7 +2,7 @@
 
 Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 16 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 27 mazes about sending fiber bits by radio. Finish Last Broadcast to unlock **Route Memory**, 25 sheets that combine a one-bit register with XOR, AND and OR.
 
-On your first visit, a bubble shows how to build and run a puzzle. New parts introduce themselves as you reach them. The bubble shows the available settings, including all three Crossing pairings. Tap anywhere to read the next tip or close the last one. Revisit any example in the sheet’s **Parts guide** or open **How to play** on the title screen to see the parts you’ve encountered.
+First Fiber teaches building and playback in one bubble. Later tips introduce new mechanics and group parts that work together. Crossing shows all three pairings. Tap anywhere to advance or close a tip. Open the sheet’s **Parts guide** for its pieces and terminals, or **How to play** on the title screen to revisit your discoveries.
 
 | Sheets | What the player builds |
 | --- | --- |

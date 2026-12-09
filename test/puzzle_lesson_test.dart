@@ -2,6 +2,7 @@ import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/puzzle_lesson.dart';
 import 'package:dark_port/parts_tray.dart';
+import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,10 +19,7 @@ void main() {
         MaterialApp(
           home: JunctionMazeRoom(
             sheet: sheet,
-            introductions: const [
-              PuzzleLesson.introduction,
-              PuzzleLesson.source,
-            ],
+            introductions: const [PuzzleLesson.straight, PuzzleLesson.elbow],
             onAcknowledge: seen.addAll,
           ),
         ),
@@ -37,8 +35,8 @@ void main() {
       final initialCount = tester.widget<TrayPartFace>(tile).count;
       final elbow = tester.getCenter(find.byKey(const ValueKey('tool-elbow')));
       for (final (location, lesson) in [
-        (elbow, PuzzleLesson.introduction),
-        (position, PuzzleLesson.source),
+        (elbow, PuzzleLesson.straight),
+        (position, PuzzleLesson.elbow),
       ]) {
         await tester.tapAt(location);
         await tester.pumpAndSettle();
@@ -52,33 +50,61 @@ void main() {
     },
   );
 
-  testWidgets(
-    'every new board mechanic has a reachable introduction on short screens',
-    (tester) async {
+  for (final style in SheetStyle.playerThemes) {
+    testWidgets('campaign tips stay short and reachable in ${style.name}', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(667, 320));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      final discovered = <PuzzleLesson>{};
       final seen = <PuzzleLesson>{};
+      var pageCount = 0;
       for (final sheet in allMazeSheets) {
-        final lessons = PuzzleLesson.forSheet(sheet).difference(seen).toList();
+        final lessons = PuzzleLesson.forSheet(sheet).difference(discovered);
         if (lessons.isEmpty) continue;
+        discovered.addAll(lessons);
+        final pages = PuzzleLesson.introPages(lessons.toList());
+        pageCount += pages.length;
+        if (sheet.progressId == 'first-fiber') {
+          expect(pages, [
+            [
+              PuzzleLesson.introduction,
+              PuzzleLesson.straight,
+              PuzzleLesson.fixedJunction,
+            ],
+          ]);
+        }
+        if (sheet.progressId == 'quarter-turn') {
+          expect(pages, [
+            [PuzzleLesson.rotating, PuzzleLesson.clock],
+          ]);
+        }
+        if (sheet.progressId == 'rail-first-ferry') {
+          expect(pages, [
+            [PuzzleLesson.sliding, PuzzleLesson.tripSwitch],
+          ]);
+        }
         await tester.pumpWidget(
           MaterialApp(
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: const TextScaler.linear(1.5)),
-              child: child!,
+            builder: (context, child) => SheetLook(
+              choice: SheetLookChoice(style: style),
+              child: MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(1.5)),
+                child: child!,
+              ),
             ),
             home: JunctionMazeRoom(
               key: ValueKey(sheet.progressId),
               sheet: sheet,
-              introductions: lessons,
+              introductions: lessons.toList(),
               onAcknowledge: seen.addAll,
             ),
           ),
         );
         await tester.pumpAndSettle();
         final bubble = find.byKey(const ValueKey('puzzle-lesson'));
-        for (final page in PuzzleLesson.introPages(lessons)) {
+        for (final page in pages) {
           final lesson = page.first;
           expect(
             find.descendant(of: bubble, matching: find.text(lesson.title)),
@@ -99,27 +125,11 @@ void main() {
             );
             expect(icons.map((icon) => icon.nextRight), [false, true]);
           }
-          if (lesson == PuzzleLesson.clock) {
+          if (lesson == PuzzleLesson.crossing) {
             final icons = tester.widgetList<MazeToolIcon>(
               find.descendant(of: bubble, matching: find.byType(MazeToolIcon)),
             );
-            expect(icons.map((icon) => icon.clockMark), [null, 'W']);
-            expect(
-              find.descendant(
-                of: bubble,
-                matching: find.textContaining(
-                  '90° counterclockwise',
-                ),
-              ),
-              findsOneWidget,
-            );
-            expect(
-              find.descendant(
-                of: bubble,
-                matching: find.textContaining('tap CLK to change its letter'),
-              ),
-              findsOneWidget,
-            );
+            expect(icons.map((icon) => icon.junctionSetting), [0, 1, 2]);
           }
           await tester.tap(bubble);
           await tester.pumpAndSettle();
@@ -128,21 +138,26 @@ void main() {
         expect(bubble, findsNothing);
         expect(tester.takeException(), isNull);
       }
-      for (final sheet in allMazeSheets) {
-        for (final fixture in sheet.fixtures) {
-          expect(
-            seen.any(
-              (lesson) =>
-                  lesson.terminal == fixture.part ||
-                  lesson.tool != null && lesson.tool == fixture.part.clipTool,
-            ),
-            isTrue,
-          );
-        }
-        for (final tool in sheet.stock.keys) {
-          expect(seen, contains(PuzzleLesson.forTool(tool)));
-        }
+
+      expect(pageCount, 24);
+      expect(discovered, containsAll(PuzzleLesson.values));
+      expect(
+        seen.intersection({
+          PuzzleLesson.source,
+          PuzzleLesson.receiver,
+          PuzzleLesson.zeroReceiver,
+          PuzzleLesson.token,
+          PuzzleLesson.sockets,
+          PuzzleLesson.routingSeat,
+          PuzzleLesson.fixedCrossing,
+          PuzzleLesson.mount,
+          PuzzleLesson.radioChannels,
+        }),
+        isEmpty,
+      );
+      for (final tool in BuildTool.values) {
+        expect(seen, contains(PuzzleLesson.forTool(tool)));
       }
-    },
-  );
+    });
+  }
 }

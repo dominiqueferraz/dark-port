@@ -1,11 +1,11 @@
 import 'junction_maze.dart';
 import 'maze_grid.dart' show Cell;
 
-/// One discovery per mechanic, whether it first appears fitted or in the tray.
+/// A mechanic listed in the guides and, when useful, introduced on the board.
 enum PuzzleLesson {
   introduction(
     'How to play',
-    'Read the goal beside the board. Trace the fiber from the source and drag parts from the tray to finish the route. Release with your finger over the socket. Press Play to hide the socket outlines and send the bit. Rewind to edit your build.',
+    'Drag the Straight into the gap and tap it to turn. Tap the square junction to change the route. Press Play to send the bit. Rewind to edit.',
   ),
   source('Source', 'The source sends its marked bit along the arrow.'),
   receiver(
@@ -117,17 +117,58 @@ enum PuzzleLesson {
   static PuzzleLesson forTool(BuildTool tool) =>
       values.firstWhere((lesson) => lesson.tool == tool);
 
+  bool get _showsIntro => switch (this) {
+    source ||
+    receiver ||
+    zeroReceiver ||
+    token ||
+    sockets ||
+    routingSeat ||
+    fixedCrossing ||
+    mount ||
+    radioChannels => false,
+    _ => true,
+  };
+
+  static const _introGroups = [
+    [introduction, straight, fixedJunction],
+    [fixedFrame, elbow],
+    [rotating, clock],
+    [sliding, tripSwitch],
+  ];
+
   static List<List<PuzzleLesson>> introPages(List<PuzzleLesson> pending) {
-    final pair = pending.contains(fixedFrame) && pending.contains(elbow);
-    return [
-      for (final lesson in pending)
-        if (pair && lesson == elbow)
-          [fixedFrame, elbow]
-        else if (!pair || lesson != fixedFrame)
-          [lesson],
-    ];
+    final remaining = pending.where((lesson) => lesson._showsIntro).toSet();
+    final pages = <List<PuzzleLesson>>[];
+    for (final lesson in pending) {
+      if (!remaining.contains(lesson)) continue;
+      final group = _introGroups.firstWhere(
+        (group) => group.contains(lesson) && remaining.contains(group.first),
+        orElse: () => [lesson],
+      );
+      pages.add(group.where(remaining.remove).toList());
+    }
+    return pages;
   }
 
+  static String introRule(List<PuzzleLesson> page) => switch (page.first) {
+    fixedFrame when page.contains(elbow) =>
+      'The plate stays still. Fit the elbow and tap it to connect neighboring ends.',
+    rotating when page.contains(clock) =>
+      'Fit CLK on a straight fiber. Only a 1 turns the target, 90° clockwise with the arrow or counterclockwise against it. With one target, tap CLK to reverse its arrow. The triangle marks the plate’s angle.',
+    sliding when page.contains(tripSwitch) =>
+      'Fit a trip switch on a straight fiber. Either bit sends the plate to its other stop. The plate must be empty when it moves.',
+    copy =>
+      'Aim Copy’s arrow along the branch. A bit crossing the arrow keeps going straight and sends a duplicate down the branch.',
+    transceiver =>
+      'Fit the transceiver at a marked station. Link TX and RX on the same channel within each other’s range. Tap a station to see its coverage.',
+    output =>
+      'Send the digits to OUT in the order shown. Only one bit can arrive per beat.',
+    dock => 'B0 registers the first 0 that follows its arrow.',
+    _ => page.first.rule,
+  };
+
+  /// All mechanics available in the Parts guide for this sheet.
   static Set<PuzzleLesson> forSheet(MazeSheet sheet) => {
     if (sheet == allMazeSheets.first) introduction,
     source,

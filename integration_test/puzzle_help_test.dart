@@ -88,20 +88,7 @@ void main() {
       );
       await capture('introduction');
       await tap(bubble);
-      expect(
-        find.descendant(of: bubble, matching: find.text('Source')),
-        findsOneWidget,
-      );
-      final firstTitles = <String>[];
-      while (bubble.evaluate().isNotEmpty) {
-        firstTitles.add(tester.widget<Text>(
-          find.descendant(of: bubble, matching: find.byType(Text)).first,
-        ).data!);
-        await tap(bubble);
-      }
-      expect(firstTitles, containsAll(['Straight', 'Fiber sockets', 'Four-port junction']));
-
-      expect(firstTitles, isNot(contains('Fixed plate')));
+      expect(bubble, findsNothing);
 
       await launch();
       await tap(find.text('How to play'));
@@ -115,6 +102,9 @@ void main() {
         ),
         findsWidgets,
       );
+      await tap(find.text('Terminals'));
+      expect(find.text('R1 · Receiver'), findsOneWidget);
+      expect(find.text('T1 · Token'), findsOneWidget);
       await tap(find.byTooltip('Close'));
       await enter('first-fiber');
       expect(bubble, findsNothing);
@@ -153,15 +143,16 @@ void main() {
       );
       await launch();
       await enter('quarter-turn');
-      final plateTips = <String>[];
-      while (bubble.evaluate().isNotEmpty) {
-        plateTips.add(tester.widget<Text>(
-          find.descendant(of: bubble, matching: find.byType(Text)).first,
-        ).data!);
-        await tap(bubble);
-      }
-      expect(plateTips, containsAll(['CLK', 'Rotating plate']));
-      expect(plateTips, isNot(contains('Fixed plate')));
+      expect(
+        find.descendant(of: bubble, matching: find.text('Rotating plate')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: bubble, matching: find.textContaining('Fit CLK')),
+        findsOneWidget,
+      );
+      await tap(bubble);
+      expect(bubble, findsNothing);
 
       // A stars-only save is sufficient to unlock Four Ends and remember earlier parts.
       await store.write({'first-fiber': 1, 'token-bend': 1, 'quarter-turn': 1});

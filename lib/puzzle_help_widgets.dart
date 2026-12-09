@@ -78,16 +78,10 @@ class _LessonEntryState extends State<LessonEntry> {
 }
 
 class _LessonExample extends StatelessWidget {
-  const _LessonExample(
-    this.lesson, {
-    this.setting = 0,
-    this.nextRight = false,
-    this.clockMark,
-  });
+  const _LessonExample(this.lesson, {this.setting = 0, this.nextRight = false});
   final PuzzleLesson lesson;
   final int setting;
   final bool nextRight;
-  final String? clockMark;
 
   int get count => switch (lesson) {
     PuzzleLesson.fixedJunction ||
@@ -129,7 +123,6 @@ class _LessonExample extends StatelessWidget {
     _ => '',
   };
   String get tipLabel {
-    if (clockMark case final mark?) return '$mark · $stateName';
     if (lesson == PuzzleLesson.toggle) {
       return nextRight ? 'Right turn' : 'Straight';
     }
@@ -181,7 +174,6 @@ class _LessonExample extends StatelessWidget {
         heading: junction ? 0 : turns,
         junctionSetting: junction ? setting : 0,
         nextRight: nextRight,
-        clockMark: clockMark,
       ),
       _ => TerminalBadge(lesson.terminal!),
     };
@@ -201,12 +193,11 @@ class _LessonTip extends StatelessWidget {
         if (part == PuzzleLesson.toggle) ...[
           _LessonExample(part),
           _LessonExample(part, nextRight: true),
-        ] else if (part == PuzzleLesson.clock) ...[
-          _LessonExample(part),
-          _LessonExample(part, setting: 1, clockMark: 'W'),
-        ] else
-          for (var setting = 0; setting < _LessonExample(part).count; setting++)
+        ] else if (page.length == 1 && _LessonExample(part).junction) ...[
+          for (var setting = 0; setting < junctionPassages.length; setting++)
             _LessonExample(part, setting: setting),
+        ] else
+          _LessonExample(part),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,11 +225,7 @@ class _LessonTip extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Text(context.t(
-          page.length == 1
-              ? lesson.rule
-              : 'Trace the fibers through the fixed plate. They stay in place. Fit the elbow in a socket and tap it to connect neighboring ends.',
-        )),
+        Text(context.t(PuzzleLesson.introRule(page))),
       ],
     );
   }

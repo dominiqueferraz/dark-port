@@ -80,10 +80,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (widget.introductions.isNotEmpty) {
+    final pages = PuzzleLesson.introPages(widget.introductions);
+    if (pages.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final pages = PuzzleLesson.introPages(widget.introductions);
         revealLesson(pages.first.first);
         showDialog<void>(
           context: context,
@@ -128,9 +128,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     }
     final cell = switch (lesson) {
       PuzzleLesson.sliding => sheet.plates.firstWhere((p) => p.railOffset != null).origin,
+      PuzzleLesson.introduction =>
+        sheet.outsideSockets.firstOrNull ?? sheet.source,
       PuzzleLesson.interference =>
         sheet.radioMounts.entries.firstWhere((e) => !e.value.transmits).key,
-      PuzzleLesson.radioChannels ||
       PuzzleLesson.transceiver => sheet.radioMounts.keys.first,
       PuzzleLesson.omniAntenna || PuzzleLesson.directionalAntenna =>
         sheet.radioMounts.entries
@@ -143,18 +144,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             )
             .key,
       PuzzleLesson.fixedJunction => sheet.junctions.keys.first,
-      PuzzleLesson.mount => sheet.crossingMounts.first,
       PuzzleLesson.insert =>
         sheet.plates[sheet.rotors.first.plate].origin +
             sheet.rotors.first.center,
-      PuzzleLesson.fixedCrossing => PuzzleLesson.fixedCrossings(sheet).first,
-      PuzzleLesson.routingSeat => sheet.routingSites.first,
-      PuzzleLesson.sockets =>
-        sheet.outsideSockets.firstOrNull ??
-        sheet.plates
-            .where((p) => p.sockets.isNotEmpty)
-            .map((p) => p.origin + p.sockets.first)
-            .first,
       _ =>
         sheet.fixtures
                 .where(
