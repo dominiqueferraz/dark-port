@@ -111,7 +111,8 @@ void main() {
       expect(find.text(' 0 / 87'), findsOneWidget);
       await capture('groups');
       await tap(find.byKey(const ValueKey('group-1')));
-      expect(find.text('Complete Second Pass to unlock'), findsOneWidget);
+      expect(find.byTooltip('Complete Second Pass to unlock'), findsOneWidget);
+      expect(find.text('Complete Second Pass to unlock'), findsNothing);
       expect(
         tester
             .widget<InkWell>(find.byKey(const ValueKey('open-return-crossing')))

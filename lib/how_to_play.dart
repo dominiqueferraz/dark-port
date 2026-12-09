@@ -30,7 +30,7 @@ class HowToPlay extends StatelessWidget {
       'Board': [
         const HelpEntry(
           title: 'Endless Mode',
-          description: 'Choose Play, open a group, then choose a numbered puzzle. Complete a puzzle to unlock the next one. Tap the grid in the puzzle toolbar to return to the group.',
+          description: 'Choose Play, open a group, then choose a numbered puzzle. Complete a puzzle to unlock the next one. Press and hold a locked card to see what unlocks it. Tap the grid in the puzzle toolbar to return to the group.',
         ),
         const HelpEntry(
           title: 'Solution stars',
@@ -55,7 +55,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'End of a run',
-          description: 'A green check beside the puzzle name marks a successful delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
+          description: 'A white check in a green circle follows the title after a successful delivery. It stays there when you reopen the puzzle. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
         ),
         for (final lesson in lessons)
           if (lesson.tool == null &&

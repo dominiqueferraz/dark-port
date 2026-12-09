@@ -103,6 +103,7 @@ class SheetStyle {
 
   // The field and optical materials used by the maze painters.
   static const mazeIvory = Color(0xfff8f1dd);
+  static const deliveryInk = Color(0xff276339);
   static const faultInk = Color(0xffb32e28);
   static const fiberJacket = Color(0xff191919);
   static const fiberPlate = Color(0xff451e26);

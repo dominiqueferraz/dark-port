@@ -473,13 +473,22 @@ void main() {
             MaterialApp(
               home: SheetLook(
                 choice: SheetLookChoice(style: style),
-                child: JunctionMazeRoom(key: ValueKey(sheet), sheet: sheet),
+                child: JunctionMazeRoom(
+                  key: ValueKey(sheet),
+                  sheet: sheet,
+                  marks: 1,
+                ),
               ),
             ),
           );
           await t.pumpAndSettle();
           final board = t.getRect(find.byKey(const ValueKey('playing-area')));
           final info = t.getRect(find.byKey(const ValueKey('puzzle-info')));
+          final title = t.getRect(find.text(sheet.title));
+          final tick = t.getRect(find.byType(SheetCompletionTick));
+          final stars = t.getRect(find.byKey(const ValueKey('solution-stars')));
+          expect(tick.left, closeTo(title.right + 4, .01), reason: sheet.number);
+          expect(tick.right, lessThanOrEqualTo(stars.left), reason: sheet.number);
           final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
           final footer = t.getRect(
             find.byKey(const ValueKey('edit-toolbar-frame')),
@@ -740,10 +749,20 @@ void main() {
       await picker(false, {'second-pass': 7, 'return-crossing': 7});
       final group = find.bySemanticsLabel('Group 1. Puzzle Set');
       expect(t.getSemantics(group).value, contains('6 of 87 Solution Stars'));
+      expect(find.text('GROUP 1'), findsNothing);
+      final groupHint = find.byTooltip('Complete Last Collection to unlock');
+      expect(groupHint, findsOneWidget);
+      await t.ensureVisible(groupHint);
+      await t.longPress(groupHint);
+      await t.pumpAndSettle();
+      expect(find.text('Complete Last Collection to unlock'), findsOneWidget);
       await picker(true, {});
       final locked = find.bySemanticsLabel('1.6. Return Crossing');
       expect(t.getSemantics(locked).hint, 'Complete Second Pass to unlock');
       expect(t.getSemantics(locked).value, contains('Locked'));
+      expect(find.text('SHEET'), findsNothing);
+      expect(find.text('Complete Second Pass to unlock'), findsNothing);
+      expect(find.byTooltip('Complete Second Pass to unlock'), findsOneWidget);
       await picker(true, {'second-pass': 3});
       expect(t.getSemantics(locked).value, contains('Start'));
       expect(
@@ -972,6 +991,15 @@ void main() {
       ), findsNothing);
       expect(store.writes, writesBeforePlaying + 1);
       expect(titleCheck, findsOneWidget);
+      expect(t.widget<Icon>(titleCheck).color, Colors.white);
+      final circle = find.descendant(
+        of: find.byType(SheetCompletionTick),
+        matching: find.byType(DecoratedBox),
+      );
+      final decoration =
+          t.widget<DecoratedBox>(circle).decoration as BoxDecoration;
+      expect(decoration.shape, BoxShape.circle);
+      expect(decoration.color, const Color(0xff276339));
       await t.tap(find.byTooltip('Replay'));
       await t.pump();
       expect(find.text('Beat 1'), findsOneWidget);
@@ -999,7 +1027,23 @@ void main() {
       expect(store.stars['return-crossing'], 1);
       expect(find.text(' 4 / 87'), findsOneWidget);
       await tap(find.byKey(const ValueKey('group-1')));
-      expect(find.descendant(of: first, matching: find.byType(SheetCompletionTick)), findsOneWidget);
+      final cardTick = find.descendant(
+        of: first,
+        matching: find.byType(SheetCompletionTick),
+      );
+      expect(cardTick, findsOneWidget);
+      expect(
+        t.getRect(cardTick).left,
+        greaterThan(t.getRect(find.text('SECOND PASS')).right),
+      );
+      await tap(first);
+      expect(delivery, findsNothing);
+      expect(titleCheck, findsOneWidget);
+      expect(
+        t.getRect(titleCheck).left,
+        greaterThan(t.getRect(find.text('Second Pass')).right),
+      );
+      expect(find.byTooltip('Play'), findsOneWidget);
     },
   );
 }

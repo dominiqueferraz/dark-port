@@ -25,43 +25,21 @@ class SheetCompletionTick extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Icon(
-    Icons.check,
-    size: size,
-    color: context.sheet.approval,
-    semanticLabel: context.t('Done'),
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: SheetStyle.deliveryInk,
+      border: Border.all(color: SheetStyle.mazeIvory, width: 1.2),
+    ),
+    child: Icon(
+      Icons.check,
+      size: size * .72,
+      color: Colors.white,
+      semanticLabel: context.t('Done'),
+    ),
   );
-}
-
-class SheetDoneBadge extends StatelessWidget {
-  const SheetDoneBadge({super.key, this.fontSize = 9});
-
-  final double fontSize;
-
-  @override
-  Widget build(BuildContext context) {
-    final sheet = context.sheet;
-    final ink = sheet.approval;
-    final label = context.t('Done');
-    return Transform.rotate(
-      angle: sheet.usesFiberConsole ? 0 : -.10,
-      child: CustomPaint(
-        foregroundPainter: SheetRule(sheet, tint: ink),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-          child: Text(
-            label.toUpperCase(),
-            semanticsLabel: label,
-            style: draftingLettering(
-              fontSize,
-              color: ink.withValues(alpha: .90),
-              spacing: .7,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class SheetSectionLabel extends StatelessWidget {
@@ -71,10 +49,10 @@ class SheetSectionLabel extends StatelessWidget {
     this.trailing,
     this.accent = SheetStyle.fiberJacket,
     this.inventory = false,
-    this.leading,
+    this.labelMark,
   });
   final String label;
-  final Widget? leading, trailing;
+  final Widget? labelMark, trailing;
   final Color accent;
   final bool inventory;
 
@@ -102,22 +80,25 @@ class SheetSectionLabel extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, bounds) => Row(
           children: [
-            if (leading != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: leading,
-              ),
             Expanded(
-              child: Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: draftingLettering(
-                  23,
-                  color: ink,
-                  spacing: .2,
-                  weight: FontWeight.w600,
-                ),
+              child: Row(
+                spacing: 4,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: draftingLettering(
+                        23,
+                        color: ink,
+                        spacing: .2,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  ?labelMark,
+                ],
               ),
             ),
             if (trailing != null)

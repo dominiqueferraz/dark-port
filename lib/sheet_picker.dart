@@ -190,7 +190,6 @@ class _SheetPickerState extends State<SheetPicker> {
       context,
       side: side,
       key: ValueKey('group-${group.number}'),
-      kind: 'GROUP',
       scene: _groupIllustration(group),
       title: context.t(group.title),
       number: '${group.number}',
@@ -244,7 +243,6 @@ class _SheetPickerState extends State<SheetPicker> {
       context,
       side: side,
       key: ValueKey('open-${level.progressId}'),
-      kind: 'SHEET',
       title: title,
       number: level.number,
       status: status,
@@ -280,7 +278,6 @@ class _SheetPickerState extends State<SheetPicker> {
     BuildContext context, {
     required double side,
     required Key key,
-    required String kind,
     Widget? scene,
     required String title,
     required String number,
@@ -301,7 +298,11 @@ class _SheetPickerState extends State<SheetPicker> {
       label: scene == null
           ? '$number. $title'
           : "${context.t('Group {n}', {'n': number})}. $title",
-      value: '$status. $starLabel',
+      value: [
+        status,
+        if (complete && scene != null) context.t('Done'),
+        starLabel,
+      ].join('. '),
       onTap: open,
       excludeSemantics: true,
       child: Tooltip(
@@ -332,20 +333,16 @@ class _SheetPickerState extends State<SheetPicker> {
                     children: [
                       Row(
                         children: [
-                          Expanded(
-                            child: Text(
-                              scene == null
-                                  ? context.t(kind)
-                                  : context.t('GROUP {number}', {
-                                      'number': number,
-                                    }),
+                          if (scene != null)
+                            Text(
+                              number,
                               style: draftingLettering(
                                 9,
                                 color: sheet.faint,
                                 spacing: .5,
                               ),
                             ),
-                          ),
+                          const Spacer(),
                           IconTheme.merge(
                             data: IconThemeData(
                               color: complete ? sheet.stamp : sheet.ink,
@@ -378,8 +375,6 @@ class _SheetPickerState extends State<SheetPicker> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     spacing: 3,
                     children: [
-                      if (complete && scene == null)
-                        const SheetCompletionTick(size: 14),
                       Flexible(
                         child: Text(
                           title.toUpperCase(),
@@ -387,23 +382,10 @@ class _SheetPickerState extends State<SheetPicker> {
                           style: draftingLettering(12, spacing: .5),
                         ),
                       ),
+                      if (complete) const SheetCompletionTick(size: 14),
                     ],
                   ),
                 ),
-                if (complete && scene != null)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: SheetDoneBadge(),
-                  )
-                else if (hint != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      hint,
-                      textAlign: TextAlign.center,
-                      style: draftingLettering(12),
-                    ),
-                  ),
               ],
             ),
           ),

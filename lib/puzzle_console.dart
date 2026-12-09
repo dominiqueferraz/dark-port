@@ -274,7 +274,7 @@ class PuzzleConsole extends StatelessWidget {
           SheetSectionLabel(
             title,
             key: const ValueKey('puzzle-title'),
-            leading: titleMark,
+            labelMark: titleMark,
             trailing: status,
             accent: titleAccent,
           ),
