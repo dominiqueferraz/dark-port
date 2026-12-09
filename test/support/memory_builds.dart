@@ -130,7 +130,7 @@ final memoryBuilds = <List<ReplayRoute>>[
         fits: [
           (BuildTool.write, Cell(1, 5), 1),
           (BuildTool.read, Cell(6, 0), 2),
-          (BuildTool.clock, Cell(3, 2), 1),
+          (BuildTool.clock, Cell(3, 2), 2),
           if (short)
             (BuildTool.straight, Cell(8, 8), 2)
           else
@@ -181,7 +181,7 @@ final memoryBuilds = <List<ReplayRoute>>[
       (
         fits: [
           (BuildTool.write, Cell(1, 6), 1),
-          (BuildTool.clock, Cell(7, 3), 2),
+          (BuildTool.clock, Cell(7, 3), 1),
           (BuildTool.read, Cell(5, 6), 1),
           if (short) (BuildTool.junction, Cell(8, 3), 3),
         ],
@@ -236,7 +236,7 @@ final memoryBuilds = <List<ReplayRoute>>[
           (BuildTool.write, Cell(8, 2), 1),
           (BuildTool.read, Cell(10, 0), 2),
           (BuildTool.clock, Cell(8, 0), 2),
-          (BuildTool.clock, Cell(5, 0), 2),
+          (BuildTool.clock, Cell(5, 0), 1),
           if (short)
             (BuildTool.straight, Cell(8, 8), 1)
           else

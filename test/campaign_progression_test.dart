@@ -4,6 +4,7 @@ import 'package:dark_port/puzzle_lesson.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/branch_builds.dart';
+import 'support/double_spiral_builds.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
@@ -28,7 +29,66 @@ JunctionMaze fullRoute(MazeSheet sheet) {
       : fitPieces(sheet, branchBuilds[sheet.slot - 1].first);
 }
 
+Iterable<JunctionMaze> referenceBuilds(MazeSheet sheet) sync* {
+  if (sheet == doubleSpiral) {
+    yield fitPieces(sheet, doubleSpiralDelivery);
+    yield fitPieces(sheet, doubleSpiralShortcut);
+  } else if (sheet.group == 1) {
+    for (final route in routes[sheet.slot]!) {
+      yield assemble(sheet.slot, route);
+    }
+  } else if (sheet.group == 2) {
+    for (final fits in branchBuilds[sheet.slot - 1]) {
+      yield fitPieces(sheet, fits);
+    }
+  } else {
+    final builds = switch (sheet.group) {
+      3 => radioBuilds,
+      4 => memoryBuilds,
+      _ => railBuilds,
+    };
+    for (final route in builds[sheet.slot - 1]) {
+      yield assembleRoute(sheet, route);
+    }
+  }
+}
+
 void main() {
+  test('reversing any combination of active clocks spoils reference deliveries', () {
+    for (final sheet in [...allMazeSheets, doubleSpiral]) {
+      if (!sheet.stock.containsKey(BuildTool.clock)) continue;
+      for (final (index, reference) in referenceBuilds(sheet).indexed) {
+        final run = JunctionMaze.fromBuild(reference.build);
+        final active = <Cell>{};
+        while (run.ending == null && run.beat < 2500) {
+          run.step();
+          active.addAll(
+            run.clockReads
+                .where((read) => read.turn != 0 && reference.build.readers.containsKey(read.at))
+                .map((read) => read.at),
+          );
+        }
+        expect(run.ending?.won, isTrue, reason: sheet.title);
+        final clocks = active.toList();
+        for (var mask = 1; mask < (1 << clocks.length); mask++) {
+          final miss = JunctionMaze.fromBuild(reference.build);
+          final reversed = <Cell>[];
+          for (final (i, at) in clocks.indexed) {
+            if ((mask & (1 << i)) == 0) continue;
+            reverseClock(miss, at);
+            reversed.add(at);
+          }
+          play(miss);
+          expect(
+            miss.ending!.won,
+            isFalse,
+            reason: '${sheet.title} build ${index + 1}, reversed ${reversed.map(cellLabel).join(', ')}',
+          );
+        }
+      }
+    }
+  });
+
   test(
     'new tray mechanics use small builds and Token Bend teaches the fixed plate in one tip',
     () {
@@ -42,7 +102,7 @@ void main() {
             [PuzzleLesson.fixedFrame, PuzzleLesson.elbow],
           ]);
         }
-        if (newLessons.isNotEmpty) {
+        if (newLessons.isNotEmpty && sheet.progressId != 'return-crossing') {
           expect(sheet.stock, hasLength(1), reason: sheet.number);
           expect(
             sheet.stock.values.single,
@@ -103,7 +163,7 @@ void main() {
             0,
           ),
           'token-bend': ([(Cell(0, 1), 1)], [], MazeEnding.openEnd, 10, 0),
-          'quarter-turn': ([(Cell(6, 3), 2)], [], MazeEnding.openEnd, 28, 0),
+          'quarter-turn': ([(Cell(6, 4), 2)], [], MazeEnding.openEnd, 15, 0),
           'four-ends': ([(Cell(2, 1), 1)], [], MazeEnding.openEnd, 16, 0),
           'change-bit': (
             [(Cell(2, 1), 1)],
@@ -138,6 +198,12 @@ void main() {
     for (final sheet in allMazeSheets) {
       final newLessons = PuzzleLesson.forSheet(sheet).difference(learned);
       learned.addAll(newLessons);
+      if (sheet.progressId == 'return-crossing') {
+        // A printed inverter introduces NOT here. Change Bit still introduces
+        // fitting one from the tray.
+        expect(newLessons, {PuzzleLesson.invert});
+        continue;
+      }
       final alternative = alternatives[sheet.progressId];
       if (newLessons.isNotEmpty) {
         expect(alternative, isNotNull, reason: sheet.title);

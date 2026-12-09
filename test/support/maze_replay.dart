@@ -22,7 +22,7 @@ List<(int, int)> play(JunctionMaze run) {
     run.step();
     for (final read in run.clockReads) {
       clocks.add((read.target, read.input));
-      before[read.target] += read.input;
+      before[read.target] += read.turn;
     }
     expect(run.rotations, before);
   }
@@ -63,7 +63,7 @@ Future<void> replayFit(
   // two edits per target and reversed the arrow on the first edit.
   final edits = taps - 1;
   final severalTargets =
-      tool == BuildTool.clock && sheet.clockTargets.length > 1;
+      tool == BuildTool.clock && sheet.clockTargetsAt(cell).length > 1;
   final extraTaps = severalTargets ? edits ~/ 2 : edits;
   for (var i = 0; i < extraTaps; i++) {
     await tester.tap(target);
@@ -73,6 +73,19 @@ Future<void> replayFit(
     await tester.longPress(target);
     await tester.pump();
   }
+}
+
+void reverseClock(JunctionMaze run, Cell at) {
+  final clip = run.readerAt(at)!;
+  final target = run.clockTargetAt(at);
+  for (var i = 0; i < 2 * run.sheet.clockTargets.length; i++) {
+    expect(run.fit(at, BuildTool.clock), isTrue);
+    if (run.readerAt(at)!.heading != clip.heading &&
+        run.clockTargetAt(at) == target) {
+      return;
+    }
+  }
+  fail('Could not reverse CLK at ${cellLabel(at)}');
 }
 
 typedef ReplayRoute = ({

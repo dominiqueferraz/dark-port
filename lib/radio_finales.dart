@@ -19,7 +19,6 @@ final _radioFinales = [
       BuildTool.clock: 1,
       BuildTool.omniAntenna: 1,
       BuildTool.turn: 1,
-      BuildTool.invert: 1,
       BuildTool.junction: 1,
     },
     mounts: {
@@ -27,12 +26,17 @@ final _radioFinales = [
       Cell(4, 0): RadioMount.rx('A', 2),
     },
     fixtures: const [
+      FiberReceiver(Cell(3, 1), 2, FiberPart.invert),
+      FiberReceiver(Cell(4, 1), 0, FiberPart.invert),
+      FiberReceiver(Cell(4, 2), 2, FiberPart.invert),
       FiberReceiver(Cell(5, 3), 1, FiberPart.dock),
       FiberReceiver(Cell(2, 3), 0, FiberPart.zeroReceiver),
     ],
     coverageStar: true,
     frames: const [(Cell(2, 1), 2, true)],
     driveSites: {Cell(3, 0): 0},
+    usesWiredClockMounts: true,
+    clipMountRule: 'Fit CLK on the lead from RX.',
     heading: 2,
   ),
   _radioChart(

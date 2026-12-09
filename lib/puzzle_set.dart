@@ -2,7 +2,8 @@ part of 'junction_maze.dart';
 
 // Each row is one sheet row, including the fixed field around the plates.
 // o is an empty fiber socket. x, a and b are the three initial pairings of
-// a four-port junction. <, > and v are sockets with a west, east or south lead.
+// a four-port junction. q and z are fixed versions of the two elbow pairings.
+// <, > and v are sockets with a west, east or south lead.
 // Tees and ✚ mark seats for a directional routing part.
 // Letters A–D mark insert axles. O is a terminal OUT. Half-lines are ends.
 MazeSheet _chart({
@@ -23,6 +24,7 @@ MazeSheet _chart({
   required Map<BuildTool, int> stock,
   required List<FiberReceiver> fixtures,
   Map<Cell, int>? driveSites,
+  bool usesWiredClockMounts = false,
   Map<int, Cell> rails = const {},
   Map<Cell, int> switchSites = const {},
   String? clipMountRule,
@@ -41,6 +43,8 @@ MazeSheet _chart({
     '┘': [(a: 2, b: 3)],
     '└': [(a: 0, b: 3)],
     '+': [(a: 0, b: 2), (a: 1, b: 3)],
+    'q': [(a: 0, b: 1), (a: 2, b: 3)],
+    'z': [(a: 0, b: 3), (a: 1, b: 2)],
     '╶': [(a: 0, b: -1)],
     '╷': [(a: 1, b: -1)],
     '╴': [(a: 2, b: -1)],
@@ -167,6 +171,7 @@ MazeSheet _chart({
                   entry.value.single.b == (entry.value.single.a + 2) % 4)
                 entry.key: outerClockTarget(entry.key),
           }),
+    usesWiredClockMounts: usesWiredClockMounts,
   );
 }
 
@@ -222,10 +227,10 @@ final _sheets = [
     parBeats: 10,
     frames: const [(Cell(2, 2), 3, true)],
     rows: const [
-      '╷..┌──┐',
-      '│..│..│',
-      '│..└┐.│',
-      '└──┐└╴│',
+      '╷..┌╴..',
+      '│..│...',
+      '│..╵╷..',
+      '└──┐└─┐',
       '...│..│',
       '...└──┘',
     ],
@@ -298,7 +303,7 @@ final _sheets = [
       '..└─┘.│..........',
       '╶─────┘......┌──┐',
       '.............│..│',
-      '╶──┐┌─┐.┌─┐..└╴.│',
+      '╶╴╶┐┌─┐.┌─┐..└╴.│',
       '..┌┘│.└─o─>─────┘',
       '..╵.│...│.│..╷...',
       '....└───┘.│..│...',
@@ -308,6 +313,7 @@ final _sheets = [
     heading: 0,
     stock: const {BuildTool.junction: 2, BuildTool.clock: 3},
     fixtures: const [
+      FiberReceiver(Cell(11, 6), 2, FiberPart.invert),
       FiberReceiver(Cell(9, 5), 2, FiberPart.token),
       FiberReceiver(Cell(0, 5), 2, FiberPart.receiver),
     ],
@@ -373,7 +379,7 @@ final _sheets = [
       '....ooooo.....',
       '╶───o+o+o─┐...',
       '....oo┐oo.│...',
-      '..┌─┐╵ooo─+──╴',
+      '..┌╴╷╵ooo─+──╴',
       '..│.└┐╵oo.│...',
       '..│..│.│╵.│...',
       '..└──┘.└──┘...',
@@ -443,9 +449,13 @@ final _sheets = [
       BuildTool.invert: 1,
     },
     fixtures: const [
+      FiberReceiver(Cell(9, 4), 1, FiberPart.invert),
       FiberReceiver(Cell(1, 2), 3, FiberPart.output),
       FiberReceiver(Cell(1, 6), 3, FiberPart.token),
     ],
+    driveSites: {Cell(1, 1): 0},
+    usesWiredClockMounts: true,
+    clipMountRule: 'Fit CLK on the return immediately after OUT.',
     outputTarget: const [0, 1, 1],
   ),
   _chart(
@@ -478,6 +488,9 @@ final _sheets = [
       BuildTool.invert: 1,
     },
     fixtures: const [
+      FiberReceiver(Cell(14, 1), 1, FiberPart.invert),
+      FiberReceiver(Cell(3, 1), 3, FiberPart.invert),
+      FiberReceiver(Cell(9, 6), 2, FiberPart.invert),
       FiberReceiver(Cell(9, 3), 0, FiberPart.output),
       FiberReceiver(Cell(2, 10), 0, FiberPart.token),
     ],
@@ -694,11 +707,15 @@ final _sheets = [
       BuildTool.clock: 2,
     },
     fixtures: const [
+      FiberReceiver(Cell(9, 3), 1, FiberPart.invert),
+      FiberReceiver(Cell(11, 3), 2, FiberPart.invert),
       FiberReceiver(Cell(7, 0), 0, FiberPart.dock),
       FiberReceiver(Cell(7, 6), 0, FiberPart.token),
       FiberReceiver(Cell(13, 3), 0, FiberPart.archive),
     ],
     driveSites: {Cell(1, 3): 2, Cell(6, 6): 3},
+    usesWiredClockMounts: true,
+    clipMountRule: 'The left mount drives insert A. The lower mount drives insert B. Tap either CLK to reverse its arrow.',
   ),
   _chart(
     slot: 20,
@@ -726,10 +743,13 @@ final _sheets = [
       BuildTool.clock: 2,
     },
     fixtures: const [
+      FiberReceiver(Cell(5, 3), 2, FiberPart.invert),
       FiberReceiver(Cell(0, 5), 2, FiberPart.receiver),
       FiberReceiver(Cell(9, 3), 0, FiberPart.token),
     ],
     driveSites: {Cell(10, 4): 0, Cell(5, 8): 0},
+    usesWiredClockMounts: true,
+    clipMountRule: 'Fit CLK on the right return or the bottom loop.',
   ),
   _chart(
     slot: 21,
@@ -848,6 +868,7 @@ final _sheets = [
       BuildTool.clock: 2,
     },
     fixtures: const [
+      FiberReceiver(Cell(4, 2), 3, FiberPart.invert),
       FiberReceiver(Cell(0, 6), 2, FiberPart.archive),
       FiberReceiver(Cell(5, 10), 2, FiberPart.dock),
       FiberReceiver(Cell(12, 1), 1, FiberPart.token),
@@ -868,10 +889,10 @@ final _sheets = [
       '.......│.┌─┐..',
       '..┌────+─+─+┐.',
       '..│....│.│.││.',
-      '..│╶─┐┌┘.│.││.',
+      '..│╶╴╷┌┘.│.││.',
       '..│.....┐│.││.',
-      '╶─+──.A.┘│┌┘│.',
-      '..│.┌....││.│.',
+      '╶─+──.A.┘│╶┘│.',
+      '..│.┌....│╷.│.',
       '..│.└─┘└─┘└─o╴',
       '..│..┌─┐....│.',
       '..└──+─+────┘.',
@@ -886,7 +907,7 @@ final _sheets = [
       BuildTool.invert: 1,
     },
     fixtures: const [
-      FiberReceiver(Cell(10, 2), 0, FiberPart.invert),
+      FiberReceiver(Cell(5, 6), 3, FiberPart.invert),
       FiberReceiver(Cell(5, 3), 0, FiberPart.token),
       FiberReceiver.collector(Cell(7, 0), [3]),
     ],
@@ -913,8 +934,8 @@ final _sheets = [
       '....│.│....┌─┐..│.│...',
       '╶───┘┌+──<─oo+──+─┘┌─┐',
       '....┌┘│..└─+┘│..│┌─┘.│',
-      '╶───x─┘.┌──┘.└──+oo──┘',
-      '....│...│.......│╵│...',
+      '╶───x─┘.╶──┘.└──+oo──┘',
+      '....│...╷.......│╵│...',
       '....│.┌─┘.......│.│...',
       '....└─┘.........└─┘...',
     ],

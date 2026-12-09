@@ -32,6 +32,7 @@ void main() {
           'Terminales',
         ),
       ]) {
+        await tester.runAsync(() => GameStrings.delegate.load(locale));
         await tester.pumpWidget(
           MaterialApp(
             key: ValueKey(locale),

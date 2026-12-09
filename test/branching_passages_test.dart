@@ -91,7 +91,8 @@ void main() {
       ];
       for (final (target, at) in clockSites.indexed) {
         final miss = fitPieces(sheet, fits);
-        if (miss.build.readers.containsKey(at)) {
+        final fitted = miss.build.readers.containsKey(at);
+        if (fitted) {
           expect(miss.fit(at, BuildTool.clock), isTrue);
         } else {
           // This longer route passes a fixed clock. Hold it still by
@@ -100,7 +101,7 @@ void main() {
         }
         play(miss);
         expect(miss.ending?.won, isFalse);
-        expect(miss.rotations[target], 0);
+        expect(miss.rotations[target], fitted ? -1 : 0);
       }
     }
   });

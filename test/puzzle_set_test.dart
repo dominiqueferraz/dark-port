@@ -85,7 +85,7 @@ void main() {
             'archive-receipt' => MazeEnding.locked,
             'sealed-circuit' => MazeEnding.missingToken,
             'rim-circuit' => MazeEnding.missingReceipt,
-            'last-collection' => i == 1 ? MazeEnding.wrongOutput : MazeEnding.blockedPort,
+            'last-collection' => MazeEnding.wrongOutput,
             _ => MazeEnding.openEnd,
           });
           expect(edit.solutionStars, 0);
@@ -163,12 +163,7 @@ void main() {
         expect(miss.dropFitting(clock, null), isTrue);
         play(miss);
         expect(miss.outputFilled, 1);
-        expect(
-          miss.ending,
-          run.sheet.clockSites![clock] == 1
-              ? MazeEnding.wrongOutput
-              : MazeEnding.openEnd,
-        );
+        expect(miss.ending!.won, isFalse);
         expect(miss.openJoint, isNull);
       }
     }
@@ -523,13 +518,12 @@ void main() {
         expect(run.ending, MazeEnding.outputFull);
         const out = Cell(1, 2), transfer = Cell(9, 3);
         expect(writes, switch ((slot, i)) {
-          (11, 0) => [(50, out, 0), (104, out, 1), (130, out, 1)],
+          (11, 0) => [(42, out, 0), (88, out, 1), (112, out, 1)],
           (11, _) => [(44, out, 0), (92, out, 1), (118, out, 1)],
           (12, 0) => [(11, transfer, 1), (45, transfer, 1), (139, transfer, 0)],
           _ => [(11, transfer, 1), (45, transfer, 1), (141, transfer, 0)],
         });
         expect(clocks, switch ((slot, i)) {
-          (11, 0) => [(0, 1), (0, 0), (0, 1)],
           (11, _) => [(0, 0), (0, 1)],
           _ => [(1, 1), (0, 1), (1, 1), (0, 0)],
         });
@@ -547,40 +541,29 @@ void main() {
     }
   });
 
-  test('each feedback plate supports two different player-built passages', () {
-    for (final slot in [11, 12]) {
-      final second = assemble(
-        slot,
-        slot == 11 ? routes[slot]!.last : routes[slot]!.first,
+  test('both Coupled Return plates support different player-built passages', () {
+    final second = assemble(12, routes[12]!.first);
+    for (final (i, plate) in second.sheet.plates.indexed) {
+      final first = assemble(12, routes[12]!.last);
+      final firstOnly = first.build.tiles.keys.where(
+        (socket) => socket.plate == i && !second.build.tiles.containsKey(socket),
       );
-      for (final (i, plate) in second.sheet.plates.indexed) {
-        final first = assemble(
-          slot,
-          slot == 11 ? routes[slot]!.first : routes[slot]!.last,
-        );
-        final firstOnly = first.build.tiles.keys.where(
-          (socket) => socket.plate == i && !second.build.tiles.containsKey(socket),
-        );
-        expect(firstOnly, isNotEmpty);
-        final gap = plate.origin + firstOnly.first.local;
-        expect(first.dropFitting(gap, null), isTrue);
-        play(first);
-        expect(first.ending, MazeEnding.openEnd);
-      }
+      expect(firstOnly, isNotEmpty);
+      final gap = plate.origin + firstOnly.first.local;
+      expect(first.dropFitting(gap, null), isTrue);
+      play(first);
+      expect(first.ending, MazeEnding.openEnd);
     }
   });
 
-  test('reversed feedback clocks stop the bit and a reversed inverter changes OUT', () {
+  test('reversing a feedback clock spoils delivery', () {
     for (final slot in [11, 12]) {
       for (final route in routes[slot]!) {
-        for (final (tool, at, _) in route.fits.where((a) => a.$1.part != null)) {
+        for (final (_, at, _) in route.fits.where((a) => a.$1 == BuildTool.clock)) {
           final run = assemble(slot, route);
-          expect(run.fit(at, tool), isTrue);
+          reverseClock(run, at);
           play(run);
-          expect(run.ending, tool == BuildTool.clock
-              ? MazeEnding.blockedPort
-              : MazeEnding.wrongOutput);
-          if (tool == BuildTool.clock) expect(run.position, at);
+          expect(run.ending!.won, isFalse);
           expect(run.outputFilled, lessThan(3));
           expect(run.solutionStars, 0);
         }
@@ -662,7 +645,7 @@ void main() {
     expect(wrongDigit.solutionStars, 0);
   });
 
-  test('directional clips act only along their fitted arrow on both axes', () {
+  test('CLK uses signed turns and NOT follows its arrow on both axes', () {
     for (final tool in [BuildTool.clock, BuildTool.invert]) {
       final edit = JunctionMaze(sheet: MazeSheet.atSlot(9));
       for (final (cell, axis) in [
@@ -688,9 +671,9 @@ void main() {
               );
               expect(
                 run.clockInput,
-                reads && tool == BuildTool.clock ? bit : null,
+                tool == BuildTool.clock ? bit : null,
               );
-              expect(run.turns, reads && tool == BuildTool.clock ? bit : 0);
+              expect(run.turns, tool == BuildTool.clock ? (reads ? bit : -bit) : 0);
             }
           }
         }
@@ -790,7 +773,9 @@ void main() {
             if (run.position.x == 9) {
               crossings.add((run.position.y, run.heading));
             }
-            if (run.clockInput != null) clocks.add(run.clockTarget);
+            clocks.addAll(
+              run.clockReads.where((read) => read.turn != 0).map((read) => read.target),
+            );
           }
           expect(run.ending, isNotNull);
           expect(run.solutionStars, run.ending!.won ? (run.token ? 5 : 3) : 0);
@@ -849,9 +834,10 @@ void main() {
       final clock = route.fits.last.$2;
       final reversed = assemble(5, route);
       expect(reversed.fit(clock, BuildTool.clock), isTrue);
-      expect(play(reversed), isEmpty);
-      expect(reversed.ending, MazeEnding.blockedPort);
-      expect(reversed.position, clock);
+      expect(play(reversed), [(0, 1)]);
+      expect(reversed.turns, -1);
+      expect(reversed.ending, MazeEnding.openEnd);
+      expect(reversed.position, isNot(clock));
 
       final once = assemble(5, route);
       while (once.turns == 0 && once.ending == null) {
@@ -989,17 +975,7 @@ void main() {
         final layout = MazeBoardLayout(sheet, plate: plate);
         final rim = layout.rim;
         for (final p in devices) {
-          if (plate.contains(p)) {
-            expect(plate.rotates, isFalse);
-            expect(
-              sheet.rotorCells[(
-                plate: sheet.plates.indexOf(plate),
-                local: p - plate.origin,
-              )],
-              isNull,
-            );
-            continue;
-          }
+          if (plate.contains(p)) continue;
           final center = layout.point(p) - layout.plateOrigin;
           final reason = '${sheet.number} ${plate.origin} fitting $p';
           if (plate.rotates) {

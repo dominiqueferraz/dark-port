@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/board_paint.dart';
+import 'support/maze_replay.dart' show reverseClock;
 
 Future<ByteData> pixels(void Function(Canvas) paint) async {
   final recorder = ui.PictureRecorder();
@@ -32,7 +33,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
 
-  test('every CLK mount cycles through both inputs on every moving target', () {
+  test('every CLK mount cycles through both arrows on each available target', () {
     for (final sheet in {...allMazeSheets, doubleSpiral}) {
       final run = JunctionMaze(sheet: sheet);
       final targets = [
@@ -49,28 +50,32 @@ void main() {
             continue;
           }
           if (!run.fit(cell, BuildTool.clock)) continue;
+          final allowed = sheet.clockTargetsAt(cell);
           final firstTarget = run.clockTargetAt(cell);
           final firstHeading = run.readerAt(cell)!.heading;
-          final start = targets.indexOf(firstTarget);
+          final start = allowed.indexOf(firstTarget);
           expect(start, isNonNegative);
-          for (var i = 0; i < targets.length; i++) {
+          for (var i = 0; i < allowed.length; i++) {
             for (final heading in [firstHeading, (firstHeading + 2) % 4]) {
               expect(run.readerAt(cell)!.heading, heading);
-              expect(run.clockTargetAt(cell), targets[(start + i) % targets.length]);
+              expect(run.clockTargetAt(cell), allowed[(start + i) % allowed.length]);
               expect(run.fit(cell, BuildTool.clock), isTrue);
             }
           }
           expect(run.clockTargetAt(cell), firstTarget);
           expect(run.readerAt(cell)!.heading, firstHeading);
-          if (targets.length > 1) {
-            for (var i = 1; i <= targets.length; i++) {
-              final target = targets[(start + i) % targets.length];
+          if (allowed.length > 1) {
+            for (var i = 1; i <= allowed.length; i++) {
+              final target = allowed[(start + i) % allowed.length];
               expect(run.fit(cell, BuildTool.clock, clockEdit: ClockEdit.changeTarget), isTrue);
               expect(run.clockMarkAt(cell), sheet.targetMark(target));
               expect(run.readerAt(cell)!.heading, firstHeading);
             }
           } else {
-            expect(run.clockMarkAt(cell), isNull);
+            expect(
+              run.clockMarkAt(cell),
+              targets.length == 1 ? isNull : sheet.targetMark(firstTarget),
+            );
           }
           expect(run.fit(cell, BuildTool.clock, clockEdit: ClockEdit.reverseArrow), isTrue);
           expect(run.readerAt(cell)!.heading, (firstHeading + 2) % 4);
@@ -95,8 +100,21 @@ void main() {
     while (launch.ending == null && launch.clockReads.isEmpty && launch.beat < 40) {
       launch.step();
     }
-    expect(launch.clockReads, [(target: 1, input: 1)]);
+    expect(launch.clockReads, [(at: neighbor, target: 1, input: 1, turn: 1)]);
     expect(launch.rotations, [0, 1]);
+  });
+
+  test('moving a Twin Needles clock keeps its arrow setting and adopts the new mount target', () {
+    final run = JunctionMaze(sheet: MazeSheet.atSlot(19));
+    const left = Cell(1, 3), lower = Cell(6, 6);
+    expect(run.fit(left, BuildTool.clock), isTrue);
+    reverseClock(run, left);
+    expect(run.readerAt(left)!.heading, 2);
+    expect(run.dropFitting(left, lower), isTrue);
+    expect(run.readerAt(lower)!.heading, 2);
+    expect(run.clockTargetAt(lower), 3);
+    expect(run.fit(lower, BuildTool.clock), isTrue);
+    expect(run.clockTargetAt(lower), 3);
   });
 
   for (final style in SheetStyle.playerThemes) {
@@ -110,22 +128,22 @@ void main() {
       await t.pump();
       await t.tap(mount);
       await t.pump();
-      expect(t.getSemantics(mount).hint, 'Turns W clockwise on 1');
-      expect(t.getSemantics(mount).value, 'Reads south');
+      expect(t.getSemantics(mount).hint, 'A 1 turns W clockwise with the arrow and counterclockwise against it');
+      expect(t.getSemantics(mount).value, 'Clockwise for southbound 1');
       expect(find.descendant(of: tray, matching: find.text('Clock targets')), findsNothing);
 
       await t.tap(mount);
       await t.pump();
-      expect(t.getSemantics(mount).hint, 'Turns E clockwise on 1');
-      expect(t.getSemantics(mount).value, 'Reads south');
+      expect(t.getSemantics(mount).hint, 'A 1 turns E clockwise with the arrow and counterclockwise against it');
+      expect(t.getSemantics(mount).value, 'Clockwise for southbound 1');
       await t.longPress(mount);
       await t.pump();
-      expect(t.getSemantics(mount).hint, 'Turns E clockwise on 1');
-      expect(t.getSemantics(mount).value, 'Reads north');
+      expect(t.getSemantics(mount).hint, 'A 1 turns E clockwise with the arrow and counterclockwise against it');
+      expect(t.getSemantics(mount).value, 'Clockwise for northbound 1');
       await t.tap(mount);
       await t.pump();
-      expect(t.getSemantics(mount).hint, 'Turns W clockwise on 1');
-      expect(t.getSemantics(mount).value, 'Reads north');
+      expect(t.getSemantics(mount).hint, 'A 1 turns W clockwise with the arrow and counterclockwise against it');
+      expect(t.getSemantics(mount).value, 'Clockwise for northbound 1');
 
       await t.tap(find.byTooltip('Play'));
       await t.pump();
@@ -137,8 +155,8 @@ void main() {
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
       expect(clock, findsOneWidget);
-      expect(t.getSemantics(mount).hint, 'Turns W clockwise on 1');
-      expect(t.getSemantics(mount).value, 'Reads north');
+      expect(t.getSemantics(mount).hint, 'A 1 turns W clockwise with the arrow and counterclockwise against it');
+      expect(t.getSemantics(mount).value, 'Clockwise for northbound 1');
     });
   }
 

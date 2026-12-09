@@ -157,7 +157,7 @@ void main() {
   );
 
   test(
-    'a CLK on crossing fibers blocks front and side arrivals for both digits',
+    'CLK turns in either direction and rejects side arrivals',
     () {
       const at = Cell(4, 3);
       for (final digit in [0, 1]) {
@@ -169,9 +169,14 @@ void main() {
           final before = [...run.rotations];
           run.step();
           expect(run.position, at);
-          if (heading == 0) {
+          if (heading.isEven) {
             expect(run.ending, isNull);
             expect(run.clockReads.single.input, digit);
+            expect(run.pulses.single.digit, digit);
+            final turn = heading == 0 ? digit : -digit;
+            expect(run.clockReads.single.turn, turn);
+            before[run.clockTarget] += turn;
+            expect(run.rotations, before);
           } else {
             expect(run.ending, MazeEnding.blockedPort);
             expect(run.pulses, isEmpty);
@@ -183,16 +188,34 @@ void main() {
     },
   );
 
-  test('a reversed B clock stops the copy before it can turn the disc', () {
+  test('a reversed B clock diverts the copy by turning the disc counterclockwise', () {
     final run = configure();
     const clock = Cell(1, 1);
-    expect(run.fit(clock, BuildTool.clock), isTrue);
-    expect(play(run), [(2, 1)]);
-    expect(
-      (run.beat, run.position, run.ending),
-      (25, clock, MazeEnding.blockedPort),
-    );
-    expect(run.rotations.last, doubleSpiral.rotors.last.openingTurns);
+    reverseClock(run, clock);
+    while (run.beat < 25) {
+      run.step();
+    }
+    expect(run.clockReads.single.turn, -1);
+    expect(run.rotations.last, doubleSpiral.rotors.last.openingTurns - 1);
+    expect(run.ending, isNull);
+    play(run);
+    expect(run.ending, MazeEnding.blockedPort);
+    expect(run.position, isNot(clock));
+  });
+
+  test('opposite turns on the same beat cancel without consuming either bit', () {
+    const at = Cell(4, 3);
+    final run = JunctionMaze(sheet: doubleSpiral);
+    run.build.readers[at] = const FiberReceiver(at, 0, FiberPart.clock);
+    run.pulses = [
+      for (final direction in [0, 2])
+        MazePulse(at - headings[direction], direction, 1),
+    ];
+    final before = [...run.rotations];
+    run.step();
+    expect(run.clockReads.map((read) => read.turn), [1, -1]);
+    expect(run.rotations, before);
+    expect(run.pulses.map((pulse) => (pulse.heading, pulse.digit)), [(0, 1), (2, 1)]);
   });
 
   test('the full-coverage delivery depends on every fitted clip', () {

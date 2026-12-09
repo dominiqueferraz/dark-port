@@ -140,17 +140,21 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
         ].contains(part?.part)) {
       continue;
     }
-    final clockTargets = part?.part == FiberPart.clock
+    final fixedClock = part?.part == FiberPart.clock && part!.reads(heading);
+    final clockTargets = fixedClock
         ? [run.clockTargetAt(p)]
-        : run.canFit(p, BuildTool.clock) ? sheet.clockTargets : const <int>[];
+        : run.canFit(p, BuildTool.clock) ? sheet.clockTargetsAt(p) : const <int>[];
+    final clockTurns = fixedClock ? [part.heading == heading ? 1 : -1] : [1, -1];
     for (final d in exits.where((d) => d >= 0)) {
       pending.add((p, d, turns));
       for (final clock in clockTargets.where((i) => i < sheet.plates.length)) {
         final shift = 2 * clock;
-        final rotated =
-            (turns & ~(3 << shift)) |
-            (((run.rotations[clock] + 1) % 4) << shift);
-        pending.add((p, d, rotated));
+        for (final turn in clockTurns) {
+          final rotated =
+              (turns & ~(3 << shift)) |
+              (((run.rotations[clock] + turn) % 4) << shift);
+          pending.add((p, d, rotated));
+        }
       }
     }
   }

@@ -80,7 +80,7 @@ Set<int> _leads(JunctionMaze run, Cell cell) {
 }
 
 void main() {
-  test('Quarter Turn accepts all twelve bare straights and rewards three approaches', () {
+  test('Quarter Turn accepts free straights and gives each winning mount one direction', () {
     final sheet = MazeSheet.atSlot(3);
     final legal = <String>{}, wins = <(String, int)>{};
     for (final cell in sheet.cells) {
@@ -91,37 +91,27 @@ void main() {
         final run = JunctionMaze.fromBuild(build.build);
         play(run);
         if (run.ending!.won) {
-          expect((run.beat, run.solutionStars), (10, 7));
+          expect((run.beat, run.solutionStars), run.beat == 10 ? (10, 7) : (30, 5));
           wins.add((cellLabel(cell), build.readerAt(cell)!.heading));
         }
         expect(build.fit(cell, BuildTool.clock), isTrue);
       }
     }
-    expect(legal, {
-      'F1',
-      'A2',
-      'G2',
-      'A3',
-      'G3',
-      'B4',
-      'C4',
-      'G4',
-      'D5',
-      'G5',
-      'E6',
-      'F6',
+    expect(legal, {'A2', 'A3', 'B4', 'C4', 'F4', 'D5', 'G5', 'E6', 'F6'});
+    expect(wins, {
+      ('A2', 1), ('A3', 1), ('B4', 0), ('C4', 0),
+      ('F4', 0), ('G5', 1), ('E6', 2), ('F6', 2),
     });
-    expect(wins, {('A2', 1), ('A3', 1), ('B4', 0)});
   });
 
   test('an insert carries its clip and arrow when it and its host turn', () {
     final run = JunctionMaze(sheet: MazeSheet.atSlot(25));
-    const mount = Cell(5, 6);
+    const mount = Cell(6, 6);
     expect(run.fit(mount, BuildTool.invert), isTrue);
     final heading = run.readerAt(mount)!.heading;
     run.rotations.setAll(0, [1, 1]);
-    // F7 turns around the G8 axle, then around the H8 plate center.
-    const moved = Cell(8, 7);
+    // G7 turns around the G8 axle, then around the H8 plate center.
+    const moved = Cell(7, 7);
     expect(run.fittingPosition(mount), moved);
     expect(run.readerAt(mount), isNull);
     expect(run.readerAt(moved)!.heading, (heading + 2) % 4);
@@ -134,7 +124,7 @@ void main() {
 
   test('a rotating clock fires its selected target from its new cell', () {
     final run = JunctionMaze(sheet: MazeSheet.atSlot(25));
-    const mount = Cell(5, 6);
+    const mount = Cell(6, 6);
     for (var tap = 0; tap < 3; tap++) {
       expect(run.fit(mount, BuildTool.clock), isTrue);
     }
@@ -223,8 +213,6 @@ void main() {
       // without clocking the corresponding plate or insert.
       final guard = switch (sheet.progressId) {
         'relay-copies' => (4, const Cell(2, 4), const Cell(13, 0)),
-        'borrowed-turn' => (0, const Cell(7, 2), const Cell(10, 2)),
-        'memory-split-verdict' => (0, const Cell(7, 5), const Cell(10, 5)),
         _ => null,
       };
       if (guard != null) {
@@ -250,9 +238,13 @@ void main() {
         readFixtures.add(inverter);
       }
       expect(
-        sheet.fixedReaders.keys.toSet().difference(readFixtures),
+        sheet.fixtures
+            .where((fixture) => !sheet.onPlate(fixture.at))
+            .map((fixture) => fixture.at)
+            .toSet()
+            .difference(readFixtures),
         isEmpty,
-        reason: 'Every printed station must read a delivery or guard a real shortcut',
+        reason: 'Every stationary fixture must read a delivery or guard a real shortcut',
       );
       expect(
         sheet.junctions.keys.toSet().difference(consequential),

@@ -581,7 +581,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   Widget _fitTarget(_FiberGrid grid, Cell cell) {
     final fitted = run.fittedToolAt(cell);
     final changesClockTarget =
-        fitted == BuildTool.clock && run.clockMarkAt(cell) != null;
+        fitted == BuildTool.clock && run.sheet.clockTargetsAt(cell).length > 1;
     final tool = fitted == BuildTool.clock || !run.canFit(cell, activeTool)
         ? fitted!
         : activeTool;
@@ -596,7 +596,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         'cell': cellLabel(cell),
       }),
       hint: tool == BuildTool.clock || fitted == BuildTool.clock
-          ? context.t('Turns {mark} clockwise on 1', {
+          ? context.t('A 1 turns {mark} clockwise with the arrow and counterclockwise against it', {
               'mark': run.sheet.targetMark(run.clockTargetAt(cell)),
             })
           : tool == BuildTool.tripSwitch && run.sheet.hasSeveralRails
@@ -615,6 +615,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   'Copies west',
                   'Copies north',
                 ][clip.heading],
+              ),
+              (final clip?, _) when clip.part == FiberPart.clock => context.t(
+                clockDirectionNames[clip.heading],
               ),
               (final clip?, _) => context.t(clipDirectionNames[clip.heading]),
               (_, final setting?) => context.t(junctionSettingNames[setting]),
@@ -1200,9 +1203,16 @@ const boardGestureRule =
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const copyClockRule =
-    'All pulses use the plate positions at the start of the beat. A 1 that reaches an aligned CLK turns its plate for the next beat.';
+    'All pulses use the plate positions at the start of the beat. CLK applies turns for the next beat. Opposite turns on the same target cancel.';
 const clockTargetRule =
     'When several plates or discs can turn, tap a fitted CLK to cycle through them. Match its small letter to the target. Hold CLK to reverse its arrow. With one target, tap to reverse the arrow.';
+
+const clockDirectionNames = [
+  'Clockwise for eastbound 1',
+  'Clockwise for southbound 1',
+  'Clockwise for westbound 1',
+  'Clockwise for northbound 1',
+];
 
 const clipDirectionNames = [
   'Reads east',

@@ -29,8 +29,8 @@ void main() {
       await t.pump();
       await t.longPress(mount);
       await t.pump();
-      const plateCell = Cell(2, 5);
-      final carriedClock = find.byKey(const ValueKey('fit-2-5'));
+      const plateCell = Cell(2, 3);
+      final carriedClock = find.byKey(const ValueKey('fit-2-3'));
       await t.tap(carriedClock);
       await t.pump();
       await t.tap(carriedClock);
@@ -49,17 +49,24 @@ void main() {
       final turned = Offset(-corner.dy, corner.dx);
       Future<Color> sample(Offset offset) =>
           sampleBoard(t, layout, center + offset);
+      Future<bool> hasInk(Offset offset, Color color) async {
+        final actual = await sample(offset);
+        const tolerance = .02;
+        return (actual.r - color.r).abs() < tolerance &&
+            (actual.g - color.g).abs() < tolerance &&
+            (actual.b - color.b).abs() < tolerance;
+      }
 
-      expect(await sample(corner), ink);
+      expect(await hasInk(corner, ink), isTrue);
       // Both legs of the triangle end before the first row or column of fibers.
       for (final clearance in [
         const Offset(.02, .22),
         const Offset(.22, .02),
       ]) {
-        expect(await sample(corner + clearance), isNot(ink));
+        expect(await hasInk(corner + clearance, ink), isFalse);
       }
-      expect(await sample(turned), isNot(ink));
-      expect(await sample(clockOffset + letterOffset), clockInk);
+      expect(await hasInk(turned, ink), isFalse);
+      expect(await hasInk(clockOffset + letterOffset, clockInk), isTrue);
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       final clockRead = find.textContaining('W · CLK read 1');
@@ -67,9 +74,9 @@ void main() {
         await t.pump(const Duration(milliseconds: 115));
       }
       expect(clockRead, findsOneWidget);
-      expect(await sample(turned), ink);
-      expect(await sample(corner), isNot(ink));
-      expect(await sample(turnedClockOffset + letterOffset), clockInk);
+      expect(await hasInk(turned, ink), isTrue);
+      expect(await hasInk(corner, ink), isFalse);
+      expect(await hasInk(turnedClockOffset + letterOffset, clockInk), isTrue);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
     });

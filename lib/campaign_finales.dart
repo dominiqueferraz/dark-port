@@ -13,13 +13,14 @@ final _group1Finales = [
     rows: const [
       '┌┐┌─╴',
       '└xx─┐',
-      '┌ab┐│',
+      '┌qz┐│',
       '└┘└┘╵',
     ],
     source: const Cell(4, 3),
     heading: 3,
     stock: const {BuildTool.clock: 1, BuildTool.invert: 1},
     fixtures: const [
+      FiberReceiver(Cell(1, 1), 0, FiberPart.invert),
       FiberReceiver(Cell(1, 0), 3, FiberPart.dock),
       FiberReceiver(Cell(4, 0), 0, FiberPart.zeroReceiver),
     ],
@@ -49,6 +50,7 @@ final _group1Finales = [
       BuildTool.invert: 2,
     },
     fixtures: const [
+      FiberReceiver(Cell(1, 1), 3, FiberPart.invert),
       FiberReceiver(Cell(0, 0), 2, FiberPart.token),
       FiberReceiver(Cell(6, 4), 0, FiberPart.dock),
       FiberReceiver(Cell(1, 4), 0, FiberPart.archive),

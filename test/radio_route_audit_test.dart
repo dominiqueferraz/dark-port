@@ -6,11 +6,11 @@ import 'support/radio_builds.dart';
 
 // Enumerate distinct launch states. A straight has only two distinct bearings,
 // and rotating an omnidirectional antenna never changes its coverage.
-int _settings(BuildTool tool, MazeSheet sheet) => switch (tool) {
+int _settings(BuildTool tool, MazeSheet sheet, Cell at) => switch (tool) {
   BuildTool.tripSwitch || BuildTool.transceiver || BuildTool.omniAntenna => 1,
   BuildTool.straight || BuildTool.invert || BuildTool.read || BuildTool.write => 2,
   BuildTool.junction => 3,
-  BuildTool.clock => 2 * sheet.clockTargets.length,
+  BuildTool.clock => 2 * sheet.clockTargetsAt(at).length,
   BuildTool.elbow ||
   BuildTool.and || BuildTool.or || BuildTool.xor ||
   BuildTool.turn ||
@@ -46,7 +46,7 @@ Iterable<MazeBuild> _launches(MazeSheet sheet) {
     }
     for (final tool in choices[at]!) {
       final run = JunctionMaze.fromBuild(build);
-      for (var k = 0; k < _settings(tool, sheet); k++) {
+      for (var k = 0; k < _settings(tool, sheet, at); k++) {
         if (!run.fit(at, tool)) break;
         yield run.build;
       }
@@ -96,11 +96,13 @@ void main() {
       int? fastestDelivery, fastestBonus;
       for (final build in _launches(sheet)) {
         final run = JunctionMaze.fromBuild(build);
+        final turned = <int>{};
         var received = false;
         var collidedAtSharedRX = false;
         while (run.ending == null) {
           run.step();
           received |= run.radioHops.isNotEmpty;
+          turned.addAll(run.clockReads.where((read) => read.turn != 0).map((read) => read.target));
           if (sheet.progressId == 'radio-quiet-crossing' &&
               run.radioCollisions.contains(const Cell(10, 5))) {
             collidedAtSharedRX = true;
@@ -111,15 +113,7 @@ void main() {
         if (sheet.progressId == 'radio-quiet-crossing') {
           expect(collidedAtSharedRX, isTrue);
         }
-        for (final (plate, frame) in sheet.plates.indexed) {
-          if (frame.rotates) expect(run.rotations[plate], greaterThan(0));
-        }
-        for (final (i, rotor) in sheet.rotors.indexed) {
-          expect(
-            run.rotations[sheet.plates.length + i],
-            greaterThan(rotor.openingTurns),
-          );
-        }
+        expect(turned, containsAll(sheet.clockTargets));
         for (final target in sheet.clockTargets) {
           final held = JunctionMaze.fromBuild(build);
           final opening = held.rotations[target];

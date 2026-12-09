@@ -108,7 +108,7 @@ void main() {
               find.descendant(
                 of: bubble,
                 matching: find.textContaining(
-                  'The curved arrow marks a clockwise quarter-turn',
+                  '90° counterclockwise',
                 ),
               ),
               findsOneWidget,
@@ -116,7 +116,7 @@ void main() {
             expect(
               find.descendant(
                 of: bubble,
-                matching: find.textContaining('tap to cycle the target letter'),
+                matching: find.textContaining('tap CLK to change its letter'),
               ),
               findsOneWidget,
             );

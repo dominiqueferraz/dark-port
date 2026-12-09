@@ -218,7 +218,7 @@ const radioBuilds = <List<ReplayRoute>>[
       fits: [
         (BuildTool.straight, Cell(9, 1), 1),
         (BuildTool.transceiver, Cell(5, 4), 1),
-        (BuildTool.clock, Cell(6, 4), 1),
+        (BuildTool.clock, Cell(6, 4), 2),
       ],
       junctions: [],
       beats: 30,
@@ -228,7 +228,7 @@ const radioBuilds = <List<ReplayRoute>>[
       fits: [
         (BuildTool.elbow, Cell(9, 1), 4),
         (BuildTool.transceiver, Cell(5, 4), 1),
-        (BuildTool.clock, Cell(6, 4), 1),
+        (BuildTool.clock, Cell(6, 4), 2),
       ],
       junctions: [],
       beats: 34,
@@ -300,7 +300,7 @@ const radioBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.toggle, Cell(14, 1), 1),
-        (BuildTool.clock, Cell(9, 4), 1),
+        (BuildTool.clock, Cell(9, 4), 2),
         (BuildTool.straight, Cell(3, 6), 1),
       ],
       junctions: [],
@@ -310,7 +310,7 @@ const radioBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.toggle, Cell(14, 1), 1),
-        (BuildTool.clock, Cell(9, 4), 1),
+        (BuildTool.clock, Cell(9, 4), 2),
         (BuildTool.elbow, Cell(3, 6), 2),
       ],
       junctions: [],
@@ -545,7 +545,6 @@ const radioBuilds = <List<ReplayRoute>>[
       fits: [
         (BuildTool.omniAntenna, Cell(4, 4), 1),
         (BuildTool.turn, Cell(2, 0), 2),
-        (BuildTool.invert, Cell(4, 1), 1),
         (BuildTool.clock, Cell(3, 0), 2),
       ],
       junctions: [],
@@ -556,7 +555,6 @@ const radioBuilds = <List<ReplayRoute>>[
       fits: [
         (BuildTool.omniAntenna, Cell(4, 4), 1),
         (BuildTool.turn, Cell(2, 0), 2),
-        (BuildTool.invert, Cell(4, 1), 1),
         (BuildTool.clock, Cell(3, 0), 2),
         (BuildTool.junction, Cell(5, 1), 3),
       ],
