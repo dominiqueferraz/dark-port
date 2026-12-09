@@ -89,9 +89,31 @@ void main() {
             greaterThanOrEqualTo(1.4),
             reason: reason,
           );
+          // Follow the painted lead from the badge to the contact. A fixed
+          // plate can have a different pitch beyond the straight badge stem.
+          final stem = layout
+              .lanePath(entry.key, (a: -1, b: heading))
+              .computeMetrics()
+              .single;
+          final axis = Offset(direction.x.toDouble(), direction.y.toDouble());
+          for (final distance in [.4, .7]) {
+            final tangent = stem.getTangentForOffset(distance)!;
+            expect(
+              (tangent.position - station - axis * distance).distance,
+              lessThan(.001),
+              reason: reason,
+            );
+            expect(
+              (tangent.vector - axis).distance,
+              lessThan(.001),
+              reason: reason,
+            );
+          }
           expect(
-            lead.dx * direction.y - lead.dy * direction.x,
-            closeTo(0, .001),
+            (stem.getTangentForOffset(stem.length)!.position -
+                    layout.joint(entry.key, wire))
+                .distance,
+            lessThan(.001),
             reason: reason,
           );
           expect(
@@ -124,6 +146,54 @@ void main() {
                 lessThan(.001),
                 reason: sheet.number,
               );
+            }
+          }
+        }
+      }
+    },
+  );
+
+  test(
+    'range previews have a circular edge and straight quarter-sector sides',
+    () {
+      for (final sheet in radioSheets) {
+        final layout = MazeBoardLayout(sheet).fittedTo(const Size(540, 310));
+        for (final cell in sheet.radioMounts.keys) {
+          final center = layout.point(cell);
+          final circle = layout.radioCoverage(cell, RadioAntenna.omni, 0);
+          final bounds = circle.getBounds(), r = bounds.width / 2;
+          expect((bounds.center - center).distance, lessThan(.001));
+          expect(bounds.height, closeTo(bounds.width, .001));
+          // Includes listeners on the arc or a sector edge, for which
+          // Path.contains alone is ambiguous.
+          for (final peer in sheet.radioMounts.keys) {
+            final delta = layout.localPoint(peer - cell);
+            final drawn = layout.point(peer) - center;
+            expect(
+              (drawn - delta * (r / RadioAntenna.omni.range)).distance,
+              lessThan(.001),
+              reason: '${sheet.number} $cell to $peer',
+            );
+          }
+          for (var aim = 0; aim < 4; aim++) {
+            final sector = layout.radioCoverage(
+              cell,
+              RadioAntenna.directional,
+              aim,
+            );
+            final reach =
+                r * RadioAntenna.directional.range / RadioAntenna.omni.range;
+            for (var degrees = -179; degrees < 180; degrees += 2) {
+              final angle = aim * math.pi / 2 + degrees * math.pi / 180;
+              final ray = Offset(math.cos(angle), math.sin(angle));
+              expect(circle.contains(center + ray * (r * .99)), isTrue);
+              expect(circle.contains(center + ray * (r * 1.01)), isFalse);
+              if (degrees.abs() == 45) continue;
+              expect(
+                sector.contains(center + ray * (reach * .99)),
+                degrees.abs() < 45,
+              );
+              expect(sector.contains(center + ray * (reach * 1.01)), isFalse);
             }
           }
         }

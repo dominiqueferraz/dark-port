@@ -91,7 +91,7 @@
   "Write the 0 and the 1 at OUT in order.": "Grave o 0 e depois o 1 em OUT.",
   "Register a radio-delivered 0 at B0 and carry the token by fiber to A1.": "Registre em B0 um 0 recebido por rádio e leve a ficha pela fibra até A1.",
   "Radio interference": "Interferência de rádio",
-  "Tap a radio mount to see its range. Watch the expanding wave carry the bit to a matching receiver on the next beat.": "Toque em um suporte de rádio para ver o alcance. Acompanhe a onda que se expande e leva o bit até um receptor compatível no pulso seguinte.",
+  "Tap an antenna to see its range. An omnidirectional antenna shows a circle. A directional antenna shows a quarter circle pointing in its aim direction. Highlighted stations can exchange a bit on the next beat.": "Toque em uma antena para ver seu alcance. A omnidirecional mostra um círculo. A direcional mostra um quarto de círculo na direção em que aponta. As estações destacadas podem trocar um bit no pulso seguinte.",
   "Two calls on the same channel reaching one receiver on the same beat cancel there. Other receivers can still decode a single call. Change a fiber route or aim an antenna to separate the arrivals.": "Quando duas transmissões do mesmo canal chegam a um receptor no mesmo pulso, elas se anulam ali. Outros receptores ainda podem decodificar uma transmissão isolada. Mude o trajeto da fibra ou a direção da antena para separar as chegadas.",
   "First Fiber": "Primeira fibra",
   "Token Bend": "Curva da ficha",

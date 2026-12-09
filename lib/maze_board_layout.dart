@@ -97,7 +97,9 @@ class MazeBoardLayout {
   /// Distribute spare room across the steps between stationary cells and
   /// plate edges. The grid within each plate stays square at every bearing.
   MazeBoardLayout fittedTo(Size viewport) {
-    if (!sheet.fillPlayingArea || viewport.isEmpty) return this;
+    if (!sheet.fillPlayingArea || viewport.isEmpty || sheet.radioMounts.isNotEmpty) {
+      return this;
+    }
     final pitch = math.min(
       viewport.width / field.width,
       viewport.height / field.height,
@@ -129,7 +131,6 @@ class MazeBoardLayout {
   static const _stubContactReach = .50;
   static const socketWidth = .68;
   static const radioBadgeSize = Size(1.20, .74);
-  static const _antennaLead = .65;
 
   final _drawings = <MazePlate, MazeBoardLayout>{};
   MazeBoardLayout forPlate(MazePlate p) => p == plate
@@ -198,15 +199,32 @@ class MazeBoardLayout {
     return shifts;
   }
 
+  // Radio range is measured on a square grid. Keep station positions on that
+  // grid while the fibers inside each plate retain their rigid local pitch.
+  static const _radioPitch = 1.5;
+
+  Offset _radioPoint(Cell cell) {
+    for (final frame in sheet.plates) {
+      for (final shift in [const Cell(0, 0), ?frame.railOffset]) {
+        if (!frame.contains(cell - shift)) continue;
+        final half = (frame.side - 1) / 2;
+        final midpoint = Offset(half, half);
+        final origin = frame.origin + shift;
+        return (localPoint(origin) + midpoint) * _radioPitch +
+            localPoint(cell - origin) - midpoint;
+      }
+    }
+    return localPoint(cell) * _radioPitch;
+  }
+
   Offset _project(Cell cell) {
+    if (sheet.radioMounts.isNotEmpty) return _radioPoint(cell);
     // Both berths share a uniform pitch so the plate meets the fixed leads.
     if (_railGrid) {
       return localPoint(cell) + Offset(
-        _railColumns[cell.x.clamp(0, sheet.width - 1)] +
-            _radioSpacing.columns.where((gap) => gap < cell.x).length * _antennaLead,
-        _railRows[cell.y.clamp(0, sheet.height - 1)] +
-            _radioSpacing.rows.where((gap) => gap < cell.y).length * _antennaLead,
-      ) + (_radioSpacing.endpoints[cell] ?? Offset.zero);
+        _railColumns[cell.x.clamp(0, sheet.width - 1)],
+        _railRows[cell.y.clamp(0, sheet.height - 1)],
+      );
     }
     // Expand each distinct plate span once. Transfer strands share one sheet
     // coordinate system even when the plates are in different orientations.
@@ -214,8 +232,7 @@ class MazeBoardLayout {
         Offset(
           _axisShift(cell.x, true) + _staggeredGap(cell, true),
           _rowShift(cell) + _staggeredGap(cell, false),
-        ) +
-        (_radioSpacing.endpoints[cell] ?? Offset.zero);
+        );
   }
 
   // A staggered plate can end inside another plate’s projected axis span.
@@ -270,7 +287,6 @@ class MazeBoardLayout {
   // boundary, and leave the plate itself on its original square grid.
   List<_SideRuns> _findSideRuns() {
     if (sheet.fillPlayingArea ||
-        sheet.radioMounts.isNotEmpty ||
         sheet.plates.length != 1 ||
         sheet.rotors.isNotEmpty ||
         plate.rotates) {
@@ -317,9 +333,6 @@ class MazeBoardLayout {
     }
     shift +=
         stationarySteps * (horizontal ? leadSpacing.width : leadSpacing.height);
-    for (final gap in (horizontal ? _radioSpacing.columns : _radioSpacing.rows)) {
-      if (value > gap) shift += _antennaLead;
-    }
     return shift -
         (horizontal ? _xSavings : _ySavings)[value.clamp(
           0,
@@ -339,7 +352,7 @@ class MazeBoardLayout {
   }) {
     final count = horizontal ? sheet.width : sheet.height;
     final savings = List.filled(count, 0.0);
-    if (sheet.fillPlayingArea || sheet.radioMounts.isNotEmpty) return savings;
+    if (sheet.fillPlayingArea) return savings;
     int axis(Cell cell) => horizontal ? cell.x : cell.y;
     final direction = horizontal ? 0 : 1;
     bool inField(Cell cell) => include?.call(cell) ?? true;
@@ -392,52 +405,6 @@ class MazeBoardLayout {
     return savings;
   }
 
-  late final _radioSpacing = _spaceRadioLeads();
-
-  bool _gapInsidePlate(int gap, {required bool horizontal}) {
-    final spans = horizontal ? _xSpans : _ySpans;
-    if (spans.any((s) => s.start <= gap && gap < s.end - 1)) return true;
-    return sheet.plates.any((plate) {
-      final offset = plate.railOffset;
-      if (offset == null) return false;
-      final stop = plate.origin + offset;
-      final start = horizontal ? stop.x : stop.y;
-      return start <= gap && gap < start + plate.side - 1;
-    });
-  }
-
-  ({Set<int> columns, Set<int> rows, Map<Cell, Offset> endpoints})
-  _spaceRadioLeads() {
-    final columns = <int>{}, rows = <int>{};
-    final offsets = <Cell, Offset>{};
-    for (final entry in sheet.radioMounts.entries) {
-      final cell = entry.key, mount = entry.value;
-      // A radio badge is wider than one cell. Leave a visible gap when a
-      // receiver, fitting or another station occupies the next column.
-      for (final dx in [-1, 1]) {
-        final neighbor = cell + Cell(dx, 0);
-        final gap = math.min(cell.x, neighbor.x);
-        if ((_stations.contains(neighbor) || sheet.routingSites.contains(neighbor) ||
-            sheet.switchSites.containsKey(neighbor) || sheet.radioMounts.containsKey(neighbor)) &&
-            !_gapInsidePlate(gap, horizontal: true)) {
-          columns.add(gap);
-        }
-      }
-      final lead = headings[(mount.heading + (mount.transmits ? 2 : 0)) % 4];
-      final horizontal = lead.y == 0;
-      final next = cell + lead;
-      final gap = horizontal ? math.min(cell.x, next.x) : math.min(cell.y, next.y);
-      if (_gapInsidePlate(gap, horizontal: horizontal)) {
-        // A plate needs its square pitch. Extend only the stationary endpoint
-        // on the parallel track, staying within its original half-cell.
-        offsets[cell] = -localPoint(lead) * .42;
-      } else {
-        (horizontal ? columns : rows).add(gap);
-      }
-    }
-    return (columns: columns, rows: rows, endpoints: offsets);
-  }
-
   late final _xSpans = _spans(true), _ySpans = _spans(false);
   List<_PlateSpan> _spans(bool horizontal) {
     int start(MazePlate p) => horizontal ? p.origin.x : p.origin.y;
@@ -487,11 +454,7 @@ class MazeBoardLayout {
     final half = (p.side - 1) / 2;
     // Allow for a full turn next to the field, then enlarge only the edges
     // where a contact actually faces a fitting that needs more room.
-    var gap = p.rotates && sheet.radioMounts.isNotEmpty
-        ? math.max(0.0, drawing._sweep + .70 - (p.side + 1) / 2)
-        : p.rotates
-        ? 0.0
-        : .12;
+    var gap = p.rotates ? 0.0 : .12;
     final outward = headings[direction];
     final transverse = headings[direction.isEven ? 1 : 0];
     final edge = direction < 2 ? p.side - 1 : 0;
@@ -573,16 +536,6 @@ class MazeBoardLayout {
             (cell: entry.key, direction: d),
   };
 
-  /// Project fractional cell coordinates for the range preview. Range and aim
-  /// use the logical grid even where optical leads occupy extra drawing space.
-  Offset _projectSample(Offset sample) {
-    final x = sample.dx.floor(), y = sample.dy.floor();
-    final dx = sample.dx - x, dy = sample.dy - y;
-    final top = Offset.lerp(point(Cell(x, y)), point(Cell(x + 1, y)), dx)!;
-    final bottom = Offset.lerp(point(Cell(x, y + 1)), point(Cell(x + 1, y + 1)), dx)!;
-    return Offset.lerp(top, bottom, dy)!;
-  }
-
   final _wavefronts = Expando<RadioWavefront>();
 
   RadioWavefront wavefront(RadioWave wave) =>
@@ -592,16 +545,14 @@ class MazeBoardLayout {
     final antenna = wave.antenna;
     if (antenna == null) return RadioWavefront(Path(), const {}, 0);
     final center = point(wave.from);
-    final outline = _coverageOutline(wave.from, antenna, wave.aim);
     final distances = {
       for (final rx in wave.receivers) rx: (point(rx) - center).distance,
     };
-    // A listener can sit exactly on the boundary between two arc samples.
-    final reach = [
-      for (final p in outline) (p - center).distance,
-      ...distances.values,
-    ].reduce(math.max);
-    return RadioWavefront(Path()..addPolygon(outline, true), distances, reach);
+    return RadioWavefront(
+      radioCoverage(wave.from, antenna, wave.aim),
+      distances,
+      antenna.range * _radioPitch,
+    );
   }
 
   bool radioArrivedAt(JunctionMaze run, Cell cell, double progress) {
@@ -615,26 +566,17 @@ class MazeBoardLayout {
     return true;
   }
 
-  Path radioCoverage(Cell station, RadioAntenna antenna, int aim) =>
-      Path()..addPolygon(_coverageOutline(station, antenna, aim), true);
-
-  List<Offset> _coverageOutline(Cell station, RadioAntenna antenna, int aim) {
-    final center = localPoint(station);
-    final radius = antenna.range.toDouble();
-    final directional = antenna == RadioAntenna.directional;
-    final start = directional ? (aim * 2 - 1) * math.pi / 4 : 0.0;
-    final steps = directional ? 24 : 96;
-    Offset sample(double angle, double distance) => _projectSample(
-      center + Offset(math.cos(angle), math.sin(angle)) * distance,
+  Path radioCoverage(Cell station, RadioAntenna antenna, int aim) {
+    final center = point(station);
+    final circle = Rect.fromCircle(
+      center: center,
+      radius: antenna.range * _radioPitch,
     );
-    return [
-      if (directional)
-        for (var i = 0; i < antenna.range * 2; i++) sample(start, i / 2),
-      for (var i = 0; i <= steps; i++) sample(start + i * math.pi / 48, radius),
-      if (directional)
-        for (var i = antenna.range * 2 - 1; i > 0; i--)
-          sample(start + math.pi / 2, i / 2),
-    ];
+    if (antenna == RadioAntenna.omni) return Path()..addOval(circle);
+    return Path()
+      ..moveTo(center.dx, center.dy)
+      ..arcTo(circle, (aim * 2 - 1) * math.pi / 4, math.pi / 2, false)
+      ..close();
   }
 
   /// Break the outline on either side of each entering or leaving fiber.
@@ -781,6 +723,35 @@ class MazeBoardLayout {
     Offset end(int d) => d < 0
         ? center
         : joint(cell, cell + headings[d], rotatingTip: rotatingTip, run: run);
+    final mount = sheet.radioMounts[cell];
+    if (mount != null && (lane.a < 0 || lane.b < 0)) {
+      final d = (mount.heading + (mount.transmits ? 2 : 0)) % 4;
+      final port = end(d);
+      final axis = localPoint(headings[d]);
+      final delta = port - center;
+      final along = delta.dx * axis.dx + delta.dy * axis.dy;
+      if (delta == axis * along) {
+        final from = end(lane.a), to = end(lane.b);
+        return Path()..moveTo(from.dx, from.dy)..lineTo(to.dx, to.dy);
+      }
+      // Where a rigid plate meets the radio grid, keep a straight stem at
+      // the badge and ease the remaining offset into the plate contact.
+      final stemLength = math.min(.85, along);
+      final stem = center + axis * stemLength;
+      final bend = axis * ((along - stemLength) / 2);
+      if (lane.b < 0) {
+        return Path()
+          ..moveTo(port.dx, port.dy)
+          ..cubicTo(port.dx - bend.dx, port.dy - bend.dy,
+              stem.dx + bend.dx, stem.dy + bend.dy, stem.dx, stem.dy)
+          ..lineTo(center.dx, center.dy);
+      }
+      return Path()
+        ..moveTo(center.dx, center.dy)
+        ..lineTo(stem.dx, stem.dy)
+        ..cubicTo(stem.dx + bend.dx, stem.dy + bend.dy,
+            port.dx - bend.dx, port.dy - bend.dy, port.dx, port.dy);
+    }
     return fiberPassage(center, end(lane.a), end(lane.b));
   }
 }

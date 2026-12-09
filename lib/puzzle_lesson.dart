@@ -102,7 +102,7 @@ enum PuzzleLesson {
   directionalAntenna.tool(BuildTool.directionalAntenna),
   radioChannels(
     'Radio channels',
-    'Tap a radio mount to see its range. Watch the expanding wave carry the bit to a matching receiver on the next beat.',
+    'Tap an antenna to see its range. An omnidirectional antenna shows a circle. A directional antenna shows a quarter circle pointing in its aim direction. Highlighted stations can exchange a bit on the next beat.',
   ),
   interference(
     'Radio interference',
