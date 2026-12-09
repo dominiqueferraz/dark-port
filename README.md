@@ -68,3 +68,19 @@ The next build number is the highest saved or successfully archived number, plus
 Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 16 Group 2 sheets. Run the same command with `integration_test/radio_links_test.dart` for Radio Links and with `integration_test/route_memory_test.dart` for Route Memory. Run `integration_test/sliding_plates_test.dart` the same way to replay all 32 Group 5 builds.
 
 Run `flutter test test/board_alignment_test.dart` to audit visible board alignment at Fit. It measures the outermost painted components across compact, phone, and tablet viewports. It reports signed offsets from the safe viewport center and fails if a board is more than 2 points off center on either axis.
+
+### Audit source routes
+
+The regular Flutter suite audits every registered campaign sheet and Maze Lab’s Double Spiral. Run the following command for the per-level report.
+
+```sh
+flutter test --reporter expanded --dart-define=ROUTE_AUDIT_REPORT=true test/source_route_audit_test.dart
+```
+
+Add `--plain-name "Listening Post"` to inspect one sheet. New levels in the existing groups enter the audit through their normal sheet registration and reference builds. Add a reference provider when introducing a group.
+
+The audit replays the authored wins and searches from the opening board with zero, one or two changed cells. It tries the legal settings at each attempted fiber contact and includes remote radio stations. It flags an untouched win, a faster or smaller build earning the same awards, and award combinations missing from the references. An optical witness lists each part or printed junction, its launch cell, and the number of taps including initial placement. The star mask uses 1 for Delivery, 2 for the route goal and 4 for the bonus.
+
+Winning replays are also traced from each source and recovered radio pulse. The audit reports fixed source-to-terminal, source-to-TX and RX-to-TX leads, including through printed bends, Turn, NOT and token fittings. A printed junction left at its opening setting in every reference can still form part of a fixed lead. The report names both endpoints and the distance. Different transmitter aims that retain a common listener while selecting another count as a launch choice.
+
+Review each finding against the intended route. A new finding fails the test. A deliberately retained lead or simpler build has a specific entry and design reason in [the audit test](test/source_route_audit_test.dart). A resolved entry also fails so its note can be removed. Each small build runs up to 160 beats or the longest reference, whichever is greater, with a limit of 64 live pulses. The report counts interrupted runs. Larger builds and fixed leads outside the supplied replays can still contain shortcuts.

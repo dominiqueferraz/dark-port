@@ -5,63 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
 
-// On these optical sheets, the first edit that affects a pulse must lie on
-// its attempted path. Restart from launch after each edit, including misses
-// at open sockets and visits to fittings that have moved with a plate.
-void checkOpticalBuilds(MazeBuild build, Set<Cell> edited, int limit) {
-  final run = JunctionMaze.fromBuild(build);
-  final contacts = <Cell>{};
-  while (run.ending == null && run.beat < limit) {
-    if (edited.length < 2) {
-      for (final pulse in run.pulses) {
-        final next = pulse.position + headings[pulse.heading];
-        final owner = run.plateAt(next);
-        contacts.add(owner < 0 ? next : run.launchCellAt(next, owner));
-      }
-    }
-    run.step();
-  }
-  expect(run.ending?.won, isNot(true), reason: '${run.sheet.title} at $edited');
-  for (final at in contacts.difference(edited)) {
-    final sites = {...edited, at};
-    if (run.sheet.junctions.containsKey(at)) {
-      final edit = JunctionMaze.fromBuild(build);
-      for (var turns = 1; turns <= 2; turns++) {
-        edit.turnJunction(at);
-        checkOpticalBuilds(edit.build, sites, limit);
-      }
-    }
-    for (final tool in run.sheet.stock.keys) {
-      final edit = JunctionMaze.fromBuild(build);
-      if (!edit.canFit(at, tool)) continue;
-      for (var i = 0; i < fittingSettings(tool, run.sheet, at); i++) {
-        expect(edit.fit(at, tool), isTrue);
-        checkOpticalBuilds(edit.build, sites, limit);
-      }
-    }
-  }
-}
-
 void main() {
-  for (final (sheet, longestReference) in [
-    (puzzleSet.sheets[4], 54),
-    (puzzleSet.sheets[5], 64),
-    (puzzleSet.sheets[26], 23),
-    (puzzleSet.sheets[28], 66),
-    (branchingPassages.sheets[6], 41),
-  ]) {
-    test(
-      '${sheet.number} cannot match a reference delivery with two edits',
-      () {
-        checkOpticalBuilds(
-          JunctionMaze(sheet: sheet).build,
-          {},
-          longestReference,
-        );
-      },
-    );
-  }
-
   test('Return Crossing can reuse moving clocks on both plates', () {
     for (final (near, far, stars) in [(1, 3, 3), (2, 1, 5)]) {
       final run = fitPieces(puzzleSet.sheets[5], [

@@ -1,0 +1,34 @@
+import 'package:dark_port/junction_maze.dart';
+
+import 'branch_builds.dart';
+import 'double_spiral_builds.dart';
+import 'group_builds.dart';
+import 'maze_replay.dart';
+import 'memory_builds.dart';
+import 'radio_builds.dart';
+import 'rail_builds.dart';
+
+Iterable<JunctionMaze> referenceBuilds(MazeSheet sheet) sync* {
+  if (sheet == doubleSpiral) {
+    yield fitPieces(sheet, doubleSpiralDelivery);
+    yield fitPieces(sheet, doubleSpiralShortcut);
+  } else if (sheet.group == 1) {
+    for (final route in routes[sheet.slot]!) {
+      yield assemble(sheet.slot, route);
+    }
+  } else if (sheet.group == 2) {
+    for (final fits in branchBuilds[sheet.slot - 1]) {
+      yield fitPieces(sheet, fits);
+    }
+  } else {
+    final builds = switch (sheet.group) {
+      3 => radioBuilds,
+      4 => memoryBuilds,
+      5 => railBuilds,
+      _ => throw StateError('Missing reference builds for ${sheet.title}'),
+    };
+    for (final route in builds[sheet.slot - 1]) {
+      yield assembleRoute(sheet, route);
+    }
+  }
+}

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/branch_builds.dart';
-import 'support/double_spiral_builds.dart';
+import 'support/reference_builds.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
@@ -28,30 +28,6 @@ JunctionMaze fullRoute(MazeSheet sheet) {
   return sheet.group == 1
       ? assemble(sheet.slot, routes[sheet.slot]!.first)
       : fitPieces(sheet, branchBuilds[sheet.slot - 1].first);
-}
-
-Iterable<JunctionMaze> referenceBuilds(MazeSheet sheet) sync* {
-  if (sheet == doubleSpiral) {
-    yield fitPieces(sheet, doubleSpiralDelivery);
-    yield fitPieces(sheet, doubleSpiralShortcut);
-  } else if (sheet.group == 1) {
-    for (final route in routes[sheet.slot]!) {
-      yield assemble(sheet.slot, route);
-    }
-  } else if (sheet.group == 2) {
-    for (final fits in branchBuilds[sheet.slot - 1]) {
-      yield fitPieces(sheet, fits);
-    }
-  } else {
-    final builds = switch (sheet.group) {
-      3 => radioBuilds,
-      4 => memoryBuilds,
-      _ => railBuilds,
-    };
-    for (final route in builds[sheet.slot - 1]) {
-      yield assembleRoute(sheet, route);
-    }
-  }
 }
 
 // Record the directed legs actually traveled, including arrivals consumed
