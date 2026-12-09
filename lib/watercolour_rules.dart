@@ -86,6 +86,7 @@ class WatercolourBar extends StatelessWidget {
 /// The first contact and its angled track are taken from the board's fiber geometry.
 class SheetPanelFrame extends CustomPainter {
   const SheetPanelFrame(this.sheet);
+  static const cornerCut = 8.0;
   final SheetStyle sheet;
 
   @override
@@ -127,12 +128,12 @@ class SheetPanelFrame extends CustomPainter {
     }
     const ink = SheetStyle.fittingInk;
     final outline = Path()
-      ..moveTo(rect.left + 8, rect.top)
+      ..moveTo(rect.left + cornerCut, rect.top)
       ..lineTo(rect.right, rect.top)
-      ..lineTo(rect.right, rect.bottom - 8)
-      ..lineTo(rect.right - 8, rect.bottom)
+      ..lineTo(rect.right, rect.bottom - cornerCut)
+      ..lineTo(rect.right - cornerCut, rect.bottom)
       ..lineTo(rect.left, rect.bottom)
-      ..lineTo(rect.left, rect.top + 8)
+      ..lineTo(rect.left, rect.top + cornerCut)
       ..close();
     final paint = Paint()..color = ink.withValues(alpha: .035);
     canvas.drawPath(outline, paint);
@@ -143,8 +144,8 @@ class SheetPanelFrame extends CustomPainter {
     canvas.drawPath(outline, paint);
     final lead = Path()
       ..moveTo(rect.left, rect.top + 17)
-      ..lineTo(rect.left, rect.top + 8)
-      ..lineTo(rect.left + 8, rect.top)
+      ..lineTo(rect.left, rect.top + cornerCut)
+      ..lineTo(rect.left + cornerCut, rect.top)
       ..lineTo(rect.left + 32, rect.top);
     paint
       ..color = ink

@@ -194,7 +194,15 @@ class DraftingAlertDialog extends StatelessWidget {
           : const BoxConstraints(maxWidth: 390),
       backgroundColor: sheet.paper,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(),
+      shape: sheet.usesFiberConsole
+          ? const BeveledRectangleBorder(
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(SheetPanelFrame.cornerCut),
+                bottomRight: Radius.circular(SheetPanelFrame.cornerCut),
+              ),
+            )
+          : const RoundedRectangleBorder(),
+      clipBehavior: Clip.antiAlias,
       child: SheetBackground(
         style: sheet,
         child: CustomPaint(
