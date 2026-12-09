@@ -549,10 +549,13 @@ class HelpEntry extends StatelessWidget {
   const HelpEntry({
     super.key,
     required this.title,
-    required this.description,
+    this.description,
+    this.body,
     this.leading,
-  });
-  final String title, description;
+  }) : assert((description == null) != (body == null));
+  final String title;
+  final String? description;
+  final Widget? body;
   final Widget? leading;
 
   @override
@@ -576,7 +579,7 @@ class HelpEntry extends StatelessWidget {
                     spacing: .4,
                   ),
                 ),
-                Text(context.t(description)),
+                body ?? Text(context.t(description!)),
               ],
             ),
           ),

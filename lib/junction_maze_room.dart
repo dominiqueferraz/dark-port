@@ -16,7 +16,7 @@ import 'game_audio.dart';
 import 'maze_grid.dart' show Cell, headings, cellLabel;
 import 'maze_board_layout.dart';
 import 'parts_tray.dart';
-import 'output_readout.dart';
+import 'puzzle_objective.dart';
 import 'solution_stars.dart';
 import 'puzzle_console.dart';
 import 'puzzle_lesson.dart';
@@ -351,9 +351,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 label: context.t(marks & mask != 0 ? 'Earned' : 'Unearned'),
                 child: HelpEntry(
                   title: title,
-                  description: context.t(text, {
-                    'beats': widget.sheet.parBeats ?? 0,
-                  }),
+                  body: StarObjective(
+                    context.t(text, {
+                      'beats': widget.sheet.parBeats ?? 0,
+                      'pattern': widget.sheet.outputTarget.join(' '),
+                    }),
+                    delivery: mask == 1 ? widget.sheet : null,
+                  ),
                   leading: SolutionStar(earned: marks & mask != 0, size: 20),
                 ),
               ),
@@ -1106,13 +1110,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           );
         },
       ),
-      outputReadout: widget.sheet.outputTarget.isEmpty
-          ? null
-          : OutputReadout(
-              key: const ValueKey('puzzle-output-readout'),
-              target: widget.sheet.outputTarget,
-              filled: run.outputFilled,
-            ),
+      objective: PuzzleObjective(run),
       playbackMessage: status == null
           ? null
           : run.arrivingRadio.isEmpty

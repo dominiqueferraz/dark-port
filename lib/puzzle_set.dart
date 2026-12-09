@@ -413,7 +413,7 @@ final _sheets = [
     slot: 10,
     progressId: 'first-write',
     title: 'First Write',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 4,
     frames: const [(Cell(0, 0), 2, false)],
@@ -436,7 +436,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.shortCircuit,
     progressId: 'bit-wheel',
     title: 'Bit Wheel',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     frames: const [(Cell(3, 1), 9, true)],
     rows: const [
       '.┌───┐.......',
@@ -474,7 +474,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.shortExchange,
     progressId: 'coupled-return',
     title: 'Coupled Return',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     frames: const [(Cell(1, 1), 8, true), (Cell(13, 1), 5, true)],
     rows: const [
       '...┌──────────┐╷....',
@@ -516,7 +516,7 @@ final _sheets = [
     slot: 13,
     progressId: 'two-arrivals',
     title: 'Two Arrivals',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 5,
     frames: const [(Cell(2, 0), 2, false)],
@@ -542,7 +542,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.twinDelivery,
     progressId: 'carbon-copy',
     title: 'Carbon Copy',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     frames: const [(Cell(4, 3), 6, false)],
     rows: const [
       '...o──────o....',
@@ -575,7 +575,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.relayDelivery,
     progressId: 'relay-copies',
     title: 'Relay Copies',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     frames: const [(Cell(10, 1), 7, true)],
     rows: const [
       '.....┌┐.....┌─┐...',
@@ -838,7 +838,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.quickPair,
     progressId: 'negative-space',
     title: 'Negative Space',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     frames: const [(Cell(4, 2), 5, false)],
     rows: const [
       '.....╷......',
@@ -903,7 +903,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.shortRelay,
     progressId: 'borrowed-turn',
     title: 'Borrowed Turn',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     frames: const [(Cell(4, 4), 7, true)],
     insertPatterns: const [InsertPattern.highOutlet],
     rows: const [

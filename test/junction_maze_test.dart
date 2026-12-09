@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/output_readout.dart';
+import 'package:dark_port/puzzle_objective.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart' show Cell;
@@ -23,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'support/board_gestures.dart';
 import 'support/board_paint.dart';
 import 'support/group_builds.dart';
+import 'support/maze_replay.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -44,6 +46,58 @@ void main() {
       await Future<void>.delayed(Duration.zero);
     });
     await t.pumpAndSettle();
+  }
+
+  testWidgets('Second Pass shows the objective and live terminal readings', (
+    t,
+  ) async {
+    final sheet = MazeSheet.atSlot(5);
+    await openSheet(t, sheet, SheetStyle.harbourEnamel);
+    final panel = find.byKey(const ValueKey('puzzle-objective-scroll'));
+    Finder inPanel(String text) =>
+        find.descendant(of: panel, matching: find.text(text));
+    expect(inPanel('Deliver the 1 to R1.'), findsOneWidget);
+    expect(inPanel('Optional token'), findsOneWidget);
+    expect(inPanel('Receiver'), findsOneWidget);
+    final sockets = find.descendant(
+      of: panel,
+      matching: find.byType(PuzzleDigitSocket),
+    );
+    List<bool> filled() =>
+        t.widgetList<PuzzleDigitSocket>(sockets).map((s) => s.filled).toList();
+    expect(filled(), [false, false]);
+    final route = routes[5]!.first;
+    for (final fit in route.fits) {
+      await replayFit(t, fit);
+    }
+    await t.tap(find.byTooltip('Play'));
+    await t.pump();
+    await t.pump(JunctionMazeRoom.beatDurationFor(sheet) * route.beats);
+    expect(filled().last, isTrue);
+    await t.tap(find.byTooltip('Rewind'));
+    await t.pump();
+    expect(filled(), [false, false]);
+  });
+
+  for (final (slot, digits) in [(11, [0, 1, 1]), (21, [1, 0, 1, 1, 0, 0])]) {
+    testWidgets('Delivery star shows bit sockets for sheet $slot', (t) async {
+      final sheet = MazeSheet.atSlot(slot);
+      await openSheet(t, sheet, SheetStyle.fiberConsole);
+      if (slot == 11) {
+        expect(find.text('Fill OUT with the pattern below.'), findsOneWidget);
+        final row = find.byKey(const ValueKey('puzzle-output-readout'));
+        final sockets = find.descendant(of: row, matching: find.byType(PuzzleDigitSocket));
+        expect(t.widgetList<PuzzleDigitSocket>(sockets).map((s) => s.digit), digits);
+      }
+      await t.tap(find.byKey(const ValueKey('solution-stars')));
+      await t.pumpAndSettle();
+      final delivery = find.descendant(
+        of: find.byType(DraftingAlertDialog),
+        matching: find.byType(StarObjective),
+      ).first;
+      final sockets = find.descendant(of: delivery, matching: find.byType(PuzzleDigitSocket));
+      expect(t.widgetList<PuzzleDigitSocket>(sockets).map((s) => s.digit), digits);
+    });
   }
 
   test(
@@ -554,7 +608,7 @@ void main() {
             t.getCenter(find.byTooltip('Erase')).dx,
             t.getCenter(find.byTooltip('Settings')).dx,
           );
-          expect(find.text(sheet.objective), findsNothing);
+          expect(find.text(sheet.objective.replaceAll('{pattern}', 'the pattern below')), findsOneWidget);
           final tray = t.getRect(find.byKey(const ValueKey('tray-frame')));
           expect(tray.left, greaterThan(info.left + 6));
           expect(tray.right, lessThan(info.right - 6));
@@ -659,8 +713,12 @@ void main() {
             expect(size, previous);
           }
           final digits = find.byType(PuzzleDigitSocket);
+          final outputDigits = find.descendant(
+            of: find.byType(OutputReadout),
+            matching: digits,
+          );
           expect(
-            t.widgetList<PuzzleDigitSocket>(digits).map((digit) => digit.digit),
+            t.widgetList<PuzzleDigitSocket>(outputDigits).map((digit) => digit.digit),
             sheet.outputTarget,
           );
           for (var i = 0; i < digits.evaluate().length; i++) {

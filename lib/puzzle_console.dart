@@ -7,6 +7,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'sheet_icons.dart';
 import 'localization.dart';
+import 'parts_tray.dart';
 import 'sheet_style.dart';
 import 'sheet_rules.dart';
 
@@ -175,7 +176,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.board,
     this.boardColor,
     required this.header,
-    this.outputReadout,
+    required this.objective,
     this.playbackMessage,
     required this.title,
     this.titleMark,
@@ -197,7 +198,8 @@ class PuzzleConsole extends StatelessWidget {
   final Key? trayRegionKey;
   final Widget board;
   final Widget header, tray;
-  final Widget? outputReadout, playbackMessage;
+  final Widget objective;
+  final Widget? playbackMessage;
   final List<IconButton> tools;
 
   @override
@@ -284,19 +286,46 @@ class PuzzleConsole extends StatelessWidget {
         children: [
           header,
           const SizedBox(height: gap),
-          SheetSectionLabel(
-            title,
-            key: const ValueKey('puzzle-title'),
-            labelMark: titleMark,
-            trailing: status,
-            accent: titleAccent,
-          ),
-          const SizedBox(height: gap),
           Expanded(
             child: LayoutBuilder(
               builder: (context, available) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      // Leave space for the tray heading and one row of parts.
+                      maxHeight: math.max(
+                        available.maxHeight * .42,
+                        available.maxHeight - gap - PartsTray.tileHeight -
+                            MediaQuery.textScalerOf(context).scale(21) - 20,
+                      ),
+                    ),
+                    child: SingleChildScrollView(
+                      key: const ValueKey('puzzle-objective-scroll'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SheetSectionLabel(
+                            title,
+                            key: const ValueKey('puzzle-title'),
+                            labelMark: titleMark,
+                            trailing: status,
+                            accent: titleAccent,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: objective,
+                          ),
+                          if (playbackMessage case final message?)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                              child: message,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: gap),
                   Expanded(
                     key: trayRegionKey,
                     child: Padding(
@@ -327,28 +356,6 @@ class PuzzleConsole extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (outputReadout != null || playbackMessage != null)
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: available.maxHeight * .42,
-                      ),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ?outputReadout,
-                            if (playbackMessage case final message?)
-                              Padding(
-                                padding: EdgeInsets.only(
-                                  top: outputReadout == null ? 0 : 4,
-                                ),
-                                child: message,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),

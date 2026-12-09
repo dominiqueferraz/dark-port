@@ -43,7 +43,7 @@ final _radioFinales = [
     slot: 26,
     id: 'beat-exchange',
     title: 'Beat Exchange',
-    objective: 'Write the 0 and the 1 at OUT in order.',
+    objective: orderedOutputObjective,
     par: 28,
     rows: const [
       '┌┐┌─╴┌─┬┐',

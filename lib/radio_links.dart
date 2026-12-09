@@ -100,7 +100,7 @@ final _radioSheets = [
     slot: 5,
     id: 'shared-channel',
     title: 'Shared Channel',
-    objective: 'Write 1 then 0 without a radio collision.',
+    objective: 'Fill OUT with {pattern} without a radio collision.',
     par: 18,
     rows: const [
       '............',
@@ -167,7 +167,7 @@ final _radioSheets = [
     slot: 7,
     id: 'narrow-beam',
     title: 'Narrow Beam',
-    objective: 'Aim the antenna to deliver a 1 to OUT.',
+    objective: 'Aim the antenna to fill OUT with {pattern}.',
     par: 12,
     rows: const [
       '...╶───────o..O..',
@@ -292,7 +292,7 @@ final _radioSheets = [
     slot: 10,
     id: 'crossed-channels',
     title: 'Crossed Channels',
-    objective: 'Use both channels to write 1 then 0 at OUT.',
+    objective: 'Use both channels to fill OUT with {pattern}.',
     par: 33,
     rows: const [
       '..........╶──╴.....',
@@ -391,7 +391,7 @@ final _radioSheets = [
     slot: 12,
     id: 'parity-loop',
     title: 'Parity Loop',
-    objective: 'Write 1, 0, 1, 1 at OUT.',
+    objective: orderedOutputObjective,
     par: 76,
     rows: const [
       '...┌─────┐.....',
@@ -568,7 +568,7 @@ final _radioSheets = [
     slot: 16,
     id: 'clear-to-send',
     title: 'Clear to Send',
-    objective: 'Write two ones at OUT.',
+    objective: orderedOutputObjective,
     par: 32,
     rows: const [
       '.................',
@@ -666,7 +666,7 @@ final _radioSheets = [
     slot: 18,
     id: 'split-horizon',
     title: 'Split Horizon',
-    objective: 'Write 0 then 1 at OUT.',
+    objective: orderedOutputObjective,
     par: 15,
     rows: const [
       '..............',
@@ -763,7 +763,7 @@ final _radioSheets = [
     slot: 20,
     id: 'carrier-word',
     title: 'Carrier Word',
-    objective: 'Fill OUT with 1, 0, 0, 1, 1, 0.',
+    objective: orderedOutputObjective,
     par: 98,
     rows: const [
       '........╷..',
@@ -798,7 +798,7 @@ final _radioSheets = [
     slot: 21,
     id: 'common-bearing',
     title: 'Common Bearing',
-    objective: 'Write 1 then 0 through the turning disc and its plate.',
+    objective: 'Fill OUT with {pattern} through the turning disc and its plate.',
     par: 37,
     rows: const [
       '.........O......',
@@ -908,7 +908,7 @@ final _radioSheets = [
     slot: 23,
     id: 'selective-hearing',
     title: 'Selective Hearing',
-    objective: 'Separate the two calls and write 0 then 1 at OUT.',
+    objective: 'Separate the two calls to fill OUT with {pattern}.',
     par: 19,
     rows: const [
       '...................',

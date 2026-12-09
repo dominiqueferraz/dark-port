@@ -239,6 +239,12 @@ void main() {
     }
   });
 
+  test('every ordered output objective references the live target pattern', () {
+    for (final sheet in allMazeSheets.where((s) => s.outputTarget.isNotEmpty)) {
+      expect(sheet.objective, contains('{pattern}'), reason: sheet.title);
+    }
+  });
+
   test('every sheet with an output sequence has one physical OUT station', () {
     for (final sheet in puzzleSet.sheets.where(
       (s) => s.outputTarget.isNotEmpty,
