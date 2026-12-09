@@ -1255,7 +1255,7 @@ void main() {
             );
             await t.pumpAndSettle();
             for (final action in actions.fits) {
-              await replayFit(t, sheet, action);
+              await replayFit(t, action);
             }
             for (final (cell, turns) in actions.junctions) {
               for (var turn = 0; turn < turns; turn++) {

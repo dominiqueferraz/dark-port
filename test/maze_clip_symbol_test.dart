@@ -132,15 +132,18 @@ void main() {
       expect(t.getSemantics(mount).value, 'Clockwise for southbound 1');
       expect(find.descendant(of: tray, matching: find.text('Clock targets')), findsNothing);
 
-      await t.tap(mount);
-      await t.pump();
-      expect(t.getSemantics(mount).hint, 'A 1 turns E clockwise with the arrow and counterclockwise against it');
-      expect(t.getSemantics(mount).value, 'Clockwise for southbound 1');
+      for (final (mark, heading) in [
+        ('W', 'northbound'),
+        ('E', 'southbound'),
+        ('E', 'northbound'),
+        ('W', 'southbound'),
+      ]) {
+        await t.tap(mount);
+        await t.pump();
+        expect(t.getSemantics(mount).hint, 'A 1 turns $mark clockwise with the arrow and counterclockwise against it');
+        expect(t.getSemantics(mount).value, 'Clockwise for $heading 1');
+      }
       await t.longPress(mount);
-      await t.pump();
-      expect(t.getSemantics(mount).hint, 'A 1 turns E clockwise with the arrow and counterclockwise against it');
-      expect(t.getSemantics(mount).value, 'Clockwise for northbound 1');
-      await t.tap(mount);
       await t.pump();
       expect(t.getSemantics(mount).hint, 'A 1 turns W clockwise with the arrow and counterclockwise against it');
       expect(t.getSemantics(mount).value, 'Clockwise for northbound 1');

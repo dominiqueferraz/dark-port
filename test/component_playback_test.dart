@@ -56,7 +56,7 @@ void main() {
         (t) async {
           await openSheet(t, sheet, style, reduceMotion: false);
           for (final action in fits) {
-            await replayFit(t, sheet, action);
+            await replayFit(t, action);
           }
           for (final (cell, taps) in junctions) {
             for (var i = 0; i < taps; i++) {
@@ -91,7 +91,7 @@ void main() {
         final sheet = MazeSheet.atSlot(1);
         final route = routes[1]!.first;
         await openSheet(t, sheet, style, reduceMotion: false);
-        await replayFit(t, sheet, route.fits.single);
+        await replayFit(t, route.fits.single);
         for (final (cell, taps) in route.junctions) {
           for (var i = 0; i < taps; i++) {
             await t.tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
@@ -148,7 +148,7 @@ void main() {
     ) async {
       final sheet = MazeSheet.atSlot(1);
       await openSheet(t, sheet, style, reduceMotion: false);
-      await replayFit(t, sheet, routes[1]!.first.fits.single);
+      await replayFit(t, routes[1]!.first.fits.single);
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       const lastMillisecond = Duration(milliseconds: 1);

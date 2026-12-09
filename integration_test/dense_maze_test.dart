@@ -90,7 +90,7 @@ void main() {
           await drag.moveTo(tester.getCenter(target));
           await drag.up();
           await tester.pumpAndSettle();
-          await replayFit(tester, doubleSpiral, action, alreadyFitted: true);
+          await replayFit(tester, action, alreadyFitted: true);
         }
         await capture('built-$marks');
         await tester.tap(find.byTooltip('Play'));

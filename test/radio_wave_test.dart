@@ -81,7 +81,7 @@ void main() {
           }
 
           for (final action in route.fits) {
-            await replayFit(t, sheet, action);
+            await replayFit(t, action);
           }
           for (final (cell, taps) in route.junctions) {
             for (var i = 0; i < taps; i++) {

@@ -28,10 +28,12 @@ void main() {
       final mount = find.byKey(const ValueKey('fit-6-2'));
       await t.tap(mount);
       await t.pump();
-      await t.longPress(mount);
+      await t.tap(mount);
       await t.pump();
       const plateCell = Cell(2, 3);
       final carriedClock = find.byKey(const ValueKey('fit-2-3'));
+      await t.tap(carriedClock);
+      await t.pump();
       await t.tap(carriedClock);
       await t.pump();
       await t.tap(carriedClock);

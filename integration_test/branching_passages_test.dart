@@ -81,7 +81,7 @@ void main() {
               }
               continue;
             }
-            await replayFit(tester, sheet, action);
+            await replayFit(tester, action);
           }
           if (j == 0) await capture('${sheet.number}-built');
           await tester.tap(find.byTooltip('Play'));

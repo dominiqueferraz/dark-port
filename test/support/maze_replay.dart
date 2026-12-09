@@ -62,7 +62,6 @@ JunctionMaze fitPieces(MazeSheet sheet, List<FitAction> fits) {
 
 Future<void> replayFit(
   WidgetTester tester,
-  MazeSheet sheet,
   FitAction action, {
   bool alreadyFitted = false,
 }) async {
@@ -76,18 +75,8 @@ Future<void> replayFit(
     await tester.tap(target);
     await tester.pump();
   }
-  // The route fixtures count the original combined cycle, which used
-  // two edits per target and reversed the arrow on the first edit.
-  final edits = taps - 1;
-  final severalTargets =
-      tool == BuildTool.clock && sheet.clockTargetsAt(cell).length > 1;
-  final extraTaps = severalTargets ? edits ~/ 2 : edits;
-  for (var i = 0; i < extraTaps; i++) {
+  for (var i = 1; i < taps; i++) {
     await tester.tap(target);
-    await tester.pump();
-  }
-  if (severalTargets && edits.isOdd) {
-    await tester.longPress(target);
     await tester.pump();
   }
 }

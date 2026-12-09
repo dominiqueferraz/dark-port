@@ -173,7 +173,7 @@ void main() {
           await capture('sheet-${sheet.number}-opening');
 
           for (final action in route.fits) {
-            await replayFit(tester, sheet, action);
+            await replayFit(tester, action);
           }
           for (final (cell, taps) in route.junctions) {
             for (var i = 0; i < taps; i++) {
@@ -191,7 +191,7 @@ void main() {
             await tester.drag(fitted, panel.center - tester.getCenter(fitted));
             await tester.pumpAndSettle();
             expect(find.byKey(ValueKey('tool-${tool.name}')), findsOneWidget);
-            await replayFit(tester, sheet, action);
+            await replayFit(tester, action);
           }
           await capture('sheet-${sheet.number}-built');
           if (sheet.slot == 6) {

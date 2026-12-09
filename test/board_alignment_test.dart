@@ -26,7 +26,7 @@ void main() {
 
     await pinchBoard(tester, viewport.center, fromRadius: 40, toRadius: 48);
     for (final action in route.fits) {
-      await replayFit(tester, sheet, action);
+      await replayFit(tester, action);
     }
     await settleArtworkFit(tester);
     expect(boardPaintProjection(tester)(Offset.zero), openingOrigin);

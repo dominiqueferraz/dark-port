@@ -82,7 +82,7 @@ void replayGroup({
           await dismissPuzzleTips(tester);
           if (routeIndex == 0) await capture('${sheet.number}-opening');
           for (final action in route.fits) {
-            await replayFit(tester, sheet, action);
+            await replayFit(tester, action);
           }
           for (final (cell, taps) in route.junctions) {
             for (var i = 0; i < taps; i++) {

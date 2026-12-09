@@ -155,7 +155,7 @@ enum PuzzleLesson {
     fixedFrame when page.contains(elbow) =>
       'The plate stays still. Fit the elbow and tap it to connect neighboring ends.',
     rotating when page.contains(clock) =>
-      'Fit CLK on a straight fiber. Only a 1 turns the target, 90° clockwise with the arrow or counterclockwise against it. With one target, tap CLK to reverse its arrow. The triangle marks the plate’s angle.',
+      'Fit CLK on a straight fiber. Only a 1 turns the target, 90° clockwise with the arrow or counterclockwise against it. Tap the fitted CLK to reverse its arrow. The triangle marks the plate’s angle.',
     sliding when page.contains(tripSwitch) =>
       'Fit a trip switch on a straight fiber. Either bit sends the plate to its other stop. The plate must be empty when it moves.',
     copy =>

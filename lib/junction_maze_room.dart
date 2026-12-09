@@ -624,13 +624,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       child: GestureDetector(
         key: ValueKey('fit-${cell.x}-${cell.y}'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => fit(
-          cell,
-          tool,
-          clockEdit: changesClockTarget
-              ? ClockEdit.changeTarget
-              : ClockEdit.reverseArrow,
-        ),
+        onTap: () => fit(cell, tool, clockEdit: ClockEdit.cycleSettings),
         onLongPress: fitted == null ? null : () => fit(cell, fitted),
       ),
     );
@@ -1168,7 +1162,7 @@ const trayRule =
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. CLK applies turns for the next beat. Opposite turns on the same target cancel.';
 const clockTargetRule =
-    'When several plates or discs can turn, tap a fitted CLK to cycle through them. Match its small letter to the target. Hold CLK to reverse its arrow. With one target, tap to reverse the arrow.';
+    'Tap a fitted CLK once to reverse its arrow. Tap again to advance to the next available target with the original arrow direction. Match the letter on CLK to its plate or disc.';
 
 const clockDirectionNames = [
   'Clockwise for eastbound 1',
