@@ -335,16 +335,9 @@ void main() {
           final reason = '${sheet.title}, ${style.name}, $size';
           final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
           final view = t.getRect(find.byKey(const ValueKey('playing-area')));
-          expect(
-            view,
-            Rect.fromLTRB(
-              pane.left + insets.left,
-              pane.top + insets.top,
-              pane.right,
-              pane.bottom - insets.bottom,
-            ),
-            reason: reason,
-          );
+          final safe = insets.deflateRect(Offset.zero & size);
+          expect(view.intersect(safe), view, reason: reason);
+          expect(view.center, pane.center, reason: reason);
           final layout = MazeBoardLayout(sheet).fittedTo(view.size);
           final first = mounts.first;
           final last = mounts.last;
@@ -394,7 +387,6 @@ void main() {
               reason: reason,
             );
 
-            final safe = insets.deflateRect(Offset.zero & size);
             final nearTop = safe.topLeft + const Offset(4, 4);
             await drag.moveTo(nearTop);
             await t.pump();
@@ -434,15 +426,9 @@ void main() {
       await t.pumpAndSettle();
       final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
       final view = t.getRect(find.byKey(const ValueKey('playing-area')));
-      expect(
-        view,
-        Rect.fromLTRB(
-          pane.left + insets.left,
-          pane.top,
-          pane.right,
-          pane.bottom - insets.bottom,
-        ),
-      );
+      expect(view.center, pane.center);
+      expect(view.width, closeTo(pane.width - 2 * insets.left, .01));
+      expect(view.height, closeTo(pane.height - 2 * insets.bottom, .01));
       final disc = t.getRect(find.byKey(const ValueKey('rotor-A')));
       expect(disc.width, closeTo(disc.height, .01));
       final pitch = disc.width / 3;

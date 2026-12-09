@@ -126,21 +126,11 @@ class SheetDivider extends StatelessWidget {
 
 /// The rolled navy lip and fine highlight of a vitreous enamel sign.
 class EnamelSignRim extends CustomPainter {
-  const EnamelSignRim({this.dividerX});
-  final double? dividerX;
+  const EnamelSignRim();
 
   @override
   void paint(Canvas canvas, Size size) {
     final face = Offset.zero & size;
-    if (dividerX case final divider?) {
-      _sign(canvas, Rect.fromLTRB(0, 0, divider, face.bottom));
-      _sign(canvas, Rect.fromLTRB(divider, 0, face.right, face.bottom));
-    } else {
-      _sign(canvas, face);
-    }
-  }
-
-  void _sign(Canvas canvas, Rect face) {
     if (face.shortestSide < 24) return;
     final rim = RRect.fromRectAndRadius(face.deflate(2), const Radius.circular(12));
     final pen = Paint()
@@ -171,5 +161,5 @@ class EnamelSignRim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(EnamelSignRim old) => dividerX != old.dividerX;
+  bool shouldRepaint(EnamelSignRim old) => false;
 }

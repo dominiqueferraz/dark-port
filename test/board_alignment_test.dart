@@ -36,7 +36,8 @@ void main() {
     await tester.pumpAndSettle(); // Let the receiver’s delivery pulse finish.
     await settleArtworkFit(tester);
 
-    final offset = (await paintedBoardBounds(tester)).center - viewport.center;
+    final pane = tester.getRect(find.byKey(const ValueKey('board-pane')));
+    final offset = (await paintedBoardBounds(tester)).center - pane.center;
     expect(offset.dx, closeTo(0, 2));
     expect(offset.dy, closeTo(0, 2));
   });
@@ -74,11 +75,19 @@ void main() {
             ),
           );
           await settleArtworkFit(tester);
-          final viewport = tester.getRect(
-            find.byKey(const ValueKey('playing-area')),
-          );
+          // Measure the pane the player sees, including space reserved for hardware.
+          final screen = tester.getRect(find.byType(Scaffold));
+          final console = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
+          final pane = tester.getRect(find.byKey(const ValueKey('board-pane')));
+          expect(pane.left, screen.left);
+          expect(pane.top, screen.top);
+          expect(pane.bottom, screen.bottom);
+          expect(console.left - pane.right, closeTo(8, .01));
           final artwork = await paintedBoardBounds(tester);
-          final offset = artwork.center - viewport.center;
+          final offset = artwork.center - pane.center;
+          final safe = insets.deflateRect(screen).intersect(pane);
+          expect(artwork.intersect(safe), artwork,
+              reason: '${sheet.title} in ${style.name} extends beyond the safe board pane');
           if (offset.dx.abs() > tolerance || offset.dy.abs() > tolerance) {
             final label = '${sheet.number} ${sheet.title}';
             flagged

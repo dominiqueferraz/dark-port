@@ -14,6 +14,7 @@ const _toolbarDivider = DraftingCellDivider(width: .75, indent: 12);
 const _sheetNumberWidth = 38.0;
 const _navigationButtonCount = 4;
 const _panelPadding = 6.0;
+const _paneGap = 8.0;
 
 // The outer playback controls share the navigation's edge widths.
 double _edgeButtonWidth(double width) => math.min(
@@ -217,52 +218,58 @@ class PuzzleConsole extends StatelessWidget {
             safeWidth * .50,
             math.max(toolbarWidth, safeWidth / 3),
           );
-          final panes = Row(
+          final verticalInset = math.max(insets.top, insets.bottom);
+          Widget frame(Widget child) => sheet.usesEnamel
+              ? CustomPaint(foregroundPainter: const EnamelSignRim(), child: child)
+              : child;
+          return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: Padding(
-                  key: const ValueKey('board-pane'),
-                  // The side panel already accounts for the right inset.
-                  padding: EdgeInsets.fromLTRB(
-                    insets.left,
-                    insets.top,
-                    0,
-                    insets.bottom,
-                  ),
-                  child: BoardViewport(
-                    key: const ValueKey('playing-area'),
-                    lessonTarget: lessonTarget,
-                    cellCenter: cellCenter,
-                    board: board,
+                child: frame(
+                  Padding(
+                    key: const ValueKey('board-pane'),
+                    // Mirror hardware clearance around the visible pane's center.
+                    padding: EdgeInsets.symmetric(
+                      horizontal: insets.left,
+                      vertical: verticalInset,
+                    ),
+                    child: BoardViewport(
+                      key: const ValueKey('playing-area'),
+                      lessonTarget: lessonTarget,
+                      cellCenter: cellCenter,
+                      board: board,
+                    ),
                   ),
                 ),
               ),
               SizedBox(
+                width: _paneGap,
+                child: ColoredBox(
+                  color: sheet.usesEnamel ? sheet.grid : SheetStyle.fiberPanel,
+                ),
+              ),
+              SizedBox(
                 width: width + insets.right,
-                child: DecoratedBox(
-                  key: const ValueKey('puzzle-info'),
-                  decoration: BoxDecoration(
-                    color: sheet.paper,
-                    border: Border(left: BorderSide(color: sheet.fineRule)),
-                  ),
-                  child: SafeArea(
-                    left: false,
-                    child: DefaultTextStyle.merge(
-                      style: TextStyle(color: sheet.ink),
-                      child: _info(context),
+                child: frame(
+                  DecoratedBox(
+                    key: const ValueKey('puzzle-info'),
+                    decoration: BoxDecoration(
+                      color: sheet.paper,
+                      border: Border(left: BorderSide(color: sheet.fineRule)),
+                    ),
+                    child: SafeArea(
+                      left: false,
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(color: sheet.ink),
+                        child: _info(context),
+                      ),
                     ),
                   ),
                 ),
               ),
             ],
           );
-          return sheet.usesEnamel
-              ? CustomPaint(
-                  foregroundPainter: EnamelSignRim(dividerX: bounds.maxWidth - width - insets.right),
-                  child: panes,
-                )
-              : panes;
         },
       ),
     );
