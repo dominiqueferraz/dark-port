@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
+import 'maze_grid.dart' show Cell;
 import 'localization.dart';
 import 'output_readout.dart';
 import 'sheet_style.dart';
@@ -46,6 +47,12 @@ class StarObjective extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         label,
+        if (sheet != null && sheet.hexTargets.length > 1)
+          for (final goal in sheet.hexTargets.entries)
+            Text(context.t('Display {mark} goal {digit}', {
+              'mark': sheet.displayMark(goal.key)!,
+              'digit': hexDigit(goal.value),
+            })),
         if (sheet != null)
           for (final (i, dispatch) in sheet.dispatches.indexed)
             Wrap(
@@ -112,6 +119,21 @@ class PuzzleObjective extends StatelessWidget {
       context.t(role),
       sockets(digits, filled),
     );
+    String displayGoal(Cell at, {int? digit}) {
+      final mark = sheet.displayMark(at);
+      if (digit == null) {
+        return mark == null
+            ? context.t('Display goal')
+            : context.t('Display {mark} goal', {'mark': mark});
+      }
+      return mark == null
+          ? context.t('Display goal {digit}', {'digit': hexDigit(digit)})
+          : context.t('Display {mark} goal {digit}', {
+              'mark': mark,
+              'digit': hexDigit(digit),
+            });
+    }
+
     final rows = [
       if (sheet.outputTarget.isNotEmpty)
         row(
@@ -121,6 +143,21 @@ class PuzzleObjective extends StatelessWidget {
             key: const ValueKey('puzzle-output-readout'),
             target: sheet.outputTarget,
             filled: run.outputFilled,
+          ),
+        ),
+      for (final goal in sheet.hexTargets.entries)
+        row(
+          const TerminalBadge(FiberPart.hexDisplay),
+          displayGoal(goal.key),
+          Semantics(
+            key: ValueKey(
+              sheet.hexTargets.length == 1
+                  ? 'puzzle-display-goal'
+                  : 'puzzle-display-goal-${sheet.displayMark(goal.key)}',
+            ),
+            label: displayGoal(goal.key, digit: goal.value),
+            excludeSemantics: true,
+            child: Wrap(children: [DisplayGoalDigit(goal.value)]),
           ),
         ),
       if (sheet.has(FiberPart.dock))
@@ -165,6 +202,8 @@ class PuzzleObjective extends StatelessWidget {
         Text(
           context.t(sheet.objective, {
             'pattern': context.t('the pattern below'),
+            if (sheet.hexTargets.length == 1)
+              'digit': hexDigit(sheet.hexTargets.values.single),
           }),
           style: draftingLettering(16, color: look.ink, spacing: .05),
         ),

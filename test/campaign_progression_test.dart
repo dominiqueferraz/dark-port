@@ -200,6 +200,13 @@ void main() {
           'memory-change-detector': ([(Cell(6, 2), 3)], [(Cell(3, 1), 1)], MazeEnding.blockedPort, 6, 0),
           'memory-permission': ([(Cell(2, 2), 1)], [(Cell(5, 0), 1)], MazeEnding.blockedPort, 6, 0),
           'memory-either-high': ([(Cell(5, 1), 3)], [], MazeEnding.blockedPort, 5, 0),
+          'memory-hex-readout': (
+            [(Cell(6, 3), 1)],
+            [(Cell(3, 5), 2)],
+            MazeEnding.wrongHex,
+            15,
+            0,
+          ),
           'radio-listening-post': (
             [(Cell(8, 0), 1)],
             [(Cell(1, 2), 2), (Cell(10, 2), 2)],
@@ -368,7 +375,7 @@ void main() {
   });
 
   for (final group in mazeGroups) {
-    for (final sheet in group.sheets.skip(group.finale.slot)) {
+    for (final sheet in group.construction) {
       test('${sheet.number} needs a player-built passage on each route', () {
         final layouts = <Set<Cell>>[];
         for (final reference in referenceBuilds(sheet)) {

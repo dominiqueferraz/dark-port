@@ -137,7 +137,7 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      expect(pageCount, 24);
+      expect(pageCount, 25);
       expect(discovered, containsAll(PuzzleLesson.values));
       expect(
         seen.intersection({

@@ -6,9 +6,9 @@ import 'support/memory_builds.dart';
 import 'support/maze_replay.dart';
 
 void main() {
-  test('the 28 memory sheets retain the Full Coverage trio', () {
+  test('the 32 memory sheets retain the Full Coverage trio', () {
     expect(routeMemory.sheets.map((s) => s.slot), [
-      for (var i = 1; i <= 28; i++) i,
+      for (var i = 1; i <= 32; i++) i,
     ]);
     expect(
       routeMemory.sheets.where((s) => s.coverageStar).map((s) => s.progressId),
@@ -141,7 +141,9 @@ void main() {
         );
         stars |= run.solutionStars;
         for (final (tool, cell, _) in route.fits) {
-          if (!tool.gate && !tool.memoryClip) continue;
+          if (sheet.slot <= hexReadout.slot && !tool.gate && !tool.memoryClip) {
+            continue;
+          }
           final miss = JunctionMaze.fromBuild(run.build);
           expect(miss.dropFitting(cell, null), isTrue);
           play(miss);

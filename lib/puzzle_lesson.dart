@@ -38,6 +38,11 @@ enum PuzzleLesson {
     'Bring the bits to OUT in the order shown in the OUT row, one per beat. Follow the inlet arrows. An objective can name the inlet for the last digit. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.',
     terminal: FiberPart.output,
   ),
+  hexDisplay(
+    'Display',
+    'Send a bit into each numbered input. Add the labels of inputs holding 1 to get a single hexadecimal digit, from 0 to F. Match the digit in each Display goal row. When there are two displays, use their letters. The display uses b and d for B and D. The display shows a dash until all four inputs have received a bit. A later bit replaces the old bit at its input. Rewind clears the inputs.',
+    terminal: FiberPart.hexDisplay,
+  ),
   sockets(
     'Fiber sockets',
     'Follow the outer fiber from its last bend straight into the plate contact. Join neighboring sockets with straights and elbows to build a passage between leads. You can leave sockets empty. At a shared socket, turning a piece can send the bit onto another strand. On a plate, NOT, Read and Write can bridge two ends. AND, OR and XOR join two inputs to one output.',

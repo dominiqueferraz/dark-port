@@ -4,14 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
+import 'sheet_icons.dart';
 import 'sheet_style.dart';
 import 'fitting_face.dart';
 
 const _terminalSlot = Size(.91, .70);
 const _tokenSlot = Size.square(.78);
+const _hexSlot = Size.square(1.12);
 
-Size terminalBadgeSize(FiberPart? part) =>
-    part == FiberPart.token ? _tokenSlot : _terminalSlot;
+Size terminalBadgeSize(FiberPart? part) => switch (part) {
+  FiberPart.token => _tokenSlot,
+  FiberPart.hexDisplay => _hexSlot,
+  _ => _terminalSlot,
+};
 
 FittingFace _terminalArt(FiberPart? part) => switch (part) {
   null => FittingFace.source,
@@ -20,6 +25,7 @@ FittingFace _terminalArt(FiberPart? part) => switch (part) {
   FiberPart.archive ||
   FiberPart.receiver ||
   FiberPart.zeroReceiver => FittingFace.receiver,
+  FiberPart.hexDisplay ||
   FiberPart.token ||
   FiberPart.toggle ||
   FiberPart.turn ||
@@ -64,6 +70,7 @@ Rect paintTerminalBadge(
   double pitch, {
   required Color fill,
   required Color ink,
+  int? hexValue,
 }) {
   final label = part?.label ?? '1';
   final outline = sheet.usesEnamel && fill == sheet.paper
@@ -79,6 +86,28 @@ Rect paintTerminalBadge(
     width: dimensions.width,
     height: dimensions.height,
   );
+  if (part == FiberPart.hexDisplay) {
+    final frame = RRect.fromRectAndRadius(slot, Radius.circular(pitch * .17));
+    canvas.drawRRect(frame, Paint()..color = fill);
+    canvas.drawRRect(
+      frame,
+      Paint()
+        ..color = outline
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = pitch * .045,
+    );
+    final window = Rect.fromCenter(
+      center: Offset.zero,
+      width: pitch * .76,
+      height: pitch * .78,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(window, Radius.circular(pitch * .08)),
+      Paint()..color = ink,
+    );
+    _paintSevenSegmentDigit(canvas, window.center, pitch * 1.5, fill, hexValue);
+    return slot;
+  }
   if (part == FiberPart.token) {
     paintTokenFace(
       canvas,
@@ -112,6 +141,91 @@ Rect paintTerminalBadge(
   return face;
 }
 
+// Segment bits run from the top clockwise around the outside, then the middle.
+const _sevenSegmentMasks = [
+  0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, // 0–7
+  0x7f, 0x6f, 0x77, 0x7c, 0x39, 0x5e, 0x79, 0x71, // 8, 9, A, b, C, d, E, F
+];
+const _sevenSegments = [
+  (Offset(-.111, -.190), Offset(.111, -.190)),
+  (Offset(.133, -.173), Offset(.133, -.017)),
+  (Offset(.133, .017), Offset(.133, .173)),
+  (Offset(-.111, .190), Offset(.111, .190)),
+  (Offset(-.133, .017), Offset(-.133, .173)),
+  (Offset(-.133, -.173), Offset(-.133, -.017)),
+  (Offset(-.111, 0), Offset(.111, 0)),
+];
+
+void _paintSevenSegmentDigit(
+  Canvas canvas,
+  Offset center,
+  double pitch,
+  Color color,
+  int? value, {
+  bool showUnlit = true,
+}) {
+  // An empty display lights only the middle segment.
+  final mask = value == null ? 0x40 : _sevenSegmentMasks[value];
+  final lit = Paint()..color = color;
+  final unlit = Paint()..color = color.withValues(alpha: .14);
+  canvas.save();
+  canvas.translate(center.dx, center.dy);
+  canvas.scale(pitch);
+  for (final (index, (start, end)) in _sevenSegments.indexed) {
+    final isLit = mask & (1 << index) != 0;
+    if (!isLit && !showUnlit) continue;
+    final axis = end - start;
+    final bevel = axis / axis.distance * .026;
+    final edge = Offset(-bevel.dy, bevel.dx);
+    final near = start + bevel, far = end - bevel;
+    final segment = Path()..moveTo(start.dx, start.dy);
+    for (final point in [near + edge, far + edge, end, far - edge, near - edge]) {
+      segment.lineTo(point.dx, point.dy);
+    }
+    segment.close();
+    canvas.drawPath(segment, isLit ? lit : unlit);
+  }
+  canvas.restore();
+}
+
+class DisplayGoalDigit extends StatelessWidget {
+  const DisplayGoalDigit(this.digit, {super.key});
+  final int digit;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: MediaQuery.textScalerOf(context).scale(20),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.black,
+        border: Border.all(color: context.sheet.ink),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: CustomPaint(painter: _DisplayGoalDrawing(digit)),
+    ),
+  );
+}
+
+class _DisplayGoalDrawing extends CustomPainter {
+  const _DisplayGoalDrawing(this.digit);
+  final int digit;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _paintSevenSegmentDigit(
+      canvas,
+      size.center(Offset.zero),
+      size.shortestSide * 1.65,
+      SheetStyle.mazeIvory,
+      digit,
+      showUnlit: false,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DisplayGoalDrawing old) => digit != old.digit;
+}
+
 class TerminalBadge extends StatelessWidget {
   const TerminalBadge(this.part, {super.key});
   const TerminalBadge.source({super.key}) : part = null;
@@ -119,7 +233,20 @@ class TerminalBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pitch = MediaQuery.textScalerOf(context).scale(34);
+    final scaler = MediaQuery.textScalerOf(context);
+    if (part == FiberPart.hexDisplay) {
+      return ExcludeSemantics(
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: IconTheme.merge(
+            data: IconThemeData(color: context.sheet.ink),
+            child: SheetIcon(SheetGlyph.display, size: scaler.scale(20)),
+          ),
+        ),
+      );
+    }
+    final pitch = scaler.scale(34);
     final art = part == FiberPart.token
         ? FittingFace.receiver
         : _terminalArt(part);

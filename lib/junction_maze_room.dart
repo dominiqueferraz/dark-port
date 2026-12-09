@@ -358,6 +358,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     context.t(text, {
                       'beats': widget.sheet.parBeats ?? 0,
                       'pattern': widget.sheet.outputTarget.join(' '),
+                      if (widget.sheet.hexTargets.length == 1)
+                        'digit': hexDigit(widget.sheet.hexTargets.values.single),
                     }),
                     delivery: mask == 1 ? widget.sheet : null,
                   ),
@@ -796,6 +798,23 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     return _draggablePart(tool: tool, child: tile);
   }
 
+  String _hexStatus(BuildContext context, Cell at) {
+    if (run.displayLocked(at)) {
+      final prerequisite = widget.sheet.displayPrerequisites[at]!;
+      return context.t('Waiting for Display {mark}', {
+        'mark': widget.sheet.displayMark(prerequisite)!,
+      });
+    }
+    final reading = run.hexValue(at);
+    final inputs = [
+      for (var i = 0; i < 4; i++) run.hexInput(at, i) ?? '·',
+    ].join(' ');
+    return context.t('{digit} · Inputs 8, 4, 2, 1: {bits}', {
+      'digit': reading == null ? '–' : hexDigit(reading),
+      'bits': inputs,
+    });
+  }
+
   BuildTool get activeTool => dragging?.tool ?? selected;
 
   String radioStatus(double progress) {
@@ -1057,9 +1076,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     rect: grid.bounds(terminal.at),
                     child: IgnorePointer(
                       child: Semantics(
-                        label: terminal.part.label,
+                        label: switch (widget.sheet.displayMark(terminal.at)) {
+                          final mark? => context.t('Display {mark}', {'mark': mark}),
+                          null => context.t(terminal.part.label),
+                        },
                         value: switch (terminal.part) {
                           FiberPart.dock => dockStatus,
+                          FiberPart.hexDisplay =>
+                            _hexStatus(context, terminal.at),
                           FiberPart.archive when receipt != null =>
                             context.t('Archive unlocked'),
                           FiberPart.token
@@ -1115,7 +1139,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         },
       ),
       objective: PuzzleObjective(run),
-      playbackMessage: status == null
+      playbackMessage: end == MazeEnding.hexLocked
+          ? ExcludeSemantics(
+              child: Text(context.t(MazeEnding.hexLocked.message)),
+            )
+          : status == null
           ? null
           : run.arrivingRadio.isEmpty
           ? Text(status)
@@ -1215,6 +1243,20 @@ class MazePartRules extends StatelessWidget {
     children: [
       for (final lesson in PuzzleLesson.forSheet(sheet))
         if (lesson != PuzzleLesson.introduction) LessonEntry(lesson),
+      if (sheet.railTargets.isNotEmpty && sheet.hexTargets.isNotEmpty)
+        const HelpEntry(
+          title: 'Plate readout',
+          description:
+              'The test bits cross both plates. Their fibers line up when both plates are at the same stop.',
+          leading: SheetIcon(SheetGlyph.display),
+        ),
+      if (sheet.displayPrerequisites.isNotEmpty)
+        const HelpEntry(
+          title: 'Linked displays',
+          description:
+              'A linked display accepts bits only if the other display shows its goal at the start of the beat.',
+          leading: SheetIcon(SheetGlyph.display),
+        ),
       if (sheet.clipMountRule case final rule?)
         HelpEntry(
           title: 'Clock targets',
@@ -1759,13 +1801,24 @@ class _MazeFailureMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final cell = grid.center(run.position);
     final gap = run.openJoint;
-    final center = gap == null
-        ? cell + Offset(.40, run.position.y == 0 ? .42 : -.42) * grid.pitch
-        : grid.project(grid.layout.joint(run.position, gap, run: run));
     final size = (grid.pitch * .54).clamp(12.0, 24.0);
+    final displayHalfWidth =
+        terminalBadgeSize(FiberPart.hexDisplay).width *
+        MazeBoardLayout.deviceScale(grid.pitch) *
+        grid.pitch /
+        2;
+    final markerOffset = switch (ending) {
+      // Leave the display's digit and contacts visible after a failed run.
+      MazeEnding.hexLocked || MazeEnding.hexShort || MazeEnding.wrongHex =>
+        const Offset(-1, -1) * (displayHalfWidth + size / 2 + .1 * grid.pitch),
+      _ => Offset(.40, run.position.y == 0 ? .42 : -.42) * grid.pitch,
+    };
+    final center = gap == null
+        ? cell + markerOffset
+        : grid.project(grid.layout.joint(run.position, gap, run: run));
     final icon = switch (ending) {
       MazeEnding.orbit => Icons.loop,
-      MazeEnding.locked => Icons.lock_outline,
+      MazeEnding.locked || MazeEnding.hexLocked => Icons.lock_outline,
       MazeEnding.missingToken => Icons.crop_square,
       _ => Icons.close,
     };
@@ -2463,11 +2516,13 @@ class _FiberDrawing extends CustomPainter {
               u,
               fill: fill,
               ink: ink,
+              hexValue: part == FiberPart.hexDisplay ? run.hexValue(cell) : null,
             ).size /
             u;
         canvas.restore();
       }
-      final inlets = run.readerAt(cell)?.inlets ?? const <int>[];
+      final reader = run.readerAt(cell);
+      final inlets = reader?.inlets ?? const <int>[];
       for (final d in inlets.isEmpty ? [direction] : inlets) {
         final halfExtent = (d.isEven ? face.width : face.height) / 2;
         // A receiver's arrow enters its face. Through stations and sources
@@ -2475,7 +2530,48 @@ class _FiberDrawing extends CustomPainter {
         final tip =
             vec(d) *
             (terminal || inlets.isNotEmpty ? -halfExtent : halfExtent + .17);
-        _paintDirectionArrow(canvas, tip, d, sheet.ink);
+        if (part == FiberPart.hexDisplay) {
+          final received = run.hexInput(cell, inlets.indexOf(d)) != null;
+          final contact = tip - vec(d) * .025;
+          const radius = .135;
+          canvas.drawCircle(
+            contact,
+            radius,
+            Paint()..color = received ? targetInk : fill,
+          );
+          canvas.drawCircle(
+            contact,
+            radius,
+            Paint()
+              ..color = received ? targetInk : ink
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = .035,
+          );
+          lettering(
+            '${reader!.hexWeight(d)}',
+            contact,
+            .25,
+            received ? fill : ink,
+          );
+        } else {
+          _paintDirectionArrow(canvas, tip, d, sheet.ink);
+        }
+      }
+      if (board.displayMark(cell) case final mark?) {
+        const label = Offset(.79, -.74);
+        final badge = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: label, width: .46, height: .43),
+          const Radius.circular(.08),
+        );
+        canvas.drawRRect(badge, Paint()..color = fill);
+        canvas.drawRRect(
+          badge,
+          Paint()
+            ..color = ink
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .045,
+        );
+        lettering(mark, label, .34, ink);
       }
       canvas.restore();
     }

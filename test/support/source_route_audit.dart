@@ -219,7 +219,8 @@ class _Replay {
             part == FiberPart.receiver ||
             part == FiberPart.zeroReceiver ||
             part == FiberPart.archive ||
-            part == FiberPart.output;
+            part == FiberPart.output ||
+            part == FiberPart.hexDisplay;
         final station = sheet.radioMounts[next];
         final accepts = terminal && device!.reads(pulse.heading);
         final moved = _movedContact(run, next);
@@ -301,6 +302,15 @@ class _Replay {
             record(
               '${part.label} ${cellLabel(at)}',
               '$digit from ${const ['west', 'north', 'east', 'south'][heading]}',
+            );
+          case FiberPart.hexDisplay:
+            record(
+              [
+                part.label,
+                ?sheet.displayMark(device.at),
+                device.hexWeight(heading),
+              ].join(' '),
+              pulse.tokens == 0 ? '$digit' : '$digit with token',
             );
           case FiberPart.token:
             if (run.activatedFittings.contains(device.at)) {
@@ -535,7 +545,9 @@ class SourceRouteAudit {
           lead.emitter == 'source' ||
           RegExp(r'^S[0-9]+$').hasMatch(lead.emitter);
       final tx = sheet.radioMounts[lead.to];
-      final terminal = const {'A1', 'OUT', 'R0', 'R1'}.contains(lead.endpoint);
+      final terminal = const {
+        'A1', 'OUT', 'Display', 'R0', 'R1',
+      }.contains(lead.endpoint);
       if (lead.fitted ||
           !(fromSource && (tx != null || terminal) ||
               lead.emitter.startsWith('RX ') && tx != null)) {

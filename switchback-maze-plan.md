@@ -244,6 +244,27 @@ Each original group finale opens the following trio in its group. The player bui
 | 5.18 · Double Transfer | Build the outbound and return passages on two separate sliding plates. As in 4.2, save the 1 before NOT and restore it after the dock. Collecting both tokens requires a detour through the moving token and the outer loop. | 25 / 41 |
 | 5.19 · Waiting Ferry | The XOR from 4.3 holds an operand while the other crosses the sliding plate. The token build lengthens the crossing through a second T1. After XOR releases its 1, use the same fiber at the lower stop. | 23 / 33 |
 
+### Stop Check
+
+Sheet 5.20 follows Waiting Ferry. Copy from Carbon Copy (1.14) supplies two test bits. The fixed NOT from Change Bit (1.7) rides the west plate and turns the second bit to 0. Both bits cross the west plate, the stationary seam, and the east plate. The upper bank feeds the 1 to weights 4 and 2. The lower bank feeds it to weights 8 and 1. Fixed Copies fan out both bits to fill all four inputs.
+
+| Route | Decisions | Beats |
+| --- | --- | --- |
+| Short Passage | Bridge D6 with the Straight from First Fiber (1.1). Trip the west plate at B6 and the east plate at E7. Pair E6 south into the lower bank. | 32 |
+| Token Run | Pair C6 north to collect T1. Trip the east plate at C4 and the west plate at E3. Cross E6 from north to south into the lower bank. | 42 |
+
+Both reference builds read the goal of 9. Keeping both plates at the upper stop and launching into the upper bank reads 6. On the Short Passage build, removing the east plate's switch lets the first bit reach K8 at the seam, where the east plate's inlet is missing.
+
+### Hex Readout
+
+Sheet 4.29 follows the Route Memory construction sheets. Copy from Carbon Copy (1.14) supplies all four input branches. NOT from Change Bit (1.7) flips the east branch to 0 at input 4. The other three branches deliver 1, so the display reads B. At D6, pair north with east for the 15-beat Short Passage. Pair north with west for the 17-beat Token Run. That detour delivers a T1-bearing 1 to input 2. Without NOT, the same branches display F.
+
+| Sheet | Routing and earlier parts | Short Passage / Token Run |
+| --- | --- | --- |
+| 4.30 · Stored Pattern | Copy from 1.14 supplies input 4. The printed NOT there turns its carrier to 0. Read restores the 1 written by the west branch. The Sorter from 2.3 sends that 1 down toward input 4. NOT from 1.7 turns the southern 1 to 0. At E6 choose east and use the Straight from 1.1 to bridge G6, or take the west loop. A 1 can collect T1 on the west loop before NOT, so the same input gets a token-bearing 0. Without Write the 0 goes straight through the Sorter and ends at L2. | 19 / 23 |
+| 4.31 · Twin Totals | Copy from 1.14 supplies a second operand for the western AND. NOT from 1.7 turns it to 0 so AND sends 0 into A’s input 2. The eastern XOR combines two 1s into a 0, and another NOT makes input 4 the sole 1. Swapping AND and XOR gives F and B instead of D and 4. Fit the Turn from 2.1 at L4 for both operands to reach XOR on beat 8. The north detour at K4 crosses the outgoing fiber and brings the side input and its T1 token in from the south on beat 14, after the rear input is already waiting. The goals are A = D and B = 4. | 28 / 33 |
+| 4.32 · Radio Readouts | As in 3.3 Aiming Line, aim a directional antenna at the channel C receiver. The west display’s east bit overwrites M with 0. Read restores that 0 on the receiver’s lead. The Sorter from 2.3 sends the restored 0 straight toward B and diverts a stale 1. Pair D8 straight for the lower transmitter or north for the upper transmitter. The upper transmitter receives the token-bearing 1, and B still receives the same restored bits. A must show A on an earlier beat to unlock B for 4. Without the west NOT, A shows B and the first otherwise valid 0 stops at B’s interlock. | 35 / 37 |
+
 ## Final-state stars
 
 | Sheet | Fourth star | Route choice |
@@ -254,7 +275,7 @@ Each original group finale opens the following trio in its group. The player bui
 | 4.9 · Quiet Reference | Clear Register | Leave out Write and move Read to D7, before the lower NOT. The lower RX decodes 1 in place of 0, the middle RX still loses both calls and M finishes at 0. Both the 28-beat shortcut and 32-beat token route can finish with M at either value. |
 | 5.15 · Middle Track | Upper Berth | Place West’s switch at G2 on the middle track to leave the plate at the upper stop. The 28-beat shortcut and the 32-beat Full Coverage build both allow either final stop. |
 
-The following builds extend final-state awards to 25 of the 125 campaign sheets. Each target has a successful delivery in another state on the same board.
+The following builds extend final-state awards to 25 of the 130 campaign sheets. Each target has a successful delivery in another state on the same board.
 
 | Sheet | Fourth star | Reference build |
 | --- | --- | --- |
@@ -328,7 +349,7 @@ The variety review traced 241 reference builds across all 113 campaign sheets an
 
 ## Implementation and playtest order
 
-All 125 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All 130 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

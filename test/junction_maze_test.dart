@@ -18,6 +18,7 @@ import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/maze_store.dart';
 import 'package:dark_port/fitting_face.dart';
 import 'package:dark_port/sheet_icons.dart';
+import 'package:dark_port/terminal_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -608,7 +609,56 @@ void main() {
             t.getCenter(find.byTooltip('Erase')).dx,
             t.getCenter(find.byTooltip('Settings')).dx,
           );
-          expect(find.text(sheet.objective.replaceAll('{pattern}', 'the pattern below')), findsOneWidget);
+          final objective = find.text(
+            sheet.objective
+                .replaceAll('{pattern}', 'the pattern below')
+                .replaceAll(
+                  '{digit}',
+                  sheet.hexTargets.length == 1
+                      ? hexDigit(sheet.hexTargets.values.single)
+                      : '',
+                ),
+          );
+          expect(objective, findsOneWidget);
+          for (final entry in sheet.hexTargets.entries) {
+            final mark = sheet.displayMark(entry.key);
+            final target = entry.value;
+            final goal = find.byKey(ValueKey(
+              mark == null ? 'puzzle-display-goal' : 'puzzle-display-goal-$mark',
+            ));
+            expect(goal, findsOneWidget);
+            final readings = find.ancestor(of: goal, matching: find.byType(Table));
+            expect(readings, findsOneWidget);
+            final displayIcon = find.descendant(
+              of: readings,
+              matching: find.byWidgetPredicate(
+                (w) => w is SheetIcon && w.glyph == SheetGlyph.display,
+              ),
+            );
+            expect(displayIcon, findsNWidgets(sheet.hexTargets.length));
+            expect(t.getSize(displayIcon.first).aspectRatio, closeTo(1, .01));
+            final digit = find.descendant(
+              of: goal,
+              matching: find.byType(DisplayGoalDigit),
+            );
+            expect(t.widget<DisplayGoalDigit>(digit).digit, target);
+            final tile = find.descendant(of: digit, matching: find.byType(DecoratedBox));
+            final decoration = t.widget<DecoratedBox>(tile).decoration as BoxDecoration;
+            expect(decoration.color, Colors.black);
+            expect(decoration.border, isA<Border>());
+            expect(
+              find.descendant(of: readings, matching: find.text('Optional token')),
+              findsOneWidget,
+            );
+            expect(info.contains(t.getCenter(goal)), isTrue);
+            expect(t.getTopLeft(goal).dy, greaterThan(t.getBottomLeft(objective).dy));
+            expect(
+              t.widget<Semantics>(goal).properties.label,
+              mark == null
+                  ? 'Display goal ${hexDigit(target)}'
+                  : 'Display $mark goal ${hexDigit(target)}',
+            );
+          }
           final tray = t.getRect(find.byKey(const ValueKey('tray-frame')));
           expect(tray.left, header.left);
           expect(tray.right, header.right);

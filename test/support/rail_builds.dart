@@ -354,7 +354,7 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
   ],
 ];
 
-final railBuilds = [
+final railBuilds = <List<ReplayRoute>>[
   ..._railCampaignBuilds,
   // Traveling Bend
   [
@@ -386,5 +386,29 @@ final railBuilds = [
       ...passage([(3, 2), (4, 2), (4, 3), (5, 3)]),
       ...passage([(5, 3), (6, 3), (6, 2), (7, 2)]),
     ], extraBeats: 4),
+  ],
+  // Stop Check
+  [
+    (
+      fits: const [
+        (BuildTool.tripSwitch, Cell(1, 5), 1),
+        (BuildTool.straight, Cell(3, 5), 1),
+        (BuildTool.tripSwitch, Cell(4, 6), 1),
+        (BuildTool.copy, Cell(6, 7), 2),
+      ],
+      junctions: const [(Cell(4, 5), 2)],
+      beats: 32,
+      stars: 3,
+    ),
+    (
+      fits: const [
+        (BuildTool.tripSwitch, Cell(2, 3), 1),
+        (BuildTool.tripSwitch, Cell(4, 2), 1),
+        (BuildTool.copy, Cell(6, 7), 2),
+      ],
+      junctions: const [(Cell(2, 5), 1)],
+      beats: 42,
+      stars: 5,
+    ),
   ],
 ];

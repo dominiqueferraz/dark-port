@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('saved finale deliveries open construction and the next group independently', () {
     for (final group in mazeGroups.skip(1)) {
-      final construction = group.sheets.skip(group.finale.slot).toList();
+      final construction = group.construction;
       expect(construction, hasLength(3));
       final stars = {group.finale.progressId: 1};
       if (group.number < mazeGroups.length) {
@@ -22,6 +22,31 @@ void main() {
         }
         stars[sheet.progressId] = 1;
       }
+    }
+  });
+
+  test('Stop Check opens after Waiting Ferry', () {
+    final previous = slidingPlates.construction.last;
+    expect(
+      isMazeSheetOpen(stopCheck, {slidingPlates.finale.progressId: 1}, {}),
+      isFalse,
+    );
+    expect(isMazeSheetOpen(stopCheck, {previous.progressId: 1}, {}), isTrue);
+  });
+
+  test('the display sheets unlock one at a time after Feedback Grid', () {
+    final sheets = [
+      routeMemory.construction.last,
+      hexReadout,
+      storedPattern,
+      twinTotals,
+      radioReadouts,
+    ];
+    final stars = {routeMemory.finale.progressId: 1};
+    for (final (index, sheet) in sheets.skip(1).indexed) {
+      expect(isMazeSheetOpen(sheet, stars, {}), isFalse);
+      stars[sheets[index].progressId] = 1;
+      expect(isMazeSheetOpen(sheet, stars, {}), isTrue);
     }
   });
 

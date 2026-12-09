@@ -468,4 +468,69 @@ final memoryBuilds = [
       ...passage([(6, 2), (10, 2)]),
     ], extraBeats: 2),
   ],
+  // Hex Readout
+  [
+    for (final (taps, beats, stars) in [(2, 15, 3), (1, 17, 5)])
+      (
+        fits: const [(BuildTool.invert, Cell(6, 3), 2)],
+        junctions: [(const Cell(3, 5), taps)],
+        beats: beats,
+        stars: stars,
+      ),
+  ],
+  // Stored Pattern
+  [
+    for (final (taps, beats, stars) in [(2, 19, 3), (1, 23, 5)])
+      (
+        fits: [
+          if (taps == 2) (BuildTool.straight, const Cell(6, 5), 1),
+          (BuildTool.copy, const Cell(7, 1), 1),
+          (BuildTool.write, const Cell(6, 3), 1),
+          (BuildTool.read, const Cell(9, 1), 1),
+          (BuildTool.sorter, const Cell(10, 1), 1),
+          (BuildTool.invert, const Cell(7, 4), 2),
+        ],
+        junctions: [(const Cell(4, 5), taps)],
+        beats: beats,
+        stars: stars,
+      ),
+  ],
+  // Twin Totals
+  [
+    for (final (taps, beats, stars) in [(0, 28, 3), (1, 33, 5)])
+      (
+        fits: [
+          if (taps == 0) (BuildTool.turn, const Cell(11, 3), 2),
+          (BuildTool.copy, const Cell(5, 3), 1),
+          (BuildTool.copy, const Cell(3, 6), 1),
+          (BuildTool.and, const Cell(5, 6), 4),
+          (BuildTool.xor, const Cell(11, 5), 1),
+          (BuildTool.invert, const Cell(19, 5), 2),
+        ],
+        junctions: [if (taps != 0) (const Cell(10, 3), taps)],
+        beats: beats,
+        stars: stars,
+      ),
+  ],
+  // Radio Readouts
+  [
+    for (final (tx, taps, beats, stars) in [
+      (const Cell(7, 7), 0, 35, 3),
+      (const Cell(7, 5), 1, 37, 5),
+    ])
+      (
+        fits: [
+          (BuildTool.directionalAntenna, tx, 4),
+          (BuildTool.invert, const Cell(7, 3), 2),
+          (BuildTool.invert, const Cell(4, 3), 1),
+          (BuildTool.write, const Cell(6, 3), 2),
+          (BuildTool.read, const Cell(12, 3), 1),
+          (BuildTool.sorter, const Cell(13, 3), 1),
+          (BuildTool.copy, const Cell(14, 3), 4),
+        ],
+        junctions: [if (taps != 0) (const Cell(3, 7), taps)],
+        beats: beats,
+        stars: stars,
+      ),
+  ],
 ];

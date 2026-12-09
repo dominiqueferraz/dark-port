@@ -9,8 +9,8 @@ import 'support/reference_builds.dart';
 void main() {
   final awarded = allMazeSheets.where((sheet) => sheet.finalStateGoal != null);
 
-  test('one in five existing sheets offers a fourth star', () {
-    expect(allMazeSheets, hasLength(125));
+  test('25 campaign sheets offer a fourth star', () {
+    expect(allMazeSheets, hasLength(130));
     expect(
       awarded.map((sheet) => sheet.progressId).toSet(),
       finalStateBuilds.keys.toSet(),

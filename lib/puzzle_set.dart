@@ -33,6 +33,8 @@ MazeSheet _chart({
   String? clipMountRule,
   int Function(Cell)? outerClockTarget,
   List<int> outputTarget = const [],
+  Map<Cell, int> hexTargets = const {},
+  Map<Cell, Cell> displayPrerequisites = const {},
   List<Dispatch> dispatches = const [],
   List<InsertPattern> insertPatterns = const [],
   List<int> openingTurns = const [],
@@ -170,6 +172,8 @@ MazeSheet _chart({
     stock: stock,
     clipMountRule: clipMountRule,
     outputTarget: outputTarget,
+    hexTargets: hexTargets,
+    displayPrerequisites: displayPrerequisites,
     dispatches: dispatches,
     clockSites: driveSites ?? (outerClockTarget == null
         ? null

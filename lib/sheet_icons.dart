@@ -8,6 +8,7 @@ enum SheetGlyph {
   puzzleGroup,
   help,
   book,
+  display,
   settings,
   undo,
   redo,
@@ -93,6 +94,18 @@ class _SheetIconDrawing extends CustomPainter {
           ..cubicTo(15.2, 11.6, 11.8, 12, 11.8, 14.2)
           ..moveTo(11.8, 17)
           ..lineTo(11.8, 17.3);
+      case SheetGlyph.display:
+        path
+          ..addRRect(
+            RRect.fromRectAndRadius(
+              const Rect.fromLTWH(2.5, 4, 19, 12.5),
+              const Radius.circular(2),
+            ),
+          )
+          ..moveTo(12, 16.5)
+          ..lineTo(12, 20)
+          ..moveTo(8, 20)
+          ..lineTo(16, 20);
       case SheetGlyph.book:
         path
           ..moveTo(12, 6.5)

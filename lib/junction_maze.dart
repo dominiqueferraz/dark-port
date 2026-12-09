@@ -66,6 +66,7 @@ enum FiberPart {
   token('T1'),
   archive('A1'),
   output('OUT'),
+  hexDisplay('Display'),
   receiver('R1'),
   zeroReceiver('R0');
 
@@ -101,8 +102,17 @@ class FiberReceiver {
   }) : clockTarget = null,
       switchTarget = null,
       heading = 0;
+  const FiberReceiver.hexDisplay(this.at)
+    : part = FiberPart.hexDisplay,
+      // Inlet order follows the bit weights 8, 4, 2, 1.
+      inlets = const [1, 2, 3, 0],
+      heading = 0,
+      finalInlet = null,
+      clockTarget = null,
+      switchTarget = null;
   // Each inlet is a travel heading that terminates at this station.
   final List<int> inlets;
+
   // The travel heading required for the last digit, when the objective names one.
   final int? finalInlet;
   bool reads(int travel) {
@@ -117,6 +127,8 @@ class FiberReceiver {
   final int heading;
   final FiberPart part;
   final int? clockTarget, switchTarget;
+
+  int hexWeight(int travel) => 8 >> inlets.indexOf(travel);
 
   List<FiberLane> get socketLanes {
     final rear = (heading + 2) % 4;
@@ -278,13 +290,15 @@ class MazeGroup {
     this.illustration,
     List<MazeSheet> campaign, [
     List<MazeSheet> construction = const [],
+    List<MazeSheet> practice = const [],
   ]) : finale = campaign.last,
-       sheets = List.unmodifiable([...campaign, ...construction]);
+       construction = List.unmodifiable(construction),
+       sheets = List.unmodifiable([...campaign, ...construction, ...practice]);
 
   final int number;
   final String title, illustration;
   final MazeSheet finale;
-  final List<MazeSheet> sheets;
+  final List<MazeSheet> construction, sheets;
 }
 
 final puzzleSet = MazeGroup(
@@ -313,12 +327,13 @@ final routeMemory = MazeGroup(
   'assets/groups/route-memory.webp',
   _memorySheets,
   _memoryConstruction,
+  [hexReadout, storedPattern, twinTotals, radioReadouts],
 );
 final slidingPlates = MazeGroup(5, 'Sliding Plates', 'assets/groups/sliding-plates.webp', [
   _railSheet(returnTrip: false),
   _railSheet(returnTrip: true),
   ..._railApplications,
-], _railConstruction);
+], _railConstruction, [stopCheck]);
 final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
     ? [
         MazeGroup(1, 'Maze Lab', 'assets/groups/maze-lab.webp', [doubleSpiral]),
@@ -440,6 +455,11 @@ enum MazeRouteGoal {
 }
 
 const orderedOutputObjective = 'Fill OUT with {pattern}.';
+const hexDisplayObjective = 'Make the display show {digit}.';
+const pairedDisplayObjective = 'Match the goal on each display.';
+const linkedDisplayObjective = 'Match both goals. Display A unlocks B.';
+
+String hexDigit(int value) => value.toRadixString(16).toUpperCase();
 
 class FinalStateGoal {
   const FinalStateGoal(
@@ -506,6 +526,8 @@ class MazeSheet {
     this.outsideSockets = const {},
     this.dispatches = const [],
     this.outputTarget = const [],
+    this.hexTargets = const {},
+    this.displayPrerequisites = const {},
     this.clipMountRule,
   });
   final int group, slot;
@@ -543,6 +565,9 @@ class MazeSheet {
   final Map<Cell, int> junctions;
   final List<Dispatch> dispatches;
   final List<int> outputTarget;
+  final Map<Cell, int> hexTargets;
+  // The key accepts input only while the other display matches its goal.
+  final Map<Cell, Cell> displayPrerequisites;
   final String? clipMountRule;
   int initialClockTargetAt(Cell cell) => clockSites?[cell] ?? clockTargets.first;
 
@@ -598,10 +623,19 @@ class MazeSheet {
   late final outputStation = fixtures
       .where((r) => r.part == FiberPart.output)
       .singleOrNull;
+  late final _displayMarks = {
+    if (hexTargets.length > 1)
+      for (final (index, cell) in hexTargets.keys.indexed)
+        cell: String.fromCharCode(65 + index),
+  };
+
+  String? displayMark(Cell at) => _displayMarks[at];
   late final tokenStations = fixtures
       .where((r) => r.part == FiberPart.token)
       .length;
   String get tokenGoal {
+    if (hexTargets.length > 1) return 'Collect T1 and match the display goals.';
+    if (hexTargets.isNotEmpty) return 'Collect T1 and complete the display reading.';
     if (outputTarget.isNotEmpty) {
       return tokenStations > 1
           ? 'Collect every T1 token and fill OUT.'
@@ -659,7 +693,8 @@ class MazeSheet {
   late final simpleReceiver =
       has(FiberPart.receiver) ||
       has(FiberPart.zeroReceiver) ||
-      outputTarget.isNotEmpty;
+      outputTarget.isNotEmpty ||
+      hexTargets.isNotEmpty;
 
   static MazeSheet atSlot(int slot) =>
       puzzleSet.sheets.firstWhere((sheet) => sheet.slot == slot);
@@ -1099,6 +1134,22 @@ class JunctionMaze {
     final pair = _gateInputs[at];
     return "${pair?[0]?.bit ?? '·'} ${pair?[1]?.bit ?? '·'}";
   }
+  final _hexInputs = <Cell, List<int?>>{};
+
+  int? hexInput(Cell at, int index) => _hexInputs[at]?[index];
+
+  int? hexValue(Cell at) {
+    final inputs = _hexInputs[at];
+    if (inputs == null || inputs.contains(null)) return null;
+    return inputs.fold<int>(0, (value, bit) => (value << 1) | bit!);
+  }
+
+  bool displayLocked(Cell at) {
+    final prerequisite = sheet.displayPrerequisites[at];
+    return prerequisite != null &&
+        hexValue(prerequisite) != sheet.hexTargets[prerequisite]!;
+  }
+
   final _traveledGoals = <MazeRouteGoal>{};
   final _coveredCells = <Cell>{};
 
@@ -1179,6 +1230,8 @@ class JunctionMaze {
     final received = _receiveRadio();
     int? writtenBit;
     final readyGates = <FiberReceiver>[];
+    // Apply all input writes together so a collision leaves the prior reading.
+    final hexArrivals = <(Cell, int), int>{};
     var advanced = radioAdvanced;
     for (final pulse in pulses) {
       _focus = pulse;
@@ -1282,6 +1335,21 @@ class JunctionMaze {
         ending = MazeEnding.outputBusy;
         break;
       }
+      if (device?.part == FiberPart.hexDisplay && device!.reads(heading)) {
+        // Arrivals are applied at the end of the beat, so readiness is the
+        // same for every pulse that reaches the linked display on this beat.
+        if (displayLocked(device.at)) {
+          ending = MazeEnding.hexLocked;
+          break;
+        }
+        final key = (device.at, device.inlets.indexOf(heading));
+        if (hexArrivals.containsKey(key)) {
+          ending = MazeEnding.hexBusy;
+          break;
+        }
+        hexArrivals[key] = pulse.digit;
+        continue;
+      }
       if (device?.part == FiberPart.write && device!.reads(heading)) {
         activatedFittings.add(device.at);
         writtenBit = pulse.digit;
@@ -1304,6 +1372,12 @@ class JunctionMaze {
     }
     if (writtenBit != null) registerBit = writtenBit;
     if (ending == null) _releaseGates(readyGates, survivors);
+    if (ending == null) {
+      for (final MapEntry(key: (cell, inlet), value: bit) in hexArrivals.entries) {
+        _hexInputs.putIfAbsent(cell, () => List.filled(4, null))[inlet] = bit;
+        activatedFittings.add(cell);
+      }
+    }
     if (!advanced) beat--;
     for (final read in clockReads) {
       if (read.turn != 0 &&
@@ -1325,6 +1399,22 @@ class JunctionMaze {
       if (_gateInputs.isNotEmpty) {
         ending = MazeEnding.gateWaiting;
         _focus = MazePulse(fittingPosition(_gateInputs.keys.first), 0, 0);
+        return;
+      }
+      if (sheet.hexTargets.isNotEmpty) {
+        final missing = sheet.hexTargets.keys
+            .where((at) => hexValue(at) == null)
+            .firstOrNull;
+        final wrong = sheet.hexTargets.entries
+            .where((goal) => hexValue(goal.key) != goal.value)
+            .firstOrNull;
+        ending = missing != null
+            ? MazeEnding.hexShort
+            : wrong != null
+            ? MazeEnding.wrongHex
+            : MazeEnding.hexMatched;
+        final at = missing ?? wrong?.key ?? sheet.hexTargets.keys.first;
+        _focus = MazePulse(fittingPosition(at), 0, 0);
         return;
       }
       ending = sheet.has(FiberPart.archive)
@@ -1350,6 +1440,9 @@ class JunctionMaze {
     for (final entry in _gateInputs.entries) {
       final cell = entry.key, inputs = entry.value;
       state.write('/G${cell.x},${cell.y}:${inputs[0]}:${inputs[1]}');
+    }
+    for (final entry in _hexInputs.entries) {
+      state.write('/H${entry.key}:${entry.value}');
     }
     for (final p in pulses) {
       state.write(
@@ -1419,6 +1512,7 @@ class JunctionMaze {
         case FiberPart.and:
         case FiberPart.or:
         case FiberPart.xor:
+        case FiberPart.hexDisplay:
           break;
         case FiberPart.read:
           activatedFittings.add(device.at);
@@ -1507,6 +1601,11 @@ enum MazeEnding {
   outputBusy('Two bits reached OUT on the same beat.'),
   outputShort('All pulses arrived before OUT was full.'),
   outputFull('OUT recorded the complete sequence.'),
+  hexBusy('Two bits reached the same display input on one beat.'),
+  hexLocked('The linked display is waiting for the other display to match its goal.'),
+  hexShort('A display is missing an input bit.'),
+  hexMatched('The display goals are met.'),
+  wrongHex('A display shows a different digit from its goal.'),
   wrongOutput('The bit at OUT differs from the next digit.'),
   lit('The receiver lit up.'),
   allLit('All assigned receivers lit up.'),
@@ -1528,6 +1627,7 @@ enum MazeEnding {
   final String message;
   bool get won =>
       this == outputFull ||
+      this == hexMatched ||
       this == lit ||
       this == allLit ||
       this == escorted ||

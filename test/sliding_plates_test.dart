@@ -44,6 +44,54 @@ void main() {
     );
   }
 
+  test('Stop Check sends both bits across both plates in either trip order', () {
+    const display = Cell(20, 5);
+    for (final (index, route) in railBuilds[stopCheck.slot - 1].indexed) {
+      final run = assembleRoute(stopCheck, route);
+      final shifts = <int>[];
+      final crossings = <(int, int)>[];
+      while (run.ending == null && run.beat <= route.beats) {
+        for (final pulse in run.pulses) {
+          final plate = run.plateAt(pulse.position);
+          if (pulse.heading == 0 &&
+              (pulse.position.x == 8 || pulse.position.x == 11) &&
+              plate >= 0) {
+            crossings.add((plate, pulse.digit));
+          }
+        }
+        run.step();
+        shifts.addAll(run.trippedPlates);
+      }
+      expect(shifts, index == 0 ? [0, 1] : [1, 0]);
+      expect(crossings, [(0, 1), (0, 0), (1, 1), (1, 0)]);
+      expect(run.ending, MazeEnding.hexMatched);
+      expect(run.hexValue(display), 9);
+      expect(run.shiftedPlates, {0, 1});
+      expect(run.collectedTokens, index == 0 ? isEmpty : {const Cell(2, 2)});
+    }
+  });
+
+  test('Stop Check reads 6 with both plates at the upper stop', () {
+    final run = JunctionMaze(sheet: stopCheck);
+    expect(run.fit(const Cell(3, 5), BuildTool.straight), isTrue);
+    for (var turn = 0; turn < 2; turn++) {
+      expect(run.fit(const Cell(6, 3), BuildTool.copy), isTrue);
+    }
+    play(run);
+    expect(run.shiftedPlates, isEmpty);
+    expect(run.hexValue(const Cell(20, 5)), 6);
+    expect(run.ending, MazeEnding.wrongHex);
+  });
+
+  test('Stop Check breaks at the seam if only the first plate slides', () {
+    final run = assembleRoute(stopCheck, railBuilds[stopCheck.slot - 1].first);
+    expect(run.dropFitting(const Cell(4, 6), null), isTrue);
+    play(run);
+    expect(run.shiftedPlates, {0});
+    expect((run.ending, run.openJoint), (MazeEnding.openEnd, const Cell(10, 7)));
+    expect(run.hexValue(const Cell(20, 5)), isNull);
+  });
+
   test('the token approaches change when the pilot may trip its switch', () {
     for (final (slot, which, oldMount, newMount, failure, gap) in [
       (
