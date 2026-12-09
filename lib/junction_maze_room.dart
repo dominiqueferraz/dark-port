@@ -60,6 +60,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   final boardKey = GlobalKey();
   final trayKeys = <BuildTool, GlobalKey>{};
   _PartDrag? dragging;
+  final dragPosition = ValueNotifier(Offset.zero);
   Cell? inspectedClock, inspectedRadio;
   int revision = 0;
   late var contacts = rotationContacts(run.build);
@@ -176,6 +177,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       angle.dispose();
     }
     travel.dispose();
+    dragPosition.dispose();
     clearPaintedFibers();
     super.dispose();
   }
@@ -454,7 +456,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     Cell? from,
     int quarterTurns = 0,
     int junctionSetting = 0,
-    double size = PartsTray.glyphSize,
   }) {
     final part = (tool: tool, from: from);
     return Draggable<_PartDrag>(
@@ -462,22 +463,104 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       maxSimultaneousDrags: dragging == null ? 1 : 0,
       // Leave vertical swipes available to the scrollable tray.
       affinity: from == null ? Axis.horizontal : null,
-      dragAnchorStrategy: pointerDragAnchorStrategy,
-      feedback: FractionalTranslation(
-        translation: const Offset(-.5, -.5),
-        child: MazeToolIcon(
-          tool,
-          heading: quarterTurns,
-          junctionSetting: junctionSetting,
-          size: size,
-          style: context.sheet,
-        ),
-      ),
+      dragAnchorStrategy: (_, _, position) {
+        dragPosition.value = position;
+        return Offset.zero;
+      },
+      feedback: _partDragFeedback(tool, quarterTurns, junctionSetting),
       onDragStarted: () => setState(() => dragging = part),
+      onDragUpdate: (details) => dragPosition.value = details.globalPosition,
       onDragEnd: (_) {
         if (dragging == part) setState(() => dragging = null);
       },
       child: child,
+    );
+  }
+
+  Widget _partDragFeedback(BuildTool tool, int heading, int junctionSetting) {
+    final sheet = context.sheet;
+    return Builder(
+      builder: (context) {
+        final box = boardKey.currentContext!.findRenderObject()! as RenderBox;
+        final pitch = _FiberGrid(box.size, layout).pitch;
+        final localSize = tool.part == null
+            ? pitch
+            : pitch * MazeBoardLayout.deviceScale(pitch);
+        final boardSize =
+            (box.localToGlobal(Offset(localSize, 0)) -
+                    box.localToGlobal(Offset.zero))
+                .distance;
+        final overlay =
+            Overlay.of(context).context.findRenderObject()! as RenderBox;
+        final safeBounds = MediaQuery.paddingOf(context).deflateRect(
+          overlay.localToGlobal(Offset.zero) & overlay.size,
+        );
+        final bounds = safeBounds.deflate(8);
+        const fingerGap = 32.0;
+        const borderSpace = 6.0;
+        // Leave room for the fiber stroke beyond the grid cell and for the
+        // backing. At high zoom, fit the badge on either side of the finger.
+        const paddingFactor = .11;
+        final maxBadgeSize = math.min(
+          bounds.width,
+          bounds.height / 2 - fingerGap,
+        );
+        final size = math.min(
+          math.max(18.0, boardSize),
+          math.max(
+            0.0,
+            (maxBadgeSize - 2 * borderSpace) / (1 + 2 * paddingFactor),
+          ),
+        );
+        final padding = borderSpace + size * paddingFactor;
+        final badgeSize = size + 2 * padding;
+        return ValueListenableBuilder(
+          valueListenable: dragPosition,
+          builder: (context, position, child) {
+            final left = (position.dx - badgeSize / 2).clamp(
+              bounds.left,
+              bounds.right - badgeSize,
+            );
+            final above = position.dy - fingerGap - badgeSize;
+            final top = above >= bounds.top ? above : position.dy + fingerGap;
+            // Move only the image. Draggable continues to report the
+            // unshifted pointer position to the drop target.
+            return Transform.translate(
+              offset: Offset(left, top) - position,
+              child: child,
+            );
+          },
+          child: DecoratedBox(
+            key: const ValueKey('part-drag-preview'),
+            decoration: BoxDecoration(
+              color: sheet.paper,
+              border: Border.all(color: sheet.controlInk),
+              borderRadius: BorderRadius.circular(8),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(padding),
+              child: CustomPaint(
+                size: Size.square(size),
+                painter: _ToolDrawing(
+                  tool,
+                  sheet,
+                  heading,
+                  junctionSetting,
+                  false,
+                  boardSized: true,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -546,7 +629,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   lanes?.singleOrNull?.a ??
                   0,
               junctionSetting: pairing ?? 0,
-              size: math.max(28, grid.pitch),
               child: target,
             ),
     );
@@ -1158,7 +1240,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const editHistoryRule =
     'Undo reverses the last build edit. Redo restores it. Erase returns all parts to the tray and resets junctions, even during playback. Undo can restore an erased build.';
 const fitAndTurnRule =
-    'Drag a tray part to an empty compatible spot, or select it and tap the spot. Tap the fitted part with the same tool selected, or hold it, to turn it. On Play, socket outlines disappear and fitted fibers take the color of the line.';
+    'Drag a tray part to an empty compatible spot. The preview floats beside your finger. Release when your finger is over the spot. You can also select a tray part and tap the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, socket outlines disappear and fitted fibers take the color of the line.';
 const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
@@ -1256,9 +1338,10 @@ class _ToolDrawing extends CustomPainter {
     this.sheet,
     this.heading,
     this.junctionSetting,
-    this.nextRight,
-  );
-  final bool nextRight;
+    this.nextRight, {
+    this.boardSized = false,
+  });
+  final bool nextRight, boardSized;
   final int heading, junctionSetting;
   final BuildTool tool;
   final SheetStyle sheet;
@@ -1269,15 +1352,15 @@ class _ToolDrawing extends CustomPainter {
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(u);
     if (tool.radio) {
-      canvas.scale(.88);
+      if (!boardSized) canvas.scale(.88);
       _paintRadioIcon(canvas, tool, sheet, heading);
     } else if (tool.part != null) {
       _paintClip(canvas, tool, sheet, heading, nextRight: nextRight);
     } else {
       // A loose fiber shows the ports it connects on the first tap. Center
-      // the visible quarter-turn within the tray slot.
+      // the visible quarter-turn within the icon.
       canvas.rotate(heading * math.pi / 2);
-      canvas.scale(tool == BuildTool.junction ? 1.0 : .86);
+      if (!boardSized && tool != BuildTool.junction) canvas.scale(.86);
       if (tool == BuildTool.elbow) canvas.translate(-.25, -.25);
       Offset tip(int side) => _point(headings[side]) * .5;
       _paintRoutingPiece(
@@ -1300,7 +1383,8 @@ class _ToolDrawing extends CustomPainter {
       old.sheet != sheet ||
       old.heading != heading ||
       old.junctionSetting != junctionSetting ||
-      old.nextRight != nextRight;
+      old.nextRight != nextRight ||
+      old.boardSized != boardSized;
 }
 
 void _paintRadioIcon(

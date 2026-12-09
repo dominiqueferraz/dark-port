@@ -5,7 +5,7 @@ import 'maze_grid.dart' show Cell;
 enum PuzzleLesson {
   introduction(
     'How to play',
-    'Read the goal beside the board. Trace the fiber from the source and drag parts from the tray to finish the route. Press Play to hide the socket outlines and send the bit. Rewind to edit your build.',
+    'Read the goal beside the board. Trace the fiber from the source and drag parts from the tray to finish the route. Release with your finger over the socket. Press Play to hide the socket outlines and send the bit. Rewind to edit your build.',
   ),
   source('Source', 'The source sends its marked bit along the arrow.'),
   receiver(

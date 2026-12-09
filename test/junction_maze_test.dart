@@ -181,9 +181,25 @@ void main() {
 
     final cancel = await t.startGesture(from);
     await cancel.moveBy(const Offset(24, 0));
+    await cancel.moveTo(board.center);
     await t.pump();
+    final preview = find.byKey(const ValueKey('part-drag-preview'));
+    final symbol = find.descendant(
+      of: preview,
+      matching: find.byType(CustomPaint),
+    );
+    final layout = MazeBoardLayout(sheet);
+    final pitch = math.min(
+      board.width / layout.field.width,
+      board.height / layout.field.height,
+    );
+    expect(t.getSize(symbol).width, closeTo(pitch * 2, .01));
+    final badge = t.getRect(preview);
+    expect(badge.center.dx, closeTo(board.center.dx, .01));
+    expect(badge.bottom, lessThan(board.center.dy - 24));
     await cancel.cancel();
     await t.pumpAndSettle();
+    expect(preview, findsNothing);
     expect(target(8, 3), findsOneWidget);
     expect(straight, findsNothing);
 
@@ -260,7 +276,7 @@ void main() {
       expect(t.getRect(fibers), fitted);
     },
   );
-  testWidgets('Fit scales and centers all boards on both axes after resize', (
+  testWidgets('Fit centers all boards and keeps drag previews clear of touch', (
     t,
   ) async {
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -345,6 +361,42 @@ void main() {
           );
           expect(footer.left, header.left);
           expect(footer.right, header.right);
+
+          if (size == viewports.first.$1) {
+            final tile = find.byKey(ValueKey('tool-${sheet.initialTool.name}'));
+            await t.ensureVisible(tile);
+            await t.pumpAndSettle();
+            final drag = await t.startGesture(t.getCenter(tile));
+            await drag.moveBy(const Offset(-30, 0));
+            final at = target(first);
+            await drag.moveTo(at);
+            await t.pump();
+            final preview = find.byKey(const ValueKey('part-drag-preview'));
+            final symbol = find.descendant(
+              of: preview,
+              matching: find.byType(CustomPaint),
+            );
+            final scale = sheet.initialTool.part == null
+                ? 1.0
+                : MazeBoardLayout.deviceScale(pitch);
+            expect(
+              t.getSize(symbol).width,
+              closeTo(math.max(18, pitch * scale), .01),
+              reason: reason,
+            );
+
+            final safe = insets.deflateRect(Offset.zero & size);
+            final nearTop = safe.topLeft + const Offset(4, 4);
+            await drag.moveTo(nearTop);
+            await t.pump();
+            final badge = t.getRect(preview);
+            expect(safe.contains(badge.topLeft), isTrue, reason: reason);
+            expect(safe.contains(badge.bottomRight), isTrue, reason: reason);
+            expect(badge.top, greaterThan(nearTop.dy + 24), reason: reason);
+            await drag.cancel();
+            await t.pumpAndSettle();
+            expect(preview, findsNothing, reason: reason);
+          }
         }
       }
     }
