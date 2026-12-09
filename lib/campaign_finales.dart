@@ -62,7 +62,7 @@ final _group1Finales = [
     slot: 29,
     progressId: 'last-collection',
     title: 'Last Collection',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 50,
     coverageStar: true,

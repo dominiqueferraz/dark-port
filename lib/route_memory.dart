@@ -7,7 +7,7 @@ final _memorySheets = [
     referenceBeats: 16,
     progressId: 'memory-initial-value',
     title: 'Initial Value',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     outputTarget: const [1, 0],
     routeGoal: MazeRouteGoal.zeroAtToken,
     frames: const [(Cell(1, 1), 2, false)],
@@ -164,7 +164,7 @@ final _memorySheets = [
     slot: 8,
     progressId: 'memory-one-behind',
     title: 'One Behind',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 64,
     frames: const [(Cell(6, 0), 2, false)],
@@ -381,7 +381,7 @@ final _memorySheets = [
     slot: 16,
     progressId: 'memory-running-difference',
     title: 'Running Difference',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 106,
     frames: const [(Cell(8, 0), 3, false)],
@@ -774,8 +774,8 @@ MazeSheet _sampleReports({required bool halfAdder}) => _chart(
   progressId: halfAdder ? 'memory-sum-carry' : 'memory-four-samples',
   title: halfAdder ? 'Sum and Carry' : 'Four Samples',
   objective: halfAdder
-      ? 'Record the sum bit before the carry bit for each pair.'
-      : 'Fill OUT with the digits shown in order.',
+      ? 'Fill OUT with {pattern}, recording each sum bit before its carry bit.'
+      : orderedOutputObjective,
   routeGoal: MazeRouteGoal.shortPassage,
   parBeats: halfAdder ? 87 : 80,
   frames: const [(Cell(6, 1), 2, false)],

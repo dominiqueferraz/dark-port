@@ -66,6 +66,13 @@ Rect paintTerminalBadge(
   required Color ink,
 }) {
   final label = part?.label ?? '1';
+  final outline = sheet.usesEnamel && fill == sheet.paper
+      ? switch (part) {
+          FiberPart.token => sheet.approval,
+          FiberPart.receiver || FiberPart.zeroReceiver => sheet.signalInk,
+          _ => ink,
+        }
+      : ink;
   final dimensions = terminalBadgeSize(part) * pitch;
   final slot = Rect.fromCenter(
     center: Offset.zero,
@@ -77,7 +84,7 @@ Rect paintTerminalBadge(
       canvas,
       slot,
       fill: fill,
-      outline: ink,
+      outline: outline,
       strokeWidth: pitch * .045,
     );
     paintLettering(
@@ -94,7 +101,7 @@ Rect paintTerminalBadge(
     canvas,
     slot,
     fill: fill,
-    outline: ink,
+    outline: outline,
     strokeWidth: pitch * .035,
   );
   final size = math.min(
@@ -146,8 +153,8 @@ class _TerminalDrawing extends CustomPainter {
       part,
       sheet,
       math.min(size.width, pitch),
-      fill: SheetStyle.mazeIvory,
-      ink: Colors.black,
+      fill: sheet.usesEnamel && part == null ? sheet.signalInk : SheetStyle.mazeIvory,
+      ink: sheet.usesEnamel ? (part == null ? sheet.paper : sheet.ink) : Colors.black,
     );
     canvas.restore();
   }

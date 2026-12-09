@@ -16,7 +16,7 @@ import 'game_audio.dart';
 import 'maze_grid.dart' show Cell, headings, cellLabel;
 import 'maze_board_layout.dart';
 import 'parts_tray.dart';
-import 'output_readout.dart';
+import 'puzzle_objective.dart';
 import 'solution_stars.dart';
 import 'puzzle_console.dart';
 import 'puzzle_lesson.dart';
@@ -351,9 +351,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 label: context.t(marks & mask != 0 ? 'Earned' : 'Unearned'),
                 child: HelpEntry(
                   title: title,
-                  description: context.t(text, {
-                    'beats': widget.sheet.parBeats ?? 0,
-                  }),
+                  body: StarObjective(
+                    context.t(text, {
+                      'beats': widget.sheet.parBeats ?? 0,
+                      'pattern': widget.sheet.outputTarget.join(' '),
+                    }),
+                    delivery: mask == 1 ? widget.sheet : null,
+                  ),
                   leading: SolutionStar(earned: marks & mask != 0, size: 20),
                 ),
               ),
@@ -736,7 +740,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final enabled = run.canBuild;
     final chosen = enabled && activeTool == tool;
     final count = run.build.remaining(tool);
-    final accent = SheetStyle.fittingInk;
+    final accent = sheet.signalInk;
+    final icon = MazeToolIcon(
+      tool,
+      key: trayKeys.putIfAbsent(tool, GlobalKey.new),
+      size: tool == BuildTool.junction ? 18 : PartsTray.glyphSize,
+    );
     final tile = Semantics(
       selected: chosen,
       child: TextButton(
@@ -760,19 +769,21 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           minimumSize: const Size(0, PartsTray.tileHeight),
           visualDensity: VisualDensity.standard,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(horizontal: PartsTray.tilePadding),
           foregroundColor: sheet.ink,
-          backgroundColor: chosen ? accent.withValues(alpha: .14) : null,
+          backgroundColor: chosen
+              ? (sheet.usesEnamel ? accent : accent.withValues(alpha: .14))
+              : null,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
         child: TrayPartFace(
           enabled: enabled,
+          selected: chosen,
           symbol: Center(
-            child: MazeToolIcon(
-              tool,
-              key: trayKeys.putIfAbsent(tool, GlobalKey.new),
-              size: tool == BuildTool.junction ? 18 : PartsTray.glyphSize,
-            ),
+            child: chosen && sheet.usesEnamel &&
+                    (tool == BuildTool.straight || tool == BuildTool.elbow)
+                ? ColorFiltered(colorFilter: ColorFilter.mode(sheet.paper, BlendMode.srcIn), child: icon)
+                : icon,
           ),
           name: tool.label,
           count: count,
@@ -1099,13 +1110,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           );
         },
       ),
-      outputReadout: widget.sheet.outputTarget.isEmpty
-          ? null
-          : OutputReadout(
-              key: const ValueKey('puzzle-output-readout'),
-              target: widget.sheet.outputTarget,
-              filled: run.outputFilled,
-            ),
+      objective: PuzzleObjective(run),
       playbackMessage: status == null
           ? null
           : run.arrivingRadio.isEmpty
@@ -1173,7 +1178,7 @@ const fittingSignalRule =
 const playbackSpeedRule =
     'Tap the speed beside Play to cycle from 1× to 2× to 4× and back to 1×. You can change speed during a run.';
 const trayRule =
-    'Each symbol shows the remaining count. While editing, hold it to see the part name and rule. Used-up parts disappear. Unused parts stay visible and dimmed during playback. Tap Rewind to use them again.';
+    'Below the Tray heading, each row shows up to four parts with their remaining counts. While editing, hold it to see the part name and rule. Used-up parts disappear. Unused parts stay visible and dimmed during playback. Tap Rewind to use them again.';
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. CLK applies turns for the next beat. Opposite turns on the same target cancel.';
 const clockTargetRule =
@@ -1297,7 +1302,7 @@ class _ToolDrawing extends CustomPainter {
     canvas.scale(u);
     if (tool.radio) {
       if (!boardSized) canvas.scale(.88);
-      _paintRadioIcon(canvas, tool, heading);
+      _paintRadioIcon(canvas, tool, heading, ink: sheet.fittingFaceInk);
     } else if (tool.part != null) {
       _paintClip(
         canvas,
@@ -1316,6 +1321,7 @@ class _ToolDrawing extends CustomPainter {
       Offset tip(int side) => _point(headings[side]) * .5;
       _paintRoutingPiece(
         canvas,
+        sheet,
         Offset.zero,
         tool == BuildTool.junction
             ? junctionPassages[junctionSetting]
@@ -1341,9 +1347,8 @@ void _paintRadioIcon(
   Canvas canvas,
   BuildTool tool,
   int heading, {
-  Color? color,
+  required Color ink,
 }) {
-  final ink = color ?? SheetStyle.fittingInk;
   final pen = Paint()
     ..color = ink
     ..style = PaintingStyle.stroke
@@ -1443,7 +1448,7 @@ void _paintClip(
     return;
   }
   if (tool == BuildTool.copy) {
-    final ink = SheetStyle.fittingInk;
+    final ink = sheet.fittingFaceInk;
     final pen = Paint()..color = SheetStyle.mazeIvory;
     canvas.drawRRect(body, pen);
     canvas.drawRRect(
@@ -1470,7 +1475,7 @@ void _paintClip(
     canvas.drawRRect(
       body,
       Paint()
-        ..color = SheetStyle.fittingInk,
+        ..color = sheet.fittingFaceInk,
     );
     final pen = Paint()
       ..color = ink
@@ -1538,7 +1543,7 @@ void _paintClip(
   (clock ? FittingFace.clock : FittingFace.inverter).paint(
     canvas,
     slot,
-    fill: SheetStyle.fittingInk,
+    fill: sheet.fittingFaceInk,
   );
 
   final mark = Paint()
@@ -1625,6 +1630,7 @@ void _paintDirectionArrow(Canvas canvas, Offset tip, int heading, Color color) {
 
 void _paintRoutingPiece(
   Canvas canvas,
+  SheetStyle sheet,
   Offset center,
   List<FiberLane> lanes,
   Path Function(FiberLane) pathFor,
@@ -1638,14 +1644,14 @@ void _paintRoutingPiece(
     );
     canvas.drawRRect(
       body,
-      pen..color = const Color(0xffffdcc7),
+      pen..color = sheet.usesEnamel ? sheet.paper : const Color(0xffffdcc7),
     );
     canvas.drawRRect(
       body,
       pen
         ..style = PaintingStyle.stroke
         ..strokeWidth = .065
-        ..color = SheetStyle.fittingRed,
+        ..color = sheet.rimInk,
     );
   }
   for (final (i, lane) in lanes.indexed) {
@@ -1659,7 +1665,7 @@ void _paintRoutingPiece(
           ..color = SheetStyle.mazeIvory,
       );
     }
-    _drawFiber(canvas, path, jacket: SheetStyle.fittingRed,
+    _drawFiber(canvas, path, sheet, jacket: SheetStyle.fittingRed,
         core: SheetStyle.fiberCore, fitted: true);
   }
 }
@@ -1667,7 +1673,8 @@ void _paintRoutingPiece(
 // Stroke widths are in cells so the core scales with its jacket.
 void _drawFiber(
   Canvas canvas,
-  Path path, {
+  Path path,
+  SheetStyle sheet, {
   required Color jacket,
   required Color core,
   bool fitted = false,
@@ -1676,9 +1683,10 @@ void _drawFiber(
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round
-    ..color = jacket
+    ..color = sheet.usesEnamel ? (fitted ? sheet.ink : sheet.beam) : jacket
     ..strokeWidth = fitted ? .205 : .195;
   canvas.drawPath(path, pen);
+  if (sheet.usesEnamel) return;
   canvas.drawPath(
     path,
     pen
@@ -1878,8 +1886,8 @@ class _FiberDrawing extends CustomPainter {
     // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    final ink = Colors.black;
-    final targetInk = SheetStyle.fittingInk;
+    final ink = sheet.usesEnamel ? sheet.ink : Colors.black;
+    final targetInk = sheet.signalInk;
     canvas.drawColor(SheetStyle.mazeIvory, BlendMode.srcOver);
 
     canvas.translate(
@@ -1887,8 +1895,7 @@ class _FiberDrawing extends CustomPainter {
       grid.project(Offset.zero).dy,
     );
     canvas.scale(u);
-    final plateInk = SheetStyle.fiberPlate;
-    final fittingInk = SheetStyle.fittingRed;
+    final fittingInk = sheet.rimInk;
     final pen = Paint()
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
@@ -1926,6 +1933,7 @@ class _FiberDrawing extends CustomPainter {
         _drawFiber(
           canvas,
           path,
+          sheet,
           jacket: onPlate ? Colors.black : SheetStyle.fiberJacket,
           core: SheetStyle.fiberRedCore,
         );
@@ -1938,11 +1946,11 @@ class _FiberDrawing extends CustomPainter {
       );
       Offset centerOf(Cell cell) =>
           onPlate ? layout.localPoint(cell) : layout.point(cell);
-      shadow(strands);
+      if (!sheet.usesEnamel) shadow(strands);
       drawStrands(strands);
       // A transverse cap marks the closed end at the simulation's stopping cell.
       final cap = Paint()
-        ..color = SheetStyle.fiberJacket
+        ..color = sheet.routeInk
         ..strokeWidth = .20
         ..strokeCap = StrokeCap.square;
       final capFace = Paint()
@@ -1962,7 +1970,7 @@ class _FiberDrawing extends CustomPainter {
         final center = centerOf(e.key);
         final side = vec((lane.a + 1) % 4) * .18;
         canvas.drawLine(center - side, center + side, cap);
-        canvas.drawLine(center - side, center + side, capFace);
+        if (!sheet.usesEnamel) canvas.drawLine(center - side, center + side, capFace);
       }
       for (final e in crossings) {
         final center = centerOf(e.key);
@@ -1972,13 +1980,13 @@ class _FiberDrawing extends CustomPainter {
             passagePath ?? (onPlate ? drawing.plateLanePath : layout.lanePath);
         final bridge = pathFor(e.key, e.value.last);
         // The bridge sleeve occludes the lower fiber at this joint.
-        shadow(bridge);
+        if (!sheet.usesEnamel) shadow(bridge);
         canvas.drawPath(
           bridge,
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = .27
-            ..color = SheetStyle.fiberJacket,
+            ..color = sheet.usesEnamel ? sheet.paper : sheet.routeInk,
         );
         drawStrands(bridge);
         canvas.restore();
@@ -1986,15 +1994,27 @@ class _FiberDrawing extends CustomPainter {
     }
 
     void drawPlate(RRect plateRect, MazeBoardLayout drawing) {
-      canvas.drawRRect(
-        plateRect,
-        pen
-          ..style = PaintingStyle.fill
-          ..color = plateInk,
-      );
+      final face = Paint()..color = SheetStyle.fiberPlate;
+      if (sheet.usesEnamel) {
+        face.shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xfffffbec), Color(0xfffcf1d8), Color(0xffede1c5)],
+        ).createShader(plateRect.outerRect);
+      }
+      canvas.drawRRect(plateRect, face);
       canvas.save();
       for (final opening in drawing.rimOpenings) {
         canvas.clipRect(opening, clipOp: ui.ClipOp.difference);
+      }
+      if (sheet.usesEnamel) {
+        canvas.drawRRect(
+          plateRect.deflate(.05),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .045
+            ..color = Colors.white,
+        );
       }
       canvas.drawRRect(
         plateRect,
@@ -2058,7 +2078,7 @@ class _FiberDrawing extends CustomPainter {
           board.targetMark(target),
           Offset.zero,
           .28,
-          SheetStyle.mazeIvory,
+          sheet.usesEnamel ? ink : SheetStyle.mazeIvory,
         );
         canvas.restore();
       }
@@ -2094,8 +2114,8 @@ class _FiberDrawing extends CustomPainter {
       Path pathFor(FiberLane lane) => owner < 0
           ? layout.lanePath(cell, lane)
           : drawing.plateLanePath(local, lane);
-      if (lanes.length == 1) shadow(pathFor(lanes.single));
-      _paintRoutingPiece(canvas, center, lanes, pathFor);
+      if (lanes.length == 1 && !sheet.usesEnamel) shadow(pathFor(lanes.single));
+      _paintRoutingPiece(canvas, sheet, center, lanes, pathFor);
     }
 
     void drawSocket(Offset center) {
@@ -2192,7 +2212,7 @@ class _FiberDrawing extends CustomPainter {
         MazeBoardLayout.contactRadius,
         pen
           ..style = PaintingStyle.fill
-          ..color = SheetStyle.fiberJacket,
+          ..color = sheet.routeInk,
       );
     }
 
@@ -2307,7 +2327,7 @@ class _FiberDrawing extends CustomPainter {
           1.48,
           pen
             ..style = PaintingStyle.fill
-            ..color = const Color(0xff536775),
+            ..color = sheet.usesEnamel ? const Color(0xffdde5df) : const Color(0xff536775),
         );
         canvas.drawCircle(
           Offset.zero,
@@ -2360,7 +2380,7 @@ class _FiberDrawing extends CustomPainter {
         if (plate.side > 1) {
           targetBadge(index, drawing.rim.outerRect.topLeft + const Offset(.47, .42));
         } else {
-          lettering(board.targetMark(index), const Offset(0, -.25), .24, SheetStyle.mazeIvory);
+          lettering(board.targetMark(index), const Offset(0, -.25), .24, sheet.usesEnamel ? ink : SheetStyle.mazeIvory);
         }
       }
       canvas.restore();
@@ -2569,15 +2589,17 @@ class _FiberDrawing extends CustomPainter {
       for (final e in currentStrands.entries)
         e.key: _drawTravelLight(canvas, e.value, previousStrands[e.key], progress),
     };
+    final sourceFill = sheet.usesEnamel ? sheet.signalInk : SheetStyle.mazeIvory;
+    final sourceInk = sheet.usesEnamel ? sheet.paper : ink;
     if (board.dispatches.isEmpty) {
-      device(board.source, board.sourceHeading, SheetStyle.mazeIvory, ink);
+      device(board.source, board.sourceHeading, sourceFill, sourceInk);
     } else {
       for (final (i, dispatch) in board.dispatches.indexed) {
         device(
           dispatch.source,
           dispatch.heading,
-          SheetStyle.mazeIvory,
-          ink,
+          sourceFill,
+          sourceInk,
           numberedLabel: 'S${i + 1} · ${dispatch.digit}',
         );
       }
@@ -2650,7 +2672,7 @@ class _FiberDrawing extends CustomPainter {
           canvas,
           symbol,
           run.aimAt(cell),
-          color: antenna == null ? tint.withValues(alpha: .58) : null,
+          ink: antenna == null ? tint.withValues(alpha: .58) : sheet.fittingFaceInk,
         );
       }
       canvas.restore();
@@ -2749,7 +2771,7 @@ class _FiberDrawing extends CustomPainter {
             : 'R${receiver + 1} · ${d.part == FiberPart.zeroReceiver ? 0 : 1}',
       );
     }
-    final pulseInk = SheetStyle.fittingInk;
+    final pulseInk = sheet.signalInk;
     for (final (pos, digit) in airborneBits) {
       canvas.drawCircle(pos, .245, Paint()..color = SheetStyle.mazeIvory);
       canvas.drawCircle(pos, .2, Paint()..color = pulseInk);
@@ -2769,7 +2791,9 @@ class _FiberDrawing extends CustomPainter {
         final shift = run.readerAt(pulse.position) != null
             ? vec(pulse.heading) * .35
             : Offset.zero;
-        final pos = head == null
+        final pos = sheet.usesEnamel && head != null && run.readerAt(pulse.position) == null
+            ? head
+            : head == null
             ? c + shift
             : head +
                   Offset(
@@ -2814,6 +2838,7 @@ class _FiberDrawing extends CustomPainter {
   ) {
     final distance = strand.length * progress;
     final head = strand.getTangentForOffset(distance)!.position;
+    if (sheet.usesEnamel) return head;
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;

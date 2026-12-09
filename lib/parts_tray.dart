@@ -12,7 +12,9 @@ class PartsTray extends StatelessWidget {
   final Iterable<int> stock;
   final List<Widget> parts;
   static const tileHeight = 44.0;
-  static const glyphSize = 26.0;
+  static const glyphSize = 22.0;
+  static const tilePadding = 2.0;
+  static const countGap = 2.0;
   static final countStyle = draftingLettering(
     13,
     spacing: 0,
@@ -24,21 +26,19 @@ class PartsTray extends StatelessWidget {
       const gap = 2.0;
       const inset = 3.0;
       final scaler = MediaQuery.textScalerOf(context);
-      final digits = stock.fold(
-        1,
-        (n, count) => math.max(n, count.toString().length),
+      final digits = stock.fold(0, math.max<int>).toString().length;
+      // Allow half an em for each condensed count character, including ×.
+      final countWidth = (digits + 1) * scaler.scale(countStyle.fontSize!) / 2;
+      final minWidth = math.max(
+        tileHeight,
+        2 * tilePadding + glyphSize + countGap + countWidth,
       );
-      final minWidth =
-          tileHeight +
-          math.max(0, scaler.scale(13) - 13) * 2 +
-          (digits - 1) * scaler.scale(8);
       final columns = ((box.maxWidth - 2 * inset + gap) / (minWidth + gap))
           .floor()
           .clamp(1, 4);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 2),
           // Keep a shallow drop target when the last tile leaves the tray.
           if (parts.isEmpty) const SizedBox(height: 34),
           for (var i = 0; i < parts.length; i += columns)
@@ -74,23 +74,25 @@ class TrayPartFace extends StatelessWidget {
     required this.name,
     required this.enabled,
     this.count,
+    this.selected = false,
   });
   final Widget symbol;
   final String name;
-  final bool enabled;
+  final bool enabled, selected;
   final int? count;
 
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final ink = sheet.usesFiberConsole ? SheetStyle.fiberPlate : sheet.ink;
+    final enamelSelection = sheet.usesEnamel && selected;
     return Semantics(
       label: context.t(name),
       value: count?.toString(),
       excludeSemantics: true,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 2,
+        spacing: PartsTray.countGap,
         children: [
           SizedBox.square(
             dimension: PartsTray.glyphSize,
@@ -103,7 +105,7 @@ class TrayPartFace extends StatelessWidget {
                 child: Text(
                   '×$count',
                   style: PartsTray.countStyle.copyWith(
-                    color: enabled ? ink : sheet.faint,
+                    color: enamelSelection ? sheet.paper : enabled ? ink : sheet.faint,
                   ),
                 ),
               ),

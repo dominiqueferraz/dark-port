@@ -67,6 +67,7 @@ flutter:
   assets:
     - assets/groups/
     - assets/stations/fiber-console.webp
+    - assets/stations/harbour-enamel.webp
     - assets/audio/five_steps.m4a
     - assets/audio/place.wav
     - assets/audio/turn.wav

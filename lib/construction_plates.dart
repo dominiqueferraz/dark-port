@@ -161,7 +161,7 @@ final _radioConstruction = [
     slot: 29,
     id: 'air-bridge',
     title: 'Air Bridge',
-    objective: 'Use both channels to write 1 then 0 at OUT.',
+    objective: 'Use both channels to fill OUT with {pattern}.',
     par: 34,
     rows: const [
       '..........╶──╴.....',
@@ -221,7 +221,7 @@ final _radioConstruction = [
     slot: 30,
     id: 'staggered-calls',
     title: 'Staggered Calls',
-    objective: 'Write 0 then 1 at OUT.',
+    objective: orderedOutputObjective,
     par: 18,
     rows: const [
       '....╷.........',
@@ -377,7 +377,7 @@ final _memoryConstruction = [
     slot: 28,
     progressId: 'memory-feedback-grid',
     title: 'Feedback Grid',
-    objective: 'Fill OUT with the digits shown in order.',
+    objective: orderedOutputObjective,
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 106,
     frames: const [(Cell(7, 0), 3, false)],

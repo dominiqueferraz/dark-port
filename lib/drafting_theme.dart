@@ -80,6 +80,10 @@ class DraftingSheetFrame extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (sheet.usesEnamel) {
+      const EnamelSignRim().paint(canvas, size);
+      return;
+    }
     if (sheet.usesFiberConsole) {
       canvas.save();
       canvas.translate(3, 3);

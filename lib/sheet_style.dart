@@ -127,9 +127,30 @@ class SheetStyle {
     fineRule: Color(0xffa6a7a2),
   );
 
+  static const harbourEnamel = SheetStyle(
+    id: 'harbour-enamel',
+    name: 'Harbour Enamel',
+    paper: mazeIvory,
+    ink: Color(0xff102f57),
+    faint: Color(0xff536479),
+    grid: Color(0xffc5d1cf),
+    beam: Color(0xff164780),
+    alarmBeam: Color(0xffbf480c),
+    stamp: faultInk,
+    approval: Color(0xff28634b),
+    fineRule: Color(0xff85969b),
+    brightness: Brightness.light,
+  );
+
+  bool get usesEnamel => this == harbourEnamel;
+  Color get routeInk => usesEnamel ? beam : fiberJacket;
+  Color get fittingFaceInk => usesEnamel ? ink : fittingInk;
+  Color get rimInk => usesEnamel ? ink : fittingRed;
+  Color get signalInk => usesEnamel ? alarmBeam : fittingInk;
+
   bool get usesFiberConsole => this == fiberConsole;
   Color get controlInk => usesFiberConsole ? fittingInk : ink;
-  SheetStyle get playerTheme => fiberConsole;
+  SheetStyle get playerTheme => usesEnamel ? harbourEnamel : fiberConsole;
 
   static const aged = SheetStyle(
     id: 'aged',
@@ -254,6 +275,7 @@ class SheetStyle {
     light,
     blueprint,
     fiberConsole,
+    harbourEnamel,
     aged,
     glass,
     nightSurvey,
@@ -261,10 +283,12 @@ class SheetStyle {
     brass,
   ];
   static const fallback = fiberConsole;
-  static const playerThemes = [fiberConsole];
+  static const playerThemes = [fiberConsole, harbourEnamel];
 
-  static SheetStyle byId(String? id) =>
-      all.firstWhere((style) => style.id == id, orElse: () => fallback);
+  static SheetStyle byId(String? id) => switch (id) {
+    'watercolour-outline' || 'watercolour' || 'paper' => harbourEnamel,
+    _ => all.firstWhere((style) => style.id == id, orElse: () => fallback),
+  };
 }
 
 enum GameTextSize {

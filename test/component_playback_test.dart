@@ -233,7 +233,11 @@ void main() {
         final runningFiber = await sample(center);
         expect(runningFiber, isNot(editingFiber));
         expect(runningFiber, isNot(background));
-        expect(runningFiber.r, greaterThan(runningFiber.g));
+        if (style.usesEnamel) {
+          expect(runningFiber, style.routeInk);
+        } else {
+          expect(runningFiber.r, greaterThan(runningFiber.g));
+        }
         expect(runningFiber, await sample(layout.point(const Cell(7, 3))));
         expect(await sample(empty), background);
         expect(await sample(empty + edge), background);

@@ -435,6 +435,8 @@ enum MazeRouteGoal {
   final (Cell, int)? passage;
 }
 
+const orderedOutputObjective = 'Fill OUT with {pattern}.';
+
 class MazeSheet {
   MazeSheet({
     required this.slot,

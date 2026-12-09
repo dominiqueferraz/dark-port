@@ -7,6 +7,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'sheet_icons.dart';
 import 'localization.dart';
+import 'parts_tray.dart';
 import 'sheet_style.dart';
 import 'sheet_rules.dart';
 
@@ -14,6 +15,7 @@ const _toolbarDivider = DraftingCellDivider(width: .75, indent: 12);
 const _sheetNumberWidth = 38.0;
 const _navigationButtonCount = 4;
 const _panelPadding = 6.0;
+const _paneGap = 8.0;
 
 // The outer playback controls share the navigation's edge widths.
 double _edgeButtonWidth(double width) => math.min(
@@ -174,7 +176,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.board,
     this.boardColor,
     required this.header,
-    this.outputReadout,
+    required this.objective,
     this.playbackMessage,
     required this.title,
     this.titleMark,
@@ -196,14 +198,15 @@ class PuzzleConsole extends StatelessWidget {
   final Key? trayRegionKey;
   final Widget board;
   final Widget header, tray;
-  final Widget? outputReadout, playbackMessage;
+  final Widget objective;
+  final Widget? playbackMessage;
   final List<IconButton> tools;
 
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     return Scaffold(
-      backgroundColor: boardColor ?? sheet.paper,
+      backgroundColor: Colors.white,
       body: LayoutBuilder(
         builder: (context, bounds) {
           final insets = MediaQuery.paddingOf(context);
@@ -217,44 +220,61 @@ class PuzzleConsole extends StatelessWidget {
             safeWidth * .50,
             math.max(toolbarWidth, safeWidth / 3),
           );
+          final verticalInset = math.max(insets.top, insets.bottom);
+          Widget frame(Color surface, Widget child) => sheet.usesEnamel
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: CustomPaint(
+                    foregroundPainter: const EnamelSignRim(),
+                    child: ColoredBox(color: surface, child: child),
+                  ),
+                )
+              : ColoredBox(color: surface, child: child);
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              SizedBox(width: insets.left),
               Expanded(
-                child: Padding(
-                  key: const ValueKey('board-pane'),
-                  // The side panel already accounts for the right inset.
-                  padding: EdgeInsets.fromLTRB(
-                    insets.left,
-                    insets.top,
-                    0,
-                    insets.bottom,
-                  ),
-                  child: BoardViewport(
-                    key: const ValueKey('playing-area'),
-                    lessonTarget: lessonTarget,
-                    cellCenter: cellCenter,
-                    board: board,
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: width + insets.right,
-                child: DecoratedBox(
-                  key: const ValueKey('puzzle-info'),
-                  decoration: BoxDecoration(
-                    color: sheet.paper,
-                    border: Border(left: BorderSide(color: sheet.fineRule)),
-                  ),
-                  child: SafeArea(
-                    left: false,
-                    child: DefaultTextStyle.merge(
-                      style: TextStyle(color: sheet.ink),
-                      child: _info(context),
+                child: frame(
+                  boardColor ?? sheet.paper,
+                  Padding(
+                    key: const ValueKey('board-pane'),
+                    // Keep the artwork centered above the home indicator.
+                    padding: EdgeInsets.symmetric(vertical: verticalInset),
+                    child: BoardViewport(
+                      key: const ValueKey('playing-area'),
+                      lessonTarget: lessonTarget,
+                      cellCenter: cellCenter,
+                      board: board,
                     ),
                   ),
                 ),
               ),
+              const SizedBox(width: _paneGap),
+              SizedBox(
+                key: const ValueKey('puzzle-info'),
+                width: width,
+                child: frame(
+                  sheet.paper,
+                  DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      border: sheet.usesEnamel
+                          ? null
+                          : Border(left: BorderSide(color: sheet.fineRule)),
+                    ),
+                    child: SafeArea(
+                      left: false,
+                      right: false,
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(color: sheet.ink),
+                        child: _info(context, bounds.maxHeight - insets.vertical),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: insets.right),
             ],
           );
         },
@@ -262,85 +282,91 @@ class PuzzleConsole extends StatelessWidget {
     );
   }
 
-  Widget _info(BuildContext context) {
-    const gap = 8.0;
+  Widget _info(BuildContext context, double height) {
+    // Compact vertical gaps keep long objectives and wrapped patterns in view.
+    final compact = height < 360;
+    final gap = compact ? 4.0 : 8.0;
+    final trayHeadingHeight = MediaQuery.textScalerOf(context).scale(20) + 8;
+    final trayTopGap = compact ? 6.0 : 8.0;
+    final firstPartCenter = trayHeadingHeight + trayTopGap + PartsTray.tileHeight / 2;
     return Padding(
-      padding: const EdgeInsets.all(_panelPadding),
+      padding: EdgeInsets.symmetric(
+        horizontal: _panelPadding,
+        vertical: compact ? 4 : _panelPadding,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           header,
-          const SizedBox(height: gap),
-          SheetSectionLabel(
-            title,
-            key: const ValueKey('puzzle-title'),
-            labelMark: titleMark,
-            trailing: status,
-            accent: titleAccent,
-          ),
-          const SizedBox(height: gap),
+          SizedBox(height: gap),
           Expanded(
             child: LayoutBuilder(
               builder: (context, available) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    key: trayRegionKey,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: CustomPaint(
-                          key: const ValueKey('tray-frame'),
-                          painter: SheetPanelFrame(context.sheet),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SheetSectionLabel(
-                                context.t('Tray'),
-                                inventory: true,
-                                accent: SheetStyle.fittingInk,
-                              ),
-                              Flexible(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 7),
-                                  child: SingleChildScrollView(child: tray),
-                                ),
-                              ),
-                            ],
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      // Leave the first tray row tappable before scrolling.
+                      maxHeight: math.max(
+                        0,
+                        available.maxHeight - gap - firstPartCenter - 1,
+                      ),
+                    ),
+                    child: SingleChildScrollView(
+                      key: const ValueKey('puzzle-objective-scroll'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SheetSectionLabel(
+                            title,
+                            key: const ValueKey('puzzle-title'),
+                            labelMark: titleMark,
+                            trailing: status,
+                            accent: titleAccent,
                           ),
-                        ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 3, 8, 0),
+                            child: objective,
+                          ),
+                          if (playbackMessage case final message?)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                              child: message,
+                            ),
+                        ],
                       ),
                     ),
                   ),
-                  if (outputReadout != null || playbackMessage != null)
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: available.maxHeight * .42,
-                      ),
+                  SizedBox(height: gap),
+                  Expanded(
+                    key: trayRegionKey,
+                    child: Align(
+                      alignment: Alignment.topCenter,
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                        key: const ValueKey('tray-frame'),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            ?outputReadout,
-                            if (playbackMessage case final message?)
-                              Padding(
-                                padding: EdgeInsets.only(
-                                  top: outputReadout == null ? 0 : 4,
-                                ),
-                                child: message,
-                              ),
+                            SheetSectionLabel(
+                              context.t('Tray'),
+                              inventory: true,
+                              accent: SheetStyle.fittingInk,
+                            ),
+                            Padding(
+                              padding: EdgeInsets.only(top: trayTopGap, bottom: 7),
+                              child: tray,
+                            ),
                           ],
                         ),
                       ),
                     ),
+                  ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: gap),
+          SizedBox(height: gap),
           _ToolStrip(tools: tools),
         ],
       ),

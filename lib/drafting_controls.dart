@@ -60,53 +60,46 @@ class SheetSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final ink = sheet.usesFiberConsole ? accent : sheet.ink;
-    if (inventory) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(8, 6, 7, 2),
-        child: Row(
-          children: [
-            Icon(Icons.inventory_2_outlined, size: 16, color: ink),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: draftingLettering(16, color: ink, weight: FontWeight.w600),
-            ),
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 5, 7, 0),
-      child: LayoutBuilder(
-        builder: (context, bounds) => Row(
-          children: [
-            Expanded(
-              child: Row(
-                spacing: 4,
-                children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: draftingLettering(
-                        23,
-                        color: ink,
-                        spacing: .2,
-                        weight: FontWeight.w600,
+    return SheetBar(
+      child: Padding(
+        padding: inventory
+            ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
+            : const EdgeInsets.fromLTRB(8, 5, 7, 2),
+        child: LayoutBuilder(
+          builder: (context, bounds) => Row(
+            children: [
+              if (inventory && sheet.usesFiberConsole) ...[
+                Icon(Icons.inventory_2_outlined, size: 16, color: ink),
+                const SizedBox(width: 5),
+              ],
+              Expanded(
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: draftingLettering(
+                          inventory ? 16 : 23,
+                          color: ink,
+                          spacing: inventory ? 1.1 : .2,
+                          weight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  ?labelMark,
-                ],
+                    ?labelMark,
+                  ],
+                ),
               ),
-            ),
-            if (trailing != null)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: bounds.maxWidth * .45),
-                child: trailing!,
-              ),
-          ],
+              if (trailing != null)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: bounds.maxWidth * .45),
+                  child: trailing!,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -184,7 +177,7 @@ class DraftingAlertDialog extends StatelessWidget {
                 bottomRight: Radius.circular(SheetPanelFrame.cornerCut),
               ),
             )
-          : const RoundedRectangleBorder(),
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(sheet.usesEnamel ? 6 : 0)),
       clipBehavior: Clip.antiAlias,
       child: SheetBackground(
         style: sheet,
@@ -549,10 +542,13 @@ class HelpEntry extends StatelessWidget {
   const HelpEntry({
     super.key,
     required this.title,
-    required this.description,
+    this.description,
+    this.body,
     this.leading,
-  });
-  final String title, description;
+  }) : assert((description == null) != (body == null));
+  final String title;
+  final String? description;
+  final Widget? body;
   final Widget? leading;
 
   @override
@@ -576,7 +572,7 @@ class HelpEntry extends StatelessWidget {
                     spacing: .4,
                   ),
                 ),
-                Text(context.t(description)),
+                body ?? Text(context.t(description!)),
               ],
             ),
           ),

@@ -45,13 +45,15 @@ class HowToPlay extends StatelessWidget {
           HelpEntry(
             title: 'Fibers',
             leading: const FixedFiberIcon(),
-            description: 'While building, fixed fibers have black jackets and fitted fibers have red jackets. During playback, both have black jackets. The bright tip shows the pulse.',
+            description: sheet.usesEnamel
+                ? 'Fixed routes are cobalt. Fitted pieces are navy while you build. Press Play to join them into a cobalt route and follow the orange bit.'
+                : 'While building, fixed fibers have black jackets and fitted fibers have red jackets. During playback, both have black jackets. The bright tip shows the pulse.',
           ),
         ],
         const HelpEntry(title: 'Fitting signals', description: fittingSignalRule),
         const HelpEntry(
           title: 'Terminal signals',
-          description: 'B0 lights when it records a 0. T1 lights when a 1 picks up its token. On OUT puzzles, the readout above Play shows the target digits from left to right and fills as they arrive.',
+          description: 'B0 lights when it records a 0. T1 lights when a 1 picks up its token. The OUT row shows the target pattern from left to right. Each socket fills as its digit arrives.',
         ),
         const HelpEntry(
           title: 'End of a run',
