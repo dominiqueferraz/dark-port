@@ -35,6 +35,7 @@ void main() {
     await tester.tap(find.byTooltip('Play'));
     await tester.pump(JunctionMazeRoom.beatDurationFor(sheet) * route.beats);
     expect(find.byKey(const ValueKey('maze-delivery-result')), findsOneWidget);
+    await tester.pumpAndSettle(); // Let the receiver’s delivery pulse finish.
     await settleArtworkFit(tester);
 
     final offset = (await paintedBoardBounds(tester)).center - viewport.center;

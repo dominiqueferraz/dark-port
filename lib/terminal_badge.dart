@@ -10,7 +10,7 @@ import 'watercolour_art.dart';
 const _terminalSlot = Size(.91, .70);
 const _tokenSlot = Size.square(.78);
 
-Size _slotFor(FiberPart? part) =>
+Size terminalBadgeSize(FiberPart? part) =>
     part == FiberPart.token ? _tokenSlot : _terminalSlot;
 
 WatercolourArt _terminalArt(FiberPart? part) => switch (part) {
@@ -66,7 +66,7 @@ Rect paintTerminalBadge(
   required Color ink,
 }) {
   final label = part?.label ?? '1';
-  final dimensions = _slotFor(part) * pitch;
+  final dimensions = terminalBadgeSize(part) * pitch;
   final slot = Rect.fromCenter(
     center: Offset.zero,
     width: dimensions.width,

@@ -9,6 +9,7 @@ import 'junction_maze_room.dart'
         clockTargetRule,
         boardGestureRule,
         fitAndTurnRule,
+        fittingSignalRule,
         editHistoryRule,
         moveFittingRule,
         playbackSpeedRule,
@@ -49,6 +50,7 @@ class HowToPlay extends StatelessWidget {
                 : 'While building, fixed fibers have black jackets and fitted fibers have red jackets. During playback, both have black jackets. The bright tip shows the pulse.',
           ),
         ],
+        const HelpEntry(title: 'Fitting signals', description: fittingSignalRule),
         const HelpEntry(
           title: 'Terminal signals',
           description: 'B0 lights when it records a 0. T1 lights when a 1 picks up its token. On OUT puzzles, the readout above Play shows the target digits from left to right and fills as they arrive.',

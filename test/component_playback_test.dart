@@ -39,7 +39,54 @@ void main() {
     }
   });
 
+  test('T1 signals a pickup only on the first aligned 1', () {
+    const token = Cell(1, 0);
+    final run = assemble(2, routes[2]!.first);
+    void enter(Cell from, int heading, int digit) {
+      run.position = from;
+      run.heading = heading;
+      run.digit = digit;
+      run.step();
+    }
+
+    enter(const Cell(2, 0), 2, 1);
+    expect(run.activatedFittings, isNot(contains(token)));
+    enter(const Cell(0, 0), 0, 0);
+    expect(run.activatedFittings, isNot(contains(token)));
+    enter(const Cell(0, 0), 0, 1);
+    expect(run.activatedFittings, contains(token));
+    enter(const Cell(0, 0), 0, 1);
+    expect(run.activatedFittings, isNot(contains(token)));
+    expect(run.collectedTokens, {token});
+  });
+
   for (final style in SheetStyle.playerThemes) {
+    testWidgets('${style.name} briefly outlines T1 at pickup', (t) async {
+      final sheet = MazeSheet.atSlot(2);
+      final layout = MazeBoardLayout(sheet);
+      await openSheet(t, sheet, style, reduceMotion: false);
+      await replayFit(t, routes[2]!.first.fits.single);
+      await settleArtworkFit(t);
+      final project = boardPaintProjection(t);
+      final pitch = (project(const Offset(1, 0)) - project(Offset.zero)).distance;
+      final token = layout.point(const Cell(1, 0));
+      final edge = token - Offset(0, .46 * MazeBoardLayout.deviceScale(pitch));
+      final resting = await sampleBoard(t, layout, edge);
+      await t.tap(find.byTooltip('Play'));
+      await t.pump();
+      final beat = JunctionMazeRoom.beatDurationFor(sheet);
+      await t.pump(beat);
+      await t.pump(beat);
+      expect(find.text('Beat 3'), findsOneWidget);
+      await t.pump(const Duration(milliseconds: 70));
+      expect(await sampleBoard(t, layout, edge), isNot(resting));
+      await t.pump(beat);
+      await t.pump(beat);
+      expect(await sampleBoard(t, layout, edge), resting);
+      await t.tap(find.byTooltip('Rewind'));
+      await t.pump();
+    });
+
     final ferry = railBuilds.first.first;
     for (final (sheet, fits, junctions, beats) in [
       for (final slot in [1, 3, 6, 11])

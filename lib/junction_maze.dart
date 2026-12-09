@@ -950,6 +950,8 @@ class JunctionMaze {
   int get digit => _focus.digit;
   set digit(int value) => _focus.digit = value;
   bool get token => _focus.tokens > 0;
+  // Launch coordinates of fittings that acted during the latest step.
+  final activatedFittings = <Cell>{};
   final collectedTokens = <Cell>{};
   int outputFilled = 0;
   int? lastWriteBeat;
@@ -1011,11 +1013,14 @@ class JunctionMaze {
 
   void step() {
     if (ending != null) return;
+    activatedFittings.clear();
+    if (beat == 0) activatedFittings.add(sheet.source);
     clockReads.clear();
     trippedPlates.clear();
     justLaunched = _nextSource;
     if (_nextSource) {
       final launch = sheet.dispatches[++sourceIndex];
+      activatedFittings.add(launch.source);
       _focus = MazePulse(launch.source, launch.heading, launch.digit);
       pulses = [_focus];
       dockReceipt = null;
@@ -1094,12 +1099,14 @@ class JunctionMaze {
           ending = MazeEnding.openEnd;
           break;
         }
+        activatedFittings.add(next);
         _transmit(next, pulse.digit);
         continue;
       }
       final device = readerAt(next);
       if (device?.part == FiberPart.tripSwitch) {
-        trippedPlates.add(switchTargetAt(device!.at));
+        activatedFittings.add(device!.at);
+        trippedPlates.add(switchTargetAt(device.at));
       }
       if (device?.part == FiberPart.clock && !device!.reads(heading)) {
         ending = MazeEnding.blockedPort;
@@ -1123,6 +1130,7 @@ class JunctionMaze {
             ending = MazeEnding.gateBusy;
             break;
           }
+          activatedFittings.add(device.at);
           inputs[inlet] = (bit: pulse.digit, tokens: pulse.tokens);
           if (inputs.every((input) => input != null)) readyGates.add(device);
           continue;
@@ -1137,9 +1145,11 @@ class JunctionMaze {
           ending = MazeEnding.openEnd;
           break;
         }
+        activatedFittings.add(device.at);
       }
       if (device?.part == FiberPart.copy &&
           device!.heading % 2 != heading % 2) {
+        activatedFittings.add(device.at);
         copies.add(
           MazePulse(next, device.heading, pulse.digit)..incoming = heading,
         );
@@ -1149,6 +1159,7 @@ class JunctionMaze {
         break;
       }
       if (device?.part == FiberPart.write && device!.reads(heading)) {
+        activatedFittings.add(device.at);
         writtenBit = pulse.digit;
       }
       _read(pulse, device);
@@ -1158,6 +1169,8 @@ class JunctionMaze {
       } else if (device?.part == FiberPart.dock) {
         if (!device!.accepts(heading, pulse.digit)) {
           ending = MazeEnding.wrongDock;
+        } else {
+          activatedFittings.add(device.at);
         }
       } else if (device?.part != FiberPart.output ||
           device?.reads(heading) != true) {
@@ -1281,8 +1294,10 @@ class JunctionMaze {
         case FiberPart.xor:
           break;
         case FiberPart.read:
+          activatedFittings.add(device.at);
           pulse.digit = registerBit;
         case FiberPart.clock:
+          if (digit == 1) activatedFittings.add(device.at);
           clockReads.add((
             at: device.at,
             target: clockTargetAt(next),
@@ -1290,22 +1305,26 @@ class JunctionMaze {
             turn: heading == device.heading ? digit : -digit,
           ));
         case FiberPart.invert:
+          activatedFittings.add(device.at);
           pulse.digit = 1 - digit;
         case FiberPart.token:
           if (digit == 0) {
             _traveledGoals.add(MazeRouteGoal.zeroAtToken);
           }
           if (device.accepts(heading, digit) && collectedTokens.add(next)) {
+            activatedFittings.add(device.at);
             pulse.tokens++;
           }
         case FiberPart.dock:
           if (device.accepts(heading, digit)) {
+            if (dockReceipt == null) activatedFittings.add(device.at);
             dockReceipt ??= (beat: beat, token: pulse.tokens > 0);
           }
         case FiberPart.output:
           if (digit != sheet.outputTarget[outputFilled]) {
             ending = MazeEnding.wrongOutput;
           } else {
+            activatedFittings.add(device.at);
             lastWriteBeat = beat;
             _lastWriteHeading = heading;
             outputFilled++;
@@ -1323,6 +1342,7 @@ class JunctionMaze {
           } else if (sheet.has(FiberPart.dock) && dockReceipt == null) {
             ending = MazeEnding.missingReceipt;
           } else {
+            activatedFittings.add(device.at);
             litSinks.add(next);
             _nextSource = sourceIndex + 1 < sheet.dispatches.length;
             if (!_nextSource) {
@@ -1341,6 +1361,7 @@ class JunctionMaze {
               : dockReceipt!.token
               ? MazeEnding.escorted
               : MazeEnding.recovered;
+          if (ending!.won) activatedFittings.add(device.at);
       }
     }
   }

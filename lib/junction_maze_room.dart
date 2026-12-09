@@ -65,7 +65,7 @@ class JunctionMazeRoom extends StatefulWidget {
 }
 
 class _JunctionMazeRoomState extends State<JunctionMazeRoom>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late var run = JunctionMaze(sheet: widget.sheet);
   final undoBuilds = <MazeBuild>[];
   final redoBuilds = <MazeBuild>[];
@@ -95,6 +95,18 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     duration: beatDuration,
     animationBehavior: AnimationBehavior.preserve,
   );
+  late final fittingPulses = _FittingPulses(this);
+  final pendingRadioPulses = <Cell>{};
+
+  void pulseReachedReceivers() {
+    if (pendingRadioPulses.isEmpty) return;
+    final reached = pendingRadioPulses
+        .where((cell) => layout.radioArrivedAt(run, cell, travel.value))
+        .toList();
+    fittingPulses.trigger(reached);
+    pendingRadioPulses.removeAll(reached);
+  }
+
   Map<MazePulse, ui.PathMetric> previousStrands = {};
   Map<MazePulse, ui.PathMetric> currentStrands = {};
   Timer? clock;
@@ -103,6 +115,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    travel.addListener(pulseReachedReceivers);
     final pages = PuzzleLesson.introPages(widget.introductions);
     if (pages.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -192,6 +205,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     WidgetsBinding.instance.removeObserver(this);
     stop();
     travel.dispose();
+    fittingPulses.clock.dispose();
     dragPosition.dispose();
     lessonArtworkOffset.dispose();
     clearPaintedFibers();
@@ -227,6 +241,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     revision++;
     angles = previousAngles = platePositions();
     travel.removeListener(radioAlarmAtCapture);
+    pendingRadioPulses.clear();
+    fittingPulses.clear();
     travel.reset();
     previousStrands = {};
     currentStrands = {};
@@ -258,7 +274,17 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final launching = run.canBuild || run.justLaunched;
     final source = run.position;
     final launchHeading = run.heading;
+    // A fast beat can finish between two painted radio frames.
+    fittingPulses.trigger(pendingRadioPulses);
+    pendingRadioPulses.clear();
     run.step();
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      pendingRadioPulses.addAll(run.radioHops.map((hop) => hop.to));
+      pendingRadioPulses.removeAll(run.radioCollisions);
+    }
+    fittingPulses.trigger(
+      run.activatedFittings.where((cell) => !pendingRadioPulses.contains(cell)),
+    );
     previousAngles = angles;
     angles = platePositions();
     previousStrands = currentStrands;
@@ -928,6 +954,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             angles,
             travel,
             measuring || reduceMotion,
+            measuring ? null : fittingPulses,
             previousStrands,
             currentStrands,
             context.sheet,
@@ -1155,6 +1182,8 @@ const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
+const fittingSignalRule =
+    'A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery.';
 const playbackSpeedRule =
     'Choose Fast (2×) or Faster (4×) beside Play. You can change speed during a run. Tap the selected speed again to return to normal.';
 const trayRule =
@@ -1216,6 +1245,7 @@ class MazePartRules extends StatelessWidget {
         description: moveFittingRule,
       ),
       const HelpEntry(title: 'Tray', description: trayRule),
+      const HelpEntry(title: 'Fitting signals', description: fittingSignalRule),
       const HelpEntry(title: 'Playback speed', description: playbackSpeedRule),
       const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
@@ -1794,6 +1824,37 @@ class _MazeFailureMark extends StatelessWidget {
   }
 }
 
+// One clock lets simultaneous actions overlap and keeps each cue readable at 4×.
+class _FittingPulses {
+  _FittingPulses(TickerProvider vsync)
+      : clock = AnimationController.unbounded(vsync: vsync);
+
+  final AnimationController clock;
+  final _starts = <Cell, double>{};
+  static const duration = Duration(milliseconds: 260);
+
+  void trigger(Iterable<Cell> cells) {
+    if (cells.isEmpty) return;
+    final now = clock.value;
+    _starts.removeWhere((_, start) => now >= start + 1);
+    for (final cell in cells) {
+      _starts[cell] = now;
+    }
+    clock.animateTo(now + 1, duration: duration);
+  }
+
+  double? progressAt(Cell cell) {
+    final start = _starts[cell];
+    if (start == null || clock.value >= start + 1) return null;
+    return clock.value - start;
+  }
+
+  void clear() {
+    clock.stop();
+    _starts.clear();
+  }
+}
+
 class _FiberDrawing extends CustomPainter {
   _FiberDrawing(
     this.run,
@@ -1802,6 +1863,7 @@ class _FiberDrawing extends CustomPainter {
     this.angles,
     this.travel,
     this.reduceMotion,
+    this.fittingPulses,
     this.previousStrands,
     this.currentStrands,
     this.sheet,
@@ -1815,15 +1877,17 @@ class _FiberDrawing extends CustomPainter {
   ) : beat = run.beat,
       openJoint = run.openJoint,
       super(
-        repaint:
-            !reduceMotion &&
-                (currentStrands.isNotEmpty ||
-                    run.radioInFlight ||
-                    run.arrivingRadio.isNotEmpty ||
-                    !listEquals(previousAngles, angles))
-            ? travel
-            : null,
+        repaint: Listenable.merge([
+          fittingPulses?.clock,
+          if (!reduceMotion &&
+              (currentStrands.isNotEmpty ||
+                  run.radioInFlight ||
+                  run.arrivingRadio.isNotEmpty ||
+                  !listEquals(previousAngles, angles)))
+            travel,
+        ]),
       );
+  final _FittingPulses? fittingPulses;
   final JunctionMaze run;
   final MazeBoardLayout layout;
   final List<int> previousAngles, angles;
@@ -2411,6 +2475,30 @@ class _FiberDrawing extends CustomPainter {
       }
       canvas.restore();
     }
+    void actionHalo(Cell cell, Rect face) {
+      final elapsed = fittingPulses?.progressAt(cell);
+      if (elapsed == null) return;
+      final expansion = reduceMotion
+          ? .16
+          : .06 + .26 * Curves.easeOut.transform(elapsed);
+      final opacity = reduceMotion ? .8 : 1 - elapsed * elapsed;
+      final halo = RRect.fromRectAndRadius(
+        face.inflate(expansion),
+        Radius.circular(expansion + .10),
+      );
+      canvas.drawRRect(
+        halo,
+        Paint()..color = targetInk.withValues(alpha: .18 * opacity),
+      );
+      canvas.drawRRect(
+        halo,
+        Paint()
+          ..color = targetInk.withValues(alpha: .95 * opacity)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .075,
+      );
+    }
+
     void device(
       Cell cell,
       int direction,
@@ -2425,9 +2513,13 @@ class _FiberDrawing extends CustomPainter {
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.scale(MazeBoardLayout.deviceScale(u));
+      final pulseSize = numberedLabel == null
+          ? terminalBadgeSize(part)
+          : const Size(1.48, 1.02);
+      actionHalo(cell, Alignment.center.inscribe(pulseSize, Rect.zero));
       final Size face;
       if (numberedLabel != null) {
-        face = const Size(1.48, 1.02);
+        face = pulseSize;
         final body = RRect.fromRectAndRadius(
           Rect.fromCenter(
             center: Offset.zero,
@@ -2635,6 +2727,7 @@ class _FiberDrawing extends CustomPainter {
         bounds,
         const Radius.circular(.13),
       );
+      actionHalo(cell, bounds);
       canvas.drawRRect(face, Paint()..color = SheetStyle.mazeIvory);
       canvas.drawRRect(
         face,
@@ -2726,6 +2819,7 @@ class _FiberDrawing extends CustomPainter {
         canvas.save();
         canvas.translate(center.dx, center.dy);
         canvas.scale(MazeBoardLayout.deviceScale(u));
+        actionHalo(d.at, const Rect.fromLTWH(-.5, -.5, 1, 1));
         _paintClip(
           canvas,
           tool,

@@ -43,6 +43,8 @@ void main() {
       run.step();
       expect(run.beat, 14);
       expect(run.arrivingRadio, contains(wave));
+      expect(run.activatedFittings, contains(outer));
+      expect(run.activatedFittings, isNot(contains(shared)));
       expect(layout.radioArrivedAt(run, shared, 0), isFalse);
       expect(layout.radioArrivedAt(run, shared, .45), isTrue);
       expect(layout.radioArrivedAt(run, outer, .45), isFalse);
