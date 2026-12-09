@@ -498,7 +498,7 @@ void main() {
             matching: find.byType(DraftingCellDivider),
           );
           expect(topRules, findsNWidgets(4));
-          expect(bottomRules, findsNWidgets(6));
+          expect(bottomRules, findsNWidgets(5));
           for (final rules in [topRules, bottomRules]) {
             for (var i = 0; i < rules.evaluate().length; i++) {
               final rule = rules.at(i);
@@ -510,8 +510,7 @@ void main() {
           var previousRight = footer.left;
           for (final label in [
             'Play',
-            'Fast (2×)',
-            'Faster (4×)',
+            'Playback speed 1×',
             'Rewind',
             'Undo',
             'Redo',

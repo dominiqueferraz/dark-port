@@ -372,10 +372,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     resumePlayback();
   });
 
-  void changePlaybackSpeed(int speed) => setState(() {
+  void cyclePlaybackSpeed() => setState(() {
     final wasPlaying = playing;
     if (wasPlaying) stop();
-    playbackSpeed = playbackSpeed == speed ? 1 : speed;
+    playbackSpeed = playbackSpeed == 4 ? 1 : playbackSpeed * 2;
     travel.duration = beatDuration;
     if (wasPlaying) resumePlayback();
   });
@@ -1131,7 +1131,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             ? const Icon(Icons.replay, size: 20)
             : const SheetIcon(SheetGlyph.play),
         playbackSpeed: playbackSpeed,
-        onPlaybackSpeed: changePlaybackSpeed,
+        onCyclePlaybackSpeed: cyclePlaybackSpeed,
         onRewind: run.canBuild ? null : () => setState(rewind),
         onUndo: run.canBuild && undoBuilds.isNotEmpty
             ? () => restoreEdit(undoBuilds, redoBuilds)
@@ -1171,7 +1171,7 @@ const moveFittingRule =
 const fittingSignalRule =
     'A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery.';
 const playbackSpeedRule =
-    'Choose Fast (2×) or Faster (4×) beside Play. You can change speed during a run. Tap the selected speed again to return to normal.';
+    'Tap the speed beside Play to cycle from 1× to 2× to 4× and back to 1×. You can change speed during a run.';
 const trayRule =
     'Each symbol shows the remaining count. While editing, hold it to see the part name and rule. Used-up parts disappear. Unused parts stay visible and dimmed during playback. Tap Rewind to use them again.';
 const copyClockRule =
