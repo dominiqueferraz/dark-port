@@ -193,6 +193,39 @@ void main() {
     }
   });
 
+  test('the selected launch passage must match the post-XOR outlet', () {
+    const launch = Cell(1, 2), outlet = Cell(13, 5);
+    for (final slot in [14, 27]) {
+      final sheet = routeMemory.sheets[slot - 1];
+      for (final (index, route) in memoryBuilds[slot - 1].indexed) {
+        final run = assembleRoute(sheet, route);
+        final mismatched = JunctionMaze.fromBuild(run.build);
+        final open = JunctionMaze.fromBuild(run.build);
+        expect(open.dropFitting(launch, null), isTrue);
+        play(open);
+        expect(open.ending, MazeEnding.openEnd);
+
+        // Change only the last elbow to the other route's receiving path.
+        final other = memoryBuilds[slot - 1][1 - index];
+        final taps = other.fits.singleWhere((fit) => fit.$2 == outlet).$3;
+        expect(mismatched.dropFitting(outlet, null), isTrue);
+        for (var i = 0; i < taps; i++) {
+          expect(mismatched.fit(outlet, BuildTool.elbow), isTrue);
+        }
+        play(mismatched);
+        expect(mismatched.ending, MazeEnding.wrongReceiver, reason: sheet.title);
+
+        final calls = <(int, int)>[];
+        while (run.ending == null && run.beat <= route.beats) {
+          run.step();
+          calls.addAll(run.outgoingRadio.map((w) => (w.digit, run.registerBit)));
+        }
+        expect(calls, index == 0 ? [(0, 1)] : [(1, 0)]);
+        expect((run.ending, run.beat, run.solutionStars), (MazeEnding.lit, route.beats, route.stars));
+      }
+    }
+  });
+
   test(
     'receiver coverage, clock targets and gate assignment change the result',
     () {
@@ -201,8 +234,7 @@ void main() {
         memoryBuilds[slot - 1].first,
       );
 
-      // Twin Aerials and its construction variant Operand Weave share the
-      // fixed TX feeder. Keep the rest of each build, changing only its aim.
+      // Keep the assembled fibers and change only which RX hears the call.
       const tx = Cell(4, 2);
       for (final slot in [14, 27]) {
         final sheet = routeMemory.sheets[slot - 1];

@@ -567,6 +567,7 @@
   "Air Bridge": "Ponte aérea",
   "Staggered Calls": "Chamadas defasadas",
   "Dispatch Matrix": "Matriz de despacho",
+  "Feed both XOR inlets, then use the stored digit to deliver a 1 to R1.": "Alimente as duas entradas de XOR e use o dígito armazenado para entregar um 1 a R1.",
   "Operand Weave": "Trama de operandos",
   "Feedback Grid": "Grade de realimentação",
   "Traveling Bend": "Curva móvel",

@@ -184,13 +184,16 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
     for (final short in [true, false])
       (
         fits: [
+          (BuildTool.elbow, Cell(1, 2), short ? 3 : 2),
+          (BuildTool.elbow, Cell(3, 2), short ? 4 : 1),
+          (BuildTool.elbow, Cell(13, 5), short ? 4 : 3),
           (BuildTool.directionalAntenna, Cell(4, 2), 2),
           (BuildTool.xor, Cell(12, 3), 1),
           (BuildTool.read, Cell(9, 0), 1),
           (BuildTool.elbow, Cell(9, 5), short ? 3 : 2),
         ],
         junctions: [],
-        beats: short ? 16 : 25,
+        beats: short ? 23 : 36,
         stars: short ? 3 : 5,
       ),
   ],
