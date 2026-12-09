@@ -318,7 +318,7 @@ class PuzzleConsole extends StatelessWidget {
                             accent: titleAccent,
                           ),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            padding: const EdgeInsets.fromLTRB(8, 3, 8, 0),
                             child: objective,
                           ),
                           if (playbackMessage case final message?)

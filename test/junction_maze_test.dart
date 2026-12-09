@@ -678,15 +678,12 @@ void main() {
           final tiles = [
             for (final tool in sheet.stock.keys) find.byKey(ValueKey('tool-${tool.name}')),
           ];
-          // Four 52-point tiles with two-digit counts need 220 points,
-          // including the tray insets and gaps, at this text size.
-          final twoDigits = sheet.stock.values.any((count) => count >= 10);
-          final columns = twoDigits && tray.width < 220 ? 3 : 4;
+          const columns = 4;
           final centers = tiles.map(t.getCenter).toList();
-          final firstRow = tiles.take(columns);
-          final leftMargin = t.getRect(firstRow.first).left - tray.left;
-          final rightMargin = tray.right - t.getRect(firstRow.last).right;
-          expect(leftMargin, closeTo(rightMargin, .01));
+          // Even a short inventory uses the same four-column grid.
+          final firstTileRect = t.getRect(tiles.first);
+          expect(firstTileRect.width, closeTo((tray.width - 12) / columns, .01));
+          expect(firstTileRect.width, greaterThanOrEqualTo(44));
           expect(centers.take(columns).map((p) => p.dy).toSet(), hasLength(1));
           for (var i = columns; i < centers.length; i++) {
             expect(centers[i].dx, centers[i - columns].dx);

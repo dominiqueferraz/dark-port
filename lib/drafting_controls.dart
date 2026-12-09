@@ -60,64 +60,46 @@ class SheetSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final ink = sheet.usesFiberConsole ? accent : sheet.ink;
-    if (inventory) {
-      final headingInk = sheet.usesEnamel ? sheet.paper : ink;
-      return DecoratedBox(
-        decoration: sheet.usesEnamel
-            ? BoxDecoration(
-                color: sheet.ink,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-              )
-            : const BoxDecoration(),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-          child: Row(
+    return SheetBar(
+      child: Padding(
+        padding: inventory
+            ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
+            : const EdgeInsets.fromLTRB(8, 5, 7, 2),
+        child: LayoutBuilder(
+          builder: (context, bounds) => Row(
             children: [
-              if (!sheet.usesEnamel) ...[
-                Icon(Icons.inventory_2_outlined, size: 16, color: headingInk),
+              if (inventory && sheet.usesFiberConsole) ...[
+                Icon(Icons.inventory_2_outlined, size: 16, color: ink),
                 const SizedBox(width: 5),
               ],
-              Text(
-                label,
-                style: draftingLettering(16, color: headingInk, weight: FontWeight.w600),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 5, 7, 0),
-      child: LayoutBuilder(
-        builder: (context, bounds) => Row(
-          children: [
-            Expanded(
-              child: Row(
-                spacing: 4,
-                children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: draftingLettering(
-                        23,
-                        color: ink,
-                        spacing: .2,
-                        weight: FontWeight.w600,
+              Expanded(
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: draftingLettering(
+                          inventory ? 16 : 23,
+                          color: ink,
+                          spacing: inventory ? 1.1 : .2,
+                          weight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  ?labelMark,
-                ],
+                    ?labelMark,
+                  ],
+                ),
               ),
-            ),
-            if (trailing != null)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: bounds.maxWidth * .45),
-                child: trailing!,
-              ),
-          ],
+              if (trailing != null)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: bounds.maxWidth * .45),
+                  child: trailing!,
+                ),
+            ],
+          ),
         ),
       ),
     );
