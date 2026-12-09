@@ -601,7 +601,7 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
       ],
       junctions: [],
       beats: 100,
-      stars: 5,
+      stars: 13,
     ),
     (
       fits: [
@@ -617,7 +617,7 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
       fits: [..._lastBroadcast, ..._broadcastCut],
       junctions: [(Cell(14, 1), 1)],
       beats: 94,
-      stars: 1,
+      stars: 9,
     ),
   ],
 ];

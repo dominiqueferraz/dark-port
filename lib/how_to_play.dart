@@ -37,6 +37,10 @@ class HowToPlay extends StatelessWidget {
           description: 'Delivery earns the first star. Tap the stars beside the title to see what earns each bonus. Try a different passage, station order or digit at T1. Stars add up across successful runs. During playback the beat count takes their place.',
         ),
         const HelpEntry(
+          title: 'Final-state star',
+          description: 'Some sheets award a star for the state you leave behind after delivery. Tap the stars beside the title to see the target. A sheet can offer up to four stars.',
+        ),
+        const HelpEntry(
           title: 'Full Coverage',
           description: 'Visit every cell in one delivery. Copies can cover separate passages. A radio hop counts only its two stations.',
         ),

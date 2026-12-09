@@ -337,6 +337,11 @@ final _branchingSheets = [
   _chart(
     group: 2,
     slot: 11,
+    finalStateGoal: const FinalStateGoal(
+      'Right Next',
+      'Deliver with the Toggle ready to send its next bit right.',
+      toggleNextRight: [(Cell(4, 5), true)],
+    ),
     progressId: 'branch-quarter-shift',
     title: 'Quarter Shift',
     objective: 'Register a 0 at B0 and deliver a 1 to R1.',

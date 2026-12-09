@@ -14,6 +14,7 @@ MazeSheet _chart({
   bool fillPlayingArea = false,
   bool coverageStar = false,
   MazeRouteGoal? bonusGoal,
+  FinalStateGoal? finalStateGoal,
   required MazeRouteGoal routeGoal,
   required String progressId,
   required String title,
@@ -147,6 +148,7 @@ MazeSheet _chart({
     routingSites: routingSites,
     routeGoal: routeGoal,
     bonusGoal: bonusGoal,
+    finalStateGoal: finalStateGoal,
     progressId: progressId,
     title: title,
     objective: objective,
@@ -573,6 +575,11 @@ final _sheets = [
   _chart(
     slot: 15,
     routeGoal: MazeRouteGoal.relayDelivery,
+    finalStateGoal: const FinalStateGoal(
+      'Half Turn',
+      'Fill OUT with the plate triangle at the lower-right corner.',
+      bearings: {0: 2},
+    ),
     progressId: 'relay-copies',
     title: 'Relay Copies',
     objective: 'Fill OUT with {pattern}. Send the last digit in from the east.',

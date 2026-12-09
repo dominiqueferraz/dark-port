@@ -119,10 +119,10 @@ void replayGroup({
           await tap(find.byTooltip('Rewind'));
           await tap(find.byTooltip('Back to group'));
         }
-        expect((await store.load())[sheet.progressId], 7, reason: sheet.number);
+        expect((await store.load())[sheet.progressId], sheet.allStars, reason: sheet.number);
       }
       await tap(find.byTooltip('Back to Endless Mode'));
-      final total = group.sheets.length * 3;
+      final total = group.sheets.fold(0, (sum, sheet) => sum + sheet.starBits.length);
       expect(find.text(' $total / $total'), findsOneWidget);
     });
   }

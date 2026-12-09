@@ -100,10 +100,10 @@ void main() {
           await tap(find.byTooltip('Rewind'));
           await tap(find.byTooltip('Back to group'));
         }
-        expect((await store.load())[sheet.progressId], 7);
+        expect((await store.load())[sheet.progressId], sheet.allStars);
       }
       await tap(find.byTooltip('Back to Endless Mode'));
-      expect(find.text(' 57 / 57'), findsOneWidget);
+      expect(find.text(' 58 / 58'), findsOneWidget);
     });
   }
 }

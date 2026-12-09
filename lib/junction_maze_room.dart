@@ -330,6 +330,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     if (playing) setState(stop);
     final marks = widget.marks | run.solutionStars;
     final goal = widget.sheet.routeGoal;
+    final stateGoal = widget.sheet.finalStateGoal;
+    final stateStar = widget.sheet.finalStateStar;
     showDialog<void>(
       context: context,
       builder: (context) => DraftingAlertDialog(
@@ -346,6 +348,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 (4, 'Full Coverage', 'Visit every cell in one delivery. Copies can cover separate passages. A radio hop counts only its two stations.')
               else
                 (4, 'Token Run', widget.sheet.tokenGoal),
+              if (stateGoal != null) (stateStar!, stateGoal.title, stateGoal.description),
             ])
               Semantics(
                 label: context.t(marks & mask != 0 ? 'Earned' : 'Unearned'),
@@ -899,7 +902,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           ? const SheetCompletionTick()
           : null,
       status: SizedBox(
-        width: 48,
+        width: 16.0 * widget.sheet.starBits.length,
         height: 44,
         child: playing
             ? FittedBox(
@@ -910,6 +913,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 ),
               )
             : SolutionStarsButton(
+                starBits: widget.sheet.starBits,
                 marks: widget.marks | run.solutionStars,
                 onPressed: showStars,
               ),

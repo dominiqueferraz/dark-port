@@ -376,7 +376,12 @@ void main() {
         }
       }
       expect(collisions, [const Cell(10, 5)]);
-      expect(decoded, {(const Cell(14, 2), 1), (const Cell(14, 8), 0)});
+      final cleared = route.stars & 8 != 0;
+      expect(decoded, {
+        (const Cell(14, 2), 1),
+        (const Cell(14, 8), cleared ? 1 : 0),
+      });
+      expect(run.registerBit, cleared ? 0 : 1);
       expect(run.dockReceipt, isNotNull);
       expect(run.ending, MazeEnding.lit);
     }

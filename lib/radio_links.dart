@@ -988,6 +988,7 @@ MazeSheet _radioChart({
   required Map<Cell, RadioMount> mounts,
   required List<FiberReceiver> fixtures,
   bool coverageStar = false,
+  FinalStateGoal? finalStateGoal,
   int heading = 0,
   List<(Cell, int, bool)> frames = const [],
   List<int> output = const [],
@@ -1009,6 +1010,7 @@ MazeSheet _radioChart({
   source: source,
   heading: heading,
   coverageStar: coverageStar,
+  finalStateGoal: finalStateGoal,
   stock: stock,
   fixtures: fixtures,
   radioMounts: mounts,
@@ -1067,6 +1069,13 @@ MazeSheet _quietCrossing({required bool memory}) => _radioChart(
   group: memory ? 4 : 3,
   slot: memory ? 9 : 24,
   id: memory ? 'quiet-reference' : 'quiet-crossing',
+  finalStateGoal: memory
+      ? const FinalStateGoal(
+          'Clear Register',
+          'Deliver with 0 stored in register M.',
+          registerBit: 0,
+        )
+      : null,
   title: memory ? 'Quiet Reference' : 'Quiet Crossing',
   objective: memory
       ? 'Keep the middle RX silent and deliver a 1 to R1.'

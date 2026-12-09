@@ -148,6 +148,20 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
       (BuildTool.elbow, Cell(5, 0), 1),
       (BuildTool.junction, Cell(10, 5), 2),
     ],
+    [
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.invert, Cell(5, 5), 1),
+      (BuildTool.clock, Cell(7, 5), 2),
+      (BuildTool.straight, Cell(5, 0), 1),
+      (BuildTool.junction, Cell(10, 5), 2),
+    ],
+    [
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.invert, Cell(5, 5), 1),
+      (BuildTool.clock, Cell(6, 0), 1),
+      (BuildTool.elbow, Cell(5, 0), 1),
+      (BuildTool.junction, Cell(10, 5), 2),
+    ],
   ],
   [
     // Crossed Dispatch

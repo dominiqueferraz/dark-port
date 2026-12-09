@@ -7,21 +7,22 @@ class SolutionStarsButton extends StatelessWidget {
   const SolutionStarsButton({
     super.key,
     required this.marks,
+    required this.starBits,
     required this.onPressed,
   });
 
   final int marks;
+  final List<int> starBits;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    const masks = [1, 2, 4];
-    final earned = masks.where((mask) => marks & mask != 0).length;
+    final earned = starBits.where((mask) => marks & mask != 0).length;
     return Semantics(
       button: true,
       label: context.t('{earned} of {total} Solution Stars', {
         'earned': earned,
-        'total': 3,
+        'total': starBits.length,
       }),
       child: Tooltip(
         excludeFromSemantics: true,
@@ -34,7 +35,7 @@ class SolutionStarsButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final mask in masks)
+                for (final mask in starBits)
                   SolutionStar(earned: marks & mask != 0, size: 16),
               ],
             ),

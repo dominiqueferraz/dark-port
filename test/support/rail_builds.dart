@@ -316,29 +316,25 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
   ],
   // Middle Track
   [
-    (
-      fits: [
-        (BuildTool.write, Cell(1, 0), 1),
-        (BuildTool.tripSwitch, Cell(6, 1), 1),
-        (BuildTool.tripSwitch, Cell(2, 1), 1),
-        (BuildTool.read, Cell(5, 2), 1),
-      ],
-      junctions: [],
-      beats: 32,
-      stars: 5,
-    ),
-    (
-      fits: [
-        (BuildTool.write, Cell(1, 0), 1),
-        (BuildTool.tripSwitch, Cell(5, 0), 1),
-        (BuildTool.tripSwitch, Cell(2, 1), 1),
-        (BuildTool.read, Cell(5, 2), 1),
-        (BuildTool.junction, Cell(8, 0), 3),
-      ],
-      junctions: [],
-      beats: 28,
-      stars: 3,
-    ),
+    for (final (short, upperBerth) in [
+      (false, true), (true, false), (false, false), (true, true),
+    ])
+      (
+        fits: [
+          (BuildTool.write, Cell(1, 0), 1),
+          (BuildTool.tripSwitch, switch ((short, upperBerth)) {
+            (false, false) => const Cell(4, 0),
+            (true, false) => const Cell(5, 0),
+            _ => const Cell(6, 1),
+          }, 1),
+          (BuildTool.tripSwitch, Cell(2, 1), 1),
+          (BuildTool.read, Cell(5, 2), 1),
+          if (short) (BuildTool.junction, Cell(8, 0), 3),
+        ],
+        junctions: <(Cell, int)>[],
+        beats: short ? 28 : 32,
+        stars: (short ? 3 : 5) | (upperBerth ? 8 : 0),
+      ),
   ],
   [
     for (final route in memoryBuilds[routeMemory.finale.slot - 1])

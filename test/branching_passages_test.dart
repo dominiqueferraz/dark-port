@@ -21,7 +21,7 @@ void main() {
     [(68, 3), (70, 5)],
     [(22, 3), (24, 5)],
     [(46, 3), (52, 5)],
-    [(44, 3), (48, 5)],
+    [(44, 3), (48, 5), (70, 9), (78, 13)],
     [(36, 3), (50, 5)],
     [(90, 3), (94, 5)],
     [(27, 5), (23, 3)],
@@ -62,7 +62,7 @@ void main() {
       },
     );
   }
-  test('Group 2 has nineteen stable identities and three attainable stars per sheet', () {
+  test('Group 2 has nineteen stable identities', () {
     expect(branchingPassages.sheets.map((s) => s.number), [
       for (var i = 1; i <= 19; i++) '2.$i',
     ]);
@@ -74,7 +74,7 @@ void main() {
       branchBuilds[10].first,
     );
     expect(play(short), [(0, 0), (0, 1)]);
-    final long = fitPieces(branchingPassages.sheets[10], branchBuilds[10].last);
+    final long = fitPieces(branchingPassages.sheets[10], branchBuilds[10][1]);
     expect(play(long), [(0, 1)]);
     expect(short.ending, MazeEnding.lit);
     expect(long.ending, MazeEnding.lit);

@@ -577,7 +577,7 @@ const routes = <int, List<MazeRoute>>{
       junctions: [(Cell(2, 6), 1)],
       beats: 63,
       bends: 35,
-      stars: 1,
+      stars: 9,
       ending: MazeEnding.outputFull,
     ),
   ],

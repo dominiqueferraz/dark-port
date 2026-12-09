@@ -129,7 +129,7 @@ void main() {
   });
 
   for (final (index, sheet) in routeMemory.sheets.indexed) {
-    test('${sheet.number} ${sheet.title} earns all three stars', () {
+    test('${sheet.number} ${sheet.title} earns all its stars', () {
       var stars = 0;
       for (final route in memoryBuilds[index]) {
         final run = assembleRoute(sheet, route);
@@ -152,7 +152,7 @@ void main() {
           );
         }
       }
-      expect(stars, 7);
+      expect(stars, sheet.allStars);
     });
   }
 }

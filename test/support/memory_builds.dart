@@ -108,17 +108,22 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
     (fits: _oneBehind, junctions: [], beats: 91, stars: 5),
   ],
   [
-    for (final route in radioBuilds[23])
-      (
-        fits: [
-          ...route.fits,
-          (BuildTool.write, Cell(1, 5), 1),
-          (BuildTool.read, Cell(15, 8), 1),
-        ],
-        junctions: route.junctions,
-        beats: route.beats,
-        stars: route.stars,
-      ),
+    for (final clearRegister in [false, true])
+      for (final route in radioBuilds[23])
+        (
+          fits: [
+            ...route.fits,
+            if (clearRegister)
+              (BuildTool.read, Cell(3, 6), 1)
+            else ...[
+              (BuildTool.write, Cell(1, 5), 1),
+              (BuildTool.read, Cell(15, 8), 1),
+            ],
+          ],
+          junctions: route.junctions,
+          beats: route.beats,
+          stars: route.stars | (clearRegister ? 8 : 0),
+        ),
   ],
   for (final halfAdder in [false, true])
     [
@@ -393,7 +398,7 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
             (cell + const Cell(0, 2), taps),
         ],
         beats: route.beats + 34,
-        stars: route.stars,
+        stars: route.stars & 7,
       ),
   ],
 ];

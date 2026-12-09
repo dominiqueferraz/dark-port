@@ -101,11 +101,11 @@ void main() {
             run.step();
           }
           if (run.beat <= fastest) {
-            expect(run.solutionStars, isNot(7), reason: sheet.title);
+            expect(run.solutionStars & 7, isNot(7), reason: sheet.title);
           }
         }
       }
-      expect(runs.fold(0, (marks, run) => marks | run.solutionStars), 7);
+      expect(runs.fold(0, (marks, run) => marks | run.solutionStars), sheet.allStars);
     });
 
     test('${sheet.number} ${sheet.title} has a meaningful routing choice', () {

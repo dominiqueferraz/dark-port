@@ -440,6 +440,35 @@ enum MazeRouteGoal {
 
 const orderedOutputObjective = 'Fill OUT with {pattern}.';
 
+class FinalStateGoal {
+  const FinalStateGoal(
+    this.title,
+    this.description, {
+    this.bearings = const {},
+    this.shiftedStops = const {},
+    this.toggleNextRight = const [],
+    this.registerBit,
+  });
+
+  final String title, description;
+  final Map<int, int> bearings;
+  final Map<int, bool> shiftedStops;
+  final List<(Cell, bool)> toggleNextRight;
+  final int? registerBit;
+
+  bool matches(JunctionMaze run) =>
+      (registerBit == null || run.registerBit == registerBit) &&
+      bearings.entries.every((entry) => run.rotations[entry.key] % 4 == entry.value) &&
+      shiftedStops.entries.every(
+        (entry) => run.shiftedPlates.contains(entry.key) == entry.value,
+      ) &&
+      toggleNextRight.every((entry) {
+        final (cell, nextRight) = entry;
+        return run.readerAt(cell)?.part == FiberPart.toggle &&
+            run.turnedToggles.contains(cell) == nextRight;
+      });
+}
+
 class MazeSheet {
   MazeSheet({
     required this.slot,
@@ -451,6 +480,7 @@ class MazeSheet {
     this.crossingMounts = const {},
     this.routingSites = const {},
     this.bonusGoal,
+    this.finalStateGoal,
     required this.routeGoal,
     required this.progressId,
     required this.title,
@@ -494,6 +524,14 @@ class MazeSheet {
   final Set<Cell> routingSites;
   final MazeRouteGoal routeGoal;
   final MazeRouteGoal? bonusGoal;
+  final FinalStateGoal? finalStateGoal;
+  int? get finalStateStar => finalStateGoal == null ? null : 8;
+
+  List<int> get starBits => finalStateStar == 8
+      ? const [1, 2, 4, 8]
+      : const [1, 2, 4];
+  int get allStars => finalStateStar == 8 ? 15 : 7;
+  int earnedStars(int marks) => starBits.where((bit) => marks & bit != 0).length;
   String get number => '$group.$slot';
   // Completion follows this layout when its displayed slot changes.
   final String progressId;
@@ -1089,7 +1127,11 @@ class JunctionMaze {
       null => collectedTokens.isNotEmpty &&
           collectedTokens.length == sheet.tokenStations,
     };
-    return 1 | (_earnedGoal(sheet.routeGoal) ? 2 : 0) | (earnedBonus ? 4 : 0);
+    final stateStar = sheet.finalStateGoal?.matches(this) == true
+        ? sheet.finalStateStar!
+        : 0;
+    return 1 | (_earnedGoal(sheet.routeGoal) ? 2 : 0) |
+        (earnedBonus ? 4 : 0) | stateStar;
   }
 
   void step() {

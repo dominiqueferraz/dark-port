@@ -90,6 +90,13 @@ MazeSheet _dispatchFinale({required bool memory, bool rail = false}) {
     objective: rail
         ? 'Use the same sliding plate for the token-bearing bit and the radio reply. Register 0 at B0 and carry the token to A1.'
         : 'Register a radio-delivered 0 at B0 and carry the token by fiber to A1.',
+    finalStateGoal: memory
+        ? null
+        : const FinalStateGoal(
+            'Broadcast Bearing',
+            'Deliver with the West plate triangle at the upper-right corner.',
+            bearings: {0: 1},
+          ),
     parBeats: memory ? 108 : 74,
     rows: [
       if (memory) ...['┌─────+───+───+─┐', '└──╴┌─┴───┴───┴─┘'],

@@ -510,6 +510,11 @@ final _railApplications = [
   _chart(
     group: 5,
     slot: 15,
+    finalStateGoal: const FinalStateGoal(
+      'Upper Berth',
+      'Deliver with the West sliding plate at its upper stop.',
+      shiftedStops: {0: false},
+    ),
     progressId: 'rail-berth-ledger',
     title: 'Middle Track',
     objective: 'Save the 1, register a 0 on the middle track and restore the 1 for delivery.',

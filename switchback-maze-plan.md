@@ -244,6 +244,16 @@ Each original group finale opens the following trio in its group. The player bui
 | 5.18 · Double Transfer | Build the outbound and return passages on two separate sliding plates. As in 4.2, save the 1 before NOT and restore it after the dock. Collecting both tokens requires a detour through the moving token and the outer loop. | 25 / 41 |
 | 5.19 · Waiting Ferry | The XOR from 4.3 holds an operand while the other crosses the sliding plate. The token build lengthens the crossing through a second T1. After XOR releases its 1, use the same fiber at the lower stop. | 23 / 33 |
 
+## Final-state stars
+
+| Sheet | Fourth star | Route choice |
+| --- | --- | --- |
+| 1.15 · Relay Copies | Half Turn | Reuse one Copy on the feedback route. Two 1s reach CLK on the feedback circuit, leaving the plate at a half-turn when the final digit fills OUT on beat 63. The 29-beat relay leaves it at a quarter-turn. |
+| 2.11 · Quarter Shift | Right Next | Leave out the upper return’s fitted NOT on the straight build. The longer circuit visits Toggle an extra time and delivers in 70 beats with the right exit next. The clocked elbow route can finish in the same phase in 78 beats and still earn Token Run. |
+| 3.27 · Last Broadcast | Broadcast Bearing | The 94-beat build uses the upper patch and changes the eastern pairing while keeping West’s quarter-turn. The 100-beat Full Coverage build also earns the bearing. The 74-beat route returns West to its opening bearing. |
+| 4.9 · Quiet Reference | Clear Register | Leave out Write and move Read to D7, before the lower NOT. The lower RX decodes 1 in place of 0, the middle RX still loses both calls and M finishes at 0. Both the 28-beat shortcut and 32-beat token route can finish with M at either value. |
+| 5.15 · Middle Track | Upper Berth | Place West’s switch at G2 on the middle track to leave the plate at the upper stop. The 28-beat shortcut and the 32-beat Full Coverage build both allow either final stop. |
+
 ## Parts reserved for Groups 6–7
 
 Introduce each group's parts in the first five sheets. The later examples combine the new part with an earlier radio lesson that affects the winning route.

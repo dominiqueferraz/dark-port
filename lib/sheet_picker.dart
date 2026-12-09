@@ -172,7 +172,6 @@ class _SheetPickerState extends State<SheetPicker> {
   }
 
   int _marks(MazeSheet sheet) => widget.stars[sheet.progressId] ?? 0;
-  int _count(int marks) => [1, 2, 4].where((mask) => marks & mask != 0).length;
 
   Widget _groupIllustration(MazeGroup group) => Image.asset(
     group.illustration,
@@ -184,8 +183,8 @@ class _SheetPickerState extends State<SheetPicker> {
     final members = group.sheets;
     final done = members.where((s) => _marks(s) & 1 != 0).length;
     final unlocked = isMazeGroupOpen(group, widget.stars, widget.unlocked);
-    final earned = members.fold(0, (sum, sheet) => sum + _count(_marks(sheet)));
-    final total = members.length * 3;
+    final earned = members.fold(0, (sum, sheet) => sum + sheet.earnedStars(_marks(sheet)));
+    final total = members.fold(0, (sum, sheet) => sum + sheet.starBits.length);
     return _card(
       context,
       side: side,
@@ -237,7 +236,7 @@ class _SheetPickerState extends State<SheetPicker> {
           : 'Start',
     );
     final title = context.t(level.title);
-    final count = _count(marks);
+    final count = level.earnedStars(marks);
     final open = unlocked ? () => widget.onOpen(level) : null;
     return _card(
       context,
@@ -253,7 +252,7 @@ class _SheetPickerState extends State<SheetPicker> {
             }),
       starLabel: context.t('{earned} of {total} Solution Stars', {
         'earned': count,
-        'total': 3,
+        'total': level.starBits.length,
       }),
       open: open,
       current: current,
@@ -263,13 +262,16 @@ class _SheetPickerState extends State<SheetPicker> {
           : complete
           ? const SheetIcon(SheetGlyph.reset, size: 13)
           : const SheetIcon(SheetGlyph.play, size: 13),
-      awards: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 2,
-        children: [
-          for (final bit in [1, 2, 4])
-            SolutionStar(earned: marks & bit != 0, size: 14),
-        ],
+      awards: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 2,
+          children: [
+            for (final bit in level.starBits)
+              SolutionStar(earned: marks & bit != 0, size: 14),
+          ],
+        ),
       ),
     );
   }
