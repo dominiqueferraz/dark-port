@@ -8,6 +8,7 @@ part 'maze_radio.dart';
 part 'radio_links.dart';
 part 'radio_finales.dart';
 part 'route_memory.dart';
+part 'sliding_plates.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
 typedef Rotor = ({int plate, Cell center, InsertPattern pattern, int openingTurns});
@@ -52,6 +53,7 @@ enum FiberPart {
   sorter('Sorter'),
   copy('Copy'),
   clock('CLK'),
+  tripSwitch('Trip switch'),
   write('Write'),
   read('Read'),
   xor('XOR'),
@@ -74,6 +76,7 @@ enum FiberPart {
     sorter => BuildTool.sorter,
     copy => BuildTool.copy,
     clock => BuildTool.clock,
+    tripSwitch => BuildTool.tripSwitch,
     write => BuildTool.write,
     read => BuildTool.read,
     xor => BuildTool.xor,
@@ -95,6 +98,7 @@ class FiberReceiver {
   // Each inlet is a travel heading that terminates at this station.
   final List<int> inlets;
   bool reads(int travel) {
+    if (part == FiberPart.tripSwitch) return true;
     if (part == FiberPart.turn || part.clipTool?.gate == true) {
       return (travel + 2) % 4 != heading;
     }
@@ -123,6 +127,7 @@ enum BuildTool {
   sorter('Sorter'),
   copy('Copy'),
   clock('CLK'),
+  tripSwitch('Trip switch'),
   write('Write'),
   read('Read'),
   xor('XOR'),
@@ -149,6 +154,7 @@ enum BuildTool {
     toggle => 'Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.',
     sorter => 'Feed the back of the numbered fitting. Each bit takes one exit, straight for 0 or right for 1. Tap the fitted Sorter to rotate its ports.',
     copy => 'The straight line on Copy carries the original bit. Its branch arrow shows where the duplicate goes. Fit it on a fixed outer crossing and aim its arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
+    tripSwitch => 'Fit the switch on a marked fiber. A 0 or 1 crossing it in either direction sends the plate to its other stop. The bit keeps its digit and heading.',
     clock => 'Fit CLK on a straight fiber. Tap a fitted CLK to cycle through both input directions for each moving plate or disc. The tray shows its arrow and target. A bit must enter from behind the arrow. A 1 turns the target 90° clockwise and a 0 holds it still. Entry from any other side stops the run.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
@@ -173,6 +179,7 @@ enum BuildTool {
     sorter => FiberPart.sorter,
     copy => FiberPart.copy,
     clock => FiberPart.clock,
+    tripSwitch => FiberPart.tripSwitch,
     write => FiberPart.write,
     read => FiberPart.read,
     xor => FiberPart.xor,
@@ -256,11 +263,16 @@ final routeMemory = (
   title: 'Route Memory',
   sheets: List<MazeSheet>.unmodifiable(_memorySheets),
 );
+final slidingPlates = (
+  number: 5,
+  title: 'Sliding Plates',
+  sheets: List<MazeSheet>.unmodifiable([_railSheet(returnTrip: false), _railSheet(returnTrip: true)]),
+);
 final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
     ? [
         (number: 1, title: 'Maze Lab', sheets: [doubleSpiral]),
       ]
-    : [puzzleSet, branchingPassages, radioLinks, routeMemory];
+    : [puzzleSet, branchingPassages, radioLinks, routeMemory, slidingPlates];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];
 
 class MazePlate {
@@ -270,16 +282,19 @@ class MazePlate {
     required this.fixedPlate,
     required this.sockets,
     this.rotates = false,
-  }) : assert(side > 0);
+    this.railOffset,
+  }) : assert(side > 0), assert(railOffset == null || !rotates);
   const MazePlate.field()
     : origin = const Cell(0, 0),
       side = 0,
       rotates = false,
+      railOffset = null,
       fixedPlate = const {},
       sockets = const {};
   final Cell origin;
   final int side;
   final bool rotates;
+  final Cell? railOffset;
   final FiberMap fixedPlate;
   final Set<Cell> sockets;
   bool contains(Cell p) => MazeSheet._inside(p - origin, side);
@@ -374,6 +389,7 @@ class MazeSheet {
     required this.west,
     this.east,
     this.clockSites,
+    this.switchSites = const {},
     this.inverterSites,
     this.third,
     this.rotors = const [],
@@ -472,6 +488,8 @@ class MazeSheet {
   final MazePlate? east;
   // Each mount supplies an initial target. Fixed clocks retain that target.
   final Map<Cell, int>? clockSites;
+  // Launch cell of a trip switch and the index of its sliding plate.
+  final Map<Cell, int> switchSites;
   final Set<Cell>? inverterSites;
   late final plates = [if (west.side > 0) west, ?east, ?third];
   late final _westToEast = [...plates]
@@ -552,18 +570,43 @@ class JunctionMaze {
     for (final e in build.tiles.entries)
       if (e.key.plate == 0) e.key.local: e.value,
   };
-  FiberReceiver? readerAt(Cell p) => sheet.fixedReaders[p] ?? build.readers[p];
+  final shiftedPlates = <int>{};
+  final trippedPlates = <int>{};
+
+  // Switches on a plate share its launch coordinates with the build editor.
+  Cell plateOffset(int index) => shiftedPlates.contains(index)
+      ? sheet.plates[index].railOffset!
+      : const Cell(0, 0);
+  int plateAt(Cell cell) {
+    if (shiftedPlates.isEmpty) return sheet.plateIndex(cell);
+    for (final (index, plate) in sheet.plates.indexed) {
+      if (plate.contains(cell - plateOffset(index))) return index;
+    }
+    return -1;
+  }
+
+  Cell _fittingPosition(Cell launchCell) {
+    if (shiftedPlates.isEmpty) return launchCell;
+    return launchCell + plateOffset(sheet.plateIndex(launchCell));
+  }
+
+  FiberReceiver? readerAt(Cell p) {
+    final launchCell = shiftedPlates.isEmpty ? p : p - plateOffset(plateAt(p));
+    final reader = sheet.fixedReaders[launchCell] ?? build.readers[launchCell];
+    return reader != null && _fittingPosition(launchCell) == p ? reader : null;
+  }
+
   Cell worldCell(Cell p, [int index = 0]) {
     final plate = sheet.plates[index];
     for (var i = 0; i < rotations[index] % 4; i++) {
       p = plate.rotate(p);
     }
-    return plate.origin + p;
+    return plate.origin + plateOffset(index) + p;
   }
 
   Cell localCell(Cell p, [int index = 0]) {
     final plate = sheet.plates[index];
-    p -= plate.origin;
+    p -= plate.origin + plateOffset(index);
     for (var i = 0; i < (4 - rotations[index] % 4) % 4; i++) {
       p = plate.rotate(p);
     }
@@ -593,9 +636,9 @@ class JunctionMaze {
   }
 
   List<FiberLane>? lanesAt(Cell p) {
-    final index = sheet.plateIndex(p);
+    final index = plateAt(p);
     if (index < 0) {
-      if (sheet.junctions.containsKey(p)) {
+      if (sheet.junctions.containsKey(p) && !sheet.onPlate(p)) {
         return junctionPassages[junctionSetting(p)];
       }
       return build.tiles[(plate: -1, local: p)] ?? sheet.outside[p];
@@ -650,6 +693,9 @@ class JunctionMaze {
           (build.readers[p]?.part == tool.part ||
               (build.readers[p] == null && build.remaining(tool) > 0));
     }
+    if (tool == BuildTool.tripSwitch && !sheet.switchSites.containsKey(p)) {
+      return false;
+    }
     if (tool == BuildTool.copy) {
       return sheet.outside[p]?.length == 2 &&
           !sheet.fixedReaders.containsKey(p) &&
@@ -675,7 +721,8 @@ class JunctionMaze {
   }
 
   FiberLane? _mountLane(Cell p) {
-    if (sheet.clockSites?.containsKey(p) == true ||
+    if (sheet.switchSites.containsKey(p) ||
+        sheet.clockSites?.containsKey(p) == true ||
         sheet.inverterSites?.contains(p) == true) {
       return lanesAt(p)?.singleOrNull;
     }
@@ -704,6 +751,7 @@ class JunctionMaze {
       build.tiles[socket!] = [tool.laneAt(direction)];
     } else {
       final part = tool.part!, old = build.readers[p];
+      if (tool == BuildTool.tripSwitch && old != null) return false;
       final heading = switch (old) {
         null => tool.fourHeadings ? 0 : _mountLane(p)!.a % 2,
         final clip => (clip.heading + (tool.fourHeadings ? 1 : 2)) % 4,
@@ -824,6 +872,7 @@ class JunctionMaze {
   void step() {
     if (ending != null) return;
     clockReads.clear();
+    trippedPlates.clear();
     justLaunched = _nextSource;
     if (_nextSource) {
       final launch = sheet.dispatches[++sourceIndex];
@@ -903,6 +952,9 @@ class JunctionMaze {
         continue;
       }
       final device = readerAt(next);
+      if (device?.part == FiberPart.tripSwitch) {
+        trippedPlates.add(sheet.switchSites[device!.at]!);
+      }
       if (device?.part == FiberPart.clock && !device!.reads(heading)) {
         ending = MazeEnding.blockedPort;
         break;
@@ -978,6 +1030,7 @@ class JunctionMaze {
       }
     }
     pulses = [...survivors, ...copies, ...received];
+    if (trippedPlates.isNotEmpty) _moveTrippedPlates();
     if (ending != null || _nextSource) return;
     if (pulses.isEmpty && _onAir.isEmpty) {
       if (_radioFailure case (final failure, final cell)) {
@@ -1003,6 +1056,9 @@ class JunctionMaze {
       ..write(
         '/$outputFilled/${collectedTokens.length}/${dockReceipt != null}',
       );
+    if (shiftedPlates.isNotEmpty) {
+      state.write('/S${(shiftedPlates.toList()..sort()).join(",")}');
+    }
     state.write('/M$registerBit');
     for (final cell in sheet.routingSites) {
       state.write(turnedToggles.contains(cell) ? 'R' : 'S');
@@ -1020,6 +1076,22 @@ class JunctionMaze {
       state.write('/TX:${message.from.x},${message.from.y},${message.digit}');
     }
     if (!_seen.add(state.toString())) ending = MazeEnding.orbit;
+  }
+
+  // Every pulse has already taken its fiber step. Move all riders using the
+  // old berth positions before changing the position of any plate.
+  void _moveTrippedPlates() {
+    for (final pulse in {...pulses, _focus}) {
+      final index = plateAt(pulse.position);
+      if (!trippedPlates.contains(index)) continue;
+      final offset = sheet.plates[index].railOffset!;
+      pulse.position = shiftedPlates.contains(index)
+          ? pulse.position - offset
+          : pulse.position + offset;
+    }
+    for (final index in trippedPlates) {
+      if (!shiftedPlates.remove(index)) shiftedPlates.add(index);
+    }
   }
 
   // Release after all arrivals so a full inlet cannot be reused on this beat.
@@ -1052,6 +1124,7 @@ class JunctionMaze {
         case FiberPart.turn:
         case FiberPart.toggle:
         case FiberPart.sorter:
+        case FiberPart.tripSwitch:
         case FiberPart.copy:
         case FiberPart.write:
         case FiberPart.and:

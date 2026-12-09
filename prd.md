@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. The four group cards track 87, 48, 81 and 75 stars. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. The five group cards track 87, 48, 81, 75 and 6 stars. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
 
 ## How to play
 
@@ -85,6 +85,12 @@ Saved Dispatch routes a restored bit onto a radio channel. Second Shift carries 
 Sheets 4.12–4.22 use the stored digit to control a return, supply a gate operand or change which passage a later pulse can enter. On Running Difference, OUT records whether the carrier changed since its preceding lap. Counterweight crosses two plates on the outbound trip and crosses them in reverse order after both turn. On Exchange Register, the gate at B0 waits for both branches before releasing the receipt. Each sheet offers a faster delivery and a longer route through T1.
 
 The last three sheets award Full Coverage for visiting 16, 20 and 153 cells. Final Dispatch feeds a three-gate result into the familiar Last Broadcast network. Its par build reaches the archive in 108 beats. [Route Memory route record](switchback-maze-plan.md#group-4--route-memory)
+
+## Sliding Plates
+
+In 5.1 First Ferry and 5.2 Return Ticket a plate travels on rails between two stops. Fit one trip switch on the approach, on the plate or on the lower return. Either digit crossing it from either direction sends the plate to its other stop. All pulses advance on the current fibers before the plate moves. A pulse on the plate travels with its fittings and keeps its heading, digit and tokens. Multiple trips targeting one plate on the same beat move it once. Rewind restores the opening stop and retains the build.
+
+First Ferry asks for a 1 at the lower receiver. An onboard switch takes the direct route. A switch on the return lets the bit visit T1 before the empty plate slides into place to receive it. Return Ticket adds a source at the far end of the lower lead. Its 0 approaches the same switch from the other side and must reach the upper receiver. [Group 5 builds and pars](switchback-maze-plan.md#group-5--sliding-plates)
 
 ## Maze Lab · Double Spiral
 

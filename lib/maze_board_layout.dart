@@ -158,7 +158,11 @@ class MazeBoardLayout {
   final _points = <Cell, Offset>{};
   Offset point(Cell cell) => _points.putIfAbsent(cell, () => _project(cell));
 
+  late final _hasRails = sheet.plates.any((p) => p.railOffset != null);
+
   Offset _project(Cell cell) {
+    // Both berths share a uniform pitch so the plate meets the fixed leads.
+    if (_hasRails) return localPoint(cell);
     // Expand each distinct plate span once. Transfer strands share one sheet
     // coordinate system even when the plates are in different orientations.
     return localPoint(cell) +
@@ -460,6 +464,8 @@ class MazeBoardLayout {
   // the outermost fiber, including a clip fitted after the board is laid out.
   late final Rect field = [
     for (final p in sheet.plates) _plateBounds(forPlate(p)),
+    for (final p in sheet.plates)
+      if (p.railOffset case final offset?) _plateBounds(forPlate(p)).shift(localPoint(offset)),
     for (final cell in {
       ...sheet.outside.keys,
       ...sheet.outsideSockets,
@@ -564,7 +570,13 @@ class MazeBoardLayout {
 
   /// Break the outline on either side of each entering or leaving fiber.
   late final List<Rect> rimOpenings = [
-    if (plate.rotates)
+    if (plate.railOffset != null) ...[
+      for (final entry in plate.fixedPlate.entries)
+        for (final lane in entry.value)
+          for (final d in [lane.a, lane.b])
+            if (d >= 0 && !plate.contains(plate.origin + entry.key + headings[d]))
+              _opening(entry.key, (d + 2) % 4),
+    ] else if (plate.rotates)
       for (final tip in _rimTips) _opening(tip.cell, (tip.direction + 2) % 4)
     else
       for (final entry in {
@@ -594,6 +606,7 @@ class MazeBoardLayout {
   /// Both sides use this endpoint, including the animated pulse.
   Offset joint(Cell a, Cell b, {bool rotatingTip = false, JunctionMaze? run}) {
     final pa = point(a), pb = point(b);
+    if (plate.railOffset != null) return (pa + pb) / 2;
     final index = sheet.plateIndex(a);
     final neighbor = index < 0 ? sheet.plateIndex(b) : index;
     if (neighbor >= 0 && sheet.plates[neighbor] != plate) {

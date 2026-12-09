@@ -24,6 +24,7 @@ WatercolourArt _terminalArt(FiberPart? part) => switch (part) {
   FiberPart.toggle ||
   FiberPart.turn ||
   FiberPart.sorter ||
+  FiberPart.tripSwitch ||
   FiberPart.copy ||
   FiberPart.clock ||
   FiberPart.write ||

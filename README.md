@@ -41,6 +41,8 @@ In Radio Links, fit a transceiver or antenna on a labeled TX or RX mount. Match 
 
 Route Memory opens with Read and Write. Each gate waits for a bit at its rear and side inputs. The two digits on the fitted gate show which input is waiting. The opening sheets ask players to choose the return or operand path. Later sheets pass M between sources, sample it before an overwrite and combine XOR and AND to report a sum and a carry. The later sheets compare successive laps, hand a turned disc to the next source and send a reply back through two moving plates. Final Dispatch uses all twelve tray tools from the earlier groups. [Route Memory sheets and builds](switchback-maze-plan.md#group-4--route-memory)
 
+Sliding Plates opens after Final Dispatch. Fit a trip switch on the plate to ferry the passing bit, or on a fixed lead to call the plate to the other stop. First Ferry teaches boarding. Return Ticket sends a second bit back in the opposite direction. [Sliding Plates builds](switchback-maze-plan.md#group-5--sliding-plates)
+
 ## Play on iPhone
 
 Run `flutter pub get` and `flutter devices` from this directory. With an iPhone connected and Developer Mode enabled, sign in to the developer team in Xcode Settings → Accounts and run `flutter run --flavor DarkPort -d <device-id>`. The iOS bundle ID and Android application ID are both `group.kleinfour.games.darkport`.

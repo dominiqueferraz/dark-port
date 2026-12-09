@@ -92,7 +92,7 @@ class _LessonExample extends StatelessWidget {
     PuzzleLesson.read ||
     PuzzleLesson.write => 2,
     PuzzleLesson.rotating || PuzzleLesson.insert => 4,
-    PuzzleLesson.transceiver || PuzzleLesson.omniAntenna => 1,
+    PuzzleLesson.tripSwitch || PuzzleLesson.transceiver || PuzzleLesson.omniAntenna => 1,
     _ when lesson.tool != null => 4,
     _ => 1,
   };
@@ -118,6 +118,7 @@ class _LessonExample extends StatelessWidget {
       'North–east',
     ][setting],
     PuzzleLesson.rotating || PuzzleLesson.insert => '${turns * 90}°',
+    PuzzleLesson.tripSwitch => '',
     _ when lesson.tool != null => ['→', '↓', '←', '↑'][turns],
     _ => '',
   };
@@ -153,6 +154,7 @@ class _LessonExample extends StatelessWidget {
         size: 30,
         junctionSetting: setting,
       ),
+      PuzzleLesson.sliding => const Icon(Icons.swap_vert, size: 30),
       PuzzleLesson.fixedFrame => CustomPaint(
         size: const Size.square(30),
         painter: _PlateSymbol(false, context.sheet, fixed: true),

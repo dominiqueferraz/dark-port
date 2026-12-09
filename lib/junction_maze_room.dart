@@ -116,13 +116,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final grid = _FiberGrid(box.size, layout);
     if (lesson == PuzzleLesson.fixedFrame || lesson == PuzzleLesson.rotating) {
       final moving = lesson == PuzzleLesson.rotating;
-      final plate = sheet.plates.firstWhere((p) => p.rotates == moving);
+      final plate = sheet.plates.firstWhere((p) => p.rotates == moving && p.railOffset == null);
       final drawing = layout.forPlate(plate);
       final rim = drawing.rim.outerRect;
       final point = moving ? rim.topLeft + const Offset(.20, .20) : rim.topCenter;
       return box.localToGlobal(grid.project(drawing.plateOrigin + point));
     }
     final cell = switch (lesson) {
+      PuzzleLesson.sliding => sheet.plates.firstWhere((p) => p.railOffset != null).origin,
       PuzzleLesson.sockets => sheet.outsideSockets.first,
       PuzzleLesson.interference =>
         sheet.radioMounts.entries.firstWhere((e) => !e.value.transmits).key,
@@ -237,7 +238,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         run.ending == null) {
       for (final pulse in run.pulses) {
         // RX launches a new pulse at its mount without an incoming fiber.
-        if (pulse.incoming == null) continue;
+        if (pulse.incoming == null || run.trippedPlates.contains(run.plateAt(pulse.position))) continue;
         final entry = (pulse.incoming! + 2) % 4;
         var path = layout.lanePath(
           pulse.position,
@@ -264,6 +265,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         travel.value = 1;
       } else {
         travel.forward(from: 0);
+      }
+    }
+    for (final index in run.trippedPlates) {
+      final stop = run.shiftedPlates.contains(index) ? 1.0 : 0.0;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        angles[index].value = stop;
+      } else {
+        angles[index].animateTo(stop, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
       }
     }
     for (final target
@@ -467,6 +476,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       value: tool.radio
           ? _radioDescription(cell)
           : switch ((run.build.readers[cell], pairing)) {
+              (final clip?, _) when clip.part == FiberPart.tripSwitch => context.t('Either direction'),
               (final clip?, _) when clip.part == FiberPart.copy => context.t(
                 [
                   'Copies east',
@@ -684,6 +694,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ? (widget.sheet.has(FiberPart.archive)
               ? context.t('B0 registered a 0. A1 is unlocked.')
               : dockStatus)
+        : run.trippedPlates.isNotEmpty
+        ? context.t('Switch tripped. Plate changing stops.')
         : run.clockInput != null
         ? context.t(
             run.clockInput == 1
@@ -1310,6 +1322,17 @@ void _paintClip(
     const Rect.fromLTWH(-.43, -.41, .86, .82),
     const Radius.circular(.10),
   );
+  if (tool == BuildTool.tripSwitch) {
+    final ink = sheet.ink;
+    final pen = Paint()..color = SheetStyle.mazeIvory;
+    canvas.drawRRect(body, pen);
+    canvas.drawRRect(body, pen..color = ink..style = PaintingStyle.stroke..strokeWidth = .045);
+    canvas.drawLine(const Offset(-.28, .13), const Offset(.22, -.17), pen..strokeWidth = .08);
+    canvas.drawCircle(const Offset(-.28, .13), .07, pen..style = PaintingStyle.fill);
+    canvas.drawCircle(const Offset(.25, .13), .065, pen);
+    canvas.restore();
+    return;
+  }
   if (tool.memoryClip || tool.gate) {
     final ink = sheet.ink;
     canvas.drawRRect(body, Paint()..color = SheetStyle.mazeIvory);
@@ -2061,8 +2084,22 @@ class _FiberDrawing extends CustomPainter {
         drawContact(tip, plateJoint(tip));
       }
       canvas.save();
+      if (plate.railOffset case final offset?) {
+        final travel = _point(offset);
+        final rim = drawing.rim.shift(drawing.plateOrigin);
+        final guide = Paint()..color = sheet.fineRule..style = PaintingStyle.stroke..strokeWidth = .055;
+        canvas.drawRRect(rim, guide);
+        canvas.drawRRect(rim.shift(travel), guide);
+        final across = offset.x == 0 ? const Offset(1, 0) : const Offset(0, 1);
+        for (final sign in [-1, 1]) {
+          final start = middle + across * (sign * radius * .76);
+          canvas.drawLine(start, start + travel, guide);
+        }
+        final shift = travel * angles[index].value;
+        canvas.translate(shift.dx, shift.dy);
+      }
       canvas.translate(middle.dx, middle.dy);
-      canvas.rotate(angles[index].value * math.pi / 2);
+      if (plate.rotates) canvas.rotate(angles[index].value * math.pi / 2);
       canvas.translate(-radius, -radius);
       drawPlate(drawing.rim, drawing);
       // Keep the bearing inside the rounded rim and clear of the corner lanes.
@@ -2246,6 +2283,7 @@ class _FiberDrawing extends CustomPainter {
         ...board.routingSites,
         ...?board.inverterSites,
         ...?board.clockSites?.keys,
+        ...board.switchSites.keys,
       }) {
         if (run.canFit(p, selected)) {
           if (selected == BuildTool.clock && run.readerAt(p) != null) continue;
@@ -2450,7 +2488,10 @@ class _FiberDrawing extends CustomPainter {
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       if (d.at == dragging && run.build.readers.containsKey(d.at)) continue;
       if (d.part.clipTool case final tool?) {
-        final center = layout.point(d.at);
+        final owner = board.plateIndex(d.at);
+        final offset = owner < 0 ? null : board.plates[owner].railOffset;
+        final center = layout.point(d.at) +
+            (offset == null ? Offset.zero : _point(offset) * angles[owner].value);
         canvas.save();
         canvas.translate(center.dx, center.dy);
         canvas.scale(MazeBoardLayout.deviceScale(u));
@@ -2504,7 +2545,11 @@ class _FiberDrawing extends CustomPainter {
             !layout.radioArrivedAt(run, pulse.position, radioProgress)) {
           continue;
         }
-        final c = layout.point(pulse.position);
+        final owner = run.plateAt(pulse.position);
+        final rail = owner < 0 ? null : board.plates[owner].railOffset;
+        final correction = rail == null ? Offset.zero :
+            _point(rail) * (angles[owner].value - (run.shiftedPlates.contains(owner) ? 1 : 0));
+        final c = layout.point(pulse.position) + correction;
         final head = heads[pulse];
         final shift = run.readerAt(pulse.position) != null
             ? vec(pulse.heading) * .35

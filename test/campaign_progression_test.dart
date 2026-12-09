@@ -8,12 +8,14 @@ import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
 import 'support/memory_builds.dart';
+import 'support/rail_builds.dart';
 
 ReplayRoute coverageRoute(MazeSheet sheet) => radioBuilds[sheet.slot - 1]
     .where((r) => r.stars & 4 != 0)
     .reduce((a, b) => a.beats < b.beats ? a : b);
 
 JunctionMaze fullRoute(MazeSheet sheet) {
+  if (sheet.group == 5) return assembleRoute(sheet, railBuilds[sheet.slot - 1].first);
   if (sheet.group == 4) return assembleRoute(sheet, memoryBuilds[sheet.slot - 1].first);
   if (sheet.group == 3) {
     final route = sheet.coverageStar
@@ -52,6 +54,7 @@ void main() {
     // Each counterbuild spends the whole tray. The insert also has a faster win.
     const alternatives =
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
+          'rail-first-ferry': ([(Cell(2, 1), 1)], [], MazeEnding.openEnd, 2, 0),
           'memory-initial-value': ([(Cell(3, 2), 1)], [(Cell(6, 2), 1)], MazeEnding.wrongOutput, 4, 0),
           'memory-saved-bit': ([(Cell(1, 2), 1)], [], MazeEnding.missingReceipt, 20, 0),
           'memory-change-detector': ([(Cell(6, 2), 3)], [], MazeEnding.blockedPort, 6, 0),
@@ -207,7 +210,8 @@ void main() {
     expect(early.dockReceipt, isNull);
   });
 
-  for (final group in mazeGroups) {
+  // Groups 1–4 have authored finales. Group 5 currently has its opening pair.
+  for (final group in [puzzleSet, branchingPassages, radioLinks, routeMemory]) {
     for (final sheet in group.sheets.skip(group.sheets.length - 3)) {
       test('${sheet.number} delivers across every cell of the rectangle', () {
         final run = fullRoute(sheet);
