@@ -34,7 +34,7 @@ class PartsTray extends StatelessWidget {
           (digits - 1) * scaler.scale(8);
       final columns = ((box.maxWidth - 2 * inset + gap) / (minWidth + gap))
           .floor()
-          .clamp(1, 4);
+          .clamp(1, stock.length.clamp(1, 4));
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

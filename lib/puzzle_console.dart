@@ -206,7 +206,7 @@ class PuzzleConsole extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     return Scaffold(
-      backgroundColor: boardColor ?? sheet.paper,
+      backgroundColor: Colors.white,
       body: LayoutBuilder(
         builder: (context, bounds) {
           final insets = MediaQuery.paddingOf(context);
@@ -221,21 +221,26 @@ class PuzzleConsole extends StatelessWidget {
             math.max(toolbarWidth, safeWidth / 3),
           );
           final verticalInset = math.max(insets.top, insets.bottom);
-          Widget frame(Widget child) => sheet.usesEnamel
-              ? CustomPaint(foregroundPainter: const EnamelSignRim(), child: child)
-              : child;
+          Widget frame(Color surface, Widget child) => sheet.usesEnamel
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: CustomPaint(
+                    foregroundPainter: const EnamelSignRim(),
+                    child: ColoredBox(color: surface, child: child),
+                  ),
+                )
+              : ColoredBox(color: surface, child: child);
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              SizedBox(width: insets.left),
               Expanded(
                 child: frame(
+                  boardColor ?? sheet.paper,
                   Padding(
                     key: const ValueKey('board-pane'),
-                    // Mirror hardware clearance around the visible pane's center.
-                    padding: EdgeInsets.symmetric(
-                      horizontal: insets.left,
-                      vertical: verticalInset,
-                    ),
+                    // Keep the artwork centered above the home indicator.
+                    padding: EdgeInsets.symmetric(vertical: verticalInset),
                     child: BoardViewport(
                       key: const ValueKey('playing-area'),
                       lessonTarget: lessonTarget,
@@ -245,23 +250,22 @@ class PuzzleConsole extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: _paneGap),
               SizedBox(
-                width: _paneGap,
-                child: ColoredBox(
-                  color: sheet.usesEnamel ? sheet.grid : SheetStyle.fiberPanel,
-                ),
-              ),
-              SizedBox(
-                width: width + insets.right,
+                key: const ValueKey('puzzle-info'),
+                width: width,
                 child: frame(
+                  sheet.paper,
                   DecoratedBox(
-                    key: const ValueKey('puzzle-info'),
+                    position: DecorationPosition.foreground,
                     decoration: BoxDecoration(
-                      color: sheet.paper,
-                      border: Border(left: BorderSide(color: sheet.fineRule)),
+                      border: sheet.usesEnamel
+                          ? null
+                          : Border(left: BorderSide(color: sheet.fineRule)),
                     ),
                     child: SafeArea(
                       left: false,
+                      right: false,
                       child: DefaultTextStyle.merge(
                         style: TextStyle(color: sheet.ink),
                         child: _info(context),
@@ -270,6 +274,7 @@ class PuzzleConsole extends StatelessWidget {
                   ),
                 ),
               ),
+              SizedBox(width: insets.right),
             ],
           );
         },
@@ -328,30 +333,27 @@ class PuzzleConsole extends StatelessWidget {
                   const SizedBox(height: gap),
                   Expanded(
                     key: trayRegionKey,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: CustomPaint(
-                          key: const ValueKey('tray-frame'),
-                          painter: SheetPanelFrame(context.sheet),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SheetSectionLabel(
-                                context.t('Tray'),
-                                inventory: true,
-                                accent: SheetStyle.fittingInk,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: CustomPaint(
+                        key: const ValueKey('tray-frame'),
+                        painter: SheetPanelFrame(context.sheet),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SheetSectionLabel(
+                              context.t('Tray'),
+                              inventory: true,
+                              accent: SheetStyle.fittingInk,
+                            ),
+                            Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 7),
+                                child: SingleChildScrollView(child: tray),
                               ),
-                              Flexible(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 7),
-                                  child: SingleChildScrollView(child: tray),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

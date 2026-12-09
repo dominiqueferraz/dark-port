@@ -481,7 +481,7 @@ void main() {
       final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
       final view = t.getRect(find.byKey(const ValueKey('playing-area')));
       expect(view.center, pane.center);
-      expect(view.width, closeTo(pane.width - 2 * insets.left, .01));
+      expect(view.width, closeTo(pane.width, .01));
       expect(view.height, closeTo(pane.height - 2 * insets.bottom, .01));
       final disc = t.getRect(find.byKey(const ValueKey('rotor-A')));
       expect(disc.width, closeTo(disc.height, .01));
@@ -610,8 +610,9 @@ void main() {
           );
           expect(find.text(sheet.objective.replaceAll('{pattern}', 'the pattern below')), findsOneWidget);
           final tray = t.getRect(find.byKey(const ValueKey('tray-frame')));
-          expect(tray.left, greaterThan(info.left + 6));
-          expect(tray.right, lessThan(info.right - 6));
+          expect(tray.left, header.left);
+          expect(tray.right, header.right);
+          expect(info.right - tray.right, tray.left - info.left);
           final fibers = find.byKey(const ValueKey('maze-fibers'));
           final fitted = t.getRect(fibers);
           expect(find.byTooltip('Board zoom'), findsNothing);
@@ -682,6 +683,10 @@ void main() {
           final twoDigits = sheet.stock.values.any((count) => count >= 10);
           final columns = twoDigits && tray.width < 220 ? 3 : 4;
           final centers = tiles.map(t.getCenter).toList();
+          final firstRow = tiles.take(columns);
+          final leftMargin = t.getRect(firstRow.first).left - tray.left;
+          final rightMargin = tray.right - t.getRect(firstRow.last).right;
+          expect(leftMargin, closeTo(rightMargin, .01));
           expect(centers.take(columns).map((p) => p.dy).toSet(), hasLength(1));
           for (var i = columns; i < centers.length; i++) {
             expect(centers[i].dx, centers[i - columns].dx);

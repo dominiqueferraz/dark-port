@@ -61,17 +61,28 @@ class SheetSectionLabel extends StatelessWidget {
     final sheet = context.sheet;
     final ink = sheet.usesFiberConsole ? accent : sheet.ink;
     if (inventory) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(8, 6, 7, 2),
-        child: Row(
-          children: [
-            Icon(Icons.inventory_2_outlined, size: 16, color: ink),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: draftingLettering(16, color: ink, weight: FontWeight.w600),
-            ),
-          ],
+      final headingInk = sheet.usesEnamel ? sheet.paper : ink;
+      return DecoratedBox(
+        decoration: sheet.usesEnamel
+            ? BoxDecoration(
+                color: sheet.ink,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+              )
+            : const BoxDecoration(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+          child: Row(
+            children: [
+              if (!sheet.usesEnamel) ...[
+                Icon(Icons.inventory_2_outlined, size: 16, color: headingInk),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: draftingLettering(16, color: headingInk, weight: FontWeight.w600),
+              ),
+            ],
+          ),
         ),
       );
     }
