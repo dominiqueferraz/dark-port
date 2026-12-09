@@ -160,7 +160,6 @@ class _LessonExample extends StatelessWidget {
         painter: _PlateSymbol(false, context.sheet, fixed: true),
       ),
       PuzzleLesson.routingSeat ||
-      PuzzleLesson.plateSockets ||
       PuzzleLesson.sockets => const Icon(Icons.crop_square, size: 30),
       PuzzleLesson.rotating || PuzzleLesson.insert => RotatedBox(
         quarterTurns: turns,

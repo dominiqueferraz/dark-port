@@ -180,18 +180,18 @@ final _sheets = [
     objective: 'Deliver the 1 to R1.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 8,
-    frames: const [(Cell(4, 1), 1, false)],
+    frames: const [],
     rows: const [
       '..┌─┐.',
-      '╶─b─o┐',
-      '..╵.└┘',
+      '┌─o─x╴',
+      '└─┘.╵.',
     ],
-    source: const Cell(0, 1),
-    heading: 0,
+    source: const Cell(5, 1),
+    heading: 2,
     stock: const {BuildTool.straight: 1},
     fixtures: const [
-      FiberReceiver(Cell(3, 0), 0, FiberPart.token),
-      FiberReceiver(Cell(5, 2), 0, FiberPart.receiver),
+      FiberReceiver(Cell(3, 0), 2, FiberPart.token),
+      FiberReceiver(Cell(0, 2), 2, FiberPart.receiver),
     ],
   ),
   _chart(
@@ -201,7 +201,7 @@ final _sheets = [
     objective: 'Deliver the 1 to R1.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 6,
-    frames: const [(Cell(2, 0), 2, false)],
+    frames: const [],
     rows: const [
       '┌──┐',
       'o╴.│',
@@ -247,7 +247,7 @@ final _sheets = [
     objective: 'Deliver the 1 to R1.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 13,
-    frames: const [(Cell(2, 2), 2, false)],
+    frames: const [],
     rows: const [
       '..┌─┐..',
       '╶─*─+─┐',
@@ -268,7 +268,7 @@ final _sheets = [
     progressId: 'second-pass',
     title: 'Second Pass',
     objective: 'Deliver the 1 to R1.',
-    frames: const [(Cell(1, 1), 5, true)],
+    frames: const [(Cell(1, 1), 5, true), (Cell(7, 6), 2, false)],
     rows: const [
       '...╷.......',
       '...│.......',

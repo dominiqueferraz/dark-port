@@ -26,15 +26,15 @@ The player finishes building before launch. The counter shows the current beat. 
 
 ## Group 1 · Puzzle Set
 
-A first encounter uses a single tray tool. Give the player at least two plausible approaches and a visible consequence for choosing between them. Print a compulsory two-ended connection when its setting cannot affect the solve. Keep a loose joint when it can connect another lead, change between winning builds, or be bypassed on a different route. The application sheets reuse it alongside earlier parts. Each group ends with three boards whose full-coverage replay visits every cell of the rectangle. Beats count cell advances and handoffs between sources. The field-coverage column counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
+A new tray mechanic uses a single tray tool. Second Pass introduces the fixed plate with fittings learned on the preceding sheets. Give the player at least two plausible approaches and a visible consequence for choosing between them. Print a compulsory two-ended connection when its setting cannot affect the solve. Keep a loose joint when it can connect another lead, change between winning builds, or be bypassed on a different route. The application sheets reuse it alongside earlier parts. Each group ends with three boards whose full-coverage replay visits every cell of the rectangle. Beats count cell advances and handoffs between sources. The field-coverage column counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
 
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
-| 1.1 · First Fiber | Choose the upper approach at the junction, then carry it vertically across the shared socket. The horizontal fitting sends the bit around the receiver in the opposite direction. | — | 8 |
+| 1.1 · First Fiber | Turn the westbound bit north at the junction, then carry it vertically across the shared socket. The horizontal fitting sends the bit around the receiver in the opposite direction. | — | 8 |
 | 1.2 · Token Bend | Aim the elbow around the upper loop. The lower loop passes T1 and R1 against their arrows. | — | 6 |
 | 1.3 · Quarter Turn | Clock the plate on approach to reach R1. Clocking the outer return instead turns the plate after the bit has passed the receiver backwards. | — | 7 |
 | 1.4 · Four Ends | Pair the live crossing to reverse the approach to R1. The loop uses both strands of the fixed crossing. | — | 13 |
-| 1.5 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow to take the perimeter and collect T1 before delivering to R1. | 42% | 42 / 54 |
+| 1.5 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow between the outer socket and the fixed plate to take the perimeter and collect T1 before delivering to R1. | 42% | 42 / 54 |
 | 1.6 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 39% | 64 / 64 |
 | 1.7 · Change Bit | Set the junction to reach R0 from the reading side. Let T1 read 1 before NOT flips the bit on the westbound return. An earlier flip misses the token. | — | 7 |
 | 1.8 · Dock Receipt | Choose which side of B0 receives the inverter. A late inversion delivers a 0 without a dock receipt. | — | 7 |

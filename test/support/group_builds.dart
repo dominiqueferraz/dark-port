@@ -15,8 +15,8 @@ const routes = <int, List<MazeRoute>>{
   1: [
     // First Fiber
     (
-      fits: [(BuildTool.straight, Cell(4, 1), 2)],
-      junctions: [(Cell(2, 1), 2)],
+      fits: [(BuildTool.straight, Cell(2, 1), 2)],
+      junctions: [(Cell(4, 1), 2)],
       beats: 8,
       bends: 5,
       stars: 7,

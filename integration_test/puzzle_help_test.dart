@@ -99,7 +99,9 @@ void main() {
         ).data!);
         await tap(bubble);
       }
-      expect(firstTitles, containsAll(['Straight', 'Fixed plate', 'Four-port junction']));
+      expect(firstTitles, containsAll(['Straight', 'Fiber sockets', 'Four-port junction']));
+
+      expect(firstTitles, isNot(contains('Fixed plate')));
 
       await launch();
       await tap(find.text('How to play'));
@@ -167,6 +169,15 @@ void main() {
       await dismissPuzzleTips(tester);
       expect(bubble, findsNothing);
       expect(find.byKey(const ValueKey('tool-junction')), findsOneWidget);
+      await store.write({
+        for (final sheet in puzzleSet.sheets.take(4)) sheet.progressId: 1,
+      });
+      await launch();
+      await enter('second-pass');
+      expect(find.descendant(of: bubble, matching: find.text('Fixed plate')), findsOneWidget);
+      await capture('fixed-plate');
+      await tap(bubble);
+      expect(bubble, findsNothing);
       await tap(find.byTooltip('Home'));
       await tap(find.text('Settings'));
       await tap(find.text('Progress'));

@@ -56,6 +56,9 @@ class _GameShellState extends State<GameShell> {
     opened = progress.opened;
     unlocked = progress.unlocked;
     acknowledged = progress.acknowledged;
+    if (acknowledged.remove('plateSockets')) {
+      acknowledged.add(PuzzleLesson.sockets.name);
+    }
     // Explicit acknowledgments resume even a partially read introduction.
     // Stars-only saves predate component tips for fixed frames.
     if (acknowledged.isNotEmpty) return;

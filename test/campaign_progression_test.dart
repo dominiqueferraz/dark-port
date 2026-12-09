@@ -30,19 +30,22 @@ JunctionMaze fullRoute(MazeSheet sheet) {
 
 void main() {
   test(
-    'each first encounter has one tray tool and at most two loose parts',
+    'new tray mechanics use small builds and Second Pass introduces only the fixed plate',
     () {
       final learned = <PuzzleLesson>{};
       for (final sheet in allMazeSheets) {
         final lessons = PuzzleLesson.forSheet(sheet);
-        if (lessons.difference(learned).isNotEmpty) {
+        final newLessons = lessons.difference(learned);
+        if (sheet.progressId == 'second-pass') {
+          expect(newLessons, {PuzzleLesson.fixedFrame});
+        } else if (newLessons.isNotEmpty) {
           expect(sheet.stock, hasLength(1), reason: sheet.number);
           expect(
             sheet.stock.values.single,
             lessThanOrEqualTo(2),
             reason: sheet.number,
           );
-          expect(sheet.plates, hasLength(1), reason: sheet.number);
+          expect(sheet.plates.length, lessThanOrEqualTo(1), reason: sheet.number);
         }
         learned.addAll(lessons);
       }
@@ -89,10 +92,10 @@ void main() {
             0,
           ),
           'first-fiber': (
-            [(Cell(4, 1), 1)],
             [(Cell(2, 1), 1)],
+            [],
             MazeEnding.openEnd,
-            7,
+            8,
             0,
           ),
           'token-bend': ([(Cell(0, 1), 1)], [], MazeEnding.openEnd, 10, 0),
@@ -132,7 +135,15 @@ void main() {
       final newLessons = PuzzleLesson.forSheet(sheet).difference(learned);
       learned.addAll(newLessons);
       final alternative = alternatives[sheet.progressId];
-      if (newLessons.isNotEmpty) {
+      if (sheet.progressId == 'second-pass') {
+        // The straight and elbow exchange places between the two return routes.
+        final results = routes[sheet.slot]!.map((route) {
+          final run = assemble(sheet.slot, route);
+          play(run);
+          return (run.beat, run.solutionStars);
+        });
+        expect(results, [(42, 3), (54, 5)]);
+      } else if (newLessons.isNotEmpty) {
         expect(alternative, isNotNull, reason: sheet.title);
       }
       if (alternative == null) continue;

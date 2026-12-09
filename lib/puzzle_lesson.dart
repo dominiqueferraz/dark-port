@@ -39,12 +39,8 @@ enum PuzzleLesson {
     terminal: FiberPart.output,
   ),
   sockets(
-    'Outer sockets',
-    'Trace both ends of a loose fiber before fitting it. At a shared socket a different orientation can send the bit onto another strand. Pieces outside a plate stay in place when it turns.',
-  ),
-  plateSockets(
-    'Plate sockets',
-    'Fit a fiber piece between the loose ends on the plate. If the plate turns, the fitted piece turns with it.',
+    'Fiber sockets',
+    'Trace both ends of a loose fiber before fitting it. At a shared socket a different orientation can send the bit onto another strand.',
   ),
   routingSeat(
     'Routing sockets',
@@ -56,7 +52,7 @@ enum PuzzleLesson {
   ),
   fixedFrame(
     'Fixed plate',
-    'The plain rim holds these fibers in place. Trace each strand through the frame to find its exit.',
+    'The plain rim holds its fibers and fitted pieces in place. Trace the strand from its inlet to its exit.',
   ),
   sliding(
     'Sliding plate',
@@ -64,7 +60,7 @@ enum PuzzleLesson {
   ),
   rotating(
     'Rotating plate',
-    'At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The small triangle near the rim turns with the plate or disc and shows its orientation.',
+    'Fitted pieces turn with the plate. At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The small triangle near the rim turns with the plate or disc and shows its orientation.',
   ),
   insert(
     'Turning inserts',
@@ -138,8 +134,7 @@ enum PuzzleLesson {
               sheet.has(FiberPart.copy)))
         interference,
     },
-    if (sheet.outsideSockets.isNotEmpty) sockets,
-    if (sheet.plates.any((p) => p.sockets.isNotEmpty)) plateSockets,
+    if (sheet.outsideSockets.isNotEmpty || sheet.plates.any((p) => p.sockets.isNotEmpty)) sockets,
     if (sheet.routingSites.isNotEmpty) routingSeat,
     if (sheet.plates.any((p) => !p.rotates && p.railOffset == null)) fixedFrame,
     if (sheet.plates.any((p) => p.rotates)) rotating,

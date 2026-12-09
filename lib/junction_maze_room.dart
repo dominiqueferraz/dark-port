@@ -124,7 +124,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     }
     final cell = switch (lesson) {
       PuzzleLesson.sliding => sheet.plates.firstWhere((p) => p.railOffset != null).origin,
-      PuzzleLesson.sockets => sheet.outsideSockets.first,
       PuzzleLesson.interference =>
         sheet.radioMounts.entries.firstWhere((e) => !e.value.transmits).key,
       PuzzleLesson.radioChannels ||
@@ -146,7 +145,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             sheet.rotors.first.center,
       PuzzleLesson.fixedCrossing => PuzzleLesson.fixedCrossings(sheet).first,
       PuzzleLesson.routingSeat => sheet.routingSites.first,
-      PuzzleLesson.plateSockets =>
+      PuzzleLesson.sockets =>
+        sheet.outsideSockets.firstOrNull ??
         sheet.plates
             .where((p) => p.sockets.isNotEmpty)
             .map((p) => p.origin + p.sockets.first)
@@ -757,7 +757,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       if (target >= widget.sheet.plates.length) {
         return context.t('Insert {mark}', {'mark': mark});
       }
-      if (widget.sheet.plates.length == 1) return context.t('Plate');
+      if (widget.sheet.clockTargets.length == 1) return context.t('Plate');
       return context.t(switch (mark) {
         'W' => 'West plate',
         'M' => 'Middle plate',
@@ -1159,7 +1159,7 @@ class MazePartRules extends StatelessWidget {
           description: copyClockRule,
           leading: MazeToolIcon(BuildTool.clock),
         )
-      else if (sheet.east != null && sheet.stock.containsKey(BuildTool.clock))
+      else if (sheet.clockTargets.length > 1 && sheet.stock.containsKey(BuildTool.clock))
         const HelpEntry(
           title: 'Clock targets',
           description: clockTargetRule,

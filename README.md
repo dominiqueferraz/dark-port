@@ -7,7 +7,7 @@ On your first visit, a bubble shows how to build and run a puzzle. New parts int
 | Sheets | What the player builds |
 | --- | --- |
 | 1.1–1.4 · First lessons | Join a straight, bend through T1, clock one small plate, then pair four fiber ends. Each sheet gives you one fitting. |
-| 1.5 · Second Pass | Fit three pieces to deliver a 1. The perimeter passage also picks up a token. |
+| 1.5 · Second Pass | Fit the return on the first fixed plate. The perimeter passage also picks up a token. |
 | 1.6 · Return Crossing | Place two crossings and three directional clocks. Try a clock on any free straight outer fiber. Travel to East on one track and return to West on the other. |
 | 1.7–1.8 · Change Bit and Dock Receipt | Aim NOT, then make B0 register the 0 before delivery. |
 | 1.9 · Switchback | Wire the six loose ends on the 7×7 turntable. Aim the NOT clips to register a 0 at B0 and deliver a 1 to R1. |
