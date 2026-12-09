@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. The five group cards track 87, 48, 81, 75 and 48 stars. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three stars each. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. The five group cards track 87, 48, 81, 75 and 48 stars. A delivery unlocks the next sheet. Back returns through the group and Endless Mode. Home opens the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
 
 ## How to play
 

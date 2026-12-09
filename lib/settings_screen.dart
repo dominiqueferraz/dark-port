@@ -280,38 +280,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   _SettingsRow _progressRow(BuildContext context) => _SettingsRow(
     label: context.t('LOCAL SAVE'),
-    control: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        OutlinedButton(
-          onPressed: _resetting ? null : _confirmReset,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: context.sheet.controlInk,
-            disabledForegroundColor: context.sheet.faint,
-            minimumSize: const Size(0, kMinInteractiveDimension),
-            shape: const RoundedRectangleBorder(),
-            side: BorderSide(color: context.sheet.fineRule, width: .9),
-            textStyle: draftingControlLettering,
-          ),
-          child: Text(context.t('Reset progress')),
-        ),
-        if (_resetting) const LinearProgressIndicator(),
-        if (_resetSucceeded case final saved?)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              saved
-                  ? context.t('Progress reset.')
-                  : context.t('Progress could not be reset. Try again.'),
-              style: draftingControlLettering.copyWith(
-                color: context.sheet.ink,
-              ),
-            ),
-          ),
-      ],
+    control: OutlinedButton(
+      onPressed: _resetting ? null : _confirmReset,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: context.sheet.controlInk,
+        disabledForegroundColor: context.sheet.faint,
+        minimumSize: const Size(0, kMinInteractiveDimension),
+        shape: const RoundedRectangleBorder(),
+        side: BorderSide(color: context.sheet.fineRule, width: .9),
+        textStyle: draftingControlLettering,
+      ),
+      child: Text(context.t('Reset progress')),
     ),
+    feedback: switch (_resetSucceeded) {
+      null => _resetting ? const LinearProgressIndicator() : null,
+      final saved => Semantics(
+        liveRegion: true,
+        child: Text(
+          saved
+              ? context.t('Progress reset.')
+              : context.t('Progress could not be reset. Try again.'),
+          style: draftingControlLettering.copyWith(color: context.sheet.ink),
+        ),
+      ),
+    },
   );
 }
 
@@ -469,11 +461,13 @@ class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
     required this.label,
     required this.control,
+    this.feedback,
     this.excludeLabelFromSemantics = false,
   });
 
   final String label;
   final Widget control;
+  final Widget? feedback;
   final bool excludeLabelFromSemantics;
 
   @override
@@ -496,23 +490,31 @@ class _SettingsRow extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 8,
-            children: [heading, control],
+            children: [heading, control, ?feedback],
           );
         }
-        return ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: kMinInteractiveDimension,
-          ),
-          child: Row(
-            spacing: 12,
-            children: [
-              Expanded(child: heading),
-              Expanded(
-                flex: 3,
-                child: Align(alignment: Alignment.centerLeft, child: control),
+        Widget lanes(Widget label, Widget value) => Row(
+          spacing: 12,
+          children: [
+            Expanded(child: label),
+            Expanded(
+              flex: 3,
+              child: Align(alignment: Alignment.centerLeft, child: value),
+            ),
+          ],
+        );
+        return Column(
+          spacing: 8,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: kMinInteractiveDimension,
               ),
-            ],
-          ),
+              child: lanes(heading, control),
+            ),
+            if (feedback case final message?)
+              lanes(const SizedBox.shrink(), message),
+          ],
         );
       },
     );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -92,6 +93,48 @@ void main() {
       controlX,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reset feedback keeps the button and label in place', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    late Completer<bool> save;
+    await tester.pumpWidget(
+      MaterialApp(home: SettingsScreen(onResetProgress: () => save.future)),
+    );
+    await _tap(tester, find.text('Progress'));
+    final button = find.widgetWithText(OutlinedButton, 'Reset progress');
+    final label = find.text('LOCAL SAVE');
+    final buttonRect = tester.getRect(button);
+    final labelRect = tester.getRect(label);
+
+    void checkFeedback(Finder feedback) {
+      expect(tester.getRect(button), buttonRect);
+      expect(tester.getRect(label), labelRect);
+      expect(tester.getTopLeft(feedback).dx, buttonRect.left);
+      expect(tester.getTopLeft(feedback).dy, greaterThan(buttonRect.bottom));
+    }
+
+    for (final succeeded in [false, true]) {
+      save = Completer<bool>();
+      await _tap(tester, button);
+      await tester.tap(find.text('Reset progress').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      checkFeedback(find.byType(LinearProgressIndicator));
+      save.complete(succeeded);
+      await tester.pumpAndSettle();
+      checkFeedback(
+        find.text(
+          succeeded
+              ? 'Progress reset.'
+              : 'Progress could not be reset. Try again.',
+        ),
+      );
+    }
   });
 
   testWidgets('Themes shows both previews and marks the chosen card', (
