@@ -74,16 +74,18 @@ class TrayPartFace extends StatelessWidget {
     required this.name,
     required this.enabled,
     this.count,
+    this.selected = false,
   });
   final Widget symbol;
   final String name;
-  final bool enabled;
+  final bool enabled, selected;
   final int? count;
 
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final ink = sheet.usesFiberConsole ? SheetStyle.fiberPlate : sheet.ink;
+    final enamelSelection = sheet.usesEnamel && selected;
     return Semantics(
       label: context.t(name),
       value: count?.toString(),
@@ -103,7 +105,7 @@ class TrayPartFace extends StatelessWidget {
                 child: Text(
                   '×$count',
                   style: PartsTray.countStyle.copyWith(
-                    color: enabled ? ink : sheet.faint,
+                    color: enamelSelection ? sheet.paper : enabled ? ink : sheet.faint,
                   ),
                 ),
               ),

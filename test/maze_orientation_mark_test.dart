@@ -12,7 +12,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   for (final style in SheetStyle.playerThemes) {
-    final ink = SheetStyle.fittingRed;
+    final ink = style.rimInk;
 
     testWidgets('${style.name} turns the compact plate mark with the plate', (
       t,

@@ -259,6 +259,7 @@ class _FixedFiberDrawing extends CustomPainter {
       _drawFiber(
         canvas,
         path,
+        sheet,
         jacket: SheetStyle.fiberJacket,
         core: SheetStyle.fiberCore,
       );

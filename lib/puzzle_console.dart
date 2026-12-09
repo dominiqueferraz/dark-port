@@ -217,7 +217,7 @@ class PuzzleConsole extends StatelessWidget {
             safeWidth * .50,
             math.max(toolbarWidth, safeWidth / 3),
           );
-          return Row(
+          final panes = Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
@@ -257,6 +257,12 @@ class PuzzleConsole extends StatelessWidget {
               ),
             ],
           );
+          return sheet.usesEnamel
+              ? CustomPaint(
+                  foregroundPainter: EnamelSignRim(dividerX: bounds.maxWidth - width - insets.right),
+                  child: panes,
+                )
+              : panes;
         },
       ),
     );

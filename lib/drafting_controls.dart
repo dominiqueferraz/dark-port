@@ -184,7 +184,7 @@ class DraftingAlertDialog extends StatelessWidget {
                 bottomRight: Radius.circular(SheetPanelFrame.cornerCut),
               ),
             )
-          : const RoundedRectangleBorder(),
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(sheet.usesEnamel ? 6 : 0)),
       clipBehavior: Clip.antiAlias,
       child: SheetBackground(
         style: sheet,

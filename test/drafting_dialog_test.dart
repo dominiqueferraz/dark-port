@@ -49,13 +49,21 @@ void main() {
             (style.paper.r * 128).round(),
           );
           const inset = Offset(2, 2);
-          for (final point in [
-            rect.topLeft + inset,
-            rect.bottomRight - inset,
-          ]) {
-            expect(redAt(point), style.usesFiberConsole ? isZero : insideFrame);
+          if (style.usesFiberConsole) {
+            expect(redAt(rect.topLeft + inset), isZero);
+            expect(redAt(rect.bottomRight - inset), isZero);
+            expect(redAt(rect.topRight + const Offset(-2, 2)), insideFrame);
+          } else {
+            for (final point in [
+              rect.topLeft + const Offset(.5, .5),
+              rect.topRight + const Offset(-.5, .5),
+              rect.bottomRight - const Offset(.5, .5),
+              rect.bottomLeft + const Offset(.5, -.5),
+            ]) {
+              expect(redAt(point), isZero);
+            }
+            expect(redAt(rect.topLeft + const Offset(5, 5)), insideFrame);
           }
-          expect(redAt(rect.topRight + const Offset(-2, 2)), insideFrame);
           expect(redAt(rect.topLeft + const Offset(12, 2)), insideFrame);
         } finally {
           image.dispose();

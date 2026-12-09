@@ -45,7 +45,9 @@ class HowToPlay extends StatelessWidget {
           HelpEntry(
             title: 'Fibers',
             leading: const FixedFiberIcon(),
-            description: 'While building, fixed fibers have black jackets and fitted fibers have red jackets. During playback, both have black jackets. The bright tip shows the pulse.',
+            description: sheet.usesEnamel
+                ? 'Fixed routes are cobalt. Fitted pieces are navy while you build. Press Play to join them into a cobalt route and follow the orange bit.'
+                : 'While building, fixed fibers have black jackets and fitted fibers have red jackets. During playback, both have black jackets. The bright tip shows the pulse.',
           ),
         ],
         const HelpEntry(title: 'Fitting signals', description: fittingSignalRule),

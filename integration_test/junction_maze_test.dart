@@ -67,6 +67,10 @@ void main() {
 
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Themes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(style.name));
+      await tester.pumpAndSettle();
       Future<void> tap(Finder target) async {
         await tester.tap(target);
         await tester.pumpAndSettle();
