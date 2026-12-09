@@ -144,15 +144,12 @@ void main() {
           }
         }
 
-        Finder speedButton(String label) => find.byWidgetPredicate(
-          (w) => w is IconButton && w.tooltip == label,
-        );
-        final fast = speedButton('Fast (2×)');
-        final faster = speedButton('Faster (4×)');
+        Finder speedButton(int speed) =>
+            find.widgetWithText(IconButton, '$speed×');
         final play = find.byTooltip('Play');
-        await t.tap(fast);
+        await t.tap(speedButton(1));
         await t.pump();
-        expect(t.widget<IconButton>(fast).isSelected, isTrue);
+        expect(speedButton(2), findsOneWidget);
         expect(play, findsOneWidget);
         await t.tap(play);
         await t.pump();
@@ -165,10 +162,9 @@ void main() {
         expect(find.text('Beat 2'), findsOneWidget);
 
         await t.pump(normal ~/ 4);
-        await t.tap(faster);
+        await t.tap(speedButton(2));
         await t.pump();
-        expect(t.widget<IconButton>(fast).isSelected, isFalse);
-        expect(t.widget<IconButton>(faster).isSelected, isTrue);
+        expect(speedButton(4), findsOneWidget);
         await t.pump(normal ~/ 8 - tick);
         expect(find.text('Beat 2'), findsOneWidget);
         await t.pump(tick);
@@ -176,9 +172,9 @@ void main() {
         await t.pump(normal ~/ 4);
         expect(find.text('Beat 4'), findsOneWidget);
 
-        await t.tap(faster);
+        await t.tap(speedButton(4));
         await t.pump();
-        expect(t.widget<IconButton>(faster).isSelected, isFalse);
+        expect(speedButton(1), findsOneWidget);
         await t.pump(normal - tick);
         expect(find.text('Beat 4'), findsOneWidget);
         await t.pump(tick);

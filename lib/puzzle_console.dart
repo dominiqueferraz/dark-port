@@ -109,7 +109,7 @@ List<IconButton> puzzleTools(
   String playLabel = 'Play',
   Widget playIcon = const SheetIcon(SheetGlyph.play),
   required int playbackSpeed,
-  required ValueChanged<int> onPlaybackSpeed,
+  required VoidCallback onCyclePlaybackSpeed,
   required VoidCallback? onRewind,
   required VoidCallback? onUndo,
   required VoidCallback? onRedo,
@@ -128,28 +128,29 @@ List<IconButton> puzzleTools(
     color: primary && action != null ? Colors.white : color,
     icon: icon,
   );
-  IconButton speedButton(String label, int speed) {
+  IconButton speedButton() {
     final sheet = context.sheet;
-    final active = playbackSpeed == speed;
-    final accent = sheet.usesFiberConsole ? SheetStyle.fittingInk : sheet.alarmBeam;
+    final accelerated = playbackSpeed > 1;
+    final accent = sheet.usesFiberConsole
+        ? SheetStyle.fittingInk
+        : sheet.alarmBeam;
     return IconButton(
-      tooltip: context.t(label),
+      tooltip: context.t('Playback speed {speed}×', {'speed': playbackSpeed}),
       padding: EdgeInsets.zero,
-      isSelected: active,
-      onPressed: () => onPlaybackSpeed(speed),
+      onPressed: onCyclePlaybackSpeed,
       style: IconButton.styleFrom(
-        backgroundColor: active ? accent.withValues(alpha: .16) : null,
+        backgroundColor: accelerated ? accent.withValues(alpha: .16) : null,
       ),
       icon: ExcludeSemantics(
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            '$speed×',
+            '$playbackSpeed×',
             style: draftingLettering(
               17,
               spacing: 0,
               weight: FontWeight.w600,
-              color: active ? accent : color ?? sheet.ink,
+              color: accelerated ? accent : color ?? sheet.ink,
             ),
           ),
         ),
@@ -159,8 +160,7 @@ List<IconButton> puzzleTools(
 
   return [
     button(playLabel, playIcon, onPlay, primary: true),
-    speedButton('Fast (2×)', 2),
-    speedButton('Faster (4×)', 4),
+    speedButton(),
     button('Rewind', const SheetIcon(SheetGlyph.reset), onRewind),
     button('Undo', const SheetIcon(SheetGlyph.undo), onUndo),
     button('Redo', const SheetIcon(SheetGlyph.redo), onRedo),
@@ -208,7 +208,7 @@ class PuzzleConsole extends StatelessWidget {
         builder: (context, bounds) {
           final insets = MediaQuery.paddingOf(context);
           final safeWidth = bounds.maxWidth - insets.horizontal;
-          // Reserve room for the compact speed labels and editing controls.
+          // Reserve room for the speed button and editing controls.
           final toolbarWidth =
               2 * (consoleButtonSize.width + _panelPadding) +
               36 * (tools.length - 2) +
