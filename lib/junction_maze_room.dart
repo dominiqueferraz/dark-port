@@ -82,7 +82,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   final paintedFibers = <Object, ui.Picture>{};
   late var angles = platePositions();
   late var previousAngles = angles;
-  late final beatDuration = JunctionMazeRoom.beatDurationFor(widget.sheet);
+  late final normalBeatDuration = JunctionMazeRoom.beatDurationFor(widget.sheet);
+  int playbackSpeed = 1;
+  Duration get beatDuration => normalBeatDuration ~/ playbackSpeed;
   late final travel = AnimationController(
     vsync: this,
     duration: beatDuration,
@@ -344,6 +346,18 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       return;
     }
     if (run.ending != null) rewind();
+    resumePlayback();
+  });
+
+  void changePlaybackSpeed(int speed) => setState(() {
+    final wasPlaying = playing;
+    if (wasPlaying) stop();
+    playbackSpeed = playbackSpeed == speed ? 1 : speed;
+    travel.duration = beatDuration;
+    if (wasPlaying) resumePlayback();
+  });
+
+  void resumePlayback() {
     if (!run.canBuild && travel.value < 1) {
       final remaining = beatDuration * (1 - travel.value);
       travel.forward();
@@ -351,7 +365,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     } else {
       startClock();
     }
-  });
+  }
 
   void startClock() {
     advance();
@@ -1070,6 +1084,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             : end != null
             ? const Icon(Icons.replay, size: 20)
             : const SheetIcon(SheetGlyph.play),
+        playbackSpeed: playbackSpeed,
+        onPlaybackSpeed: changePlaybackSpeed,
         onRewind: run.canBuild ? null : () => setState(rewind),
         onUndo: run.canBuild && undoBuilds.isNotEmpty
             ? () => restoreEdit(undoBuilds, redoBuilds)
@@ -1106,6 +1122,8 @@ const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
+const playbackSpeedRule =
+    'Choose Fast (2×) or Faster (4×) beside Play. You can change speed during a run. Tap the selected speed again to return to normal.';
 const trayRule =
     'Each symbol shows the remaining count. While editing, hold it to see the part name and rule. Used-up parts disappear. Unused parts stay visible and dimmed during playback. Tap Rewind to use them again.';
 const copyClockRule =
@@ -1165,6 +1183,7 @@ class MazePartRules extends StatelessWidget {
         description: moveFittingRule,
       ),
       const HelpEntry(title: 'Tray', description: trayRule),
+      const HelpEntry(title: 'Playback speed', description: playbackSpeedRule),
       const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
     ],

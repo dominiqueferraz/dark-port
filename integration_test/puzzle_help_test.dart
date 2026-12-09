@@ -124,6 +124,16 @@ void main() {
       for (var turn = 0; turn < 4; turn++) {
         await tap(find.byKey(const ValueKey('fit-0-1')));
       }
+      Finder speedButton(String label) => find.byWidgetPredicate(
+        (w) => w is IconButton && w.tooltip == label,
+      );
+      final fast = speedButton('Fast (2×)');
+      final faster = speedButton('Faster (4×)');
+      await tap(fast);
+      expect(tester.widget<IconButton>(fast).isSelected, isTrue);
+      await tap(faster);
+      expect(tester.widget<IconButton>(fast).isSelected, isFalse);
+      expect(tester.widget<IconButton>(faster).isSelected, isTrue);
       await tester.tap(find.byTooltip('Play'));
       final delivery = find.byKey(const ValueKey('maze-delivery-result'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));

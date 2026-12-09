@@ -14,6 +14,7 @@ import 'watercolour_rules.dart';
 const _toolbarDivider = DraftingCellDivider(width: .75, indent: 12);
 const _sheetNumberWidth = 38.0;
 const _navigationButtonCount = 4;
+const _panelPadding = 6.0;
 
 // The outer playback controls share the navigation's edge widths.
 double _edgeButtonWidth(double width) => math.min(
@@ -108,6 +109,8 @@ List<IconButton> puzzleTools(
   required VoidCallback? onPlay,
   String playLabel = 'Play',
   Widget playIcon = const SheetIcon(SheetGlyph.play),
+  required int playbackSpeed,
+  required ValueChanged<int> onPlaybackSpeed,
   required VoidCallback? onRewind,
   required VoidCallback? onUndo,
   required VoidCallback? onRedo,
@@ -126,8 +129,41 @@ List<IconButton> puzzleTools(
     color: primary && action != null ? Colors.white : color,
     icon: icon,
   );
+  IconButton speedButton(String label, int speed) {
+    final sheet = context.sheet;
+    final active = playbackSpeed == speed;
+    final accent = sheet.usesFiberConsole
+        ? SheetStyle.fittingInk
+        : sheet.alarmBeam;
+    return IconButton(
+      tooltip: context.t(label),
+      padding: EdgeInsets.zero,
+      isSelected: active,
+      onPressed: () => onPlaybackSpeed(speed),
+      style: IconButton.styleFrom(
+        backgroundColor: active ? accent.withValues(alpha: .16) : null,
+      ),
+      icon: ExcludeSemantics(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            '$speed×',
+            style: draftingLettering(
+              17,
+              spacing: 0,
+              weight: FontWeight.w600,
+              color: active ? accent : color ?? sheet.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   return [
     button(playLabel, playIcon, onPlay, primary: true),
+    speedButton('Fast (2×)', 2),
+    speedButton('Faster (4×)', 4),
     button('Rewind', const SheetIcon(SheetGlyph.reset), onRewind),
     button('Undo', const SheetIcon(SheetGlyph.undo), onUndo),
     button('Redo', const SheetIcon(SheetGlyph.redo), onRedo),
@@ -175,9 +211,14 @@ class PuzzleConsole extends StatelessWidget {
         builder: (context, bounds) {
           final insets = MediaQuery.paddingOf(context);
           final safeWidth = bounds.maxWidth - insets.horizontal;
+          // Reserve room for the compact speed labels and editing controls.
+          final toolbarWidth =
+              2 * (consoleButtonSize.width + _panelPadding) +
+              36 * (tools.length - 2) +
+              _toolbarDivider.width * (tools.length - 1);
           final width = math.min(
             safeWidth * .50,
-            math.max(214.0, safeWidth / 3),
+            math.max(toolbarWidth, safeWidth / 3),
           );
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -253,7 +294,7 @@ class PuzzleConsole extends StatelessWidget {
   Widget _info(BuildContext context) {
     const gap = 8.0;
     return Padding(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(_panelPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -85,6 +85,64 @@ void main() {
       );
     }
 
+    testWidgets(
+      '${style.name} applies 2× and 4× to the current playback beat',
+      (t) async {
+        final sheet = MazeSheet.atSlot(1);
+        final route = routes[1]!.single;
+        await openSheet(t, sheet, style, reduceMotion: false);
+        await replayFit(t, sheet, route.fits.single);
+        for (final (cell, taps) in route.junctions) {
+          for (var i = 0; i < taps; i++) {
+            await t.tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
+            await t.pump();
+          }
+        }
+
+        Finder speedButton(String label) => find.byWidgetPredicate(
+          (w) => w is IconButton && w.tooltip == label,
+        );
+        final fast = speedButton('Fast (2×)');
+        final faster = speedButton('Faster (4×)');
+        final play = find.byTooltip('Play');
+        await t.tap(fast);
+        await t.pump();
+        expect(t.widget<IconButton>(fast).isSelected, isTrue);
+        expect(play, findsOneWidget);
+        await t.tap(play);
+        await t.pump();
+
+        final normal = JunctionMazeRoom.beatDurationFor(sheet);
+        const tick = Duration(microseconds: 1);
+        await t.pump(normal ~/ 2 - tick);
+        expect(find.text('Beat 1'), findsOneWidget);
+        await t.pump(tick);
+        expect(find.text('Beat 2'), findsOneWidget);
+
+        await t.pump(normal ~/ 4);
+        await t.tap(faster);
+        await t.pump();
+        expect(t.widget<IconButton>(fast).isSelected, isFalse);
+        expect(t.widget<IconButton>(faster).isSelected, isTrue);
+        await t.pump(normal ~/ 8 - tick);
+        expect(find.text('Beat 2'), findsOneWidget);
+        await t.pump(tick);
+        expect(find.text('Beat 3'), findsOneWidget);
+        await t.pump(normal ~/ 4);
+        expect(find.text('Beat 4'), findsOneWidget);
+
+        await t.tap(faster);
+        await t.pump();
+        expect(t.widget<IconButton>(faster).isSelected, isFalse);
+        await t.pump(normal - tick);
+        expect(find.text('Beat 4'), findsOneWidget);
+        await t.pump(tick);
+        expect(find.text('Beat 5'), findsOneWidget);
+        await t.tap(find.byTooltip('Rewind'));
+        await t.pump();
+      },
+    );
+
     testWidgets('${style.name} pause preserves the rest of a fiber beat', (
       t,
     ) async {

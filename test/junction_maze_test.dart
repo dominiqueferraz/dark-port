@@ -500,7 +500,7 @@ void main() {
             matching: find.byType(DraftingCellDivider),
           );
           expect(topRules, findsNWidgets(4));
-          expect(bottomRules, findsNWidgets(4));
+          expect(bottomRules, findsNWidgets(6));
           for (final rules in [topRules, bottomRules]) {
             for (var i = 0; i < rules.evaluate().length; i++) {
               final rule = rules.at(i);
@@ -509,6 +509,25 @@ void main() {
               expect(t.getSize(rule).height, greaterThan(2 * indent));
             }
           }
+          var previousRight = footer.left;
+          for (final label in [
+            'Play',
+            'Fast (2×)',
+            'Faster (4×)',
+            'Rewind',
+            'Undo',
+            'Redo',
+            'Erase',
+          ]) {
+            final button = t.getRect(find.byWidgetPredicate(
+              (w) => w is IconButton && w.tooltip == label,
+            ));
+            expect(button.left, greaterThanOrEqualTo(previousRight - .01));
+            expect(button.width, greaterThanOrEqualTo(35));
+            expect(button.height, consoleButtonSize.height);
+            previousRight = button.right;
+          }
+          expect(previousRight, closeTo(footer.right, .01));
           final next = t.getRect(find.byTooltip('Next puzzle'));
           expect(header.contains(next.center), isTrue);
           expect(next.width, greaterThanOrEqualTo(40));
@@ -631,12 +650,12 @@ void main() {
           final tiles = [
             for (final tool in sheet.stock.keys) find.byKey(ValueKey('tool-${tool.name}')),
           ];
-          // At 568 points wide the shared tray fits three 44-point targets.
+          // The wider toolbar panel leaves room for a full tray row.
           final centers = tiles.map(t.getCenter).toList();
-          expect(centers.take(3).map((p) => p.dy).toSet(), hasLength(1));
-          if (centers.length == 4) {
-            expect(centers.last.dx, centers.first.dx);
-            expect(centers.last.dy, greaterThan(centers.first.dy));
+          expect(centers.take(4).map((p) => p.dy).toSet(), hasLength(1));
+          if (centers.length > 4) {
+            expect(centers[4].dx, centers.first.dx);
+            expect(centers[4].dy, greaterThan(centers.first.dy));
           }
           final firstTile = tiles.first;
           expect(find.descendant(of: firstTile, matching: find.text(sheet.initialTool.label)), findsNothing);
