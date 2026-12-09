@@ -3,7 +3,6 @@ import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,12 +10,9 @@ import 'support/board_paint.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(WatercolourArt.load);
 
   for (final style in SheetStyle.playerThemes) {
-    final ink = style.usesWatercolourPaper
-        ? SheetStyle.mazeInk
-        : SheetStyle.fittingRed;
+    final ink = SheetStyle.fittingRed;
 
     testWidgets('${style.name} turns the compact plate mark with the plate', (
       t,
@@ -44,7 +40,7 @@ void main() {
       final clockOffset = layout.point(plateCell) - center;
       final turnedClockOffset = Offset(-clockOffset.dy, clockOffset.dx);
       const letterOffset = Offset(.18 * .90, 0);
-      final clockInk = style.usesWatercolourPaper ? style.ink : Colors.white;
+      final clockInk = Colors.white;
       final corner =
           layout.rim.outerRect.topLeft +
           const Offset(.17, .17) -

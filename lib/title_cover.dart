@@ -6,9 +6,9 @@ import 'drafting_theme.dart';
 import 'licenses_screen.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'watercolour_art.dart';
-import 'watercolour_rules.dart';
-import 'watercolour_icons.dart';
+import 'station_illustration.dart';
+import 'sheet_rules.dart';
+import 'sheet_icons.dart';
 
 class TitleCover extends StatelessWidget {
   const TitleCover({
@@ -55,9 +55,7 @@ class TitleCover extends StatelessWidget {
     final sheet = context.sheet;
     final figure = AspectRatio(
       aspectRatio: 1.5,
-      child: WatercolourArt.station.vignette(
-        etched: context.sheet.usesFiberConsole,
-      ),
+      child: const StationIllustration(),
     );
     final menu = Column(
       mainAxisSize: MainAxisSize.min,

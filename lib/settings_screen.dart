@@ -4,11 +4,9 @@ import 'audio_settings.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
-import 'junction_maze.dart';
-import 'junction_maze_room.dart' show MazeToolIcon;
 import 'sheet_style.dart';
-import 'watercolour_rules.dart';
-import 'watercolour_icons.dart';
+import 'sheet_rules.dart';
+import 'sheet_icons.dart';
 
 /// Player preferences and the local progress reset.
 class SettingsScreen extends StatefulWidget {
@@ -70,7 +68,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     final tabs = [
       ('General', rows('General', _generalRows(context, look, change))),
-      ('Themes', _ThemeChoices(look: look, onChanged: change)),
       ('Audio', rows('Audio', _audioRows(context, look, change))),
       if (widget.onResetProgress != null)
         ('Progress', rows('Progress', [_progressRow(context)])),
@@ -305,156 +302,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     },
   );
-}
-
-class _ThemeChoices extends StatelessWidget {
-  const _ThemeChoices({required this.look, required this.onChanged});
-
-  final SheetLookChoice look;
-  final ValueChanged<SheetLookChoice>? onChanged;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    key: const PageStorageKey('Themes'),
-    primary: false,
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    children: [
-      Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 476),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              const gap = 12.0;
-              final minWidth = MediaQuery.textScalerOf(context).scale(172);
-              final twoAcross = constraints.maxWidth >= 2 * minWidth + gap;
-              final width = twoAcross
-                  ? (constraints.maxWidth - gap) / 2
-                  : constraints.maxWidth;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final theme in SheetStyle.playerThemes)
-                    SizedBox(
-                      width: width,
-                      child: _ThemeCard(
-                        theme: theme,
-                        selected: look.style.playerTheme == theme,
-                        onTap: onChanged == null
-                            ? null
-                            : () => onChanged!(look.copyWith(style: theme)),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-class _ThemeCard extends StatelessWidget {
-  const _ThemeCard({
-    required this.theme,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final SheetStyle theme;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  // Trim the empty bearings of each 30-point drawing for layout. The painted
-  // elbow ends at its ports, while the console elbow has round stroke caps.
-  Widget _sample(BuildTool tool, double leftInset, double rightInset) {
-    const size = 30.0;
-    final shift = (rightInset - leftInset) / 2;
-    return Align(
-      widthFactor: (size - leftInset - rightInset) / size,
-      child: Transform.translate(
-        offset: Offset(shift, tool == BuildTool.elbow ? shift : 0),
-        child: MazeToolIcon(tool, size: size, style: theme),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final sheet = context.sheet;
-    return Semantics(
-      selected: selected,
-      child: Material(
-        color: sheet.paper,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(
-            color: selected ? sheet.controlInk : sheet.fineRule,
-            width: selected ? 1.5 : .8,
-          ),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              spacing: 8,
-              children: [
-                Row(
-                  spacing: 8,
-                  children: [
-                    ExcludeSemantics(
-                      child: Icon(
-                        selected
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                        color: selected ? sheet.controlInk : sheet.faint,
-                        size: 16,
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        context.t(theme.name),
-                        style: draftingControlLettering.copyWith(
-                          color: sheet.ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(
-                  width: 152,
-                  height: 52,
-                  child: DecoratedBox(
-                    position: DecorationPosition.foreground,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: theme.fineRule, width: .8),
-                    ),
-                    child: SheetBackground(
-                      style: theme,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          _sample(
-                            BuildTool.elbow,
-                            6,
-                            theme.usesWatercolourPaper ? 8.5 : 6,
-                          ),
-                          _sample(BuildTool.invert, 2.7, 0),
-                          _sample(BuildTool.clock, 4, 0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _SettingsRow extends StatelessWidget {

@@ -2,14 +2,11 @@ import 'dart:ui' as ui;
 
 import 'package:dark_port/drafting_controls.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  setUpAll(WatercolourArt.load);
-
   for (final style in SheetStyle.playerThemes) {
     testWidgets('dialog background follows the ${style.name} frame', (
       tester,
@@ -47,18 +44,19 @@ void main() {
             (point.dy.floor() * image.width + point.dx.floor()) * 4,
           );
 
+          // The dialog and its corner marks contrast with the black backdrop.
+          final insideFrame = greaterThanOrEqualTo(
+            (style.paper.r * 128).round(),
+          );
           const inset = Offset(2, 2);
           for (final point in [
             rect.topLeft + inset,
             rect.bottomRight - inset,
           ]) {
-            expect(
-              redAt(point),
-              style.usesFiberConsole ? isZero : greaterThan(100),
-            );
+            expect(redAt(point), style.usesFiberConsole ? isZero : insideFrame);
           }
-          expect(redAt(rect.topRight + const Offset(-2, 2)), greaterThan(100));
-          expect(redAt(rect.topLeft + const Offset(12, 2)), greaterThan(100));
+          expect(redAt(rect.topRight + const Offset(-2, 2)), insideFrame);
+          expect(redAt(rect.topLeft + const Offset(12, 2)), insideFrame);
         } finally {
           image.dispose();
         }

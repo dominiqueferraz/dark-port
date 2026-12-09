@@ -17,7 +17,7 @@ import 'junction_maze_room.dart'
 import 'puzzle_lesson.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'watercolour_icons.dart';
+import 'sheet_icons.dart';
 
 class HowToPlay extends StatelessWidget {
   const HowToPlay({super.key, required this.lessons});
@@ -45,9 +45,7 @@ class HowToPlay extends StatelessWidget {
           HelpEntry(
             title: 'Fibers',
             leading: const FixedFiberIcon(),
-            description: sheet.usesWatercolourPaper
-                ? 'While building, teal fibers are fixed and ochre fibers are fitted. During playback, both are teal.'
-                : 'While building, fixed fibers have black jackets and fitted fibers have red jackets. During playback, both have black jackets. The bright tip shows the pulse.',
+            description: 'While building, fixed fibers have black jackets and fitted fibers have red jackets. During playback, both have black jackets. The bright tip shows the pulse.',
           ),
         ],
         const HelpEntry(title: 'Fitting signals', description: fittingSignalRule),

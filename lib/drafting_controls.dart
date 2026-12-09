@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'watercolour_icons.dart';
-import 'watercolour_rules.dart';
+import 'sheet_icons.dart';
+import 'sheet_rules.dart';
 
 class SolutionStar extends StatelessWidget {
   const SolutionStar({super.key, required this.earned, required this.size});
@@ -464,7 +464,7 @@ class ConsoleHeader extends StatelessWidget {
             caption!,
             style: draftingLettering(12, color: sheet.faint, spacing: 1.2),
           );
-    return WatercolourBar(
+    return SheetBar(
       child: Container(
         constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.only(bottom: 6),

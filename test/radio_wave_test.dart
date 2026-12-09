@@ -3,7 +3,6 @@ import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +11,6 @@ import 'support/maze_replay.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(WatercolourArt.load);
   final sheet = radioLinks.sheets[23];
   final route = radioBuilds[23].first;
   const shared = Cell(10, 5), outer = Cell(14, 2);

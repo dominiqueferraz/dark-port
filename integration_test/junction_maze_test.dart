@@ -43,10 +43,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final theme in ['Watercolour', 'Fiber Console']) {
+    for (final style in SheetStyle.playerThemes) {
       Future<void> capture(String name) async {
         if (!const bool.fromEnvironment('CAPTURE_JUNCTION_MAZE')) return;
-        final prefix = theme == 'Watercolour' ? 'switchback' : 'fiber-console';
+        final prefix = style.id;
         final box =
             boundary.currentContext!.findRenderObject()!
                 as RenderRepaintBoundary;
@@ -67,13 +67,6 @@ void main() {
 
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Themes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(theme));
-      await tester.pumpAndSettle();
-      final style = theme == 'Watercolour'
-          ? SheetStyle.paperSheet
-          : SheetStyle.fiberConsole;
       Future<void> tap(Finder target) async {
         await tester.tap(target);
         await tester.pumpAndSettle();

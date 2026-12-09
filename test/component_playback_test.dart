@@ -3,7 +3,6 @@ import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,7 +13,6 @@ import 'support/rail_builds.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(WatercolourArt.load);
 
   test('published puzzles use their route length to set the beat', () {
     for (final sheet in [...allMazeSheets, doubleSpiral]) {
@@ -239,12 +237,8 @@ void main() {
         final runningFiber = await sample(center);
         expect(runningFiber, isNot(editingFiber));
         expect(runningFiber, isNot(background));
-        if (style.usesWatercolourPaper) {
-          expect(runningFiber.g, greaterThan(runningFiber.r));
-        } else {
-          expect(runningFiber.r, greaterThan(runningFiber.g));
-          expect(runningFiber, await sample(layout.point(const Cell(7, 3))));
-        }
+        expect(runningFiber.r, greaterThan(runningFiber.g));
+        expect(runningFiber, await sample(layout.point(const Cell(7, 3))));
         expect(await sample(empty), background);
         expect(await sample(empty + edge), background);
         expect(await sample(center + edge), background);

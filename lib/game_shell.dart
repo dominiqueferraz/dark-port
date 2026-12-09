@@ -12,7 +12,6 @@ import 'settings_screen.dart';
 import 'sheet_picker.dart';
 import 'sheet_style.dart';
 import 'title_cover.dart';
-import 'watercolour_art.dart';
 
 class GameShell extends StatefulWidget {
   const GameShell({
@@ -50,7 +49,6 @@ class _GameShellState extends State<GameShell> {
   int revision = 0;
 
   Future<void> load() async {
-    await WatercolourArt.load();
     final progress = await widget.store.loadProgress();
     stars = progress.stars;
     opened = progress.opened;

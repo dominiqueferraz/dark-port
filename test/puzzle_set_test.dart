@@ -6,7 +6,6 @@ import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +15,6 @@ import 'support/maze_replay.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(WatercolourArt.load);
 
   test('Group 1 numbers the mazes and preserves their completion IDs', () {
     expect(puzzleSet.sheets.map((s) => (s.number, s.title, s.progressId)), [
@@ -1223,7 +1221,7 @@ void main() {
     }
   });
 
-  for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
+  for (final style in SheetStyle.playerThemes) {
     testWidgets(
       'reference routes play through the ${style.name} theme on every sheet',
       (t) async {

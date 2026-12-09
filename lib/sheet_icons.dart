@@ -1,9 +1,6 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-
-import 'sheet_style.dart';
 
 enum SheetGlyph {
   back,
@@ -40,7 +37,6 @@ class SheetIcon extends StatelessWidget {
         painter: _SheetIconDrawing(
           glyph,
           ink.withValues(alpha: ink.a * (theme.opacity ?? 1)),
-          painted: context.sheet.usesWatercolourPaper,
         ),
       ),
     );
@@ -48,8 +44,7 @@ class SheetIcon extends StatelessWidget {
 }
 
 class _SheetIconDrawing extends CustomPainter {
-  const _SheetIconDrawing(this.glyph, this.ink, {required this.painted});
-  final bool painted;
+  const _SheetIconDrawing(this.glyph, this.ink);
   final SheetGlyph glyph;
   final Color ink;
 
@@ -62,18 +57,7 @@ class _SheetIconDrawing extends CustomPainter {
       ..strokeWidth = 1.55
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = painted ? Colors.white : ink;
-    if (painted) {
-      pen.shader = ui.Gradient.linear(
-        const Offset(3, 6),
-        const Offset(18, 16),
-        [
-          for (final strength in [.96, .75, .91, .62, .94])
-            ink.withValues(alpha: ink.a * strength),
-        ],
-        const [0, .32, .57, .73, 1],
-      );
-    }
+      ..color = ink;
     final path = Path();
     switch (glyph) {
       case SheetGlyph.back || SheetGlyph.next:
@@ -195,5 +179,5 @@ class _SheetIconDrawing extends CustomPainter {
 
   @override
   bool shouldRepaint(_SheetIconDrawing old) =>
-      glyph != old.glyph || ink != old.ink || painted != old.painted;
+      glyph != old.glyph || ink != old.ink;
 }

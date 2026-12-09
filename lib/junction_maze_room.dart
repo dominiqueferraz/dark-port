@@ -22,8 +22,8 @@ import 'puzzle_console.dart';
 import 'puzzle_lesson.dart';
 import 'sheet_style.dart';
 import 'terminal_badge.dart';
-import 'watercolour_art.dart';
-import 'watercolour_icons.dart';
+import 'fitting_face.dart';
+import 'sheet_icons.dart';
 
 part 'puzzle_help_widgets.dart';
 
@@ -84,7 +84,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   Cell? inspectedRadio;
   int revision = 0;
   late var contacts = rotationContacts(run.build);
-  final paintedFibers = <Object, ui.Picture>{};
   late var angles = platePositions();
   late var previousAngles = angles;
   late final normalBeatDuration = JunctionMazeRoom.beatDurationFor(widget.sheet);
@@ -208,15 +207,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     fittingPulses.clock.dispose();
     dragPosition.dispose();
     lessonArtworkOffset.dispose();
-    clearPaintedFibers();
     super.dispose();
-  }
-
-  void clearPaintedFibers() {
-    for (final fiber in paintedFibers.values) {
-      fiber.dispose();
-    }
-    paintedFibers.clear();
   }
 
   void stop() {
@@ -234,7 +225,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   void restoreBuild(MazeBuild build) {
     stop();
-    clearPaintedFibers();
     run = JunctionMaze.fromBuild(build);
     inspectedRadio = null;
     contacts = rotationContacts(run.build);
@@ -289,9 +279,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     angles = platePositions();
     previousStrands = currentStrands;
     currentStrands = {};
-    if (context.sheet.usesFiberConsole &&
-        !run.justLaunched &&
-        run.ending == null) {
+    if (!run.justLaunched && run.ending == null) {
       for (final pulse in run.pulses) {
         // RX launches a new pulse at its mount without an incoming fiber.
         if (pulse.incoming == null) continue;
@@ -748,7 +736,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final enabled = run.canBuild;
     final chosen = enabled && activeTool == tool;
     final count = run.build.remaining(tool);
-    final accent = sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk;
+    final accent = SheetStyle.fittingInk;
     final tile = Semantics(
       selected: chosen,
       child: TextButton(
@@ -942,7 +930,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           if (widget.sheet.fillPlayingArea && fittedSize != box.biggest) {
             fittedSize = box.biggest;
             layout = baseLayout.fittedTo(box.biggest);
-            clearPaintedFibers();
             previousStrands.clear();
             currentStrands.clear();
           }
@@ -963,7 +950,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             measuring ? null : inspectedRadio,
             revision,
             contacts,
-            paintedFibers,
             measuring ? Offset.zero : artworkOffset,
           );
           final canFitArtwork =
@@ -1311,7 +1297,7 @@ class _ToolDrawing extends CustomPainter {
     canvas.scale(u);
     if (tool.radio) {
       if (!boardSized) canvas.scale(.88);
-      _paintRadioIcon(canvas, tool, sheet, heading);
+      _paintRadioIcon(canvas, tool, heading);
     } else if (tool.part != null) {
       _paintClip(
         canvas,
@@ -1334,9 +1320,7 @@ class _ToolDrawing extends CustomPainter {
         tool == BuildTool.junction
             ? junctionPassages[junctionSetting]
             : [tool.laneAt(0)],
-        sheet,
         (lane) => fiberPassage(Offset.zero, tip(lane.a), tip(lane.b)),
-        (lane, path) => WatercolourArt.copy.paintFiber(canvas, path),
       );
     }
     canvas.restore();
@@ -1356,12 +1340,10 @@ class _ToolDrawing extends CustomPainter {
 void _paintRadioIcon(
   Canvas canvas,
   BuildTool tool,
-  SheetStyle sheet,
   int heading, {
   Color? color,
 }) {
-  final ink = color ??
-      (sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk);
+  final ink = color ?? SheetStyle.fittingInk;
   final pen = Paint()
     ..color = ink
     ..style = PaintingStyle.stroke
@@ -1461,7 +1443,7 @@ void _paintClip(
     return;
   }
   if (tool == BuildTool.copy) {
-    final ink = sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk;
+    final ink = SheetStyle.fittingInk;
     final pen = Paint()..color = SheetStyle.mazeIvory;
     canvas.drawRRect(body, pen);
     canvas.drawRRect(
@@ -1484,13 +1466,11 @@ void _paintClip(
     return;
   }
   if (tool.routing) {
-    final ink = sheet.usesWatercolourPaper ? sheet.ink : Colors.white;
+    final ink = Colors.white;
     canvas.drawRRect(
       body,
       Paint()
-        ..color = sheet.usesWatercolourPaper
-            ? SheetStyle.mazeIvory
-            : SheetStyle.fittingInk,
+        ..color = SheetStyle.fittingInk,
     );
     final pen = Paint()
       ..color = ink
@@ -1552,15 +1532,13 @@ void _paintClip(
     width: markedClock ? .88 : .82,
     height: markedClock ? .88 : .74,
   );
-  final painted = sheet.usesWatercolourPaper;
   // A marked face reads left to right at every fiber heading.
   final faceAngle = (heading + carrierTurns) * math.pi / 2;
   if (markedClock) canvas.rotate(-faceAngle);
-  (clock ? WatercolourArt.turn : WatercolourArt.invert).paintSymbolFace(
+  (clock ? FittingFace.clock : FittingFace.inverter).paint(
     canvas,
     slot,
-    painted: painted,
-    fill: painted ? SheetStyle.mazeIvory : SheetStyle.fittingInk,
+    fill: SheetStyle.fittingInk,
   );
 
   final mark = Paint()
@@ -1568,7 +1546,7 @@ void _paintClip(
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round
     ..strokeWidth = .065
-    ..color = painted ? sheet.ink : Colors.white;
+    ..color = Colors.white;
   if (clock) {
     canvas.save();
     if (markedClock) {
@@ -1649,11 +1627,8 @@ void _paintRoutingPiece(
   Canvas canvas,
   Offset center,
   List<FiberLane> lanes,
-  SheetStyle sheet,
   Path Function(FiberLane) pathFor,
-  void Function(FiberLane, Path) paintPigment,
 ) {
-  final painted = sheet.usesWatercolourPaper;
   final junction = lanes.length == 2;
   final pen = Paint();
   if (junction) {
@@ -1663,14 +1638,14 @@ void _paintRoutingPiece(
     );
     canvas.drawRRect(
       body,
-      pen..color = painted ? const Color(0xffffe9b4) : const Color(0xffffdcc7),
+      pen..color = const Color(0xffffdcc7),
     );
     canvas.drawRRect(
       body,
       pen
         ..style = PaintingStyle.stroke
         ..strokeWidth = .065
-        ..color = painted ? const Color(0xff99582f) : SheetStyle.fittingRed,
+        ..color = SheetStyle.fittingRed,
     );
   }
   for (final (i, lane) in lanes.indexed) {
@@ -1684,17 +1659,8 @@ void _paintRoutingPiece(
           ..color = SheetStyle.mazeIvory,
       );
     }
-    if (painted) {
-      paintPigment(lane, path);
-    } else {
-      _drawFiber(
-        canvas,
-        path,
-        jacket: SheetStyle.fittingRed,
-        core: SheetStyle.fiberCore,
-        fitted: true,
-      );
-    }
+    _drawFiber(canvas, path, jacket: SheetStyle.fittingRed,
+        core: SheetStyle.fiberCore, fitted: true);
   }
 }
 
@@ -1796,10 +1762,10 @@ class _MazeFailureMark extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: SheetStyle.paperSheet.stamp,
+        color: SheetStyle.faultInk,
         border: Border.all(color: SheetStyle.mazeIvory, width: 1.2),
       ),
-      child: Icon(icon, size: size * .72, color: Colors.white),
+      child: Icon(icon, size: size * .72, color: context.sheet.paper),
     );
     final bounds = Rect.fromLTWH(
       (center.dx - size / 2).clamp(0.0, math.max(0.0, grid.size.width - size)),
@@ -1872,7 +1838,6 @@ class _FiberDrawing extends CustomPainter {
     this.inspectedRadio,
     this.revision,
     this.contacts,
-    this.paintedFibers,
     this.artworkOffset,
   ) : beat = run.beat,
       openJoint = run.openJoint,
@@ -1898,7 +1863,6 @@ class _FiberDrawing extends CustomPainter {
   final Offset artworkOffset;
   final int beat;
   final List<RotationContacts> contacts;
-  final Map<Object, ui.Picture> paintedFibers;
   final BuildTool selected;
   final Cell? dragging, inspectedRadio;
   final int revision;
@@ -1914,34 +1878,21 @@ class _FiberDrawing extends CustomPainter {
     // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    final painted = sheet.usesWatercolourPaper;
-    const field = SheetStyle.paperSheet;
-    final ink = painted ? SheetStyle.mazeInk : Colors.black;
-    final targetInk = painted ? field.approval : SheetStyle.fittingInk;
-    if (!painted) canvas.drawColor(SheetStyle.mazeIvory, BlendMode.srcOver);
+    final ink = Colors.black;
+    final targetInk = SheetStyle.fittingInk;
+    canvas.drawColor(SheetStyle.mazeIvory, BlendMode.srcOver);
 
     canvas.translate(
       grid.project(Offset.zero).dx,
       grid.project(Offset.zero).dy,
     );
     canvas.scale(u);
-    final plateInk = painted ? const Color(0xffc5d9ce) : SheetStyle.fiberPlate;
-    final fittingInk = painted
-        ? const Color(0xff99582f)
-        : SheetStyle.fittingRed;
+    final plateInk = SheetStyle.fiberPlate;
+    final fittingInk = SheetStyle.fittingRed;
     final pen = Paint()
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     Offset vec(int d) => _point(headings[d]);
-
-    void paintedStrand(Object key, Path path, WatercolourArt pigment) {
-      final picture = paintedFibers.putIfAbsent(key, () {
-        final recorder = ui.PictureRecorder();
-        pigment.paintFiber(Canvas(recorder), path);
-        return recorder.endRecording();
-      });
-      canvas.drawPicture(picture);
-    }
 
     Path strandPath(FiberMap map, Path Function(Cell, FiberLane) pathFor) {
       final strands = Path();
@@ -1970,19 +1921,14 @@ class _FiberDrawing extends CustomPainter {
       bool onPlate,
       MazeBoardLayout drawing, {
       Path Function(Cell, FiberLane)? passagePath,
-      Object? cacheKey,
     }) {
-      void drawStrands(Object key, Path path) {
-        if (painted) {
-          paintedStrand(key, path, WatercolourArt.turn);
-        } else {
-          _drawFiber(
-            canvas,
-            path,
-            jacket: onPlate ? Colors.black : SheetStyle.fiberJacket,
-            core: SheetStyle.fiberRedCore,
-          );
-        }
+      void drawStrands(Path path) {
+        _drawFiber(
+          canvas,
+          path,
+          jacket: onPlate ? Colors.black : SheetStyle.fiberJacket,
+          core: SheetStyle.fiberRedCore,
+        );
       }
 
       final crossings = map.entries.where(
@@ -1992,29 +1938,12 @@ class _FiberDrawing extends CustomPainter {
       );
       Offset centerOf(Cell cell) =>
           onPlate ? layout.localPoint(cell) : layout.point(cell);
-      final strandKey = cacheKey ?? map;
-      canvas.save();
-      if (painted && crossings.isNotEmpty) {
-        // Expose the original plate wash on either side of the upper strand.
-        final strandMask = Path()
-          ..fillType = PathFillType.evenOdd
-          ..addRect(strands.getBounds().inflate(1));
-        for (final crossing in crossings) {
-          strandMask.addOval(
-            Rect.fromCircle(center: centerOf(crossing.key), radius: .33),
-          );
-        }
-        canvas.clipPath(strandMask);
-      }
       shadow(strands);
-      drawStrands(strandKey, strands);
-      canvas.restore();
+      drawStrands(strands);
       // A transverse cap marks the closed end at the simulation's stopping cell.
       final cap = Paint()
-        ..color = painted
-            ? SheetStyle.watercolourFiberInk
-            : SheetStyle.fiberJacket
-        ..strokeWidth = painted ? .12 : .20
+        ..color = SheetStyle.fiberJacket
+        ..strokeWidth = .20
         ..strokeCap = StrokeCap.square;
       final capFace = Paint()
         ..color = SheetStyle.mazeIvory
@@ -2033,9 +1962,7 @@ class _FiberDrawing extends CustomPainter {
         final center = centerOf(e.key);
         final side = vec((lane.a + 1) % 4) * .18;
         canvas.drawLine(center - side, center + side, cap);
-        if (!painted) {
-          canvas.drawLine(center - side, center + side, capFace);
-        }
+        canvas.drawLine(center - side, center + side, capFace);
       }
       for (final e in crossings) {
         final center = centerOf(e.key);
@@ -2051,24 +1978,9 @@ class _FiberDrawing extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = .27
-            ..color = painted
-                ? SheetStyle.watercolourFiberInk
-                : SheetStyle.fiberJacket,
+            ..color = SheetStyle.fiberJacket,
         );
-        drawStrands((strandKey, e.key, e.value.last), bridge);
-        if (painted) {
-          // A short brush highlight follows the raised strand through the gap.
-          final axis = vec(e.value.last.a);
-          final glint = center + Offset(-axis.dy, axis.dx) * .042;
-          canvas.drawLine(
-            glint - axis * .21,
-            glint + axis * .21,
-            Paint()
-              ..color = const Color(0xb3e9f1db)
-              ..strokeWidth = .044
-              ..strokeCap = StrokeCap.round,
-          );
-        }
+        drawStrands(bridge);
         canvas.restore();
       }
     }
@@ -2080,12 +1992,6 @@ class _FiberDrawing extends CustomPainter {
           ..style = PaintingStyle.fill
           ..color = plateInk,
       );
-      if (painted) {
-        canvas.save();
-        canvas.clipRRect(plateRect);
-        WatercolourArt.paintPlateWash(canvas, plateRect.outerRect);
-        canvas.restore();
-      }
       canvas.save();
       for (final opening in drawing.rimOpenings) {
         canvas.clipRect(opening, clipOp: ui.ClipOp.difference);
@@ -2095,7 +2001,7 @@ class _FiberDrawing extends CustomPainter {
         pen
           ..style = PaintingStyle.stroke
           ..color = drawing.plate.rotates ? fittingInk : sheet.fineRule
-          ..strokeWidth = painted ? .065 : .045,
+          ..strokeWidth = .045,
       );
       canvas.restore();
     }
@@ -2141,7 +2047,7 @@ class _FiberDrawing extends CustomPainter {
           ..strokeWidth = .035
           ..color = SheetStyle.mazeIvory,
       );
-      final color = painted ? SheetStyle.mazeInk : fittingInk;
+      final color = fittingInk;
       canvas.drawPath(mark, Paint()..color = color);
       if (board.clockTargets.length > 1) {
         canvas.save();
@@ -2152,7 +2058,7 @@ class _FiberDrawing extends CustomPainter {
           board.targetMark(target),
           Offset.zero,
           .28,
-          painted ? color : SheetStyle.mazeIvory,
+          SheetStyle.mazeIvory,
         );
         canvas.restore();
       }
@@ -2189,13 +2095,7 @@ class _FiberDrawing extends CustomPainter {
           ? layout.lanePath(cell, lane)
           : drawing.plateLanePath(local, lane);
       if (lanes.length == 1) shadow(pathFor(lanes.single));
-      _paintRoutingPiece(canvas, center, lanes, sheet, pathFor, (lane, path) {
-        paintedStrand(
-          (cell, lane, WatercolourArt.copy),
-          path,
-          WatercolourArt.copy,
-        );
-      });
+      _paintRoutingPiece(canvas, center, lanes, pathFor);
     }
 
     void drawSocket(Offset center) {
@@ -2283,7 +2183,6 @@ class _FiberDrawing extends CustomPainter {
         strands,
         onPlate,
         drawing,
-        cacheKey: (index, revision),
       );
       canvas.restore();
     }
@@ -2297,9 +2196,7 @@ class _FiberDrawing extends CustomPainter {
         MazeBoardLayout.contactRadius,
         pen
           ..style = PaintingStyle.fill
-          ..color = painted
-              ? SheetStyle.watercolourFiberInk
-              : SheetStyle.fiberJacket,
+          ..color = SheetStyle.fiberJacket,
       );
     }
 
@@ -2415,9 +2312,7 @@ class _FiberDrawing extends CustomPainter {
           1.48,
           pen
             ..style = PaintingStyle.fill
-            ..color = painted
-                ? const Color(0xffdad9bc)
-                : const Color(0xff536775),
+            ..color = const Color(0xff536775),
         );
         canvas.drawCircle(
           Offset.zero,
@@ -2470,7 +2365,7 @@ class _FiberDrawing extends CustomPainter {
         if (plate.side > 1) {
           targetBadge(index, drawing.rim.outerRect.topLeft + const Offset(.47, .42));
         } else {
-          lettering(board.targetMark(index), const Offset(0, -.25), .24, sheet.usesWatercolourPaper ? ink : SheetStyle.mazeIvory);
+          lettering(board.targetMark(index), const Offset(0, -.25), .24, SheetStyle.mazeIvory);
         }
       }
       canvas.restore();
@@ -2676,14 +2571,8 @@ class _FiberDrawing extends CustomPainter {
     }
     // Draw the light beneath the fittings so it goes through each clip.
     final heads = {
-      if (!painted)
-        for (final e in currentStrands.entries)
-          e.key: _drawTravelLight(
-            canvas,
-            e.value,
-            previousStrands[e.key],
-            progress,
-          ),
+      for (final e in currentStrands.entries)
+        e.key: _drawTravelLight(canvas, e.value, previousStrands[e.key], progress),
     };
     if (board.dispatches.isEmpty) {
       device(board.source, board.sourceHeading, SheetStyle.mazeIvory, ink);
@@ -2714,7 +2603,7 @@ class _FiberDrawing extends CustomPainter {
       final received =
           reached && !collision && run.radioHops.any((hop) => hop.to == cell);
       final tint = collision || missed
-          ? field.stamp
+          ? SheetStyle.faultInk
           : received
           ? targetInk
           : ink;
@@ -2765,7 +2654,6 @@ class _FiberDrawing extends CustomPainter {
         _paintRadioIcon(
           canvas,
           symbol,
-          sheet,
           run.aimAt(cell),
           color: antenna == null ? tint.withValues(alpha: .58) : null,
         );
@@ -2864,7 +2752,7 @@ class _FiberDrawing extends CustomPainter {
             : 'R${receiver + 1} · ${d.part == FiberPart.zeroReceiver ? 0 : 1}',
       );
     }
-    final pulseInk = painted ? field.beam : SheetStyle.fittingInk;
+    final pulseInk = SheetStyle.fittingInk;
     for (final (pos, digit) in airborneBits) {
       canvas.drawCircle(pos, .245, Paint()..color = SheetStyle.mazeIvory);
       canvas.drawCircle(pos, .2, Paint()..color = pulseInk);
@@ -2914,7 +2802,7 @@ class _FiberDrawing extends CustomPainter {
           '${pulse.digit}',
           pos,
           .32,
-          painted ? SheetStyle.mazeIvory : Colors.white,
+          Colors.white,
         );
       }
     }

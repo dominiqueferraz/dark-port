@@ -15,8 +15,8 @@ import 'package:dark_port/drafting_controls.dart';
 import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/maze_store.dart';
-import 'package:dark_port/watercolour_art.dart';
-import 'package:dark_port/watercolour_icons.dart';
+import 'package:dark_port/fitting_face.dart';
+import 'package:dark_port/sheet_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +26,6 @@ import 'support/group_builds.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(WatercolourArt.load);
   final nextPuzzle = find.byWidgetPredicate(
     (widget) => widget is IconButton && widget.tooltip == 'Next puzzle',
   );
@@ -48,7 +47,7 @@ void main() {
   }
 
   test(
-    'painted components retain their proportions around the shared slot center',
+    'fitting faces retain their proportions around the shared slot center',
     () {
       for (final side in [20.0, 33.0, 64.0]) {
         final slot = Rect.fromCenter(
@@ -57,10 +56,9 @@ void main() {
           height: side,
         );
         for (final (part, ratio) in [
-          (WatercolourArt.sink, 241 / 102),
-          (WatercolourArt.invert, 241 / 116),
-          (WatercolourArt.turn, 238 / 240),
-          (WatercolourArt.token, 1.0),
+          (FittingFace.receiver, 241 / 102),
+          (FittingFace.inverter, 241 / 116),
+          (FittingFace.clock, 238 / 240),
         ]) {
           final face = part.faceIn(slot);
           expect(face.center.dx, closeTo(slot.center.dx, 1e-8));
@@ -469,7 +467,7 @@ void main() {
       await t.binding.setSurfaceSize(const Size(568, 320));
       addTearDown(() => t.binding.setSurfaceSize(null));
       final tileSizes = <(MazeSheet, BuildTool), Size>{};
-      for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
+      for (final style in SheetStyle.playerThemes) {
         for (final sheet in {...allMazeSheets, doubleSpiral}) {
           await t.pumpWidget(
             MaterialApp(
@@ -566,7 +564,6 @@ void main() {
           final tray = t.getRect(find.byKey(const ValueKey('tray-frame')));
           expect(tray.left, greaterThan(info.left + 6));
           expect(tray.right, lessThan(info.right - 6));
-          final wash = find.byKey(const ValueKey('board-wash'));
           final fibers = find.byKey(const ValueKey('maze-fibers'));
           final fitted = t.getRect(fibers);
           expect(find.byTooltip('Board zoom'), findsNothing);
@@ -585,11 +582,6 @@ void main() {
             lessThan(.01),
             reason: '${sheet.title} in ${style.name}',
           );
-          if (style.usesWatercolourPaper) {
-            expect(t.getRect(wash), board);
-          } else {
-            expect(wash, findsNothing);
-          }
           await pinchBoard(t, board.center, fromRadius: 64, toRadius: 20);
           expect(t.getRect(fibers), fitted);
           final layout = MazeBoardLayout(sheet).fittedTo(board.size);

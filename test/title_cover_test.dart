@@ -2,14 +2,32 @@ import 'package:dark_port/how_to_play.dart';
 import 'package:dark_port/puzzle_lesson.dart';
 import 'package:dark_port/localization.dart';
 import 'package:dark_port/title_cover.dart';
-import 'package:dark_port/watercolour_art.dart';
+import 'package:dark_port/sheet_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  setUpAll(WatercolourArt.load);
+  testWidgets('the cover shows the selected station illustration', (
+    tester,
+  ) async {
+    for (final style in SheetStyle.playerThemes) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SheetLook(
+            choice: SheetLookChoice(style: style),
+            child: TitleCover(onPlay: () {}, onHelp: () {}, onSettings: () {}),
+          ),
+        ),
+      );
+      final cover = tester.widget<Image>(find.byType(Image));
+      expect(
+        (cover.image as AssetImage).assetName,
+        'assets/stations/${style.id}.webp',
+      );
+    }
+  });
 
   testWidgets(
     'large translated help keeps topics reachable and each page scrollable',
@@ -47,7 +65,9 @@ void main() {
                   .copyWith(textScaler: const TextScaler.linear(1.5)),
               child: child!,
             ),
-            home: Scaffold(body: HowToPlay(lessons: PuzzleLesson.values.toSet())),
+            home: Scaffold(
+              body: HowToPlay(lessons: PuzzleLesson.values.toSet()),
+            ),
           ),
         );
         await tester.pumpAndSettle();

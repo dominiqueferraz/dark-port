@@ -5,7 +5,7 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'watercolour_rules.dart';
+import 'sheet_rules.dart';
 
 class LicensesScreen extends StatefulWidget {
   const LicensesScreen({super.key});

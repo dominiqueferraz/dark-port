@@ -1,12 +1,8 @@
-import 'dart:math' as math;
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 
 import 'sheet_style.dart';
-import 'watercolour_art.dart';
 
-/// Translucent pigment with narrow dry patches where the paper shows through.
+/// Fine rules separate controls and sections.
 class SheetRule extends CustomPainter {
   const SheetRule(
     this.sheet, {
@@ -17,7 +13,6 @@ class SheetRule extends CustomPainter {
 
   final SheetStyle sheet;
   final Color? tint;
-  Color get ink => tint ?? sheet.ink;
   final bool bottomOnly;
   final double width;
 
@@ -28,36 +23,9 @@ class SheetRule extends CustomPainter {
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
-      ..color = sheet.usesFiberConsole ? (tint ?? sheet.fineRule) : ink;
-    if (!sheet.usesFiberConsole) {
-      pen.shader = ui.Gradient.linear(
-        Offset.zero,
-        const Offset(62, 33),
-        [
-          for (final opacity in [.69, .53, .3, .46, .64, .34, .60])
-            ink.withValues(alpha: opacity),
-        ],
-        const [0, .21, .27, .34, .65, .82, 1],
-        TileMode.mirror,
-      );
-    }
+      ..color = tint ?? sheet.fineRule;
     if (bottomOnly) {
-      if (sheet.usesWatercolourPaper) {
-        pen.maskFilter = const MaskFilter.blur(BlurStyle.normal, .45);
-        canvas.drawPath(
-          Path()
-            ..moveTo(bounds.left + 1, bounds.bottom - .6)
-            ..quadraticBezierTo(
-              bounds.center.dx,
-              bounds.bottom + .1,
-              bounds.right - 2,
-              bounds.bottom - .8,
-            ),
-          pen,
-        );
-      } else {
-        canvas.drawLine(bounds.bottomLeft, bounds.bottomRight, pen);
-      }
+      canvas.drawLine(bounds.bottomLeft, bounds.bottomRight, pen);
       return;
     }
     canvas.drawRect(bounds, pen);
@@ -72,8 +40,8 @@ class SheetRule extends CustomPainter {
 }
 
 /// Navigation sits lightly above the level and its live targets.
-class WatercolourBar extends StatelessWidget {
-  const WatercolourBar({super.key, required this.child});
+class SheetBar extends StatelessWidget {
+  const SheetBar({super.key, required this.child});
   final Widget child;
 
   @override
@@ -93,39 +61,6 @@ class SheetPanelFrame extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = (Offset.zero & size).deflate(.6);
     if (rect.shortestSide < 20) return;
-    if (sheet.usesWatercolourPaper) {
-      final band = Rect.fromLTWH(
-        rect.left,
-        rect.top,
-        rect.width,
-        math.min(32, rect.height),
-      );
-      WatercolourArt.paintTabWash(canvas, band);
-      // Pale, broken pigment anchors the foot of the section to the paper.
-      final foot = Path()
-        ..moveTo(rect.left + 3, rect.bottom - 1)
-        ..quadraticBezierTo(
-          rect.center.dx,
-          rect.bottom + .1,
-          rect.right - 4,
-          rect.bottom - 1.4,
-        );
-      final wash = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, .8)
-        ..shader = LinearGradient(
-          colors: [
-            sheet.alarmBeam.withValues(alpha: .04),
-            sheet.alarmBeam.withValues(alpha: .30),
-            sheet.alarmBeam.withValues(alpha: .10),
-            sheet.alarmBeam.withValues(alpha: 0),
-          ],
-        ).createShader(rect);
-      canvas.drawPath(foot, wash);
-      return;
-    }
     const ink = SheetStyle.fittingInk;
     final outline = Path()
       ..moveTo(rect.left + cornerCut, rect.top)

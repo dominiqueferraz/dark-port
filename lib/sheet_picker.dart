@@ -8,8 +8,8 @@ import 'localization.dart';
 import 'junction_maze.dart';
 import 'maze_store.dart';
 import 'sheet_style.dart';
-import 'watercolour_art.dart';
-import 'watercolour_icons.dart';
+import 'station_illustration.dart';
+import 'sheet_icons.dart';
 
 class SheetPicker extends StatefulWidget {
   const SheetPicker({
@@ -82,9 +82,7 @@ class _SheetPickerState extends State<SheetPicker> {
                   : SizedBox(
                       width: 94,
                       height: 46,
-                      child: WatercolourArt.station.vignette(
-                        etched: context.sheet.usesFiberConsole,
-                      ),
+                      child: const StationIllustration(),
                     ),
             ),
             const SizedBox(height: 12),
@@ -190,7 +188,7 @@ class _SheetPickerState extends State<SheetPicker> {
       side: side,
       key: ValueKey('group-${group.number}'),
       kind: 'GROUP',
-      scene: WatercolourArt.station,
+      scene: const StationIllustration(),
       title: context.t(group.title),
       number: '${group.number}',
       status: context.t(unlocked ? 'Open' : 'Locked'),
@@ -281,7 +279,7 @@ class _SheetPickerState extends State<SheetPicker> {
     required double side,
     required Key key,
     required String kind,
-    WatercolourArt? scene,
+    Widget? scene,
     required String title,
     required String number,
     required String status,
@@ -356,9 +354,7 @@ class _SheetPickerState extends State<SheetPicker> {
                       ),
                       Expanded(
                         child:
-                            scene?.vignette(
-                              etched: context.sheet.usesFiberConsole,
-                            ) ??
+                            scene ??
                             Center(
                               child: Text(
                                 number,

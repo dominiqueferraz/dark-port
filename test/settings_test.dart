@@ -1,62 +1,15 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:dark_port/audio_settings.dart';
-import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/localization.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/settings_screen.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/watercolour_art.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Measure the drawn face, including the arrow or fiber caps on its edges.
-Future<Rect> _sampleInk(WidgetTester tester, Finder sample) async {
-  final drawing = find.descendant(
-    of: sample,
-    matching: find.byType(CustomPaint),
-  );
-  final box = tester.getRect(drawing);
-  final painter = tester.widget<CustomPaint>(drawing).painter!;
-  const scale = 4;
-  final recorder = ui.PictureRecorder();
-  painter.paint(Canvas(recorder)..scale(scale.toDouble()), box.size);
-  final picture = recorder.endRecording();
-  return (await tester.runAsync(() async {
-    final image = await picture.toImage(
-      (box.width * scale).round(),
-      (box.height * scale).round(),
-    );
-    try {
-      final bytes = (await image.toByteData(
-        format: ui.ImageByteFormat.rawRgba,
-      ))!;
-      Rect? bounds;
-      for (var y = 0; y < image.height; y++) {
-        for (var x = 0; x < image.width; x++) {
-          if (bytes.getUint8((y * image.width + x) * 4 + 3) < 128) continue;
-          final pixel = Rect.fromLTWH(
-            x / scale,
-            y / scale,
-            1 / scale,
-            1 / scale,
-          );
-          bounds = bounds?.expandToInclude(pixel) ?? pixel;
-        }
-      }
-      return bounds!.shift(box.topLeft);
-    } finally {
-      image.dispose();
-      picture.dispose();
-    }
-  }))!;
-}
-
 void main() {
-  setUpAll(WatercolourArt.load);
-
   testWidgets('settings tabs share label and control lanes', (tester) async {
     await tester.binding.setSurfaceSize(const Size(667, 375));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -65,6 +18,7 @@ void main() {
     );
 
     expect(find.text('About'), findsNothing);
+    expect(find.text('Themes'), findsNothing);
     final language = find.text('LANGUAGE');
     final dropdown = find.byType(DropdownButton<GameLanguage>);
     final labelX = tester.getTopLeft(language).dx;
@@ -137,72 +91,6 @@ void main() {
     }
   });
 
-  testWidgets('Themes shows both previews and marks the chosen card', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(667, 375));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    var choice = const SheetLookChoice();
-    await tester.pumpWidget(
-      StatefulBuilder(
-        builder: (context, setState) => SheetLook(
-          choice: choice,
-          onChanged: (next) => setState(() => choice = next),
-          child: MaterialApp(
-            home: SettingsScreen(onResetProgress: () async => true),
-          ),
-        ),
-      ),
-    );
-    expect(find.text('Watercolour'), findsNothing);
-    await _tap(tester, find.text('Themes'));
-    for (final style in SheetStyle.playerThemes) {
-      expect(style.brightness, Brightness.light);
-      final card = find.widgetWithText(InkWell, style.name);
-      final preview = find.descendant(
-        of: card,
-        matching: find.byWidgetPredicate(
-          (widget) => widget is SheetBackground && widget.style == style,
-        ),
-      );
-      expect(tester.getSize(preview), const Size(152, 52));
-      final swatch = tester.getRect(preview);
-      final samples = find.descendant(
-        of: preview,
-        matching: find.byType(MazeToolIcon),
-      );
-      expect(samples, findsNWidgets(3));
-      final faces = [
-        for (var i = 0; i < 3; i++) await _sampleInk(tester, samples.at(i)),
-      ];
-      final gaps = [
-        faces.first.left - swatch.left,
-        for (var i = 1; i < faces.length; i++)
-          faces[i].left - faces[i - 1].right,
-        swatch.right - faces.last.right,
-      ]..sort();
-      expect(
-        gaps.last - gaps.first,
-        lessThanOrEqualTo(1.5),
-        reason: '${style.name}: $gaps',
-      );
-      for (final face in faces) {
-        expect(face.center.dy, closeTo(swatch.center.dy, 1));
-      }
-      expect(card.hitTestable(), findsOneWidget);
-    }
-    Finder selectedCard(String name) => find.descendant(
-      of: find.widgetWithText(InkWell, name),
-      matching: find.byIcon(Icons.radio_button_checked),
-    );
-    expect(selectedCard('Fiber Console'), findsOneWidget);
-    await _tap(tester, find.text('Watercolour'));
-    expect(choice.style, SheetStyle.paperSheet);
-    expect(selectedCard('Watercolour'), findsOneWidget);
-    expect(selectedCard('Fiber Console'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
   test('legacy symbol choices follow the sheet and restore standard parts', () {
     for (final style in SheetStyle.all) {
       for (final saved in PartSymbols.all) {
@@ -230,16 +118,17 @@ void main() {
       final file = File('${directory.path}/settings.json');
       final store = SettingsStore(locate: () async => file);
       expect(await store.load(), const SheetLookChoice());
-      await file.writeAsString(
-        '{"style":"watercolour-outline","textSize":125}',
-      );
-      final migrated = await store.load();
-      expect(migrated.style, SheetStyle.paperSheet);
-      expect(migrated.textSize, GameTextSize.large);
+      for (final legacyId in ['paper', 'watercolour-outline', 'watercolour', 'signal-room', 'circuit-print']) {
+        await file.writeAsString('{"style":"$legacyId","textSize":125}');
+        final migrated = await store.load();
+        expect(migrated.style, SheetStyle.fiberConsole);
+        expect(migrated.toJson()['style'], 'fiber-console');
+        expect(migrated.textSize, GameTextSize.large);
+      }
       await file.writeAsString('{"style":"blueprint","symbols":"pictogram"}');
       final legacy = await store.load();
       expect(legacy.style, SheetStyle.blueprint);
-      expect(legacy.style.playerTheme, SheetStyle.paperSheet);
+      expect(legacy.style.playerTheme, SheetStyle.fiberConsole);
       expect(legacy.symbols, PartSymbols.pictogram);
       expect(legacy.audio, const AudioSettings());
       expect(legacy.language, GameLanguage.system);

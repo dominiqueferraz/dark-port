@@ -65,15 +65,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/watercolour/paper.webp
-    - assets/watercolour/tabWash.webp
-    - assets/watercolour/station.webp
-    - assets/watercolour/outlines/turn.webp
-    - assets/watercolour/outlines/copy.webp
-    - assets/watercolour/outlines/invert.webp
-    - assets/watercolour/outlines/source.webp
-    - assets/watercolour/outlines/sink.webp
-    - assets/watercolour/outlines/token.webp
+    - assets/stations/fiber-console.webp
     - assets/audio/five_steps.m4a
     - assets/audio/place.wav
     - assets/audio/turn.wav

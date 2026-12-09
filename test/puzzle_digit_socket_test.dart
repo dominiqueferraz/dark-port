@@ -19,7 +19,7 @@ void main() {
   testWidgets('the visible bit is centered in empty and filled circles', (
     t,
   ) async {
-    for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
+    for (final style in SheetStyle.playerThemes) {
       for (final scale in [1.0, 1.8]) {
         final boundary = GlobalKey();
         await t.pumpWidget(

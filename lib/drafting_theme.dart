@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'watercolour_rules.dart';
+import 'sheet_rules.dart';
 
 /// Drawing lettering. Without a color it inherits the sheet's ink.
 TextStyle draftingLettering(
@@ -80,8 +80,6 @@ class DraftingSheetFrame extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // The painted paper already carries pigment around its perimeter.
-    if (sheet.usesWatercolourPaper) return;
     if (sheet.usesFiberConsole) {
       canvas.save();
       canvas.translate(3, 3);

@@ -9,7 +9,6 @@ import 'package:path_provider/path_provider.dart';
 import 'audio_settings.dart';
 import 'localization.dart';
 import 'part_symbols.dart';
-import 'watercolour_art.dart';
 
 /// The surface and inks used across the drawn screens.
 class SheetStyle {
@@ -102,28 +101,9 @@ class SheetStyle {
     inkSoftness: .17,
   );
 
-  const SheetStyle._watercolourPaper(String id, String name)
-    : this(
-        id: id,
-        name: name,
-        paper: const Color(0xfffffefb),
-        ink: const Color(0xff35332f),
-        faint: const Color(0xff66625d),
-        grid: const Color(0xffd3d0cb),
-        beam: const Color(0xffbd482e),
-        alarmBeam: const Color(0xff895811),
-        stamp: const Color(0xffb32e28),
-        approval: const Color(0xff276339),
-        brightness: Brightness.light,
-        fineRule: const Color(0xffa39e96),
-        surfaceAsset: 'assets/watercolour/paper.webp',
-      );
-
-  static const paperSheet = SheetStyle._watercolourPaper('paper', 'Watercolour');
-  static const watercolourFiberInk = Color(0xff335e61);
   // The field and optical materials used by the maze painters.
   static const mazeIvory = Color(0xfff8f1dd);
-  static const mazeInk = Color(0xff18354a);
+  static const faultInk = Color(0xffb32e28);
   static const fiberJacket = Color(0xff191919);
   static const fiberPlate = Color(0xff451e26);
   static const fiberPanel = Color(0xfff4f4f2);
@@ -147,13 +127,8 @@ class SheetStyle {
   );
 
   bool get usesFiberConsole => this == fiberConsole;
-  bool get usesWatercolourPaper => this == paperSheet;
-  Color get controlInk => usesFiberConsole
-      ? fittingInk
-      : usesWatercolourPaper
-      ? watercolourFiberInk
-      : ink;
-  SheetStyle get playerTheme => playerThemes.contains(this) ? this : paperSheet;
+  Color get controlInk => usesFiberConsole ? fittingInk : ink;
+  SheetStyle get playerTheme => fiberConsole;
 
   static const aged = SheetStyle(
     id: 'aged',
@@ -277,7 +252,6 @@ class SheetStyle {
   static const all = [
     light,
     blueprint,
-    paperSheet,
     fiberConsole,
     aged,
     glass,
@@ -286,11 +260,10 @@ class SheetStyle {
     brass,
   ];
   static const fallback = fiberConsole;
-  static const playerThemes = [paperSheet, fiberConsole];
+  static const playerThemes = [fiberConsole];
 
-  static SheetStyle byId(String? id) => id == 'watercolour-outline'
-      ? paperSheet
-      : all.firstWhere((style) => style.id == id, orElse: () => fallback);
+  static SheetStyle byId(String? id) =>
+      all.firstWhere((style) => style.id == id, orElse: () => fallback);
 }
 
 enum GameTextSize {
@@ -470,7 +443,7 @@ class SheetBackground extends StatelessWidget {
       decoration: BoxDecoration(
         color: style.backdrop ?? style.paper,
         gradient: style.surfaceGradient,
-        image: surface == null || style.usesWatercolourPaper
+        image: surface == null
             ? null
             : DecorationImage(
                 image: AssetImage(surface),
@@ -481,13 +454,6 @@ class SheetBackground extends StatelessWidget {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          if (style.usesWatercolourPaper)
-            Positioned.fill(
-              child: WatercolourArt.paper.illustration(
-                fit: BoxFit.fill,
-                paperTint: WatercolourArt.pageWashTint,
-              ),
-            ),
           if (style == SheetStyle.glass)
             const Positioned.fill(
               child: IgnorePointer(

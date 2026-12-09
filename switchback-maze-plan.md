@@ -22,7 +22,7 @@ The player finishes building before launch. The counter shows the current beat. 
 5. **Give wrong turns real entrances.** A branch begins at a reachable socket, junction or moving contact and has a traceable consequence. A plain crossing preserves its two strands. A square junction pairs four contacts before launch. Mark the mating ends of rotating contacts with small dots so players can trace a possible connection before the turn.
 6. **Use the field.** Fill spare regions with connected branches, alternative returns and occasional blind tips. Use open ground beyond a turntable’s sweep for intersecting transfers. Check that each strand of each fixed crossing has a source-side approach. A smaller plate earns its place by carrying a transfer or a station. Keep the clearance needed to turn a plate and room to distinguish a terminal from a strand. Check the whole board at Fit and inspect close contacts at higher zoom.
 7. **Order by interacting decisions.** Teach fixed crossings before independent inserts. Add time-dependent returns, inter-plate transfers and retained state before asking the player to coordinate three plates, four inserts or multiple assigned receivers.
-8. **Prove it by playing.** Replay two distinct builds and a plausible wrong turn through the normal controls. On a clock-dependent route, hold or remove the decisive clock and trace where delivery fails. Rewind must restore the chosen settings. Check the catalog in both themes.
+8. **Prove it by playing.** Replay two distinct builds and a plausible wrong turn through the normal controls. On a clock-dependent route, hold or remove the decisive clock and trace where delivery fails. Rewind must restore the chosen settings. Check the catalog in Fiber Console.
 
 ## Group 1 · Puzzle Set
 
@@ -124,7 +124,7 @@ Use fiber to reach a transmitting transceiver, send the bit across a gap by radi
 
 The radio link models the delivery of `0` and `1` on the selected channel. A decodable `0` and silence produce different outcomes. On beat N, TX consumes the optical pulse. On N+1, each in-range RX on that channel attempts to decode it. A single arrival launches light from RX for the next fiber step. Two arrivals on the same channel at the same RX on the same beat produce a collision there and no optical output. Spatially separate links and different channels can operate on the same beat. These are fixed game beats. A recovered pulse starts with its decoded digit and zero tokens. Use radio for a clock or secondary delivery when the main route must take a token to A1.
 
-Show channel letters and TX/RX at the fittings. Selecting an antenna previews its radius or sector and highlights matching endpoints within mutual coverage. During playback the digit travels on the expanding wavefront. The receiving fitting shows the recovered bit or the interference mark when the signal reaches it on the receiving beat. Keep the range preview optional on the shared board in both themes.
+Show channel letters and TX/RX at the fittings. Selecting an antenna previews its radius or sector and highlights matching endpoints within mutual coverage. During playback the digit travels on the expanding wavefront. The receiving fitting shows the recovered bit or the interference mark when the signal reaches it on the receiving beat. Keep the range preview optional on the shared board.
 
 | Sheet | Routing decision | Par / alternate beats |
 | --- | --- | ---: |

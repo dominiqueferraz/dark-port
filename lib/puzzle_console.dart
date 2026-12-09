@@ -5,11 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'board_viewport.dart';
 import 'drafting_controls.dart';
 import 'drafting_theme.dart';
-import 'watercolour_icons.dart';
+import 'sheet_icons.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'watercolour_art.dart';
-import 'watercolour_rules.dart';
+import 'sheet_rules.dart';
 
 const _toolbarDivider = DraftingCellDivider(width: .75, indent: 12);
 const _sheetNumberWidth = 38.0;
@@ -54,7 +53,7 @@ class PuzzleNavigation extends StatelessWidget {
           icon: SheetIcon(icon),
         ),
       );
-      return WatercolourBar(
+      return SheetBar(
         child: SizedBox(
           height: consoleButtonSize.height,
           child: Row(
@@ -132,9 +131,7 @@ List<IconButton> puzzleTools(
   IconButton speedButton(String label, int speed) {
     final sheet = context.sheet;
     final active = playbackSpeed == speed;
-    final accent = sheet.usesFiberConsole
-        ? SheetStyle.fittingInk
-        : sheet.alarmBeam;
+    final accent = sheet.usesFiberConsole ? SheetStyle.fittingInk : sheet.alarmBeam;
     return IconButton(
       tooltip: context.t(label),
       padding: EdgeInsets.zero,
@@ -224,32 +221,21 @@ class PuzzleConsole extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: Stack(
+                child: Padding(
                   key: const ValueKey('board-pane'),
-                  fit: StackFit.expand,
-                  children: [
-                    if (sheet.usesWatercolourPaper)
-                      WatercolourArt.paper.illustration(
-                        key: const ValueKey('board-wash'),
-                        fit: BoxFit.fill,
-                        paperTint: Colors.black,
-                      ),
-                    Padding(
-                      // The side panel already accounts for the right inset.
-                      padding: EdgeInsets.fromLTRB(
-                        insets.left,
-                        insets.top,
-                        0,
-                        insets.bottom,
-                      ),
-                      child: BoardViewport(
-                        key: const ValueKey('playing-area'),
-                        lessonTarget: lessonTarget,
-                        cellCenter: cellCenter,
-                        board: board,
-                      ),
-                    ),
-                  ],
+                  // The side panel already accounts for the right inset.
+                  padding: EdgeInsets.fromLTRB(
+                    insets.left,
+                    insets.top,
+                    0,
+                    insets.bottom,
+                  ),
+                  child: BoardViewport(
+                    key: const ValueKey('playing-area'),
+                    lessonTarget: lessonTarget,
+                    cellCenter: cellCenter,
+                    board: board,
+                  ),
                 ),
               ),
               SizedBox(
@@ -258,29 +244,14 @@ class PuzzleConsole extends StatelessWidget {
                   key: const ValueKey('puzzle-info'),
                   decoration: BoxDecoration(
                     color: sheet.paper,
-                    border: sheet.usesWatercolourPaper
-                        ? null
-                        : Border(left: BorderSide(color: sheet.fineRule)),
+                    border: Border(left: BorderSide(color: sheet.fineRule)),
                   ),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (sheet.usesWatercolourPaper)
-                        RotatedBox(
-                          quarterTurns: 1,
-                          child: WatercolourArt.paper.illustration(
-                            fit: BoxFit.fill,
-                            paperTint: WatercolourArt.pageWashTint,
-                          ),
-                        ),
-                      SafeArea(
-                        left: false,
-                        child: DefaultTextStyle.merge(
-                          style: TextStyle(color: sheet.ink),
-                          child: _info(context),
-                        ),
-                      ),
-                    ],
+                  child: SafeArea(
+                    left: false,
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(color: sheet.ink),
+                      child: _info(context),
+                    ),
                   ),
                 ),
               ),

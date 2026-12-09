@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
 import 'sheet_style.dart';
-import 'watercolour_art.dart';
+import 'fitting_face.dart';
 
 const _terminalSlot = Size(.91, .70);
 const _tokenSlot = Size.square(.78);
@@ -13,13 +13,13 @@ const _tokenSlot = Size.square(.78);
 Size terminalBadgeSize(FiberPart? part) =>
     part == FiberPart.token ? _tokenSlot : _terminalSlot;
 
-WatercolourArt _terminalArt(FiberPart? part) => switch (part) {
-  null => WatercolourArt.source,
+FittingFace _terminalArt(FiberPart? part) => switch (part) {
+  null => FittingFace.source,
   FiberPart.output ||
   FiberPart.dock ||
   FiberPart.archive ||
   FiberPart.receiver ||
-  FiberPart.zeroReceiver => WatercolourArt.sink,
+  FiberPart.zeroReceiver => FittingFace.receiver,
   FiberPart.token ||
   FiberPart.toggle ||
   FiberPart.turn ||
@@ -77,7 +77,7 @@ Rect paintTerminalBadge(
       canvas,
       slot,
       fill: fill,
-      outline: sheet.usesWatercolourPaper ? sheet.approval : ink,
+      outline: ink,
       strokeWidth: pitch * .045,
     );
     paintLettering(
@@ -90,10 +90,9 @@ Rect paintTerminalBadge(
     );
     return slot;
   }
-  final face = _terminalArt(part).paintSymbolFace(
+  final face = _terminalArt(part).paint(
     canvas,
     slot,
-    painted: sheet.usesWatercolourPaper,
     fill: fill,
     outline: ink,
     strokeWidth: pitch * .035,
@@ -115,7 +114,7 @@ class TerminalBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final pitch = MediaQuery.textScalerOf(context).scale(34);
     final art = part == FiberPart.token
-        ? WatercolourArt.sink
+        ? FittingFace.receiver
         : _terminalArt(part);
     final faceHeight = art.faceIn(Offset.zero & _terminalSlot).height;
     // The square token shares the capsule height in readings and lesson icons.
@@ -148,7 +147,7 @@ class _TerminalDrawing extends CustomPainter {
       sheet,
       math.min(size.width, pitch),
       fill: SheetStyle.mazeIvory,
-      ink: sheet.usesWatercolourPaper ? SheetStyle.mazeInk : Colors.black,
+      ink: Colors.black,
     );
     canvas.restore();
   }

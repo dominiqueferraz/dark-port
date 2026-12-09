@@ -3,12 +3,10 @@ import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/puzzle_lesson.dart';
 import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  setUpAll(WatercolourArt.load);
 
   testWidgets(
     'taps on the board advance tips without installing the selected part',

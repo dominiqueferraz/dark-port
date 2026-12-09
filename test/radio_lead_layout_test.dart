@@ -5,14 +5,12 @@ import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final radioSheets = allMazeSheets.where((s) => s.radioMounts.isNotEmpty);
-  setUpAll(WatercolourArt.load);
   testWidgets('TX and RX are separated on the grid and at Fit', (t) async {
     addTearDown(() => t.binding.setSurfaceSize(null));
     Rect badgeAt(Cell cell) {

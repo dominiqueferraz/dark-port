@@ -8,8 +8,6 @@ import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/terminal_badge.dart';
-import 'package:dark_port/watercolour_art.dart';
-import 'package:dark_port/watercolour_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,7 +29,6 @@ Future<ByteData> pixels(void Function(Canvas) paint) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(WatercolourArt.load);
 
   test('every CLK mount cycles through both arrows on each available target', () {
     for (final sheet in {...allMazeSheets, doubleSpiral}) {
@@ -181,78 +178,11 @@ void main() {
     }
   });
 
-  testWidgets('player themes preserve each symbol silhouette', (t) async {
-    // Compare occupied pixels so changes of ink and paper texture are allowed.
-    Future<void> compare(Widget symbol, String name, double minimum) async {
-      Set<int>? reference;
-      for (final style in SheetStyle.playerThemes) {
-        await t.pumpWidget(
-          MaterialApp(
-            home: SheetLook(
-              choice: SheetLookChoice(style: style),
-              child: Center(child: symbol),
-            ),
-          ),
-        );
-        final face = find.descendant(
-          of: find.byWidget(symbol),
-          matching: find.byType(CustomPaint),
-        );
-        final drawing = t.widget<CustomPaint>(face).painter!;
-        final size = t.getSize(face);
-        final mask = (await t.runAsync(() async {
-          final image = await pixels((canvas) {
-            canvas.translate(48, 48);
-            canvas.scale(96 / size.longestSide);
-            canvas.translate(-size.width / 2, -size.height / 2);
-            drawing.paint(canvas, size);
-          });
-          return {
-            for (int i = 0; i < image.lengthInBytes; i += 4)
-              if (image.getUint8(i + 3) > 24) i ~/ 4,
-          };
-        }))!;
-        expect(mask.length, greaterThan(100), reason: name);
-        if (reference != null) {
-          final overlap =
-              reference.intersection(mask).length /
-              reference.union(mask).length;
-          expect(
-            overlap,
-            greaterThan(minimum),
-            reason: '$name in ${style.name}',
-          );
-        }
-        reference ??= mask;
-      }
-    }
-
-    for (final glyph in SheetGlyph.values) {
-      await compare(SheetIcon(glyph), glyph.name, .97);
-    }
-    for (final tool in BuildTool.values) {
-      final settings = tool == BuildTool.junction ? junctionPassages.length : 1;
-      for (var setting = 0; setting < settings; setting++) {
-        await compare(
-          MazeToolIcon(tool, junctionSetting: setting),
-          '${tool.name} $setting',
-          tool.part != null || tool == BuildTool.junction ? .94 : .7,
-        );
-      }
-    }
-    await compare(const TerminalBadge.source(), 'source', .88);
-    for (final part in FiberPart.values.where(
-      (part) => part.clipTool == null,
-    )) {
-      await compare(TerminalBadge(part), part.label, .85);
-    }
-  });
-
   testWidgets('the marked CLK face keeps its lettering and logo apart', (
     t,
   ) async {
     for (final style in SheetStyle.playerThemes) {
-      final ink = style.usesWatercolourPaper ? style.ink : Colors.white;
+      final ink = Colors.white;
       final argb = ink.toARGB32();
       final rgb = [(argb >> 16) & 255, (argb >> 8) & 255, argb & 255];
       Set<int>? upright;
@@ -309,7 +239,7 @@ void main() {
     t,
   ) async {
     final sheet = MazeSheet.atSlot(9);
-    for (final style in [SheetStyle.paperSheet, SheetStyle.fiberConsole]) {
+    for (final style in SheetStyle.playerThemes) {
       for (final tool in [BuildTool.clock, BuildTool.invert]) {
         for (final (cell, axis) in [
           (const Cell(6, 0), 0),

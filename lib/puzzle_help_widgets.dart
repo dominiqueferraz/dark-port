@@ -256,16 +256,12 @@ class _FixedFiberDrawing extends CustomPainter {
       final path = Path()
         ..moveTo(from.dx, from.dy)
         ..lineTo(to.dx, to.dy);
-      if (sheet.usesWatercolourPaper) {
-        WatercolourArt.turn.paintFiber(canvas, path);
-      } else {
-        _drawFiber(
-          canvas,
-          path,
-          jacket: SheetStyle.fiberJacket,
-          core: SheetStyle.fiberCore,
-        );
-      }
+      _drawFiber(
+        canvas,
+        path,
+        jacket: SheetStyle.fiberJacket,
+        core: SheetStyle.fiberCore,
+      );
     }
 
     strand(const Offset(-.46, 0), const Offset(.46, 0));

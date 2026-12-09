@@ -1,7 +1,6 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/sheet_style.dart';
-import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +11,6 @@ import 'support/maze_replay.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(WatercolourArt.load);
 
   testWidgets('Fit recenters settled artwork and preserves a zoomed edit', (
     tester,
@@ -43,7 +41,7 @@ void main() {
     expect(offset.dy, closeTo(0, 2));
   });
 
-  testWidgets('Visible puzzle bounds center at Fit in both themes', (
+  testWidgets('Visible puzzle bounds center at Fit', (
     tester,
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
