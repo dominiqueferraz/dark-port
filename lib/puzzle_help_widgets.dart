@@ -182,19 +182,20 @@ class _LessonExample extends StatelessWidget {
 
 /// Passive examples keep the entire tutorial overlay available for advancing.
 class _LessonTip extends StatelessWidget {
-  const _LessonTip(this.lesson);
-  final PuzzleLesson lesson;
+  const _LessonTip(this.page);
+  final List<PuzzleLesson> page;
 
   @override
   Widget build(BuildContext context) {
-    final first = _LessonExample(lesson);
+    final lesson = page.first;
     final examples = [
-      if (lesson == PuzzleLesson.toggle) ...[
-        first,
-        _LessonExample(lesson, nextRight: true),
-      ] else
-        for (var setting = 0; setting < first.count; setting++)
-          _LessonExample(lesson, setting: setting),
+      for (final part in page)
+        if (part == PuzzleLesson.toggle) ...[
+          _LessonExample(part),
+          _LessonExample(part, nextRight: true),
+        ] else
+          for (var setting = 0; setting < _LessonExample(part).count; setting++)
+            _LessonExample(part, setting: setting),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,7 +223,11 @@ class _LessonTip extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Text(context.t(lesson.rule)),
+        Text(context.t(
+          page.length == 1
+              ? lesson.rule
+              : 'Trace the fibers through the fixed plate. They stay in place. Fit the elbow in a socket and tap it to connect neighboring ends.',
+        )),
       ],
     );
   }
@@ -342,12 +347,12 @@ class _PlateSymbol extends CustomPainter {
 
 class _LessonBubble extends StatefulWidget {
   const _LessonBubble({
-    required this.lessons,
+    required this.pages,
     required this.target,
     required this.onPresent,
     required this.onAcknowledge,
   });
-  final List<PuzzleLesson> lessons;
+  final List<List<PuzzleLesson>> pages;
   final Offset Function(PuzzleLesson) target;
   final ValueChanged<PuzzleLesson> onPresent;
   final ValueChanged<Iterable<PuzzleLesson>>? onAcknowledge;
@@ -361,18 +366,19 @@ class _LessonBubbleState extends State<_LessonBubble> {
 
   void advance() {
     if (ModalRoute.of(context)?.isCurrent != true) return;
-    widget.onAcknowledge?.call([widget.lessons[index]]);
-    if (index + 1 == widget.lessons.length) {
+    widget.onAcknowledge?.call(widget.pages[index]);
+    if (index + 1 == widget.pages.length) {
       Navigator.pop(context);
     } else {
-      widget.onPresent(widget.lessons[index + 1]);
+      widget.onPresent(widget.pages[index + 1].first);
       setState(() => index++);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final lesson = widget.lessons[index];
+    final page = widget.pages[index];
+    final lesson = page.first;
     final sheet = context.sheet;
     final padding = MediaQuery.paddingOf(context);
     final overlay = Padding(
@@ -420,7 +426,7 @@ class _LessonBubbleState extends State<_LessonBubble> {
                                 key: ValueKey(lesson),
                                 child: Semantics(
                                   liveRegion: true,
-                                  child: _LessonTip(lesson),
+                                  child: _LessonTip(page),
                                 ),
                               ),
                             ),

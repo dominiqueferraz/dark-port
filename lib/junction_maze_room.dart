@@ -82,14 +82,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     if (widget.introductions.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        revealLesson(widget.introductions.first);
+        final pages = PuzzleLesson.introPages(widget.introductions);
+        revealLesson(pages.first.first);
         showDialog<void>(
           context: context,
           barrierDismissible: false,
           useSafeArea: false,
           barrierColor: Colors.black26,
           builder: (_) => _LessonBubble(
-            lessons: widget.introductions,
+            pages: pages,
             target: lessonTarget,
             onPresent: revealLesson,
             onAcknowledge: widget.onAcknowledge,

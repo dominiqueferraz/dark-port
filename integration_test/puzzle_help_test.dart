@@ -120,6 +120,31 @@ void main() {
       expect(bubble, findsNothing);
       await tap(find.byTooltip('Home'));
 
+      final firstProgress = await store.loadProgress();
+      await store.write({'first-fiber': 1}, acknowledged: firstProgress.acknowledged);
+      await launch();
+      await enter('token-bend');
+      expect(find.descendant(of: bubble, matching: find.text('Fixed plate')), findsOneWidget);
+      expect(find.descendant(of: bubble, matching: find.textContaining('Fit the elbow')), findsOneWidget);
+      await capture('fixed-plate');
+      await tap(bubble);
+      expect(bubble, findsNothing);
+      for (var turn = 0; turn < 4; turn++) {
+        await tap(find.byKey(const ValueKey('fit-0-1')));
+      }
+      await tester.tap(find.byTooltip('Play'));
+      final delivery = find.byKey(const ValueKey('maze-delivery-result'));
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (delivery.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+      expect(delivery, findsOneWidget);
+      expect(find.descendant(
+        of: find.byKey(const ValueKey('playing-area')),
+        matching: find.byIcon(Icons.check),
+      ), findsNothing);
+      await capture('token-bend-won');
+      await tap(find.byTooltip('Home'));
       final learned = await store.loadProgress();
       await store.write(
         {'first-fiber': 1, 'token-bend': 1},
@@ -169,15 +194,6 @@ void main() {
       await dismissPuzzleTips(tester);
       expect(bubble, findsNothing);
       expect(find.byKey(const ValueKey('tool-junction')), findsOneWidget);
-      await store.write({
-        for (final sheet in puzzleSet.sheets.take(4)) sheet.progressId: 1,
-      });
-      await launch();
-      await enter('second-pass');
-      expect(find.descendant(of: bubble, matching: find.text('Fixed plate')), findsOneWidget);
-      await capture('fixed-plate');
-      await tap(bubble);
-      expect(bubble, findsNothing);
       await tap(find.byTooltip('Home'));
       await tap(find.text('Settings'));
       await tap(find.text('Progress'));

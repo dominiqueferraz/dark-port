@@ -201,7 +201,7 @@ final _sheets = [
     objective: 'Deliver the 1 to R1.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 6,
-    frames: const [],
+    frames: const [(Cell(2, 0), 2, false)],
     rows: const [
       '┌──┐',
       'o╴.│',
@@ -247,7 +247,7 @@ final _sheets = [
     objective: 'Deliver the 1 to R1.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 13,
-    frames: const [],
+    frames: const [(Cell(2, 2), 2, false)],
     rows: const [
       '..┌─┐..',
       '╶─*─+─┐',
@@ -268,7 +268,7 @@ final _sheets = [
     progressId: 'second-pass',
     title: 'Second Pass',
     objective: 'Deliver the 1 to R1.',
-    frames: const [(Cell(1, 1), 5, true), (Cell(7, 6), 2, false)],
+    frames: const [(Cell(1, 1), 5, true)],
     rows: const [
       '...╷.......',
       '...│.......',

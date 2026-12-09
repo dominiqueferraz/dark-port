@@ -117,6 +117,17 @@ enum PuzzleLesson {
   static PuzzleLesson forTool(BuildTool tool) =>
       values.firstWhere((lesson) => lesson.tool == tool);
 
+  static List<List<PuzzleLesson>> introPages(List<PuzzleLesson> pending) {
+    final pair = pending.contains(fixedFrame) && pending.contains(elbow);
+    return [
+      for (final lesson in pending)
+        if (pair && lesson == elbow)
+          [fixedFrame, elbow]
+        else if (!pair || lesson != fixedFrame)
+          [lesson],
+    ];
+  }
+
   static Set<PuzzleLesson> forSheet(MazeSheet sheet) => {
     if (sheet == allMazeSheets.first) introduction,
     source,

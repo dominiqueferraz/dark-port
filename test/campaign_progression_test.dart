@@ -30,15 +30,19 @@ JunctionMaze fullRoute(MazeSheet sheet) {
 
 void main() {
   test(
-    'new tray mechanics use small builds and Second Pass introduces only the fixed plate',
+    'new tray mechanics use small builds and Token Bend teaches the fixed plate in one tip',
     () {
       final learned = <PuzzleLesson>{};
       for (final sheet in allMazeSheets) {
         final lessons = PuzzleLesson.forSheet(sheet);
         final newLessons = lessons.difference(learned);
-        if (sheet.progressId == 'second-pass') {
-          expect(newLessons, {PuzzleLesson.fixedFrame});
-        } else if (newLessons.isNotEmpty) {
+        if (sheet.progressId == 'token-bend') {
+          expect(newLessons, {PuzzleLesson.elbow, PuzzleLesson.fixedFrame});
+          expect(PuzzleLesson.introPages(newLessons.toList()), [
+            [PuzzleLesson.fixedFrame, PuzzleLesson.elbow],
+          ]);
+        }
+        if (newLessons.isNotEmpty) {
           expect(sheet.stock, hasLength(1), reason: sheet.number);
           expect(
             sheet.stock.values.single,
@@ -135,15 +139,7 @@ void main() {
       final newLessons = PuzzleLesson.forSheet(sheet).difference(learned);
       learned.addAll(newLessons);
       final alternative = alternatives[sheet.progressId];
-      if (sheet.progressId == 'second-pass') {
-        // The straight and elbow exchange places between the two return routes.
-        final results = routes[sheet.slot]!.map((route) {
-          final run = assemble(sheet.slot, route);
-          play(run);
-          return (run.beat, run.solutionStars);
-        });
-        expect(results, [(42, 3), (54, 5)]);
-      } else if (newLessons.isNotEmpty) {
+      if (newLessons.isNotEmpty) {
         expect(alternative, isNotNull, reason: sheet.title);
       }
       if (alternative == null) continue;

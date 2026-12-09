@@ -78,7 +78,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         final bubble = find.byKey(const ValueKey('puzzle-lesson'));
-        for (final lesson in lessons) {
+        for (final page in PuzzleLesson.introPages(lessons)) {
+          final lesson = page.first;
           expect(
             find.descendant(of: bubble, matching: find.text(lesson.title)),
             findsOneWidget,
@@ -100,7 +101,7 @@ void main() {
           }
           await tester.tap(bubble);
           await tester.pumpAndSettle();
-          expect(seen, contains(lesson));
+          expect(seen, containsAll(page));
         }
         expect(bubble, findsNothing);
         expect(tester.takeException(), isNull);
