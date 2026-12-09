@@ -484,6 +484,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         tool,
         quarterTurns,
         junctionSetting,
+        opensOnOdd: run.build.readers[from]?.opensOnOdd ?? true,
         clockMark: tool == BuildTool.clock && from != null
             ? run.clockMarkAt(from)
             : null,
@@ -501,6 +502,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     BuildTool tool,
     int heading,
     int junctionSetting, {
+    bool opensOnOdd = true,
     String? clockMark,
   }) {
     final sheet = context.sheet;
@@ -580,6 +582,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   junctionSetting,
                   false,
                   boardSized: true,
+                  opensOnOdd: opensOnOdd,
                   clockMark: clockMark,
                 ),
               ),
@@ -620,6 +623,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           ? _radioDescription(cell)
           : switch ((run.build.readers[cell], pairing)) {
               (final clip?, _) when clip.part == FiberPart.tripSwitch => context.t('Either direction'),
+              (final clip?, _) when clip.part == FiberPart.shutter =>
+                context.t(clip.opensOnOdd ? 'Odd beats' : 'Even beats'),
+              (final clip?, _) when clip.part == FiberPart.delayCoil => context.t('One extra beat'),
               (final clip?, _) when clip.part == FiberPart.copy => context.t(
                 [
                   'Copies east',
@@ -1299,9 +1305,10 @@ class MazeToolIcon extends StatelessWidget {
     this.heading = 0,
     this.junctionSetting = 0,
     this.nextRight = false,
+    this.opensOnOdd = true,
     this.clockMark,
   });
-  final bool nextRight;
+  final bool nextRight, opensOnOdd;
   final SheetStyle? style;
   final BuildTool tool;
   final double size;
@@ -1318,6 +1325,7 @@ class MazeToolIcon extends StatelessWidget {
           heading,
           junctionSetting,
           nextRight,
+          opensOnOdd: opensOnOdd,
           clockMark: clockMark,
         ),
       ),
@@ -1332,10 +1340,11 @@ class _ToolDrawing extends CustomPainter {
     this.heading,
     this.junctionSetting,
     this.nextRight, {
+    this.opensOnOdd = true,
     this.boardSized = false,
     this.clockMark,
   });
-  final bool nextRight, boardSized;
+  final bool nextRight, boardSized, opensOnOdd;
   final int heading, junctionSetting;
   final BuildTool tool;
   final SheetStyle sheet;
@@ -1356,6 +1365,7 @@ class _ToolDrawing extends CustomPainter {
         sheet,
         heading,
         nextRight: nextRight,
+        opensOnOdd: opensOnOdd,
         clockMark: clockMark,
       );
     } else {
@@ -1386,6 +1396,7 @@ class _ToolDrawing extends CustomPainter {
       old.junctionSetting != junctionSetting ||
       old.nextRight != nextRight ||
       old.boardSized != boardSized ||
+      old.opensOnOdd != opensOnOdd ||
       old.clockMark != clockMark;
 }
 
@@ -1445,6 +1456,7 @@ void _paintClip(
   String? stateLabel,
   String? clockMark,
   double carrierTurns = 0,
+  bool opensOnOdd = true,
 }) {
   canvas.save();
   canvas.rotate(heading * math.pi / 2);
@@ -1452,6 +1464,28 @@ void _paintClip(
     const Rect.fromLTWH(-.43, -.41, .86, .82),
     const Radius.circular(.10),
   );
+  if (tool == BuildTool.shutter || tool == BuildTool.delayCoil) {
+    final ink = sheet.fittingFaceInk;
+    final pen = Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = .05;
+    canvas.drawRRect(body, Paint()..color = SheetStyle.mazeIvory);
+    canvas.drawRRect(body, pen);
+    canvas.rotate(-(heading + carrierTurns) * math.pi / 2);
+    if (tool == BuildTool.shutter) {
+      canvas.drawLine(const Offset(-.30, -.15), const Offset(.30, -.15), pen);
+      for (final x in [-.20, .0, .20]) {
+        canvas.drawLine(Offset(x, -.28), Offset(x, -.06), pen);
+      }
+    } else {
+      for (final x in [-.17, .0, .17]) {
+        canvas.drawOval(Rect.fromCenter(center: Offset(x, -.16), width: .21, height: .26), pen);
+      }
+    }
+    canvas.scale(.01);
+    paintLettering(canvas, tool == BuildTool.delayCoil ? '+1' : opensOnOdd ? '1·3' : '2·4',
+        const Offset(0, 15), size: 35, color: ink, maxWidth: 76);
+    canvas.restore();
+    return;
+  }
   if (tool == BuildTool.tripSwitch) {
     final ink = sheet.ink;
     final pen = Paint()..color = SheetStyle.mazeIvory;
@@ -2832,6 +2866,7 @@ class _FiberDrawing extends CustomPainter {
           tool,
           sheet,
           d.heading,
+          opensOnOdd: d.opensOnOdd,
           nextRight: run.turnedToggles.contains(d.at),
           clockMark: tool == BuildTool.clock
               ? run.clockMarkAt(run.fittingPosition(d.at))
@@ -2882,16 +2917,20 @@ class _FiberDrawing extends CustomPainter {
         run.ending != MazeEnding.radioCollision &&
         run.ending != MazeEnding.radioUnheard) {
       for (final pulse in run.visiblePulses) {
-        if (pulse.incoming == null &&
+        final device = run.readerAt(pulse.position);
+        final atCoil = device?.part == FiberPart.delayCoil;
+        if (pulse.incoming == null && !atCoil &&
             !layout.radioArrivedAt(run, pulse.position, progress)) {
           continue;
         }
         final c = layout.point(pulse.position);
         final head = heads[pulse];
-        final shift = run.readerAt(pulse.position) != null
+        final shift = device != null
             ? vec(pulse.heading) * .35
             : Offset.zero;
-        final pos = sheet.usesEnamel && head != null && run.readerAt(pulse.position) == null
+        final pos = atCoil
+            ? c + Offset(0, pulse.position.y == 0 ? .54 : -.54)
+            : sheet.usesEnamel && head != null && device == null
             ? head
             : head == null
             ? c + shift
@@ -2899,7 +2938,7 @@ class _FiberDrawing extends CustomPainter {
                   Offset(
                     0,
                     (pulse.position.y == 0 ? 1 : -1) *
-                        (run.readerAt(pulse.position) == null ? .31 : .56),
+                        (device == null ? .31 : .56),
                   );
         if (pulse.tokens > 0) {
           paintTokenFace(

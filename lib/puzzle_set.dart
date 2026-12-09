@@ -77,6 +77,7 @@ MazeSheet _chart({
     for (final fixture in fixtures)
       if (fixture.part == FiberPart.turn) fixture.at,
   };
+  final shutterSockets = <Cell, int>{};
   final junctions = <Cell, int>{};
   for (final (y, row) in rows.indexed) {
     assert(row.length == rows.first.length);
@@ -114,6 +115,11 @@ MazeSheet _chart({
         assert(owner < 0);
         crossingMounts.add(cell);
         outside[cell] = junctionPassages.first;
+      } else if (mark == 'h' || mark == 'i') {
+        // A shutter seat aligns the fitting with its horizontal or vertical lead.
+        assert(owner >= 0);
+        plates[owner].sockets.add(local);
+        shutterSockets[cell] = mark == 'h' ? 0 : 1;
       } else if (mark == 'o') {
         (owner < 0 ? outsideSockets : plates[owner].sockets).add(local);
       } else if ('ABCD'.contains(mark)) {
@@ -148,6 +154,7 @@ MazeSheet _chart({
     coverageStar: coverageStar,
     crossingMounts: crossingMounts,
     routingSites: routingSites,
+    shutterSockets: shutterSockets,
     routeGoal: routeGoal,
     bonusGoal: bonusGoal,
     finalStateGoal: finalStateGoal ?? _expandedFinalStateGoals[progressId],

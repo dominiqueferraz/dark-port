@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three or four stars each. Lock icons mark unavailable cards. Press and hold a locked card to see its prerequisite, which is also available to screen readers. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. The five group cards track 93, 61, 96, 101 and 64 stars. A delivery unlocks the next sheet. Next opens the following sheet in campaign order when it is unlocked, including across group boundaries. The control is disabled while that sheet is locked and on the final sheet. The grid in the puzzle toolbar returns to the current group. The registers lead back from the group to Endless Mode and then the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three or four stars each. Lock icons mark unavailable cards. Press and hold a locked card to see its prerequisite, which is also available to screen readers. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. Completing 5.16 unlocks Timed Passages. The six group cards track 93, 61, 96, 101, 64 and 6 stars. A delivery unlocks the next sheet. Next opens the following sheet in campaign order when it is unlocked, including across group boundaries. The control is disabled while that sheet is locked and on the final sheet. The grid in the puzzle toolbar returns to the current group. The registers lead back from the group to Endless Mode and then the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
 
 ## How to play
 
@@ -106,9 +106,15 @@ Sheets 5.14–5.16 award Full Coverage. Closing Time shares one piece of fiber b
 
 In Stop Check (5.20), two test bits cross both sliding plates through a shared pair of fibers. The fibers meet only when both plates are at the same stop. The display reads 6 from the upper stop and 9 from the lower stop because the two stops wire the bits to different display inputs. The goal is 9. Two trip switches move the plates before the lower crossing. A detour collects T1 and trips the plates in the opposite order.
 
-## Proposed campaign groups
+## Timed Passages
 
-**6 · Timed Passages.** A shutter passes pulses on its selected odd or even beats. A delay coil adds one beat to a pulse's trip. The first sheets teach single-pulse timing, then bring back Copy to feed a coincidence gate. The gate emits `1` when one `1` arrives at each inlet on the same beat and carries their tokens forward. Later sheets use timing to separate radio calls or reunite a radio-recovered bit with a token carrier on fiber. [Timed Passages lessons](switchback-maze-plan.md#proposed-group-6--timed-passages)
+Open Beat (6.1) gives the player one shutter and two gaps. It aligns with the socket. Tap the fitted shutter to choose odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. Both digits can pass from either direction. An arrival on the opposite parity ends the run at the shutter. The direct lead reaches its gap on beat 5 and earns Short Passage. The upper loop reaches its gap on beat 6 and carries T1 to the other inlet of R1.
+
+One Beat Later (6.2) introduces the delay coil. Every arriving pulse spends one extra beat in the coil and retains its digit and tokens. A coil on a turning plate carries the held bit and its outgoing direction with it. A loose coil on the short lead changes the arrival at the printed even shutter from beat 7 to beat 8. The outer return collects T1 and uses its printed coil to pass the shutter on beat 12. Rewind restores beat zero and clears held pulses while retaining the build.
+
+The next planned sheet combines two shutters. Later sheets bring back Copy to feed the two inlets of a coincidence gate on the same beat. [Timed Passages lessons and builds](switchback-maze-plan.md#group-6--timed-passages)
+
+## Proposed campaign groups
 
 **7 · Phase Links.** A phase-selectable transceiver uses I or Q on its printed radio channel. Aim and lane are separate settings. A receiver decodes one matching call within mutual coverage on the next beat and the recovered bit enters fiber on the following beat. Calls sharing one lane can collide at a receiver while the other lane delivers. The group builds from two simultaneous bits on channel A to four using I and Q on channels A and B. Show the lane beside the channel and on the moving bit. [Phase Links lessons](switchback-maze-plan.md#proposed-group-7--phase-links)
 
@@ -116,7 +122,7 @@ In Stop Check (5.20), two test bits cross both sliding plates through a shared p
 
 ## Final-state stars
 
-Twenty-five of the 130 campaign sheets offer a fourth star. Award it from the board state when a successful delivery ends. It can depend on a plate bearing, the Toggle’s next exit, the value held in M or a sliding plate’s stop. Tap the stars beside the title to read the target in Solution Stars. The fourth star is optional for campaign progression. [Final-state reference routes](switchback-maze-plan.md#final-state-stars)
+Twenty-five of the 132 campaign sheets offer a fourth star. Award it from the board state when a successful delivery ends. It can depend on a plate bearing, the Toggle’s next exit, the value held in M or a sliding plate’s stop. Tap the stars beside the title to read the target in Solution Stars. The fourth star is optional for campaign progression. [Final-state reference routes](switchback-maze-plan.md#final-state-stars)
 
 ## Construction plates
 

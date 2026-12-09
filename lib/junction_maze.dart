@@ -9,6 +9,7 @@ part 'radio_links.dart';
 part 'radio_finales.dart';
 part 'route_memory.dart';
 part 'sliding_plates.dart';
+part 'timed_passages.dart';
 part 'construction_plates.dart';
 part 'final_state_goals.dart';
 
@@ -56,6 +57,8 @@ enum FiberPart {
   copy('Copy'),
   clock('CLK'),
   tripSwitch('Trip switch'),
+  shutter('Shutter'),
+  delayCoil('Delay coil'),
   write('Write'),
   read('Read'),
   xor('XOR'),
@@ -80,6 +83,8 @@ enum FiberPart {
     copy => BuildTool.copy,
     clock => BuildTool.clock,
     tripSwitch => BuildTool.tripSwitch,
+    shutter => BuildTool.shutter,
+    delayCoil => BuildTool.delayCoil,
     write => BuildTool.write,
     read => BuildTool.read,
     xor => BuildTool.xor,
@@ -92,18 +97,26 @@ enum FiberPart {
 
 /// A directional, inline optical receiver. Heading is the direction of travel.
 class FiberReceiver {
-  const FiberReceiver(this.at, this.heading, this.part, {this.clockTarget, this.switchTarget})
-    : inlets = const [], finalInlet = null;
+  const FiberReceiver(
+    this.at,
+    this.heading,
+    this.part, {
+    this.clockTarget,
+    this.switchTarget,
+    this.opensOnOdd = true,
+  }) : inlets = const [], finalInlet = null;
   const FiberReceiver.collector(
     this.at,
     this.inlets, {
     this.part = FiberPart.output,
     this.finalInlet,
-  }) : clockTarget = null,
+  }) : opensOnOdd = true,
+      clockTarget = null,
       switchTarget = null,
       heading = 0;
   const FiberReceiver.hexDisplay(this.at)
-    : part = FiberPart.hexDisplay,
+    : opensOnOdd = true,
+      part = FiberPart.hexDisplay,
       // Inlet order follows the bit weights 8, 4, 2, 1.
       inlets = const [1, 2, 3, 0],
       heading = 0,
@@ -116,7 +129,11 @@ class FiberReceiver {
   // The travel heading required for the last digit, when the objective names one.
   final int? finalInlet;
   bool reads(int travel) {
-    if (part == FiberPart.tripSwitch) return true;
+    if (part == FiberPart.tripSwitch ||
+        part == FiberPart.shutter ||
+        part == FiberPart.delayCoil) {
+      return true;
+    }
     if (part == FiberPart.clock) return travel % 2 == heading % 2;
     if (part == FiberPart.turn || part.clipTool?.gate == true) {
       return (travel + 2) % 4 != heading;
@@ -127,6 +144,7 @@ class FiberReceiver {
   final int heading;
   final FiberPart part;
   final int? clockTarget, switchTarget;
+  final bool opensOnOdd;
 
   int hexWeight(int travel) => 8 >> inlets.indexOf(travel);
 
@@ -161,6 +179,8 @@ enum BuildTool {
   copy('Copy'),
   clock('CLK'),
   tripSwitch('Trip switch'),
+  shutter('Shutter'),
+  delayCoil('Delay coil'),
   write('Write'),
   read('Read'),
   xor('XOR'),
@@ -188,6 +208,8 @@ enum BuildTool {
     toggle => 'Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.',
     sorter => 'Feed the back of the numbered fitting. Each bit takes one exit, straight for 0 or right for 1. Tap the fitted Sorter to rotate its ports.',
     copy => 'The straight line on Copy carries the original bit. Its branch arrow shows where the duplicate goes. Fit it where two free straight fibers cross and aim its arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
+    shutter => 'Fit the shutter in a gap or on a straight fiber. Tap it to select odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. A bit passes from either side if its arrival beat matches. A printed shutter keeps its setting.',
+    delayCoil => 'Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay.',
     tripSwitch => 'Fit the switch on any free straight fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, tap the fitted switch to choose the plate shown by its letter.',
     clock => 'Fit CLK on a free straight fiber. A 1 following the straight arrow turns its target 90° clockwise. A 1 traveling against it turns the target 90° counterclockwise. A 0 passes without turning the target. Tap a fitted CLK to cycle through both arrow directions for each available target. The letter shows which target will turn.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
@@ -214,6 +236,8 @@ enum BuildTool {
     copy => FiberPart.copy,
     clock => FiberPart.clock,
     tripSwitch => FiberPart.tripSwitch,
+    shutter => FiberPart.shutter,
+    delayCoil => FiberPart.delayCoil,
     write => FiberPart.write,
     read => FiberPart.read,
     xor => FiberPart.xor,
@@ -334,11 +358,20 @@ final slidingPlates = MazeGroup(5, 'Sliding Plates', 'assets/groups/sliding-plat
   _railSheet(returnTrip: true),
   ..._railApplications,
 ], _railConstruction, [stopCheck]);
+final timedPassages = MazeGroup(
+  6,
+  'Timed Passages',
+  'assets/groups/timed-passages.webp',
+  _timedSheets,
+);
 final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
     ? [
         MazeGroup(1, 'Maze Lab', 'assets/groups/maze-lab.webp', [doubleSpiral]),
       ]
-    : [puzzleSet, branchingPassages, radioLinks, routeMemory, slidingPlates];
+    : [
+        puzzleSet, branchingPassages, radioLinks, routeMemory, slidingPlates,
+        timedPassages,
+      ];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];
 
 class MazePlate {
@@ -499,6 +532,7 @@ class MazeSheet {
     this.fillPlayingArea = false,
     this.coverageStar = false,
     this.crossingMounts = const {},
+    this.shutterSockets = const {},
     this.routingSites = const {},
     this.bonusGoal,
     this.finalStateGoal,
@@ -537,6 +571,8 @@ class MazeSheet {
   final int? referenceBeats;
   final bool fillPlayingArea, coverageStar;
   final Set<Cell> crossingMounts;
+  final Map<Cell, int> shutterSockets;
+  late final usesShutters = has(FiberPart.shutter) || stock.containsKey(BuildTool.shutter);
   // Draw each live mount separately so a fitted crossing replaces both strands.
   late final outerField = crossingMounts.isEmpty
       ? outside
@@ -731,6 +767,7 @@ class MazePulse {
   int heading, digit;
   int tokens = 0;
   int? incoming;
+  bool heldInCoil = false;
 }
 
 // The launch cell identifies the fitting even when a plate carries it.
@@ -831,6 +868,7 @@ class JunctionMaze {
       reader.part,
       clockTarget: reader.clockTarget,
       switchTarget: reader.switchTarget,
+      opensOnOdd: reader.opensOnOdd,
     );
   }
 
@@ -939,6 +977,9 @@ class JunctionMaze {
           (build.toolAt(socket) == tool || available());
     }
     final old = build.readers[p];
+    if (tool == BuildTool.shutter && sheet.shutterSockets.containsKey(p)) {
+      return old?.part == FiberPart.shutter || available();
+    }
     if (tool.fitsPlateSocket && sheet.isComponentSocket(p)) {
       return old?.part == tool.part || available();
     }
@@ -1004,6 +1045,17 @@ class JunctionMaze {
       build.tiles[socket!] = [tool.laneAt(direction)];
     } else {
       final part = tool.part!, old = build.readers[p];
+      if (tool == BuildTool.shutter) {
+        build.tiles.remove(socket);
+        build.readers[p] = FiberReceiver(
+          p,
+          sheet.shutterSockets[p] ?? lanesAt(p)!.single.a % 2,
+          part,
+          opensOnOdd: old?.part != FiberPart.shutter || !old!.opensOnOdd,
+        );
+        return true;
+      }
+      if (tool == BuildTool.delayCoil && old != null) return false;
       if (tool == BuildTool.tripSwitch && old != null) {
         if (!sheet.hasSeveralRails) return false;
         final rails = sheet.railTargets;
@@ -1073,8 +1125,9 @@ class JunctionMaze {
           : clip.clockTarget ?? sheet.initialClockTargetAt(from);
       build.readers[to] = FiberReceiver(
         to,
-        heading,
+        clip.part == FiberPart.shutter ? sheet.shutterSockets[to] ?? heading : heading,
         clip.part,
+        opensOnOdd: clip.opensOnOdd,
         switchTarget: clip.part == FiberPart.tripSwitch
             ? clip.switchTarget ?? sheet.initialSwitchTargetAt(from)
             : null,
@@ -1216,6 +1269,7 @@ class JunctionMaze {
         pulses
             .where(
               (p) =>
+                  !p.heldInCoil &&
                   p.position + headings[p.heading] == output.at &&
                   output.reads(p.heading),
             )
@@ -1236,6 +1290,12 @@ class JunctionMaze {
     for (final pulse in pulses) {
       _focus = pulse;
       pulse.incoming = null;
+      if (pulse.heldInCoil) {
+        pulse.heldInCoil = false;
+        survivors.add(pulse);
+        advanced = true;
+        continue;
+      }
       final heading = pulse.heading;
       final next = pulse.position + headings[heading];
       final entry = (heading + 2) % 4;
@@ -1379,12 +1439,27 @@ class JunctionMaze {
       }
     }
     if (!advanced) beat--;
+    // A pulse inside a coil travels with its fitting while another bit clocks it.
+    final turningCoils = <(MazePulse, FiberReceiver)>[
+      if (clockReads.any((read) => read.turn != 0))
+        for (final pulse in survivors)
+          if (pulse.heldInCoil || pulse.incoming == null)
+            if (readerAt(pulse.position) case final coil?
+                when coil.part == FiberPart.delayCoil)
+              (pulse, coil),
+    ];
     for (final read in clockReads) {
       if (read.turn != 0 &&
           (read.target >= sheet.plates.length ||
               sheet.plates[read.target].rotates)) {
         rotations[read.target] += read.turn;
       }
+    }
+    for (final (pulse, before) in turningCoils) {
+      pulse.position = fittingPosition(before.at);
+      final turn = readerAt(pulse.position)!.heading - before.heading;
+      pulse.heading = (pulse.heading + turn) % 4;
+      if (turn != 0) pulse.incoming = null;
     }
     pulses = [...survivors, ...copies, ...received];
     if (ending != null) trippedPlates.clear();
@@ -1433,6 +1508,7 @@ class JunctionMaze {
     if (shiftedPlates.isNotEmpty) {
       state.write('/S${(shiftedPlates.toList()..sort()).join(",")}');
     }
+    if (sheet.usesShutters) state.write('/beat${beat % 2}');
     state.write('/M$registerBit');
     for (final cell in sheet.routingSites) {
       state.write(turnedToggles.contains(cell) ? 'R' : 'S');
@@ -1445,6 +1521,7 @@ class JunctionMaze {
       state.write('/H${entry.key}:${entry.value}');
     }
     for (final p in pulses) {
+      if (p.heldInCoil) state.write('/held');
       state.write(
         '/${p.position.x},${p.position.y},${p.heading},${p.digit},${p.tokens}',
       );
@@ -1514,6 +1591,12 @@ class JunctionMaze {
         case FiberPart.xor:
         case FiberPart.hexDisplay:
           break;
+        case FiberPart.shutter:
+          activatedFittings.add(device.at);
+          if (beat.isOdd != device.opensOnOdd) ending = MazeEnding.closedShutter;
+        case FiberPart.delayCoil:
+          activatedFittings.add(device.at);
+          pulse.heldInCoil = true;
         case FiberPart.read:
           activatedFittings.add(device.at);
           pulse.digit = registerBit;
@@ -1592,6 +1675,7 @@ class JunctionMaze {
 }
 
 enum MazeEnding {
+  closedShutter('The bit reached the shutter on a closed beat.'),
   occupiedPlate('A bit is still on the sliding plate. Trip the switch after it clears the rim.'),
   gateBusy('A second bit reached an occupied gate input.'),
   gateWaiting('The gate still needs its other input.'),

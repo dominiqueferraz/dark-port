@@ -43,6 +43,21 @@ JunctionMaze testPlate({bool slides = false}) => JunctionMaze(
 );
 
 void main() {
+  test('a held bit keeps its bearing relative to a turning coil', () {
+    const coil = Cell(4, 1);
+    final run = testPlate();
+    expect(run.fit(coil, BuildTool.delayCoil), isTrue);
+    final bit = MazePulse(const Cell(3, 1), 0, 0)..tokens = 1;
+    run.pulses = [bit, MazePulse(const Cell(6, 1), 0, 1)];
+    run.step();
+    expect(run.turns, 1);
+    expect(bit.position, run.fittingPosition(coil));
+    expect((bit.heading, bit.heldInCoil), (1, true));
+    run.step();
+    expect((bit.position, bit.digit, bit.tokens), (const Cell(4, 3), 0, 1));
+    expect(bit.heldInCoil, isFalse);
+  });
+
   test('a socket fitting owns its ports and returns the displaced piece', () {
     final run = testPlate();
     const straight = BuildTool.straight, invert = BuildTool.invert;

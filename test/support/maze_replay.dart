@@ -10,7 +10,8 @@ import 'group_builds.dart';
 int fittingSettings(BuildTool tool, MazeSheet sheet, Cell at) => switch (tool) {
   BuildTool.tripSwitch => sheet.railTargets.length,
   BuildTool.transceiver || BuildTool.omniAntenna => 1,
-  BuildTool.straight => 2,
+  BuildTool.straight || BuildTool.shutter => 2,
+  BuildTool.delayCoil => 1,
   BuildTool.invert || BuildTool.read || BuildTool.write =>
     sheet.isComponentSocket(at) ? 4 : 2,
   BuildTool.junction => 3,

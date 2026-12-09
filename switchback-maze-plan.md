@@ -26,7 +26,7 @@ The player finishes building before launch. The counter shows the current beat. 
 
 ## Group 1 · Fiber Foundations
 
-A new tray mechanic uses a single tray tool. Token Bend introduces its fixed plate and elbow in one tip. Give the player at least two plausible approaches and a visible consequence for choosing between them. Print a compulsory two-ended connection when its setting cannot affect the solve. Keep a loose joint when it can connect another lead, change between winning builds, or be bypassed on a different route. The application sheets reuse it alongside earlier parts. Each group ends with three boards whose full-coverage replay visits every cell of the rectangle. Beats count cell advances and handoffs between sources. The field-coverage column counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
+A new tray mechanic uses a single tray tool. Token Bend introduces its fixed plate and elbow in one tip. Give the player at least two plausible approaches and a visible consequence for choosing between them. Print a compulsory two-ended connection when its setting cannot affect the solve. Keep a loose joint when it can connect another lead, change between winning builds, or be bypassed on a different route. The application sheets reuse it alongside earlier parts. Each group ends with three boards whose full-coverage replay visits every cell of the rectangle. Beats count cell advances, coil holds and handoffs between sources. The field-coverage column counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
 
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
@@ -275,7 +275,7 @@ Sheet 4.29 follows the Route Memory construction sheets. Copy from Carbon Copy (
 | 4.9 · Quiet Reference | Clear Register | Leave out Write and move Read to D7, before the lower NOT. The lower RX decodes 1 in place of 0, the middle RX still loses both calls and M finishes at 0. Both the 28-beat shortcut and 32-beat token route can finish with M at either value. |
 | 5.15 · Middle Track | Upper Berth | Place West’s switch at G2 on the middle track to leave the plate at the upper stop. The 28-beat shortcut and the 32-beat Full Coverage build both allow either final stop. |
 
-The following builds extend final-state awards to 25 of the 130 campaign sheets. Each target has a successful delivery in another state on the same board.
+The following builds extend final-state awards to 25 campaign sheets. Each target has a successful delivery in another state on the same board.
 
 | Sheet | Fourth star | Reference build |
 | --- | --- | --- |
@@ -300,14 +300,17 @@ The following builds extend final-state awards to 25 of the 130 campaign sheets.
 | 5.14 · Closing Time | Opening Stop | Add a trip switch at C2 on the coverage route. The returning bit reaches it after crossing the lower stop and leaves the plate at its opening stop in 17 beats. |
 | 5.16 · Receipt Handoff | Insert Half Turn | On the coverage layout, clock A using I5. The 132-beat delivery leaves A turned twice within its frame, with the sliding plate still carrying the dock reply. |
 
-## Proposed Group 6 · Timed Passages
+## Group 6 · Timed Passages
 
-Teach timing on one pulse before asking the player to align a pair. A **shutter** opens on either odd or even beats. A printed shutter has a fixed setting. Set a loose shutter before launch. A pulse arriving on a closed beat stops there. A **delay coil** adds one beat to each pulse's passage, preserving its digit and tokens. The **coincidence gate** emits one `1` when exactly one `1` arrives at each of its two inlets on the same beat. Arrivals expire at the end of that beat. A successful output carries the arriving tokens. Copy supplies the pair, with the original retaining its tokens as in 1.13. Show a shutter's open beat, a pulse held in a coil and both gate arrivals while stepping.
+The first two sheets are playable after Receipt Handoff (5.16). They teach timing on one pulse before asking the player to align a pair. A **shutter** opens on either odd or even beats. A printed shutter has a fixed setting. Set a loose shutter before launch. A pulse arriving on a closed beat stops there. A **delay coil** adds one beat to each pulse's passage, preserving its digit and tokens. The planned **coincidence gate** emits one `1` when exactly one `1` arrives at each of its two inlets on the same beat. Arrivals expire at the end of that beat. A successful output carries the arriving tokens. Copy supplies the pair, with the original retaining its tokens as in 1.13. Show a shutter's open beat, a pulse held in a coil and both gate arrivals while stepping.
 
-| Sheet | Proposed routing decision |
+| Sheet | Verified builds |
 | --- | --- |
-| **6.1 · Open Beat** | Pick the short return or the T1 loop. One reaches the shutter on an odd beat and the other on an even beat. Set it to match the chosen route. |
-| **6.2 · One Beat Later** | Fit a coil on the short route to pass a fixed shutter, or take the longer return whose arrival already matches. |
+| **6.1 · Open Beat** | Leave C3 straight and fit the odd shutter at F3. It passes the bit on beat 5 for an 8-beat delivery. Pair C3 west–north and fit the even shutter at E1. It passes on beat 6 and delivers T1 on beat 12. Reversing either shutter setting stops the bit there. |
+| **6.2 · One Beat Later** | Turn H3 to the straight pairing and fit a coil at F3. The extra beat lets the bit pass D2 on beat 8 for a 9-beat delivery. Without the coil the bit reaches the closed shutter on beat 7. Pair H3 east–south to collect T1. The printed coil at E5 holds the token carrier, which passes the same shutter on beat 12 and lights R1 on beat 13. |
+
+| Next sheets | Planned routing decision |
+| --- | --- |
 | **6.3 · Two Shutters** | Choose a coil between the printed shutters or take the outer lead to the second one. The first shutter admits both builds. |
 | **6.4 · Meet in the Middle** | Use Copy to feed opposite inlets of a coincidence gate. Choose which inlet the original feeds. The route to one inlet passes T1. Balance both branches to deliver the paired `1`s. |
 | **6.5 · Catch Up** | Add a coil to the early branch or re-pair the crossing so both pulses take equal-length bypasses. A fixed shutter on the gate's exit checks the resulting beat. |
@@ -371,7 +374,7 @@ The variety review traced 241 reference builds across all 113 campaign sheets an
 
 ## Implementation and playtest order
 
-All 130 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All 132 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

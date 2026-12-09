@@ -8,11 +8,14 @@ import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
 import 'support/memory_builds.dart';
 import 'support/rail_builds.dart';
+import 'support/timed_builds.dart';
 
 typedef _Build = (List<FitAction>, List<(Cell, int)>);
 
 List<_Build> _builds(MazeSheet sheet) => sheet.group == 1
     ? [for (final r in routes[sheet.slot]!) (r.fits, r.junctions)]
+    : sheet.group == 6
+    ? [for (final r in timedBuilds[sheet.slot - 1]) (r.fits, r.junctions)]
     : sheet.group == 5
     ? [for (final r in railBuilds[sheet.slot - 1]) (r.fits, r.junctions)]
     : sheet.group == 4

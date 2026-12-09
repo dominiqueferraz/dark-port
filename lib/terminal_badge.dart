@@ -30,6 +30,8 @@ FittingFace _terminalArt(FiberPart? part) => switch (part) {
   FiberPart.toggle ||
   FiberPart.turn ||
   FiberPart.sorter ||
+  FiberPart.shutter ||
+  FiberPart.delayCoil ||
   FiberPart.tripSwitch ||
   FiberPart.copy ||
   FiberPart.clock ||

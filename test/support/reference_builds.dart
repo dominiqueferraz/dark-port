@@ -9,6 +9,7 @@ import 'maze_replay.dart';
 import 'memory_builds.dart';
 import 'radio_builds.dart';
 import 'rail_builds.dart';
+import 'timed_builds.dart';
 
 Iterable<JunctionMaze> referenceBuilds(MazeSheet sheet) sync* {
   yield* standardReferenceBuilds(sheet);
@@ -41,6 +42,7 @@ Iterable<JunctionMaze> standardReferenceBuilds(MazeSheet sheet) sync* {
       3 => radioBuilds,
       4 => memoryBuilds,
       5 => railBuilds,
+      6 => timedBuilds,
       _ => throw StateError('Missing reference builds for ${sheet.title}'),
     };
     for (final route in builds[sheet.slot - 1]) {

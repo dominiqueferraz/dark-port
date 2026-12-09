@@ -46,7 +46,9 @@ class SmallBuildSearch {
           run.pulses.length <= pulseLimit) {
         if (edits.length < siteLimit) {
           for (final p in run.pulses) {
-            contacts.add(_launchCell(run, p.position + headings[p.heading]));
+            if (!p.heldInCoil) {
+              contacts.add(_launchCell(run, p.position + headings[p.heading]));
+            }
           }
         }
         run.step();
@@ -182,6 +184,7 @@ class _Replay {
       final values = <MazePulse, (Cell, String)>{};
       final incoming = <MazePulse, int>{};
       for (final pulse in before) {
+        if (pulse.heldInCoil) continue;
         final next = pulse.position + headings[pulse.heading];
         final cell = _launchCell(run, next);
         final originPlate = run.plateAt(pulse.position),
@@ -347,6 +350,10 @@ class _Replay {
               fixed ? 'Printed switch' : 'Fitted switch',
               run.switchTargetAt(at),
             );
+          case FiberPart.shutter:
+            record('Shutter ${cellLabel(at)}', '$digit on ${run.beat.isOdd ? "odd" : "even"}');
+          case FiberPart.delayCoil:
+            record('Coil ${cellLabel(at)}', '$digit with ${pulse.tokens} tokens');
           case FiberPart.write:
             record('Write', digit);
           case FiberPart.read:

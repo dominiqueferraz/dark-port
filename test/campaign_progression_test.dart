@@ -11,12 +11,14 @@ import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
 import 'support/memory_builds.dart';
 import 'support/rail_builds.dart';
+import 'support/timed_builds.dart';
 
 ReplayRoute coverageRoute(MazeSheet sheet) => radioBuilds[sheet.slot - 1]
     .where((r) => r.stars & 4 != 0)
     .reduce((a, b) => a.beats < b.beats ? a : b);
 
 JunctionMaze fullRoute(MazeSheet sheet) {
+  if (sheet.group == 6) return assembleRoute(sheet, timedBuilds[sheet.slot - 1].first);
   if (sheet.group == 5) return assembleRoute(sheet, railBuilds[sheet.slot - 1].first);
   if (sheet.group == 4) return assembleRoute(sheet, memoryBuilds[sheet.slot - 1].first);
   if (sheet.group == 3) {
@@ -194,6 +196,8 @@ void main() {
     // Each counterbuild spends the whole tray. The insert also has a faster win.
     const alternatives =
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
+          'timed-open-beat': ([(Cell(5, 2), 2)], [], MazeEnding.closedShutter, 5, 0),
+          'timed-one-beat-later': ([(Cell(5, 4), 1)], [(Cell(7, 2), 1)], MazeEnding.closedShutter, 7, 0),
           'rail-first-ferry': ([(Cell(1, 3), 1)], [], MazeEnding.openEnd, 2, 0),
           'memory-initial-value': ([(Cell(6, 1), 2)], [(Cell(6, 2), 1)], MazeEnding.wrongOutput, 5, 0),
           'memory-saved-bit': ([(Cell(1, 2), 1)], [], MazeEnding.openEnd, 5, 0),
@@ -398,6 +402,8 @@ void main() {
         expect(layouts.skip(1).any((cells) => !setEquals(cells, layouts.first)), isTrue);
       });
     }
+    // Timed Passages currently contains its opening lessons.
+    if (group == timedPassages) continue;
     for (final sheet in group.sheets.skip(group.finale.slot - 3).take(3)) {
       test('${sheet.number} delivers across every cell of the rectangle', () {
         expect(sheet.coverageStar, isTrue);

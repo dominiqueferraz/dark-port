@@ -95,7 +95,10 @@ void replayGroup({
             }
           }
           if (group.number == 3 && index == 2) await capture('3.3-coverage');
-          if ((sheet.progressId == 'radio-remote-turn' || group.number == 5) && routeIndex == 0) {
+          if (group == timedPassages && routeIndex == 1) {
+            await capture('${sheet.number}-token-build');
+          }
+          if ((sheet.progressId == 'radio-remote-turn' || group.number == 5 || group == timedPassages) && routeIndex == 0) {
             await capture('${sheet.number}-build');
           }
           await tester.tap(find.byTooltip('Play'));
@@ -106,9 +109,15 @@ void replayGroup({
           final deadline = DateTime.now().add(
             const Duration(seconds: 3) + budgetPerBeat * route.beats,
           );
+          var capturedHold = false;
           while (result.evaluate().isEmpty &&
               DateTime.now().isBefore(deadline)) {
             await tester.pump(const Duration(milliseconds: 120));
+            if (captureBoards && !capturedHold && sheet.progressId == 'timed-one-beat-later' &&
+                routeIndex == 0 && find.text('Beat 5').evaluate().isNotEmpty) {
+              await capture('${sheet.number}-held');
+              capturedHold = true;
+            }
           }
           expect(result, findsOneWidget, reason: sheet.number);
           expect(

@@ -8,7 +8,7 @@ void main() {
   test('saved finale deliveries open construction and the next group independently', () {
     for (final group in mazeGroups.skip(1)) {
       final construction = group.construction;
-      expect(construction, hasLength(3));
+      expect(construction, hasLength(group == timedPassages ? 0 : 3));
       final stars = {group.finale.progressId: 1};
       if (group.number < mazeGroups.length) {
         final next = mazeGroups[group.number];

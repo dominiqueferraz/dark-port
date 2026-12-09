@@ -87,6 +87,8 @@ enum PuzzleLesson {
   elbow.tool(BuildTool.elbow),
   crossing.tool(BuildTool.junction),
   clock.tool(BuildTool.clock),
+  shutter.tool(BuildTool.shutter),
+  delayCoil.tool(BuildTool.delayCoil),
   tripSwitch.tool(BuildTool.tripSwitch),
   invert.tool(BuildTool.invert),
   copy.tool(BuildTool.copy),
@@ -163,6 +165,8 @@ enum PuzzleLesson {
       'Fit CLK on a straight fiber. Only a 1 turns the target, 90° clockwise with the arrow or counterclockwise against it. Tap the fitted CLK to reverse its arrow. The triangle marks the plate’s angle.',
     sliding when page.contains(tripSwitch) =>
       'Fit a trip switch on a straight fiber. Either bit sends the plate to its other stop. The plate must be empty when it moves.',
+    shutter => 'Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.',
+    delayCoil => 'A coil holds the bit for one extra beat. Fit one before the printed shutter or look for a route with a coil already on it.',
     copy =>
       'Aim Copy’s arrow along the branch. A bit crossing the arrow keeps going straight and sends a duplicate down the branch.',
     transceiver =>

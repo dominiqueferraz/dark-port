@@ -86,13 +86,14 @@ class _LessonExample extends StatelessWidget {
   int get count => switch (lesson) {
     PuzzleLesson.fixedJunction ||
     PuzzleLesson.crossing => junctionPassages.length,
+    PuzzleLesson.shutter ||
     PuzzleLesson.straight ||
     PuzzleLesson.clock ||
     PuzzleLesson.invert ||
     PuzzleLesson.read ||
     PuzzleLesson.write => 2,
     PuzzleLesson.rotating || PuzzleLesson.insert => 4,
-    PuzzleLesson.tripSwitch || PuzzleLesson.transceiver || PuzzleLesson.omniAntenna => 1,
+    PuzzleLesson.delayCoil || PuzzleLesson.tripSwitch || PuzzleLesson.transceiver || PuzzleLesson.omniAntenna => 1,
     _ when lesson.tool != null => 4,
     _ => 1,
   };
@@ -118,7 +119,8 @@ class _LessonExample extends StatelessWidget {
       'North–east',
     ][setting],
     PuzzleLesson.rotating || PuzzleLesson.insert => '${turns * 90}°',
-    PuzzleLesson.tripSwitch => '',
+    PuzzleLesson.shutter => setting == 0 ? 'Odd beats' : 'Even beats',
+    PuzzleLesson.delayCoil || PuzzleLesson.tripSwitch => '',
     _ when lesson.tool != null => ['→', '↓', '←', '↑'][turns],
     _ => '',
   };
@@ -171,7 +173,8 @@ class _LessonExample extends StatelessWidget {
       _ when tool != null => MazeToolIcon(
         tool,
         size: 30,
-        heading: junction ? 0 : turns,
+        heading: junction || lesson == PuzzleLesson.shutter ? 0 : turns,
+        opensOnOdd: setting == 0,
         junctionSetting: junction ? setting : 0,
         nextRight: nextRight,
       ),
@@ -193,6 +196,9 @@ class _LessonTip extends StatelessWidget {
         if (part == PuzzleLesson.toggle) ...[
           _LessonExample(part),
           _LessonExample(part, nextRight: true),
+        ] else if (part == PuzzleLesson.shutter) ...[
+          _LessonExample(part),
+          _LessonExample(part, setting: 1),
         ] else if (page.length == 1 && _LessonExample(part).junction) ...[
           for (var setting = 0; setting < junctionPassages.length; setting++)
             _LessonExample(part, setting: setting),

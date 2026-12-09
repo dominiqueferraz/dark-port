@@ -956,7 +956,7 @@ void main() {
     await tap(find.byTooltip('Back to group'));
     expect(find.text('BRANCHING PASSAGES'), findsOneWidget);
     await tap(find.byTooltip('Back to Endless Mode'));
-    await tap(find.byKey(const ValueKey('group-5')));
+    await tap(find.byKey(ValueKey('group-${mazeGroups.last.number}')));
     await tap(find.byKey(ValueKey('open-${allMazeSheets.last.progressId}')));
     expect(t.widget<IconButton>(nextPuzzle).onPressed, isNull);
   });
