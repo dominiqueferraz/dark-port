@@ -32,7 +32,7 @@ void replayGroup({
       final store = MazeStore(
         locate: () async => File('${dir.path}/progress.json'),
       );
-      await store.write({previous.sheets.last.progressId: 1});
+      await store.write({previous.finale.progressId: 1});
       final settings = SettingsStore(
         locate: () async => File('${dir.path}/settings.json'),
       );

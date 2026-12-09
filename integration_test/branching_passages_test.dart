@@ -103,7 +103,7 @@ void main() {
         expect((await store.load())[sheet.progressId], 7);
       }
       await tap(find.byTooltip('Back to Endless Mode'));
-      expect(find.text(' 48 / 48'), findsOneWidget);
+      expect(find.text(' 57 / 57'), findsOneWidget);
     });
   }
 }

@@ -40,7 +40,7 @@ enum PuzzleLesson {
   ),
   sockets(
     'Fiber sockets',
-    'Trace both ends of a loose fiber before fitting it. At a shared socket a different orientation can send the bit onto another strand.',
+    'Join neighboring sockets with straights and elbows to build a passage between leads. You can leave sockets empty. At a shared socket, turning a piece can send the bit onto another strand.',
   ),
   routingSeat(
     'Routing sockets',

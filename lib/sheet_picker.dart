@@ -149,7 +149,6 @@ class _SheetPickerState extends State<SheetPicker> {
                                           child: _sheetCard(
                                             context,
                                             level,
-                                            allMazeSheets.indexOf(level),
                                             side,
                                             level == next,
                                           ),
@@ -184,7 +183,6 @@ class _SheetPickerState extends State<SheetPicker> {
   Widget _groupCard(BuildContext context, double side, MazeGroup group) {
     final members = group.sheets;
     final done = members.where((s) => _marks(s) & 1 != 0).length;
-    final prior = allMazeSheets.indexOf(members.first) - 1;
     final unlocked = isMazeGroupOpen(group, widget.stars, widget.unlocked);
     final earned = members.fold(0, (sum, sheet) => sum + _count(_marks(sheet)));
     final total = members.length * 3;
@@ -200,7 +198,7 @@ class _SheetPickerState extends State<SheetPicker> {
       hint: unlocked
           ? null
           : context.t('Complete {sheet} to unlock', {
-              'sheet': context.t(allMazeSheets[prior].title),
+              'sheet': context.t(prerequisiteFor(members.first)!.title),
             }),
       open: unlocked ? () => widget.onGroup(group.number) : null,
       current: unlocked && done < members.length,
@@ -226,7 +224,6 @@ class _SheetPickerState extends State<SheetPicker> {
   Widget _sheetCard(
     BuildContext context,
     MazeSheet level,
-    int i,
     double side,
     bool current,
   ) {
@@ -254,7 +251,7 @@ class _SheetPickerState extends State<SheetPicker> {
       hint: unlocked
           ? null
           : context.t('Complete {sheet} to unlock', {
-              'sheet': context.t(allMazeSheets[i - 1].title),
+              'sheet': context.t(prerequisiteFor(level)!.title),
             }),
       starLabel: context.t('{earned} of {total} Solution Stars', {
         'earned': count,

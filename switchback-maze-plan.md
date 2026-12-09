@@ -156,9 +156,9 @@ Show channel letters and TX/RX at the fittings. Selecting an antenna previews it
 | **3.26 · Beat Exchange** | Copy from **1.13 Two Arrivals** feeds both transmitters. The lower call reaches RX first on the coverage build. Patch C3 and move NOT to the upper lead to reverse the call order. The Toggle from **2.2 Next Exit** directs both decoded bits to OUT. D3 can make the calls collide on beat 15. | 28 / 32 |
 | **3.27 · Last Broadcast** | Reuse the split clock and carrier from **2.16 Spiral Relay**. Aim the directional RX at the first TX and relay the 0 to B0. Swapping the F2 and G2 fibers and turning O2 shortens the archive lead. For par, patch J2 and re-pair C3 and B4 on West to advance both arrivals. The two calls register the receipt two beats before the token-bearing 1 reaches A1. | 74 / 94 / 100 |
 
-The [reference builds](test/support/radio_builds.dart) record every radio sheet. Slots 3.1–3.24 have a faster delivery and a longer Token Run. The last three award Full Coverage for visiting every physical grid cell, including 35 on Return Band, 45 on Beat Exchange and 119 on Last Broadcast. Space crossed by a broadcast counts only when an optical pulse visits it. The [build audit](test/radio_route_audit_test.dart) compares the fastest delivery with the fastest bonus route on the first 26 sheets. The [campaign tests](test/campaign_progression_test.dart) replay full coverage and disconnect each tool and rotating target in the last build.
+The [reference builds](test/support/radio_builds.dart) record every radio sheet. Slots 3.1–3.24 have a faster delivery and a longer Token Run. Sheets 3.25–3.27 award Full Coverage for visiting every physical grid cell, including 35 on Return Band, 45 on Beat Exchange and 119 on Last Broadcast. Space crossed by a broadcast counts only when an optical pulse visits it. The [build audit](test/radio_route_audit_test.dart) compares the fastest delivery with the fastest bonus route on sheets 3.1–3.26 and all three construction sheets. The [campaign tests](test/campaign_progression_test.dart) replay full coverage and disconnect each tool and rotating target in Last Broadcast.
 
-The transmitter audit replayed all 27 Radio Links sheets, seven Route Memory sheets and three Sliding Plates sheets that use radio. Round Trip uses plate turns to direct two calls through one transmitter. Carrier Word uses Copy to produce a delivery and the next call on each return. In Parity Loop a single pulse alternates between two transmitters. Call Signs uses two transmitters for three numbered sources and joins the recovered leads before the clock. Keep distinct senders where their timing or coverage changes the solve, as in Shared Channel, Quiet Crossing and Beat Exchange. Second Call, Channel Exchange and Exchange Register use different channels to coordinate the moving plates or update the returning bit.
+The original transmitter audit replayed the first 27 Radio Links sheets, seven Route Memory sheets and three Sliding Plates sheets that use radio. Round Trip uses plate turns to direct two calls through one transmitter. Carrier Word uses Copy to produce a delivery and the next call on each return. In Parity Loop a single pulse alternates between two transmitters. Call Signs uses two transmitters for three numbered sources and joins the recovered leads before the clock. Keep distinct senders where their timing or coverage changes the solve, as in Shared Channel, Quiet Crossing and Beat Exchange. Second Call, Channel Exchange and Exchange Register use different channels to coordinate the moving plates or update the returning bit.
 
 ### Other components to consider after Radio Links
 
@@ -168,7 +168,7 @@ The transmitter audit replayed all 27 Radio Links sheets, seven Route Memory she
 
 ## Group 4 · Route Memory
 
-Read and Write share M. Change Detector, Permission and Either High introduce one gate each. Stored and waiting digits are visible while stepping. The first 22 sheets award Token Run. The three closing sheets award Full Coverage. The shorter and longer builds below have been replayed through the engine. [Reference builds](test/support/memory_builds.dart)
+Read and Write share M. Change Detector, Permission and Either High introduce one gate each. Stored and waiting digits are visible while stepping. The first 22 sheets award Token Run. Sheets 4.23–4.25 award Full Coverage. The shorter and longer builds below have been replayed through the engine. [Reference builds](test/support/memory_builds.dart)
 
 | Sheet | Decision and earlier lesson | Beats |
 | --- | --- | ---: |
@@ -223,7 +223,26 @@ The first two sheets share a reversible route. The 1 crosses the plate at its up
 | 5.15 · Middle Track | Revisit **4.2 Saved Bit**. Write on the top row, register the inverted bit at B0, then Read on the bottom row. Move each plate after the bit crosses at its first stop. | 28 / 32 |
 | 5.16 · Receipt Handoff | Reuse the comparison from **4.25 Final Dispatch** and the split receipt and token from **3.27 Last Broadcast**. As in **5.7 Switch Timing**, the bit recovered by RX must move the plate after the token-bearing bit clears it. The short carrier route clears the bend in time for the switch near RX. Full Coverage takes longer, so trip the switch on the lower dock approach. The same bend connects the token route at the upper stop and directs the recovered bit into B0 at the lower stop. | 108 / 134 |
 
-The bonus is Token Run through 5.13. The final three Full Coverage builds visit all 18, 33 and 153 cells. Receipt Handoff needs the trip switch and all seventeen earlier tray tools. [Reference builds](test/support/rail_builds.dart)
+The bonus is Token Run through 5.13. The 5.14–5.16 Full Coverage builds visit all 18, 33 and 153 cells. Receipt Handoff needs the trip switch and all seventeen earlier tray tools. [Reference builds](test/support/rail_builds.dart)
+
+## Construction plates
+
+Each original group finale opens the following trio in its group. The player builds connected passages across neighboring sockets as in **1.9 Switchback**. The times below are the replayed Short Passage and bonus builds.
+
+| Sheet | Construction decision and callback | Beats |
+| --- | --- | ---: |
+| 2.17 · Open Return | The Toggle from 2.4 sends the bit out and back through NOT from 1.7. Bridge the three upper sockets for par, or take the outside loop and bend the return through the second T1 inside the field. | 22 / 30 |
+| 2.18 · Customs Yard | Choose the Sorter’s station order as in 2.10. Lay both strands around T1 and join the upper inverter return. B0 from 1.8 needs a 0 before the token-bearing 1 reaches A1. | 46 / 56 |
+| 2.19 · Turning Loom | As in 2.11, the Toggle return controls when the clock from 1.3 turns the plate. Use the crossing from 1.4 to join the west and north leads at the center, or lay elbows around it and take the T1 return. | 44 / 48 |
+| 3.28 · Relay Yard | After RX A, the Sorter from 2.3 sends a recovered 0 straight to TX B. To collect both tokens, send a 1 through the launch loop, build the west-to-east passage through the plate token, then use the lower transmitter’s NOT. | 16 / 29 |
+| 3.29 · Air Bridge | Route the bit recovered from channel A around the corner of a second plate. The crossing from 1.4 pairs the rotating plate’s strands for the short write. On the bonus build, move the bend across the field and take the optical token loop. | 34 / 38 |
+| 3.30 · Staggered Calls | Copy from 1.14 sends two calls toward separate transmitters. Build the approach to the north-facing TX and aim its antenna. The 1 clocks the receiving plate before the inverted copy arrives. The two recovered bits must reach OUT on different beats. | 18 / 24 |
+| 4.26 · Dispatch Matrix | Write before NOT and read back the saved 1. The Sorter from 2.3 sends it toward TX A. Lay a rim passage or turn through the middle. Patch the crossing after RX for the short delivery. | 21 / 35 |
+| 4.27 · Operand Weave | Aim the antenna from 3.3 at both listeners. Fit two independent passages to XOR’s rear and side inputs. Read supplies a 0 on the upper lead. The lower 1 may travel through T1 before the two operands meet. | 16 / 25 |
+| 4.28 · Feedback Grid | Feed the stored comparison back through XOR and Toggle from 2.2. Keep both plate passages clear for the five writes. The middle row gives the upper strand room to turn while the lower strand still feeds the gate. | 106 / 124 |
+| 5.17 · Traveling Bend | Slide the plate to the vertical inlet. Build the bend near the bottom or turn earlier and run down the right edge. The crossing from 1.4 takes the short exit or sends the bit through T1. | 11 / 21 |
+| 5.18 · Double Transfer | Build the outbound and return passages on two separate sliding plates. As in 4.2, save the 1 before NOT and restore it after the dock. Collecting both tokens requires a detour through the moving token and the outer loop. | 25 / 41 |
+| 5.19 · Waiting Ferry | The XOR from 4.3 holds an operand while the other crosses the sliding plate. The token build lengthens the crossing through a second T1. After XOR releases its 1, use the same fiber at the lower stop. | 23 / 33 |
 
 ## Parts reserved for Groups 6–7
 
@@ -274,7 +293,7 @@ The variety review traced 241 reference builds across all 113 campaign sheets an
 
 ## Implementation and playtest order
 
-All 113 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All 125 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

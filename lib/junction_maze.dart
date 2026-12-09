@@ -9,6 +9,7 @@ part 'radio_links.dart';
 part 'radio_finales.dart';
 part 'route_memory.dart';
 part 'sliding_plates.dart';
+part 'construction_plates.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
 typedef Rotor = ({int plate, Cell center, InsertPattern pattern, int openingTurns});
@@ -245,51 +246,52 @@ class MazeBuild {
     ..radioFittings.addAll(radioFittings);
 }
 
-final puzzleSet = (
-  number: 1,
-  title: 'Puzzle Set',
-  illustration: 'assets/groups/puzzle-set.webp',
-  sheets: List<MazeSheet>.unmodifiable(_sheets),
-);
+class MazeGroup {
+  MazeGroup(
+    this.number,
+    this.title,
+    this.illustration,
+    List<MazeSheet> campaign, [
+    List<MazeSheet> construction = const [],
+  ]) : finale = campaign.last,
+       sheets = List.unmodifiable([...campaign, ...construction]);
 
-typedef MazeGroup = ({
-  int number,
-  String title,
-  String illustration,
-  List<MazeSheet> sheets,
-});
-final branchingPassages = (
-  number: 2,
-  title: 'Branching Passages',
-  illustration: 'assets/groups/branching-passages.webp',
-  sheets: List<MazeSheet>.unmodifiable(_branchingSheets),
+  final int number;
+  final String title, illustration;
+  final MazeSheet finale;
+  final List<MazeSheet> sheets;
+}
+
+final puzzleSet = MazeGroup(1, 'Puzzle Set', 'assets/groups/puzzle-set.webp', _sheets);
+final branchingPassages = MazeGroup(
+  2,
+  'Branching Passages',
+  'assets/groups/branching-passages.webp',
+  _branchingSheets,
+  _branchConstruction,
 );
-final radioLinks = (
-  number: 3,
-  title: 'Radio Links',
-  illustration: 'assets/groups/radio-links.webp',
-  sheets: List<MazeSheet>.unmodifiable(_radioSheets),
+final radioLinks = MazeGroup(
+  3,
+  'Radio Links',
+  'assets/groups/radio-links.webp',
+  _radioSheets,
+  _radioConstruction,
 );
-final routeMemory = (
-  number: 4,
-  title: 'Route Memory',
-  illustration: 'assets/groups/route-memory.webp',
-  sheets: List<MazeSheet>.unmodifiable(_memorySheets),
+final routeMemory = MazeGroup(
+  4,
+  'Route Memory',
+  'assets/groups/route-memory.webp',
+  _memorySheets,
+  _memoryConstruction,
 );
-final slidingPlates = (
-  number: 5,
-  title: 'Sliding Plates',
-  illustration: 'assets/groups/sliding-plates.webp',
-  sheets: List<MazeSheet>.unmodifiable([_railSheet(returnTrip: false), _railSheet(returnTrip: true), ..._railApplications]),
-);
+final slidingPlates = MazeGroup(5, 'Sliding Plates', 'assets/groups/sliding-plates.webp', [
+  _railSheet(returnTrip: false),
+  _railSheet(returnTrip: true),
+  ..._railApplications,
+], _railConstruction);
 final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
     ? [
-        (
-          number: 1,
-          title: 'Maze Lab',
-          illustration: 'assets/groups/maze-lab.webp',
-          sheets: [doubleSpiral],
-        ),
+        MazeGroup(1, 'Maze Lab', 'assets/groups/maze-lab.webp', [doubleSpiral]),
       ]
     : [puzzleSet, branchingPassages, radioLinks, routeMemory, slidingPlates];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];

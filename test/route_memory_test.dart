@@ -6,9 +6,9 @@ import 'support/memory_builds.dart';
 import 'support/maze_replay.dart';
 
 void main() {
-  test('the 25 memory sheets keep the Full Coverage trio at the end', () {
+  test('the 28 memory sheets retain the Full Coverage trio', () {
     expect(routeMemory.sheets.map((s) => s.slot), [
-      for (var i = 1; i <= 25; i++) i,
+      for (var i = 1; i <= 28; i++) i,
     ]);
     expect(
       routeMemory.sheets.where((s) => s.coverageStar).map((s) => s.progressId),

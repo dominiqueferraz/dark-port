@@ -628,12 +628,15 @@ void main() {
           final tiles = [
             for (final tool in sheet.stock.keys) find.byKey(ValueKey('tool-${tool.name}')),
           ];
-          // The wider toolbar panel leaves room for a full tray row.
+          // Four 52-point tiles with two-digit counts need 220 points,
+          // including the tray insets and gaps, at this text size.
+          final twoDigits = sheet.stock.values.any((count) => count >= 10);
+          final columns = twoDigits && tray.width < 220 ? 3 : 4;
           final centers = tiles.map(t.getCenter).toList();
-          expect(centers.take(4).map((p) => p.dy).toSet(), hasLength(1));
-          if (centers.length > 4) {
-            expect(centers[4].dx, centers.first.dx);
-            expect(centers[4].dy, greaterThan(centers.first.dy));
+          expect(centers.take(columns).map((p) => p.dy).toSet(), hasLength(1));
+          for (var i = columns; i < centers.length; i++) {
+            expect(centers[i].dx, centers[i - columns].dx);
+            expect(centers[i].dy, greaterThan(centers[i - columns].dy));
           }
           final firstTile = tiles.first;
           expect(find.descendant(of: firstTile, matching: find.text(sheet.initialTool.label)), findsNothing);
@@ -806,7 +809,7 @@ void main() {
   ) async {
     final store = _MemoryMazeStore()
       ..stars = {
-        for (final sheet in mazeGroups.take(4).map((group) => group.sheets.last))
+        for (final sheet in mazeGroups.take(4).map((group) => group.finale))
           sheet.progressId: 1,
         allMazeSheets.last.progressId: 1,
       };

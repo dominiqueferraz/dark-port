@@ -1,7 +1,7 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/puzzle_lesson.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/branch_builds.dart';
@@ -354,8 +354,8 @@ void main() {
   });
 
   test('Last Broadcast routes the receipt through both radio links', () {
-    final sheet = radioLinks.sheets.last;
-    for (final route in radioBuilds.last) {
+    final sheet = radioLinks.finale;
+    for (final route in radioBuilds[sheet.slot - 1]) {
       final run = assembleRoute(sheet, route);
       final calls = <RadioHop>[];
       while (run.ending == null && run.beat <= route.beats) {
@@ -371,7 +371,7 @@ void main() {
     }
 
     // Both shortcuts feed the archive too early at West's printed pairing.
-    final short = radioBuilds.last.singleWhere(
+    final short = radioBuilds[sheet.slot - 1].singleWhere(
       (r) => r.beats == sheet.parBeats,
     );
     final early = fitPieces(sheet, short.fits);
@@ -381,8 +381,8 @@ void main() {
   });
 
   test('Receipt Handoff’s coverage route needs the later trip switch', () {
-    final sheet = slidingPlates.sheets.last;
-    final coverage = railBuilds.last.singleWhere((route) => route.stars & 4 != 0);
+    final sheet = slidingPlates.finale;
+    final coverage = railBuilds[sheet.slot - 1].singleWhere((route) => route.stars & 4 != 0);
     final early = assembleRoute(sheet, coverage);
     expect(early.dropFitting(const Cell(15, 8), const Cell(16, 5)), isTrue);
     play(early);
@@ -393,8 +393,32 @@ void main() {
   });
 
   for (final group in mazeGroups) {
-    for (final sheet in group.sheets.skip(group.sheets.length - 3)) {
+    for (final sheet in group.sheets.skip(group.finale.slot)) {
+      test('${sheet.number} needs a player-built passage on each route', () {
+        final layouts = <Set<Cell>>[];
+        for (final reference in referenceBuilds(sheet)) {
+          final stripped = JunctionMaze.fromBuild(reference.build);
+          final fiber = {
+            for (final at in sheet.cells)
+              if (sheet.onPlate(at) &&
+                  [BuildTool.straight, BuildTool.elbow, BuildTool.junction]
+                      .contains(stripped.fittedToolAt(at)))
+                at,
+          };
+          expect(fiber.length, greaterThanOrEqualTo(2));
+          for (final at in fiber) {
+            expect(stripped.dropFitting(at, null), isTrue);
+          }
+          play(stripped);
+          expect(stripped.ending!.won, isFalse);
+          layouts.add(fiber);
+        }
+        expect(layouts.skip(1).any((cells) => !setEquals(cells, layouts.first)), isTrue);
+      });
+    }
+    for (final sheet in group.sheets.skip(group.finale.slot - 3).take(3)) {
       test('${sheet.number} delivers across every cell of the rectangle', () {
+        expect(sheet.coverageStar, isTrue);
         final run = fullRoute(sheet);
         final visited = {sheet.source};
         while (run.ending == null && run.beat < 2500) {
@@ -419,9 +443,9 @@ void main() {
     }
 
     test(
-      'both the plate and the insert must turn in ${group.sheets.last.title}',
+      'both the plate and the insert must turn in ${group.finale.title}',
       () {
-        final sheet = group.sheets.last;
+        final sheet = group.finale;
         final build = fullRoute(sheet).build;
         expect(sheet.plates.where((p) => p.rotates), hasLength(1));
         expect(sheet.rotors, hasLength(1));
@@ -443,9 +467,9 @@ void main() {
     );
 
     test(
-      'Group ${group.number} ends with a build that needs every earlier tray tool',
+      'Group ${group.number} finale needs every earlier tray tool',
       () {
-        final finale = group.sheets.last;
+        final finale = group.finale;
         final run = fullRoute(finale);
         final taught = {
           for (final sheet in allMazeSheets.takeWhile(
@@ -457,8 +481,8 @@ void main() {
             ? routes[finale.slot]!.first.fits
             : finale.group == 2
             ? branchBuilds[finale.slot - 1].first
-            : finale.group == 5 ? railBuilds.last.first.fits
-            : finale.group == 4 ? memoryBuilds.last.first.fits : coverageRoute(finale).fits;
+            : finale.group == 5 ? railBuilds[finale.slot - 1].first.fits
+            : finale.group == 4 ? memoryBuilds[finale.slot - 1].first.fits : coverageRoute(finale).fits;
         expect(fits.map((f) => f.$1).toSet(), taught);
         for (final tool in taught) {
           final miss = JunctionMaze.fromBuild(run.build);
