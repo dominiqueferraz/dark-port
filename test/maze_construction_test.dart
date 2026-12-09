@@ -132,7 +132,7 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
       arrivals[chart]!.add(1 - localHeading % 2);
     }
     final part = sheet.fixedReaders[p];
-    if (part?.heading == heading &&
+    if (part?.reads(heading) == true &&
         [
           FiberPart.receiver,
           FiberPart.zeroReceiver,
@@ -340,7 +340,7 @@ void main() {
             );
           }
         }
-        final trace = <Cell>[];
+        final trace = <(Cell, int)>[];
         var bends = 0;
         while (run.ending == null && run.beat < 2500) {
           final heading = run.heading;
@@ -350,7 +350,7 @@ void main() {
           } else if (!run.justLaunched && run.heading != heading) {
             bends++;
           }
-          trace.add(run.position);
+          trace.add((run.position, run.digit));
         }
         expect(run.ending, route.ending);
         expect(bends, route.bends);

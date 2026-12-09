@@ -343,7 +343,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             for (final (mask, title, text) in [
               (1, 'Delivery', widget.sheet.objective),
               (2, goal.title, goal.description),
-              if (widget.sheet.coverageStar)
+              if (widget.sheet.bonusGoal case final bonus?)
+                (4, bonus.title, bonus.description)
+              else if (widget.sheet.coverageStar)
                 (4, 'Full Coverage', 'Visit every cell in one delivery. Copies can cover separate passages. A radio hop counts only its two stations.')
               else
                 (4, 'Token Run', widget.sheet.tokenGoal),

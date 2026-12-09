@@ -30,37 +30,37 @@ A new tray mechanic uses a single tray tool. Token Bend introduces its fixed pla
 
 | Sheet | Routing decision | Field covered | Arrival beats |
 | --- | --- | ---: | --- |
-| 1.1 · First Fiber | Turn the westbound bit north at the junction, then carry it vertically across the shared socket. The horizontal fitting sends the bit around the receiver in the opposite direction. | — | 8 |
-| 1.2 · Token Bend | Aim the elbow around the upper loop. The lower loop passes T1 and R1 against their arrows. | — | 6 |
+| 1.1 · First Fiber | Go straight west for the north inlet at R1. Turn the junction and orient the straight vertically for the token route into the east inlet. | — | 6 / 8 |
+| 1.2 · Token Bend | Aim the elbow along the lower arm for par or the upper arm to collect T1 before R1. | — | 5 / 7 |
 | 1.3 · Quarter Turn | Aim the approach CLK for a clockwise turn to reach R1. A counterclockwise turn sends the bit into a capped passage. Clocking the outer return takes 30 beats and collects the token. | — | 10 / 30 |
-| 1.4 · Four Ends | Pair the live crossing to reverse the approach to R1. The loop uses both strands of the fixed crossing. | — | 13 |
+| 1.4 · Four Ends | Pair the loose crossing to return to R1 through the fixed crossing. At the southeast junction, take the outer loop in the token’s direction. | — | 13 / 17 |
 | 1.5 · Second Pass | Clock the plate on two visits to the same clip. Swap the straight and elbow between the two return sockets to take the perimeter and collect T1 before delivering to R1. | 42% | 42 / 54 |
 | 1.6 · Return Crossing | Fit both crossings and choose their pairings. Try the three clocks on any free straight outer fiber. Both track orders require West, East, then West to turn. Taking the upper track home collects the westbound token. | 39% | 64 / 64 |
-| 1.7 · Change Bit | Set the junction to reach R0 from the reading side. Let T1 read 1 before NOT flips the bit on the westbound return. An earlier flip misses the token. | — | 7 |
+| 1.7 · Change Bit | Fit NOT before T1 to pass it as a 0, or beyond T1 to pick up the token as a 1. Both deliver 0 to R0. | — | 7 / 7 |
 | 1.8 · Dock Receipt | Keep the junction straight for par or pair it to take the north loop through T1. Fit NOT before B0 on either approach. A late inversion reaches R0 as a 0 without a dock receipt. | — | 9 / 19 |
 | 1.9 · Switchback | Join the six loose ends around two fixed crossings. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 44% | 23 / 35 / 43 / 49 |
-| 1.10 · First Write | Pair the four leads so the bit collects T1 and reaches the inline OUT from the marked side. The reverse circuit misses the write. | — | 4 |
-| 1.11 · Bit Wheel | Pair four off-center rim ends on the open 9×9 plate. CLK holds the plate on the first OUT return and turns on the second. Pair the outer junctions to collect T1 on the shorter route. | 43% | 112 / 118 |
+| 1.10 · First Write | Use the fitted crossing to choose the short inlet at OUT or the longer approach through T1. | — | 4 / 6 |
+| 1.11 · Bit Wheel | Clock the open plate on the second OUT return. Pair the two western junctions for the inner lead or the outer T1 loop. | 43% | 112 / 118 |
 | 1.12 · Coupled Return | Build through both unequal plates. Clock the transfer so one eastbound OUT receives three passes. Place NOT before or after T1. | 50% | 139 / 141 |
-| 1.13 · Two Arrivals | Send the duplicate along the lower NOT branch. Both branches reach OUT on beat 5, but only the lower one writes 0 after the original 1. | — | 5 |
+| 1.13 · Two Arrivals | Aim Copy at the upper inverter for par. Send the copy below to pick up T1 before the lower inverter. Both builds write 1, 0. | — | 5 / 7 |
 | 1.14 · Carbon Copy | Reuse Switchback’s open sockets and directional NOT. Pass through the panel twice, or build the outer loop and bring the second bit up through the panel. Use the center lead and outer loop to bypass both T1 stations. | 59% | 19 / 23 / 23 / 21 |
-| 1.15 · Relay Copies | Reuse Second Pass’s CLK to align the open plate for another pulse. Use the left clock lead to open the plate for the original, or the right clock lead to open it for a copy. Both clock placements have a three-token build. The center clock lets all three bits bypass T1. The fixed NOT on the left return also supports a one-Copy loop. Three capped alternatives on the plate can stop a misrouted bit. | 64% | 29 / 31 / 33 / 33 / 63 |
-| 1.16 · Hold Position | Reuse the directional NOT from 1.9 to dock on the first lap and turn the plate on the second. Choose which socket carries the final return. | 38% | 57 / 57 |
+| 1.15 · Relay Copies | Reuse Second Pass’s CLK to align the open plate for another pulse. Use the left clock lead to open the plate for the original, or the right clock lead to open it for a copy. Both clock placements have a three-token build. The center clock lets all three bits bypass T1. The fixed NOT on the left return also supports a one-Copy loop. Three capped alternatives on the plate can stop a misrouted bit. | 64% | 25 / 29 / 31 / 33 / 33 / 63 |
+| 1.16 · Hold Position | Use directional NOT to dock on the first lap and turn the plate on the second. The final return through the turned plate earns Upper Passage or Lower Passage. | 38% | 57 / 57 |
 | 1.17 · Needle Eye | Clock the insert before entry for the full loop, or on the upper return to take the 13-beat passage. Both clock placements deliver. | — | 13 / 21 |
-| 1.18 · Archive Receipt | Choose the dock circuit at both junctions. Carry a 1 through T1, flip before B0 and restore 1 before A1. The eight-beat shortcut carries the token to a locked A1. | — | 14 |
-| 1.19 · Twin Needles | Reuse the crossing from 1.6 between two fixed frames. Set the four junctions around the two inserts to choose the order of T1 and B0 before delivery to A1. The two clock mounts drive their own inserts. | 70% | 41 / 41 |
+| 1.18 · Archive Receipt | Keep the launch token for A1 and bracket B0 with NOT. For both tokens, pair the northeast junction for the outer loop and move NOT beyond the second T1. | — | 14 / 18 |
+| 1.19 · Twin Needles | Use both clocked inserts and the connecting crossing. Visiting T1 before B0 earns Token Escort. Registering the 0 first earns Outbound Dock. | 70% | 41 / 41 |
 | 1.20 · Halfway Round | Reuse the clock from 1.5. Choose two clockwise quarter-turns on different leads or revisit one CLK. A different pairing reaches R1 after one counterclockwise turn. | 47% | 26 / 36 / 42 |
-| 1.21 · Two Sources | Pair both bends at the shared crossing. The straight pairing sends the first bit to the other source’s receiver. | — | 8 |
+| 1.21 · Two Sources | Pair both bends of the shared crossing for the numbered receivers. Route S1 directly to its receiver or through the southwest token loop before S2 launches. | — | 9 / 13 |
 | 1.22 · Change of Shift | Reuse the junction from 1.6 to send S1 straight to R1 or around the token loop. S1 clocks A so S2 can reach R2 with a 0. | 41% | 22 / 30 |
 | 1.23 · Negative Space | Reuse Copy from 1.14 and NOT from 1.9. Aim Copy and fit NOT to change which pulse writes the first digit. | 51% | 17 / 19 |
-| 1.24 · Counterflow | Reuse the paired clocks from 1.6 and the receipt from 1.9. Aim the West clock and fit its passages to visit B0 on the outbound or homeward leg. | 49% | 62 / 78 |
+| 1.24 · Counterflow | Reuse the paired clocks and dock receipt. Choose West’s passages to earn Token Escort on the 62-beat route or Outbound Dock on the 66-beat route. | 49% | 62 / 66 |
 | 1.25 · Borrowed Turn | Reuse Copy from 1.14 and the local clock from 1.22. The first pulse turns A on beat 12 and the 7×7 host on beat 13. Send the copy by the lower lead for par or the upper lead for T1. | 49% | 36 / 40 |
 | 1.26 · Return Passage | Reuse the crossing from 1.6 and the dock and NOT pairing from 1.9. Cross the transfer strands for par or send them through separate elbows. Both routes bring a token-bearing 1 back to A1. | 38% | 74 / 86 |
 | 1.27 · Rim Circuit | The northbound clock turns a 2×2 plate with two adjustable junctions and two fixed elbow pairings. Route the inverted bit through B0. Changing C2 saves four beats. A different pairing at B2 sends the same 0 straight to R0 without a receipt. | 100% | 19 / 23 |
 | 1.28 · Sealed Circuit | Send a 0 to B0, restore the 1 and use the clocked insert to reach T1. F2 cuts four beats from the return. E3 can send the 1 to the unlocked archive without its token. | 100% | 37 / 41 |
 | 1.29 · Last Collection | Wire J4 and J5 beside the insert and aim Copy and NOT to write 0 then 1. Exchanging the straight and elbow saves six beats. Re-pair B2 and B3 on West as well to save another ten. | 100% | 50 / 60 / 66 |
 
-Carbon Copy brings the first 1 to the terminal OUT at beat 17. The direct lead delivers 0 at 19, and the two-token route delivers it at 23. Relay Copies turns the plate at beat 3. Its branches converge on the central OUT at 11, 19 and 29 on the short build, or 11, 19 and 31 on the three-token build. The route stars use the shorter verified times.
+Carbon Copy brings the first 1 to the terminal OUT at beat 17. The direct lead delivers 0 at 19, and the two-token route delivers it at 23. Relay Copies turns the plate at beat 3. Its branches converge on the central OUT at 11, 19 and 29 on the short build, or 11, 19 and 31 on the three-token build. Relay Delivery also requires the final 1 to enter OUT from the east. Moving the first Copy to D10 on the later-clock build fills OUT at beat 25 and earns Token Run.
 
 Carbon Copy’s outer-loop build turns the junction north and fits all three outer corners. The original writes 1 through the west inlet at 21. The copy climbs from the lower entrance to the upper T1, flips beyond it and writes 0 through the north inlet at 23.
 
@@ -70,9 +70,9 @@ Carbon Copy’s token-free build sends the copy through the middle of the panel 
 
 Relay’s feedback build sends the southbound duplicate through the left CLK, then west at the lower junction. The elbow above the fixed NOT closes the return to the source. Turning that elbow north sends the duplicate into a blind tip. Each lap takes 16 beats. The C4 Copy splits on beats 2, 18, 34 and 50. CLK turns the plate at 3 and 35. The F10 collector consumes the three deliveries at 29, 45 and 63. The fourth bit is still travelling when OUT fills. This build uses the clock from Second Pass, the open sockets and NOT from Switchback, and the Copy from Carbon Copy.
 
-Bit Wheel uses the return CLK on both routes. The token build writes 0, 1, 1 at beats 42, 88 and 112. The two passes through CLK read 0 at beat 43 and turn clockwise on 1 at beat 89. The outer return writes at beats 44, 92 and 118. It holds at beat 45 and turns at beat 93. Reversing the clock sends the last digit through a printed NOT, and OUT rejects the 0.
+Bit Wheel uses the return CLK on both routes. The direct build writes 0, 1, 1 at beats 42, 88 and 112. The two passes through CLK read 0 at beat 43 and turn clockwise on 1 at beat 89. The outer return collects T1 and writes at beats 44, 92 and 118. It holds at beat 45 and turns at beat 93. Reversing the clock sends the last digit through a printed NOT, and OUT rejects the 0.
 
-On Coupled Return, the same transfer station writes 1 at beats 11 and 45. The short build writes 0 at 139. The other build wires different passages on both plates and places NOT past T1. It collects the token and writes 0 at 141. Short Exchange is set at 139 beats. Reversing either clock spoils delivery on both builds.
+On Coupled Return, the same transfer station writes 1 at beats 11 and 45. The short build writes 0 at 139. The other build wires different passages on both plates and places NOT past T1. It collects the token and writes 0 at 141. Short Exchange requires passing T1 as a 0 and leaving its token in place within the 139-beat limit. Reversing either clock spoils delivery on both builds.
 
 Second Pass awards Delivery, Short Route (42 beats or fewer) and Token Run. Return Crossing awards Delivery, Lower Return (westbound on the lower track) and Token Run. Only successful deliveries count. Each pair of builds earns all three stars across two runs.
 
@@ -93,9 +93,9 @@ Completing Last Collection opens 16 sheets with 48 stars. Toggle sends successiv
 
 | Sheet | Routing decision and earlier lesson | Short / longer beats |
 | --- | --- | ---: |
-| 2.1 · One Arrow | Both exits of the Turn join the same perimeter. Choose the direction that collects T1 and arrives behind R1. | 7 |
-| 2.2 · Next Exit | Pair the return junction so the first Toggle exit visits NOT in its reading direction. The second exit delivers to R0. A bypass delivers the wrong bit. | 17 |
-| 2.3 · Read the Bit | The 1 crosses the junction from below, returns through NOT and enters the Sorter as 0. The same junction must now carry its straight exit to R0. | 14 |
+| 2.1 · One Arrow | Aim Turn along the upper arm for par or the lower arm to collect T1 and approach R1 from below. | 6 / 8 |
+| 2.2 · Next Exit | Return through NOT before the Toggle’s second exit. Pair the eastern junction for a direct return or a token detour before inversion. | 17 / 21 |
+| 2.3 · Read the Bit | Send the 1 through the Sorter’s lower exit and return through NOT as a 0. Take the short bend or route the 1 around the southeast token loop. | 14 / 18 |
 | 2.4 · Second Exit | The 1 must return as a 0 before it can leave the Toggle for R0. Aim Turn to accept the returning pulse. Pair two elbows to cut across the loop or two straights to stay on the token circuit. Mixing the two builds opens a joint on the return. | 22 / 26 |
 | 2.5 · Shift Change | Three sources send identical bits to three different receivers. The first and third reach a second Toggle, which retains its setting between sources. The two crossings must agree on which track serves R2. Changing one pairing sends the second source to R3. The perimeter approach picks up T1. | 47 / 49 |
 | 2.6 · Marked Exits | Reuse the directional NOT from 1.7 Change Bit. S1 sends 1 but must deliver 0. S2 sends 0 but must deliver 1. Invert the separate Sorter exits on the direct route, or join both feeds to the upper inverter before sorting. The change swaps the required crossing pairing as well as the path to T1. | 31 / 43 |
@@ -110,7 +110,7 @@ Completing Last Collection opens 16 sheets with 48 stars. Toggle sends successiv
 | 2.15 · Polarity Loop | The Sorter sends the 1 through NOT to B0, recalling **1.8 Dock Receipt**. The 0 returns to the same Sorter. The crossing from **1.4 Four Ends** shortens the path to NOT at B3. Another pairing feeds R0 before inversion. | 30 / 34 |
 | 2.16 · Spiral Relay | As in **1.13 Two Arrivals**, Copy sends the clock command and carrier along separate fibers. The duplicate clocks the insert before NOT. Both bits pass through the same Sorter and Toggle. Trade the straight and elbow at D1 and D2 for a 58-beat delivery. Patch J2 as well for par. | 52 / 58 / 70 |
 
-The Full Coverage finales visit all 20, 25 and 84 grid cells respectively and earn Full Coverage. The opening Group 2 lessons each have one reference delivery. From Second Exit through Home Signal the short replay earns Short Passage and the longer replay earns Token Run. Both routes in Signed Return and Home Signal require the token for A1. An engine check of all 5,309 legal builds with up to two fittings found zero deliveries across those ten sheets. The [reference builds](test/support/branch_builds.dart) record every fitting and orientation. The [engine tests](test/branching_passages_test.dart) replay each build, rotate a decisive component to check a near miss, and replay the restored launch state. The [iPhone walkthrough](integration_test/branching_passages_test.dart) fits and plays the reference builds on every sheet.
+The Full Coverage finales visit all 20, 25 and 84 grid cells respectively and earn Full Coverage. The first thirteen sheets each offer Short Passage. Their alternate builds earn Token Run, except on Signed Return and Home Signal where A1 already requires a token. Take the outer inverter lead for Inverter Loop on Signed Return or the printed clock lead for Fixed Clock Return on Home Signal. An engine check of all 5,309 legal builds with up to two fittings found zero deliveries across those ten sheets. The [reference builds](test/support/branch_builds.dart) record every fitting and orientation. The [engine tests](test/branching_passages_test.dart) replay each build, rotate a decisive component to check a near miss, and replay the restored launch state. The [iPhone walkthrough](integration_test/branching_passages_test.dart) fits and plays the reference builds on every sheet.
 
 ## Group 3 · Radio Links
 
@@ -170,10 +170,10 @@ Read and Write share M. Change Detector, Permission and Either High introduce on
 
 | Sheet | Decision and earlier lesson | Beats |
 | --- | --- | ---: |
-| 4.1 · Initial Value | Send 1 past OUT, turn it onto the return and read M before the next pass. Reading after T1 also collects the token. Reading before the first pass spoils the first digit. | 16 |
-| 4.2 · Saved Bit | Save the 1 before NOT and take the upper dock branch. The printed Read restores the 1 on the lower return. The direct route reaches R1 without a receipt. | 24 |
-| 4.3 · Change Detector | Compare the changed 0 with its saved original. Pair the junction toward Read or bypass it and compare two zeros. | 12 |
-| 4.4 · Permission | AND needs the request and the saved permission. Bypassing Read leaves one input at 0. | 12 |
+| 4.1 · Initial Value | Send 1 past OUT, turn it onto the return and read M before the next pass. Read before T1 for Zero at T1, or after T1 for Token Run. Reading before the first OUT pass spoils the first digit. | 16 / 16 |
+| 4.2 · Saved Bit | Save the outgoing 1 before NOT. Choose the direct lead or the upper T1 branch. Both routes invert before B0 and restore the 1 on the return. | 20 / 24 |
+| 4.3 · Change Detector | Feed XOR a changed 0 and a copy restored to 1. Route the copy through Read on the middle lead or around the upper Read and T1. | 10 / 12 |
+| 4.4 · Permission | Deliver two ones to AND. Route the saved permission through the upper Read for par or through the second Read and lower token loop. | 12 / 16 |
 | 4.5 · Either High | Read supplies a 0. Bring the 1 into OR by the direct side lead or through T1 on the lower arm. | 9 / 11 |
 | 4.6 · Saved Dispatch | Use **2.3 Read the Bit** and **3.4 Two Channels** to send the restored 1 to TX A after B0. The crossing from **1.4 Four Ends** cuts the receiver loop. Set the inlet junction to visit B0 before restoring the bit. The longer build collects T1. | 21 / 35 |
 | 4.7 · Second Shift | As in **3.4 Two Channels**, S1 clocks the plate on channel A, opening B for S2. Save the first 1 before it reaches NOT and restore it after B recovers the second source’s 0. Choose the clock lead or its T1 detour. | 26 / 30 |

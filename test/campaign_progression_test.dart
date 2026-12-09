@@ -85,6 +85,9 @@ Iterable<JunctionMaze> routeEdits(MazeBuild build) sync* {
   for (final from in sheet.cells) {
     final tool = reference.fittedToolAt(from);
     if (tool == null) continue;
+    final removed = JunctionMaze.fromBuild(build);
+    expect(removed.dropFitting(from, null), isTrue);
+    yield removed;
     final settings = fittingSettings(tool, sheet, from);
     final edit = JunctionMaze.fromBuild(build);
     for (var turn = 1; turn < settings; turn++) {
@@ -107,6 +110,28 @@ Iterable<JunctionMaze> routeEdits(MazeBuild build) sync* {
 
 void main() {
   for (final sheet in {...allMazeSheets, doubleSpiral}) {
+    test('${sheet.number} saves a bonus for an alternate build', () {
+      final runs = referenceBuilds(sheet).toList();
+      for (final run in runs) {
+        play(run);
+        expect(run.ending?.won, isTrue);
+      }
+      final fastest = runs.map((r) => r.beat).reduce((a, b) => a < b ? a : b);
+      // A one-edit shortcut can collect more than either documented build.
+      // Once a run passes the fastest reference time it cannot be a shortcut.
+      for (final reference in runs) {
+        for (final run in [reference].followedBy(routeEdits(reference.build))) {
+          while (run.ending == null && run.beat < fastest) {
+            run.step();
+          }
+          if (run.beat <= fastest) {
+            expect(run.solutionStars, isNot(7), reason: sheet.title);
+          }
+        }
+      }
+      expect(runs.fold(0, (marks, run) => marks | run.solutionStars), 7);
+    });
+
     test('${sheet.number} ${sheet.title} has a meaningful routing choice', () {
       final references = referenceBuilds(sheet).toList();
       final routes = [for (final run in references) traveledLegs(run)];
@@ -195,9 +220,9 @@ void main() {
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
           'rail-first-ferry': ([(Cell(2, 3), 1)], [], MazeEnding.openEnd, 2, 0),
           'memory-initial-value': ([(Cell(3, 2), 1)], [(Cell(6, 2), 1)], MazeEnding.wrongOutput, 4, 0),
-          'memory-saved-bit': ([(Cell(1, 2), 1)], [], MazeEnding.missingReceipt, 20, 0),
-          'memory-change-detector': ([(Cell(6, 2), 3)], [], MazeEnding.blockedPort, 6, 0),
-          'memory-permission': ([(Cell(2, 2), 1)], [], MazeEnding.blockedPort, 6, 0),
+          'memory-saved-bit': ([(Cell(1, 2), 1)], [], MazeEnding.openEnd, 5, 0),
+          'memory-change-detector': ([(Cell(6, 2), 3)], [(Cell(3, 1), 1)], MazeEnding.blockedPort, 6, 0),
+          'memory-permission': ([(Cell(2, 2), 1)], [(Cell(5, 0), 1)], MazeEnding.blockedPort, 6, 0),
           'memory-either-high': ([(Cell(5, 1), 3)], [], MazeEnding.blockedPort, 5, 0),
           'radio-listening-post': (
             [(Cell(7, 0), 1)],
@@ -230,11 +255,11 @@ void main() {
           'first-fiber': (
             [(Cell(2, 1), 1)],
             [],
-            MazeEnding.openEnd,
-            8,
-            0,
+            MazeEnding.lit,
+            6,
+            3,
           ),
-          'token-bend': ([(Cell(0, 1), 1)], [], MazeEnding.openEnd, 10, 0),
+          'token-bend': ([(Cell(0, 1), 1)], [], MazeEnding.lit, 5, 3),
           'quarter-turn': ([(Cell(6, 4), 2)], [], MazeEnding.openEnd, 15, 0),
           'four-ends': ([(Cell(2, 1), 1)], [], MazeEnding.openEnd, 16, 0),
           'change-bit': (
@@ -251,9 +276,9 @@ void main() {
             9,
             0,
           ),
-          'first-write': ([(Cell(1, 1), 1)], [], MazeEnding.openEnd, 10, 0),
-          'two-arrivals': ([(Cell(1, 1), 4)], [], MazeEnding.wrongOutput, 5, 0),
-          'needle-eye': ([(Cell(3, 1), 1)], [], MazeEnding.lit, 13, 7),
+          'first-write': ([(Cell(1, 1), 1)], [], MazeEnding.outputFull, 6, 5),
+          'two-arrivals': ([(Cell(1, 1), 4)], [], MazeEnding.outputFull, 5, 3),
+          'needle-eye': ([(Cell(3, 1), 1)], [], MazeEnding.lit, 13, 3),
           'archive-receipt': (
             [(Cell(1, 1), 1), (Cell(4, 3), 2)],
             [],
@@ -262,7 +287,7 @@ void main() {
             0,
           ),
           'two-sources': ([(Cell(2, 1), 1)], [], MazeEnding.wrongSink, 4, 0),
-          'one-arrow': ([(Cell(0, 1), 4)], [], MazeEnding.orbit, 13, 0),
+          'one-arrow': ([(Cell(0, 1), 4)], [], MazeEnding.lit, 6, 3),
           'next-exit': ([(Cell(2, 2), 1)], [], MazeEnding.wrongReceiver, 9, 0),
           'read-the-bit': ([(Cell(2, 1), 1)], [], MazeEnding.blockedPort, 8, 0),
         };

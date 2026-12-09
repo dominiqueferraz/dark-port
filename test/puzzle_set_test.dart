@@ -96,6 +96,26 @@ void main() {
     );
   }
 
+  test('collecting T1 on a 139-beat exchange earns Token Run', () {
+    final run = assemble(12, routes[12]!.first);
+    expect(run.dropFitting(const Cell(12, 4), const Cell(8, 3)), isTrue);
+    play(run);
+    expect(run.ending, MazeEnding.outputFull);
+    expect((run.beat, run.solutionStars), (139, 5));
+  });
+
+  test('the 25-beat Relay Copies shortcut earns the token bonus', () {
+    final run = assemble(15, routes[15]![2]);
+    expect(run.dropFitting(const Cell(2, 3), const Cell(3, 9)), isTrue);
+    // Turn the relocated Copy from north to south.
+    for (var i = 0; i < 2; i++) {
+      expect(run.fit(const Cell(3, 9), BuildTool.copy), isTrue);
+    }
+    play(run);
+    expect(run.ending, MazeEnding.outputFull);
+    expect((run.beat, run.solutionStars), (25, 5));
+  });
+
   test('Dock Receipt trades the short route for the token loop', () {
     for (final (route, receiptBeat, token) in [
       (routes[8]!.first, 7, false),
@@ -109,7 +129,7 @@ void main() {
   });
 
   test('the shortcut brings a token-bearing 1 to the locked archive', () {
-    final run = assemble(18, routes[18]!.single);
+    final run = assemble(18, routes[18]!.first);
     expect(run.turnJunction(const Cell(3, 1)), isTrue);
     expect(run.turnJunction(const Cell(3, 1)), isTrue);
     expect(run.turnJunction(const Cell(3, 3)), isTrue);
@@ -936,15 +956,15 @@ void main() {
     expect(layout.point(const Cell(8, 9)).dy - link.dy, lessThan(5.0));
 
     final negativeSpace = MazeBoardLayout(MazeSheet.atSlot(23));
-    final token = negativeSpace.point(const Cell(10, 3));
+    final token = negativeSpace.point(const Cell(11, 5));
     final output = negativeSpace.point(const Cell(11, 3));
-    expect(output.dx - token.dx, greaterThan(1));
+    expect(token.dy - output.dy, greaterThan(1));
   });
 
   test('small sheets leave visible fiber between a station and a loose clip', () {
     for (final (sheet, tool, token, clip, returnLead) in [
       (routeMemory.sheets[0], BuildTool.read, const Cell(5, 0), const Cell(4, 0), const Cell(4, 2)),
-      (routeMemory.sheets[1], BuildTool.write, const Cell(2, 2), const Cell(1, 2), const Cell(2, 4)),
+      (routeMemory.sheets[1], BuildTool.write, const Cell(6, 0), const Cell(5, 0), const Cell(6, 4)),
     ]) {
       final layout = MazeBoardLayout(sheet);
       expect(JunctionMaze(sheet: sheet).canFit(clip, tool), isTrue);

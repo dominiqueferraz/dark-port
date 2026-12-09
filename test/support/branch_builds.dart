@@ -7,14 +7,25 @@ const branchBuilds = <List<List<FitAction>>>[
   // One Arrow
   [
     [(BuildTool.turn, Cell(0, 1), 2)],
+    [(BuildTool.turn, Cell(0, 1), 4)],
   ],
   // Next Exit
   [
     [(BuildTool.toggle, Cell(2, 2), 1), (BuildTool.junction, Cell(3, 1), 1)],
+    [
+      (BuildTool.toggle, Cell(2, 2), 1),
+      (BuildTool.junction, Cell(3, 1), 1),
+      (BuildTool.junction, Cell(6, 1), 2),
+    ],
   ],
   // Read the Bit
   [
     [(BuildTool.sorter, Cell(2, 1), 1), (BuildTool.junction, Cell(3, 1), 1)],
+    [
+      (BuildTool.sorter, Cell(2, 1), 1),
+      (BuildTool.junction, Cell(3, 1), 1),
+      (BuildTool.junction, Cell(3, 3), 2),
+    ],
   ],
   [
     // Second Exit

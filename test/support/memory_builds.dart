@@ -10,7 +10,7 @@ final memoryBuilds = <List<ReplayRoute>>[
       fits: [(BuildTool.read, Cell(3, 0), 2)],
       junctions: [(Cell(6, 2), 1)],
       beats: 16,
-      stars: 7,
+      stars: 5,
     ),
     (
       fits: [(BuildTool.read, Cell(6, 1), 2)],
@@ -22,25 +22,43 @@ final memoryBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [(BuildTool.write, Cell(1, 2), 1)],
-      junctions: [(Cell(4, 2), 1)],
+      junctions: [(Cell(4, 2), 2)],
       beats: 24,
-      stars: 7,
+      stars: 5,
+    ),
+    (
+      fits: [(BuildTool.write, Cell(1, 2), 1)],
+      junctions: [(Cell(4, 2), 1)],
+      beats: 20,
+      stars: 3,
     ),
   ],
   [
     (
       fits: [(BuildTool.xor, Cell(6, 2), 1)],
-      junctions: [(Cell(3, 1), 2)],
+      junctions: [(Cell(3, 1), 1)],
       beats: 12,
-      stars: 7,
+      stars: 5,
+    ),
+    (
+      fits: [(BuildTool.xor, Cell(6, 2), 1)],
+      junctions: [(Cell(3, 1), 2)],
+      beats: 10,
+      stars: 3,
     ),
   ],
   [
     (
       fits: [(BuildTool.and, Cell(2, 2), 3)],
-      junctions: [(Cell(5, 0), 2)],
+      junctions: [(Cell(5, 0), 1)],
       beats: 12,
-      stars: 7,
+      stars: 3,
+    ),
+    (
+      fits: [(BuildTool.and, Cell(2, 2), 3)],
+      junctions: [(Cell(5, 0), 2)],
+      beats: 16,
+      stars: 5,
     ),
   ],
   [

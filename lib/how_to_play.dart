@@ -32,7 +32,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Solution stars',
-          description: 'Each puzzle has three stars. Tap the stars beside the puzzle title to see its goals. The beat count takes their place during playback. A delivery earns the first star. Try another route to collect the other stars across replays.',
+          description: 'Delivery earns the first star. Tap the stars beside the title to see what earns each bonus. Try a different passage, station order or digit at T1. Stars add up across successful runs. During playback the beat count takes their place.',
         ),
         const HelpEntry(
           title: 'Full Coverage',

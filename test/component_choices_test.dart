@@ -91,13 +91,13 @@ void main() {
         final run = JunctionMaze.fromBuild(build.build);
         play(run);
         if (run.ending!.won) {
-          expect((run.beat, run.solutionStars), run.beat == 10 ? (10, 7) : (30, 5));
+          expect((run.beat, run.solutionStars), run.beat == 10 ? (10, 3) : (30, 5));
           wins.add((cellLabel(cell), build.readerAt(cell)!.heading));
         }
         expect(build.fit(cell, BuildTool.clock), isTrue);
       }
     }
-    expect(legal, {'A2', 'A3', 'B4', 'C4', 'F4', 'D5', 'G5', 'E6', 'F6'});
+    expect(legal, {'A2', 'A3', 'B4', 'C4', 'D2', 'F4', 'D5', 'G5', 'E6', 'F6'});
     expect(wins, {
       ('A2', 1), ('A3', 1), ('B4', 0), ('C4', 0),
       ('F4', 0), ('G5', 1), ('E6', 2), ('F6', 2),

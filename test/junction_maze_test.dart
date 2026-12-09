@@ -781,7 +781,7 @@ void main() {
     expect(t.widget<IconButton>(nextPuzzle).onPressed, isNull);
 
     await tap(find.byKey(const ValueKey('tool-straight')));
-    final route = routes[1]!.single;
+    final route = routes[1]!.first;
     for (final (_, cell, taps) in route.fits) {
       for (var i = 0; i < taps; i++) {
         await tap(find.byKey(ValueKey('fit-${cell.x}-${cell.y}')));

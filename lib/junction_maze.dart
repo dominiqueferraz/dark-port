@@ -91,9 +91,11 @@ enum FiberPart {
 class FiberReceiver {
   const FiberReceiver(this.at, this.heading, this.part, {this.clockTarget, this.switchTarget})
     : inlets = const [];
-  const FiberReceiver.collector(this.at, this.inlets)
-    : part = FiberPart.output,
-      clockTarget = null,
+  const FiberReceiver.collector(
+    this.at,
+    this.inlets, {
+    this.part = FiberPart.output,
+  }) : clockTarget = null,
       switchTarget = null,
       heading = 0;
   // Each inlet is a travel heading that terminates at this station.
@@ -304,6 +306,25 @@ class MazePlate {
 }
 
 enum MazeRouteGoal {
+  zeroAtToken(
+    'Zero at T1',
+    'Send a 0 through T1 in its marked direction and complete the delivery.',
+  ),
+  separateReturn(
+    'Separate Return',
+    'Use the elbow detour through the middle panel and deliver to A1.',
+    passage: (Cell(10, 6), 0),
+  ),
+  inverterLoop(
+    'Inverter Loop',
+    'Take the outer inverter lead on the way to A1.',
+    passage: (Cell(14, 7), 1),
+  ),
+  fixedClockReturn(
+    'Fixed Clock Return',
+    'Use the printed clock on the long approach to East and deliver to A1.',
+    passage: (Cell(13, 5), 1),
+  ),
   shortPassage(
     'Short Passage',
     'Complete the delivery in {beats} beats or fewer.',
@@ -325,7 +346,7 @@ enum MazeRouteGoal {
   ),
   relayDelivery(
     'Relay Delivery',
-    'Fill OUT in 29 beats or fewer.',
+    'Fill OUT in 29 beats or fewer. Bring the final 1 into OUT from the east.',
     beatLimit: 29,
   ),
   shortCircuit(
@@ -335,8 +356,13 @@ enum MazeRouteGoal {
   ),
   shortExchange(
     'Short Exchange',
-    'Fill OUT in 139 beats or fewer.',
+    'Pass T1 as a 0, leave its token in place and fill OUT in 139 beats or fewer.',
     beatLimit: 139,
+  ),
+  lowerPassage(
+    'Lower Passage',
+    'Take the lower passage through the turned plate.',
+    passage: (Cell(6, 5), 1),
   ),
   upperPassage(
     'Upper Passage',
@@ -375,6 +401,7 @@ class MazeSheet {
     this.coverageStar = false,
     this.crossingMounts = const {},
     this.routingSites = const {},
+    this.bonusGoal,
     required this.routeGoal,
     required this.progressId,
     required this.title,
@@ -414,6 +441,7 @@ class MazeSheet {
   };
   final Set<Cell> routingSites;
   final MazeRouteGoal routeGoal;
+  final MazeRouteGoal? bonusGoal;
   String get number => '$group.$slot';
   // Completion follows this layout when its displayed slot changes.
   final String progressId;
@@ -921,6 +949,7 @@ class JunctionMaze {
   final collectedTokens = <Cell>{};
   int outputFilled = 0;
   int? lastWriteBeat;
+  int? _lastWriteHeading;
   final litSinks = <Cell>{};
   bool _nextSource = false;
   bool justLaunched = false;
@@ -947,24 +976,33 @@ class JunctionMaze {
     final pair = _gateInputs[at];
     return "${pair?[0]?.bit ?? '·'} ${pair?[1]?.bit ?? '·'}";
   }
-  bool _passedRouteGoal = false;
+  final _traveledGoals = <MazeRouteGoal>{};
   final _coveredCells = <Cell>{};
+
+  bool _earnedGoal(MazeRouteGoal goal) => switch (goal) {
+    MazeRouteGoal.tokenEscort => dockReceipt?.token == true,
+    MazeRouteGoal.outboundDock => dockReceipt?.token == false,
+    MazeRouteGoal.relayDelivery =>
+      _lastWriteHeading == 2 && beat <= goal.beatLimit!,
+    MazeRouteGoal.shortExchange =>
+      _traveledGoals.contains(MazeRouteGoal.zeroAtToken) &&
+          collectedTokens.isEmpty &&
+          beat <= goal.beatLimit!,
+    MazeRouteGoal.shortPassage => beat <= sheet.parBeats!,
+    _ when goal.beatLimit != null => beat <= goal.beatLimit!,
+    _ => _traveledGoals.contains(goal),
+  };
 
   int get solutionStars {
     if (ending?.won != true) return 0;
-    final limit = sheet.parBeats ?? sheet.routeGoal.beatLimit;
-    final route = switch (sheet.routeGoal) {
-      MazeRouteGoal.tokenEscort => dockReceipt?.token == true,
-      MazeRouteGoal.outboundDock => dockReceipt?.token == false,
-      _ => limit == null ? _passedRouteGoal : beat <= limit,
+    final earnedBonus = switch (sheet.bonusGoal) {
+      final goal? => _earnedGoal(goal),
+      null when sheet.coverageStar =>
+        _coveredCells.length == sheet.width * sheet.height,
+      null => collectedTokens.isNotEmpty &&
+          collectedTokens.length == sheet.tokenStations,
     };
-    final allTokens =
-        collectedTokens.isNotEmpty &&
-        collectedTokens.length == sheet.tokenStations;
-    final bonus = sheet.coverageStar
-        ? _coveredCells.length == sheet.width * sheet.height
-        : allTokens;
-    return 1 | (route ? 2 : 0) | (bonus ? 4 : 0);
+    return 1 | (_earnedGoal(sheet.routeGoal) ? 2 : 0) | (earnedBonus ? 4 : 0);
   }
 
   void step() {
@@ -1028,7 +1066,13 @@ class JunctionMaze {
       }
       advanced = true;
       pulse.incoming = heading;
-      if (sheet.routeGoal.passage == (next, heading)) _passedRouteGoal = true;
+      if (sheet.routeGoal.passage == (next, heading)) {
+        _traveledGoals.add(sheet.routeGoal);
+      }
+      final bonus = sheet.bonusGoal;
+      if (bonus != null && bonus.passage == (next, heading)) {
+        _traveledGoals.add(bonus);
+      }
       if (sheet.coverageStar) {
         _coveredCells.add(pulse.position);
         _coveredCells.add(next);
@@ -1244,6 +1288,9 @@ class JunctionMaze {
         case FiberPart.invert:
           pulse.digit = 1 - digit;
         case FiberPart.token:
+          if (digit == 0) {
+            _traveledGoals.add(MazeRouteGoal.zeroAtToken);
+          }
           if (device.accepts(heading, digit) && collectedTokens.add(next)) {
             pulse.tokens++;
           }
@@ -1256,6 +1303,7 @@ class JunctionMaze {
             ending = MazeEnding.wrongOutput;
           } else {
             lastWriteBeat = beat;
+            _lastWriteHeading = heading;
             outputFilled++;
             if (outputFilled == sheet.outputTarget.length) {
               ending = MazeEnding.outputFull;

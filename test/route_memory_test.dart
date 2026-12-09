@@ -101,8 +101,8 @@ void main() {
 
   test('the comparisons depend on which fiber supplies the second operand', () {
     for (final (slot, junction, turns) in [
-      (3, const Cell(3, 1), 1),
-      (4, const Cell(5, 0), 1),
+      (3, const Cell(3, 1), 2),
+      (4, const Cell(5, 0), 2),
     ]) {
       final run = assembleRoute(
         routeMemory.sheets[slot - 1],
@@ -112,7 +112,8 @@ void main() {
         expect(run.turnJunction(junction), isTrue);
       }
       play(run);
-      expect(run.ending, MazeEnding.wrongReceiver);
+      expect(run.ending, MazeEnding.openEnd);
+      expect(run.litSinks, isEmpty);
     }
     // Swapping the gates in Two Reports makes the stored 0 veto the final 1.
     final run = assembleRoute(routeMemory.sheets[23], memoryBuilds[23].first);

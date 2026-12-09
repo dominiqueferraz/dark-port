@@ -10,7 +10,7 @@ enum PuzzleLesson {
   source('Source', 'The source sends its marked bit along the arrow.'),
   receiver(
     'R1 · Receiver',
-    'R1 lights when a 1 arrives in the marked direction.',
+    'R1 lights when a 1 enters along any arrow pointing into the receiver.',
     terminal: FiberPart.receiver,
   ),
   zeroReceiver(
