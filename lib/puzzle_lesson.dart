@@ -35,7 +35,7 @@ enum PuzzleLesson {
   ),
   output(
     'Output',
-    'Bring the bits to OUT in the order shown in the OUT row, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.',
+    'Bring the bits to OUT in the order shown in the OUT row, one per beat. Follow the inlet arrows. An objective can name the inlet for the last digit. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.',
     terminal: FiberPart.output,
   ),
   sockets(

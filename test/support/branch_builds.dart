@@ -66,10 +66,8 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
     // Marked Exits
     [
       (BuildTool.sorter, Cell(7, 3), 1),
-      (BuildTool.straight, Cell(3, 3), 1),
-      (BuildTool.junction, Cell(10, 3), 2),
-      (BuildTool.invert, Cell(8, 3), 1),
-      (BuildTool.invert, Cell(8, 6), 1),
+      (BuildTool.invert, Cell(3, 3), 1),
+      (BuildTool.junction, Cell(10, 3), 1),
     ],
     [
       (BuildTool.sorter, Cell(7, 3), 1),
@@ -82,8 +80,7 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
     [
       (BuildTool.sorter, Cell(8, 2), 1),
       (BuildTool.sorter, Cell(5, 6), 3),
-      (BuildTool.invert, Cell(7, 6), 2),
-      (BuildTool.straight, Cell(8, 5), 2),
+      (BuildTool.invert, Cell(8, 5), 2),
     ],
     [
       (BuildTool.sorter, Cell(8, 2), 1),
@@ -199,13 +196,14 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
     [
       (BuildTool.turn, Cell(3, 1), 2),
       (BuildTool.toggle, Cell(1, 3), 3),
-      (BuildTool.invert, Cell(3, 0), 1),
+      (BuildTool.invert, Cell(4, 2), 2),
     ],
     [
       (BuildTool.turn, Cell(3, 1), 2),
       (BuildTool.toggle, Cell(1, 3), 3),
-      (BuildTool.invert, Cell(3, 0), 1),
+      (BuildTool.invert, Cell(4, 2), 2),
       (BuildTool.junction, Cell(1, 1), 2),
+      (BuildTool.invert, Cell(3, 0), 1),
     ],
   ],
   // Polarity Loop
@@ -213,13 +211,22 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
     [
       (BuildTool.turn, Cell(3, 0), 2),
       (BuildTool.sorter, Cell(3, 1), 2),
-      (BuildTool.invert, Cell(4, 1), 2),
     ],
     [
       (BuildTool.turn, Cell(3, 0), 2),
       (BuildTool.sorter, Cell(3, 1), 2),
       (BuildTool.invert, Cell(4, 1), 2),
       (BuildTool.junction, Cell(1, 2), 2),
+    ],
+    [
+      (BuildTool.turn, Cell(3, 0), 2),
+      (BuildTool.sorter, Cell(3, 1), 2),
+      (BuildTool.junction, Cell(1, 1), 2),
+    ],
+    [
+      (BuildTool.sorter, Cell(3, 0), 3),
+      (BuildTool.turn, Cell(3, 1), 2),
+      (BuildTool.junction, Cell(1, 1), 2),
     ],
   ],
   // Spiral Relay

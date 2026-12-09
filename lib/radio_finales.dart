@@ -17,6 +17,7 @@ final _radioFinales = [
     source: const Cell(1, 0),
     stock: const {
       BuildTool.clock: 1,
+      BuildTool.invert: 1,
       BuildTool.omniAntenna: 1,
       BuildTool.turn: 1,
       BuildTool.junction: 1,
@@ -27,7 +28,7 @@ final _radioFinales = [
     },
     fixtures: const [
       FiberReceiver(Cell(3, 1), 2, FiberPart.invert),
-      FiberReceiver(Cell(4, 1), 0, FiberPart.invert),
+      FiberReceiver(Cell(6, 0), 3, FiberPart.invert),
       FiberReceiver(Cell(4, 2), 2, FiberPart.invert),
       FiberReceiver(Cell(5, 3), 1, FiberPart.dock),
       FiberReceiver(Cell(2, 3), 0, FiberPart.zeroReceiver),

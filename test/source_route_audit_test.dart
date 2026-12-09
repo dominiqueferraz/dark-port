@@ -12,15 +12,6 @@ import 'support/source_route_audit.dart';
 // Each entry acknowledges one measured outcome. A new lead, a different
 // distance, or a cheaper winning build requires a fresh design review.
 const reviewed = <String, Map<String, String>>{
-  'branch-second-switch': {
-    'fixed-lead/A5/D5/3': 'Only the first of six ordered writes is automatic.',
-  },
-  'radio-narrow-beam': {
-    'fixed-lead/A4/D4/3': 'Aim selects the return that must deliver 1 to CLK.',
-  },
-  'radio-two-listeners': {
-    'fixed-lead/A4/E4/4': 'The broadcast feeds two branches. The build pairs a dock read with a carrier.',
-  },
   'radio-round-trip': {
     'fixed-lead/B3/F4/5':
         'The returning pulse reuses TX for its second clock read.',
@@ -38,12 +29,6 @@ const reviewed = <String, Map<String, String>>{
   },
   'radio-last-broadcast': {
     'fixed-lead/P4/N1/7': 'The relay must register the receipt before the separate archive carrier arrives.',
-  },
-  'memory-initial-value': {
-    'fixed-lead/A3/E3/4': 'The opening write is automatic. The return must supply the second digit.',
-  },
-  'memory-one-behind': {
-    'fewer-sites/5/2/68': 'Read and Copy still have to sample memory as the carrier writes, for all four output digits.',
   },
   'memory-final-dispatch': {
     'fixed-lead/P6/N3/7':
@@ -117,6 +102,12 @@ void main() {
       defaultOnly.findings['fixed-lead/A2/D2/3'],
       contains('source A2 → R1 D2'),
     );
+    final pacing = SourceRouteAudit(sheet, [
+      JunctionMaze(sheet: sheet),
+      JunctionMaze(sheet: sheet)..turnJunction(fork),
+    ]);
+    expect(pacing.referenceBeats, [3, 5]);
+    expect(pacing.signalChoices, isEmpty);
     expect(audit.referenceBeats, [5]);
     expect(audit.findings['untouched'], contains('3 beats'));
     expect(audit.findings.keys, containsAll(['faster/3', 'fewer-sites/3/0/3']));
@@ -253,6 +244,7 @@ void main() {
         audit.findings.keys.toSet(),
       );
       final messages = [
+        if (audit.signalChoices.isEmpty) 'No reference build changes a delivered digit, inlet, token, memory, gate, clock, or radio result.',
         if (const bool.fromEnvironment('ROUTE_AUDIT_DESIGN'))
           for (final lead in audit.straightLeads) 'DESIGN $lead',
         for (final key in unexpected) 'NEW $key: ${audit.findings[key]}',
@@ -284,8 +276,16 @@ void main() {
           '${sheet.title} [${sheet.progressId}] — reference beats ${audit.referenceBeats.join("/")}, '
           '${search.launches} small builds. Cutoffs (beat/pulse): ${search.beatCutoffs}/${search.pulseCutoffs}.',
         );
+        for (final difference in audit.signalChoices) {
+          stdout.writeln('  Choice: $difference');
+        }
         for (final lead in audit.emitterLeads.toList()..sort()) {
           stdout.writeln('  Emitter: $lead');
+        }
+        for (final entry in audit.straightLeadReadings.entries) {
+          stdout.writeln(
+            '  Straight: ${entry.key} | receiver inputs: ${entry.value}',
+          );
         }
         for (final key in expected.keys.where(audit.findings.containsKey)) {
           stdout.writeln(

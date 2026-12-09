@@ -82,14 +82,10 @@ void main() {
       play(swapped);
       expect(swapped.ending, MazeEnding.wrongOutput);
       expect(swapped.outputFilled, 0);
-      final beforeCopy = assembleRoute(
-        routeMemory.sheets[22],
-        memoryBuilds[22].first,
-      );
-      expect(beforeCopy.dropFitting(const Cell(3, 0), null), isTrue);
-      expect(beforeCopy.fit(const Cell(1, 0), BuildTool.read), isTrue);
-      play(beforeCopy);
-      expect(beforeCopy.ending, MazeEnding.wrongReceiver);
+      final bothZero = assembleRoute(routeMemory.sheets[22], memoryBuilds[22].first);
+      expect(bothZero.fit(const Cell(1, 2), BuildTool.read), isTrue);
+      play(bothZero);
+      expect(bothZero.ending, MazeEnding.wrongReceiver);
     },
   );
 
@@ -341,20 +337,21 @@ void main() {
     final sheet = routeMemory.sheets[7];
     for (final route in memoryBuilds[7]) {
       final run = assembleRoute(sheet, route);
-      final changes = <int>[];
+      final writes = <int>[];
       final reads = <int>[];
       while (run.ending == null && run.beat <= route.beats) {
-        final old = run.registerBit;
+        final samples = run.pulses.any((p) =>
+            p.position + headings[p.heading] == const Cell(4, 3));
         run.step();
-        if (run.registerBit != old) {
-          changes.add(run.registerBit);
+        if (samples) {
+          writes.add(run.registerBit);
           reads.add(
             run.pulses.singleWhere((p) => p.position == const Cell(4, 3)).digit,
           );
         }
       }
-      expect(changes, [1, 0, 1, 0]);
-      expect(reads, [0, 1, 0, 1]);
+      expect(writes, [1, 1, 0, 0, 1]);
+      expect(reads, [0, 1, 1, 0, 0]);
       expect(run.ending, MazeEnding.outputFull);
       final late = assembleRoute(sheet, route);
       expect(late.dropFitting(const Cell(4, 3), null), isTrue);

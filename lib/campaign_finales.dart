@@ -50,7 +50,8 @@ final _group1Finales = [
       BuildTool.invert: 2,
     },
     fixtures: const [
-      FiberReceiver(Cell(1, 1), 3, FiberPart.invert),
+      FiberReceiver(Cell(1, 2), 2, FiberPart.invert),
+      FiberReceiver(Cell(6, 0), 3, FiberPart.token),
       FiberReceiver(Cell(0, 0), 2, FiberPart.token),
       FiberReceiver(Cell(6, 4), 0, FiberPart.dock),
       FiberReceiver(Cell(1, 4), 0, FiberPart.archive),
@@ -106,7 +107,7 @@ final _group2Finales = [
     slot: 14,
     progressId: 'latch-loop',
     title: 'Latch Loop',
-    objective: 'Deliver the 0 to R0.',
+    objective: 'Register a 0 at B0 and deliver a 1 to R1.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 23,
     coverageStar: true,
@@ -122,10 +123,14 @@ final _group2Finales = [
     stock: const {
       BuildTool.turn: 1,
       BuildTool.toggle: 1,
-      BuildTool.invert: 1,
+      BuildTool.invert: 2,
       BuildTool.junction: 1,
     },
-    fixtures: const [FiberReceiver(Cell(4, 0), 0, FiberPart.zeroReceiver)],
+    fixtures: const [
+      FiberReceiver(Cell(2, 2), 0, FiberPart.dock),
+      FiberReceiver(Cell(0, 0), 2, FiberPart.invert),
+      FiberReceiver(Cell(4, 0), 0, FiberPart.receiver),
+    ],
   ),
   _chart(
     group: 2,
@@ -134,7 +139,7 @@ final _group2Finales = [
     title: 'Polarity Loop',
     objective: 'Register a 0 at B0 and deliver it to R0.',
     routeGoal: MazeRouteGoal.shortPassage,
-    parBeats: 30,
+    parBeats: 20,
     coverageStar: true,
     frames: const [(Cell(2, 2), 2, false)],
     rows: const [
@@ -153,6 +158,7 @@ final _group2Finales = [
       BuildTool.junction: 1,
     },
     fixtures: const [
+      FiberReceiver(Cell(0, 1), 2, FiberPart.invert),
       FiberReceiver(Cell(4, 0), 3, FiberPart.dock),
       FiberReceiver(Cell(4, 4), 1, FiberPart.zeroReceiver),
     ],

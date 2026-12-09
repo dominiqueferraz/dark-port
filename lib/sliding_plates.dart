@@ -14,10 +14,10 @@ MazeSheet _railSheet({required bool returnTrip}) {
     source: source,
     heading: 0,
     rows: const [
-      '........┌──┐',
-      '........│..│',
-      '........│..│',
-      '╶───────x──┘',
+      '..┌─────┐...',
+      '..│.....│...',
+      '..│.....│...',
+      '╶─x─────x...',
       '........│...',
       '........│...',
       '........│...',
@@ -28,13 +28,13 @@ MazeSheet _railSheet({required bool returnTrip}) {
     frames: const [(Cell(3, 2), 3, false)],
     rails: const {0: Cell(0, 4)},
     switchSites: {
-      const Cell(2, 3): 0,
+      const Cell(1, 3): 0,
       const Cell(7, 3): 0,
-      const Cell(8, 5): 0,
+      const Cell(4, 0): 0,
     },
     fixtures: [
       const FiberReceiver(receiver, 2, FiberPart.receiver),
-      const FiberReceiver(Cell(10, 0), 2, FiberPart.token),
+      const FiberReceiver(Cell(6, 0), 0, FiberPart.token),
       if (returnTrip)
         const FiberReceiver(secondReceiver, 2, FiberPart.zeroReceiver),
     ],
@@ -500,6 +500,7 @@ final _railApplications = [
       BuildTool.junction: 1,
     },
     fixtures: const [
+      FiberReceiver(Cell(7, 0), 0, FiberPart.tripSwitch, switchTarget: 0),
       FiberReceiver(Cell(2, 0), 0, FiberPart.dock),
       FiberReceiver(Cell(6, 1), 2, FiberPart.turn),
       FiberReceiver(Cell(0, 1), 2, FiberPart.zeroReceiver),

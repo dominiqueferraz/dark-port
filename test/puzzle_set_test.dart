@@ -102,7 +102,7 @@ void main() {
     expect((run.beat, run.solutionStars), (139, 5));
   });
 
-  test('the 25-beat Relay Copies shortcut earns the token bonus', () {
+  test('the 25-beat Relay Copies shortcut misses the final inlet', () {
     final run = assemble(15, routes[15]![2]);
     expect(run.dropFitting(const Cell(2, 3), const Cell(3, 9)), isTrue);
     // Turn the relocated Copy from north to south.
@@ -110,8 +110,8 @@ void main() {
       expect(run.fit(const Cell(3, 9), BuildTool.copy), isTrue);
     }
     play(run);
-    expect(run.ending, MazeEnding.outputFull);
-    expect((run.beat, run.solutionStars), (25, 5));
+    expect(run.ending, MazeEnding.wrongOutputInlet);
+    expect((run.beat, run.outputFilled, run.solutionStars), (25, 2, 0));
   });
 
   test('Dock Receipt trades the short route for the token loop', () {
@@ -967,13 +967,13 @@ void main() {
 
   test('small sheets leave visible fiber between a station and a loose clip', () {
     for (final (sheet, tool, token, clip, returnLead) in [
-      (routeMemory.sheets[0], BuildTool.read, const Cell(5, 0), const Cell(4, 0), const Cell(4, 2)),
+      (routeMemory.sheets[0], BuildTool.read, const Cell(2, 2), const Cell(1, 2), const Cell(5, 0)),
       (routeMemory.sheets[1], BuildTool.write, const Cell(6, 0), const Cell(5, 0), const Cell(6, 4)),
     ]) {
       final layout = MazeBoardLayout(sheet);
       expect(JunctionMaze(sheet: sheet).canFit(clip, tool), isTrue);
       expect(layout.point(token).dx - layout.point(clip).dx, greaterThan(1.25));
-      expect(layout.point(returnLead).dy - layout.point(token).dy, greaterThanOrEqualTo(2));
+      expect((layout.point(returnLead).dy - layout.point(token).dy).abs(), greaterThanOrEqualTo(2));
     }
 
     for (final size in [const Size(350, 240), const Size(540, 310)]) {

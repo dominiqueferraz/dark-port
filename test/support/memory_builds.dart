@@ -8,15 +8,15 @@ import 'plate_passages.dart';
 final _memoryCampaignBuilds = <List<ReplayRoute>>[
   [
     (
-      fits: [(BuildTool.read, Cell(3, 0), 2)],
+      fits: [(BuildTool.read, Cell(3, 2), 1)],
       junctions: [(Cell(6, 2), 1)],
-      beats: 16,
+      beats: 13,
       stars: 5,
     ),
     (
-      fits: [(BuildTool.read, Cell(6, 1), 2)],
+      fits: [(BuildTool.read, Cell(1, 2), 1)],
       junctions: [(Cell(6, 2), 1)],
-      beats: 16,
+      beats: 13,
       stars: 3,
     ),
   ],
@@ -102,10 +102,10 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
     (
       fits: [..._oneBehind, (BuildTool.junction, Cell(6, 4), 3)],
       junctions: [],
-      beats: 64,
+      beats: 87,
       stars: 3,
     ),
-    (fits: _oneBehind, junctions: [], beats: 68, stars: 5),
+    (fits: _oneBehind, junctions: [], beats: 91, stars: 5),
   ],
   [
     for (final route in radioBuilds[23])
@@ -298,7 +298,11 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
           (BuildTool.write, Cell(1, 6), 2),
           (BuildTool.read, Cell(2, 6), 1),
           (BuildTool.clock, Cell(2, 9), 1),
-          (BuildTool.clock, Cell(12, 9), 3),
+          if (short) ...[
+            (BuildTool.clock, Cell(12, 9), 3),
+            (BuildTool.invert, Cell(10, 3), 2),
+          ] else
+            (BuildTool.clock, Cell(9, 13), 3),
           (BuildTool.and, Cell(9, 6), 1),
           if (short)
             (BuildTool.elbow, Cell(6, 11), 4)
@@ -355,18 +359,18 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
       ),
   ],
   [
-    (fits: _held, junctions: [], beats: 15, stars: 5),
+    (fits: _held, junctions: [], beats: 10, stars: 5),
     (
-      fits: [..._held, (BuildTool.junction, Cell(4, 0), 3)],
+      fits: [..._held, (BuildTool.read, Cell(1, 2), 1), (BuildTool.junction, Cell(2, 0), 3)],
       junctions: [],
-      beats: 9,
+      beats: 8,
       stars: 3,
     ),
   ],
   [
-    (fits: _reports, junctions: [], beats: 19, stars: 5),
+    (fits: [..._reports, (BuildTool.read, Cell(5, 0), 1)], junctions: [], beats: 19, stars: 5),
     (
-      fits: [..._reports, (BuildTool.junction, Cell(7, 0), 3)],
+      fits: [..._reports, (BuildTool.read, Cell(4, 1), 2), (BuildTool.junction, Cell(7, 0), 3)],
       junctions: [],
       beats: 15,
       stars: 3,
@@ -407,13 +411,11 @@ const _dispatch = [
 ];
 
 const _held = [
-  (BuildTool.copy, Cell(2, 0), 2),
-  (BuildTool.read, Cell(3, 0), 1),
-  (BuildTool.xor, Cell(2, 1), 3),
+  (BuildTool.copy, Cell(1, 0), 2),
+  (BuildTool.xor, Cell(2, 2), 1),
 ];
 const _reports = [
   (BuildTool.write, Cell(1, 0), 1),
-  (BuildTool.read, Cell(5, 0), 1),
   (BuildTool.and, Cell(6, 1), 3),
   (BuildTool.or, Cell(3, 1), 3),
 ];

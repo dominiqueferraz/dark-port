@@ -194,8 +194,8 @@ void main() {
     // Each counterbuild spends the whole tray. The insert also has a faster win.
     const alternatives =
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
-          'rail-first-ferry': ([(Cell(2, 3), 1)], [], MazeEnding.openEnd, 2, 0),
-          'memory-initial-value': ([(Cell(3, 2), 1)], [(Cell(6, 2), 1)], MazeEnding.wrongOutput, 4, 0),
+          'rail-first-ferry': ([(Cell(1, 3), 1)], [], MazeEnding.openEnd, 2, 0),
+          'memory-initial-value': ([(Cell(6, 1), 2)], [(Cell(6, 2), 1)], MazeEnding.wrongOutput, 5, 0),
           'memory-saved-bit': ([(Cell(1, 2), 1)], [], MazeEnding.openEnd, 5, 0),
           'memory-change-detector': ([(Cell(6, 2), 3)], [(Cell(3, 1), 1)], MazeEnding.blockedPort, 6, 0),
           'memory-permission': ([(Cell(2, 2), 1)], [(Cell(5, 0), 1)], MazeEnding.blockedPort, 6, 0),
@@ -311,10 +311,9 @@ void main() {
     // Start with the Full Coverage build and change one printed pairing.
     for (final (group, slot, at, turns, ending) in [
       (1, 27, const Cell(1, 1), 1, MazeEnding.missingReceipt),
-      (1, 28, const Cell(4, 2), 1, MazeEnding.missingToken),
       (1, 29, const Cell(2, 1), 2, MazeEnding.wrongOutput),
       (2, 14, const Cell(2, 1), 1, MazeEnding.blockedPort),
-      (2, 15, const Cell(3, 2), 2, MazeEnding.wrongReceiver),
+      (2, 15, const Cell(3, 2), 2, MazeEnding.missingReceipt),
       (2, 16, const Cell(2, 3), 2, MazeEnding.missingToken),
       (3, 25, const Cell(1, 2), 2, MazeEnding.wrongReceiver),
       (3, 26, const Cell(3, 2), 1, MazeEnding.radioCollision),

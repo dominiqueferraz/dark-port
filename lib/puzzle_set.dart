@@ -575,7 +575,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.relayDelivery,
     progressId: 'relay-copies',
     title: 'Relay Copies',
-    objective: orderedOutputObjective,
+    objective: 'Fill OUT with {pattern}. Send the last digit in from the east.',
     frames: const [(Cell(10, 1), 7, true)],
     rows: const [
       '.....┌┐.....┌─┐...',
@@ -601,7 +601,7 @@ final _sheets = [
     },
     fixtures: const [
       FiberReceiver(Cell(13, 0), 2, FiberPart.invert),
-      FiberReceiver.collector(Cell(5, 9), [0, 1, 3, 2]),
+      FiberReceiver.collector(Cell(5, 9), [0, 1, 3, 2], finalInlet: 2),
       FiberReceiver(Cell(1, 7), 1, FiberPart.invert),
       FiberReceiver(Cell(2, 7), 1, FiberPart.token),
       FiberReceiver(Cell(6, 5), 1, FiberPart.token),
@@ -643,6 +643,7 @@ final _sheets = [
       BuildTool.invert: 1,
     },
     fixtures: const [
+      FiberReceiver(Cell(11, 5), 1, FiberPart.token),
       FiberReceiver(Cell(0, 6), 2, FiberPart.receiver),
       FiberReceiver(Cell(5, 0), 0, FiberPart.clock),
       FiberReceiver(Cell(4, 1), 3, FiberPart.dock),
@@ -742,7 +743,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.shortOrbit,
     progressId: 'halfway-round',
     title: 'Halfway Round',
-    objective: 'Deliver the 1 to R1.',
+    objective: 'Deliver the 0 to R0.',
     frames: const [(Cell(2, 1), 7, true)],
     rows: const [
       '....┌─┐....',
@@ -763,8 +764,8 @@ final _sheets = [
       BuildTool.clock: 2,
     },
     fixtures: const [
-      FiberReceiver(Cell(5, 3), 2, FiberPart.invert),
-      FiberReceiver(Cell(0, 5), 2, FiberPart.receiver),
+      FiberReceiver(Cell(8, 3), 0, FiberPart.invert),
+      FiberReceiver(Cell(0, 5), 2, FiberPart.zeroReceiver),
       FiberReceiver(Cell(9, 3), 0, FiberPart.token),
     ],
     driveSites: {Cell(10, 4): 0, Cell(5, 8): 0},
@@ -930,7 +931,8 @@ final _sheets = [
       BuildTool.invert: 1,
     },
     fixtures: const [
-      FiberReceiver(Cell(5, 6), 3, FiberPart.invert),
+      FiberReceiver(Cell(5, 7), 0, FiberPart.invert),
+      FiberReceiver(Cell(11, 9), 2, FiberPart.invert),
       FiberReceiver(Cell(5, 3), 0, FiberPart.token),
       FiberReceiver.collector(Cell(7, 0), [3]),
     ],

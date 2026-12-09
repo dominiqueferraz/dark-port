@@ -149,8 +149,14 @@ bool _movedContact(JunctionMaze run, Cell world) {
 class _Replay {
   final JunctionMaze run;
   late final int sites;
-  final leads = <_Lead>{};
+  final leadDigits = <_Lead, List<int>>{};
   final listeners = <Cell, Set<Cell>>{};
+  // Compare the work done by two winning builds without including timestamps,
+  // passive fiber, or the Short Passage award.
+  final signals = <String, List<String>>{};
+  void record(String part, Object value) =>
+      signals.putIfAbsent(part, () => []).add(value.toString());
+
   _Replay(this.run, Set<Cell> configuredJunctions, Set<Cell> commonFiber) {
     final sheet = run.sheet;
     sites = sheet.cells
@@ -168,7 +174,9 @@ class _Replay {
     };
     while (run.ending == null && run.beat < 2500 && run.pulses.length <= 256) {
       final before = run.pulses.toSet();
-      final arrivals = <(MazePulse, Cell, bool, _Lead)>[];
+      final contacts = <(MazePulse, Cell, int, int, FiberReceiver)>[];
+      final transfers = <(MazePulse, Cell, int, String)>[];
+      final arrivals = <(MazePulse, Cell, bool, int, _Lead)>[];
       final devices = <Cell, FiberPart>{};
       final split = <MazePulse, Cell>{};
       final values = <MazePulse, (Cell, String)>{};
@@ -176,8 +184,28 @@ class _Replay {
       for (final pulse in before) {
         final next = pulse.position + headings[pulse.heading];
         final cell = _launchCell(run, next);
+        final originPlate = run.plateAt(pulse.position),
+            nextPlate = run.plateAt(next);
+        if (originPlate != nextPlate) {
+          for (final plate in [originPlate, nextPlate]) {
+            if (plate < 0) continue;
+            final frame = sheet.plates[plate];
+            if (!frame.rotates && frame.railOffset == null) continue;
+            final entering = plate == nextPlate;
+            final contact = entering ? next : pulse.position;
+            transfers.add((
+              pulse,
+              next,
+              plate,
+              '${entering ? "enter" : "leave"} ${cellLabel(run.launchCellAt(contact, plate))} bearing ${run.rotations[plate] % 4}, ${run.shiftedPlates.contains(plate) ? "far" : "home"}',
+            ));
+          }
+        }
         final device = run.readerAt(next);
         final part = device?.part;
+        if (device != null && device.reads(pulse.heading)) {
+          contacts.add((pulse, next, pulse.heading, pulse.digit, device));
+        }
         if (part != null) devices[next] = part;
         if (part == FiberPart.copy &&
             device!.heading % 2 != pulse.heading % 2) {
@@ -215,6 +243,7 @@ class _Replay {
               pulse,
               cell,
               !fiberChoice,
+              pulse.digit,
               (
                 from: o.at,
                 to: next,
@@ -256,11 +285,85 @@ class _Replay {
         }
       }
       run.step();
-      for (final (pulse, cell, needsActivation, lead) in arrivals) {
+      for (final (pulse, at, plate, transfer) in transfers) {
+        if (pulse.position == at && !run.justLaunched) {
+          record('Plate ${plate + 1}', transfer);
+        }
+      }
+      for (final (pulse, at, heading, digit, device) in contacts) {
+        if (pulse.position != at || run.justLaunched) continue;
+        final part = device.part;
+        switch (part) {
+          case FiberPart.output:
+          case FiberPart.archive:
+          case FiberPart.receiver:
+          case FiberPart.zeroReceiver:
+            record(
+              '${part.label} ${cellLabel(at)}',
+              '$digit from ${const ['west', 'north', 'east', 'south'][heading]}',
+            );
+          case FiberPart.token:
+            if (run.activatedFittings.contains(device.at)) {
+              record('T1 ${cellLabel(device.at)}', 'collected');
+            } else if (digit == 0 &&
+                (sheet.routeGoal == MazeRouteGoal.zeroAtToken ||
+                    sheet.routeGoal == MazeRouteGoal.shortExchange)) {
+              record('T1 ${cellLabel(device.at)}', 'read 0');
+            }
+          case FiberPart.dock:
+            if (run.dockReceipt?.beat == run.beat &&
+                device.accepts(heading, digit)) {
+              record(
+                'B0 ${cellLabel(device.at)}',
+                run.dockReceipt!.token ? 'with token' : 'without token',
+              );
+            }
+          case FiberPart.and:
+          case FiberPart.or:
+          case FiberPart.xor:
+            record(
+              '${part.label} ${heading == device.heading ? "rear" : "side"}',
+              digit,
+            );
+          case FiberPart.invert:
+            final fixed = sheet.fixedReaders[device.at]?.part == part;
+            record(
+              fixed ? 'Printed NOT ${cellLabel(device.at)}' : 'Fitted NOT',
+              '$digit→${pulse.digit}',
+            );
+          case FiberPart.tripSwitch:
+            final fixed = sheet.fixedReaders[device.at]?.part == part;
+            record(
+              fixed ? 'Printed switch' : 'Fitted switch',
+              run.switchTargetAt(at),
+            );
+          case FiberPart.write:
+            record('Write', digit);
+          case FiberPart.read:
+            record('Read', pulse.digit);
+          default:
+            break;
+        }
+      }
+      for (final clock in run.clockReads) {
+        record('CLK ${clock.target}', clock.turn);
+      }
+      for (final plate in run.trippedPlates) {
+        record('Slide $plate', run.shiftedPlates.contains(plate));
+      }
+      for (final hop in run.radioHops) {
+        if (!run.radioCollisions.contains(hop.to)) {
+          record(
+            'RX ${cellLabel(hop.to)}',
+            '${hop.digit} from ${cellLabel(hop.from)}',
+          );
+        }
+      }
+      for (final (pulse, cell, needsActivation, digit, lead) in arrivals) {
         if (pulse.position == lead.to &&
             !run.justLaunched &&
             (!needsActivation || run.activatedFittings.contains(cell))) {
-          leads.add(lead);
+          leadDigits.putIfAbsent(lead, () => []).add(digit);
         }
       }
       for (final wave in run.outgoingRadio) {
@@ -319,8 +422,10 @@ class SourceRouteAudit {
   final findings = <String, String>{};
   final emitterLeads = <String>{};
   final straightLeads = <String>{};
+  final straightLeadReadings = <String, String>{};
   late final SmallBuildSearch search;
   late final List<int> referenceBeats;
+  final signalChoices = <String>[];
 
   SourceRouteAudit(
     MazeSheet sheet,
@@ -362,6 +467,17 @@ class SourceRouteAudit {
       throw StateError('Missing reference for ${sheet.title}');
     }
     referenceBeats = [for (final ref in references) ref.run.beat];
+    final first = references.first.signals;
+    for (final (index, alternative) in references.skip(1).indexed) {
+      for (final key in {...first.keys, ...alternative.signals.keys}) {
+        final a = first[key] ?? [], b = alternative.signals[key] ?? [];
+        if (!listEquals(a, b)) {
+          signalChoices.add(
+            'builds 1 and ${index + 2}: $key ${a.join(",")} / ${b.join(",")}',
+          );
+        }
+      }
+    }
     search = SmallBuildSearch(
       sheet,
       beatLimit: max(beatLimit, referenceBeats.reduce(max)),
@@ -403,12 +519,18 @@ class SourceRouteAudit {
         );
       }
     }
-    for (final lead in references.expand((r) => r.leads)) {
+    for (final lead in references.expand((r) => r.leadDigits.keys).toSet()) {
       final from = cellLabel(lead.from), to = cellLabel(lead.to);
       final description =
           '${lead.emitter} $from → ${lead.endpoint} $to | ${lead.steps} steps | ${lead.bends} bends | ${lead.fitted ? "same fitted fiber on all references" : "printed fiber"}';
       emitterLeads.add(description);
-      if (lead.steps >= 3 && lead.bends == 0) straightLeads.add(description);
+      if (lead.steps >= 3 && lead.bends == 0) {
+        straightLeads.add(description);
+        final readings = [
+          for (final r in references) r.leadDigits[lead]?.join() ?? 'unused',
+        ];
+        straightLeadReadings[description] = readings.join(' / ');
+      }
       final fromSource =
           lead.emitter == 'source' ||
           RegExp(r'^S[0-9]+$').hasMatch(lead.emitter);

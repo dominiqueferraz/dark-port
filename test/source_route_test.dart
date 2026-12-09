@@ -4,8 +4,87 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/maze_replay.dart';
 import 'support/radio_builds.dart';
+import 'support/memory_builds.dart';
+import 'support/group_builds.dart';
 
 void main() {
+  test('the exit must have the right bearing, digit and dock receipt', () {
+    final quarterTurn = fitPieces(MazeSheet.atSlot(20), [
+      (BuildTool.straight, const Cell(3, 3), 1),
+      (BuildTool.clock, const Cell(5, 8), 2),
+      (BuildTool.elbow, const Cell(7, 3), 3),
+    ]);
+    play(quarterTurn);
+    expect(
+      (quarterTurn.ending, quarterTurn.beat),
+      (MazeEnding.wrongReceiver, 26),
+    );
+
+    final undocked = fitPieces(branchingPassages.sheets[13], [
+      (BuildTool.turn, const Cell(3, 1), 3),
+      (BuildTool.junction, const Cell(2, 1), 1),
+    ]);
+    play(undocked);
+    expect((undocked.ending, undocked.beat), (MazeEnding.missingReceipt, 7));
+  });
+
+  test('the outer token unlocks the separate archive approach', () {
+    final run = assemble(28, routes[28]!.first);
+    expect(run.turnJunction(const Cell(4, 2)), isTrue);
+    play(run);
+    expect((run.ending, run.beat), (MazeEnding.recovered, 43));
+    expect(run.collectedTokens, {const Cell(6, 0)});
+    final clockless = fitPieces(run.sheet, [
+      (BuildTool.invert, const Cell(5, 4), 1),
+      (BuildTool.invert, const Cell(6, 3), 2),
+      (BuildTool.junction, const Cell(5, 2), 3),
+    ]);
+    play(clockless);
+    expect(clockless.ending, MazeEnding.wrongArchive);
+  });
+
+  test(
+    'the beam and the two reply circuits broadcast the chosen launch digit',
+    () {
+      for (final (sheet, builds) in [
+        (radioLinks.sheets[6], radioBuilds[6]),
+        (radioLinks.sheets[18], radioBuilds[18]),
+        (routeMemory.sheets[19], memoryBuilds[19]),
+      ]) {
+        for (final (index, build) in builds.indexed) {
+          final run = assembleRoute(sheet, build);
+          final calls = <(String, int)>[];
+          while (run.ending == null && run.beat <= build.beats) {
+            run.step();
+            for (final wave in run.outgoingRadio) {
+              calls.add((sheet.radioMounts[wave.from]!.channel, wave.digit));
+            }
+          }
+          expect(run.ending?.won, isTrue);
+          expect(calls, [
+            ('A', index == 0 ? 1 : 0),
+            if (sheet.slot != 7) ('B', 0),
+          ]);
+        }
+      }
+    },
+  );
+
+  test(
+    'a shared dock listener hears both transmitters and each carrier hears one',
+    () {
+      final sheet = radioLinks.sheets[7];
+      for (final (index, route) in radioBuilds[7].indexed) {
+        final run = assembleRoute(sheet, route);
+        final sender = index == 0 ? const Cell(5, 2) : const Cell(3, 3);
+        final receiver = index == 0 ? const Cell(8, 4) : const Cell(4, 6);
+        expect(run.radioPeers(sender).toSet(), {const Cell(2, 0), receiver});
+        final other = index == 0 ? const Cell(3, 3) : const Cell(5, 2);
+        expect(run.radioPeers(other).toSet(), {const Cell(2, 0)});
+      }
+    },
+  );
+
   test('Return Crossing can reuse moving clocks on both plates', () {
     for (final (near, far, stars) in [(1, 3, 3), (2, 1, 5)]) {
       final run = fitPieces(puzzleSet.sheets[5], [

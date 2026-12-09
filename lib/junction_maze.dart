@@ -91,16 +91,19 @@ enum FiberPart {
 /// A directional, inline optical receiver. Heading is the direction of travel.
 class FiberReceiver {
   const FiberReceiver(this.at, this.heading, this.part, {this.clockTarget, this.switchTarget})
-    : inlets = const [];
+    : inlets = const [], finalInlet = null;
   const FiberReceiver.collector(
     this.at,
     this.inlets, {
     this.part = FiberPart.output,
+    this.finalInlet,
   }) : clockTarget = null,
       switchTarget = null,
       heading = 0;
   // Each inlet is a travel heading that terminates at this station.
   final List<int> inlets;
+  // The travel heading required for the last digit, when the objective names one.
+  final int? finalInlet;
   bool reads(int travel) {
     if (part == FiberPart.tripSwitch) return true;
     if (part == FiberPart.clock) return travel % 2 == heading % 2;
@@ -404,12 +407,12 @@ enum MazeRouteGoal {
   ),
   lowerPassage(
     'Lower Passage',
-    'Take the lower passage through the turned plate.',
+    'Register the 0 before collecting T1, then take the lower passage.',
     passage: (Cell(6, 5), 1),
   ),
   upperPassage(
     'Upper Passage',
-    'Take the upper passage through the turned plate.',
+    'Carry T1 to the dock, then take the upper passage.',
     passage: (Cell(5, 3), 2),
   ),
   tokenEscort('Token Escort', 'Collect T1 before registering the 0 at B0.'),
@@ -739,6 +742,15 @@ class JunctionMaze {
     if (reader == null) return null;
     final heading = fittingHeading(reader);
     if (reader.heading == heading) return reader;
+    if (reader.inlets.isNotEmpty) {
+      final turn = heading - reader.heading;
+      return FiberReceiver.collector(
+        launch,
+        [for (final inlet in reader.inlets) (inlet + turn) % 4],
+        part: reader.part,
+        finalInlet: reader.finalInlet == null ? null : (reader.finalInlet! + turn) % 4,
+      );
+    }
     return FiberReceiver(
       launch,
       heading,
@@ -1052,6 +1064,9 @@ class JunctionMaze {
   final _coveredCells = <Cell>{};
 
   bool _earnedGoal(MazeRouteGoal goal) => switch (goal) {
+    MazeRouteGoal.lowerPassage =>
+      _traveledGoals.contains(goal) && dockReceipt?.token == false && collectedTokens.isNotEmpty,
+    MazeRouteGoal.upperPassage => _traveledGoals.contains(goal) && dockReceipt?.token == true,
     MazeRouteGoal.tokenEscort => dockReceipt?.token == true,
     MazeRouteGoal.outboundDock => dockReceipt?.token == false,
     MazeRouteGoal.relayDelivery =>
@@ -1392,6 +1407,9 @@ class JunctionMaze {
         case FiberPart.output:
           if (digit != sheet.outputTarget[outputFilled]) {
             ending = MazeEnding.wrongOutput;
+          } else if (outputFilled + 1 == sheet.outputTarget.length &&
+              device.finalInlet != null && heading != device.finalInlet) {
+            ending = MazeEnding.wrongOutputInlet;
           } else {
             activatedFittings.add(device.at);
             lastWriteBeat = beat;
@@ -1456,6 +1474,7 @@ enum MazeEnding {
   missingReceipt('Dock B needs a 0 before delivery.'),
   locked('A1 is locked. B0 needs a 0 on an earlier beat.'),
   missingToken('The bit reached A without the token.'),
+  wrongOutputInlet('The last digit entered OUT from the wrong side.'),
   wrongDock('The terminal dock needs a 0 in the marked direction.'),
   archiveShort('The last bit stopped at B0. A1 still needs its delivery.'),
   wrongArchive('The data arrived as a 0. Archive A needs a 1.'),

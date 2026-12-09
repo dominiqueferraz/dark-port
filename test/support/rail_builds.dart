@@ -14,9 +14,9 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
       stars: 3,
     ),
     (
-      fits: [(BuildTool.tripSwitch, Cell(8, 5), 1)],
-      junctions: [],
-      beats: 31,
+      fits: [(BuildTool.tripSwitch, Cell(4, 0), 1)],
+      junctions: [(Cell(2, 3), 1)],
+      beats: 25,
       stars: 5,
     ),
   ],
@@ -28,9 +28,9 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
       stars: 3,
     ),
     (
-      fits: [(BuildTool.tripSwitch, Cell(8, 5), 1)],
-      junctions: [],
-      beats: 63,
+      fits: [(BuildTool.tripSwitch, Cell(4, 0), 1)],
+      junctions: [(Cell(2, 3), 1)],
+      beats: 51,
       stars: 5,
     ),
   ],
@@ -298,7 +298,6 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.invert, Cell(1, 0), 1),
-        (BuildTool.tripSwitch, Cell(5, 0), 1),
       ],
       junctions: [],
       beats: 17,
@@ -320,7 +319,7 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.write, Cell(1, 0), 1),
-        (BuildTool.tripSwitch, Cell(5, 0), 1),
+        (BuildTool.tripSwitch, Cell(6, 1), 1),
         (BuildTool.tripSwitch, Cell(2, 1), 1),
         (BuildTool.read, Cell(5, 2), 1),
       ],
