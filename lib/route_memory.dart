@@ -4,6 +4,7 @@ final _memorySheets = [
   _chart(
     group: 4,
     slot: 1,
+    referenceBeats: 16,
     progressId: 'memory-initial-value',
     title: 'Initial Value',
     objective: 'Fill OUT with the digits shown in order.',

@@ -397,6 +397,7 @@ class MazeSheet {
     required this.slot,
     this.group = 1,
     this.parBeats,
+    this.referenceBeats,
     this.fillPlayingArea = false,
     this.coverageStar = false,
     this.crossingMounts = const {},
@@ -430,6 +431,9 @@ class MazeSheet {
   });
   final int group, slot;
   final int? parBeats;
+
+  /// Shortest reference delivery for sheets with a route goal and no par.
+  final int? referenceBeats;
   final bool fillPlayingArea, coverageStar;
   final Set<Cell> crossingMounts;
   // Draw each live mount separately so a fitted crossing replaces both strands.

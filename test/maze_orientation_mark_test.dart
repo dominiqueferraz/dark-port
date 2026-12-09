@@ -1,4 +1,5 @@
 import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -71,7 +72,7 @@ void main() {
       await t.pump();
       final clockRead = find.textContaining('W · CLK read 1');
       for (var beat = 0; beat < 40 && clockRead.evaluate().isEmpty; beat++) {
-        await t.pump(const Duration(milliseconds: 115));
+        await t.pump(JunctionMazeRoom.beatDurationFor(sheet));
       }
       expect(clockRead, findsOneWidget);
       expect(await hasInk(turned, ink), isTrue);

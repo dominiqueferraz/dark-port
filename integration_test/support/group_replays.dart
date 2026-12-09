@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/maze_store.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -94,8 +95,11 @@ void replayGroup({
           }
           await tester.tap(find.byTooltip('Play'));
           final result = find.byKey(const ValueKey('maze-delivery-result'));
+          final budgetPerBeat =
+              JunctionMazeRoom.beatDurationFor(sheet) +
+              const Duration(milliseconds: 35);
           final deadline = DateTime.now().add(
-            Duration(milliseconds: 3000 + 150 * route.beats),
+            const Duration(seconds: 3) + budgetPerBeat * route.beats,
           );
           while (result.evaluate().isEmpty &&
               DateTime.now().isBefore(deadline)) {

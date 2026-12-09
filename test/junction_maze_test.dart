@@ -794,7 +794,7 @@ void main() {
     }
     await t.tap(find.byTooltip('Play'));
     for (var i = 0; i <= route.beats; i++) {
-      await t.pump(const Duration(milliseconds: 115));
+      await t.pump(JunctionMazeRoom.beatDurationFor(MazeSheet.atSlot(1)));
     }
     expect(store.stars['first-fiber'], route.stars);
     expect(t.widget<IconButton>(nextPuzzle).onPressed, isNotNull);
@@ -855,9 +855,10 @@ void main() {
         await t.pumpAndSettle();
       }
 
+      final beat = JunctionMazeRoom.beatDurationFor(MazeSheet.atSlot(5));
       Future<void> until(Finder f) async {
         for (var i = 0; i < 350 && f.evaluate().isEmpty; i++) {
-          await t.pump(const Duration(milliseconds: 115));
+          await t.pump(beat);
         }
         expect(f, findsOneWidget);
       }

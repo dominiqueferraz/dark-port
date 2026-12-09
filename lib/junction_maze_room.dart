@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
@@ -28,6 +29,19 @@ part 'puzzle_help_widgets.dart';
 typedef _PartDrag = ({BuildTool tool, Cell? from});
 
 class JunctionMazeRoom extends StatefulWidget {
+  static Duration beatDurationFor(MazeSheet sheet) {
+    const slowest = 180;
+    const fastest = 115;
+    const shortRoute = 25;
+    final beats =
+        sheet.parBeats ??
+        sheet.routeGoal.beatLimit ??
+        sheet.referenceBeats ??
+        shortRoute;
+    final speedup = (beats - shortRoute).clamp(0, slowest - fastest);
+    return Duration(milliseconds: slowest - speedup);
+  }
+
   const JunctionMazeRoom({
     super.key,
     required this.sheet,
@@ -50,7 +64,7 @@ class JunctionMazeRoom extends StatefulWidget {
 }
 
 class _JunctionMazeRoomState extends State<JunctionMazeRoom>
-    with TickerProviderStateMixin, WidgetsBindingObserver {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late var run = JunctionMaze(sheet: widget.sheet);
   final undoBuilds = <MazeBuild>[];
   final redoBuilds = <MazeBuild>[];
@@ -66,16 +80,17 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   int revision = 0;
   late var contacts = rotationContacts(run.build);
   final paintedFibers = <Object, ui.Picture>{};
-  late final angles = [
-    for (final turns in run.rotations)
-      AnimationController.unbounded(vsync: this, value: turns.toDouble()),
-  ];
-  static const beatDuration = Duration(milliseconds: 115);
-  late final travel = AnimationController(vsync: this, duration: beatDuration);
+  late var angles = platePositions();
+  late var previousAngles = angles;
+  late final beatDuration = JunctionMazeRoom.beatDurationFor(widget.sheet);
+  late final travel = AnimationController(
+    vsync: this,
+    duration: beatDuration,
+    animationBehavior: AnimationBehavior.preserve,
+  );
   Map<MazePulse, ui.PathMetric> previousStrands = {};
   Map<MazePulse, ui.PathMetric> currentStrands = {};
   Timer? clock;
-  bool pausedRadio = false;
   bool get playing => clock != null;
   @override
   void initState() {
@@ -166,9 +181,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     stop();
-    for (final angle in angles) {
-      angle.dispose();
-    }
     travel.dispose();
     dragPosition.dispose();
     clearPaintedFibers();
@@ -183,13 +195,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 
   void stop() {
-    if (playing &&
-        run.ending == null &&
-        travel.isAnimating &&
-        (run.radioInFlight || run.arrivingRadio.isNotEmpty)) {
-      travel.stop();
-      pausedRadio = true;
-    }
+    if (playing && run.ending == null) travel.stop();
     clock?.cancel();
     clock = null;
   }
@@ -208,10 +214,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     inspectedRadio = null;
     contacts = rotationContacts(run.build);
     revision++;
-    for (final (i, angle) in angles.indexed) {
-      angle.value = run.rotations[i].toDouble();
-    }
-    pausedRadio = false;
+    angles = previousAngles = platePositions();
     travel.removeListener(radioAlarmAtCapture);
     travel.reset();
     previousStrands = {};
@@ -235,18 +238,18 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     GameAudio.play(context, BoardCue.disconnect);
   });
 
+  List<int> platePositions() => [
+    for (final (index, turns) in run.rotations.indexed)
+      run.shiftedPlates.contains(index) ? 1 : turns,
+  ];
+
   void advance() {
-    if (angles.any((a) => a.isAnimating)) {
-      if (!run.canBuild) return;
-      // Play accepts the chosen settings even during the last tap's turn.
-      for (final (i, angle) in angles.indexed) {
-        angle.value = run.rotations[i].toDouble();
-      }
-    }
     final launching = run.canBuild || run.justLaunched;
     final source = run.position;
     final launchHeading = run.heading;
     run.step();
+    previousAngles = angles;
+    angles = platePositions();
     previousStrands = currentStrands;
     currentStrands = {};
     if (context.sheet.usesFiberConsole &&
@@ -274,44 +277,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         currentStrands[pulse] = path.computeMetrics().first;
       }
     }
-    if (currentStrands.isNotEmpty ||
-        run.radioInFlight ||
-        run.arrivingRadio.isNotEmpty) {
-      if (MediaQuery.disableAnimationsOf(context)) {
-        travel.value = 1;
-      } else {
-        travel.forward(from: 0);
-      }
-    }
-    for (final index in run.trippedPlates) {
-      final stop = run.shiftedPlates.contains(index) ? 1.0 : 0.0;
-      if (MediaQuery.disableAnimationsOf(context)) {
-        angles[index].value = stop;
-      } else {
-        angles[index].animateTo(stop, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
-      }
-    }
-    for (final target
-        in run.clockReads
-            .where((r) => r.input == 1)
-            .map((r) => r.target)
-            .toSet()) {
-      final angle = angles[target];
-      final turns = run.rotations[target];
-      if (MediaQuery.disableAnimationsOf(context)) {
-        angle.value = turns.toDouble();
-      } else {
-        angle.animateTo(
-          turns.toDouble(),
-          duration: const Duration(milliseconds: 360),
-          curve: Curves.easeInOut,
-        );
-      }
-    }
+    // Fiber, radio and moving plates all use this beat's progress.
+    travel.forward(from: 0);
     if (run.ending != null) {
       stop();
       if (run.ending!.won) widget.onCompleted?.call(run.solutionStars);
       if (run.ending == MazeEnding.radioCollision &&
+          !MediaQuery.disableAnimationsOf(context) &&
           !layout.radioArrivedAt(run, run.position, travel.value)) {
         travel.addListener(radioAlarmAtCapture);
       } else {
@@ -372,8 +344,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       return;
     }
     if (run.ending != null) rewind();
-    if (pausedRadio) {
-      pausedRadio = false;
+    if (!run.canBuild && travel.value < 1) {
       final remaining = beatDuration * (1 - travel.value);
       travel.forward();
       clock = Timer(remaining, () => setState(startClock));
@@ -942,6 +913,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 painter: _FiberDrawing(
                   run,
                   layout,
+                  previousAngles,
                   angles,
                   travel,
                   reduceMotion,
@@ -1773,6 +1745,7 @@ class _FiberDrawing extends CustomPainter {
   _FiberDrawing(
     this.run,
     this.layout,
+    this.previousAngles,
     this.angles,
     this.travel,
     this.reduceMotion,
@@ -1787,10 +1760,19 @@ class _FiberDrawing extends CustomPainter {
     this.paintedFibers,
   ) : beat = run.beat,
       openJoint = run.openJoint,
-      super(repaint: Listenable.merge([...angles, travel]));
+      super(
+        repaint:
+            !reduceMotion &&
+                (currentStrands.isNotEmpty ||
+                    run.radioInFlight ||
+                    run.arrivingRadio.isNotEmpty ||
+                    !listEquals(previousAngles, angles))
+            ? travel
+            : null,
+      );
   final JunctionMaze run;
   final MazeBoardLayout layout;
-  final List<Animation<double>> angles;
+  final List<int> previousAngles, angles;
   final Animation<double> travel;
   final bool reduceMotion;
   final Map<MazePulse, ui.PathMetric> previousStrands, currentStrands;
@@ -1806,6 +1788,10 @@ class _FiberDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final board = run.sheet;
     final grid = _FiberGrid(size, layout), u = grid.pitch;
+    final progress = reduceMotion ? 1.0 : travel.value;
+    final plateProgress = Curves.easeInOut.transform(progress);
+    double angle(int index) =>
+        ui.lerpDouble(previousAngles[index], angles[index], plateProgress)!;
     // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
     canvas.clipRect(Offset.zero & size);
@@ -2257,11 +2243,11 @@ class _FiberDrawing extends CustomPainter {
           final start = middle + across * (sign * math.max(.27, radius * .76));
           canvas.drawLine(start, start + travel, guide);
         }
-        final shift = travel * angles[index].value;
+        final shift = travel * angle(index);
         canvas.translate(shift.dx, shift.dy);
       }
       canvas.translate(middle.dx, middle.dy);
-      if (plate.rotates) canvas.rotate(angles[index].value * math.pi / 2);
+      if (plate.rotates) canvas.rotate(angle(index) * math.pi / 2);
       canvas.translate(-radius, -radius);
       drawPlate(drawing.rim, drawing);
       // Keep the bearing inside the rounded rim and clear of the corner lanes.
@@ -2269,7 +2255,7 @@ class _FiberDrawing extends CustomPainter {
         orientationMark(
           drawing.rim.outerRect.topLeft + const Offset(.11, .11),
           index,
-          angles[index].value,
+          angle(index),
         );
       }
       for (final local in plate.sockets) {
@@ -2328,7 +2314,7 @@ class _FiberDrawing extends CustomPainter {
         for (final tip in contacts[target].stationary) {
           drawContact(tip, insertJoint(tip));
         }
-        canvas.rotate(angles[target].value * math.pi / 2);
+        canvas.rotate(angle(target) * math.pi / 2);
         Path insertPassage(Cell cell, FiberLane lane) {
           final center = drawing.localPoint(cell);
           final a = center + vec(lane.a) * .5, b = center + vec(lane.b) * .5;
@@ -2341,7 +2327,7 @@ class _FiberDrawing extends CustomPainter {
         orientationMark(
           const Offset(-.58, -1.28),
           target,
-          (plate.rotates ? angles[index].value : 0) + angles[target].value,
+          (plate.rotates ? angle(index) : 0) + angle(target),
           labelOffset: const Offset(.31, .24),
         );
         final strands = rotor.pattern.fibers;
@@ -2488,7 +2474,6 @@ class _FiberDrawing extends CustomPainter {
         }
       }
     }
-    final radioProgress = reduceMotion ? 1.0 : travel.value;
     final airborneBits = <(Offset, int)>[];
     void radioFront(RadioWave wave, {required bool receiving}) {
       final antenna = wave.antenna;
@@ -2499,8 +2484,8 @@ class _FiberDrawing extends CustomPainter {
       }
       final front = layout.wavefront(wave);
       final center = layout.point(wave.from);
-      final radius = front.radiusAt(radioProgress, receiving: receiving);
-      final opacity = receiving ? 1 - radioProgress * radioProgress : 1.0;
+      final radius = front.radiusAt(progress, receiving: receiving);
+      final opacity = receiving ? 1 - progress * progress : 1.0;
       if (opacity <= 0) return;
       if (radius > 0) {
         canvas.save();
@@ -2546,7 +2531,12 @@ class _FiberDrawing extends CustomPainter {
     final heads = {
       if (!painted)
         for (final e in currentStrands.entries)
-          e.key: _drawTravelLight(canvas, e.value, previousStrands[e.key]),
+          e.key: _drawTravelLight(
+            canvas,
+            e.value,
+            previousStrands[e.key],
+            progress,
+          ),
     };
     if (board.dispatches.isEmpty) {
       device(board.source, board.sourceHeading, SheetStyle.mazeIvory, ink);
@@ -2571,7 +2561,7 @@ class _FiberDrawing extends CustomPainter {
       final center = layout.point(cell);
       final antenna = cell == dragging ? null : run.antennaAt(cell);
       if (!run.canBuild && antenna == null) continue;
-      final reached = layout.radioArrivedAt(run, cell, radioProgress);
+      final reached = layout.radioArrivedAt(run, cell, progress);
       final collision = reached && run.radioCollisions.contains(cell);
       final missed = run.radioMisses.contains(cell);
       final received =
@@ -2660,12 +2650,12 @@ class _FiberDrawing extends CustomPainter {
           }
 
           if (plate.railOffset != null) {
-            final shift = drawing.railTravel * angles[owner].value;
+            final shift = drawing.railTravel * angle(owner);
             canvas.translate(shift.dx, shift.dy);
           } else if (plate.rotates) {
             turnAround(
               drawing.plateOrigin + drawing.rim.center,
-              angles[owner].value,
+              angle(owner),
             );
           }
           final rotor =
@@ -2674,7 +2664,7 @@ class _FiberDrawing extends CustomPainter {
             final insert = board.rotors[rotor];
             turnAround(
               drawing.plateOrigin + drawing.localPoint(insert.center),
-              angles[board.plates.length + rotor].value - insert.openingTurns,
+              angle(board.plates.length + rotor) - insert.openingTurns,
             );
           }
         }
@@ -2737,7 +2727,7 @@ class _FiberDrawing extends CustomPainter {
         run.ending != MazeEnding.radioUnheard) {
       for (final pulse in run.visiblePulses) {
         if (pulse.incoming == null &&
-            !layout.radioArrivedAt(run, pulse.position, radioProgress)) {
+            !layout.radioArrivedAt(run, pulse.position, progress)) {
           continue;
         }
         final c = layout.point(pulse.position);
@@ -2786,8 +2776,9 @@ class _FiberDrawing extends CustomPainter {
     Canvas canvas,
     ui.PathMetric strand,
     ui.PathMetric? previous,
+    double progress,
   ) {
-    final distance = strand.length * travel.value;
+    final distance = strand.length * progress;
     final head = strand.getTangentForOffset(distance)!.position;
     final pen = Paint()
       ..style = PaintingStyle.stroke

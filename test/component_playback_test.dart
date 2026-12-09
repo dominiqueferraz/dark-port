@@ -1,4 +1,5 @@
 import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -7,12 +8,108 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/board_paint.dart';
+import 'support/group_builds.dart';
+import 'support/maze_replay.dart';
+import 'support/rail_builds.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
 
+  test('published puzzles use their route length to set the beat', () {
+    for (final sheet in [...allMazeSheets, doubleSpiral]) {
+      expect(
+        sheet.parBeats ?? sheet.routeGoal.beatLimit ?? sheet.referenceBeats,
+        isNotNull,
+        reason: sheet.title,
+      );
+    }
+    for (final sheet in puzzleSet.sheets.where(
+      (s) => s.referenceBeats != null,
+    )) {
+      final beats = routes[sheet.slot]!.map((route) => route.beats).toList()
+        ..sort();
+      expect(sheet.referenceBeats, beats.first, reason: sheet.title);
+    }
+    for (final (slot, milliseconds) in [(1, 180), (6, 141), (11, 115)]) {
+      expect(
+        JunctionMazeRoom.beatDurationFor(MazeSheet.atSlot(slot)),
+        Duration(milliseconds: milliseconds),
+      );
+    }
+  });
+
   for (final style in SheetStyle.playerThemes) {
+    final ferry = railBuilds.first.first;
+    for (final (sheet, fits, junctions, beats) in [
+      for (final slot in [1, 3, 6, 11])
+        (
+          MazeSheet.atSlot(slot),
+          routes[slot]!.first.fits,
+          routes[slot]!.first.junctions,
+          routes[slot]!.first.beats,
+        ),
+      (slidingPlates.sheets.first, ferry.fits, ferry.junctions, ferry.beats),
+    ]) {
+      testWidgets(
+        '${style.name} plays ${sheet.title} at one beat per interval',
+        (t) async {
+          await openSheet(t, sheet, style, reduceMotion: false);
+          for (final action in fits) {
+            await replayFit(t, sheet, action);
+          }
+          for (final (cell, taps) in junctions) {
+            for (var i = 0; i < taps; i++) {
+              await t.tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
+              await t.pump();
+            }
+          }
+
+          final beat = JunctionMazeRoom.beatDurationFor(sheet);
+          await t.tap(find.byTooltip('Play'));
+          await t.pump();
+          const lastMillisecond = Duration(milliseconds: 1);
+          await t.pump(beat - lastMillisecond);
+          expect(find.text('Beat 1'), findsOneWidget);
+          await t.pump(lastMillisecond);
+          for (var n = 2; n < beats; n++) {
+            expect(find.text('Beat $n'), findsOneWidget);
+            await t.pump(beat);
+          }
+          expect(
+            find.byKey(const ValueKey('maze-delivery-result')),
+            findsOneWidget,
+          );
+          expect(find.byTooltip('Replay'), findsOneWidget);
+        },
+      );
+    }
+
+    testWidgets('${style.name} pause preserves the rest of a fiber beat', (
+      t,
+    ) async {
+      final sheet = MazeSheet.atSlot(1);
+      await openSheet(t, sheet, style, reduceMotion: false);
+      await replayFit(t, sheet, routes[1]!.first.fits.single);
+      await t.tap(find.byTooltip('Play'));
+      await t.pump();
+      const lastMillisecond = Duration(milliseconds: 1);
+      final halfBeat = JunctionMazeRoom.beatDurationFor(sheet) * .5;
+      await t.pump(halfBeat);
+      expect(find.text('Beat 1'), findsOneWidget);
+
+      await t.tap(find.byTooltip('Pause'));
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.byTooltip('Play'));
+      await t.pump();
+      await t.pump(halfBeat - lastMillisecond);
+      expect(find.text('Beat 1'), findsOneWidget);
+      await t.pump(lastMillisecond);
+      expect(find.text('Beat 2'), findsOneWidget);
+      await t.tap(find.byTooltip('Rewind'));
+      await t.pump();
+    });
+
     testWidgets(
       '${style.name} hides sockets and joins fitted fiber until rewind',
       (t) async {

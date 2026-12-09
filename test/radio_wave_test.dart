@@ -89,7 +89,7 @@ void main() {
             }
           }
           await tap(find.byTooltip('Play'));
-          const beat = Duration(milliseconds: 115);
+          final beat = JunctionMazeRoom.beatDurationFor(sheet);
           for (var n = 2; n <= 14; n++) {
             await t.pump(beat);
           }
@@ -97,7 +97,7 @@ void main() {
           const captured = 'Interference at K6 · 2 RX decoded';
           if (!reduceMotion) {
             expect(find.text('Radio bit in flight'), findsOneWidget);
-            await t.pump(const Duration(milliseconds: 49));
+            await t.pump(beat * .43);
             final nearOnly = find.text('Interference at K6 · 0 RX decoded');
             expect(nearOnly, findsOneWidget);
             await tap(find.byTooltip('Pause'));
@@ -105,7 +105,7 @@ void main() {
             expect(nearOnly, findsOneWidget);
             await tap(find.byTooltip('Play'));
             expect(find.text('Beat 14'), findsOneWidget);
-            await t.pump(const Duration(milliseconds: 45));
+            await t.pump(beat * .39);
           }
           expect(find.text(captured), findsOneWidget);
           await tap(find.byTooltip('Rewind'));

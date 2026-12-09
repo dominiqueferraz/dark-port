@@ -8,19 +8,23 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> openSheet(WidgetTester t, MazeSheet sheet, SheetStyle style) =>
-    t.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: child!,
-        ),
-        home: SheetLook(
-          choice: SheetLookChoice(style: style),
-          child: JunctionMazeRoom(sheet: sheet),
-        ),
-      ),
-    );
+Future<void> openSheet(
+  WidgetTester t,
+  MazeSheet sheet,
+  SheetStyle style, {
+  bool reduceMotion = true,
+}) => t.pumpWidget(
+  MaterialApp(
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+      child: child!,
+    ),
+    home: SheetLook(
+      choice: SheetLookChoice(style: style),
+      child: JunctionMazeRoom(sheet: sheet),
+    ),
+  ),
+);
 
 Future<Color> sampleBoard(
   WidgetTester t,

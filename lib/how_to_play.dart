@@ -80,7 +80,7 @@ class HowToPlay extends StatelessWidget {
         const HelpEntry(title: 'Tray', description: trayRule),
         const HelpEntry(
           title: 'Play and Pause',
-          description: 'Play runs the pulse. Pause holds it in place.',
+          description: 'Play advances the bits one beat at a time. Longer puzzles play at a quicker pace. Plates turn or slide within a beat. Pause holds the current motion, and Play resumes it.',
         ),
         const HelpEntry(
           title: 'Rewind',

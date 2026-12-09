@@ -1281,7 +1281,8 @@ void main() {
             await t.tap(find.text('Beat 1'));
             await t.pump();
             expect(find.text('Beat 1'), findsOneWidget);
-            await t.pump(Duration(milliseconds: 115 * (actions.beats + 1)));
+            final beat = JunctionMazeRoom.beatDurationFor(sheet);
+            await t.pump(beat * (actions.beats + 1));
             expect(wins, 1, reason: '${sheet.number} build ${i + 1}');
             expect(stars, findsOneWidget);
             final readout = find.byType(OutputReadout);

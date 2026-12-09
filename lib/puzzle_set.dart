@@ -10,6 +10,7 @@ MazeSheet _chart({
   required int slot,
   int group = 1,
   int? parBeats,
+  int? referenceBeats,
   bool fillPlayingArea = false,
   bool coverageStar = false,
   MazeRouteGoal? bonusGoal,
@@ -137,6 +138,7 @@ MazeSheet _chart({
     slot: slot,
     group: group,
     parBeats: parBeats,
+    referenceBeats: referenceBeats,
     fillPlayingArea: fillPlayingArea,
     coverageStar: coverageStar,
     crossingMounts: crossingMounts,
@@ -294,6 +296,7 @@ final _sheets = [
   ),
   _chart(
     slot: 6,
+    referenceBeats: 64,
     routeGoal: MazeRouteGoal.lowerReturn,
     progressId: 'return-crossing',
     title: 'Return Crossing',
@@ -326,6 +329,7 @@ final _sheets = [
   ),
   _chart(
     slot: 7,
+    referenceBeats: 7,
     progressId: 'change-bit',
     title: 'Change Bit',
     objective: 'Deliver the 0 to R0.',
@@ -368,6 +372,7 @@ final _sheets = [
   ),
   _chart(
     slot: 9,
+    referenceBeats: 23,
     routeGoal: MazeRouteGoal.lowerLoop,
     // Keep delivery credit from the original Switchback save.
     progressId: '1.8',
@@ -607,6 +612,7 @@ final _sheets = [
   ),
   _chart(
     slot: 16,
+    referenceBeats: 57,
     bonusGoal: MazeRouteGoal.lowerPassage,
     routeGoal: MazeRouteGoal.upperPassage,
     progressId: 'hold-position',
@@ -692,6 +698,7 @@ final _sheets = [
   ),
   _chart(
     slot: 19,
+    referenceBeats: 41,
     bonusGoal: MazeRouteGoal.outboundDock,
     routeGoal: MazeRouteGoal.tokenEscort,
     progressId: 'twin-needles',
@@ -851,6 +858,7 @@ final _sheets = [
   ),
   _chart(
     slot: 24,
+    referenceBeats: 62,
     bonusGoal: MazeRouteGoal.tokenEscort,
     routeGoal: MazeRouteGoal.outboundDock,
     progressId: 'counterflow',
