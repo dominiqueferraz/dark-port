@@ -40,6 +40,8 @@ MazeSheet _chart({
   const marks = <String, List<FiberLane>>{
     '─': [(a: 0, b: 2)],
     '│': [(a: 1, b: 3)],
+    // A horizontal strand passes above a separate, capped southern lead.
+    '╥': [(a: 0, b: 2), (a: 1, b: -1)],
     '┌': [(a: 0, b: 1)],
     '┐': [(a: 1, b: 2)],
     '┘': [(a: 2, b: 3)],
@@ -277,9 +279,9 @@ final _sheets = [
     frames: const [(Cell(1, 1), 5, true)],
     rows: const [
       '...╷.......',
-      '...│.......',
-      '..╷│..╶o┐..',
-      '╶─┘└────o─┐',
+      '...└┐......',
+      '..╷.└┐╶o┐..',
+      '╶─┘..└──o─┐',
       '...╷....│.│',
       '...│....│.│',
       '...│╶o─┐│.│',
@@ -318,8 +320,10 @@ final _sheets = [
     heading: 0,
     stock: const {BuildTool.junction: 2, BuildTool.clock: 3},
     fixtures: const [
+      FiberReceiver(Cell(10, 8), 3, FiberPart.invert),
+      FiberReceiver(Cell(7, 6), 2, FiberPart.invert),
       FiberReceiver(Cell(11, 6), 2, FiberPart.invert),
-      FiberReceiver(Cell(9, 5), 2, FiberPart.token),
+      FiberReceiver(Cell(9, 6), 0, FiberPart.token),
       FiberReceiver(Cell(0, 5), 2, FiberPart.receiver),
     ],
     // The departure loop and the lower return turn West. The transfer

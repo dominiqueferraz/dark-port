@@ -20,7 +20,7 @@ enum PuzzleLesson {
   ),
   dock(
     'B0 · Dock',
-    'B0 records the first 0 that follows its arrow. A bypass leaves B0 unread. An inline dock passes the bit on. At a fiber end, B0 takes the 0 and the other bits keep moving.',
+    'B0 records the first 0 that follows its arrow. A bypass leaves B0 unread. On a moving plate, the dock and its arrow turn together. An inline dock passes the bit on. At a fiber end, B0 takes the 0 and the other bits keep moving.',
     terminal: FiberPart.dock,
   ),
   archive(
@@ -98,7 +98,7 @@ enum PuzzleLesson {
   directionalAntenna.tool(BuildTool.directionalAntenna),
   radioChannels(
     'Radio channels',
-    'Tap an antenna to see its range. An omnidirectional antenna shows a circle. A directional antenna shows a quarter circle pointing in its aim direction. Highlighted stations can exchange a bit on the next beat. A recovered pulse can feed a transmitter on the same channel or a different one.',
+    'Tap an antenna to see its range. An omnidirectional antenna shows a circle. A directional antenna shows a quarter circle pointing in its aim direction. Highlighted stations can exchange a bit on the next beat. Trace the fiber from RX to see which digit reaches the next transmitter or receiver.',
   ),
   interference(
     'Radio interference',
@@ -161,7 +161,7 @@ enum PuzzleLesson {
     copy =>
       'Aim Copy’s arrow along the branch. A bit crossing the arrow keeps going straight and sends a duplicate down the branch.',
     transceiver =>
-      'Fit the transceiver at a marked station. Link TX and RX on the same channel within each other’s range. Tap a station to see its coverage.',
+      'Trace the source to TX. Fit the transceiver at a marked station. Tap TX or RX to see which stations it can reach on its channel.',
     output =>
       'Send the digits to OUT in the order shown above Play. Only one bit can arrive per beat.',
     dock => 'B0 registers the first 0 that follows its arrow.',

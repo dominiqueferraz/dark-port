@@ -212,6 +212,7 @@ void main() {
       // These inverters guard shortcuts. Removing one lets the build win
       // without clocking the corresponding plate or insert.
       final guard = switch (sheet.progressId) {
+        'rim-circuit' => (0, const Cell(4, 2), const Cell(3, 3)),
         'relay-copies' => (4, const Cell(2, 4), const Cell(13, 0)),
         _ => null,
       };

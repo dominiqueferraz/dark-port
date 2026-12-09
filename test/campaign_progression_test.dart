@@ -225,10 +225,10 @@ void main() {
           'memory-permission': ([(Cell(2, 2), 1)], [(Cell(5, 0), 1)], MazeEnding.blockedPort, 6, 0),
           'memory-either-high': ([(Cell(5, 1), 3)], [], MazeEnding.blockedPort, 5, 0),
           'radio-listening-post': (
-            [(Cell(7, 0), 1)],
-            [(Cell(10, 2), 2)],
+            [(Cell(8, 0), 1)],
+            [(Cell(1, 2), 2), (Cell(10, 2), 2)],
             MazeEnding.lit,
-            12,
+            13,
             5,
           ),
           'radio-within-reach': (
@@ -240,7 +240,7 @@ void main() {
           ),
           'radio-aiming-line': (
             [(Cell(4, 3), 1)],
-            [],
+            [(Cell(1, 3), 1)],
             MazeEnding.radioUnheard,
             5,
             0,

@@ -194,7 +194,7 @@ final _branchingSheets = [
     slot: 7,
     progressId: 'branch-return-address',
     title: 'Return Address',
-    objective: 'Deliver the 0 to R0.',
+    objective: 'Register a 0 at B0 and deliver it to R0.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 33,
     frames: const [(Cell(0, 0), 9, false)],
@@ -218,6 +218,7 @@ final _branchingSheets = [
       BuildTool.elbow: 1,
     },
     fixtures: const [
+      FiberReceiver(Cell(3, 3), 3, FiberPart.dock),
       FiberReceiver(Cell(3, 2), 0, FiberPart.turn),
       FiberReceiver(Cell(2, 4), 0, FiberPart.turn),
       FiberReceiver(Cell(7, 8), 2, FiberPart.token),

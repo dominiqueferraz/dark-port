@@ -12,7 +12,7 @@ final _group1Finales = [
     frames: const [(Cell(1, 1), 2, true)],
     rows: const [
       '┌┐┌─╴',
-      '└xx─┐',
+      '└xa─┐',
       '┌qz┐│',
       '└┘└┘╵',
     ],
@@ -20,8 +20,8 @@ final _group1Finales = [
     heading: 3,
     stock: const {BuildTool.clock: 1, BuildTool.invert: 1},
     fixtures: const [
-      FiberReceiver(Cell(1, 1), 0, FiberPart.invert),
-      FiberReceiver(Cell(1, 0), 3, FiberPart.dock),
+      FiberReceiver(Cell(2, 2), 0, FiberPart.dock),
+      FiberReceiver(Cell(3, 3), 0, FiberPart.invert),
       FiberReceiver(Cell(4, 0), 0, FiberPart.zeroReceiver),
     ],
     driveSites: {Cell(4, 2): 0, Cell(3, 1): 0},
@@ -69,8 +69,8 @@ final _group1Finales = [
     frames: const [(Cell(1, 1), 2, true), (Cell(6, 1), 3, false)],
     rows: const [
       '┌┐┌─┐┌┐┌──┐┌┐',
-      '└xx─┘│...─+┘│',
-      '┌ax┐┌*.A.┐└─┘',
+      '└xx╥┘│...─+┘│',
+      '┌ax<qq.A.┐└─┘',
       '│││││O...o──┐',
       '└┘╵└┘└─┘└o──┘',
     ],

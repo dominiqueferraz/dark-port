@@ -83,7 +83,7 @@ void main() {
             'two-arrivals' => MazeEnding.outputShort,
             'archive-receipt' => MazeEnding.locked,
             'sealed-circuit' => MazeEnding.missingToken,
-            'rim-circuit' => MazeEnding.missingReceipt,
+            'rim-circuit' => i == 0 ? MazeEnding.wrongReceiver : MazeEnding.missingReceipt,
             'last-collection' => MazeEnding.wrongOutput,
             _ => MazeEnding.openEnd,
           });
@@ -837,8 +837,8 @@ void main() {
         }
       }
     }
-    expect(builds, 135600);
-    expect(wins, {(1, 3, false): 64, (2, 1, true): 64});
+    expect(builds, 96304);
+    expect(wins, {(1, 3, false): 32, (2, 1, true): 32});
   });
 
   test('a misplaced Return Crossing clock sends the bit into the capped return', () {

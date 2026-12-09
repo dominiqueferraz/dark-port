@@ -262,7 +262,7 @@ void main() {
         layout.point(cell) -
             Offset(0, MazeBoardLayout.radioBadgeSize.height / 2),
       );
-      const tx = Cell(4, 2), rx = Cell(8, 2), vacant = Cell(7, 0);
+      const tx = Cell(4, 2), rx = Cell(8, 2), vacant = Cell(8, 0);
       final socket = await border(vacant);
       await t.tap(find.byKey(const ValueKey('fit-8-2')));
       await t.pump();
