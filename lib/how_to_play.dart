@@ -42,8 +42,8 @@ class HowToPlay extends StatelessWidget {
             title: 'Fibers',
             leading: const FixedFiberIcon(),
             description: sheet.usesWatercolourPaper
-                ? 'Teal fibers are fixed. Ochre fibers are fitted.'
-                : 'Black jackets mark fixed fibers and red jackets mark fitted fibers. The bright tip shows the pulse.',
+                ? 'While building, teal fibers are fixed and ochre fibers are fitted. During playback, both are teal.'
+                : 'While building, fixed fibers have black jackets and fitted fibers have red jackets. During playback, both have black jackets. The bright tip shows the pulse.',
           ),
         ],
         const HelpEntry(
