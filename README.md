@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Puzzle Set** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 19 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 30 mazes about sending fiber bits by radio. Finish Last Broadcast to unlock **Route Memory**, 28 sheets that combine a one-bit register with XOR, AND and OR.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Fiber Foundations** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 19 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 30 mazes about sending fiber bits by radio. Finish Last Broadcast to unlock **Route Memory**, 28 sheets that combine a one-bit register with XOR, AND and OR.
 
 First Fiber teaches building and playback in one bubble. Later tips introduce new mechanics and group parts that work together. Crossing shows all three pairings. Tap anywhere to advance or close a tip. Open the sheet’s **Parts guide** for its pieces and terminals, or **How to play** on the title screen to revisit your discoveries.
 
@@ -31,7 +31,7 @@ First Fiber teaches building and playback in one bubble. Later tips introduce ne
 
 Branching Passages starts with one Turn, one Toggle and one Sorter on separate sheets. Sheets 2.14–2.16 revisit every cell on the Full Coverage build. Spiral Relay uses all nine tray tools.
 
-The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--puzzle-set) gives the reference builds and their measured beats. The [Group 2 register](switchback-maze-plan.md#group-2--branching-passages) covers the three-source switchboard, six-digit feedback circuit and two-plate return to the archive.
+The [sheet-by-sheet route record](switchback-maze-plan.md#group-1--fiber-foundations) gives the reference builds and their measured beats. The [Group 2 register](switchback-maze-plan.md#group-2--branching-passages) covers the three-source switchboard, six-digit feedback circuit and two-plate return to the archive.
 
 Dots mark the fiber contacts on both sides of a moving rim. They meet at every quarter-turn. Follow the connected passage to see which receiver, return or capped end the bit will reach.
 

@@ -747,7 +747,7 @@ void main() {
       }
 
       await picker(false, {'second-pass': 7, 'return-crossing': 7});
-      final group = find.bySemanticsLabel('Group 1. Puzzle Set');
+      final group = find.bySemanticsLabel('Group 1. Fiber Foundations');
       expect(t.getSemantics(group).value, contains('6 of 87 Solution Stars'));
       expect(find.text('GROUP 1'), findsNothing);
       final groupHint = find.byTooltip('Complete Last Collection to unlock');

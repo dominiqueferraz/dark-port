@@ -283,7 +283,12 @@ class MazeGroup {
   final List<MazeSheet> sheets;
 }
 
-final puzzleSet = MazeGroup(1, 'Puzzle Set', 'assets/groups/puzzle-set.webp', _sheets);
+final puzzleSet = MazeGroup(
+  1,
+  'Fiber Foundations',
+  'assets/groups/puzzle-set.webp',
+  _sheets,
+);
 final branchingPassages = MazeGroup(
   2,
   'Branching Passages',

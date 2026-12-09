@@ -22,7 +22,7 @@ import 'support/landscape.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('play the Puzzle Set through the landscape console', (
+  testWidgets('play the Fiber Foundations through the landscape console', (
     tester,
   ) async {
     await useLandscape(tester);
@@ -119,7 +119,7 @@ void main() {
             .onTap,
         isNull,
       );
-      await capture('puzzle-set');
+      await capture('fiber-foundations');
       Future<void> waitFor(Finder target) async {
         final deadline = DateTime.now().add(const Duration(seconds: 150));
         while (target.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {

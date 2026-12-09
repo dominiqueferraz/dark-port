@@ -1,6 +1,6 @@
 # Switchback maze plan
 
-Puzzle Set contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates adds 16 sheets, from First Slide through Receipt Handoff. Groups 6–8 are proposals.
+Fiber Foundations contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates adds 16 sheets, from First Slide through Receipt Handoff. Groups 6–8 are proposals.
 
 ## Fiber maze groups
 
@@ -24,7 +24,7 @@ The player finishes building before launch. The counter shows the current beat. 
 7. **Order by interacting decisions.** Teach fixed crossings before independent inserts. Add time-dependent returns, inter-plate transfers and retained state before asking the player to coordinate three plates, four inserts or multiple assigned receivers.
 8. **Prove it by playing.** Replay two distinct builds and a plausible wrong turn through the normal controls. On a clock-dependent route, hold or remove the decisive clock and trace where delivery fails. Rewind must restore the chosen settings. Check the catalog in Fiber Console.
 
-## Group 1 · Puzzle Set
+## Group 1 · Fiber Foundations
 
 A new tray mechanic uses a single tray tool. Token Bend introduces its fixed plate and elbow in one tip. Give the player at least two plausible approaches and a visible consequence for choosing between them. Print a compulsory two-ended connection when its setting cannot affect the solve. Keep a loose joint when it can connect another lead, change between winning builds, or be bypassed on a different route. The application sheets reuse it alongside earlier parts. Each group ends with three boards whose full-coverage replay visits every cell of the rectangle. Beats count cell advances and handoffs between sources. The field-coverage column counts each occupied cell of the rectangular sheet once, including its fiber sockets, junctions and insert seats. Zoom and the physical clearance around moving rims do not change this measure.
 
@@ -285,7 +285,7 @@ The variety review traced 241 reference builds across all 113 campaign sheets an
 
 | Group | Result |
 | --- | --- |
-| Puzzle Set | Relay Copies has a parallel-copy build and a one-Copy feedback build. Its unvisited inverter is a wrong-turn outcome covered by the component-choice replay. |
+| Fiber Foundations | Relay Copies has a parallel-copy build and a one-Copy feedback build. Its unvisited inverter is a wrong-turn outcome covered by the component-choice replay. |
 | Branching Passages | Second Switch generates a word through a continuous fiber return. Arrival Order instead uses two copies to change the delivery order. |
 | Radio Links | Carrier Word uses the same word to apply that earlier lesson to radio. Round Trip reuses a transmitter through plate turns. Parity Loop alternates channels without Copy. |
 | Route Memory | Running Difference samples the old register value before committing the new one. Its two splits serve separate operands and keep the carrier in motion. Shorter fixed leads cut 16 beats from each build. |
