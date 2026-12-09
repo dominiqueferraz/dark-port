@@ -3,6 +3,7 @@ import 'package:dark_port/maze_grid.dart';
 
 import 'group_builds.dart';
 import 'maze_replay.dart';
+import 'plate_passages.dart';
 
 const _crossedChannels = [
   (BuildTool.sorter, Cell(8, 3), 1),
@@ -28,7 +29,7 @@ const _twoPlates = [
   (BuildTool.invert, Cell(11, 3), 1),
   (BuildTool.clock, Cell(19, 7), 3),
 ];
-const radioBuilds = <List<ReplayRoute>>[
+const _radioCampaignBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [(BuildTool.transceiver, Cell(8, 2), 1)],
@@ -637,4 +638,66 @@ const _lastBroadcast = <FitAction>[
   (BuildTool.transceiver, Cell(12, 4), 1),
   (BuildTool.directionalAntenna, Cell(15, 3), 2),
   (BuildTool.omniAntenna, Cell(13, 0), 1),
+];
+
+final radioBuilds = [
+  ..._radioCampaignBuilds,
+  // Relay Yard
+  [
+    for (final beats in [16, 26, 29])
+      (
+        fits: [
+          (BuildTool.transceiver, Cell(6, 1), 1),
+          (BuildTool.transceiver, Cell(9, 1), 1),
+          (BuildTool.sorter, Cell(13, 1), 1),
+          if (beats == 16) ...[
+            (BuildTool.invert, Cell(5, 1), 1),
+            ...passage([(10, 1), (13, 1)]),
+          ] else ...[
+            ...passage([(10, 1), (11, 1), (11, 2), (10, 2), (10, 3), (11, 3)]),
+            for (final fitting in passage([(11, 3), (12, 3), (12, 1), (13, 1)]))
+              if (beats == 26 && fitting.$2 == const Cell(12, 2))
+                (BuildTool.invert, Cell(12, 2), 4)
+              else
+                fitting,
+          ],
+        ],
+        junctions: [(Cell(2, 1), beats == 16 ? 2 : 1), (Cell(4, 1), beats == 16 ? 1 : 2)],
+        beats: beats,
+        stars: beats == 16 ? 3 : 5,
+      ),
+  ],
+  // Air Bridge
+  [
+    withPassages(
+      _radioCampaignBuilds[9].first,
+      passage([(16, 7), (18, 7), (18, 10)]),
+      extraBeats: 1,
+    ),
+    withPassages(
+      _radioCampaignBuilds[9].last,
+      passage([(16, 7), (17, 7), (17, 9), (18, 9), (18, 10)]),
+      extraBeats: 1,
+    ),
+  ],
+  // Staggered Calls
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.copy, Cell(2, 3), 2),
+          (BuildTool.directionalAntenna, Cell(4, 0), 2),
+          (BuildTool.directionalAntenna, Cell(3, 9), short ? 2 : 1),
+          (BuildTool.transceiver, short ? Cell(6, 7) : Cell(5, 6), 1),
+          ...passage(
+            short
+                ? [(2, 3), (4, 3), (4, 1)]
+                : [(2, 3), (3, 3), (3, 2), (4, 2), (4, 1)],
+          ),
+        ],
+        junctions: <(Cell, int)>[],
+        beats: short ? 18 : 24,
+        stars: short ? 3 : 5,
+      ),
+  ],
 ];

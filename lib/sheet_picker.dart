@@ -8,7 +8,6 @@ import 'localization.dart';
 import 'junction_maze.dart';
 import 'maze_store.dart';
 import 'sheet_style.dart';
-import 'station_illustration.dart';
 import 'sheet_icons.dart';
 
 class SheetPicker extends StatefulWidget {
@@ -82,7 +81,7 @@ class _SheetPickerState extends State<SheetPicker> {
                   : SizedBox(
                       width: 94,
                       height: 46,
-                      child: const StationIllustration(),
+                      child: _groupIllustration(group),
                     ),
             ),
             const SizedBox(height: 12),
@@ -150,7 +149,6 @@ class _SheetPickerState extends State<SheetPicker> {
                                           child: _sheetCard(
                                             context,
                                             level,
-                                            allMazeSheets.indexOf(level),
                                             side,
                                             level == next,
                                           ),
@@ -176,10 +174,15 @@ class _SheetPickerState extends State<SheetPicker> {
   int _marks(MazeSheet sheet) => widget.stars[sheet.progressId] ?? 0;
   int _count(int marks) => [1, 2, 4].where((mask) => marks & mask != 0).length;
 
+  Widget _groupIllustration(MazeGroup group) => Image.asset(
+    group.illustration,
+    fit: BoxFit.contain,
+    excludeFromSemantics: true,
+  );
+
   Widget _groupCard(BuildContext context, double side, MazeGroup group) {
     final members = group.sheets;
     final done = members.where((s) => _marks(s) & 1 != 0).length;
-    final prior = allMazeSheets.indexOf(members.first) - 1;
     final unlocked = isMazeGroupOpen(group, widget.stars, widget.unlocked);
     final earned = members.fold(0, (sum, sheet) => sum + _count(_marks(sheet)));
     final total = members.length * 3;
@@ -187,15 +190,14 @@ class _SheetPickerState extends State<SheetPicker> {
       context,
       side: side,
       key: ValueKey('group-${group.number}'),
-      kind: 'GROUP',
-      scene: const StationIllustration(),
+      scene: _groupIllustration(group),
       title: context.t(group.title),
       number: '${group.number}',
       status: context.t(unlocked ? 'Open' : 'Locked'),
       hint: unlocked
           ? null
           : context.t('Complete {sheet} to unlock', {
-              'sheet': context.t(allMazeSheets[prior].title),
+              'sheet': context.t(prerequisiteFor(members.first)!.title),
             }),
       open: unlocked ? () => widget.onGroup(group.number) : null,
       current: unlocked && done < members.length,
@@ -221,7 +223,6 @@ class _SheetPickerState extends State<SheetPicker> {
   Widget _sheetCard(
     BuildContext context,
     MazeSheet level,
-    int i,
     double side,
     bool current,
   ) {
@@ -242,14 +243,13 @@ class _SheetPickerState extends State<SheetPicker> {
       context,
       side: side,
       key: ValueKey('open-${level.progressId}'),
-      kind: 'SHEET',
       title: title,
       number: level.number,
       status: status,
       hint: unlocked
           ? null
           : context.t('Complete {sheet} to unlock', {
-              'sheet': context.t(allMazeSheets[i - 1].title),
+              'sheet': context.t(prerequisiteFor(level)!.title),
             }),
       starLabel: context.t('{earned} of {total} Solution Stars', {
         'earned': count,
@@ -278,7 +278,6 @@ class _SheetPickerState extends State<SheetPicker> {
     BuildContext context, {
     required double side,
     required Key key,
-    required String kind,
     Widget? scene,
     required String title,
     required String number,
@@ -299,7 +298,11 @@ class _SheetPickerState extends State<SheetPicker> {
       label: scene == null
           ? '$number. $title'
           : "${context.t('Group {n}', {'n': number})}. $title",
-      value: '$status. $starLabel',
+      value: [
+        status,
+        if (complete && scene != null) context.t('Done'),
+        starLabel,
+      ].join('. '),
       onTap: open,
       excludeSemantics: true,
       child: Tooltip(
@@ -330,20 +333,16 @@ class _SheetPickerState extends State<SheetPicker> {
                     children: [
                       Row(
                         children: [
-                          Expanded(
-                            child: Text(
-                              scene == null
-                                  ? context.t(kind)
-                                  : context.t('GROUP {number}', {
-                                      'number': number,
-                                    }),
+                          if (scene != null)
+                            Text(
+                              number,
                               style: draftingLettering(
                                 9,
                                 color: sheet.faint,
                                 spacing: .5,
                               ),
                             ),
-                          ),
+                          const Spacer(),
                           IconTheme.merge(
                             data: IconThemeData(
                               color: complete ? sheet.stamp : sheet.ink,
@@ -376,8 +375,6 @@ class _SheetPickerState extends State<SheetPicker> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     spacing: 3,
                     children: [
-                      if (complete && scene == null)
-                        const SheetCompletionTick(size: 14),
                       Flexible(
                         child: Text(
                           title.toUpperCase(),
@@ -385,23 +382,10 @@ class _SheetPickerState extends State<SheetPicker> {
                           style: draftingLettering(12, spacing: .5),
                         ),
                       ),
+                      if (complete) const SheetCompletionTick(size: 14),
                     ],
                   ),
                 ),
-                if (complete && scene != null)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: SheetDoneBadge(),
-                  )
-                else if (hint != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      hint,
-                      textAlign: TextAlign.center,
-                      style: draftingLettering(12),
-                    ),
-                  ),
               ],
             ),
           ),

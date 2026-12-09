@@ -3,8 +3,9 @@ import 'package:dark_port/maze_grid.dart';
 
 import 'radio_builds.dart';
 import 'maze_replay.dart';
+import 'plate_passages.dart';
 
-final memoryBuilds = <List<ReplayRoute>>[
+final _memoryCampaignBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [(BuildTool.read, Cell(3, 0), 2)],
@@ -369,7 +370,7 @@ final memoryBuilds = <List<ReplayRoute>>[
     ),
   ],
   [
-    for (final route in radioBuilds.last.take(2))
+    for (final route in radioBuilds[radioLinks.finale.slot - 1].take(2))
       (
         fits: [
           (BuildTool.write, Cell(2, 1), 2),
@@ -412,4 +413,49 @@ const _reports = [
   (BuildTool.read, Cell(5, 0), 1),
   (BuildTool.and, Cell(6, 1), 3),
   (BuildTool.or, Cell(3, 1), 3),
+];
+
+final memoryBuilds = [
+  ..._memoryCampaignBuilds,
+  // Dispatch Matrix
+  [
+    withPassages(
+      _memoryCampaignBuilds[5].first,
+      passage([(7, 2), (7, 4), (10, 4)]),
+    ),
+    withPassages(
+      _memoryCampaignBuilds[5].last,
+      passage([(7, 2), (7, 3), (9, 3), (9, 4), (10, 4)]),
+    ),
+  ],
+  // Operand Weave
+  [
+    withPassages(_memoryCampaignBuilds[13].first, [
+      ...passage([(9, 0), (12, 0), (12, 3)]),
+      ...passage([(9, 3), (12, 3)]),
+    ]),
+    withPassages(_memoryCampaignBuilds[13].last, [
+      ...passage([
+        (9, 0),
+        (10, 0),
+        (10, 1),
+        (11, 1),
+        (11, 2),
+        (12, 2),
+        (12, 3),
+      ]),
+      ...passage([(9, 3), (12, 3)]),
+    ]),
+  ],
+  // Feedback Grid
+  [
+    withPassages(_memoryCampaignBuilds[15].first, [
+      ...passage([(6, 0), (10, 0)]),
+      ...passage([(6, 2), (10, 2)]),
+    ]),
+    withPassages(_memoryCampaignBuilds[15].last, [
+      ...passage([(6, 0), (7, 0), (7, 1), (9, 1), (9, 0), (10, 0)]),
+      ...passage([(6, 2), (10, 2)]),
+    ], extraBeats: 2),
+  ],
 ];

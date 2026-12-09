@@ -108,7 +108,7 @@ void main() {
 
   for (final (i, sheet) in radioLinks.sheets.indexed) {
     // The twelve-tool finale has a separate per-tool and per-target replay.
-    if (sheet == radioLinks.sheets.last) continue;
+    if (sheet == radioLinks.finale) continue;
     test('${sheet.number} needs a longer route for its third star', () {
       int? fastestDelivery, fastestBonus;
       for (final build in _launches(sheet)) {

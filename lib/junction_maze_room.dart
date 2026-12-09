@@ -1163,7 +1163,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const editHistoryRule =
     'Undo reverses the last build edit. Redo restores it. Erase returns all parts to the tray and resets junctions, even during playback. Undo can restore an erased build.';
 const fitAndTurnRule =
-    'Select a tray part to see where it fits. Inline clips fit on any free straight fiber. Drag the part there or tap the spot. The preview floats beside your finger. Release when your finger is over the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, socket outlines disappear and fitted fibers take the color of the line.';
+    'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The preview floats beside your finger. Release when your finger is over the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, socket outlines disappear and fitted fibers take the color of the line.';
 const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
@@ -2126,13 +2126,9 @@ class _FiberDrawing extends CustomPainter {
           );
         }
       }
-      for (final e in run.build.tiles.entries) {
-        if (e.key.plate != index) continue;
-        final cell = index < 0
-            ? e.key.local
-            : board.plates[index].origin + e.key.local;
-        if (cell == dragging && !run.build.readers.containsKey(cell)) continue;
-        drawRoutingPiece(cell, index, drawing, e.value);
+      for (final entry in run.build.installedFibers(index).entries) {
+        final cell = index < 0 ? entry.key : board.plates[index].origin + entry.key;
+        if (cell != dragging) drawRoutingPiece(cell, index, drawing, entry.value);
       }
     }
 
@@ -2151,8 +2147,7 @@ class _FiberDrawing extends CustomPainter {
       final installed = {
         if (!onPlate)
           for (final cell in board.crossingMounts) cell: board.outside[cell]!,
-        for (final entry in run.build.tiles.entries)
-          if (entry.key.plate == index) entry.key.local: entry.value,
+        ...run.build.installedFibers(index),
         for (final cell in board.junctions.keys)
           if (board.plateIndex(cell) == index)
             local(cell): junctionPassages[run.junctionSetting(cell)],
@@ -2188,7 +2183,8 @@ class _FiberDrawing extends CustomPainter {
     }
 
     void drawContact(FiberTip tip, Offset joint) {
-      if (tip.cell == dragging && !run.build.readers.containsKey(tip.cell)) {
+      if (tip.cell == dragging &&
+          (!run.build.readers.containsKey(tip.cell) || board.isComponentSocket(tip.cell))) {
         return;
       }
       canvas.drawCircle(
@@ -2204,12 +2200,11 @@ class _FiberDrawing extends CustomPainter {
       if (!board.outsideSockets.contains(cell)) {
         return layout.lanePath(cell, lane);
       }
-      final rim = layout.joint(cell, cell + headings[lane.a]);
-      final edge =
-          layout.point(cell) + vec(lane.a) * (MazeBoardLayout.socketWidth / 2);
-      return Path()
-        ..moveTo(rim.dx, rim.dy)
-        ..lineTo(edge.dx, edge.dy);
+      final lead = layout
+          .lanePath(cell, (a: lane.a, b: -1))
+          .computeMetrics()
+          .first;
+      return lead.extractPath(0, lead.length - MazeBoardLayout.socketWidth / 2);
     });
     drawField(-1, layout, board.outerField, outerStrands);
     for (final mount in board.mountFibers.entries) {
@@ -2706,7 +2701,9 @@ class _FiberDrawing extends CustomPainter {
         }
         canvas.save();
         canvas.translate(center.dx, center.dy);
-        canvas.scale(MazeBoardLayout.deviceScale(u));
+        // Leave the supplied fiber ends visible beside the socket fitting.
+        final scale = MazeBoardLayout.deviceScale(u);
+        canvas.scale(board.isComponentSocket(d.at) ? math.min(scale, .65) : scale);
         actionHalo(d.at, const Rect.fromLTWH(-.5, -.5, 1, 1));
         _paintClip(
           canvas,

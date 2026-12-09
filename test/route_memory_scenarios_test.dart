@@ -201,13 +201,23 @@ void main() {
         memoryBuilds[slot - 1].first,
       );
 
-      final singleListener = shortRoute(14);
-      expect(
-        singleListener.fit(const Cell(4, 2), BuildTool.directionalAntenna),
-        isTrue,
-      );
-      play(singleListener);
-      expect(singleListener.ending, MazeEnding.gateWaiting);
+      // Twin Aerials and its construction variant Operand Weave share the
+      // fixed TX feeder. Keep the rest of each build, changing only its aim.
+      const tx = Cell(4, 2);
+      for (final slot in [14, 27]) {
+        final sheet = routeMemory.sheets[slot - 1];
+        for (final route in memoryBuilds[slot - 1]) {
+          final both = assembleRoute(sheet, route);
+          final single = JunctionMaze.fromBuild(both.build);
+          expect(both.radioPeers(tx).toSet(), {const Cell(7, 0), const Cell(7, 5)});
+          play(both);
+          expect((both.ending, both.beat), (MazeEnding.lit, route.beats));
+          expect(single.fit(tx, BuildTool.directionalAntenna), isTrue);
+          expect(single.radioPeers(tx), [const Cell(7, 5)]);
+          play(single);
+          expect(single.ending, MazeEnding.gateWaiting, reason: sheet.title);
+        }
+      }
 
       final onePlate = shortRoute(18);
       // Keep the input facing west and target the other plate.

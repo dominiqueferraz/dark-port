@@ -1,9 +1,10 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 
+import 'plate_passages.dart';
 import 'group_builds.dart' show FitAction;
 
-const branchBuilds = <List<List<FitAction>>>[
+const _branchCampaignBuilds = <List<List<FitAction>>>[
   // One Arrow
   [
     [(BuildTool.turn, Cell(0, 1), 2)],
@@ -247,4 +248,51 @@ const _spiralRelay = <FitAction>[
   (BuildTool.turn, Cell(9, 5), 1),
   (BuildTool.toggle, Cell(10, 5), 1),
   (BuildTool.junction, Cell(8, 1), 1),
+];
+
+final branchBuilds = [
+  ..._branchCampaignBuilds,
+  // Open Return
+  [
+    [
+      ..._branchCampaignBuilds[3][0],
+      ...passage([(2, 0), (6, 0)]),
+    ],
+    [
+      ..._branchCampaignBuilds[3][1],
+      ...passage([(2, 0), (3, 0), (3, 2), (4, 2)]),
+      ...passage([(4, 2), (5, 2), (5, 0), (6, 0)]),
+    ],
+  ],
+  // Customs Yard
+  [
+    [
+      ..._branchCampaignBuilds[9][0],
+      ...passage([(6, 4), (6, 7)]),
+      ...passage([(7, 7), (9, 7)]),
+      ...passage([(9, 7), (9, 4)]),
+      ...passage([(3, 2), (6, 2)]),
+    ],
+    [
+      ..._branchCampaignBuilds[9][1],
+      ...passage([(6, 4), (6, 5), (7, 5), (7, 6), (6, 6), (6, 7)]),
+      ...passage([(7, 7), (9, 7)]),
+      ...passage([(9, 7), (9, 4)]),
+      ...passage([(3, 2), (4, 2), (4, 1), (5, 1), (5, 2), (6, 2)]),
+    ],
+  ],
+  // Turning Loom
+  [
+    [
+      ..._branchCampaignBuilds[10][0],
+      ...passage([(10, 3), (10, 5)]),
+      ...passage([(8, 5), (10, 5)]),
+    ],
+    [
+      ..._branchCampaignBuilds[10][1].where(
+        (fit) => fit.$1 != BuildTool.junction,
+      ),
+      ...passage([(8, 5), (9, 5), (9, 4), (10, 4), (10, 3)]),
+    ],
+  ],
 ];

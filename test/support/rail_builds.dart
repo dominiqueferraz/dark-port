@@ -2,9 +2,10 @@ import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 
 import 'maze_replay.dart';
+import 'plate_passages.dart';
 import 'memory_builds.dart';
 
-final railBuilds = <List<ReplayRoute>>[
+final _railCampaignBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [(BuildTool.tripSwitch, Cell(7, 3), 1)],
@@ -341,7 +342,7 @@ final railBuilds = <List<ReplayRoute>>[
     ),
   ],
   [
-    for (final route in memoryBuilds.last)
+    for (final route in memoryBuilds[routeMemory.finale.slot - 1])
       (
         fits: [
           ...route.fits,
@@ -355,5 +356,40 @@ final railBuilds = <List<ReplayRoute>>[
         beats: route.beats,
         stars: route.stars,
       ),
+  ],
+];
+
+final railBuilds = [
+  ..._railCampaignBuilds,
+  // Traveling Bend
+  [
+    withPassages(
+      _railCampaignBuilds[2].first,
+      passage([(2, 1), (2, 4), (4, 4)]),
+    ),
+    withPassages(
+      _railCampaignBuilds[2].last,
+      passage([(2, 1), (2, 2), (3, 2), (3, 4), (4, 4)]),
+    ),
+  ],
+  // Double Transfer
+  [
+    withPassages(_railCampaignBuilds[7].first, [
+      ...passage([(1, 1), (5, 1)]),
+      ...passage([(7, 1), (11, 1)]),
+    ]),
+    withPassages(_railCampaignBuilds[7].last, [
+      ...passage([(1, 1), (2, 1), (2, 2), (3, 2)]),
+      ...passage([(3, 2), (4, 2), (4, 1), (5, 1)]),
+      ...passage([(7, 1), (8, 1), (8, 0), (10, 0), (10, 1), (11, 1)]),
+    ], extraBeats: 8),
+  ],
+  // Waiting Ferry
+  [
+    withPassages(_railCampaignBuilds[10].first, passage([(3, 2), (7, 2)])),
+    withPassages(_railCampaignBuilds[10].last, [
+      ...passage([(3, 2), (4, 2), (4, 3), (5, 3)]),
+      ...passage([(5, 3), (6, 3), (6, 2), (7, 2)]),
+    ], extraBeats: 4),
   ],
 ];

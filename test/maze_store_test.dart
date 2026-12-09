@@ -1,9 +1,30 @@
 import 'dart:io';
 
 import 'package:dark_port/maze_store.dart';
+import 'package:dark_port/junction_maze.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('saved finale deliveries open construction and the next group independently', () {
+    for (final group in mazeGroups.skip(1)) {
+      final construction = group.sheets.skip(group.finale.slot).toList();
+      expect(construction, hasLength(3));
+      final stars = {group.finale.progressId: 1};
+      if (group.number < mazeGroups.length) {
+        final next = mazeGroups[group.number];
+        expect(isMazeGroupOpen(next, stars, {}), isTrue);
+        expect(isMazeSheetOpen(next.sheets.first, stars, {}), isTrue);
+      }
+      for (final sheet in construction) {
+        expect(isMazeSheetOpen(sheet, stars, {}), isTrue);
+        if (sheet != construction.last) {
+          expect(isMazeSheetOpen(group.sheets[sheet.slot], stars, {}), isFalse);
+        }
+        stars[sheet.progressId] = 1;
+      }
+    }
+  });
+
   test(
     'completions survive relaunch and reset independently of older saves',
     () async {

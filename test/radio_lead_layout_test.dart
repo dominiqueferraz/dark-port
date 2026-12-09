@@ -11,6 +11,92 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final radioSheets = allMazeSheets.where((s) => s.radioMounts.isNotEmpty);
+  test('aligned exterior elbows use the same curve as plate elbows', () {
+    for (final sheet in allMazeSheets) {
+      final layout = MazeBoardLayout(sheet);
+      for (final entry in sheet.outside.entries) {
+        final cell = entry.key, center = layout.point(cell);
+        for (final lane in entry.value) {
+          if (lane.a < 0 || lane.b < 0 || lane.a.isEven == lane.b.isEven) {
+            continue;
+          }
+          final a = layout.joint(cell, cell + headings[lane.a]);
+          final b = layout.joint(cell, cell + headings[lane.b]);
+          bool aligned(Offset p) => p.dx == center.dx || p.dy == center.dy;
+          if (!aligned(a) || !aligned(b)) continue;
+          final expected = fiberPassage(center, a, b).computeMetrics().single;
+          final actual = layout.lanePath(cell, lane).computeMetrics().single;
+          for (final t in [.25, .5, .75]) {
+            final onGrid = expected.getTangentForOffset(expected.length * t)!;
+            final drawn = actual.getTangentForOffset(actual.length * t)!;
+            expect(
+              (drawn.position - onGrid.position).distance,
+              lessThan(.001),
+              reason: '${sheet.number} ${cellLabel(cell)}',
+            );
+          }
+        }
+      }
+    }
+  });
+
+  test('Relay Yard and Operand Weave line up before reaching the plate', () {
+    for (final (number, cells) in [
+      ('3.28', [const Cell(9, 1), const Cell(10, 1)]),
+      ('4.27', [const Cell(7, 0), const Cell(8, 0), const Cell(9, 0)]),
+      (
+        '4.27',
+        [
+          const Cell(6, 3),
+          const Cell(7, 3),
+          const Cell(8, 3),
+          const Cell(9, 3),
+        ],
+      ),
+      (
+        '4.27',
+        [
+          const Cell(9, 7),
+          const Cell(9, 6),
+          const Cell(9, 5),
+          const Cell(9, 4),
+          const Cell(9, 3),
+        ],
+      ),
+    ]) {
+      final sheet = allMazeSheets.firstWhere((s) => s.number == number);
+      final layout = MazeBoardLayout(sheet);
+      final horizontal = cells.first.y == cells.last.y;
+      final contact = layout.joint(cells.last, cells[cells.length - 2]);
+      for (final cell in cells) {
+        final point = layout.point(cell);
+        expect(
+          horizontal ? point.dy : point.dx,
+          closeTo(horizontal ? contact.dy : contact.dx, .001),
+          reason: '$number ${cellLabel(cell)}',
+        );
+      }
+    }
+  });
+
+  test(
+    'Relay Yard leaves a straight lead in front of its lower transmitter',
+    () {
+      final layout = MazeBoardLayout(
+        allMazeSheets.firstWhere((s) => s.number == '3.28'),
+      );
+      const tx = Cell(15, 4);
+      final center = layout.point(tx);
+      final lead = layout.lanePath(tx, (a: -1, b: 2)).computeMetrics().single;
+      final approach = lead.getTangentForOffset(.90)!;
+      expect(
+        (approach.position - (center - const Offset(.90, 0))).distance,
+        lessThan(.001),
+      );
+      expect((approach.vector - const Offset(-1, 0)).distance, lessThan(.001));
+    },
+  );
+
   testWidgets('TX and RX are separated on the grid and at Fit', (t) async {
     addTearDown(() => t.binding.setSurfaceSize(null));
     Rect badgeAt(Cell cell) {

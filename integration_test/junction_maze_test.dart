@@ -22,7 +22,7 @@ import 'support/landscape.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('play the Puzzle Set through the landscape console', (
+  testWidgets('play the Fiber Foundations through the landscape console', (
     tester,
   ) async {
     await useLandscape(tester);
@@ -111,14 +111,15 @@ void main() {
       expect(find.text(' 0 / 87'), findsOneWidget);
       await capture('groups');
       await tap(find.byKey(const ValueKey('group-1')));
-      expect(find.text('Complete Second Pass to unlock'), findsOneWidget);
+      expect(find.byTooltip('Complete Second Pass to unlock'), findsOneWidget);
+      expect(find.text('Complete Second Pass to unlock'), findsNothing);
       expect(
         tester
             .widget<InkWell>(find.byKey(const ValueKey('open-return-crossing')))
             .onTap,
         isNull,
       );
-      await capture('puzzle-set');
+      await capture('fiber-foundations');
       Future<void> waitFor(Finder target) async {
         final deadline = DateTime.now().add(const Duration(seconds: 150));
         while (target.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {

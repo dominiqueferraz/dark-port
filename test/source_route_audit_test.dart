@@ -46,6 +46,9 @@ const reviewed = <String, Map<String, String>>{
   'memory-twin-aerials': {
     'fixed-lead/A3/E3/4': 'The sector must supply both XOR operands.',
   },
+  'memory-operand-weave': {
+    'fixed-lead/A3/E3/4': 'The 16- and 25-beat builds feed both XOR inlets. In route_memory_scenarios_test.dart, turning only E3 south leaves XOR waiting on both routes.',
+  },
   'memory-final-dispatch': {
     'fixed-lead/P6/N3/7':
         'Three comparisons precede the inherited Last Broadcast relay.',

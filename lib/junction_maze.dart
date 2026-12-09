@@ -9,6 +9,7 @@ part 'radio_links.dart';
 part 'radio_finales.dart';
 part 'route_memory.dart';
 part 'sliding_plates.dart';
+part 'construction_plates.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
 typedef Rotor = ({int plate, Cell center, InsertPattern pattern, int openingTurns});
@@ -113,6 +114,18 @@ class FiberReceiver {
   final FiberPart part;
   final int? clockTarget, switchTarget;
 
+  List<FiberLane> get socketLanes {
+    final rear = (heading + 2) % 4;
+    if (part.clipTool!.gate) {
+      return [
+        (a: rear, b: -1),
+        (a: (heading + 3) % 4, b: -1),
+        (a: heading, b: -1),
+      ];
+    }
+    return [(a: rear, b: heading)];
+  }
+
   bool accepts(int travel, int bit) =>
       reads(travel) &&
       switch (part) {
@@ -149,6 +162,7 @@ enum BuildTool {
       this == transceiver || this == omniAntenna || this == directionalAntenna;
   bool get gate => this == xor || this == and || this == or;
   bool get memoryClip => this == write || this == read;
+  bool get fitsPlateSocket => this == invert || memoryClip || gate;
   bool get fourHeadings => routing || gate || this == copy;
   String get rule => switch (this) {
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
@@ -163,12 +177,12 @@ enum BuildTool {
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
-    write => 'Write saves the passing bit in M and lets it continue. Aim the arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat. M keeps its value between sources.',
-    read => 'Read replaces the passing bit with the value in M when the pulse follows the arrow. Read uses the value at the start of the beat. Rewind resets M to 0.',
-    xor => 'XOR sends 1 if exactly one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs.',
-    and => 'AND sends 1 if both inputs are 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs.',
-    or => 'OR sends 1 if at least one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs.',
-    invert => 'Fit NOT on a free straight fiber. It flips 0 to 1 or 1 to 0 when the bit follows the arrow. Tap a fitted NOT to reverse its arrow. A NOT printed on a moving plate or insert turns with it.',
+    write => 'Write saves the passing bit in M and lets it continue. Aim the arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat. M keeps its value between sources. In a plate socket, it supplies its own straight fiber. Tap to turn it a quarter turn.',
+    read => 'Read replaces the passing bit with the value in M when the pulse follows the arrow. Read uses the value at the start of the beat. Rewind resets M to 0. In a plate socket, it supplies its own straight fiber. Tap to turn it a quarter turn.',
+    xor => 'XOR sends 1 if exactly one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
+    and => 'AND sends 1 if both inputs are 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
+    or => 'OR sends 1 if at least one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
+    invert => 'NOT flips a bit that follows the arrow. On a free straight fiber, tap NOT to reverse it. In a plate socket, NOT supplies its own straight fiber. Tap to turn it a quarter turn. It moves with the plate.',
   };
 
   FiberLane laneAt(int direction) => switch (this) {
@@ -238,6 +252,14 @@ class MazeBuild {
     return stock - tiles.keys.where((p) => toolAt(p) == tool).length;
   }
 
+  FiberMap installedFibers(int plate) => {
+    for (final entry in tiles.entries)
+      if (entry.key.plate == plate) entry.key.local: entry.value,
+    for (final fitting in readers.values)
+      if (sheet.isComponentSocket(fitting.at) && sheet.plateIndex(fitting.at) == plate)
+        fitting.at - sheet.plates[plate].origin: fitting.socketLanes,
+  };
+
   MazeBuild copy() => MazeBuild(sheet)
     ..junctionSettings.addAll(junctionSettings)
     ..tiles.addAll(tiles)
@@ -245,36 +267,57 @@ class MazeBuild {
     ..radioFittings.addAll(radioFittings);
 }
 
-final puzzleSet = (
-  number: 1,
-  title: 'Puzzle Set',
-  sheets: List<MazeSheet>.unmodifiable(_sheets),
-);
+class MazeGroup {
+  MazeGroup(
+    this.number,
+    this.title,
+    this.illustration,
+    List<MazeSheet> campaign, [
+    List<MazeSheet> construction = const [],
+  ]) : finale = campaign.last,
+       sheets = List.unmodifiable([...campaign, ...construction]);
 
-typedef MazeGroup = ({int number, String title, List<MazeSheet> sheets});
-final branchingPassages = (
-  number: 2,
-  title: 'Branching Passages',
-  sheets: List<MazeSheet>.unmodifiable(_branchingSheets),
+  final int number;
+  final String title, illustration;
+  final MazeSheet finale;
+  final List<MazeSheet> sheets;
+}
+
+final puzzleSet = MazeGroup(
+  1,
+  'Fiber Foundations',
+  'assets/groups/puzzle-set.webp',
+  _sheets,
 );
-final radioLinks = (
-  number: 3,
-  title: 'Radio Links',
-  sheets: List<MazeSheet>.unmodifiable(_radioSheets),
+final branchingPassages = MazeGroup(
+  2,
+  'Branching Passages',
+  'assets/groups/branching-passages.webp',
+  _branchingSheets,
+  _branchConstruction,
 );
-final routeMemory = (
-  number: 4,
-  title: 'Route Memory',
-  sheets: List<MazeSheet>.unmodifiable(_memorySheets),
+final radioLinks = MazeGroup(
+  3,
+  'Radio Links',
+  'assets/groups/radio-links.webp',
+  _radioSheets,
+  _radioConstruction,
 );
-final slidingPlates = (
-  number: 5,
-  title: 'Sliding Plates',
-  sheets: List<MazeSheet>.unmodifiable([_railSheet(returnTrip: false), _railSheet(returnTrip: true), ..._railApplications]),
+final routeMemory = MazeGroup(
+  4,
+  'Route Memory',
+  'assets/groups/route-memory.webp',
+  _memorySheets,
+  _memoryConstruction,
 );
+final slidingPlates = MazeGroup(5, 'Sliding Plates', 'assets/groups/sliding-plates.webp', [
+  _railSheet(returnTrip: false),
+  _railSheet(returnTrip: true),
+  ..._railApplications,
+], _railConstruction);
 final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
     ? [
-        (number: 1, title: 'Maze Lab', sheets: [doubleSpiral]),
+        MazeGroup(1, 'Maze Lab', 'assets/groups/maze-lab.webp', [doubleSpiral]),
       ]
     : [puzzleSet, branchingPassages, radioLinks, routeMemory, slidingPlates];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];
@@ -555,6 +598,18 @@ class MazeSheet {
     return plates[i].sockets.contains(local) ? (plate: i, local: local) : null;
   }
 
+  late final _componentSockets = {
+    for (final (index, plate) in plates.indexed)
+      for (final local in plate.sockets)
+        if (!rotorCells.containsKey((plate: index, local: local)))
+          plate.origin + local,
+  }..removeAll({
+    ...junctions.keys, ...routingSites, ...crossingMounts, ...fixedReaders.keys,
+    ...radioMounts.keys, source, for (final dispatch in dispatches) dispatch.source,
+  });
+
+  bool isComponentSocket(Cell p) => _componentSockets.contains(p);
+
   bool onPlate(Cell p) => plateIndex(p) >= 0;
   bool has(FiberPart part) => fixtures.any((r) => r.part == part);
   late final simpleReceiver =
@@ -626,8 +681,7 @@ class JunctionMaze {
       : null;
   FiberMap get plate => {
     ...sheet.fixedPlate,
-    for (final e in build.tiles.entries)
-      if (e.key.plate == 0) e.key.local: e.value,
+    ...build.installedFibers(0),
   };
   final shiftedPlates = <int>{};
   final trippedPlates = <int>{};
@@ -764,7 +818,9 @@ class JunctionMaze {
     } else if (sheet.junctions.containsKey(plate.origin + local)) {
       lanes = junctionPassages[junctionSetting(plate.origin + local)];
     } else {
-      lanes = build.tiles[key] ?? plate.fixedPlate[local];
+      final cell = plate.origin + local;
+      final component = sheet.isComponentSocket(cell) ? build.readers[cell] : null;
+      lanes = component?.socketLanes ?? build.tiles[key] ?? plate.fixedPlate[local];
     }
     if (lanes == null || turns % 4 == 0) return lanes;
     int direction(int side) => side < 0 ? side : (side + turns) % 4;
@@ -791,10 +847,13 @@ class JunctionMaze {
       }
       final socket = sheet.socketAt(p);
       return socket != null &&
-          !build.readers.containsKey(p) &&
+          (!build.readers.containsKey(p) || sheet.isComponentSocket(p)) &&
           (build.toolAt(socket) == tool || available());
     }
     final old = build.readers[p];
+    if (tool.fitsPlateSocket && sheet.isComponentSocket(p)) {
+      return old?.part == tool.part || available();
+    }
     if (p == sheet.source ||
         sheet.dispatches.any((d) => d.source == p) ||
         sheet.fixedReaders.containsKey(p) ||
@@ -844,6 +903,8 @@ class JunctionMaze {
       return true;
     }
     final socket = sheet.socketAt(p);
+    final socketComponent = sheet.isComponentSocket(p);
+    if (tool.part == null && socketComponent) build.readers.remove(p);
     if (tool == BuildTool.junction) {
       final next = build.toolAt(socket) == tool
           ? (junctionSetting(p) + 1) % junctionPassages.length
@@ -867,12 +928,14 @@ class JunctionMaze {
         );
         return true;
       }
-      final heading = switch (old) {
-        null => tool.fourHeadings ? 0 : lanesAt(p)!.single.a % 2,
+      if (socketComponent) build.tiles.remove(socket);
+      final turnsFreely = tool.fourHeadings || socketComponent;
+      final heading = switch (old?.part == part ? old : null) {
+        null => turnsFreely ? 0 : lanesAt(p)!.single.a % 2,
         final clip
             when tool == BuildTool.clock && clockEdit == ClockEdit.changeTarget =>
           clip.heading,
-        final clip => (clip.heading + (tool.fourHeadings ? 1 : 2)) % 4,
+        final clip => (clip.heading + (turnsFreely ? 1 : 2)) % 4,
       };
       int? target;
       if (tool == BuildTool.clock) {
@@ -912,7 +975,7 @@ class JunctionMaze {
       return true;
     }
     if (clip != null) {
-      final heading = tool.fourHeadings
+      final heading = tool.fourHeadings || sheet.isComponentSocket(to)
           ? clip.heading
           : lanesAt(to)!.single.a % 2 + (clip.heading >= 2 ? 2 : 0);
       final target = tool != BuildTool.clock
@@ -976,6 +1039,7 @@ class JunctionMaze {
   (MazeEnding, Cell)? _radioFailure;
   final turnedToggles = <Cell>{};
   int registerBit = 0;
+  // Key by launch cell so held inputs travel with their gate.
   // Slot 0 is the rear inlet, slot 1 is the side inlet.
   final _gateInputs = <Cell, List<({int bit, int tokens})?>>{};
   String gateReading(Cell at) {
@@ -1112,7 +1176,7 @@ class JunctionMaze {
         ending = MazeEnding.blockedPort;
         break;
       }
-      if (sheet.routingSites.contains(next)) {
+      if (sheet.routingSites.contains(next) || device?.part.clipTool?.gate == true) {
         if (device == null) {
           openJoint = next;
           ending = MazeEnding.openEnd;
@@ -1124,7 +1188,7 @@ class JunctionMaze {
           break;
         }
         if (device.part.clipTool?.gate == true) {
-          final inputs = _gateInputs.putIfAbsent(next, () => [null, null]);
+          final inputs = _gateInputs.putIfAbsent(device.at, () => [null, null]);
           final inlet = heading == forward ? 0 : 1;
           if (inputs[inlet] != null) {
             ending = MazeEnding.gateBusy;
@@ -1200,7 +1264,7 @@ class JunctionMaze {
       }
       if (_gateInputs.isNotEmpty) {
         ending = MazeEnding.gateWaiting;
-        _focus = MazePulse(_gateInputs.keys.first, 0, 0);
+        _focus = MazePulse(fittingPosition(_gateInputs.keys.first), 0, 0);
         return;
       }
       ending = sheet.has(FiberPart.archive)
@@ -1222,10 +1286,10 @@ class JunctionMaze {
     state.write('/M$registerBit');
     for (final cell in sheet.routingSites) {
       state.write(turnedToggles.contains(cell) ? 'R' : 'S');
-      final inputs = _gateInputs[cell];
-      if (inputs != null) {
-        state.write('/G${cell.x},${cell.y}:${inputs[0]}:${inputs[1]}');
-      }
+    }
+    for (final entry in _gateInputs.entries) {
+      final cell = entry.key, inputs = entry.value;
+      state.write('/G${cell.x},${cell.y}:${inputs[0]}:${inputs[1]}');
     }
     for (final p in pulses) {
       state.write(
@@ -1244,7 +1308,10 @@ class JunctionMaze {
     bool onRequestedPlate(Cell position) =>
         trippedPlates.contains(plateAt(position));
     final occupant = pulses.where((p) => onRequestedPlate(p.position)).firstOrNull;
-    final waitingGate = _gateInputs.keys.where(onRequestedPlate).firstOrNull;
+    final waitingGate = _gateInputs.keys
+        .map(fittingPosition)
+        .where(onRequestedPlate)
+        .firstOrNull;
     if (occupant != null || waitingGate != null) {
       _focus = occupant ?? MazePulse(waitingGate!, 0, 0);
       ending = MazeEnding.occupiedPlate;
@@ -1259,13 +1326,13 @@ class JunctionMaze {
   // Release after all arrivals so a full inlet cannot be reused on this beat.
   void _releaseGates(List<FiberReceiver> readyGates, List<MazePulse> survivors) {
     for (final gate in readyGates) {
-      final cell = gate.at;
+      final cell = fittingPosition(gate.at);
       if (!lanesAt(cell)!.any((lane) => lane.a == gate.heading)) {
         openJoint = cell;
         ending = MazeEnding.openEnd;
         break;
       }
-      final inputs = _gateInputs.remove(cell)!;
+      final inputs = _gateInputs.remove(gate.at)!;
       final a = inputs[0]!, b = inputs[1]!;
       final bit = switch (gate.part) {
         FiberPart.and => a.bit & b.bit,
