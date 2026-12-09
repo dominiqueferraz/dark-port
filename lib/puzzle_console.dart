@@ -268,7 +268,7 @@ class PuzzleConsole extends StatelessWidget {
                       right: false,
                       child: DefaultTextStyle.merge(
                         style: TextStyle(color: sheet.ink),
-                        child: _info(context),
+                        child: _info(context, bounds.maxHeight - insets.vertical),
                       ),
                     ),
                   ),
@@ -282,15 +282,22 @@ class PuzzleConsole extends StatelessWidget {
     );
   }
 
-  Widget _info(BuildContext context) {
-    const gap = 8.0;
+  Widget _info(BuildContext context, double height) {
+    // Compact vertical gaps keep long objectives and wrapped patterns in view.
+    final compact = height < 360;
+    final gap = compact ? 4.0 : 8.0;
+    final trayHeadingHeight = MediaQuery.textScalerOf(context).scale(20) + 8;
+    final firstPartCenter = trayHeadingHeight + PartsTray.tileHeight / 2;
     return Padding(
-      padding: const EdgeInsets.all(_panelPadding),
+      padding: EdgeInsets.symmetric(
+        horizontal: _panelPadding,
+        vertical: compact ? 4 : _panelPadding,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           header,
-          const SizedBox(height: gap),
+          SizedBox(height: gap),
           Expanded(
             child: LayoutBuilder(
               builder: (context, available) => Column(
@@ -298,11 +305,10 @@ class PuzzleConsole extends StatelessWidget {
                 children: [
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                      // Leave space for the tray heading and one row of parts.
+                      // Leave the first tray row tappable before scrolling.
                       maxHeight: math.max(
-                        available.maxHeight * .42,
-                        available.maxHeight - gap - PartsTray.tileHeight -
-                            MediaQuery.textScalerOf(context).scale(21) - 20,
+                        0,
+                        available.maxHeight - gap - firstPartCenter - 5,
                       ),
                     ),
                     child: SingleChildScrollView(
@@ -330,7 +336,7 @@ class PuzzleConsole extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: gap),
+                  SizedBox(height: gap),
                   Expanded(
                     key: trayRegionKey,
                     child: Align(
@@ -338,22 +344,22 @@ class PuzzleConsole extends StatelessWidget {
                       child: CustomPaint(
                         key: const ValueKey('tray-frame'),
                         painter: SheetPanelFrame(context.sheet),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SheetSectionLabel(
-                              context.t('Tray'),
-                              inventory: true,
-                              accent: SheetStyle.fittingInk,
-                            ),
-                            Flexible(
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 7),
-                                child: SingleChildScrollView(child: tray),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SheetSectionLabel(
+                                context.t('Tray'),
+                                inventory: true,
+                                accent: SheetStyle.fittingInk,
                               ),
-                            ),
-                          ],
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 7),
+                                child: tray,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -362,7 +368,7 @@ class PuzzleConsole extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: gap),
+          SizedBox(height: gap),
           _ToolStrip(tools: tools),
         ],
       ),

@@ -30,7 +30,6 @@ class OutputReadout extends StatelessWidget {
         spacing: 4,
         runSpacing: 3,
         children: [
-          Text('OUT', style: draftingLettering(15, spacing: .05)),
           for (final (i, digit) in target.indexed)
             PuzzleDigitSocket(digit, filled: i < filled, color: color),
         ],

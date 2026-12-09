@@ -576,9 +576,9 @@
   "Double Transfer": "Transferencia doble",
   "Waiting Ferry": "Transbordador en espera",
   "Terminal signals": "Señales de los terminales",
-  "B0 lights when it records a 0. T1 lights when a 1 picks up its token. On OUT puzzles, the readout below the objective shows the target digits from left to right and fills as they arrive.": "B0 se enciende al registrar un 0. T1 se enciende cuando un 1 recoge su ficha. En los puzles con OUT, el visor debajo del objetivo muestra los dígitos de izquierda a derecha y se llena a medida que llegan.",
-  "Bring the bits to OUT in the order shown below the objective, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.": "Lleva los bits a OUT en el orden indicado debajo del objetivo, uno por pulso. Sigue las flechas de entrada. Si la fibra continúa después de OUT, el pulso sigue adelante. Un dígito incorrecto o dos llegadas en el mismo pulso terminan el recorrido.",
-  "Send the digits to OUT in the order shown below the objective. Only one bit can arrive per beat.": "Envía los dígitos a OUT en el orden indicado debajo del objetivo. Solo puede llegar un bit por pulso.",
+  "B0 lights when it records a 0. T1 lights when a 1 picks up its token. The OUT row shows the target pattern from left to right. Each socket fills as its digit arrives.": "B0 se enciende al registrar un 0. T1 se enciende cuando un 1 recoge su ficha. La fila OUT muestra el patrón de izquierda a derecha. Cada círculo se llena al llegar el dígito correspondiente.",
+  "Bring the bits to OUT in the order shown in the OUT row, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.": "Lleva los bits a OUT en el orden indicado en la fila OUT, uno por pulso. Sigue las flechas de entrada. Si la fibra continúa después de OUT, el pulso sigue adelante. Un dígito incorrecto o dos llegadas en el mismo pulso terminan el recorrido.",
+  "Send the digits to OUT in the order shown in the OUT row. Only one bit can arrive per beat.": "Envía los dígitos a OUT en el orden indicado en la fila OUT. Solo puede llegar un bit por pulso.",
   "OUT target: {digits}": "Objetivo de OUT: {digits}",
   "{filled} of {total} recorded": "{filled} de {total} registrados",
   "Token collected": "Ficha recogida",
@@ -605,5 +605,6 @@
   "Use both channels to fill OUT with {pattern}.": "Usa ambos canales para llenar OUT con {pattern}.",
   "Fill OUT with {pattern} through the turning disc and its plate.": "Llena OUT con {pattern} pasando por el disco giratorio y su placa.",
   "Separate the two calls to fill OUT with {pattern}.": "Separa las dos llamadas para llenar OUT con {pattern}.",
-  "the pattern below": "el patrón de abajo"
+  "the pattern below": "el patrón de abajo",
+  "Pattern": "Patrón"
 }

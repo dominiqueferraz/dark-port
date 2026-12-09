@@ -35,7 +35,7 @@ enum PuzzleLesson {
   ),
   output(
     'Output',
-    'Bring the bits to OUT in the order shown below the objective, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.',
+    'Bring the bits to OUT in the order shown in the OUT row, one per beat. Follow the inlet arrows. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.',
     terminal: FiberPart.output,
   ),
   sockets(
@@ -163,7 +163,7 @@ enum PuzzleLesson {
     transceiver =>
       'Trace the source to TX. Fit the transceiver at a marked station. Tap TX or RX to see which stations it can reach on its channel.',
     output =>
-      'Send the digits to OUT in the order shown below the objective. Only one bit can arrive per beat.',
+      'Send the digits to OUT in the order shown in the OUT row. Only one bit can arrive per beat.',
     dock => 'B0 registers the first 0 that follows its arrow.',
     _ => page.first.rule,
   };

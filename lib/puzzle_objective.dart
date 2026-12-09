@@ -72,36 +72,36 @@ class PuzzleObjective extends StatelessWidget {
     final sheet = run.sheet;
     final look = context.sheet;
     final style = draftingLettering(15, color: look.ink, spacing: .05);
-    TableRow row(Widget badge, String label, List<int> digits, int filled) =>
-        TableRow(
-          children: [
-            Padding(padding: const EdgeInsets.only(right: 6), child: badge),
-            Text(label, style: style),
-            Semantics(
-              label: digits.join(', '),
-              value: context.t('{filled} of {total} recorded', {
-                'filled': filled,
-                'total': digits.length,
-              }),
-              excludeSemantics: true,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Wrap(
-                  spacing: 3,
-                  runSpacing: 3,
-                  children: [
-                    for (final (index, digit) in digits.indexed)
-                      PuzzleDigitSocket(
-                        digit,
-                        filled: index < filled,
-                        color: look.signalInk,
-                      ),
-                  ],
-                ),
-              ),
+    TableRow row(Widget badge, String label, Widget values) => TableRow(
+      children: [
+        Padding(padding: const EdgeInsets.only(right: 6), child: badge),
+        Text(label, style: style),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: values,
+        ),
+      ],
+    );
+    Widget sockets(List<int> digits, int filled) => Semantics(
+      label: digits.join(', '),
+      value: context.t('{filled} of {total} recorded', {
+        'filled': filled,
+        'total': digits.length,
+      }),
+      excludeSemantics: true,
+      child: Wrap(
+        spacing: 3,
+        runSpacing: 3,
+        children: [
+          for (final (index, digit) in digits.indexed)
+            PuzzleDigitSocket(
+              digit,
+              filled: index < filled,
+              color: look.signalInk,
             ),
-          ],
-        );
+        ],
+      ),
+    );
     TableRow terminal(
       FiberPart part,
       String role,
@@ -110,10 +110,19 @@ class PuzzleObjective extends StatelessWidget {
     ) => row(
       Semantics(label: part.label, child: TerminalBadge(part)),
       context.t(role),
-      digits,
-      filled,
+      sockets(digits, filled),
     );
     final rows = [
+      if (sheet.outputTarget.isNotEmpty)
+        row(
+          const TerminalBadge(FiberPart.output),
+          context.t('Pattern'),
+          OutputReadout(
+            key: const ValueKey('puzzle-output-readout'),
+            target: sheet.outputTarget,
+            filled: run.outputFilled,
+          ),
+        ),
       if (sheet.has(FiberPart.dock))
         terminal(FiberPart.dock, 'Dock', [0], run.dockReceipt == null ? 0 : 1),
       if (sheet.tokenStations > 0)
@@ -138,8 +147,9 @@ class PuzzleObjective extends StatelessWidget {
         row(
           Text('S${i + 1} · ${dispatch.digit}', style: style),
           '→ R${i + 1}',
-          [_receiverDigit(sheet, i)],
-          run.litSinks.contains(dispatch.sink) ? 1 : 0,
+          sockets([
+            _receiverDigit(sheet, i),
+          ], run.litSinks.contains(dispatch.sink) ? 1 : 0),
         ),
       if (sheet.dispatches.isEmpty)
         for (final fixture in sheet.fixtures)
@@ -153,17 +163,13 @@ class PuzzleObjective extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          context.t(sheet.objective, {'pattern': context.t('the pattern below')}),
+          context.t(sheet.objective, {
+            'pattern': context.t('the pattern below'),
+          }),
           style: draftingLettering(16, color: look.ink, spacing: .05),
         ),
-        const SizedBox(height: 3),
-        if (sheet.outputTarget.isNotEmpty)
-          OutputReadout(
-            key: const ValueKey('puzzle-output-readout'),
-            target: sheet.outputTarget,
-            filled: run.outputFilled,
-          ),
-        if (rows.isNotEmpty)
+        if (rows.isNotEmpty) ...[
+          const SizedBox(height: 7),
           Table(
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             columnWidths: const {
@@ -173,6 +179,7 @@ class PuzzleObjective extends StatelessWidget {
             },
             children: rows,
           ),
+        ],
       ],
     );
   }
