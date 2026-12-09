@@ -1,4 +1,5 @@
 import 'branch_builds.dart';
+import 'expanded_final_state_builds.dart';
 import 'group_builds.dart';
 import 'maze_replay.dart';
 import 'memory_builds.dart';
@@ -21,4 +22,6 @@ final finalStateBuilds = <String, ReplayRoute>{
   'radio-last-broadcast': radioBuilds[26][2],
   'memory-quiet-reference': memoryBuilds[8][2],
   'rail-berth-ledger': railBuilds[14][3],
+  for (final entry in expandedFinalStateBuilds.entries)
+    entry.key: entry.value.first,
 };

@@ -148,7 +148,7 @@ MazeSheet _chart({
     routingSites: routingSites,
     routeGoal: routeGoal,
     bonusGoal: bonusGoal,
-    finalStateGoal: finalStateGoal,
+    finalStateGoal: finalStateGoal ?? _expandedFinalStateGoals[progressId],
     progressId: progressId,
     title: title,
     objective: objective,

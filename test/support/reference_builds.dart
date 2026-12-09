@@ -3,6 +3,7 @@ import 'package:dark_port/maze_grid.dart';
 
 import 'branch_builds.dart';
 import 'double_spiral_builds.dart';
+import 'expanded_final_state_builds.dart';
 import 'group_builds.dart';
 import 'maze_replay.dart';
 import 'memory_builds.dart';
@@ -10,6 +11,13 @@ import 'radio_builds.dart';
 import 'rail_builds.dart';
 
 Iterable<JunctionMaze> referenceBuilds(MazeSheet sheet) sync* {
+  yield* standardReferenceBuilds(sheet);
+  for (final route in expandedFinalStateBuilds[sheet.progressId] ?? const []) {
+    yield assembleRoute(sheet, route);
+  }
+}
+
+Iterable<JunctionMaze> standardReferenceBuilds(MazeSheet sheet) sync* {
   if (sheet == doubleSpiral) {
     yield fitPieces(sheet, doubleSpiralDelivery);
     yield fitPieces(sheet, doubleSpiralShortcut);

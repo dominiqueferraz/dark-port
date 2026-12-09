@@ -254,6 +254,31 @@ Each original group finale opens the following trio in its group. The player bui
 | 4.9 · Quiet Reference | Clear Register | Leave out Write and move Read to D7, before the lower NOT. The lower RX decodes 1 in place of 0, the middle RX still loses both calls and M finishes at 0. Both the 28-beat shortcut and 32-beat token route can finish with M at either value. |
 | 5.15 · Middle Track | Upper Berth | Place West’s switch at G2 on the middle track to leave the plate at the upper stop. The 28-beat shortcut and the 32-beat Full Coverage build both allow either final stop. |
 
+The following builds extend final-state awards to 25 of the 125 campaign sheets. Each target has a successful delivery in another state on the same board.
+
+| Sheet | Fourth star | Reference build |
+| --- | --- | --- |
+| 1.6 · Return Crossing | East Half Turn | Move CLK from P4 to O7 and aim it at East. Finish at a half-turn in 64 beats. |
+| 1.12 · Coupled Return | West Half Turn | Move East’s transfer clock from M5 to I4. The stepped return clocks West twice and fills OUT in 139 beats. |
+| 1.24 · Counterflow | East Bearing | Move the N1 clock to Q5 and address East counterclockwise. The route reaches A1 in 78 beats. |
+| 1.26 · Return Passage | East Home | Move the R1 clock to G7 and aim it at West. The return reaches A1 in 70 beats with East at its opening bearing. |
+| 1.28 · Sealed Circuit | Insert Half Turn | Re-pair E3 from the coverage build to change how the pulse revisits CLK. A1 accepts the 1 on beat 43 with A at a half-turn. |
+| 2.13 · Home Signal | West Half Turn | Move West’s clock from F2 to E5. The two routes still deliver in 90 and 94 beats and leave West at a half-turn. |
+| 2.14 · Latch Loop | Right Next | Re-pair C2 for a 15-beat delivery. Toggle finishes on its right exit after the shortened return. |
+| 2.19 · Turning Loom | Home Bearing | Use I6 for the clock on either construction route. The plate ends at its opening bearing on the 44- and 48-beat builds. |
+| 3.8 · Two Listeners | Home Bearing | On the direct build, move the clock from D1 to L5. Both delivery listeners still receive their assigned bits in 16 beats. |
+| 3.9 · Remote Turn | Home Bearing | Move the loose clock to I7 on the short route. The 14-beat build registers B0 and delivers with the plate at its opening bearing. |
+| 3.19 · Return Receipt | East Half Turn | Put the clock targeting East at D6. The 47- and 52-beat routes park East at a half-turn. |
+| 3.22 · Channel Exchange | Middle Half Turn | Move the middle plate’s clock to E9 so its final bearing is a half-turn after the same 75-beat delivery. |
+| 3.24 · Quiet Crossing | Home Bearing | Move CLK from P3 to R9. Two opposing turns restore the plate’s bearing while the middle listener still loses both calls. |
+| 4.14 · Twin Aerials | Clear Register | Reorient the elbow at J6 on the outer launch. The 27-beat build uses the stored 0 to deliver without the token award. The original longer token route also leaves M at 0. |
+| 4.20 · Receipt Carrier | East Home | Put East’s clock at F9. Both the 59- and 64-beat deliveries can leave East at its opening bearing. |
+| 4.21 · Split Verdict | Paired Half Turns | Move Read to I2 so it changes the bit on the return lead. The plate and A each finish a half-turn from launch in 45 beats. |
+| 4.22 · Exchange Register | Middle Half Turn | Move the middle plate’s clock from G3 to E10. Its final bearing changes on either the 95- or 101-beat delivery. |
+| 5.10 · Alternate Return | Opening Stop | Move the trip switch to C3 so successive Toggle visits can move the plate back. Fit NOT at F3 for the 35-beat route. |
+| 5.14 · Closing Time | Opening Stop | Add a trip switch at C2 on the coverage route. The returning bit reaches it after crossing the lower stop and leaves the plate at its opening stop in 17 beats. |
+| 5.16 · Receipt Handoff | Insert Half Turn | On the coverage layout, clock A using I5. The 132-beat delivery leaves A turned twice within its frame, with the sliding plate still carrying the dock reply. |
+
 ## Parts reserved for Groups 6–7
 
 Introduce each group's parts in the first five sheets. The later examples combine the new part with an earlier radio lesson that affects the winning route.

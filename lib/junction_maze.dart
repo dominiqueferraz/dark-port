@@ -10,6 +10,7 @@ part 'radio_finales.dart';
 part 'route_memory.dart';
 part 'sliding_plates.dart';
 part 'construction_plates.dart';
+part 'final_state_goals.dart';
 
 typedef Dispatch = ({Cell source, int heading, int digit, Cell sink});
 typedef Rotor = ({int plate, Cell center, InsertPattern pattern, int openingTurns});

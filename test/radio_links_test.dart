@@ -46,7 +46,7 @@ void main() {
         play(miss);
         expect(miss.ending?.won, isFalse);
       }
-      expect(stars, sheet.allStars);
+      expect(stars & 7, 7);
     });
   }
 

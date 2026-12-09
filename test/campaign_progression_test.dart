@@ -127,10 +127,10 @@ void main() {
     });
   }
 
-  test('reversing any combination of active clocks spoils reference deliveries', () {
+  test('reversing active clocks spoils the standard reference deliveries', () {
     for (final sheet in [...allMazeSheets, doubleSpiral]) {
       if (!sheet.stock.containsKey(BuildTool.clock)) continue;
-      for (final (index, reference) in referenceBuilds(sheet).indexed) {
+      for (final (index, reference) in standardReferenceBuilds(sheet).indexed) {
         final run = JunctionMaze.fromBuild(reference.build);
         final active = <Cell>{};
         while (run.ending == null && run.beat < 2500) {

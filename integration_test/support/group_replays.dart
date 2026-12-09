@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../test/support/expanded_final_state_builds.dart';
 import '../../test/support/maze_replay.dart';
 import 'landscape.dart';
 
@@ -77,7 +78,11 @@ void replayGroup({
       await tap(find.text('Play'));
       await tap(find.byKey(ValueKey('group-${group.number}')));
       for (final (index, sheet) in group.sheets.indexed) {
-        for (final (routeIndex, route) in routes[index].indexed) {
+        final builds = [
+          ...routes[index],
+          ?expandedFinalStateBuilds[sheet.progressId]?.firstOrNull,
+        ];
+        for (final (routeIndex, route) in builds.indexed) {
           await tap(find.byKey(ValueKey('open-${sheet.progressId}')));
           await dismissPuzzleTips(tester);
           if (routeIndex == 0) await capture('${sheet.number}-opening');

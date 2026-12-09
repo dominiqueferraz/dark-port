@@ -799,7 +799,7 @@ void main() {
 
       await picker(false, {'second-pass': 7, 'return-crossing': 7});
       final group = find.bySemanticsLabel('Group 1. Fiber Foundations');
-      expect(t.getSemantics(group).value, contains('6 of 88 Solution Stars'));
+      expect(t.getSemantics(group).value, contains('6 of 93 Solution Stars'));
       expect(find.text('GROUP 1'), findsNothing);
       final groupHint = find.byTooltip('Complete Last Collection to unlock');
       expect(groupHint, findsOneWidget);
@@ -1076,7 +1076,7 @@ void main() {
       await tap(find.text('Play'));
       expect(store.stars['second-pass'], 3);
       expect(store.stars['return-crossing'], 1);
-      expect(find.text(' 4 / 88'), findsOneWidget);
+      expect(find.text(' 4 / 93'), findsOneWidget);
       await tap(find.byKey(const ValueKey('group-1')));
       final cardTick = find.descendant(
         of: first,

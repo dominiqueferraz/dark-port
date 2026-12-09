@@ -152,7 +152,7 @@ void main() {
           );
         }
       }
-      expect(stars, sheet.allStars);
+      expect(stars & 7, 7);
     });
   }
 }

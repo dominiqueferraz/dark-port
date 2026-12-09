@@ -28,8 +28,18 @@ void main() {
       final settings = SettingsStore(
         locate: () async => File('${dir.path}/settings.json'),
       );
+      const sample = <String>{
+        'return-crossing',
+        'latch-loop',
+        'radio-return-receipt',
+        'memory-split-verdict',
+        'rail-closing-time',
+      };
+      const sampleOnly = bool.fromEnvironment('SAMPLE_STATE_MAZES');
       final sheets = allMazeSheets.where(
-        (sheet) => sheet.finalStateGoal != null,
+        (sheet) =>
+            sheet.finalStateGoal != null &&
+            (!sampleOnly || sample.contains(sheet.progressId)),
       );
       await store.write({for (final sheet in sheets) sheet.progressId: 7});
       await settings.write(SheetLookChoice(style: style));
@@ -114,9 +124,11 @@ void main() {
         await tap(find.byKey(const ValueKey('solution-stars')));
         expect(find.text(sheet.finalStateGoal!.title), findsOneWidget);
         expect(stateDescription, findsOneWidget);
-        if (sheet.group == 5) {
+        if (sheet.progressId == 'rail-berth-ledger') {
           expect(find.text('Full Coverage'), findsOneWidget);
-          await capture('four-star-awards');
+        }
+        if (sampleOnly || sheet.progressId == 'rail-berth-ledger') {
+          await capture('awards-${sheet.progressId}');
         }
         await tap(find.byTooltip('Close'));
         expect(stateDescription, findsNothing);

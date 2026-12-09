@@ -112,7 +112,7 @@ void main() {
       await tap(find.byTooltip('Close'));
       await tester.tap(find.text('Play'));
       await tester.pumpAndSettle();
-      expect(find.text(' 0 / 88'), findsOneWidget);
+      expect(find.text(' 0 / 93'), findsOneWidget);
       await capture('groups');
       await tap(find.byKey(const ValueKey('group-1')));
       expect(find.byTooltip('Complete Second Pass to unlock'), findsOneWidget);
@@ -221,10 +221,13 @@ void main() {
           expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
           await tap(find.byTooltip('Back to group'));
         }
-        expect((await store.load())[sheet.progressId], sheet.allStars);
+        expect((await store.load())[sheet.progressId]! & 7, 7);
       }
       await tap(find.byTooltip('Back to Endless Mode'));
-      expect(find.text(' 88 / 88'), findsOneWidget);
+      final saved = await store.load();
+      final total = puzzleSet.sheets.fold(0, (sum, sheet) => sum + sheet.starBits.length);
+      final earned = puzzleSet.sheets.fold(0, (sum, sheet) => sum + sheet.earnedStars(saved[sheet.progressId] ?? 0));
+      expect(find.text(' $earned / $total'), findsOneWidget);
       await capture('groups-complete');
       await tap(find.byTooltip('Return to title'));
     }

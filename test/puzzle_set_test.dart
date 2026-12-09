@@ -94,12 +94,12 @@ void main() {
     );
   }
 
-  test('collecting T1 on a 139-beat exchange earns Token Run', () {
+  test('collecting T1 on a 139-beat exchange earns Token Run and West Half Turn', () {
     final run = assemble(12, routes[12]!.first);
     expect(run.dropFitting(const Cell(12, 4), const Cell(8, 3)), isTrue);
     play(run);
     expect(run.ending, MazeEnding.outputFull);
-    expect((run.beat, run.solutionStars), (139, 5));
+    expect((run.beat, run.solutionStars), (139, 13));
   });
 
   test('the 25-beat Relay Copies shortcut misses the final inlet', () {

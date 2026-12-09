@@ -45,7 +45,7 @@ Sliding Plates opens after Final Dispatch. A trip switch moves an empty plate be
 
 Groups 2–5 each have three optional construction sheets after the group finale. Lay connected passages across an open plate as in 1.9 Switchback. Completing a finale opens both its construction sheets in sequence and the next group, where available. [Construction sheets and routes](switchback-maze-plan.md#construction-plates)
 
-Five existing sheets award a fourth star for the board state at delivery. See the [final-state routes](switchback-maze-plan.md#final-state-stars).
+Twenty-five existing sheets award a fourth star for the board state at delivery. See the [final-state routes](switchback-maze-plan.md#final-state-stars).
 
 ## Play on iPhone
 

@@ -34,9 +34,10 @@ ReplayRoute withPassages(
   ReplayRoute route,
   List<FitAction> fiber, {
   int extraBeats = 0,
+  int? stars,
 }) => (
   fits: [...route.fits, ...fiber],
   junctions: route.junctions,
   beats: route.beats + extraBeats,
-  stars: route.stars,
+  stars: stars ?? route.stars,
 );

@@ -86,7 +86,7 @@ void main() {
   );
 
   test('Return Crossing can reuse moving clocks on both plates', () {
-    for (final (near, far, stars) in [(1, 3, 3), (2, 1, 5)]) {
+    for (final (near, far, stars) in [(1, 3, 11), (2, 1, 13)]) {
       final run = fitPieces(puzzleSet.sheets[5], [
         (BuildTool.clock, const Cell(5, 3), 1),
         (BuildTool.clock, const Cell(14, 6), 3),

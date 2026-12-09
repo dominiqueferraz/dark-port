@@ -199,7 +199,7 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
         ],
         junctions: [],
         beats: short ? 23 : 36,
-        stars: short ? 3 : 5,
+        stars: short ? 3 : 13,
       ),
   ],
   // Watch Change
@@ -455,7 +455,7 @@ final memoryBuilds = [
         (12, 3),
       ]),
       ...passage([(9, 3), (12, 3)]),
-    ]),
+    ], stars: 5),
   ],
   // Feedback Grid
   [

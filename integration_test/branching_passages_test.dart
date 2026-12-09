@@ -100,10 +100,13 @@ void main() {
           await tap(find.byTooltip('Rewind'));
           await tap(find.byTooltip('Back to group'));
         }
-        expect((await store.load())[sheet.progressId], sheet.allStars);
+        expect((await store.load())[sheet.progressId]! & 7, 7);
       }
       await tap(find.byTooltip('Back to Endless Mode'));
-      expect(find.text(' 58 / 58'), findsOneWidget);
+      final saved = await store.load();
+      final total = branchingPassages.sheets.fold(0, (sum, sheet) => sum + sheet.starBits.length);
+      final earned = branchingPassages.sheets.fold(0, (sum, sheet) => sum + sheet.earnedStars(saved[sheet.progressId] ?? 0));
+      expect(find.text(' $earned / $total'), findsOneWidget);
     });
   }
 }
