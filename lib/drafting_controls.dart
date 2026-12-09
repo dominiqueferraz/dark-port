@@ -20,6 +20,19 @@ class SolutionStar extends StatelessWidget {
   );
 }
 
+class SheetCompletionTick extends StatelessWidget {
+  const SheetCompletionTick({super.key, this.size = 18});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Icons.check,
+    size: size,
+    color: context.sheet.approval,
+    semanticLabel: context.t('Done'),
+  );
+}
+
 class SheetDoneBadge extends StatelessWidget {
   const SheetDoneBadge({super.key, this.fontSize = 9});
 
@@ -58,11 +71,12 @@ class SheetSectionLabel extends StatelessWidget {
     this.trailing,
     this.accent = SheetStyle.fiberJacket,
     this.inventory = false,
+    this.completed = false,
   });
   final String label;
   final Widget? trailing;
   final Color accent;
-  final bool inventory;
+  final bool inventory, completed;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +102,11 @@ class SheetSectionLabel extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, bounds) => Row(
           children: [
+            if (completed)
+              const Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: SheetCompletionTick(),
+              ),
             Expanded(
               child: Text(
                 label,

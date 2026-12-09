@@ -623,7 +623,12 @@ void main() {
       final second = find.byKey(const ValueKey('open-return-crossing'));
       expect(t.widget<InkWell>(second).onTap, isNotNull);
       expect(find.descendant(of: first, matching: find.text('DONE')), findsNothing);
+      final titleCheck = find.descendant(
+        of: find.byType(SheetSectionLabel),
+        matching: find.byIcon(Icons.check),
+      );
       await tap(first);
+      expect(titleCheck, findsNothing);
       final bubble = find.byKey(const ValueKey('puzzle-lesson'));
       while (bubble.evaluate().isNotEmpty) {
         await tap(bubble);
@@ -688,6 +693,7 @@ void main() {
         matching: find.byType(SolutionStar),
       ), findsNothing);
       expect(store.writes, writesBeforePlaying + 1);
+      expect(titleCheck, findsOneWidget);
       await t.tap(find.byTooltip('Replay'));
       await t.pump();
       expect(find.text('Beat 1'), findsOneWidget);
@@ -697,6 +703,7 @@ void main() {
       expect(store.stars['second-pass'], 3);
       await tap(find.byTooltip('Rewind'));
       expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
+      expect(titleCheck, findsOneWidget);
       final clock = find.byKey(const ValueKey('tool-clock'));
       expect(clock, findsNothing);
       final panel = t.getRect(find.byKey(const ValueKey('puzzle-info')));
@@ -711,6 +718,8 @@ void main() {
       expect(store.stars['second-pass'], 3);
       expect(store.stars['return-crossing'], 1);
       expect(find.text(' 4 / 87'), findsOneWidget);
+      await tap(find.byKey(const ValueKey('group-1')));
+      expect(find.descendant(of: first, matching: find.byType(SheetCompletionTick)), findsOneWidget);
     },
   );
 }

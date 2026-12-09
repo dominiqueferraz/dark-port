@@ -388,13 +388,23 @@ class _SheetPickerState extends State<SheetPicker> {
                 const SizedBox(height: 7),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Text(
-                    title.toUpperCase(),
-                    textAlign: TextAlign.center,
-                    style: draftingLettering(12, spacing: .5),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 3,
+                    children: [
+                      if (complete && scene == null)
+                        const SheetCompletionTick(size: 14),
+                      Flexible(
+                        child: Text(
+                          title.toUpperCase(),
+                          textAlign: TextAlign.center,
+                          style: draftingLettering(12, spacing: .5),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (complete)
+                if (complete && scene != null)
                   const Padding(
                     padding: EdgeInsets.only(top: 4),
                     child: SheetDoneBadge(),

@@ -769,6 +769,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       titleAccent: SheetStyle.fiberPlate,
       boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
+      completed: (widget.marks | run.solutionStars) & 1 != 0,
       status: SizedBox(
         width: 48,
         height: 44,

@@ -140,6 +140,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.header,
     required this.panel,
     required this.title,
+    required this.completed,
     this.status,
     this.titleAccent = SheetStyle.fiberJacket,
     required this.tray,
@@ -149,6 +150,7 @@ class PuzzleConsole extends StatelessWidget {
     required this.tools,
   });
   final String title;
+  final bool completed;
   final Color? boardColor;
   final Widget? status;
   final Color titleAccent;
@@ -283,6 +285,7 @@ class PuzzleConsole extends StatelessWidget {
                             children: [
                               SheetSectionLabel(
                                 title,
+                                completed: completed,
                                 trailing: status,
                                 accent: titleAccent,
                               ),
