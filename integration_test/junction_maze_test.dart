@@ -134,12 +134,25 @@ void main() {
         expect(target, findsOneWidget);
       }
 
-      Future<void> waitForDelivery(String label) async {
+      final faces = find.byType(TrayPartFace);
+      List<(String, int?)> trayStock() => tester
+          .widgetList<TrayPartFace>(faces)
+          .map((face) => (face.name, face.count))
+          .toList();
+
+      Future<void> waitForDelivery(
+        String label,
+        List<(String, int?)> stock,
+      ) async {
         final mark = find.byKey(const ValueKey('maze-delivery-result'));
         await waitFor(mark);
         expect(tester.widget<Semantics>(mark).properties.label, label);
         expect(find.text(label), findsNothing);
-        expect(find.byType(TrayPartFace), findsNothing);
+        expect(trayStock(), stock);
+        expect(
+          tester.widgetList<TrayPartFace>(faces).every((face) => !face.enabled),
+          isTrue,
+        );
         final info = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
         expect(info.contains(tester.getCenter(mark)), isTrue);
       }
@@ -208,8 +221,9 @@ void main() {
             expect(tester.getRect(fibers), fitted);
             await capture('sheet-${sheet.number}-refit');
           }
+          final stock = trayStock();
           await tester.tap(find.byTooltip('Play'));
-          await waitForDelivery(route.ending.message);
+          await waitForDelivery(route.ending.message, stock);
           expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
           await capture('sheet-${sheet.number}-solved');
           await tap(find.byTooltip('Rewind'));

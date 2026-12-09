@@ -682,6 +682,39 @@ void main() {
             expect(t.getSize(digits.at(i)), const Size.square(16));
             await checkVisible(digits.at(i));
           }
+          final faces = find.byType(TrayPartFace);
+          final stock = t
+              .widgetList<TrayPartFace>(faces)
+              .map((face) => (face.name, face.count))
+              .toList();
+          await t.tap(find.byTooltip('Play'));
+          await t.pump();
+          expect(t.getRect(find.byKey(const ValueKey('playing-area'))), board);
+          expect(
+            t.widgetList<TrayPartFace>(faces)
+                .map((face) => (face.name, face.count)),
+            stock,
+            reason: '${sheet.title} in ${style.name}',
+          );
+          final pause = find.byTooltip('Pause');
+          if (pause.evaluate().isNotEmpty) {
+            await t.tap(pause);
+            await t.pump();
+          }
+          for (final tile in tiles.where((tile) => tile.evaluate().isNotEmpty)) {
+            await checkVisible(tile);
+            final button = t.widget<TextButton>(tile);
+            expect(button.onPressed, isNull);
+            expect(button.onLongPress, isNull);
+            final face = find.descendant(of: tile, matching: faces);
+            expect(t.widget<TrayPartFace>(face).enabled, isFalse);
+          }
+          await t.tap(find.byTooltip('Rewind'));
+          await t.pumpAndSettle();
+          expect(
+            t.widgetList<TrayPartFace>(faces).every((face) => face.enabled),
+            isTrue,
+          );
           expect(t.takeException(), isNull);
         }
       }
@@ -870,9 +903,30 @@ void main() {
       expect(find.textContaining(BuildTool.clock.rule), findsOneWidget);
       await tap(find.byTooltip('Close'));
       expect(find.byTooltip('Maze help'), findsNothing);
+      final loosePart = find.byKey(const ValueKey('tool-straight'));
+      expect(t.widget<TextButton>(loosePart).onPressed, isNotNull);
+      final face = find.descendant(
+        of: loosePart,
+        matching: find.byType(TrayPartFace),
+      );
+      await t.tap(find.byTooltip('Play'));
+      await t.pump();
+      expect(t.widget<TrayPartFace>(face).enabled, isFalse);
+      await tap(find.byTooltip('Pause'));
+      expect(t.widget<TrayPartFace>(face).enabled, isFalse);
+      await t.ensureVisible(loosePart);
+      await t.longPress(loosePart);
+      expect(find.byType(DraftingAlertDialog), findsNothing);
+      final drag = await t.startGesture(t.getCenter(loosePart));
+      await drag.moveBy(const Offset(-38, 0));
+      await t.pump();
+      expect(find.byKey(const ValueKey('part-drag-preview')), findsNothing);
+      await drag.up();
       await t.tap(find.byTooltip('Play'));
       await until(find.byTooltip('Replay'));
+      expect(t.widget<TrayPartFace>(face).enabled, isFalse);
       await tap(find.byTooltip('Rewind'));
+      expect(t.widget<TrayPartFace>(face).enabled, isTrue);
       final route = routes[5]!.first;
       final (firstTool, firstCell, firstTaps) = route.fits.first;
       await fit(firstTool.name, firstCell.x, firstCell.y, firstTaps);
@@ -903,13 +957,11 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       expect(find.text('Beat 1'), findsOneWidget);
-      expect(find.byType(TrayPartFace), findsNothing);
       expect(find.byKey(const ValueKey('solution-stars')), findsNothing);
       await t.tap(find.byTooltip('Pause'));
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
       expect(fitting, findsNothing);
-      expect(find.byType(TrayPartFace), findsNothing);
       await t.tap(find.byTooltip('Play'));
       final delivery = find.byKey(const ValueKey('maze-delivery-result'));
       await until(delivery);

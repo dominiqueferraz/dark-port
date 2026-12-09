@@ -148,13 +148,15 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       final trayButtons = find.descendant(of: tray, matching: find.byType(TextButton));
-      expect(trayButtons, findsNothing);
+      expect(trayButtons, findsNWidgets(2));
+      expect(t.widget<TextButton>(clock).onPressed, isNull);
       await t.tap(find.byTooltip('Pause'));
       await t.pump();
-      expect(trayButtons, findsNothing);
+      expect(trayButtons, findsNWidgets(2));
+      expect(t.widget<TextButton>(clock).onPressed, isNull);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
-      expect(clock, findsOneWidget);
+      expect(t.widget<TextButton>(clock).onPressed, isNotNull);
       expect(t.getSemantics(mount).hint, 'A 1 turns W clockwise with the arrow and counterclockwise against it');
       expect(t.getSemantics(mount).value, 'Clockwise for northbound 1');
     });

@@ -453,7 +453,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final part = (tool: tool, from: from);
     return Draggable<_PartDrag>(
       data: part,
-      maxSimultaneousDrags: dragging == null ? 1 : 0,
+      maxSimultaneousDrags: run.canBuild && dragging == null ? 1 : 0,
       // Leave vertical swipes available to the scrollable tray.
       affinity: from == null ? Axis.horizontal : null,
       dragAnchorStrategy: (_, _, position) {
@@ -728,23 +728,29 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   Widget _trayTile(BuildContext context, BuildTool tool) {
     final sheet = context.sheet;
-    final chosen = activeTool == tool;
+    final enabled = run.canBuild;
+    final chosen = enabled && activeTool == tool;
     final count = run.build.remaining(tool);
     final accent = sheet.usesWatercolourPaper ? sheet.ink : SheetStyle.fittingInk;
     final tile = Semantics(
       selected: chosen,
       child: TextButton(
         key: ValueKey('tool-${tool.name}'),
-        onPressed: () => setState(() => selected = tool),
-        onLongPress: () {
-          showDialog<void>(
-            context: context,
-            builder: (context) => DraftingAlertDialog(
-              title: context.t(tool.label),
-              content: LessonEntry(PuzzleLesson.forTool(tool), showTitle: false),
-            ),
-          );
-        },
+        onPressed: enabled ? () => setState(() => selected = tool) : null,
+        onLongPress: enabled
+            ? () {
+                showDialog<void>(
+                  context: context,
+                  builder: (context) => DraftingAlertDialog(
+                    title: context.t(tool.label),
+                    content: LessonEntry(
+                      PuzzleLesson.forTool(tool),
+                      showTitle: false,
+                    ),
+                  ),
+                );
+              }
+            : null,
         style: TextButton.styleFrom(
           minimumSize: const Size(0, PartsTray.tileHeight),
           visualDensity: VisualDensity.standard,
@@ -755,7 +761,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
         child: TrayPartFace(
-          enabled: true,
+          enabled: enabled,
           symbol: Center(
             child: MazeToolIcon(
               tool,
@@ -874,9 +880,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       filled: complete ? 1 : 0,
     );
     final stockTiles = [
-      if (run.canBuild)
-        for (final tool in widget.sheet.stock.keys)
-          if (run.build.remaining(tool) > 0) _trayTile(context, tool),
+      for (final tool in widget.sheet.stock.keys)
+        if (run.build.remaining(tool) > 0) _trayTile(context, tool),
     ];
     final console = PuzzleConsole(
       titleAccent: SheetStyle.fiberPlate,
@@ -1194,6 +1199,8 @@ const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
+const trayRule =
+    'Each symbol shows the remaining count. While editing, hold it to see the part name and rule. Used-up parts disappear. Unused parts stay visible and dimmed during playback. Tap Rewind to use them again.';
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. CLK applies turns for the next beat. Opposite turns on the same target cancel.';
 const clockTargetRule =
@@ -1250,6 +1257,7 @@ class MazePartRules extends StatelessWidget {
         title: 'Move or remove a part',
         description: moveFittingRule,
       ),
+      const HelpEntry(title: 'Tray', description: trayRule),
       const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
     ],

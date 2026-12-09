@@ -10,7 +10,8 @@ import 'junction_maze_room.dart'
         boardGestureRule,
         fitAndTurnRule,
         editHistoryRule,
-        moveFittingRule;
+        moveFittingRule,
+        trayRule;
 import 'puzzle_lesson.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
@@ -76,13 +77,10 @@ class HowToPlay extends StatelessWidget {
           title: 'Move or remove a part',
           description: moveFittingRule,
         ),
-        const HelpEntry(
-          title: 'Tray',
-          description: 'Each symbol shows the remaining count. Hold it to see the part name and rule. Used-up parts disappear.',
-        ),
+        const HelpEntry(title: 'Tray', description: trayRule),
         const HelpEntry(
           title: 'Play and Pause',
-          description: 'Play runs the pulse. Pause holds it in place. Rewind brings back the available parts.',
+          description: 'Play runs the pulse. Pause holds it in place.',
         ),
         const HelpEntry(
           title: 'Rewind',
