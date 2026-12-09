@@ -39,7 +39,6 @@ class PartsTray extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 2),
           // Keep a shallow drop target when the last tile leaves the tray.
           if (parts.isEmpty) const SizedBox(height: 34),
           for (var i = 0; i < parts.length; i += columns)

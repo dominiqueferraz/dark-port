@@ -682,6 +682,11 @@ void main() {
           final centers = tiles.map(t.getCenter).toList();
           // Even a short inventory uses the same four-column grid.
           final firstTileRect = t.getRect(tiles.first);
+          final trayHeading = find.descendant(
+            of: find.byKey(const ValueKey('tray-frame')),
+            matching: find.byType(SheetSectionLabel),
+          );
+          expect(firstTileRect.top - t.getRect(trayHeading).bottom, closeTo(6, .01));
           expect(firstTileRect.width, closeTo((tray.width - 12) / columns, .01));
           expect(firstTileRect.width, greaterThanOrEqualTo(44));
           expect(centers.take(columns).map((p) => p.dy).toSet(), hasLength(1));
