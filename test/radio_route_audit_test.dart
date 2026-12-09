@@ -20,43 +20,72 @@ int _settings(BuildTool tool, MazeSheet sheet) => switch (tool) {
   BuildTool.directionalAntenna => 4,
 };
 
+// Radio receivers can affect a transmission before a pulse visits them.
+// Set radio hardware first. Optical parts only affect the run when a pulse
+// enters their cell, so branch on their first possible use on this route.
 Iterable<MazeBuild> _launches(MazeSheet sheet) {
-  final empty = JunctionMaze(sheet: sheet);
-  final sites = <(Cell, List<BuildTool>)>[];
-  for (var y = 0; y < sheet.height; y++) {
-    for (var x = 0; x < sheet.width; x++) {
-      final cell = Cell(x, y);
-      final tools = sheet.stock.keys
-          .where((t) => empty.canFit(cell, t))
-          .toList();
-      if (tools.isNotEmpty || sheet.junctions.containsKey(cell)) {
-        sites.add((cell, tools));
+  final blank = JunctionMaze(sheet: sheet);
+  final choices = {
+    for (final cell in sheet.cells)
+      cell: [
+        for (final t in sheet.stock.keys)
+          if (blank.canFit(cell, t)) t,
+      ],
+  };
+  final radios = sheet.radioMounts.keys
+      .where((p) => choices[p]!.isNotEmpty)
+      .toList();
+
+  Iterable<MazeBuild> alternatives(MazeBuild build, Cell at) sync* {
+    if (sheet.junctions.containsKey(at)) {
+      final run = JunctionMaze.fromBuild(build);
+      for (var j = 1; j < 3; j++) {
+        run.turnJunction(at);
+        yield run.build;
+      }
+    }
+    for (final tool in choices[at]!) {
+      final run = JunctionMaze.fromBuild(build);
+      for (var k = 0; k < _settings(tool, sheet); k++) {
+        if (!run.fit(at, tool)) break;
+        yield run.build;
       }
     }
   }
 
-  Iterable<MazeBuild> visit(int index, MazeBuild build) sync* {
-    if (index == sites.length) {
-      yield build;
-      return;
-    }
-    final (cell, tools) = sites[index];
-    final pairing = JunctionMaze.fromBuild(build);
-    final pairings = sheet.junctions.containsKey(cell) ? 3 : 1;
-    for (var j = 0; j < pairings; j++) {
-      if (j > 0) pairing.turnJunction(cell);
-      yield* visit(index + 1, pairing.build);
-      for (final tool in tools) {
-        final fitted = JunctionMaze.fromBuild(pairing.build);
-        for (var k = 0; k < _settings(tool, sheet); k++) {
-          if (!fitted.fit(cell, tool)) break;
-          yield* visit(index + 1, fitted.build);
+  Iterable<MazeBuild> trace(MazeBuild build, Set<Cell> decided) sync* {
+    final run = JunctionMaze.fromBuild(build);
+    while (run.ending == null) {
+      for (final pulse in run.pulses) {
+        final next = pulse.position + headings[pulse.heading];
+        final owner = run.plateAt(next);
+        final cell = owner < 0 ? next : run.launchCellAt(next, owner);
+        if (!decided.add(cell) || sheet.radioMounts.containsKey(cell)) continue;
+        if ((choices[cell]?.isEmpty ?? true) &&
+            !sheet.junctions.containsKey(cell)) {
+          continue;
+        }
+        for (final edit in alternatives(build, cell)) {
+          yield* trace(edit, {...decided});
         }
       }
+      run.step();
+    }
+    yield build;
+  }
+
+  Iterable<MazeBuild> tune(MazeBuild build, int i) sync* {
+    if (i == radios.length) {
+      yield* trace(build, {});
+      return;
+    }
+    yield* tune(build, i + 1);
+    for (final edit in alternatives(build, radios[i])) {
+      yield* tune(edit, i + 1);
     }
   }
 
-  return visit(0, empty.build);
+  return tune(blank.build, 0);
 }
 
 void main() {

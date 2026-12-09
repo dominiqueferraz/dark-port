@@ -103,7 +103,7 @@ void main() {
             0,
           ),
           'token-bend': ([(Cell(0, 1), 1)], [], MazeEnding.openEnd, 10, 0),
-          'quarter-turn': ([(Cell(6, 3), 2)], [], MazeEnding.openEnd, 22, 0),
+          'quarter-turn': ([(Cell(6, 3), 2)], [], MazeEnding.openEnd, 28, 0),
           'four-ends': ([(Cell(2, 1), 1)], [], MazeEnding.openEnd, 16, 0),
           'change-bit': (
             [(Cell(2, 1), 1)],

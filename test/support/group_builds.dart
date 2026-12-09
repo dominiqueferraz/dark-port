@@ -37,10 +37,10 @@ const routes = <int, List<MazeRoute>>{
   3: [
     // Quarter Turn
     (
-      fits: [(BuildTool.clock, Cell(1, 3), 1)],
+      fits: [(BuildTool.clock, Cell(0, 1), 1)],
       junctions: [],
-      beats: 7,
-      bends: 2,
+      beats: 10,
+      bends: 3,
       stars: 7,
       ending: MazeEnding.lit,
     ),

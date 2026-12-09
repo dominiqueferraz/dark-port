@@ -187,7 +187,6 @@ final _branchingSheets = [
       (source: Cell(0, 3), heading: 0, digit: 1, sink: Cell(11, 3)),
       (source: Cell(2, 0), heading: 1, digit: 0, sink: Cell(10, 1)),
     ],
-    inverterSites: {Cell(8, 3), Cell(8, 6), Cell(9, 3), Cell(10, 4)},
   ),
   _chart(
     group: 2,
@@ -223,7 +222,6 @@ final _branchingSheets = [
       FiberReceiver(Cell(7, 8), 2, FiberPart.token),
       FiberReceiver(Cell(11, 2), 0, FiberPart.zeroReceiver),
     ],
-    inverterSites: {Cell(7, 6), Cell(4, 3), Cell(6, 6), Cell(5, 7), Cell(1, 5)},
   ),
   _chart(
     group: 2,
@@ -259,7 +257,6 @@ final _branchingSheets = [
       FiberReceiver(Cell(6, 2), 2, FiberPart.token),
     ],
     outputTarget: const [1, 0, 0, 1, 1, 0],
-    inverterSites: {Cell(6, 4), Cell(8, 2), Cell(5, 8), Cell(2, 3), Cell(3, 5)},
   ),
   _chart(
     group: 2,
@@ -294,7 +291,6 @@ final _branchingSheets = [
       FiberReceiver(Cell(5, 0), 0, FiberPart.invert),
     ],
     outputTarget: const [1, 0, 1],
-    inverterSites: {Cell(5, 3), Cell(5, 9), Cell(5, 10), Cell(9, 4)},
   ),
   _chart(
     group: 2,
@@ -336,13 +332,6 @@ final _branchingSheets = [
       FiberReceiver(Cell(13, 8), 2, FiberPart.invert),
       FiberReceiver(Cell(13, 9), 0, FiberPart.archive),
     ],
-    inverterSites: {
-      Cell(1, 4),
-      Cell(7, 4),
-      Cell(10, 4),
-      Cell(11, 5),
-      Cell(4, 2),
-    },
   ),
   _chart(
     group: 2,
@@ -385,7 +374,6 @@ final _branchingSheets = [
       FiberReceiver(Cell(5, 2), 1, FiberPart.invert),
     ],
     driveSites: {Cell(7, 5): 0, Cell(6, 6): 0, Cell(3, 5): 0, Cell(8, 0): 0},
-    inverterSites: {Cell(5, 5), Cell(3, 5), Cell(5, 7), Cell(4, 0), Cell(7, 0)},
   ),
   _chart(
     group: 2,
@@ -423,14 +411,6 @@ final _branchingSheets = [
       FiberReceiver.collector(Cell(12, 1), [0, 3]),
     ],
     outputTarget: const [0, 1, 0],
-    inverterSites: {
-      Cell(5, 3),
-      Cell(3, 3),
-      Cell(11, 6),
-      Cell(8, 3),
-      Cell(11, 3),
-      Cell(7, 2),
-    },
   ),
   _chart(
     group: 2,
@@ -480,13 +460,6 @@ final _branchingSheets = [
       Cell(12, 6): 1,
       Cell(13, 5): 1,
       Cell(15, 11): 1,
-    },
-    inverterSites: {
-      Cell(12, 0),
-      Cell(8, 0),
-      Cell(12, 5),
-      Cell(5, 1),
-      Cell(11, 4),
     },
   ),
   ..._group2Finales,

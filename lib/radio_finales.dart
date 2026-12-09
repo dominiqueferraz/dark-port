@@ -33,7 +33,6 @@ final _radioFinales = [
     coverageStar: true,
     frames: const [(Cell(2, 1), 2, true)],
     driveSites: {Cell(3, 0): 0},
-    inverterSites: {Cell(4, 1)},
     heading: 2,
   ),
   _radioChart(
@@ -68,7 +67,6 @@ final _radioFinales = [
     coverageStar: true,
     output: const [0, 1],
     frames: const [(Cell(5, 2), 2, false)],
-    inverterSites: {Cell(2, 4), Cell(3, 0)},
     heading: 3,
   ),
   _dispatchFinale(memory: false),

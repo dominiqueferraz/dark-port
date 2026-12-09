@@ -186,7 +186,6 @@ final _railApplications = [
       FiberReceiver(Cell(9, 1), 2, FiberPart.dock),
       FiberReceiver(Cell(8, 1), 2, FiberPart.zeroReceiver),
     ],
-    inverterSites: {const Cell(7, 4), const Cell(11, 1)},
   ),
   _chart(
     group: 5,
@@ -352,7 +351,6 @@ final _railApplications = [
       FiberReceiver(Cell(12, 3), 2, FiberPart.token),
       FiberReceiver(Cell(3, 4), 1, FiberPart.zeroReceiver),
     ],
-    inverterSites: {const Cell(4, 2), const Cell(6, 8)},
   ),
   _chart(
     group: 5,
@@ -431,7 +429,6 @@ final _railApplications = [
       FiberReceiver(Cell(1, 5), 1, FiberPart.zeroReceiver),
       FiberReceiver(Cell(15, 5), 2, FiberPart.token),
     ],
-    inverterSites: {const Cell(7, 6), const Cell(14, 0)},
     dispatches: const [
       (source: Cell(1, 6), heading: 3, digit: 1, sink: Cell(15, 0)),
       (source: Cell(17, 0), heading: 2, digit: 1, sink: Cell(1, 5)),
@@ -506,7 +503,6 @@ final _railApplications = [
       FiberReceiver(Cell(0, 1), 2, FiberPart.zeroReceiver),
     ],
     coverageStar: true,
-    inverterSites: {const Cell(1, 0), const Cell(4, 1)},
   ),
   _chart(
     group: 5,

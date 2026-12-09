@@ -173,10 +173,20 @@ const radioBuilds = <List<ReplayRoute>>[
   ],
   [
     (
+      fits: [
+        (BuildTool.clock, Cell(1, 6), 1),
+        (BuildTool.copy, Cell(2, 6), 4),
+        (BuildTool.directionalAntenna, Cell(2, 3), 2),
+      ],
+      junctions: [(Cell(4, 6), 1), (Cell(6, 6), 2)],
+      beats: 14,
+      stars: 3,
+    ),
+    (
       fits: [..._remoteClock, (BuildTool.straight, Cell(5, 7), 1)],
       junctions: [(Cell(4, 7), 2), (Cell(6, 7), 1)],
       beats: 16,
-      stars: 3,
+      stars: 1,
     ),
     (fits: _remoteClock, junctions: [], beats: 20, stars: 5),
   ],

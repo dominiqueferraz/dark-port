@@ -80,6 +80,89 @@ Set<int> _leads(JunctionMaze run, Cell cell) {
 }
 
 void main() {
+  test('Quarter Turn accepts all twelve bare straights and rewards three approaches', () {
+    final sheet = MazeSheet.atSlot(3);
+    final legal = <String>{}, wins = <(String, int)>{};
+    for (final cell in sheet.cells) {
+      final build = JunctionMaze(sheet: sheet);
+      if (!build.fit(cell, BuildTool.clock)) continue;
+      legal.add(cellLabel(cell));
+      for (var i = 0; i < 2; i++) {
+        final run = JunctionMaze.fromBuild(build.build);
+        play(run);
+        if (run.ending!.won) {
+          expect((run.beat, run.solutionStars), (10, 7));
+          wins.add((cellLabel(cell), build.readerAt(cell)!.heading));
+        }
+        expect(build.fit(cell, BuildTool.clock), isTrue);
+      }
+    }
+    expect(legal, {
+      'F1',
+      'A2',
+      'G2',
+      'A3',
+      'G3',
+      'B4',
+      'C4',
+      'G4',
+      'D5',
+      'G5',
+      'E6',
+      'F6',
+    });
+    expect(wins, {('A2', 1), ('A3', 1), ('B4', 0)});
+  });
+
+  test('an insert carries its clip and arrow when it and its host turn', () {
+    final run = JunctionMaze(sheet: MazeSheet.atSlot(25));
+    const mount = Cell(5, 6);
+    expect(run.fit(mount, BuildTool.invert), isTrue);
+    final heading = run.readerAt(mount)!.heading;
+    run.rotations.setAll(0, [1, 1]);
+    // F7 turns around the G8 axle, then around the H8 plate center.
+    const moved = Cell(8, 7);
+    expect(run.fittingPosition(mount), moved);
+    expect(run.readerAt(mount), isNull);
+    expect(run.readerAt(moved)!.heading, (heading + 2) % 4);
+    run.heading = (heading + 2) % 4;
+    run.position = moved - headings[run.heading];
+    run.step();
+    expect((run.position, run.digit), (moved, 0));
+    expect(JunctionMaze.fromBuild(run.build).readerAt(mount)!.heading, heading);
+  });
+
+  test('a rotating clock fires its selected target from its new cell', () {
+    final run = JunctionMaze(sheet: MazeSheet.atSlot(25));
+    const mount = Cell(5, 6);
+    for (var tap = 0; tap < 3; tap++) {
+      expect(run.fit(mount, BuildTool.clock), isTrue);
+    }
+    run.rotations.setAll(0, [1, 1]);
+    final at = run.fittingPosition(mount);
+    expect(run.clockTargetAt(at), 1);
+    run.heading = run.readerAt(at)!.heading;
+    run.position = at - headings[run.heading];
+    run.step();
+    expect(run.rotations, [1, 2]);
+  });
+
+  test('a switch on a new fiber can call either rail and keeps its setting when moved', () {
+    final run = JunctionMaze(sheet: slidingPlates.sheets[4]);
+    const first = Cell(11, 2), next = Cell(11, 3);
+    expect(run.sheet.switchSites.containsKey(first), isFalse);
+    expect(run.fit(first, BuildTool.tripSwitch), isTrue);
+    expect(run.switchTargetAt(first), 0);
+    expect(run.fit(first, BuildTool.tripSwitch), isTrue);
+    expect(run.switchTargetAt(first), 1);
+    expect(run.dropFitting(first, next), isTrue);
+    expect(run.switchTargetAt(next), 1);
+    run.position = first;
+    run.heading = 1;
+    run.step();
+    expect(run.shiftedPlates, {1});
+  });
+
   for (final sheet in allMazeSheets) {
     test('${sheet.number} gives its fittings a routing decision', () {
       final builds = _builds(sheet);

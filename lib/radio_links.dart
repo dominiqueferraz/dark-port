@@ -153,7 +153,6 @@ final _radioSheets = [
       Cell(6, 1): RadioMount.tx('A', 0, tool: BuildTool.transceiver),
       Cell(10, 1): RadioMount.rx('A', 0, tool: BuildTool.transceiver),
     },
-    inverterSites: {const Cell(5, 1), const Cell(12, 1)},
     fixtures: const [
       FiberReceiver(Cell(3, 3), 0, FiberPart.token),
       FiberReceiver(Cell(14, 4), 0, FiberPart.invert),
@@ -203,7 +202,6 @@ final _radioSheets = [
       FiberReceiver(Cell(12, 3), 0, FiberPart.clock, clockTarget: 0),
       FiberReceiver.collector(Cell(14, 0), [3]),
     ],
-    inverterSites: {const Cell(11, 1), const Cell(10, 3)},
     output: const [1],
   ),
   _radioChart(
@@ -246,8 +244,8 @@ final _radioSheets = [
     slot: 9,
     id: 'remote-turn',
     title: 'Remote Turn',
-    objective: 'Clock the plate by radio and deliver to R1.',
-    par: 16,
+    objective: 'Register a 0 at B0 and deliver a 1 to R1.',
+    par: 14,
     rows: const [
       '..╶─╴........',
       '.............',
@@ -421,7 +419,6 @@ final _radioSheets = [
       FiberReceiver(Cell(8, 1), 2, FiberPart.invert),
       FiberReceiver(Cell(7, 8), 2, FiberPart.token),
     ],
-    inverterSites: {const Cell(7, 0), const Cell(11, 7)},
     output: const [1, 0, 1, 1],
   ),
   _radioChart(
@@ -509,7 +506,6 @@ final _radioSheets = [
       FiberReceiver(Cell(21, 7), 0, FiberPart.dock),
       FiberReceiver(Cell(16, 6), 1, FiberPart.receiver),
     ],
-    inverterSites: {const Cell(18, 7), const Cell(6, 3), const Cell(11, 3)},
   ),
   _radioChart(
     slot: 15,
@@ -794,7 +790,6 @@ final _radioSheets = [
       FiberReceiver(Cell(7, 6), 2, FiberPart.token),
       FiberReceiver(Cell(14, 8), 1, FiberPart.sorter),
     ],
-    inverterSites: {const Cell(8, 10), const Cell(9, 7)},
     output: const [1, 0, 0, 1, 1, 0],
   ),
   _radioChart(
@@ -848,7 +843,6 @@ final _radioSheets = [
     ],
     insertPatterns: const [InsertPattern.highOutlet],
     driveSites: {const Cell(9, 2): 1, const Cell(9, 1): 0},
-    inverterSites: {const Cell(12, 3), const Cell(12, 11)},
     output: const [1, 0],
   ),
   _radioChart(
@@ -957,7 +951,6 @@ final _radioSheets = [
         aim: 2,
       ),
     },
-    inverterSites: {const Cell(3, 6), const Cell(9, 2)},
     fixtures: const [
       FiberReceiver(Cell(2, 4), 1, FiberPart.copy),
 
@@ -992,7 +985,6 @@ MazeSheet _radioChart({
   List<int> output = const [],
   List<Dispatch> dispatches = const [],
   List<InsertPattern> insertPatterns = const [],
-  Set<Cell>? inverterSites,
   Map<Cell, int>? driveSites,
 }) => _chart(
   slot: slot,
@@ -1012,7 +1004,6 @@ MazeSheet _radioChart({
   radioMounts: mounts,
   outputTarget: output,
   dispatches: dispatches,
-  inverterSites: inverterSites,
   driveSites: driveSites,
   insertPatterns: insertPatterns,
 );

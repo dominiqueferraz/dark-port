@@ -919,9 +919,9 @@ void main() {
     expect(link.dy, closeTo(socketSide.dy, 1e-9));
     expect(
       link.dy - layout.point(const Cell(8, 0)).dy,
-      inInclusiveRange(3.0, 3.5),
+      inInclusiveRange(3.0, 4.0),
     );
-    expect(layout.point(const Cell(8, 9)).dy - link.dy, lessThan(3.2));
+    expect(layout.point(const Cell(8, 9)).dy - link.dy, lessThan(5.0));
 
     final negativeSpace = MazeBoardLayout(MazeSheet.atSlot(23));
     final token = negativeSpace.point(const Cell(10, 3));

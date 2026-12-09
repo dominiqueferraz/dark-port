@@ -584,7 +584,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               'mark': run.sheet.targetMark(run.clockTargetAt(cell)),
             })
           : tool == BuildTool.tripSwitch && run.sheet.hasSeveralRails
-          ? context.t('Moves plate {mark}', {'mark': run.sheet.targetMark(run.sheet.switchSites[cell]!)})
+          ? context.t('Moves plate {mark}', {
+              'mark': run.sheet.targetMark(run.switchTargetAt(cell)),
+            })
           : null,
       value: tool.radio
           ? _radioDescription(cell)
@@ -864,7 +866,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       return row == 0 ? a.at.x.compareTo(b.at.x) : row;
     });
     String clockTargetName(FiberReceiver clock) {
-      final target = run.clockTargetAt(clock.at);
+      final target = run.clockTargetAt(run.fittingPosition(clock.at));
       final mark = widget.sheet.targetMark(target);
       if (target >= widget.sheet.plates.length) {
         return context.t('Insert {mark}', {'mark': mark});
@@ -985,11 +987,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                       : mark!,
                 ),
               if (run.canBuild)
-                for (var y = 0; y < widget.sheet.height; y++)
-                  for (var x = 0; x < widget.sheet.width; x++)
-                    if (run.canFit(Cell(x, y), activeTool) ||
-                        run.fittedToolAt(Cell(x, y)) != null)
-                      _fitTarget(grid, Cell(x, y)),
+                for (final cell in widget.sheet.cells)
+                  if (run.canFit(cell, activeTool) ||
+                      run.fittedToolAt(cell) != null)
+                    _fitTarget(grid, cell),
               if (run.canBuild)
                 for (final cell in widget.sheet.radioMounts.keys)
                   if (!run.canFit(cell, activeTool) &&
@@ -1002,10 +1003,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 if ((!run.canBuild || widget.sheet.fixedReaders.containsKey(device.at)) &&
                     (device.part.clipTool?.memoryClip == true || device.part.clipTool?.gate == true))
                   Positioned.fromRect(
-                    rect: grid.bounds(device.at),
+                    rect: grid.bounds(run.fittingPosition(device.at)),
                     child: IgnorePointer(
                       child: Semantics(
-                        label: '${context.t(device.part.label)} · ${cellLabel(device.at)}',
+                        label:
+                            '${context.t(device.part.label)} · ${cellLabel(run.fittingPosition(device.at))}',
                         value: device.part.clipTool!.memoryClip
                             ? context.t('Register M holds {bit}', {'bit': run.registerBit})
                             : context.t('Rear and side inputs: {pair}', {'pair': run.gateReading(device.at)}),
@@ -1178,10 +1180,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               RotatedBox(
-                                quarterTurns: clock.heading,
+                                quarterTurns: run.fittingHeading(clock),
                                 child: const MazeToolIcon(BuildTool.clock, size: 19),
                               ),
-                              Text(cellLabel(clock.at), style: draftingControlLettering),
+                              Text(cellLabel(run.fittingPosition(clock.at)), style: draftingControlLettering),
                               Icon(Icons.arrow_right_alt, size: 16, color: sheet.faint),
                               Flexible(
                                 child: Text(clockTargetName(clock), style: draftingControlLettering),
@@ -1240,7 +1242,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const editHistoryRule =
     'Undo reverses the last build edit. Redo restores it. Erase returns all parts to the tray and resets junctions, even during playback. Undo can restore an erased build.';
 const fitAndTurnRule =
-    'Drag a tray part to an empty compatible spot. The preview floats beside your finger. Release when your finger is over the spot. You can also select a tray part and tap the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, socket outlines disappear and fitted fibers take the color of the line.';
+    'Select a tray part to see where it fits. Inline clips fit on any free straight fiber. Drag the part there or tap the spot. The preview floats beside your finger. Release when your finger is over the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, socket outlines disappear and fitted fibers take the color of the line.';
 const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
@@ -1856,7 +1858,7 @@ class _FiberDrawing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final board = run.sheet;
-    final targetIndex = inspectedClock == null ? null : run.clockTargetAt(inspectedClock!);
+    final targetIndex = inspectedClock == null ? null : run.clockTargetAt(run.fittingPosition(inspectedClock!));
     final grid = _FiberGrid(size, layout), u = grid.pitch;
     // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
@@ -2246,7 +2248,7 @@ class _FiberDrawing extends CustomPainter {
     drawField(-1, layout, board.outerField, outerStrands);
     for (final mount in board.mountFibers.entries) {
       if (run.canBuild &&
-          (run.fittedToolAt(mount.key) == null || dragging == mount.key)) {
+          (run.fittedToolAt(mount.key) != BuildTool.junction || dragging == mount.key)) {
         fibers(
           mount.value,
           strandPath(mount.value, layout.lanePath),
@@ -2473,17 +2475,13 @@ class _FiberDrawing extends CustomPainter {
     }
 
     if (run.canBuild && selected.part != null) {
-      for (final p in {
-        ...board.outside.keys,
-        ...board.routingSites,
-        ...?board.inverterSites,
-        ...?board.clockSites?.keys,
-        ...board.switchSites.keys,
-      }) {
-        if (run.canFit(p, selected)) {
+      for (final p in board.cells) {
+        if (run.canFit(p, selected, movingFrom: dragging)) {
           if (selected == BuildTool.clock && run.readerAt(p) != null) continue;
           if (selected == BuildTool.tripSwitch && board.hasSeveralRails) {
-            if (run.readerAt(p) == null) targetBadge(board.switchSites[p]!, layout.point(p));
+            if (run.readerAt(p) == null) {
+              targetBadge(run.switchTargetAt(p), layout.point(p));
+            }
             continue;
           }
           canvas.drawCircle(
@@ -2689,9 +2687,36 @@ class _FiberDrawing extends CustomPainter {
       if (d.at == dragging && run.build.readers.containsKey(d.at)) continue;
       if (d.part.clipTool case final tool?) {
         final owner = board.plateIndex(d.at);
-        final offset = owner < 0 ? null : board.plates[owner].railOffset;
-        final center = layout.point(d.at) +
-            (offset == null ? Offset.zero : layout.forPlate(board.plates[owner]).railTravel * angles[owner].value);
+        final center = layout.point(d.at);
+        canvas.save();
+        if (owner >= 0) {
+          final plate = board.plates[owner];
+          final drawing = layout.forPlate(plate);
+          void turnAround(Offset axis, double turns) {
+            canvas.translate(axis.dx, axis.dy);
+            canvas.rotate(turns * math.pi / 2);
+            canvas.translate(-axis.dx, -axis.dy);
+          }
+
+          if (plate.railOffset != null) {
+            final shift = drawing.railTravel * angles[owner].value;
+            canvas.translate(shift.dx, shift.dy);
+          } else if (plate.rotates) {
+            turnAround(
+              drawing.plateOrigin + drawing.rim.center,
+              angles[owner].value,
+            );
+          }
+          final rotor =
+              board.rotorCells[(plate: owner, local: d.at - plate.origin)];
+          if (rotor != null) {
+            final insert = board.rotors[rotor];
+            turnAround(
+              drawing.plateOrigin + drawing.localPoint(insert.center),
+              angles[board.plates.length + rotor].value - insert.openingTurns,
+            );
+          }
+        }
         canvas.save();
         canvas.translate(center.dx, center.dy);
         canvas.scale(MazeBoardLayout.deviceScale(u));
@@ -2702,7 +2727,7 @@ class _FiberDrawing extends CustomPainter {
           d.heading,
           nextRight: run.turnedToggles.contains(d.at),
           stateLabel: tool == BuildTool.tripSwitch && board.hasSeveralRails
-              ? board.targetMark(board.switchSites[d.at]!)
+              ? board.targetMark(run.switchTargetAt(d.at))
               : tool.memoryClip ? 'M${run.registerBit}'
               : tool.gate ? run.gateReading(d.at) : null,
         );
@@ -2711,8 +2736,9 @@ class _FiberDrawing extends CustomPainter {
           final offset = d.heading.isOdd
               ? Offset(d.at.x == board.width - 1 ? -.70 : .70, 0)
               : Offset(0, d.at.y == 0 ? .70 : -.70);
-          targetBadge(run.clockTargetAt(d.at), center + offset);
+          targetBadge(run.clockTargetAt(run.fittingPosition(d.at)), center + offset);
         }
+        canvas.restore();
         continue;
       }
       final lit = switch (d.part) {

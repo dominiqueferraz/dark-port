@@ -800,7 +800,6 @@ MazeSheet _sampleReports({required bool halfAdder}) => _chart(
     BuildTool.straight: 1,
     BuildTool.elbow: 1,
   },
-  inverterSites: {const Cell(3, 4), const Cell(7, 3)},
   fixtures: [
     const FiberReceiver(Cell(1, 2), 0, FiberPart.turn),
     const FiberReceiver(Cell(3, 2), 3, FiberPart.copy),

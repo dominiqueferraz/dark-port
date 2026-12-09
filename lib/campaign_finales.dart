@@ -23,7 +23,6 @@ final _group1Finales = [
       FiberReceiver(Cell(1, 0), 3, FiberPart.dock),
       FiberReceiver(Cell(4, 0), 0, FiberPart.zeroReceiver),
     ],
-    inverterSites: {Cell(4, 2), Cell(3, 1)},
     driveSites: {Cell(4, 2): 0, Cell(3, 1): 0},
   ),
   _chart(
