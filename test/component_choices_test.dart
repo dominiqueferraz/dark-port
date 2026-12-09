@@ -141,6 +141,7 @@ void main() {
     run.rotations.setAll(0, [1, 1]);
     final at = run.fittingPosition(mount);
     expect(run.clockTargetAt(at), 1);
+    expect(run.clockMarkAt(at), 'A');
     run.heading = run.readerAt(at)!.heading;
     run.position = at - headings[run.heading];
     run.step();

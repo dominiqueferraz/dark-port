@@ -11,6 +11,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/double_spiral_builds.dart';
+import '../test/support/maze_replay.dart';
 import 'support/landscape.dart';
 
 void main() {
@@ -78,7 +79,8 @@ void main() {
           await dismissPuzzleTips(tester);
         if (marks == 5) await capture('opening');
         final fits = marks == 5 ? doubleSpiralDelivery : doubleSpiralShortcut;
-        for (final (tool, at, taps) in fits) {
+        for (final action in fits) {
+          final (tool, at, _) = action;
           final tile = find.byKey(ValueKey('tool-${tool.name}'));
           final target = find.byKey(ValueKey('fit-${at.x}-${at.y}'));
           await tester.ensureVisible(tile);
@@ -88,9 +90,7 @@ void main() {
           await drag.moveTo(tester.getCenter(target));
           await drag.up();
           await tester.pumpAndSettle();
-          for (var i = 1; i < taps; i++) {
-            await tap(target);
-          }
+          await replayFit(tester, doubleSpiral, action, alreadyFitted: true);
         }
         await capture('built-$marks');
         await tester.tap(find.byTooltip('Play'));

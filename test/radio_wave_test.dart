@@ -80,11 +80,8 @@ void main() {
             await t.pump();
           }
 
-          for (final (tool, cell, taps) in route.fits) {
-            await tap(find.byKey(ValueKey('tool-${tool.name}')));
-            for (var i = 0; i < taps; i++) {
-              await tap(find.byKey(ValueKey('fit-${cell.x}-${cell.y}')));
-            }
+          for (final action in route.fits) {
+            await replayFit(t, sheet, action);
           }
           for (final (cell, taps) in route.junctions) {
             for (var i = 0; i < taps; i++) {

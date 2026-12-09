@@ -64,7 +64,7 @@ enum PuzzleLesson {
   ),
   insert(
     'Turning inserts',
-    'A 1 following the arrow on a matching CLK turns the lettered disc a quarter-turn clockwise. A 0 holds it still. Rewind restores the printed starting position.',
+    'A 1 following the arrow on CLK turns its target disc a quarter-turn clockwise. A 0 holds it still. When there are several targets, match the letter on CLK to the letter on the disc. Rewind restores the printed starting position.',
   ),
   fixedJunction(
     'Four-port junction',

@@ -13,6 +13,8 @@ import 'package:dark_port/watercolour_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/board_paint.dart';
+
 Future<ByteData> pixels(void Function(Canvas) paint) async {
   final recorder = ui.PictureRecorder();
   paint(Canvas(recorder));
@@ -31,7 +33,7 @@ void main() {
   setUpAll(WatercolourArt.load);
 
   test('every CLK mount cycles through both inputs on every moving target', () {
-    for (final sheet in {...puzzleSet.sheets, ...branchingPassages.sheets, doubleSpiral}) {
+    for (final sheet in {...allMazeSheets, doubleSpiral}) {
       final run = JunctionMaze(sheet: sheet);
       final targets = [
         for (var i = 0; i < run.rotations.length; i++)
@@ -60,6 +62,19 @@ void main() {
           }
           expect(run.clockTargetAt(cell), firstTarget);
           expect(run.readerAt(cell)!.heading, firstHeading);
+          if (targets.length > 1) {
+            for (var i = 1; i <= targets.length; i++) {
+              final target = targets[(start + i) % targets.length];
+              expect(run.fit(cell, BuildTool.clock, clockEdit: ClockEdit.changeTarget), isTrue);
+              expect(run.clockMarkAt(cell), sheet.targetMark(target));
+              expect(run.readerAt(cell)!.heading, firstHeading);
+            }
+          } else {
+            expect(run.clockMarkAt(cell), isNull);
+          }
+          expect(run.fit(cell, BuildTool.clock, clockEdit: ClockEdit.reverseArrow), isTrue);
+          expect(run.readerAt(cell)!.heading, (firstHeading + 2) % 4);
+          expect(run.clockTargetAt(cell), firstTarget);
           expect(run.dropFitting(cell, null), isTrue);
         }
       }
@@ -84,31 +99,48 @@ void main() {
     expect(launch.rotations, [0, 1]);
   });
 
-  testWidgets('the tray identifies each installed clock and clears its entry on Erase', (t) async {
-    await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(6))));
-    expect(find.text('Clock targets'), findsNothing);
-    await t.tap(find.byKey(const ValueKey('tool-clock')));
-    await t.pump();
-    for (final position in ['6-2', '15-3']) {
-      await t.tap(find.byKey(ValueKey('fit-$position')));
+  for (final style in SheetStyle.playerThemes) {
+    testWidgets('${style.name} changes CLK targets on the board and keeps the tray for stock', (t) async {
+      await openSheet(t, MazeSheet.atSlot(6), style);
+      final tray = find.byKey(const ValueKey('tray-frame'));
+      final clock = find.byKey(const ValueKey('tool-clock'));
+      final mount = find.byKey(const ValueKey('fit-6-2'));
+
+      await t.tap(clock);
       await t.pump();
-    }
-    final west = find.widgetWithText(TextButton, 'West plate');
-    final east = find.widgetWithText(TextButton, 'East plate');
-    expect(find.descendant(of: west, matching: find.text('G3')), findsOneWidget);
-    expect(find.descendant(of: east, matching: find.text('P4')), findsOneWidget);
-    await t.tap(east);
-    await t.pump();
-    for (var i = 0; i < 2; i++) {
-      await t.tap(find.byKey(const ValueKey('fit-15-3')));
+      await t.tap(mount);
       await t.pump();
-    }
-    expect(east, findsNothing);
-    expect(find.descendant(of: west, matching: find.text('P4')), findsOneWidget);
-    await t.tap(find.byTooltip('Erase'));
-    await t.pump();
-    expect(find.text('Clock targets'), findsNothing);
-  });
+      expect(t.getSemantics(mount).hint, 'Turns W clockwise on 1');
+      expect(t.getSemantics(mount).value, 'Reads south');
+      expect(find.descendant(of: tray, matching: find.text('Clock targets')), findsNothing);
+
+      await t.tap(mount);
+      await t.pump();
+      expect(t.getSemantics(mount).hint, 'Turns E clockwise on 1');
+      expect(t.getSemantics(mount).value, 'Reads south');
+      await t.longPress(mount);
+      await t.pump();
+      expect(t.getSemantics(mount).hint, 'Turns E clockwise on 1');
+      expect(t.getSemantics(mount).value, 'Reads north');
+      await t.tap(mount);
+      await t.pump();
+      expect(t.getSemantics(mount).hint, 'Turns W clockwise on 1');
+      expect(t.getSemantics(mount).value, 'Reads north');
+
+      await t.tap(find.byTooltip('Play'));
+      await t.pump();
+      final trayButtons = find.descendant(of: tray, matching: find.byType(TextButton));
+      expect(trayButtons, findsNothing);
+      await t.tap(find.byTooltip('Pause'));
+      await t.pump();
+      expect(trayButtons, findsNothing);
+      await t.tap(find.byTooltip('Rewind'));
+      await t.pump();
+      expect(clock, findsOneWidget);
+      expect(t.getSemantics(mount).hint, 'Turns W clockwise on 1');
+      expect(t.getSemantics(mount).value, 'Reads north');
+    });
+  }
 
   testWidgets('T1 uses the receiver badge height at each text scale', (t) async {
     const token = TerminalBadge(FiberPart.token);
@@ -190,6 +222,63 @@ void main() {
       (part) => part.clipTool == null,
     )) {
       await compare(TerminalBadge(part), part.label, .85);
+    }
+  });
+
+  testWidgets('the marked CLK face keeps its lettering and logo apart', (
+    t,
+  ) async {
+    for (final style in SheetStyle.playerThemes) {
+      final ink = style.usesWatercolourPaper ? style.ink : Colors.white;
+      final argb = ink.toARGB32();
+      final rgb = [(argb >> 16) & 255, (argb >> 8) & 255, argb & 255];
+      Set<int>? upright;
+      for (var heading = 0; heading < 4; heading++) {
+        final icon = MazeToolIcon(
+          BuildTool.clock,
+          style: style,
+          heading: heading,
+          clockMark: 'W',
+        );
+        await t.pumpWidget(MaterialApp(home: Center(child: icon)));
+        final drawing = t
+            .widget<CustomPaint>(
+              find.descendant(
+                of: find.byWidget(icon),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .painter!;
+        final mask = (await t.runAsync(() async {
+          final bitmap = await pixels(
+            (canvas) => drawing.paint(canvas, const Size.square(96)),
+          );
+          return {
+            for (var i = 0; i < 96 * 96; i++)
+              if ((Offset(i % 96 + .5, i ~/ 96 + .5) - const Offset(48, 48))
+                          .distance <
+                      42 &&
+                  bitmap.getUint8(4 * i + 3) == 255 &&
+                  [0, 1, 2].every((c) => bitmap.getUint8(4 * i + c) == rgb[c]))
+                i,
+          };
+        }))!;
+        // The shared face is 84 pixels across at this scale.
+        expect(mask.where((i) => i % 96 < 49), hasLength(greaterThan(50)));
+        expect(mask.where((i) => i % 96 > 52), hasLength(greaterThan(50)));
+        expect(mask.where((i) => i % 96 >= 49 && i % 96 <= 52), isEmpty);
+        expect(
+          mask.every(
+            (i) =>
+                (Offset(i % 96 + .5, i ~/ 96 + .5) - const Offset(48, 48))
+                    .distance <
+                37,
+          ),
+          isTrue,
+        );
+        if (upright != null) expect(mask, upright);
+        upright = mask;
+      }
     }
   });
 

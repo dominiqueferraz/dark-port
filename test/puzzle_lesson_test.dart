@@ -99,6 +99,28 @@ void main() {
             );
             expect(icons.map((icon) => icon.nextRight), [false, true]);
           }
+          if (lesson == PuzzleLesson.clock) {
+            final icons = tester.widgetList<MazeToolIcon>(
+              find.descendant(of: bubble, matching: find.byType(MazeToolIcon)),
+            );
+            expect(icons.map((icon) => icon.clockMark), [null, 'W']);
+            expect(
+              find.descendant(
+                of: bubble,
+                matching: find.textContaining(
+                  'The curved arrow marks a clockwise quarter-turn',
+                ),
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(
+                of: bubble,
+                matching: find.textContaining('tap to cycle the target letter'),
+              ),
+              findsOneWidget,
+            );
+          }
           await tester.tap(bubble);
           await tester.pumpAndSettle();
           expect(seen, containsAll(page));

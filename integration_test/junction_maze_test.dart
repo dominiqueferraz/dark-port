@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../test/support/board_gestures.dart';
 import '../test/support/group_builds.dart';
+import '../test/support/maze_replay.dart';
 import 'support/landscape.dart';
 
 void main() {
@@ -125,17 +126,6 @@ void main() {
         isNull,
       );
       await capture('puzzle-set');
-      Future<void> fit(String tool, int x, int y, int count) async {
-        final choice = find.byKey(ValueKey('tool-$tool'));
-        await tester.ensureVisible(choice);
-        await tester.tap(choice);
-        await tester.pumpAndSettle();
-        for (var i = 0; i < count; i++) {
-          await tester.tap(find.byKey(ValueKey('fit-$x-$y')));
-          await tester.pumpAndSettle();
-        }
-      }
-
       Future<void> waitFor(Finder target) async {
         final deadline = DateTime.now().add(const Duration(seconds: 150));
         while (target.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
@@ -179,8 +169,8 @@ void main() {
           }
           await capture('sheet-${sheet.number}-opening');
 
-          for (final (tool, cell, taps) in route.fits) {
-            await fit(tool.name, cell.x, cell.y, taps);
+          for (final action in route.fits) {
+            await replayFit(tester, sheet, action);
           }
           for (final (cell, taps) in route.junctions) {
             for (var i = 0; i < taps; i++) {
@@ -189,7 +179,8 @@ void main() {
           }
 
           if (sheet.slot == 5) {
-            final (tool, at, taps) = route.fits.last;
+            final action = route.fits.last;
+            final (tool, at, _) = action;
             final fitted = find.byKey(ValueKey('fit-${at.x}-${at.y}'));
             final panel = tester.getRect(
               find.byKey(const ValueKey('puzzle-info')),
@@ -197,7 +188,7 @@ void main() {
             await tester.drag(fitted, panel.center - tester.getCenter(fitted));
             await tester.pumpAndSettle();
             expect(find.byKey(ValueKey('tool-${tool.name}')), findsOneWidget);
-            await fit(tool.name, at.x, at.y, taps);
+            await replayFit(tester, sheet, action);
           }
           await capture('sheet-${sheet.number}-built');
           if (sheet.slot == 6) {

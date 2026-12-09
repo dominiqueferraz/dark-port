@@ -75,7 +75,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Play and Pause',
-          description: 'Play runs the pulse. Pause holds it in place. During a run, the tray shows the targets of installed clocks.',
+          description: 'Play runs the pulse. Pause holds it in place. Rewind brings back the available parts.',
         ),
         const HelpEntry(
           title: 'Rewind',

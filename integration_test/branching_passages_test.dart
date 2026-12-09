@@ -11,6 +11,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/branch_builds.dart';
+import '../test/support/maze_replay.dart';
 import 'support/landscape.dart';
 
 void main() {
@@ -72,17 +73,15 @@ void main() {
         for (final (j, route) in branchBuilds[i].indexed) {
           await tap(find.byKey(ValueKey('open-${sheet.progressId}')));
           await dismissPuzzleTips(tester);
-          for (final (part, cell, taps) in route) {
+          for (final action in route) {
+            final (part, cell, taps) = action;
             if (part == BuildTool.junction && sheet.junctions.containsKey(cell)) {
               for (var n = 0; n < taps; n++) {
                 await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
               }
               continue;
             }
-            await tap(find.byKey(ValueKey('tool-${part.name}')));
-            for (var n = 0; n < taps; n++) {
-              await tap(find.byKey(ValueKey('fit-${cell.x}-${cell.y}')));
-            }
+            await replayFit(tester, sheet, action);
           }
           if (j == 0) await capture('${sheet.number}-built');
           await tester.tap(find.byTooltip('Play'));

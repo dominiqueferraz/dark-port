@@ -61,7 +61,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   final trayKeys = <BuildTool, GlobalKey>{};
   _PartDrag? dragging;
   final dragPosition = ValueNotifier(Offset.zero);
-  Cell? inspectedClock, inspectedRadio;
+  Cell? inspectedRadio;
   int revision = 0;
   late var contacts = rotationContacts(run.build);
   final paintedFibers = <Object, ui.Picture>{};
@@ -212,7 +212,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     stop();
     clearPaintedFibers();
     run = JunctionMaze.fromBuild(build);
-    inspectedClock = null;
     inspectedRadio = null;
     contacts = rotationContacts(run.build);
     revision++;
@@ -394,10 +393,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       clock = Timer.periodic(beatDuration, (_) => setState(advance));
     }
   }
-  void fit(Cell cell, BuildTool tool) => setState(() {
+  void fit(
+    Cell cell,
+    BuildTool tool, {
+    ClockEdit clockEdit = ClockEdit.reverseArrow,
+  }) => setState(() {
     final fitted = run.fittedToolAt(cell);
     final previous = run.build.copy();
-    if (run.fit(cell, tool)) {
+    if (run.fit(cell, tool, clockEdit: clockEdit)) {
       if (!tool.radio || previous.radioFittings[cell] != run.build.radioFittings[cell]) {
         rememberEdit(previous);
       }
@@ -409,7 +412,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             ? null
             : cell;
       }
-      if (inspectedClock != cell) inspectedClock = null;
       GameAudio.play(context, fitted == tool ? BoardCue.turn : BoardCue.place);
       contacts = rotationContacts(run.build);
       revision++;
@@ -421,7 +423,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final previous = run.build.copy();
     if (tool == null || !run.dropFitting(from, to)) return;
     rememberEdit(previous);
-    inspectedClock = null;
     final moved = to != null && run.fittedToolAt(to) == tool;
     GameAudio.play(context, moved ? BoardCue.place : BoardCue.disconnect);
     if (tool.radio) inspectedRadio = moved ? to : null;
@@ -467,7 +468,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         dragPosition.value = position;
         return Offset.zero;
       },
-      feedback: _partDragFeedback(tool, quarterTurns, junctionSetting),
+      feedback: _partDragFeedback(
+        tool,
+        quarterTurns,
+        junctionSetting,
+        clockMark: tool == BuildTool.clock && from != null
+            ? run.clockMarkAt(from)
+            : null,
+      ),
       onDragStarted: () => setState(() => dragging = part),
       onDragUpdate: (details) => dragPosition.value = details.globalPosition,
       onDragEnd: (_) {
@@ -477,7 +485,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     );
   }
 
-  Widget _partDragFeedback(BuildTool tool, int heading, int junctionSetting) {
+  Widget _partDragFeedback(
+    BuildTool tool,
+    int heading,
+    int junctionSetting, {
+    String? clockMark,
+  }) {
     final sheet = context.sheet;
     return Builder(
       builder: (context) {
@@ -555,6 +568,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   junctionSetting,
                   false,
                   boardSized: true,
+                  clockMark: clockMark,
                 ),
               ),
             ),
@@ -566,6 +580,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   Widget _fitTarget(_FiberGrid grid, Cell cell) {
     final fitted = run.fittedToolAt(cell);
+    final changesClockTarget =
+        fitted == BuildTool.clock && run.clockMarkAt(cell) != null;
     final tool = fitted == BuildTool.clock || !run.canFit(cell, activeTool)
         ? fitted!
         : activeTool;
@@ -607,13 +623,22 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       customSemanticsActions: fitted == null
           ? null
           : {
+              if (changesClockTarget)
+                CustomSemanticsAction(label: context.t('Reverse arrow')): () =>
+                    fit(cell, BuildTool.clock),
               CustomSemanticsAction(label: context.t('Return to tray')): () =>
                   drop(cell, null),
             },
       child: GestureDetector(
         key: ValueKey('fit-${cell.x}-${cell.y}'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => fit(cell, tool),
+        onTap: () => fit(
+          cell,
+          tool,
+          clockEdit: changesClockTarget
+              ? ClockEdit.changeTarget
+              : ClockEdit.reverseArrow,
+        ),
         onLongPress: fitted == null ? null : () => fit(cell, fitted),
       ),
     );
@@ -858,27 +883,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         for (final tool in widget.sheet.stock.keys)
           if (run.build.remaining(tool) > 0) _trayTile(context, tool),
     ];
-    final clocks = [
-      for (final reader in [...widget.sheet.fixtures, ...run.build.readers.values])
-        if (reader.part == FiberPart.clock) reader,
-    ]..sort((a, b) {
-      final row = a.at.y.compareTo(b.at.y);
-      return row == 0 ? a.at.x.compareTo(b.at.x) : row;
-    });
-    String clockTargetName(FiberReceiver clock) {
-      final target = run.clockTargetAt(run.fittingPosition(clock.at));
-      final mark = widget.sheet.targetMark(target);
-      if (target >= widget.sheet.plates.length) {
-        return context.t('Insert {mark}', {'mark': mark});
-      }
-      if (widget.sheet.clockTargets.length == 1) return context.t('Plate');
-      return context.t(switch (mark) {
-        'W' => 'West plate',
-        'M' => 'Middle plate',
-        _ => 'East plate',
-      });
-    }
-
     final console = PuzzleConsole(
       titleAccent: SheetStyle.fiberPlate,
       boardColor: SheetStyle.mazeIvory,
@@ -959,7 +963,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   context.sheet,
                   activeTool,
                   dragging?.from,
-                  inspectedClock,
                   inspectedRadio,
                   revision,
                   contacts,
@@ -1146,58 +1149,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           ],
         ),
       ),
-      tray: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (stockTiles.isNotEmpty || clocks.isEmpty)
-            PartsTray(stock: widget.sheet.stock.values, parts: stockTiles),
-          if (clocks.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(context.t('Clock targets'), style: draftingControlLettering),
-                  Wrap(
-                    spacing: 6,
-                    children: [
-                      for (final clock in clocks)
-                        TextButton(
-                          onPressed: () => setState(() {
-                            inspectedClock = inspectedClock == clock.at ? null : clock.at;
-                          }),
-                          style: TextButton.styleFrom(
-                            foregroundColor: sheet.ink,
-                            backgroundColor: inspectedClock == clock.at
-                                ? accent.withValues(alpha: .14)
-                                : null,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            minimumSize: const Size(0, 44),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: Row(
-                            spacing: 4,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              RotatedBox(
-                                quarterTurns: run.fittingHeading(clock),
-                                child: const MazeToolIcon(BuildTool.clock, size: 19),
-                              ),
-                              Text(cellLabel(run.fittingPosition(clock.at)), style: draftingControlLettering),
-                              Icon(Icons.arrow_right_alt, size: 16, color: sheet.faint),
-                              Flexible(
-                                child: Text(clockTargetName(clock), style: draftingControlLettering),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+      tray: PartsTray(stock: widget.sheet.stock.values, parts: stockTiles),
       tools: puzzleTools(
         context,
         onPlay: play,
@@ -1250,7 +1202,7 @@ const moveFittingRule =
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. A 1 that reaches an aligned CLK turns its plate for the next beat.';
 const clockTargetRule =
-    'Tap the fitted CLK on the board to change its setting. Each target has two input directions. The tray shows the current setting. Tap its tray entry to locate the clock and its target.';
+    'When several plates or discs can turn, tap a fitted CLK to cycle through them. Match its small letter to the target. Hold CLK to reverse its arrow. With one target, tap to reverse the arrow.';
 
 const clipDirectionNames = [
   'Reads east',
@@ -1311,12 +1263,14 @@ class MazeToolIcon extends StatelessWidget {
     this.heading = 0,
     this.junctionSetting = 0,
     this.nextRight = false,
+    this.clockMark,
   });
   final bool nextRight;
   final SheetStyle? style;
   final BuildTool tool;
   final double size;
   final int heading, junctionSetting;
+  final String? clockMark;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox.square(
@@ -1328,6 +1282,7 @@ class MazeToolIcon extends StatelessWidget {
           heading,
           junctionSetting,
           nextRight,
+          clockMark: clockMark,
         ),
       ),
     ),
@@ -1342,11 +1297,13 @@ class _ToolDrawing extends CustomPainter {
     this.junctionSetting,
     this.nextRight, {
     this.boardSized = false,
+    this.clockMark,
   });
   final bool nextRight, boardSized;
   final int heading, junctionSetting;
   final BuildTool tool;
   final SheetStyle sheet;
+  final String? clockMark;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
@@ -1357,7 +1314,14 @@ class _ToolDrawing extends CustomPainter {
       if (!boardSized) canvas.scale(.88);
       _paintRadioIcon(canvas, tool, sheet, heading);
     } else if (tool.part != null) {
-      _paintClip(canvas, tool, sheet, heading, nextRight: nextRight);
+      _paintClip(
+        canvas,
+        tool,
+        sheet,
+        heading,
+        nextRight: nextRight,
+        clockMark: clockMark,
+      );
     } else {
       // A loose fiber shows the ports it connects on the first tap. Center
       // the visible quarter-turn within the icon.
@@ -1386,7 +1350,8 @@ class _ToolDrawing extends CustomPainter {
       old.heading != heading ||
       old.junctionSetting != junctionSetting ||
       old.nextRight != nextRight ||
-      old.boardSized != boardSized;
+      old.boardSized != boardSized ||
+      old.clockMark != clockMark;
 }
 
 void _paintRadioIcon(
@@ -1446,6 +1411,8 @@ void _paintClip(
   int heading, {
   bool nextRight = false,
   String? stateLabel,
+  String? clockMark,
+  double carrierTurns = 0,
 }) {
   canvas.save();
   canvas.rotate(heading * math.pi / 2);
@@ -1580,8 +1547,16 @@ void _paintClip(
     return;
   }
   final clock = tool == BuildTool.clock;
-  final slot = Rect.fromCenter(center: Offset.zero, width: .82, height: .74);
+  final markedClock = clock && clockMark != null;
+  final slot = Rect.fromCenter(
+    center: Offset.zero,
+    width: markedClock ? .88 : .82,
+    height: markedClock ? .88 : .74,
+  );
   final painted = sheet.usesWatercolourPaper;
+  // A marked face reads left to right at every fiber heading.
+  final faceAngle = (heading + carrierTurns) * math.pi / 2;
+  if (markedClock) canvas.rotate(-faceAngle);
   (clock ? WatercolourArt.turn : WatercolourArt.invert).paintSymbolFace(
     canvas,
     slot,
@@ -1596,6 +1571,11 @@ void _paintClip(
     ..strokeWidth = .065
     ..color = painted ? sheet.ink : Colors.white;
   if (clock) {
+    canvas.save();
+    if (markedClock) {
+      canvas.translate(-.18, 0);
+      canvas.scale(.72);
+    }
     // In canvas coordinates a positive sweep turns clockwise.
     canvas.drawArc(
       const Rect.fromLTWH(-.22, -.18, .36, .36),
@@ -1612,6 +1592,21 @@ void _paintClip(
       ], true),
       Paint()..color = mark.color,
     );
+    canvas.restore();
+    if (markedClock) {
+      canvas.save();
+      canvas.translate(.18, 0);
+      canvas.scale(.01);
+      paintLettering(
+        canvas,
+        clockMark,
+        Offset.zero,
+        size: 36,
+        maxWidth: 25,
+        color: mark.color,
+      );
+      canvas.restore();
+    }
   } else {
     canvas.drawPath(
       Path()
@@ -1623,7 +1618,15 @@ void _paintClip(
     );
     canvas.drawCircle(const Offset(.12, 0), .07, mark);
   }
-  _paintDirectionArrow(canvas, const Offset(.50, 0), 0, sheet.ink);
+  if (markedClock) {
+    // Leave room between the rim and the direction arrow within the fitting envelope.
+    canvas.rotate(faceAngle);
+    canvas.translate(.625, 0);
+    canvas.scale(.72);
+    _paintDirectionArrow(canvas, Offset.zero, 0, sheet.ink);
+  } else {
+    _paintDirectionArrow(canvas, const Offset(.50, 0), 0, sheet.ink);
+  }
   canvas.restore();
 }
 
@@ -1833,7 +1836,6 @@ class _FiberDrawing extends CustomPainter {
     this.sheet,
     this.selected,
     this.dragging,
-    this.inspectedClock,
     this.inspectedRadio,
     this.revision,
     this.contacts,
@@ -1852,13 +1854,12 @@ class _FiberDrawing extends CustomPainter {
   final List<RotationContacts> contacts;
   final Map<Object, ui.Picture> paintedFibers;
   final BuildTool selected;
-  final Cell? dragging, inspectedClock, inspectedRadio;
+  final Cell? dragging, inspectedRadio;
   final int revision;
   final Cell? openJoint;
   @override
   void paint(Canvas canvas, Size size) {
     final board = run.sheet;
-    final targetIndex = inspectedClock == null ? null : run.clockTargetAt(run.fittingPosition(inspectedClock!));
     final grid = _FiberGrid(size, layout), u = grid.pitch;
     // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
@@ -2070,7 +2071,12 @@ class _FiberDrawing extends CustomPainter {
       canvas.restore();
     }
 
-    void orientationMark(Offset corner) {
+    void orientationMark(
+      Offset corner,
+      int target,
+      double turns, {
+      Offset labelOffset = const Offset(.43, .10),
+    }) {
       const side = .21;
       final mark = Path()
         ..moveTo(corner.dx, corner.dy)
@@ -2085,13 +2091,26 @@ class _FiberDrawing extends CustomPainter {
           ..strokeWidth = .035
           ..color = SheetStyle.mazeIvory,
       );
-      canvas.drawPath(mark, Paint()..color = painted ? SheetStyle.mazeInk : fittingInk);
+      final color = painted ? SheetStyle.mazeInk : fittingInk;
+      canvas.drawPath(mark, Paint()..color = color);
+      if (board.clockTargets.length > 1) {
+        canvas.save();
+        final label = corner + labelOffset;
+        canvas.translate(label.dx, label.dy);
+        canvas.rotate(-turns * math.pi / 2);
+        lettering(
+          board.targetMark(target),
+          Offset.zero,
+          .28,
+          painted ? color : SheetStyle.mazeIvory,
+        );
+        canvas.restore();
+      }
     }
 
-    void targetBadge(int target, Offset center, {double counterTurn = 0}) {
+    void targetBadge(int target, Offset center) {
       canvas.save();
       canvas.translate(center.dx, center.dy);
-      canvas.rotate(-counterTurn);
       final badge = RRect.fromRectAndRadius(
         Rect.fromCenter(center: Offset.zero, width: .57, height: .56),
         const Radius.circular(.10),
@@ -2302,7 +2321,11 @@ class _FiberDrawing extends CustomPainter {
       drawPlate(drawing.rim, drawing);
       // Keep the bearing inside the rounded rim and clear of the corner lanes.
       if (plate.rotates) {
-        orientationMark(drawing.rim.outerRect.topLeft + const Offset(.11, .11));
+        orientationMark(
+          drawing.rim.outerRect.topLeft + const Offset(.11, .11),
+          index,
+          angles[index].value,
+        );
       }
       for (final local in plate.sockets) {
         drawSocket(drawing.localPoint(local));
@@ -2370,7 +2393,12 @@ class _FiberDrawing extends CustomPainter {
         }
 
         // Print between the two upper leads, inside the disc's outline.
-        orientationMark(const Offset(-.58, -1.28));
+        orientationMark(
+          const Offset(-.58, -1.28),
+          target,
+          (plate.rotates ? angles[index].value : 0) + angles[target].value,
+          labelOffset: const Offset(.31, .24),
+        );
         final strands = rotor.pattern.fibers;
         fibers(
           strands,
@@ -2381,13 +2409,6 @@ class _FiberDrawing extends CustomPainter {
         );
         for (final tip in contacts[target].moving) {
           drawContact(tip, insertJoint(tip));
-        }
-        if (targetIndex == target) {
-          targetBadge(
-            target,
-            const Offset(.5, -.5),
-            counterTurn: ((plate.rotates ? angles[index].value : 0) + angles[target].value) * math.pi / 2,
-          );
         }
         canvas.restore();
       }
@@ -2401,13 +2422,6 @@ class _FiberDrawing extends CustomPainter {
         } else {
           lettering(board.targetMark(index), const Offset(0, -.25), .24, sheet.usesWatercolourPaper ? ink : SheetStyle.mazeIvory);
         }
-      }
-      if (plate.rotates && targetIndex == index) {
-        targetBadge(
-          index,
-          drawing.rim.outerRect.topLeft - const Offset(.14, .14),
-          counterTurn: angles[index].value * math.pi / 2,
-        );
       }
       canvas.restore();
     }
@@ -2688,11 +2702,13 @@ class _FiberDrawing extends CustomPainter {
       if (d.part.clipTool case final tool?) {
         final owner = board.plateIndex(d.at);
         final center = layout.point(d.at);
+        var carrierTurns = 0.0;
         canvas.save();
         if (owner >= 0) {
           final plate = board.plates[owner];
           final drawing = layout.forPlate(plate);
           void turnAround(Offset axis, double turns) {
+            carrierTurns += turns;
             canvas.translate(axis.dx, axis.dy);
             canvas.rotate(turns * math.pi / 2);
             canvas.translate(-axis.dx, -axis.dy);
@@ -2726,18 +2742,16 @@ class _FiberDrawing extends CustomPainter {
           sheet,
           d.heading,
           nextRight: run.turnedToggles.contains(d.at),
+          clockMark: tool == BuildTool.clock
+              ? run.clockMarkAt(run.fittingPosition(d.at))
+              : null,
+          carrierTurns: carrierTurns,
           stateLabel: tool == BuildTool.tripSwitch && board.hasSeveralRails
               ? board.targetMark(run.switchTargetAt(d.at))
               : tool.memoryClip ? 'M${run.registerBit}'
               : tool.gate ? run.gateReading(d.at) : null,
         );
         canvas.restore();
-        if (tool == BuildTool.clock && inspectedClock == d.at) {
-          final offset = d.heading.isOdd
-              ? Offset(d.at.x == board.width - 1 ? -.70 : .70, 0)
-              : Offset(0, d.at.y == 0 ? .70 : -.70);
-          targetBadge(run.clockTargetAt(run.fittingPosition(d.at)), center + offset);
-        }
         canvas.restore();
         continue;
       }
@@ -2863,7 +2877,6 @@ class _FiberDrawing extends CustomPainter {
       old.openJoint != openJoint ||
       old.selected != selected ||
       old.dragging != dragging ||
-      old.inspectedClock != inspectedClock ||
       old.inspectedRadio != inspectedRadio ||
       old.revision != revision ||
       old.reduceMotion != reduceMotion ||

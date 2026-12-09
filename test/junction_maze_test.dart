@@ -151,7 +151,7 @@ void main() {
     await t.pumpAndSettle();
     expect(count(clock), initialCount - 1);
     expect(t.getSemantics(mount).value, heading);
-    await t.tap(mount);
+    await t.longPress(mount);
     await t.pump();
     final turned = t.getSemantics(mount).value;
     expect(turned, isNot(heading));

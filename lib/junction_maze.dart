@@ -156,7 +156,7 @@ enum BuildTool {
     sorter => 'Feed the back of the numbered fitting. Each bit takes one exit, straight for 0 or right for 1. Tap the fitted Sorter to rotate its ports.',
     copy => 'The straight line on Copy carries the original bit. Its branch arrow shows where the duplicate goes. Fit it where two free straight fibers cross and aim its arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
     tripSwitch => 'Fit the switch on any free straight fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, tap the fitted switch to choose the plate shown by its letter.',
-    clock => 'Fit CLK on any free straight fiber, including one on a plate or disc. Tap a fitted CLK to cycle through both input directions for each moving plate or disc. The tray shows its arrow and target. A bit must enter from behind the arrow. A 1 turns the target 90° clockwise and a 0 holds it still. Entry from any other side stops the run.',
+    clock => 'Fit CLK on any free straight fiber, including one on a plate or disc. A bit must follow the straight arrow or the run stops. The curved arrow marks a clockwise quarter-turn on a 1. A 0 holds the target still. With one target, tap the fitted CLK to reverse the straight arrow. With several, tap to cycle the target letter and hold to reverse the arrow. Match the letter to its plate or disc.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
@@ -563,6 +563,8 @@ class MazePulse {
 
 typedef ClockRead = ({int target, int input});
 
+enum ClockEdit { cycleSettings, changeTarget, reverseArrow }
+
 class JunctionMaze {
   JunctionMaze({MazeSheet? sheet})
     : build = MazeBuild(sheet ?? puzzleSet.sheets.first);
@@ -580,6 +582,9 @@ class JunctionMaze {
   }
   int switchTargetAt(Cell cell) =>
       build.readers[cell]?.switchTarget ?? sheet.initialSwitchTargetAt(cell);
+  String? clockMarkAt(Cell cell) => sheet.clockTargets.length > 1
+      ? sheet.targetMark(clockTargetAt(cell))
+      : null;
   FiberMap get plate => {
     ...sheet.fixedPlate,
     for (final e in build.tiles.entries)
@@ -780,7 +785,11 @@ class JunctionMaze {
     return lanes != null && lanes.length == 1 && straight(lanes.single);
   }
 
-  bool fit(Cell p, BuildTool tool) {
+  bool fit(
+    Cell p,
+    BuildTool tool, {
+    ClockEdit clockEdit = ClockEdit.cycleSettings,
+  }) {
     if (!canFit(p, tool)) return false;
     if (tool.radio) {
       final old = build.radioFittings[p];
@@ -816,14 +825,21 @@ class JunctionMaze {
       }
       final heading = switch (old) {
         null => tool.fourHeadings ? 0 : lanesAt(p)!.single.a % 2,
+        final clip
+            when tool == BuildTool.clock && clockEdit == ClockEdit.changeTarget =>
+          clip.heading,
         final clip => (clip.heading + (tool.fourHeadings ? 1 : 2)) % 4,
       };
       int? target;
       if (tool == BuildTool.clock) {
         target = clockTargetAt(p);
-        // Both headings for this target precede the next target in the cycle.
-        if (old != null && heading < 2) {
+        if (old != null &&
+            (clockEdit == ClockEdit.changeTarget ||
+                (clockEdit == ClockEdit.cycleSettings && heading < 2))) {
           final targets = sheet.clockTargets;
+          if (clockEdit == ClockEdit.changeTarget && targets.length == 1) {
+            return false;
+          }
           target = targets[(targets.indexOf(target) + 1) % targets.length];
         }
       }

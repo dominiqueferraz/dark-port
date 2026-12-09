@@ -1232,15 +1232,8 @@ void main() {
               ),
             );
             await t.pumpAndSettle();
-            for (final (tool, at, taps) in actions.fits) {
-              final choice = find.byKey(ValueKey('tool-${tool.name}'));
-              await t.ensureVisible(choice);
-              await t.tap(choice);
-              await t.pump();
-              for (var turn = 0; turn < taps; turn++) {
-                await t.tap(find.byKey(ValueKey('fit-${at.x}-${at.y}')));
-                await t.pump();
-              }
+            for (final action in actions.fits) {
+              await replayFit(t, sheet, action);
             }
             for (final (cell, turns) in actions.junctions) {
               for (var turn = 0; turn < turns; turn++) {

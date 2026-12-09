@@ -1,5 +1,6 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'group_builds.dart';
@@ -40,6 +41,38 @@ JunctionMaze fitPieces(MazeSheet sheet, List<FitAction> fits) {
     }
   }
   return run;
+}
+
+Future<void> replayFit(
+  WidgetTester tester,
+  MazeSheet sheet,
+  FitAction action, {
+  bool alreadyFitted = false,
+}) async {
+  final (tool, cell, taps) = action;
+  final target = find.byKey(ValueKey('fit-${cell.x}-${cell.y}'));
+  if (!alreadyFitted) {
+    final tile = find.byKey(ValueKey('tool-${tool.name}'));
+    await tester.ensureVisible(tile);
+    await tester.tap(tile);
+    await tester.pump();
+    await tester.tap(target);
+    await tester.pump();
+  }
+  // The route fixtures count the original combined cycle, which used
+  // two edits per target and reversed the arrow on the first edit.
+  final edits = taps - 1;
+  final severalTargets =
+      tool == BuildTool.clock && sheet.clockTargets.length > 1;
+  final extraTaps = severalTargets ? edits ~/ 2 : edits;
+  for (var i = 0; i < extraTaps; i++) {
+    await tester.tap(target);
+    await tester.pump();
+  }
+  if (severalTargets && edits.isOdd) {
+    await tester.longPress(target);
+    await tester.pump();
+  }
 }
 
 typedef ReplayRoute = ({

@@ -1,5 +1,6 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_board_layout.dart';
+import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/watercolour_art.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,13 +25,23 @@ void main() {
       await t.tap(find.byKey(const ValueKey('tool-clock')));
       await t.pump();
       final mount = find.byKey(const ValueKey('fit-6-2'));
-      for (var i = 0; i < 2; i++) {
-        await t.tap(mount);
-        await t.pump();
-      }
+      await t.tap(mount);
+      await t.pump();
+      await t.longPress(mount);
+      await t.pump();
+      const plateCell = Cell(2, 5);
+      final carriedClock = find.byKey(const ValueKey('fit-2-5'));
+      await t.tap(carriedClock);
+      await t.pump();
+      await t.tap(carriedClock);
+      await t.pump();
 
       final layout = MazeBoardLayout(sheet);
       final center = layout.plateOrigin + layout.rim.center;
+      final clockOffset = layout.point(plateCell) - center;
+      final turnedClockOffset = Offset(-clockOffset.dy, clockOffset.dx);
+      const letterOffset = Offset(.18 * .90, 0);
+      final clockInk = style.usesWatercolourPaper ? style.ink : Colors.white;
       final corner =
           layout.rim.outerRect.topLeft +
           const Offset(.17, .17) -
@@ -48,6 +59,7 @@ void main() {
         expect(await sample(corner + clearance), isNot(ink));
       }
       expect(await sample(turned), isNot(ink));
+      expect(await sample(clockOffset + letterOffset), clockInk);
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       final clockRead = find.textContaining('W · CLK read 1');
@@ -57,6 +69,7 @@ void main() {
       expect(clockRead, findsOneWidget);
       expect(await sample(turned), ink);
       expect(await sample(corner), isNot(ink));
+      expect(await sample(turnedClockOffset + letterOffset), clockInk);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
     });
