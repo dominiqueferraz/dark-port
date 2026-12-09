@@ -7,7 +7,6 @@ import 'drafting_controls.dart';
 import 'drafting_theme.dart';
 import 'watercolour_icons.dart';
 import 'localization.dart';
-import 'parts_tray.dart';
 import 'sheet_style.dart';
 import 'watercolour_art.dart';
 import 'watercolour_rules.dart';
@@ -142,7 +141,8 @@ class PuzzleConsole extends StatelessWidget {
     required this.board,
     this.boardColor,
     required this.header,
-    required this.panel,
+    this.outputReadout,
+    this.playbackMessage,
     required this.title,
     this.titleMark,
     this.status,
@@ -162,7 +162,8 @@ class PuzzleConsole extends StatelessWidget {
   final Offset Function(Size, math.Point<int>)? cellCenter;
   final Key? trayRegionKey;
   final Widget board;
-  final Widget header, panel, tray;
+  final Widget header, tray;
+  final Widget? outputReadout, playbackMessage;
   final List<IconButton> tools;
 
   @override
@@ -258,47 +259,23 @@ class PuzzleConsole extends StatelessWidget {
         children: [
           header,
           const SizedBox(height: gap),
+          SheetSectionLabel(
+            title,
+            key: const ValueKey('puzzle-title'),
+            leading: titleMark,
+            trailing: status,
+            accent: titleAccent,
+          ),
+          const SizedBox(height: gap),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: LayoutBuilder(
-                builder: (context, available) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: math.max(
-                          available.maxHeight * .42,
-                          // Reserve the tray heading, insets and one full touch target.
-                          available.maxHeight -
-                              gap -
-                              MediaQuery.textScalerOf(context).scale(21) -
-                              20 -
-                              PartsTray.tileHeight,
-                        ),
-                      ),
-                      child: SingleChildScrollView(
-                        key: const ValueKey('puzzle-brief-frame'),
-                        child: CustomPaint(
-                          painter: SheetPanelFrame(context.sheet),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SheetSectionLabel(
-                                title,
-                                leading: titleMark,
-                                trailing: status,
-                                accent: titleAccent,
-                              ),
-                              panel,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: gap),
-                    Expanded(
-                      key: trayRegionKey,
+            child: LayoutBuilder(
+              builder: (context, available) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    key: trayRegionKey,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Align(
                         alignment: Alignment.topCenter,
                         child: CustomPaint(
@@ -324,8 +301,30 @@ class PuzzleConsole extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  if (outputReadout != null || playbackMessage != null)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: available.maxHeight * .42,
+                      ),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ?outputReadout,
+                            if (playbackMessage case final message?)
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  top: outputReadout == null ? 0 : 4,
+                                ),
+                                child: message,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),

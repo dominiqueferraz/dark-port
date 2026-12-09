@@ -14,7 +14,8 @@ import 'game_audio.dart';
 import 'maze_grid.dart' show Cell, headings, cellLabel;
 import 'maze_board_layout.dart';
 import 'parts_tray.dart';
-import 'puzzle_brief.dart';
+import 'output_readout.dart';
+import 'solution_stars.dart';
 import 'puzzle_console.dart';
 import 'puzzle_lesson.dart';
 import 'sheet_style.dart';
@@ -863,22 +864,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           );
     final sheet = context.sheet;
     final accent = sheet.usesFiberConsole ? SheetStyle.fittingInk : sheet.ink;
-    PuzzleReading reading(
-      FiberPart part,
-      String role,
-      String description,
-      int digit,
-      bool complete,
-    ) => (
-      badge: TerminalBadge(part),
-      label: part.label,
-      role: context.t(role),
-      description: part == FiberPart.dock && dockStatus != null
-          ? dockStatus
-          : context.t(description),
-      digits: [digit],
-      filled: complete ? 1 : 0,
-    );
     final stockTiles = [
       for (final tool in widget.sheet.stock.keys)
         if (run.build.remaining(tool) > 0) _trayTile(context, tool),
@@ -1002,6 +987,62 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               if (run.canBuild)
                 for (final cell in widget.sheet.junctions.keys)
                   _junctionTarget(grid, cell),
+              for (final (i, dispatch) in widget.sheet.dispatches.indexed)
+                for (final (cell, label) in [
+                  (
+                    dispatch.source,
+                    context.t('S{n} sends {bit}', {
+                      'n': i + 1,
+                      'bit': dispatch.digit,
+                    }),
+                  ),
+                  (
+                    dispatch.sink,
+                    context.t('R{n} requires {bit}', {
+                      'n': i + 1,
+                      'bit': widget.sheet.fixedReaders[dispatch.sink]!.part ==
+                              FiberPart.zeroReceiver
+                          ? 0
+                          : 1,
+                    }),
+                  ),
+                ])
+                  Positioned.fromRect(
+                    rect: grid.bounds(cell),
+                    child: IgnorePointer(
+                      child: Semantics(
+                        label: label,
+                        value: run.litSinks.contains(cell)
+                            ? context.t(MazeEnding.lit.message)
+                            : null,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+              for (final terminal in widget.sheet.fixtures)
+                if (terminal.part.clipTool == null &&
+                    !widget.sheet.dispatches.any((d) => d.sink == terminal.at))
+                  Positioned.fromRect(
+                    rect: grid.bounds(terminal.at),
+                    child: IgnorePointer(
+                      child: Semantics(
+                        label: terminal.part.label,
+                        value: switch (terminal.part) {
+                          FiberPart.dock => dockStatus,
+                          FiberPart.archive when receipt != null =>
+                            context.t('Archive unlocked'),
+                          FiberPart.token
+                              when run.collectedTokens.contains(terminal.at) =>
+                            context.t('Token collected'),
+                          FiberPart.receiver || FiberPart.zeroReceiver
+                              when run.litSinks.contains(terminal.at) =>
+                            context.t(MazeEnding.lit.message),
+                          _ => null,
+                        },
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
               for (final device in [...widget.sheet.fixtures, ...run.build.readers.values])
                 if ((!run.canBuild || widget.sheet.fixedReaders.containsKey(device.at)) &&
                     (device.part.clipTool?.memoryClip == true || device.part.clipTool?.gate == true))
@@ -1024,131 +1065,23 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           );
         },
       ),
-      panel: Padding(
-        padding: const EdgeInsets.fromLTRB(7, 1, 7, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PuzzleBrief(
-              objective: context.t(widget.sheet.objective),
-              socketColor: sheet.usesFiberConsole ? accent : null,
-              readings: [
-                if (widget.sheet.outputTarget.isNotEmpty)
-                  (
-                    badge: const TerminalBadge(FiberPart.output),
-                    label: FiberPart.output.label,
-                    role: context.t('Output'),
-                    description: context.t('Bits recorded at OUT'),
-                    digits: widget.sheet.outputTarget,
-                    filled: run.outputFilled,
-                  ),
-                if (widget.sheet.has(FiberPart.dock))
-                  reading(
-                    FiberPart.dock,
-                    'Dock',
-                    'A 0 at the dock',
-                    0,
-                    receipt != null,
-                  ),
-                if (widget.sheet.tokenStations > 1)
-                  (
-                    badge: const TerminalBadge(FiberPart.token),
-                    label: 'T1',
-                    role: context.t(
-                      widget.sheet.simpleReceiver ? 'Optional tokens' : 'Tokens',
-                    ),
-                    description: context.t(
-                      'Distinct token stations visited with a 1',
-                    ),
-                    digits: List.filled(widget.sheet.tokenStations, 1),
-                    filled: run.collectedTokens.length,
-                  )
-                else if (widget.sheet.has(FiberPart.token))
-                  reading(
-                    FiberPart.token,
-                    widget.sheet.simpleReceiver ? 'Optional token' : 'Token',
-                    'Token pickup with a 1',
-                    1,
-                    run.collectedTokens.isNotEmpty,
-                  ),
-                if (widget.sheet.has(FiberPart.archive))
-                  reading(
-                    FiberPart.archive,
-                    receipt != null && end == null
-                        ? 'Archive unlocked'
-                        : 'Archive + token',
-                    'A 1 and the token at A',
-                    1,
-                    end?.won == true,
-                  ),
-                for (final (i, dispatch) in widget.sheet.dispatches.indexed)
-                  (
-                    badge: null,
-                    label: 'S${i + 1} · ${dispatch.digit}',
-                    role: '→ R${i + 1}',
-                    description: context.t(
-                      'Source {n} sends a {bit} to receiver {n}',
-                      {'n': i + 1, 'bit': dispatch.digit},
-                    ),
-                    digits: [
-                      widget.sheet.fixedReaders[dispatch.sink]!.part ==
-                              FiberPart.receiver
-                          ? 1
-                          : 0,
-                    ],
-                    filled: run.litSinks.contains(dispatch.sink) ? 1 : 0,
-                  ),
-                if (widget.sheet.dispatches.isEmpty &&
-                    widget.sheet.has(FiberPart.receiver))
-                  reading(
-                    FiberPart.receiver,
-                    'Receiver',
-                    'A 1 at the receiver',
-                    1,
-                    end == MazeEnding.lit,
-                  ),
-                if (widget.sheet.dispatches.isEmpty &&
-                    widget.sheet.has(FiberPart.zeroReceiver))
-                  reading(
-                    FiberPart.zeroReceiver,
-                    'Receiver',
-                    'A 0 at the receiver',
-                    0,
-                    end == MazeEnding.lit,
-                  ),
-              ],
+      outputReadout: widget.sheet.outputTarget.isEmpty
+          ? null
+          : OutputReadout(
+              key: const ValueKey('puzzle-output-readout'),
+              target: widget.sheet.outputTarget,
+              filled: run.outputFilled,
             ),
-            if (status != null) ...[
-              Divider(
-                height: 9,
-                thickness: .7,
-                color: accent.withValues(alpha: .25),
+      playbackMessage: status == null
+          ? null
+          : run.arrivingRadio.isEmpty
+          ? Text(status)
+          : AnimatedBuilder(
+              animation: travel,
+              builder: (_, _) => Text(
+                radioStatus(reduceMotion ? 1 : travel.value),
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(Icons.timeline, size: 15, color: accent),
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: run.arrivingRadio.isEmpty
-                        ? Text(status, style: TextStyle(color: sheet.ink))
-                        : AnimatedBuilder(
-                            animation: travel,
-                            builder: (_, _) => Text(
-                              radioStatus(reduceMotion ? 1 : travel.value),
-                              style: TextStyle(color: sheet.ink),
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
+            ),
       tray: PartsTray(stock: widget.sheet.stock.values, parts: stockTiles),
       tools: puzzleTools(
         context,
@@ -2468,7 +2401,7 @@ class _FiberDrawing extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = .075,
         );
-        lettering(numberedLabel, Offset.zero, .78, ink);
+        lettering(numberedLabel, Offset.zero, .78, ink, maxWidth: face.width - .18);
       } else {
         // Lay out the terminal lettering in logical pixels.
         canvas.save();
@@ -2622,7 +2555,7 @@ class _FiberDrawing extends CustomPainter {
           dispatch.heading,
           SheetStyle.mazeIvory,
           ink,
-          numberedLabel: 'S${i + 1}',
+          numberedLabel: 'S${i + 1} · ${dispatch.digit}',
         );
       }
     }
@@ -2768,7 +2701,9 @@ class _FiberDrawing extends CustomPainter {
       final lit = switch (d.part) {
         FiberPart.receiver ||
         FiberPart.zeroReceiver => run.litSinks.contains(d.at),
-        FiberPart.output => run.lastWriteBeat == run.beat,
+        FiberPart.output => run.lastWriteBeat == run.beat || run.ending?.won == true,
+        FiberPart.dock => run.dockReceipt != null,
+        FiberPart.token => run.collectedTokens.contains(d.at),
         FiberPart.archive => run.ending?.won == true,
         _ => false,
       };
@@ -2777,9 +2712,15 @@ class _FiberDrawing extends CustomPainter {
         d.at,
         d.heading,
         lit ? targetInk : SheetStyle.mazeIvory,
-        lit ? SheetStyle.mazeIvory : ink,
+        lit
+            ? SheetStyle.mazeIvory
+            : d.part == FiberPart.archive && run.dockReceipt != null
+            ? targetInk
+            : ink,
         part: d.part,
-        numberedLabel: receiver < 0 ? null : 'R${receiver + 1}',
+        numberedLabel: receiver < 0
+            ? null
+            : 'R${receiver + 1} · ${d.part == FiberPart.zeroReceiver ? 0 : 1}',
       );
     }
     final pulseInk = painted ? field.beam : SheetStyle.fittingInk;

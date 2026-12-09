@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/output_readout.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_grid.dart';
@@ -1263,9 +1264,16 @@ void main() {
             await t.pump(Duration(milliseconds: 115 * (actions.beats + 1)));
             expect(wins, 1, reason: '${sheet.number} build ${i + 1}');
             expect(stars, findsOneWidget);
+            final readout = find.byType(OutputReadout);
+            if (sheet.outputTarget.isNotEmpty) {
+              expect(t.widget<OutputReadout>(readout).filled, sheet.outputTarget.length);
+            }
             await t.tap(find.byTooltip('Rewind'));
             await t.pumpAndSettle();
             expect(stars, findsOneWidget);
+            if (sheet.outputTarget.isNotEmpty) {
+              expect(t.widget<OutputReadout>(readout).filled, 0);
+            }
           }
         }
       },

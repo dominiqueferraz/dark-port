@@ -110,6 +110,8 @@ class SheetSectionLabel extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: draftingLettering(
                   23,
                   color: ink,

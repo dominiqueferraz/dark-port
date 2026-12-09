@@ -5,7 +5,7 @@ import 'package:dark_port/junction_maze.dart' show puzzleSet;
 import 'package:dark_port/main.dart';
 import 'package:dark_port/maze_store.dart';
 import 'package:dark_port/parts_tray.dart';
-import 'package:dark_port/puzzle_brief.dart';
+import 'package:dark_port/output_readout.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:flutter/foundation.dart'
     show LicenseEntryWithLineBreaks, LicenseRegistry;
@@ -164,22 +164,12 @@ void main() {
           await tap(card);
           await dismissPuzzleTips(tester);
           expect(find.text(sheet.number), findsOneWidget);
-          final screen = MediaQuery.sizeOf(
-            tester.element(find.byType(PuzzleBrief)),
+          expect(find.text(sheet.objective), findsNothing);
+          final digits = find.byType(PuzzleDigitSocket);
+          expect(
+            tester.widgetList<PuzzleDigitSocket>(digits).map((digit) => digit.digit),
+            sheet.outputTarget,
           );
-          if (screen.width >= 844 && screen.height >= 390) {
-            final brief = tester.getRect(
-              find.byKey(const ValueKey('puzzle-brief-frame')),
-            );
-            final digits = find.byType(PuzzleDigitSocket);
-            for (var n = 0; n < digits.evaluate().length; n++) {
-              expect(
-                tester.getRect(digits.at(n)).bottom,
-                lessThanOrEqualTo(brief.bottom),
-                reason: '${sheet.title} reading ${n + 1} in $theme',
-              );
-            }
-          }
           await capture('sheet-${sheet.number}-opening');
 
           for (final action in route.fits) {

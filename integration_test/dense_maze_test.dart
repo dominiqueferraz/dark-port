@@ -106,7 +106,11 @@ void main() {
             await capture('split-$marks');
           }
           if (!sawUnlock &&
-              find.text('Archive unlocked').evaluate().isNotEmpty) {
+              find.byWidgetPredicate((widget) =>
+                widget is Semantics &&
+                widget.properties.label == 'A1' &&
+                widget.properties.value == 'Archive unlocked'
+              ).evaluate().isNotEmpty) {
             sawUnlock = true;
             await capture('unlocked-$marks');
           }

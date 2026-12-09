@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:dark_port/puzzle_brief.dart';
+import 'package:dark_port/output_readout.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';

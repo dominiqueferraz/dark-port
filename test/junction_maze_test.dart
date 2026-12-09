@@ -4,7 +4,7 @@ import 'package:flutter/gestures.dart' show PointerScrollEvent;
 
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
-import 'package:dark_port/puzzle_brief.dart';
+import 'package:dark_port/output_readout.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart' show Cell;
@@ -298,12 +298,13 @@ void main() {
       expect(t.getRect(fibers), fitted);
     },
   );
-  testWidgets('Fit centers all boards and keeps drag previews clear of touch', (
+  testWidgets('Fit centers every painted board on both axes in both themes', (
     t,
   ) async {
     addTearDown(() => t.binding.setSurfaceSize(null));
     const viewports = [
       (Size(950, 430), EdgeInsets.fromLTRB(58, 0, 22, 18)),
+      (Size(950, 430), EdgeInsets.fromLTRB(22, 0, 58, 18)),
       (Size(1024, 768), EdgeInsets.fromLTRB(0, 24, 58, 0)),
     ];
     for (final style in SheetStyle.playerThemes) {
@@ -358,19 +359,7 @@ void main() {
                 )
               : (target(last) - target(first)).distance /
                     (layout.point(last) - layout.point(first)).distance;
-          final field = Rect.fromCenter(
-            center:
-                target(first) + (layout.field.center - layout.point(first)) * pitch,
-            width: layout.field.width * pitch,
-            height: layout.field.height * pitch,
-          );
-          final left = field.left - view.left;
-          final right = view.right - field.right;
-          final top = field.top - view.top;
-          final bottom = view.bottom - field.bottom;
-          expect(left, closeTo(right, .01), reason: 'Horizontal center: $reason');
-          expect(top, closeTo(bottom, .01), reason: 'Vertical center: $reason');
-          expect(math.min(left, top), closeTo(0, .01), reason: 'Fit: $reason');
+          expectBoardCentered(t, layout, view, reason);
 
           final footer = t.getRect(
             find.byKey(const ValueKey('edit-toolbar-frame')),
@@ -475,7 +464,7 @@ void main() {
   });
 
   testWidgets(
-    'short landscape fits the maze and keeps every tray part and reading reachable',
+    'short landscape fits the maze and keeps the tray and OUT readout reachable',
     (t) async {
       await t.binding.setSurfaceSize(const Size(568, 320));
       addTearDown(() => t.binding.setSurfaceSize(null));
@@ -554,14 +543,10 @@ void main() {
             t.getCenter(find.byTooltip('Erase')).dx,
             t.getCenter(find.byTooltip('Settings')).dx,
           );
-          final brief = t.getRect(
-            find.byKey(const ValueKey('puzzle-brief-frame')),
-          );
+          expect(find.text(sheet.objective), findsNothing);
           final tray = t.getRect(find.byKey(const ValueKey('tray-frame')));
-          expect(brief.left, greaterThan(info.left + 6));
-          expect(brief.right, lessThan(info.right - 6));
-          expect(tray.left, brief.left);
-          expect(tray.right, brief.right);
+          expect(tray.left, greaterThan(info.left + 6));
+          expect(tray.right, lessThan(info.right - 6));
           final wash = find.byKey(const ValueKey('board-wash'));
           final fibers = find.byKey(const ValueKey('maze-fibers'));
           final fitted = t.getRect(fibers);
@@ -589,6 +574,7 @@ void main() {
           await pinchBoard(t, board.center, fromRadius: 64, toRadius: 20);
           expect(t.getRect(fibers), fitted);
           final layout = MazeBoardLayout(sheet).fittedTo(board.size);
+          expectBoardCentered(t, layout, board, '${sheet.title} after zoom and pan');
           final build = JunctionMaze(sheet: sheet);
           final socket = [
             ...sheet.routingSites,
@@ -678,6 +664,10 @@ void main() {
             expect(size, previous);
           }
           final digits = find.byType(PuzzleDigitSocket);
+          expect(
+            t.widgetList<PuzzleDigitSocket>(digits).map((digit) => digit.digit),
+            sheet.outputTarget,
+          );
           for (var i = 0; i < digits.evaluate().length; i++) {
             expect(t.getSize(digits.at(i)), const Size.square(16));
             await checkVisible(digits.at(i));
@@ -1031,4 +1021,41 @@ class _MemoryMazeStore extends MazeStore {
     stars = Map.of(values);
     this.opened = Set.of(opened);
   }
+}
+
+// Measure the transform used by the live painter and the board camera.
+void expectBoardCentered(
+  WidgetTester tester,
+  MazeBoardLayout layout,
+  Rect view,
+  String reason,
+) {
+  final fibers = find.byKey(const ValueKey('maze-fibers'));
+  final box = tester.renderObject<RenderBox>(fibers);
+  final canvas = TestRecordingCanvas();
+  tester.widget<CustomPaint>(fibers).painter!.paint(canvas, box.size);
+  List<Object?> argumentsOf(Symbol method) => canvas.invocations
+      .firstWhere((entry) => entry.invocation.memberName == method)
+      .invocation
+      .positionalArguments;
+  final translate = argumentsOf(#translate);
+  final origin = Offset(translate[0] as double, translate[1] as double);
+  final scale = argumentsOf(#scale);
+  final dx = scale.first as double;
+  final dy = (scale.elementAtOrNull(1) as double?) ?? dx;
+  Offset painted(Offset point) =>
+      box.localToGlobal(origin + Offset(point.dx * dx, point.dy * dy));
+  final bounds = Rect.fromPoints(
+    painted(layout.field.topLeft),
+    painted(layout.field.bottomRight),
+  );
+  final left = bounds.left - view.left;
+  final right = view.right - bounds.right;
+  final top = bounds.top - view.top;
+  final bottom = view.bottom - bounds.bottom;
+  expect(left, closeTo(right, .01), reason: 'Horizontal center: $reason');
+  expect(top, closeTo(bottom, .01), reason: 'Vertical center: $reason');
+  expect(left, greaterThanOrEqualTo(-.01), reason: 'Horizontal fit: $reason');
+  expect(top, greaterThanOrEqualTo(-.01), reason: 'Vertical fit: $reason');
+  expect(math.min(left, top), closeTo(0, .01), reason: 'Fit scale: $reason');
 }

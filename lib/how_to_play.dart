@@ -49,8 +49,8 @@ class HowToPlay extends StatelessWidget {
           ),
         ],
         const HelpEntry(
-          title: 'Readings',
-          description: 'The goal and required digits appear beside the board. A digit fills when its condition is met.',
+          title: 'Terminal signals',
+          description: 'B0 lights when it records a 0. T1 lights when a 1 picks up its token. On OUT puzzles, the readout above Play shows the target digits from left to right and fills as they arrive.',
         ),
         const HelpEntry(
           title: 'End of a run',
