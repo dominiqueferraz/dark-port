@@ -86,7 +86,7 @@ void main() {
           }
           if (j == 0) await capture('${sheet.number}-built');
           await tester.tap(find.byTooltip('Play'));
-          final result = find.byKey(const ValueKey('maze-board-result'));
+          final result = find.byKey(const ValueKey('maze-delivery-result'));
           final until = DateTime.now().add(const Duration(seconds: 30));
           while (result.evaluate().isEmpty && DateTime.now().isBefore(until)) {
             await tester.pump(const Duration(milliseconds: 120));

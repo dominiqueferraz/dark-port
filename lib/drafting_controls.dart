@@ -71,12 +71,12 @@ class SheetSectionLabel extends StatelessWidget {
     this.trailing,
     this.accent = SheetStyle.fiberJacket,
     this.inventory = false,
-    this.completed = false,
+    this.leading,
   });
   final String label;
-  final Widget? trailing;
+  final Widget? leading, trailing;
   final Color accent;
-  final bool inventory, completed;
+  final bool inventory;
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +102,10 @@ class SheetSectionLabel extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, bounds) => Row(
           children: [
-            if (completed)
-              const Padding(
-                padding: EdgeInsets.only(right: 4),
-                child: SheetCompletionTick(),
+            if (leading != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: leading,
               ),
             Expanded(
               child: Text(

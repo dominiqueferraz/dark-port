@@ -792,7 +792,17 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       titleAccent: SheetStyle.fiberPlate,
       boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
-      completed: (widget.marks | run.solutionStars) & 1 != 0,
+      titleMark: end != null && end.won
+          ? Semantics(
+              key: const ValueKey('maze-delivery-result'),
+              liveRegion: true,
+              label: resultLabel,
+              excludeSemantics: true,
+              child: const SheetCompletionTick(),
+            )
+          : widget.marks & 1 != 0
+          ? const SheetCompletionTick()
+          : null,
       status: SizedBox(
         width: 48,
         height: 44,
@@ -868,15 +878,15 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   paintedFibers,
                 ),
               ),
-              if (end != null)
+              if (end != null && !end.won)
                 AnimatedBuilder(
                   animation: travel,
-                  child: _MazeResultMark(
+                  child: _MazeFailureMark(
                     grid: grid,
                     run: run,
                     ending: end,
                     label: resultLabel!,
-                    onRewind: end.won ? null : () => setState(rewind),
+                    onRewind: () => setState(rewind),
                   ),
                   builder: (_, mark) =>
                       end == MazeEnding.radioCollision &&
@@ -1660,8 +1670,8 @@ class _FiberGrid {
   }
 }
 
-class _MazeResultMark extends StatelessWidget {
-  const _MazeResultMark({
+class _MazeFailureMark extends StatelessWidget {
+  const _MazeFailureMark({
     required this.grid,
     required this.run,
     required this.ending,
@@ -1672,7 +1682,7 @@ class _MazeResultMark extends StatelessWidget {
   final JunctionMaze run;
   final MazeEnding ending;
   final String label;
-  final VoidCallback? onRewind;
+  final VoidCallback onRewind;
 
   @override
   Widget build(BuildContext context) {
@@ -1683,25 +1693,17 @@ class _MazeResultMark extends StatelessWidget {
         : grid.project(grid.layout.joint(run.position, gap, run: run));
     final size = (grid.pitch * .54).clamp(12.0, 24.0);
     final icon = switch (ending) {
-      MazeEnding.outputFull ||
-      MazeEnding.allLit ||
-      MazeEnding.lit ||
-      MazeEnding.escorted ||
-      MazeEnding.recovered => Icons.check,
       MazeEnding.orbit => Icons.loop,
       MazeEnding.locked => Icons.lock_outline,
       MazeEnding.missingToken => Icons.crop_square,
       _ => Icons.close,
     };
-    final color = ending.won
-        ? SheetStyle.paperSheet.approval
-        : SheetStyle.paperSheet.stamp;
     final badge = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color,
+        color: SheetStyle.paperSheet.stamp,
         border: Border.all(color: SheetStyle.mazeIvory, width: 1.2),
       ),
       child: Icon(icon, size: size * .72, color: Colors.white),
@@ -1713,21 +1715,17 @@ class _MazeResultMark extends StatelessWidget {
       size,
     );
     return Positioned.fromRect(
-      rect: onRewind == null
-          ? bounds
-          : bounds.inflate((kMinInteractiveDimension - size) / 2),
+      rect: bounds.inflate((kMinInteractiveDimension - size) / 2),
       child: Semantics(
         key: const ValueKey('maze-board-result'),
         liveRegion: true,
         label: label,
-        hint: onRewind == null ? null : context.t('Rewind'),
-        child: onRewind == null
-            ? badge
-            : IconButton(
-                onPressed: onRewind,
-                padding: EdgeInsets.zero,
-                icon: badge,
-              ),
+        hint: context.t('Rewind'),
+        child: IconButton(
+          onPressed: onRewind,
+          padding: EdgeInsets.zero,
+          icon: badge,
+        ),
       ),
     );
   }

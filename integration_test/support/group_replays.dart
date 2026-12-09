@@ -96,7 +96,7 @@ void replayGroup({
             await capture('${sheet.number}-build');
           }
           await tester.tap(find.byTooltip('Play'));
-          final result = find.byKey(const ValueKey('maze-board-result'));
+          final result = find.byKey(const ValueKey('maze-delivery-result'));
           final deadline = DateTime.now().add(
             Duration(milliseconds: 3000 + 150 * route.beats),
           );

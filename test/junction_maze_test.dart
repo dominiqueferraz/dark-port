@@ -724,9 +724,15 @@ void main() {
       expect(fitting, findsNothing);
       expect(find.byType(TrayPartFace), findsNothing);
       await t.tap(find.byTooltip('Play'));
-      await until(mark);
+      final delivery = find.byKey(const ValueKey('maze-delivery-result'));
+      await until(delivery);
+      expect(mark, findsNothing);
+      expect(find.descendant(
+        of: find.byKey(const ValueKey('playing-area')),
+        matching: find.byIcon(Icons.check),
+      ), findsNothing);
       expect(
-        t.widget<Semantics>(mark).properties.label,
+        t.widget<Semantics>(delivery).properties.label,
         MazeEnding.lit.message,
       );
       expect(find.text(MazeEnding.lit.message), findsNothing);
@@ -740,7 +746,7 @@ void main() {
       await t.pump();
       expect(find.text('Beat 1'), findsOneWidget);
       expect(mark, findsNothing);
-      await until(mark);
+      await until(delivery);
       expect(store.writes, writesBeforePlaying + 1);
       expect(store.stars['second-pass'], 3);
       await tap(find.byTooltip('Rewind'));

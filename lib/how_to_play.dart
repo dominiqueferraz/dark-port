@@ -52,7 +52,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'End of a run',
-          description: 'A check marks the final delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
+          description: 'A green check beside the puzzle name marks a successful delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
         ),
         for (final lesson in lessons)
           if (lesson.tool == null &&

@@ -362,7 +362,7 @@
   "A1 · Archive": "A1 · Archivo",
   "The goal and required digits appear beside the board. A digit fills when its condition is met.": "El objetivo y los dígitos necesarios aparecen junto al tablero. El círculo de cada dígito se rellena al cumplirse su condición.",
   "End of a run": "Fin del recorrido",
-  "A check marks the final delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.": "Una marca indica la entrega final. Una unión abierta, una entrega rechazada o un ciclo que repite el estado completo del tablero termina la ejecución. Toca el marcador de fallo para rebobinar y editar tu montaje.",
+  "A green check beside the puzzle name marks a successful delivery. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.": "Una marca verde junto al nombre del puzle indica una entrega correcta. Una unión abierta, una entrega rechazada o un ciclo que repite el estado completo del tablero termina la ejecución. Toca el marcador de fallo para rebobinar y editar tu montaje.",
   "Back along the strand": "De vuelta por la fibra",
   "Late pickup": "Recogida tardía",
   "One clock twice": "Dos pasos por el CLK",

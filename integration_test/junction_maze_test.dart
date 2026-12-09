@@ -144,14 +144,14 @@ void main() {
         expect(target, findsOneWidget);
       }
 
-      Future<void> waitForBoardResult(String label) async {
-        final mark = find.byKey(const ValueKey('maze-board-result'));
+      Future<void> waitForDelivery(String label) async {
+        final mark = find.byKey(const ValueKey('maze-delivery-result'));
         await waitFor(mark);
         expect(tester.widget<Semantics>(mark).properties.label, label);
         expect(find.text(label), findsNothing);
         expect(find.byType(TrayPartFace), findsNothing);
         final info = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
-        expect(tester.getRect(mark).right, lessThan(info.left));
+        expect(info.contains(tester.getCenter(mark)), isTrue);
       }
 
       for (final sheet in puzzleSet.sheets) {
@@ -218,7 +218,7 @@ void main() {
             await capture('sheet-${sheet.number}-refit');
           }
           await tester.tap(find.byTooltip('Play'));
-          await waitForBoardResult(route.ending.message);
+          await waitForDelivery(route.ending.message);
           expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
           await capture('sheet-${sheet.number}-solved');
           await tap(find.byTooltip('Rewind'));

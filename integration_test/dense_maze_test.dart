@@ -94,7 +94,7 @@ void main() {
         }
         await capture('built-$marks');
         await tester.tap(find.byTooltip('Play'));
-        final result = find.byKey(const ValueKey('maze-board-result'));
+        final result = find.byKey(const ValueKey('maze-delivery-result'));
         final until = DateTime.now().add(const Duration(seconds: 75));
         var sawSplit = false;
         var sawUnlock = false;
