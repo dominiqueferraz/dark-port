@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 
 import 'maze_replay.dart';
 
@@ -19,21 +19,32 @@ Cell _launchCell(JunctionMaze run, Cell world) {
 
 class SmallBuildSearch {
   int launches = 0, beatCutoffs = 0, pulseCutoffs = 0;
-  final wins = <SmallWin>[];
+  final _best = <(int, int), SmallWin>{};
+  List<SmallWin> get wins => _best.values.toList();
 
   // For an optical edit to change a run, a pulse must attempt to enter its
   // cell. Radios can act at a distance, so always try every station as well.
   // Each recursion replays from launch, allowing edit one to expose edit two.
-  SmallBuildSearch(MazeSheet sheet, {required int beatLimit}) {
-    final seenPairs = <(RouteEdit, RouteEdit)>{};
+  SmallBuildSearch(
+    MazeSheet sheet, {
+    required int beatLimit,
+    required int siteLimit,
+    required int pulseLimit,
+  }) {
+    if (beatLimit < 1 || pulseLimit < 1) {
+      throw ArgumentError('Audit limits must be positive.');
+    }
+    if (siteLimit < 1 || siteLimit > 3) throw RangeError.range(siteLimit, 1, 3);
+    final seen = <(int, int, int)>{};
+    final ids = <RouteEdit, int>{};
     void search(MazeBuild build, List<RouteEdit> edits) {
       launches++;
       final run = JunctionMaze.fromBuild(build);
       final contacts = {...sheet.radioMounts.keys};
       while (run.ending == null &&
           run.beat < beatLimit &&
-          run.pulses.length <= 64) {
-        if (edits.length < 2) {
+          run.pulses.length <= pulseLimit) {
+        if (edits.length < siteLimit) {
           for (final p in run.pulses) {
             contacts.add(_launchCell(run, p.position + headings[p.heading]));
           }
@@ -41,24 +52,38 @@ class SmallBuildSearch {
         run.step();
       }
       if (run.ending?.won == true) {
-        wins.add((beats: run.beat, stars: run.solutionStars, edits: edits));
+        final key = (run.solutionStars, edits.length);
+        final previous = _best[key];
+        if (previous == null || run.beat < previous.beats) {
+          _best[key] = (
+            beats: run.beat,
+            stars: run.solutionStars,
+            edits: edits,
+          );
+        }
       } else if (run.ending == null) {
-        if (run.pulses.length > 64) {
+        if (run.pulses.length > pulseLimit) {
           pulseCutoffs++;
         } else {
           beatCutoffs++;
         }
       }
-      if (edits.length == 2) return;
+      if (edits.length == siteLimit) return;
       void visit(RouteEdit edit, MazeBuild next) {
+        final nextEdits = [...edits, edit];
         if (edits.isNotEmpty) {
-          final first = edits.single;
-          if (seenPairs.contains((edit, first)) ||
-              !seenPairs.add((first, edit))) {
+          final sorted = [
+            for (final e in nextEdits) ids.putIfAbsent(e, () => ids.length + 1),
+          ]..sort();
+          if (!seen.add((
+            sorted[0],
+            sorted[1],
+            sorted.length == 3 ? sorted[2] : 0,
+          ))) {
             return;
           }
         }
-        search(next, [...edits, edit]);
+        search(next, nextEdits);
       }
 
       for (final cell in contacts) {
@@ -91,7 +116,19 @@ class SmallBuildSearch {
   }
 }
 
-typedef _Lead = ({Cell from, Cell to, int steps, String endpoint});
+typedef _Lead = ({
+  Cell from,
+  Cell to,
+  String emitter,
+  int steps,
+  String endpoint,
+  bool fitted,
+  int bends,
+});
+typedef _Origin = ({Cell at, String part, int steps, bool fitted, int bends});
+_Origin _emit(Cell at, String part) =>
+    (at: at, part: part, steps: 0, fitted: false, bends: 0);
+bool _valueEmitter(String part) => part == 'Read' || part == 'NOT';
 
 bool _movedContact(JunctionMaze run, Cell world) {
   final plate = run.plateAt(world);
@@ -114,7 +151,7 @@ class _Replay {
   late final int sites;
   final leads = <_Lead>{};
   final listeners = <Cell, Set<Cell>>{};
-  _Replay(this.run, Set<Cell> configuredJunctions) {
+  _Replay(this.run, Set<Cell> configuredJunctions, Set<Cell> commonFiber) {
     final sheet = run.sheet;
     sites = sheet.cells
         .where(
@@ -124,64 +161,105 @@ class _Replay {
                   run.junctionSetting(p) != sheet.junctions[p],
         )
         .length;
-    final origins = <MazePulse, (Cell, int)>{
-      run.pulses.single: (run.position, 0),
+    String sourceLabel() =>
+        sheet.dispatches.isEmpty ? 'source' : 'S${run.sourceIndex + 1}';
+    final origins = <MazePulse, List<_Origin>>{
+      run.pulses.single: [_emit(run.position, sourceLabel())],
     };
     while (run.ending == null && run.beat < 2500 && run.pulses.length <= 256) {
-      // Keep identity across a fiber step. A copy or a gate output starts a
-      // new pulse and cannot inherit the original pulse's direct lead.
-      final arrivals = <(MazePulse, _Lead)>[];
-      for (final p in run.pulses) {
-        final origin = origins[p];
-        if (origin == null) continue;
-        final next = p.position + headings[p.heading];
+      final before = run.pulses.toSet();
+      final arrivals = <(MazePulse, Cell, bool, _Lead)>[];
+      final devices = <Cell, FiberPart>{};
+      final split = <MazePulse, Cell>{};
+      final values = <MazePulse, (Cell, String)>{};
+      final incoming = <MazePulse, int>{};
+      for (final pulse in before) {
+        final next = pulse.position + headings[pulse.heading];
         final cell = _launchCell(run, next);
         final device = run.readerAt(next);
         final part = device?.part;
+        if (part != null) devices[next] = part;
+        if (part == FiberPart.copy &&
+            device!.heading % 2 != pulse.heading % 2) {
+          split[pulse] = next;
+        }
+        if ((part == FiberPart.read || part == FiberPart.invert) &&
+            device!.reads(pulse.heading)) {
+          values[pulse] = (next, part!.label);
+        }
         final terminal =
             part == FiberPart.receiver ||
             part == FiberPart.zeroReceiver ||
             part == FiberPart.archive ||
             part == FiberPart.output;
         final station = sheet.radioMounts[next];
-        final fromRX = sheet.radioMounts[origin.$1]?.transmits == false;
+        final accepts = terminal && device!.reads(pulse.heading);
         final moved = _movedContact(run, next);
-        final accepts = terminal && !fromRX && device!.reads(p.heading);
-        if (!moved && (station?.transmits == true || accepts)) {
-          arrivals.add((
-            p,
-            (
-              from: origin.$1,
-              to: next,
-              steps: origin.$2 + 1,
-              endpoint: station?.mark ?? part!.label,
-            ),
-          ));
+        final previous = origins[pulse] ?? [];
+        final tool = run.fittedToolAt(cell);
+        final fiberChoice =
+            configuredJunctions.contains(cell) ||
+            tool != null &&
+                part == null &&
+                station == null &&
+                !commonFiber.contains(cell);
+        // A chosen fiber is verified by traversal. Devices and transmitters
+        // must also have acted on this beat.
+        final deviceContact = part == FiberPart.copy
+            ? split[pulse] == next
+            : device?.reads(pulse.heading) == true;
+        if (!moved &&
+            (station?.transmits == true || deviceContact || fiberChoice)) {
+          for (final o in previous) {
+            arrivals.add((
+              pulse,
+              cell,
+              !fiberChoice,
+              (
+                from: o.at,
+                to: next,
+                emitter: o.part,
+                steps: o.steps + 1,
+                endpoint:
+                    station?.mark ?? part?.label ?? tool?.label ?? 'junction',
+                fitted: o.fitted,
+                bends: o.bends,
+              ),
+            ));
+          }
         }
-        // A printed inverter, token or Turn on a compulsory passage still
-        // gives no choice of fiber. Other active devices can change the run.
         final passive =
             part == null ||
             part == FiberPart.turn ||
             part == FiberPart.invert ||
             part == FiberPart.token ||
-            terminal && !device!.reads(p.heading);
+            terminal && !device!.reads(pulse.heading);
         if (station != null ||
             accepts ||
             moved ||
             configuredJunctions.contains(cell) ||
-            run.fittedToolAt(cell) != null ||
+            tool != null && !commonFiber.contains(cell) ||
             !passive) {
-          origins.remove(p);
-        } else {
-          origins[p] = (origin.$1, origin.$2 + 1);
+          origins.remove(pulse);
+        } else if (previous.isNotEmpty) {
+          incoming[pulse] = pulse.heading;
+          origins[pulse] = [
+            for (final o in previous)
+              (
+                at: o.at,
+                part: o.part,
+                steps: o.steps + 1,
+                fitted: o.fitted || tool != null,
+                bends: o.bends,
+              ),
+          ];
         }
       }
       run.step();
-      for (final (pulse, lead) in arrivals) {
+      for (final (pulse, cell, needsActivation, lead) in arrivals) {
         if (pulse.position == lead.to &&
             !run.justLaunched &&
-            run.activatedFittings.contains(_launchCell(run, lead.to))) {
+            (!needsActivation || run.activatedFittings.contains(cell))) {
           leads.add(lead);
         }
       }
@@ -189,13 +267,42 @@ class _Replay {
         listeners[wave.from] = wave.receivers.toSet();
       }
       final recovered = run.radioHops
-          .where((h) => !run.radioCollisions.contains(h.to))
+          .where((hop) => !run.radioCollisions.contains(hop.to))
           .map((h) => h.to)
           .toSet();
       for (final p in run.pulses) {
-        if (run.justLaunched ||
-            recovered.contains(p.position) && p.incoming == null) {
-          origins[p] = (p.position, 0);
+        final at = p.position;
+        if (run.justLaunched) {
+          origins[p] = [_emit(at, sourceLabel())];
+        } else if (!before.contains(p)) {
+          if (recovered.contains(at) && p.incoming == null) {
+            origins[p] = [_emit(at, sheet.radioMounts[at]!.mark)];
+          } else if (devices[at] == FiberPart.copy && p.incoming != null) {
+            origins[p] = [_emit(at, 'Copy branch')];
+          } else if (devices[at]?.clipTool?.gate == true) {
+            origins[p] = [_emit(at, devices[at]!.label)];
+          }
+        } else if (split[p] == at) {
+          origins[p] = [_emit(at, 'Copy through')];
+        } else {
+          if (incoming.containsKey(p) && incoming[p] != p.heading) {
+            origins[p] = [
+              for (final o in origins[p]!)
+                (
+                  at: o.at,
+                  part: o.part,
+                  steps: o.steps,
+                  fitted: o.fitted,
+                  bends: o.bends + 1,
+                ),
+            ];
+          }
+          if (values[p] case (final cell, final label) when cell == at) {
+            origins[p] = [
+              ...?origins[p]?.where((o) => !_valueEmitter(o.part)),
+              _emit(at, label),
+            ];
+          }
         }
       }
       origins.removeWhere((p, _) => !run.pulses.contains(p));
@@ -210,18 +317,46 @@ class _Replay {
 
 class SourceRouteAudit {
   final findings = <String, String>{};
+  final emitterLeads = <String>{};
+  final straightLeads = <String>{};
   late final SmallBuildSearch search;
   late final List<int> referenceBeats;
 
-  SourceRouteAudit(MazeSheet sheet, Iterable<JunctionMaze> builds) {
+  SourceRouteAudit(
+    MazeSheet sheet,
+    Iterable<JunctionMaze> builds, {
+    int siteLimit = 2,
+    int beatLimit = 640,
+    int pulseLimit = 256,
+  }) {
     final launches = builds.toList();
     final configuredJunctions = {
       for (final run in launches)
         for (final setting in run.build.junctionSettings.entries)
           if (setting.value != sheet.junctions[setting.key]) setting.key,
     };
+    final commonFiber = <Cell>{};
+    if (launches.isNotEmpty) {
+      final first = launches.first;
+      for (final cell in sheet.cells) {
+        final tool = first.fittedToolAt(cell);
+        if (tool != BuildTool.straight &&
+            tool != BuildTool.elbow &&
+            tool != BuildTool.junction) {
+          continue;
+        }
+        if (launches.every(
+          (r) =>
+              r.fittedToolAt(cell) == tool &&
+              listEquals(r.lanesAt(cell), first.lanesAt(cell)),
+        )) {
+          commonFiber.add(cell);
+        }
+      }
+    }
     final references = [
-      for (final run in launches) _Replay(run, configuredJunctions),
+      for (final run in launches)
+        _Replay(run, configuredJunctions, commonFiber),
     ];
     if (references.isEmpty) {
       throw StateError('Missing reference for ${sheet.title}');
@@ -229,7 +364,9 @@ class SourceRouteAudit {
     referenceBeats = [for (final ref in references) ref.run.beat];
     search = SmallBuildSearch(
       sheet,
-      beatLimit: max(160, referenceBeats.reduce(max)),
+      beatLimit: max(beatLimit, referenceBeats.reduce(max)),
+      siteLimit: siteLimit,
+      pulseLimit: pulseLimit,
     );
     final wins = search.wins
       ..sort((a, b) {
@@ -267,7 +404,21 @@ class SourceRouteAudit {
       }
     }
     for (final lead in references.expand((r) => r.leads)) {
+      final from = cellLabel(lead.from), to = cellLabel(lead.to);
+      final description =
+          '${lead.emitter} $from → ${lead.endpoint} $to | ${lead.steps} steps | ${lead.bends} bends | ${lead.fitted ? "same fitted fiber on all references" : "printed fiber"}';
+      emitterLeads.add(description);
+      if (lead.steps >= 3 && lead.bends == 0) straightLeads.add(description);
+      final fromSource =
+          lead.emitter == 'source' ||
+          RegExp(r'^S[0-9]+$').hasMatch(lead.emitter);
       final tx = sheet.radioMounts[lead.to];
+      final terminal = const {'A1', 'OUT', 'R0', 'R1'}.contains(lead.endpoint);
+      if (lead.fitted ||
+          !(fromSource && (tx != null || terminal) ||
+              lead.emitter.startsWith('RX ') && tx != null)) {
+        continue;
+      }
       final listeners = references.map((r) => r.listeners[lead.to]).nonNulls;
       // A common listener and an aim-dependent side listener give the player
       // a real launch decision at the transmitter (e.g. Common Bearing).
@@ -287,8 +438,7 @@ class SourceRouteAudit {
           )) {
         continue;
       }
-      final from = cellLabel(lead.from), to = cellLabel(lead.to);
-      final origin = sheet.radioMounts[lead.from]?.mark ?? 'source';
+      final origin = lead.emitter;
       findings['fixed-lead/$from/$to/${lead.steps}'] =
           '$origin $from → ${lead.endpoint} $to, ${lead.steps} fixed fiber steps';
     }

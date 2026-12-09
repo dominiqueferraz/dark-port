@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:math';
 
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
@@ -63,6 +65,22 @@ const protectedDeliveries = {
   'branch-return-address': 41,
 };
 
+Future<SourceRouteAudit> _isolatedAudit(
+  MazeSheet sheet,
+  List<MazeBuild> builds,
+  int sites,
+  int beats,
+  int pulses,
+) => Isolate.run(
+  () => SourceRouteAudit(
+    sheet,
+    builds.map(JunctionMaze.fromBuild),
+    siteLimit: sites,
+    beatLimit: beats,
+    pulseLimit: pulses,
+  ),
+);
+
 void main() {
   test('a default crossing skips the longer reference and its edit', () {
     const fork = Cell(1, 1);
@@ -104,26 +122,128 @@ void main() {
     expect(audit.findings.keys, containsAll(['faster/3', 'fewer-sites/3/0/3']));
   });
 
+  test(
+    'follow both Copy outputs, recovered radio, memory and released gate bits',
+    () {
+      const copy = Cell(1, 1), gate = Cell(7, 1);
+      const straight = [(a: 0, b: 2)];
+      final sheet = MazeSheet(
+        slot: 1,
+        progressId: 'audit-emissions',
+        title: 'Emitter test',
+        objective: '',
+        width: 11,
+        height: 3,
+        source: const Cell(0, 1),
+        west: const MazePlate.field(),
+        routeGoal: MazeRouteGoal.shortPassage,
+        parBeats: 20,
+        initialTool: BuildTool.copy,
+        stock: const {},
+        routingSites: {gate},
+        outside: {
+          copy: [...straight, (a: 3, b: 1)],
+          const Cell(2, 1): straight,
+          const Cell(3, 1): [(a: 2, b: -1)],
+          const Cell(5, 1): [(a: 0, b: -1)],
+          const Cell(6, 1): straight,
+          gate: [(a: 0, b: -1), (a: 2, b: -1), (a: 1, b: -1)],
+          const Cell(8, 1): straight,
+          const Cell(9, 1): straight,
+          const Cell(10, 1): [(a: 2, b: -1)],
+          const Cell(1, 2): [(a: 3, b: 0)],
+          for (var x = 2; x < 7; x++) Cell(x, 2): straight,
+          const Cell(7, 2): [(a: 2, b: 3)],
+        },
+        radioMounts: {
+          const Cell(3, 1): const RadioMount.tx('A', 0),
+          const Cell(5, 1): const RadioMount.rx('A', 0),
+        },
+        fixtures: const [
+          FiberReceiver(copy, 1, FiberPart.copy),
+          FiberReceiver(Cell(3, 2), 0, FiberPart.read),
+          FiberReceiver(gate, 0, FiberPart.xor),
+          FiberReceiver(Cell(8, 1), 0, FiberPart.invert),
+          FiberReceiver(Cell(10, 1), 0, FiberPart.zeroReceiver),
+        ],
+      );
+      final audit = SourceRouteAudit(sheet, [JunctionMaze(sheet: sheet)]);
+      final connections = audit.emitterLeads.map(
+        (lead) => lead.split(' | ').first,
+      );
+      expect(
+        connections,
+        containsAll([
+          'source A2 → Copy B2',
+          'Copy through B2 → TX A D2',
+          'RX A F2 → XOR H2',
+          'Copy branch B2 → Read D3',
+          'Read D3 → XOR H2',
+          'XOR H2 → NOT I2',
+          'NOT I2 → R0 K2',
+        ]),
+      );
+    },
+  );
+
   const report = bool.fromEnvironment('ROUTE_AUDIT_REPORT');
   final sheets = {...allMazeSheets, doubleSpiral};
+  const parallel = bool.fromEnvironment('ROUTE_AUDIT_PARALLEL');
+  const sites = int.fromEnvironment('ROUTE_AUDIT_SITES', defaultValue: 2);
+  const beats = int.fromEnvironment('ROUTE_AUDIT_BEATS', defaultValue: 640);
+  const pulses = int.fromEnvironment('ROUTE_AUDIT_PULSES', defaultValue: 256);
+  final results = <String, SourceRouteAudit>{};
+  if (parallel) {
+    setUpAll(() async {
+      final queue = sheets.iterator;
+      Future<void> worker() async {
+        while (queue.moveNext()) {
+          final sheet = queue.current;
+          final builds = referenceBuilds(sheet).map((r) => r.build).toList();
+          results[sheet.progressId] = await _isolatedAudit(
+            sheet,
+            builds,
+            sites,
+            beats,
+            pulses,
+          );
+        }
+      }
+
+      final workers = min(Platform.numberOfProcessors, sheets.length);
+      stdout.writeln(
+        'Route audit: $workers workers, $sites edited cells, $beats beats, $pulses live pulses.',
+      );
+      await Future.wait(List.generate(workers, (_) => worker()));
+    });
+  }
   var levels = 0,
       references = 0,
       launches = 0,
       beatCutoffs = 0,
       pulseCutoffs = 0;
-  var known = 0, added = 0;
+  var known = 0, added = 0, straightLeads = 0, straightSheets = 0;
   if (report) {
     tearDownAll(
       () => stdout.writeln(
         'Route audit: $levels levels, $references references, $launches small builds.\n'
-        '$added new findings, $known reviewed observations. '
+        '$added new shortcut or fixed-lead findings, $known reviewed observations. '
+        '$straightLeads straight design candidates on $straightSheets levels. '
         'Cutoffs: $beatCutoffs beat, $pulseCutoffs pulse.',
       ),
     );
   }
   for (final sheet in sheets) {
     test('source routes · ${sheet.title} (${sheet.progressId})', () {
-      final audit = SourceRouteAudit(sheet, referenceBuilds(sheet));
+      final audit =
+          results[sheet.progressId] ??
+          SourceRouteAudit(
+            sheet,
+            referenceBuilds(sheet),
+            siteLimit: sites,
+            beatLimit: beats,
+            pulseLimit: pulses,
+          );
       final search = audit.search;
       final expected = reviewed[sheet.progressId] ?? {};
       final unexpected = audit.findings.keys.toSet().difference(
@@ -133,13 +253,18 @@ void main() {
         audit.findings.keys.toSet(),
       );
       final messages = [
+        if (const bool.fromEnvironment('ROUTE_AUDIT_DESIGN'))
+          for (final lead in audit.straightLeads) 'DESIGN $lead',
         for (final key in unexpected) 'NEW $key: ${audit.findings[key]}',
         for (final key in obsolete)
           'RESOLVED $key: remove or revise its review note.',
       ];
       final limit = protectedDeliveries[sheet.progressId];
       if (limit != null) {
-        for (final win in search.wins.where((w) => w.beats <= limit).take(1)) {
+        for (final win
+            in search.wins
+                .where((w) => w.edits.length <= 2 && w.beats <= limit)
+                .take(1)) {
           messages.add(
             'Two-site delivery within $limit beats: ${win.beats} beats, ${win.edits.map(describeEdit).join(", ")}',
           );
@@ -153,10 +278,15 @@ void main() {
         pulseCutoffs += search.pulseCutoffs;
         known += audit.findings.length - unexpected.length;
         added += unexpected.length;
+        straightLeads += audit.straightLeads.length;
+        if (audit.straightLeads.isNotEmpty) straightSheets++;
         stdout.writeln(
           '${sheet.title} [${sheet.progressId}] — reference beats ${audit.referenceBeats.join("/")}, '
           '${search.launches} small builds. Cutoffs (beat/pulse): ${search.beatCutoffs}/${search.pulseCutoffs}.',
         );
+        for (final lead in audit.emitterLeads.toList()..sort()) {
+          stdout.writeln('  Emitter: $lead');
+        }
         for (final key in expected.keys.where(audit.findings.containsKey)) {
           stdout.writeln(
             '  Reviewed: ${audit.findings[key]}. ${expected[key]}',
