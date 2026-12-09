@@ -248,33 +248,48 @@ class MazeBuild {
 final puzzleSet = (
   number: 1,
   title: 'Puzzle Set',
+  illustration: 'assets/groups/puzzle-set.webp',
   sheets: List<MazeSheet>.unmodifiable(_sheets),
 );
 
-typedef MazeGroup = ({int number, String title, List<MazeSheet> sheets});
+typedef MazeGroup = ({
+  int number,
+  String title,
+  String illustration,
+  List<MazeSheet> sheets,
+});
 final branchingPassages = (
   number: 2,
   title: 'Branching Passages',
+  illustration: 'assets/groups/branching-passages.webp',
   sheets: List<MazeSheet>.unmodifiable(_branchingSheets),
 );
 final radioLinks = (
   number: 3,
   title: 'Radio Links',
+  illustration: 'assets/groups/radio-links.webp',
   sheets: List<MazeSheet>.unmodifiable(_radioSheets),
 );
 final routeMemory = (
   number: 4,
   title: 'Route Memory',
+  illustration: 'assets/groups/route-memory.webp',
   sheets: List<MazeSheet>.unmodifiable(_memorySheets),
 );
 final slidingPlates = (
   number: 5,
   title: 'Sliding Plates',
+  illustration: 'assets/groups/sliding-plates.webp',
   sheets: List<MazeSheet>.unmodifiable([_railSheet(returnTrip: false), _railSheet(returnTrip: true), ..._railApplications]),
 );
 final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
     ? [
-        (number: 1, title: 'Maze Lab', sheets: [doubleSpiral]),
+        (
+          number: 1,
+          title: 'Maze Lab',
+          illustration: 'assets/groups/maze-lab.webp',
+          sheets: [doubleSpiral],
+        ),
       ]
     : [puzzleSet, branchingPassages, radioLinks, routeMemory, slidingPlates];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];

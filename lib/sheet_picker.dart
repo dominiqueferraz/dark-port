@@ -8,7 +8,6 @@ import 'localization.dart';
 import 'junction_maze.dart';
 import 'maze_store.dart';
 import 'sheet_style.dart';
-import 'station_illustration.dart';
 import 'sheet_icons.dart';
 
 class SheetPicker extends StatefulWidget {
@@ -82,7 +81,7 @@ class _SheetPickerState extends State<SheetPicker> {
                   : SizedBox(
                       width: 94,
                       height: 46,
-                      child: const StationIllustration(),
+                      child: _groupIllustration(group),
                     ),
             ),
             const SizedBox(height: 12),
@@ -176,6 +175,12 @@ class _SheetPickerState extends State<SheetPicker> {
   int _marks(MazeSheet sheet) => widget.stars[sheet.progressId] ?? 0;
   int _count(int marks) => [1, 2, 4].where((mask) => marks & mask != 0).length;
 
+  Widget _groupIllustration(MazeGroup group) => Image.asset(
+    group.illustration,
+    fit: BoxFit.contain,
+    excludeFromSemantics: true,
+  );
+
   Widget _groupCard(BuildContext context, double side, MazeGroup group) {
     final members = group.sheets;
     final done = members.where((s) => _marks(s) & 1 != 0).length;
@@ -188,7 +193,7 @@ class _SheetPickerState extends State<SheetPicker> {
       side: side,
       key: ValueKey('group-${group.number}'),
       kind: 'GROUP',
-      scene: const StationIllustration(),
+      scene: _groupIllustration(group),
       title: context.t(group.title),
       number: '${group.number}',
       status: context.t(unlocked ? 'Open' : 'Locked'),

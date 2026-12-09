@@ -1,14 +1,22 @@
 import 'package:dark_port/how_to_play.dart';
+import 'package:dark_port/junction_maze.dart' show mazeGroups;
 import 'package:dark_port/puzzle_lesson.dart';
 import 'package:dark_port/localization.dart';
 import 'package:dark_port/title_cover.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
+import 'package:flutter/services.dart' show AssetManifest, appBuildName, appBuildNumber, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('each group has a distinct bundled illustration', (tester) async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final illustrations = mazeGroups.map((group) => group.illustration).toSet();
+    expect(illustrations, hasLength(mazeGroups.length));
+    expect(manifest.listAssets(), containsAll(illustrations));
+  });
+
   testWidgets('the cover shows the selected station illustration', (
     tester,
   ) async {
