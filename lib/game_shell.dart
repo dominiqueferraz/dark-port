@@ -117,18 +117,22 @@ class _GameShellState extends State<GameShell> {
     return true;
   }
 
+  void openPuzzle(MazeSheet puzzle) {
+    setState(() {
+      groupNumber = puzzle.group;
+      current = lastOpened = puzzle;
+      introductions = PuzzleLesson.forSheet(puzzle)
+          .where((lesson) => !acknowledged.contains(lesson.name))
+          .toList();
+    });
+    if (opened.add(puzzle.progressId)) save();
+  }
+
   void settings() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => SettingsScreen(onResetProgress: reset),
     ),
   );
-
-  void home() => setState(() {
-    current = null;
-    lastOpened = null;
-    inPicker = false;
-    inSet = false;
-  });
 
   void back() => setState(() {
     if (current != null) {
@@ -168,6 +172,10 @@ class _GameShellState extends State<GameShell> {
       final sheet = current;
       final Widget page;
       if (sheet != null) {
+        final nextIndex = allMazeSheets.indexOf(sheet) + 1;
+        final next = nextIndex < allMazeSheets.length
+            ? allMazeSheets[nextIndex]
+            : null;
         page = JunctionMazeRoom(
           key: ValueKey(sheet.number),
           sheet: sheet,
@@ -176,8 +184,10 @@ class _GameShellState extends State<GameShell> {
             acknowledged.addAll(lessons.map((lesson) => lesson.name));
             save();
           },
-          onHome: home,
           onGroup: back,
+          onNext: next != null && isMazeSheetOpen(next, stars, unlocked)
+              ? () => openPuzzle(next)
+              : null,
           onSettings: settings,
           marks: stars[sheet.progressId] ?? 0,
           onCompleted: (earned) {
@@ -201,15 +211,7 @@ class _GameShellState extends State<GameShell> {
             if (lastOpened?.group != number) lastOpened = null;
             inSet = true;
           }),
-          onOpen: (puzzle) {
-            setState(() {
-              current = lastOpened = puzzle;
-              introductions = PuzzleLesson.forSheet(puzzle)
-                  .where((lesson) => !acknowledged.contains(lesson.name))
-                  .toList();
-            });
-            if (opened.add(puzzle.progressId)) save();
-          },
+          onOpen: openPuzzle,
           onBack: back,
         );
       } else {

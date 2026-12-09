@@ -3,12 +3,42 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'junction_maze.dart';
+
 typedef MazeProgress = ({
   Map<String, int> stars,
   Set<String> opened,
   Set<String> acknowledged,
   Set<String> unlocked,
 });
+
+bool isMazeGroupOpen(
+  MazeGroup group,
+  Map<String, int> stars,
+  Set<String> unlocked,
+) {
+  final prior = allMazeSheets.indexOf(group.sheets.first) - 1;
+  return prior < 0 ||
+      (stars[allMazeSheets[prior].progressId] ?? 0) & 1 != 0 ||
+      group.sheets.any(
+        (sheet) =>
+            (stars[sheet.progressId] ?? 0) & 1 != 0 ||
+            unlocked.contains(sheet.progressId),
+      );
+}
+
+bool isMazeSheetOpen(
+  MazeSheet sheet,
+  Map<String, int> stars,
+  Set<String> unlocked,
+) {
+  final prior = allMazeSheets.indexOf(sheet) - 1;
+  return (stars[sheet.progressId] ?? 0) & 1 != 0 ||
+      unlocked.contains(sheet.progressId) ||
+      (sheet.slot == 1 &&
+          isMazeGroupOpen(mazeGroups[sheet.group - 1], stars, unlocked)) ||
+      (prior >= 0 && (stars[allMazeSheets[prior].progressId] ?? 0) & 1 != 0);
+}
 
 class MazeStore {
   MazeStore({Future<File> Function()? locate})

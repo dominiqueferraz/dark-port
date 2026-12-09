@@ -89,6 +89,8 @@ void main() {
       await capture('introduction');
       await tap(bubble);
       expect(bubble, findsNothing);
+      expect(find.byTooltip('Home'), findsNothing);
+      await capture('puzzle-toolbar');
 
       await launch();
       await tap(find.text('How to play'));
@@ -108,7 +110,7 @@ void main() {
       await tap(find.byTooltip('Close'));
       await enter('first-fiber');
       expect(bubble, findsNothing);
-      await tap(find.byTooltip('Home'));
+      await tap(find.byTooltip('Back to group'));
 
       final firstProgress = await store.loadProgress();
       await store.write({'first-fiber': 1}, acknowledged: firstProgress.acknowledged);
@@ -134,7 +136,7 @@ void main() {
         matching: find.byIcon(Icons.check),
       ), findsNothing);
       await capture('token-bend-won');
-      await tap(find.byTooltip('Home'));
+      await tap(find.byTooltip('Back to group'));
       final learned = await store.loadProgress();
       await store.write(
         {'first-fiber': 1, 'token-bend': 1},
@@ -185,7 +187,9 @@ void main() {
       await dismissPuzzleTips(tester);
       expect(bubble, findsNothing);
       expect(find.byKey(const ValueKey('tool-junction')), findsOneWidget);
-      await tap(find.byTooltip('Home'));
+      await tap(find.byTooltip('Back to group'));
+      await tap(find.byTooltip('Back to Endless Mode'));
+      await tap(find.byTooltip('Return to title'));
       await tap(find.text('Settings'));
       await tap(find.text('Progress'));
       await tap(find.text('Reset progress'));

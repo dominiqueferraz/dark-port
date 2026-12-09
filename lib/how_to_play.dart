@@ -14,6 +14,7 @@ import 'junction_maze_room.dart'
 import 'puzzle_lesson.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
+import 'watercolour_icons.dart';
 
 class HowToPlay extends StatelessWidget {
   const HowToPlay({super.key, required this.lessons});
@@ -26,7 +27,7 @@ class HowToPlay extends StatelessWidget {
       'Board': [
         const HelpEntry(
           title: 'Endless Mode',
-          description: 'Choose Play, open a group, then choose a numbered puzzle. Complete a puzzle to unlock the next one.',
+          description: 'Choose Play, open a group, then choose a numbered puzzle. Complete a puzzle to unlock the next one. Tap the grid in the puzzle toolbar to return to the group.',
         ),
         const HelpEntry(
           title: 'Solution stars',
@@ -62,6 +63,12 @@ class HowToPlay extends StatelessWidget {
             LessonEntry(lesson),
       ],
       'Controls': [
+        const HelpEntry(
+          title: 'Next puzzle',
+          leading: SheetIcon(SheetGlyph.next),
+          description:
+              'Tap the right arrow beside the puzzle number to open the next puzzle once it is unlocked.',
+        ),
         if (lessons.contains(PuzzleLesson.clock))
           const HelpEntry(title: 'Clock targets', description: clockTargetRule),
         const HelpEntry(title: 'Fit and turn', description: fitAndTurnRule),

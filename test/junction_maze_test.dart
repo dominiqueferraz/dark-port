@@ -12,9 +12,11 @@ import 'package:dark_port/parts_tray.dart';
 import 'package:dark_port/puzzle_console.dart';
 import 'package:dark_port/game_shell.dart';
 import 'package:dark_port/drafting_controls.dart';
+import 'package:dark_port/drafting_theme.dart';
 import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/maze_store.dart';
 import 'package:dark_port/watercolour_art.dart';
+import 'package:dark_port/watercolour_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +26,26 @@ import 'support/group_builds.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(WatercolourArt.load);
+  final nextPuzzle = find.byWidgetPredicate(
+    (widget) => widget is IconButton && widget.tooltip == 'Next puzzle',
+  );
+
+  Future<void> openCampaign(WidgetTester t, MazeStore store) async {
+    await t.runAsync(() async {
+      await t.pumpWidget(
+        MaterialApp(
+          home: GameShell(
+            store: store,
+            settingsLoaded: true,
+            audioEnabled: false,
+          ),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+    });
+    await t.pumpAndSettle();
+  }
+
   test(
     'painted components retain their proportions around the shared slot center',
     () {
@@ -476,9 +498,52 @@ void main() {
             find.byKey(const ValueKey('edit-toolbar-frame')),
           );
           expect(board.center, pane.center);
-          final header = t.getRect(find.byType(PuzzleNavigation));
+          final navigation = find.byType(PuzzleNavigation);
+          final header = t.getRect(navigation);
           expect(footer.left, header.left);
           expect(footer.right, header.right);
+          final topRules = find.descendant(
+            of: navigation,
+            matching: find.byType(DraftingCellDivider),
+          );
+          final bottomRules = find.descendant(
+            of: find.byKey(const ValueKey('edit-toolbar-frame')),
+            matching: find.byType(DraftingCellDivider),
+          );
+          expect(topRules, findsNWidgets(4));
+          expect(bottomRules, findsNWidgets(4));
+          for (final rules in [topRules, bottomRules]) {
+            for (var i = 0; i < rules.evaluate().length; i++) {
+              final rule = rules.at(i);
+              final indent = t.widget<DraftingCellDivider>(rule).indent;
+              expect(indent, greaterThan(0));
+              expect(t.getSize(rule).height, greaterThan(2 * indent));
+            }
+          }
+          final next = t.getRect(find.byTooltip('Next puzzle'));
+          expect(header.contains(next.center), isTrue);
+          expect(next.width, greaterThanOrEqualTo(40));
+          expect(next.height, consoleButtonSize.height);
+          expect(
+            t.getCenter(
+              find.descendant(
+                of: navigation,
+                matching: find.text(sheet.number),
+              ),
+            ).dx,
+            closeTo(header.center.dx, .01),
+          );
+          expect(
+            find.descendant(
+              of: navigation,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is SheetIcon && widget.glyph == SheetGlyph.puzzleGroup,
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(find.byTooltip('Home'), findsNothing);
           expect(info.bottom - footer.bottom, header.top - info.top);
           expect(footer.top, greaterThan(header.bottom));
           expect(
@@ -671,6 +736,88 @@ void main() {
     },
   );
 
+  testWidgets('Next enables on delivery and opens the following puzzle', (
+    t,
+  ) async {
+    final store = _MemoryMazeStore();
+    await openCampaign(t, store);
+
+    Future<void> tap(Finder target) async {
+      await t.ensureVisible(target);
+      await t.tap(target);
+      await t.pumpAndSettle();
+    }
+
+    await tap(find.text('Play'));
+    await tap(find.byKey(const ValueKey('group-1')));
+    await tap(find.byKey(const ValueKey('open-first-fiber')));
+    final lesson = find.byKey(const ValueKey('puzzle-lesson'));
+    while (lesson.evaluate().isNotEmpty) {
+      await tap(lesson);
+    }
+    expect(t.widget<IconButton>(nextPuzzle).onPressed, isNull);
+
+    await tap(find.byKey(const ValueKey('tool-straight')));
+    final route = routes[1]!.single;
+    for (final (_, cell, taps) in route.fits) {
+      for (var i = 0; i < taps; i++) {
+        await tap(find.byKey(ValueKey('fit-${cell.x}-${cell.y}')));
+      }
+    }
+    for (final (cell, taps) in route.junctions) {
+      for (var i = 0; i < taps; i++) {
+        await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
+      }
+    }
+    await t.tap(find.byTooltip('Play'));
+    for (var i = 0; i <= route.beats; i++) {
+      await t.pump(const Duration(milliseconds: 115));
+    }
+    expect(store.stars['first-fiber'], route.stars);
+    expect(t.widget<IconButton>(nextPuzzle).onPressed, isNotNull);
+    await tap(nextPuzzle);
+    expect(find.text('1.2'), findsOneWidget);
+    expect(lesson, findsOneWidget);
+    expect(store.opened, contains('token-bend'));
+  });
+
+  testWidgets('Next uses the destination group and stops at the final sheet', (
+    t,
+  ) async {
+    final store = _MemoryMazeStore()
+      ..stars = {
+        for (final sheet in mazeGroups.take(4).map((group) => group.sheets.last))
+          sheet.progressId: 1,
+        allMazeSheets.last.progressId: 1,
+      };
+    await openCampaign(t, store);
+
+    Future<void> tap(Finder target) async {
+      await t.ensureVisible(target);
+      await t.tap(target);
+      await t.pumpAndSettle();
+    }
+
+    await tap(find.text('Play'));
+    await tap(find.byKey(const ValueKey('group-1')));
+    final lesson = find.byKey(const ValueKey('puzzle-lesson'));
+    await tap(find.byKey(const ValueKey('open-last-collection')));
+    while (lesson.evaluate().isNotEmpty) {
+      await tap(lesson);
+    }
+    await tap(nextPuzzle);
+    expect(find.text('2.1'), findsOneWidget);
+    while (lesson.evaluate().isNotEmpty) {
+      await tap(lesson);
+    }
+    await tap(find.byTooltip('Back to group'));
+    expect(find.text('BRANCHING PASSAGES'), findsOneWidget);
+    await tap(find.byTooltip('Back to Endless Mode'));
+    await tap(find.byKey(const ValueKey('group-5')));
+    await tap(find.byKey(ValueKey('open-${allMazeSheets.last.progressId}')));
+    expect(t.widget<IconButton>(nextPuzzle).onPressed, isNull);
+  });
+
   testWidgets(
     'construct, test an open joint, edit and deliver through the console',
     (t) async {
@@ -678,19 +825,7 @@ void main() {
       addTearDown(() => t.binding.setSurfaceSize(null));
       final store = _MemoryMazeStore()
         ..stars = {'1.1': 1, 'four-ends': 1, 'return-crossing': 1};
-      await t.runAsync(() async {
-        await t.pumpWidget(
-          MaterialApp(
-            home: GameShell(
-              store: store,
-              settingsLoaded: true,
-              audioEnabled: false,
-            ),
-          ),
-        );
-        await Future<void>.delayed(Duration.zero);
-      });
-      await t.pumpAndSettle();
+      await openCampaign(t, store);
       Future<void> tap(Finder f) async {
         await t.ensureVisible(f);
         await t.tap(f);
@@ -813,7 +948,9 @@ void main() {
         find.descendant(of: clock, matching: find.text('×1')),
         findsOneWidget,
       );
-      await tap(find.byTooltip('Home'));
+      await tap(find.byTooltip('Back to group'));
+      await tap(find.byTooltip('Back to Endless Mode'));
+      await tap(find.byTooltip('Return to title'));
       await tap(find.text('Play'));
       expect(store.stars['second-pass'], 3);
       expect(store.stars['return-crossing'], 1);
@@ -827,9 +964,10 @@ void main() {
 class _MemoryMazeStore extends MazeStore {
   int writes = 0;
   Map<String, int> stars = {};
+  Set<String> opened = {};
   @override
   Future<MazeProgress> loadProgress() async =>
-      (stars: Map.of(stars), opened: <String>{}, unlocked: <String>{}, acknowledged: <String>{});
+      (stars: Map.of(stars), opened: Set.of(opened), unlocked: <String>{}, acknowledged: <String>{});
   @override
   Future<void> write(
     Map<String, int> values, {
@@ -839,5 +977,6 @@ class _MemoryMazeStore extends MazeStore {
   }) async {
     writes++;
     stars = Map.of(values);
+    this.opened = Set.of(opened);
   }
 }

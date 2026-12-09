@@ -12,24 +12,28 @@ import 'sheet_style.dart';
 import 'watercolour_art.dart';
 import 'watercolour_rules.dart';
 
-// Leave room for the sheet number on narrow screens. The outer playback
-// controls use the same width so their centers align with the navigation.
-double _edgeButtonWidth(double width) =>
-    math.min((width - 38) / 4, consoleButtonSize.width);
+const _toolbarDivider = DraftingCellDivider(width: .75, indent: 12);
+const _sheetNumberWidth = 38.0;
+const _navigationButtonCount = 4;
+
+// The outer playback controls share the navigation's edge widths.
+double _edgeButtonWidth(double width) => math.min(
+  (width - _sheetNumberWidth) / _navigationButtonCount - _toolbarDivider.width,
+  consoleButtonSize.width,
+);
 
 class PuzzleNavigation extends StatelessWidget {
   const PuzzleNavigation({
     super.key,
     required this.number,
-    required this.onHome,
     this.onParts,
     this.onSettings,
     this.onGroup,
+    this.onNext,
     this.color,
   });
   final String number;
-  final VoidCallback onHome;
-  final VoidCallback? onGroup, onParts, onSettings;
+  final VoidCallback? onGroup, onNext, onParts, onSettings;
   final Color? color;
 
   @override
@@ -42,7 +46,6 @@ class PuzzleNavigation extends StatelessWidget {
         VoidCallback? onPressed,
       ) => SizedBox(
         width: cellWidth,
-        height: consoleButtonSize.height,
         child: IconButton(
           padding: const EdgeInsets.symmetric(horizontal: 3),
           tooltip: context.t(label),
@@ -52,41 +55,49 @@ class PuzzleNavigation extends StatelessWidget {
         ),
       );
       return WatercolourBar(
-        child: Row(
-          children: [
-            headerButton('Back to group', SheetGlyph.back, onGroup),
-            headerButton('Home', SheetGlyph.home, onHome),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: context.sheet.usesFiberConsole
-                        ? SheetStyle.fiberPlate
-                        : context.sheet.ink,
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
+        child: SizedBox(
+          height: consoleButtonSize.height,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              headerButton('Back to group', SheetGlyph.puzzleGroup, onGroup),
+              _toolbarDivider,
+              headerButton('Parts guide', SheetGlyph.book, onParts),
+              _toolbarDivider,
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: context.sheet.usesFiberConsole
+                          ? SheetStyle.fiberPlate
+                          : context.sheet.ink,
+                      shape: const StadiumBorder(),
                     ),
-                    child: Text(
-                      number,
-                      maxLines: 1,
-                      style: draftingLettering(
-                        16,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      child: Text(
+                        number,
+                        maxLines: 1,
+                        style: draftingLettering(
+                          16,
+                          weight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            headerButton('Parts guide', SheetGlyph.book, onParts),
-            headerButton('Settings', SheetGlyph.settings, onSettings),
-          ],
+              _toolbarDivider,
+              headerButton('Next puzzle', SheetGlyph.next, onNext),
+              _toolbarDivider,
+              headerButton('Settings', SheetGlyph.settings, onSettings),
+            ],
+          ),
         ),
       );
     },
@@ -165,10 +176,7 @@ class PuzzleConsole extends StatelessWidget {
           final safeWidth = bounds.maxWidth - insets.horizontal;
           final width = math.min(
             safeWidth * .50,
-            math.max(
-              safeWidth < 600 ? 4 * consoleButtonSize.width : 198.0,
-              safeWidth / 3,
-            ),
+            math.max(214.0, safeWidth / 3),
           );
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -370,8 +378,11 @@ class _ToolStrip extends StatelessWidget {
                     ],
                   ),
                 ),
-                for (final button in tools.sublist(1, tools.length - 1))
+                for (final button in tools.sublist(1, tools.length - 1)) ...[
+                  _toolbarDivider,
                   Expanded(child: button),
+                ],
+                _toolbarDivider,
                 SizedBox(width: edge, child: tools.last),
               ],
             );

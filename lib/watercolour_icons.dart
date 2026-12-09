@@ -7,7 +7,8 @@ import 'sheet_style.dart';
 
 enum SheetGlyph {
   back,
-  home,
+  next,
+  puzzleGroup,
   help,
   book,
   settings,
@@ -75,26 +76,31 @@ class _SheetIconDrawing extends CustomPainter {
     }
     final path = Path();
     switch (glyph) {
-      case SheetGlyph.back:
+      case SheetGlyph.back || SheetGlyph.next:
+        if (glyph == SheetGlyph.next) {
+          canvas.translate(24, 0);
+          canvas.scale(-1, 1);
+        }
         path
           ..moveTo(20, 12)
           ..lineTo(4, 12)
           ..lineTo(11, 5)
           ..moveTo(4, 12)
           ..lineTo(11, 19);
-      case SheetGlyph.home:
-        path
-          ..moveTo(2.5, 11.2)
-          ..lineTo(12, 3.6)
-          ..lineTo(21.5, 11.2)
-          ..moveTo(5.4, 9)
-          ..lineTo(5.4, 20)
-          ..lineTo(10.2, 20)
-          ..lineTo(10.2, 14)
-          ..lineTo(14, 14)
-          ..lineTo(14, 20)
-          ..lineTo(18.6, 20)
-          ..lineTo(18.6, 9);
+      case SheetGlyph.puzzleGroup:
+        for (final topLeft in const [
+          Offset(4, 4),
+          Offset(13.5, 4),
+          Offset(4, 13.5),
+          Offset(13.5, 13.5),
+        ]) {
+          path.addRRect(
+            RRect.fromRectAndRadius(
+              topLeft & const Size(6.5, 6.5),
+              const Radius.circular(1),
+            ),
+          );
+        }
       case SheetGlyph.help:
         path
           ..addOval(const Rect.fromLTWH(2.8, 2.8, 18.4, 18.4))

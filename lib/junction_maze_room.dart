@@ -30,15 +30,15 @@ class JunctionMazeRoom extends StatefulWidget {
   const JunctionMazeRoom({
     super.key,
     required this.sheet,
-    this.onHome,
     this.onGroup,
+    this.onNext,
     this.onSettings,
     this.onCompleted,
     this.introductions = const [],
     this.onAcknowledge,
     this.marks = 0,
   });
-  final VoidCallback? onHome, onGroup, onSettings;
+  final VoidCallback? onGroup, onNext, onSettings;
   final ValueChanged<int>? onCompleted;
   final List<PuzzleLesson> introductions;
   final ValueChanged<Iterable<PuzzleLesson>>? onAcknowledge;
@@ -912,8 +912,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       header: PuzzleNavigation(
         number: widget.sheet.number,
         color: accent,
-        onHome: widget.onHome ?? () => Navigator.of(context).pop(),
         onGroup: widget.onGroup,
+        onNext: widget.onNext,
         onParts: () {
           if (playing) setState(stop);
           showDialog<void>(

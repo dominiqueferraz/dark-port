@@ -165,14 +165,16 @@ class DraftingSheet extends StatelessWidget {
 
 /// A ruled line between toolbar cells.
 class DraftingCellDivider extends StatelessWidget {
-  const DraftingCellDivider({super.key, this.width = .9});
+  const DraftingCellDivider({super.key, this.width = .9, this.indent = 0});
 
-  final double width;
+  final double width, indent;
 
   @override
   Widget build(BuildContext context) => VerticalDivider(
     width: width,
     thickness: width,
+    indent: indent,
+    endIndent: indent,
     color: context.sheet.fineRule,
   );
 }
