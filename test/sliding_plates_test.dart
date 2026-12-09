@@ -44,6 +44,92 @@ void main() {
     );
   }
 
+  test('the token approaches change when the pilot may trip its switch', () {
+    for (final (slot, which, oldMount, newMount, failure, gap) in [
+      (
+        7,
+        0,
+        const Cell(5, 0),
+        const Cell(9, 0),
+        MazeEnding.openEnd,
+        const Cell(7, 6),
+      ),
+      (
+        9,
+        0,
+        const Cell(9, 0),
+        const Cell(7, 0),
+        MazeEnding.occupiedPlate,
+        null,
+      ),
+      (
+        9,
+        0,
+        const Cell(9, 0),
+        const Cell(11, 1),
+        MazeEnding.openEnd,
+        const Cell(7, 6),
+      ),
+      (
+        13,
+        1,
+        const Cell(4, 5),
+        const Cell(8, 0),
+        MazeEnding.openEnd,
+        const Cell(4, 4),
+      ),
+    ]) {
+      final run = assembleRoute(
+        slidingPlates.sheets[slot - 1],
+        railBuilds[slot - 1][which],
+      );
+      expect(run.dropFitting(oldMount, newMount), isTrue);
+      play(run);
+      expect(
+        (run.ending, run.openJoint),
+        (failure, gap),
+        reason: '5.$slot at $newMount',
+      );
+    }
+  });
+
+  test(
+    'the bonded return needs the saved digit on the correct side of customs',
+    () {
+      final sheet = slidingPlates.sheets[7];
+      final shortcut = assembleRoute(sheet, railBuilds[7].last);
+      for (var i = 0; i < 3; i++) {
+        expect(shortcut.fit(const Cell(11, 1), BuildTool.junction), isTrue);
+      }
+      play(shortcut);
+      expect(shortcut.ending, MazeEnding.wrongReceiver);
+      expect(shortcut.registerBit, 0);
+
+      final earlyRead = assembleRoute(sheet, railBuilds[7].first);
+      expect(earlyRead.dropFitting(const Cell(1, 4), const Cell(7, 4)), isTrue);
+      play(earlyRead);
+      expect(
+        (earlyRead.ending, earlyRead.openJoint),
+        (MazeEnding.openEnd, const Cell(8, 1)),
+      );
+    },
+  );
+
+  test('the token loop changes which operand waits in the dock XOR', () {
+    const gate = Cell(8, 4);
+    for (final (index, route) in railBuilds[10].indexed) {
+      final run = assembleRoute(slidingPlates.sheets[10], route);
+      final waiting = <String>{};
+      while (run.ending == null && run.beat <= route.beats) {
+        run.step();
+        final display = run.gateReading(gate);
+        if (display != '· ·') waiting.add(display);
+      }
+      expect(waiting, {index == 0 ? '1 ·' : '· 1'});
+      expect(run.ending, MazeEnding.lit);
+    }
+  });
+
   test('an occupied plate stops the run in either pulse order', () {
     for (final reverse in [false, true]) {
       final run = assembleRoute(
