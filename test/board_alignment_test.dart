@@ -13,9 +13,9 @@ import 'support/reference_builds.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final style in SheetStyle.playerThemes) {
+  for (final style in SheetStyle.playerPalettes) {
     for (final sheet in allMazeSheets) {
-      testWidgets('${sheet.number} ${sheet.title} holds Fit in ${style.name}', (
+      testWidgets('${sheet.number} ${sheet.title} holds Fit in ${style.id}', (
         tester,
       ) async {
         await tester.binding.setSurfaceSize(const Size(874, 402));
@@ -78,7 +78,7 @@ void main() {
 
     for (final slot in [2, 3]) {
       final sheet = MazeSheet.atSlot(slot);
-      testWidgets('${sheet.title} keeps its position on both routes in ${style.name}', (
+      testWidgets('${sheet.title} keeps its position on both routes in ${style.id}', (
         tester,
       ) async {
         await openSheet(tester, sheet, style);
@@ -185,7 +185,7 @@ void main() {
     const tolerance = 2.0;
     final flagged = <String, List<String>>{};
     final infoWidths = <Size, double>{};
-    for (final style in SheetStyle.playerThemes) {
+    for (final style in SheetStyle.playerPalettes) {
       for (final sheet in allMazeSheets) {
         for (final (size, insets, enamelInset) in viewports) {
           await tester.binding.setSurfaceSize(size);
@@ -221,7 +221,7 @@ void main() {
           expect(console.bottom, pane.bottom);
           expect(
             tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-            style.usesEnamel ? SheetStyle.mazeIvory : Colors.white,
+            style.boardPaper,
           );
           if (size == viewports.first.$1) {
             final board = find.byKey(const ValueKey('maze-fibers'));
@@ -235,7 +235,7 @@ void main() {
             );
             expect(
               background.invocation.positionalArguments.first,
-              style.usesEnamel ? SheetStyle.mazeIvory : Colors.white,
+              style.boardPaper,
             );
           }
           expect(console.left - pane.right, closeTo(8, .01));
@@ -249,7 +249,7 @@ void main() {
           final offset = artwork.center - pane.center;
           final safe = insets.deflateRect(screen).intersect(pane);
           expect(artwork.intersect(safe), artwork,
-              reason: '${sheet.title} in ${style.name} extends beyond the safe board pane');
+              reason: '${sheet.title} in ${style.id} extends beyond the safe board pane');
           if (size == viewports.first.$1) {
             final origin = boardPaintProjection(tester)(Offset.zero);
             await tester.tap(find.byTooltip('Play'));
@@ -257,13 +257,13 @@ void main() {
             await settleArtworkFit(tester);
             expect(find.byTooltip('Play'), findsNothing);
             expect(boardPaintProjection(tester)(Offset.zero), origin,
-                reason: '${sheet.number} shifted on launch in ${style.name}');
+                reason: '${sheet.number} shifted on launch in ${style.id}');
             await tester.tap(find.byTooltip('Rewind'));
             await tester.pump();
             await settleArtworkFit(tester);
             expect(find.byTooltip('Play'), findsOneWidget);
             expect(boardPaintProjection(tester)(Offset.zero), origin,
-                reason: '${sheet.number} shifted on rewind in ${style.name}');
+                reason: '${sheet.number} shifted on rewind in ${style.id}');
           }
           if (offset.dx.abs() > tolerance || offset.dy.abs() > tolerance) {
             final label = '${sheet.number} ${sheet.title}';

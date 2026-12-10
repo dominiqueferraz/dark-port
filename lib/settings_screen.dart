@@ -105,7 +105,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             : TabAlignment.fill,
                         labelPadding: const EdgeInsets.symmetric(horizontal: 8),
                         labelStyle: draftingControlLettering,
-                        labelColor: sheet.controlInk,
+                        labelColor: sheet.isDark ? sheet.ink : sheet.controlInk,
                         unselectedLabelColor: sheet.faint,
                         indicatorColor: sheet.controlInk,
                         dividerColor: Colors.transparent,
@@ -321,33 +321,76 @@ class _ThemeChoices extends StatelessWidget {
     children: [
       Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 476),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              const gap = 12.0;
-              final minWidth = MediaQuery.textScalerOf(context).scale(172);
-              final twoAcross = constraints.maxWidth >= 2 * minWidth + gap;
-              final width = twoAcross
-                  ? (constraints.maxWidth - gap) / 2
-                  : constraints.maxWidth;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final theme in SheetStyle.playerThemes)
-                    SizedBox(
-                      width: width,
-                      child: _ThemeCard(
-                        theme: theme,
-                        selected: look.style.playerTheme == theme,
-                        onTap: onChanged == null
-                            ? null
-                            : () => onChanged!(look.copyWith(style: theme)),
-                      ),
-                    ),
-                ],
-              );
-            },
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(
+            spacing: 14,
+            children: [
+              _SettingsRow(
+                label: context.t('Appearance'),
+                control: SegmentedButton<ThemeMode>(
+                  expandedInsets: EdgeInsets.zero,
+                  segments: [
+                    for (final (mode, label) in [
+                      (ThemeMode.system, 'System'),
+                      (ThemeMode.light, 'Light'),
+                      (ThemeMode.dark, 'Dark'),
+                    ])
+                      ButtonSegment(value: mode, label: Text(context.t(label))),
+                  ],
+                  selected: {look.appearance},
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    textStyle: draftingControlLettering,
+                    foregroundColor: context.sheet.ink,
+                    selectedForegroundColor: context.sheet.paper,
+                    selectedBackgroundColor: context.sheet.controlInk,
+                    shape: const RoundedRectangleBorder(),
+                    side: BorderSide(color: context.sheet.fineRule, width: .9),
+                    minimumSize: const Size(0, kMinInteractiveDimension),
+                  ),
+                  onSelectionChanged: onChanged == null
+                      ? null
+                      : (modes) =>
+                            onChanged!(look.copyWith(appearance: modes.single)),
+                ),
+              ),
+              _SettingsRow(
+                label: context.t('Theme'),
+                labelTopPadding: _ThemeCard.padding,
+                control: LayoutBuilder(
+                  builder: (context, constraints) {
+                    const gap = 12.0;
+                    final minWidth = MediaQuery.textScalerOf(context)
+                        .scale(180);
+                    final twoAcross =
+                        constraints.maxWidth >= 2 * minWidth + gap;
+                    final width = twoAcross
+                        ? (constraints.maxWidth - gap) / 2
+                        : constraints.maxWidth;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        for (final theme in SheetStyle.playerThemes)
+                          SizedBox(
+                            width: width,
+                            child: _ThemeCard(
+                              theme: theme.playerPalette(
+                                context.sheet.brightness,
+                              ),
+                              selected: look.style.playerTheme == theme,
+                              onTap: onChanged == null
+                                  ? null
+                                  : () =>
+                                        onChanged!(look.copyWith(style: theme)),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -361,6 +404,8 @@ class _ThemeCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
   });
+
+  static const padding = 12.0;
 
   final SheetStyle theme;
   final bool selected;
@@ -396,7 +441,7 @@ class _ThemeCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(padding),
             child: Column(
               spacing: 8,
               children: [
@@ -457,12 +502,14 @@ class _SettingsRow extends StatelessWidget {
     required this.label,
     required this.control,
     this.feedback,
+    this.labelTopPadding,
     this.excludeLabelFromSemantics = false,
   });
 
   final String label;
   final Widget control;
   final Widget? feedback;
+  final double? labelTopPadding;
   final bool excludeLabelFromSemantics;
 
   @override
@@ -488,10 +535,21 @@ class _SettingsRow extends StatelessWidget {
             children: [heading, control, ?feedback],
           );
         }
+        final topPadding = labelTopPadding;
         Widget lanes(Widget label, Widget value) => Row(
+          crossAxisAlignment: topPadding == null
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           spacing: 12,
           children: [
-            Expanded(child: label),
+            Expanded(
+              child: topPadding == null
+                  ? label
+                  : Padding(
+                      padding: EdgeInsets.only(top: topPadding),
+                      child: label,
+                    ),
+            ),
             Expanded(
               flex: 3,
               child: Align(alignment: Alignment.centerLeft, child: value),

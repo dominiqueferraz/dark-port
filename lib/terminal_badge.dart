@@ -83,6 +83,7 @@ Rect paintTerminalBadge(
   final label = dispatchNumber == null
       ? part?.label ?? '1'
       : '${part == null ? 'S' : 'R'}$dispatchNumber';
+  final weight = sheet.isDark ? FontWeight.w700 : FontWeight.w500;
   final outline = sheet.usesEnamel && fill == sheet.paper
       ? switch (part) {
           FiberPart.token => sheet.approval,
@@ -104,7 +105,7 @@ Rect paintTerminalBadge(
       Paint()
         ..color = outline
         ..style = PaintingStyle.stroke
-        ..strokeWidth = pitch * .045,
+        ..strokeWidth = sheet.isDark ? math.max(pitch * .045, 1.05) : pitch * .045,
     );
     final window = Rect.fromCenter(
       center: Offset.zero,
@@ -113,9 +114,15 @@ Rect paintTerminalBadge(
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(window, Radius.circular(pitch * .08)),
-      Paint()..color = ink,
+      Paint()..color = sheet.isDark ? sheet.paper : ink,
     );
-    _paintSevenSegmentDigit(canvas, window.center, pitch * 1.5, fill, hexValue);
+    _paintSevenSegmentDigit(
+      canvas,
+      window.center,
+      pitch * 1.5,
+      sheet.isDark ? sheet.signalInk : fill,
+      hexValue,
+    );
     return slot;
   }
   if (part == FiberPart.token) {
@@ -124,7 +131,7 @@ Rect paintTerminalBadge(
       slot,
       fill: fill,
       outline: outline,
-      strokeWidth: pitch * .045,
+      strokeWidth: sheet.isDark ? math.max(pitch * .045, 1.05) : pitch * .045,
     );
     canvas.save();
     canvas.rotate(tokenLabelAngle);
@@ -135,6 +142,7 @@ Rect paintTerminalBadge(
       size: pitch * .49,
       color: ink,
       maxWidth: slot.width * .73,
+      weight: weight,
     );
     canvas.restore();
     return slot;
@@ -144,13 +152,20 @@ Rect paintTerminalBadge(
     slot,
     fill: fill,
     outline: outline,
-    strokeWidth: pitch * .035,
+    strokeWidth: sheet.isDark ? math.max(pitch * .035, 1.05) : pitch * .035,
   );
   final size = math.min(
     pitch * .46,
     math.min(face.height * .90, face.width / (label.length * .62)),
   );
-  paintLettering(canvas, label, Offset.zero, size: size, color: ink);
+  paintLettering(
+    canvas,
+    label,
+    Offset.zero,
+    size: size,
+    color: ink,
+    weight: weight,
+  );
   return face;
 }
 
@@ -218,14 +233,20 @@ class DisplayGoalDigit extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(3),
       ),
-      child: CustomPaint(painter: _DisplayGoalDrawing(digit)),
+      child: CustomPaint(
+        painter: _DisplayGoalDrawing(
+          digit,
+          matched ? context.sheet.onBadge : SheetStyle.mazeIvory,
+        ),
+      ),
     ),
   );
 }
 
 class _DisplayGoalDrawing extends CustomPainter {
-  const _DisplayGoalDrawing(this.digit);
+  const _DisplayGoalDrawing(this.digit, this.ink);
   final int digit;
+  final Color ink;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -233,14 +254,14 @@ class _DisplayGoalDrawing extends CustomPainter {
       canvas,
       size.center(Offset.zero),
       size.shortestSide * 1.65,
-      SheetStyle.mazeIvory,
+      ink,
       digit,
       showUnlit: false,
     );
   }
 
   @override
-  bool shouldRepaint(_DisplayGoalDrawing old) => digit != old.digit;
+  bool shouldRepaint(_DisplayGoalDrawing old) => digit != old.digit || ink != old.ink;
 }
 
 class TerminalBadge extends StatelessWidget {
@@ -319,14 +340,15 @@ class _TerminalDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
+    final coloredSource = part == null && (sheet.usesEnamel || sheet.isDark);
     paintTerminalBadge(
       canvas,
       part,
       sheet,
       pitch * math.min(1, size.width / width),
       dispatchNumber: dispatchNumber,
-      fill: sheet.usesEnamel && part == null ? sheet.signalInk : SheetStyle.mazeIvory,
-      ink: sheet.usesEnamel ? (part == null ? sheet.paper : sheet.ink) : Colors.black,
+      fill: coloredSource ? sheet.signalInk : sheet.fittingPaper,
+      ink: coloredSource ? sheet.paper : sheet.boardInk,
     );
     canvas.restore();
   }

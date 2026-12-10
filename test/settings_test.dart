@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:dark_port/audio_settings.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/localization.dart';
+import 'package:dark_port/main.dart';
+import 'package:dark_port/maze_store.dart';
 import 'package:dark_port/part_symbols.dart';
 import 'package:dark_port/settings_screen.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -153,6 +155,22 @@ void main() {
     );
     expect(find.text('Harbour Enamel'), findsNothing);
     await _tap(tester, find.text('Themes'));
+    final appearanceLabel = find.text('APPEARANCE');
+    final themeLabel = find.text('THEME');
+    final appearance = find.byType(SegmentedButton<ThemeMode>);
+    final fiber = find.widgetWithText(InkWell, 'Fiber Console');
+    final harbour = find.widgetWithText(InkWell, 'Harbour Enamel');
+    expect(
+      tester.getTopLeft(themeLabel).dx,
+      tester.getTopLeft(appearanceLabel).dx,
+    );
+    expect(tester.getTopLeft(fiber).dx, tester.getTopLeft(appearance).dx);
+    expect(tester.getTopRight(harbour).dx, tester.getTopRight(appearance).dx);
+    expect(tester.getTopLeft(harbour).dy, tester.getTopLeft(fiber).dy);
+    expect(
+      tester.getTopLeft(themeLabel).dy,
+      greaterThan(tester.getTopLeft(appearanceLabel).dy),
+    );
     for (final style in SheetStyle.playerThemes) {
       expect(style.brightness, Brightness.light);
       final card = find.widgetWithText(InkWell, style.name);
@@ -197,6 +215,80 @@ void main() {
     expect(choice.style, SheetStyle.harbourEnamel);
     expect(selectedCard('Harbour Enamel'), findsOneWidget);
     expect(selectedCard('Fiber Console'), findsNothing);
+    await tester.binding.setSurfaceSize(const Size(380, 450));
+    await tester.pumpAndSettle();
+    final labelX = tester.getTopLeft(appearanceLabel).dx;
+    expect(tester.getTopLeft(themeLabel).dx, labelX);
+    expect(tester.getTopLeft(fiber).dx, labelX);
+    expect(tester.getTopLeft(harbour).dx, labelX);
+    expect(
+      tester.getTopLeft(harbour).dy,
+      greaterThan(tester.getBottomLeft(fiber).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('appearance follows the device or overrides it for either theme', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(667, 375));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final platform = tester.platformDispatcher;
+    platform.platformBrightnessTestValue = Brightness.light;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+    final settings = _MemorySettings();
+    final game = DarkPort(
+      settings: settings,
+      store: _EmptyProgressStore(),
+      audioEnabled: false,
+    );
+
+    void expectPalette(SheetStyle expected) {
+      final context = tester.element(find.text('APPEARANCE'));
+      expect(context.sheet, expected);
+      expect(Theme.of(context).brightness, expected.brightness);
+      for (final theme in SheetStyle.playerThemes) {
+        final card = find.widgetWithText(InkWell, theme.name);
+        final preview = find.descendant(
+          of: card,
+          matching: find.byType(SheetBackground),
+        );
+        expect(
+          tester.widget<SheetBackground>(preview).style,
+          theme.playerPalette(expected.brightness),
+        );
+      }
+    }
+
+    Future<void> openThemes() async {
+      await tester.pumpWidget(game);
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Settings'));
+      await _tap(tester, find.text('Themes'));
+    }
+
+    await openThemes();
+    expectPalette(SheetStyle.fiberConsole);
+    platform.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expectPalette(SheetStyle.fiberConsoleDark);
+    await _tap(tester, find.text('Harbour Enamel'));
+    expectPalette(SheetStyle.harbourEnamelDark);
+
+    await _tap(tester, find.text('Light'));
+    expectPalette(SheetStyle.harbourEnamel);
+    await _tap(tester, find.text('Dark'));
+    platform.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expectPalette(SheetStyle.harbourEnamelDark);
+    expect(settings.saved.style, SheetStyle.harbourEnamel);
+    expect(settings.saved.appearance, ThemeMode.dark);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openThemes();
+    expectPalette(SheetStyle.harbourEnamelDark);
+    await _tap(tester, find.text('System'));
+    expectPalette(SheetStyle.harbourEnamel);
     expect(tester.takeException(), isNull);
   });
 
@@ -236,6 +328,7 @@ void main() {
         expect(migrated.style, expected);
         expect(migrated.toJson()['style'], expected.id);
         expect(migrated.textSize, GameTextSize.large);
+        expect(migrated.appearance, ThemeMode.system);
       }
       await file.writeAsString('{"style":"blueprint","symbols":"pictogram"}');
       final legacy = await store.load();
@@ -252,6 +345,7 @@ void main() {
 
       const finalChoice = SheetLookChoice(
         style: SheetStyle.glass,
+        appearance: ThemeMode.dark,
         language: GameLanguage.spanish,
         textSize: GameTextSize.extraLarge,
         audio: AudioSettings(
@@ -341,4 +435,24 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+class _MemorySettings extends SettingsStore {
+  var saved = const SheetLookChoice();
+
+  @override
+  Future<SheetLookChoice> load() async => saved;
+
+  @override
+  Future<void> write(SheetLookChoice choice) async => saved = choice;
+}
+
+class _EmptyProgressStore extends MazeStore {
+  @override
+  Future<MazeProgress> loadProgress() async => (
+    stars: <String, int>{},
+    opened: <String>{},
+    acknowledged: <String>{},
+    unlocked: <String>{},
+  );
 }

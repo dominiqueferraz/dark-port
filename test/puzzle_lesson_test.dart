@@ -51,8 +51,8 @@ void main() {
     },
   );
 
-  for (final style in SheetStyle.playerThemes) {
-    testWidgets('campaign tips stay short and reachable in ${style.name}', (
+  for (final style in SheetStyle.playerPalettes) {
+    testWidgets('campaign tips stay short and reachable in ${style.id}', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(667, 320));
@@ -127,6 +127,15 @@ void main() {
             find.descendant(of: bubble, matching: find.byType(TextButton)),
             findsNothing,
           );
+          if (page.contains(PuzzleLesson.sliding)) {
+            expect(
+              find.descendant(
+                of: bubble,
+                matching: find.text('The dashed outline marks the empty rail stop.'),
+              ),
+              style.isDark ? findsOneWidget : findsNothing,
+            );
+          }
           expect(
             find.descendant(of: bubble, matching: find.byType(IconButton)),
             findsNothing,

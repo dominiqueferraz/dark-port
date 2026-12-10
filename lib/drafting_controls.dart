@@ -47,21 +47,19 @@ class SheetSectionLabel extends StatelessWidget {
     this.label, {
     super.key,
     this.trailing,
-    this.accent = SheetStyle.fiberJacket,
     this.inventory = false,
     required this.padding,
     this.labelMark,
   });
   final String label;
   final Widget? labelMark, trailing;
-  final Color accent;
   final bool inventory;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final ink = sheet.usesFiberConsole ? accent : sheet.ink;
+    final ink = inventory ? sheet.controlInk : sheet.headingInk;
     return SheetBar(
       child: Padding(
         padding: EdgeInsets.only(left: padding.left, right: padding.right),
@@ -215,7 +213,7 @@ class DraftingAlertDialog extends StatelessWidget {
                             title,
                             style: draftingLettering(
                               24,
-                              color: sheet.controlInk,
+                              color: sheet.isDark ? sheet.headingInk : sheet.controlInk,
                               weight: FontWeight.w600,
                             ),
                           ),
@@ -303,7 +301,9 @@ class DraftingDialogButton extends StatelessWidget {
                 sheet.controlInk.withValues(alpha: .08),
                 sheet.paper,
               ),
-        foregroundColor: primary ? sheet.paper : sheet.controlInk,
+        foregroundColor: primary
+            ? sheet.paper
+            : sheet.isDark ? sheet.ink : sheet.controlInk,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(sheet.usesFiberConsole ? 3 : 8),
         ),
@@ -343,7 +343,7 @@ Widget consoleButton({
         backgroundColor: emphasized && !workshop
             ? sheet.ink
             : sheet.usesFiberConsole
-            ? SheetStyle.fiberPanel
+            ? sheet.fiberControlPaper
             : Colors.transparent,
         disabledForegroundColor: emphasized
             ? sheet.ink
@@ -433,7 +433,7 @@ class ConsoleHeader extends StatelessWidget {
         title,
         style: draftingLettering(
           18,
-          color: sheet.controlInk,
+          color: sheet.isDark ? sheet.headingInk : sheet.controlInk,
           spacing: 2,
           weight: FontWeight.w600,
         ),

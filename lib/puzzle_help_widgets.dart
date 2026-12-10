@@ -1,5 +1,7 @@
 part of 'junction_maze_room.dart';
 
+const _darkRailStopRule = 'The dashed outline marks the empty rail stop.';
+
 class LessonEntry extends StatefulWidget {
   const LessonEntry(this.lesson, {super.key, this.showTitle = true});
   final PuzzleLesson lesson;
@@ -47,11 +49,15 @@ class _LessonEntryState extends State<LessonEntry> {
                       style: draftingLettering(
                         16,
                         weight: FontWeight.w700,
-                        color: context.sheet.controlInk,
+                        color: context.sheet.isDark
+                            ? context.sheet.headingInk
+                            : context.sheet.controlInk,
                       ),
                     ),
                   ),
                 Text(context.t(lesson.rule)),
+                if (lesson == PuzzleLesson.sliding && context.sheet.isDark)
+                  Text(context.t(_darkRailStopRule)),
                 if (count > 1)
                   TextButton(
                     onPressed: advance,
@@ -217,7 +223,9 @@ class _LessonTip extends StatelessWidget {
           style: draftingLettering(
             16,
             weight: FontWeight.w700,
-            color: context.sheet.controlInk,
+            color: context.sheet.isDark
+                ? context.sheet.headingInk
+                : context.sheet.controlInk,
           ),
         ),
         const SizedBox(height: 6),
@@ -236,6 +244,8 @@ class _LessonTip extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(context.t(PuzzleLesson.introRule(page))),
+        if (page.contains(PuzzleLesson.sliding) && context.sheet.isDark)
+          Text(context.t(_darkRailStopRule)),
       ],
     );
   }
@@ -271,7 +281,7 @@ class _FixedFiberDrawing extends CustomPainter {
         path,
         sheet,
         jacket: SheetStyle.fiberJacket,
-        core: SheetStyle.fiberCore,
+        core: sheet.isDark ? sheet.printedFiberCore : SheetStyle.fiberCore,
       );
     }
 
@@ -319,8 +329,8 @@ class _PlateSymbol extends CustomPainter {
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     if (lesson == PuzzleLesson.insert) {
-      if (sheet.usesEnamel) {
-        canvas.drawOval(frame, Paint()..color = SheetStyle.enamelInsertFace);
+      if (sheet.usesEnamel || sheet.isDark) {
+        canvas.drawOval(frame, Paint()..color = sheet.insertPaper);
       }
       canvas.drawOval(frame, pen);
       canvas.drawPath(
@@ -340,12 +350,15 @@ class _PlateSymbol extends CustomPainter {
         Rect.fromLTWH(frame.center.dx - side / 2, frame.top, side, side),
         const Radius.circular(2),
       );
-      canvas.drawRRect(
+      _paintRailStop(
+        canvas,
         plate.shift(Offset(0, frame.height - side)),
         Paint()
           ..style = PaintingStyle.stroke
-          ..color = sheet.fineRule
+          ..color = sheet.isDark ? sheet.railInk : sheet.fineRule
           ..strokeWidth = 1,
+        pitch: 1,
+        dashed: sheet.isDark,
       );
     }
     if (lesson == PuzzleLesson.sliding) {
@@ -353,7 +366,7 @@ class _PlateSymbol extends CustomPainter {
       canvas.drawRRect(
         plate.deflate(.5),
         pen
-          ..color = sheet.usesEnamel ? SheetStyle.enamelPlateRim : SheetStyle.fittingInk
+          ..color = sheet.usesEnamel || sheet.isDark ? sheet.plateRim : sheet.fiberAccent
           ..strokeWidth = 1,
       );
       final center = plate.center;
@@ -362,15 +375,15 @@ class _PlateSymbol extends CustomPainter {
         center - across,
         center + across,
         Paint()
-          ..color = sheet.usesEnamel ? sheet.beam : SheetStyle.fiberRedCore
+          ..color = sheet.usesEnamel ? sheet.beam : sheet.printedFiberCore
           ..strokeWidth = 2
           ..strokeCap = StrokeCap.round,
       );
       return;
     }
-    if (sheet.usesEnamel) {
+    if (sheet.usesEnamel || sheet.isDark) {
       canvas.drawRRect(plate, _plateFace(sheet, plate, compact: false));
-      pen.color = SheetStyle.enamelPlateRim;
+      pen.color = sheet.plateRim;
     }
     canvas.drawRRect(plate, pen);
     if (lesson == PuzzleLesson.rotating) {

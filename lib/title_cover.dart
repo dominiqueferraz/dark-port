@@ -65,9 +65,7 @@ class TitleCover extends StatelessWidget {
           'DARK PORT',
           style: draftingLettering(
             40,
-            color: sheet.usesFiberConsole
-                ? SheetStyle.fiberPlate
-                : sheet.controlInk,
+            color: sheet.headingInk,
             spacing: 6,
             weight: FontWeight.w400,
           ),
@@ -109,6 +107,7 @@ class TitleCover extends StatelessWidget {
                           context.t(label),
                           style: draftingLettering(
                             16,
+                            color: sheet.isDark ? sheet.ink : null,
                             spacing: .6,
                             weight: FontWeight.w600,
                           ),

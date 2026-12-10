@@ -84,8 +84,8 @@ class TrayPartFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final ink = sheet.usesFiberConsole ? SheetStyle.fiberPlate : sheet.ink;
-    final enamelSelection = sheet.usesEnamel && selected;
+    final ink = sheet.headingInk;
+    final enamelSelection = sheet.usesEnamel && selected && !sheet.isDark;
     return Semantics(
       label: context.t(name),
       value: count?.toString(),
@@ -96,7 +96,9 @@ class TrayPartFace extends StatelessWidget {
         children: [
           SizedBox.square(
             dimension: PartsTray.glyphSize,
-            child: enabled ? symbol : Opacity(opacity: .38, child: symbol),
+            child: enabled
+                ? symbol
+                : Opacity(opacity: sheet.isDark ? .58 : .38, child: symbol),
           ),
           if (count != null)
             Flexible(

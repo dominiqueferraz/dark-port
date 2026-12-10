@@ -19,9 +19,9 @@ void _paintMaterial(
     canvas.save();
     canvas.rotate(heading * math.pi / 2);
     final face = Paint()
-      ..color = active ? sheet.signalInk : SheetStyle.mazeIvory;
+      ..color = active ? sheet.signalInk : sheet.fittingPaper;
     final detail = Paint()
-      ..color = active ? Colors.white : ink
+      ..color = active ? sheet.onAccent : ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = .058
       ..strokeCap = StrokeCap.round;
@@ -71,7 +71,7 @@ void _paintMaterial(
       canvas.drawCircle(
         center,
         .064,
-        Paint()..color = active ? Colors.white : sheet.signalInk,
+        Paint()..color = active ? sheet.onAccent : sheet.signalInk,
       );
     }
     canvas.restore();
@@ -89,7 +89,7 @@ void _paintMaterial(
       points.first + const Offset(0, -.03),
       points.last + const Offset(0, -.03),
       Paint()
-        ..color = SheetStyle.mazeIvory
+        ..color = sheet.fittingPaper
         ..strokeWidth = .04,
     );
   } else {
@@ -123,7 +123,7 @@ List<(Offset, int)> _paintMaterials(
   void Function(Cell, Offset) drawSocket,
 ) {
   final board = run.sheet;
-  final ink = sheet.usesEnamel ? sheet.ink : Colors.black;
+  final ink = sheet.boardInk;
   final targetInk = sheet.signalInk;
   final airborneBits = <(Offset, int)>[];
   final spacing = layout.materialPoint(const Offset(1, 0)).dx;

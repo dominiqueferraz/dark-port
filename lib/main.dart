@@ -70,12 +70,18 @@ class _DarkPortState extends State<DarkPort> {
 
   @override
   Widget build(BuildContext context) {
-    final sheet = _look.style.playerTheme;
+    final brightness = switch (_look.appearance) {
+      ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+    };
+    final sheet = _look.style.playerPalette(brightness);
     return SheetLook(
       choice: _look.copyWith(
-        style: sheet,
+        style: sheet.playerTheme,
         standardSymbols: PartSymbols.schematic,
       ),
+      surface: sheet,
       onChanged: _change,
       child: MaterialApp(
         title: 'Dark Port',
@@ -99,6 +105,7 @@ class _DarkPortState extends State<DarkPort> {
           );
         },
         theme: ThemeData(
+          brightness: sheet.brightness,
           fontFamily: 'DINish Condensed',
           colorScheme: ColorScheme.fromSeed(
             seedColor: sheet.controlInk,
@@ -111,9 +118,7 @@ class _DarkPortState extends State<DarkPort> {
             secondary: sheet.controlInk,
             outline: sheet.fineRule,
             outlineVariant: sheet.grid,
-            inverseSurface: sheet.usesFiberConsole
-                ? SheetStyle.fiberPlate
-                : sheet.controlInk,
+            inverseSurface: sheet.headingInk,
             onInverseSurface: sheet.paper,
             inversePrimary: sheet.paper,
             error: sheet.stamp,

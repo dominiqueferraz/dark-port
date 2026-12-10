@@ -81,7 +81,7 @@ class DraftingSheetFrame extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (sheet.usesEnamel) {
-      const EnamelSignRim().paint(canvas, size);
+      EnamelSignRim(sheet).paint(canvas, size);
       return;
     }
     if (sheet.usesFiberConsole) {
@@ -194,8 +194,14 @@ void paintLettering(
   double size = 10,
   required Color color,
   double? maxWidth,
+  FontWeight weight = FontWeight.w500,
 }) {
-  final painter = layoutDraftingLettering(text, size: size, color: color);
+  final painter = layoutDraftingLettering(
+    text,
+    size: size,
+    color: color,
+    weight: weight,
+  );
   if (maxWidth != null && painter.width > maxWidth) {
     canvas.save();
     canvas.translate(center.dx, center.dy);
@@ -212,10 +218,11 @@ TextPainter layoutDraftingLettering(
   String text, {
   required double size,
   required Color color,
+  FontWeight weight = FontWeight.w500,
 }) => TextPainter(
   text: TextSpan(
     text: text,
-    style: draftingLettering(size, color: color, spacing: .4),
+    style: draftingLettering(size, color: color, spacing: .4, weight: weight),
   ),
   textDirection: TextDirection.ltr,
 )..layout();

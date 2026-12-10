@@ -15,9 +15,9 @@ import 'support/rail_builds.dart';
 import 'support/timed_builds.dart';
 
 void main() {
-  for (final style in SheetStyle.playerThemes) {
+  for (final style in SheetStyle.playerPalettes) {
     testWidgets(
-      'the token rides the first Double Transfer deck in ${style.name}',
+      'the token rides the first Double Transfer deck in ${style.id}',
       (tester) async {
         final sheet = slidingPlates.sheets[17];
         final route = railBuilds[17].first;

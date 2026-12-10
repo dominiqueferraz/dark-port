@@ -151,21 +151,124 @@ class SheetStyle {
     brightness: Brightness.light,
   );
 
-  bool get usesEnamel => this == harbourEnamel;
+  static const fiberConsoleDark = SheetStyle(
+    id: 'fiber-console-dark',
+    name: 'Fiber Console',
+    paper: Color(0xff221d27),
+    ink: Color(0xfffffafc),
+    faint: Color(0xffdbd1da),
+    grid: Color(0xff49454f),
+    beam: Color(0xff70d2c3),
+    alarmBeam: Color(0xfff7b46f),
+    stamp: Color(0xffff9a92),
+    approval: Color(0xff91d4a4),
+    fineRule: Color(0xff857387),
+    brightness: Brightness.dark,
+  );
+
+  static const harbourEnamelDark = SheetStyle(
+    id: 'harbour-enamel-dark',
+    name: 'Harbour Enamel',
+    paper: Color(0xff1a293c),
+    ink: Color(0xfffffbf4),
+    faint: Color(0xffced8e4),
+    grid: Color(0xff384c63),
+    beam: Color(0xff8fc7ff),
+    alarmBeam: Color(0xffffab67),
+    stamp: Color(0xffffbc83),
+    approval: Color(0xff9cd9b7),
+    fineRule: Color(0xff7293a6),
+    brightness: Brightness.dark,
+  );
+
+  bool get usesEnamel => this == harbourEnamel || this == harbourEnamelDark;
+  bool get usesFiberConsole => this == fiberConsole || this == fiberConsoleDark;
+  bool get isDark => brightness == Brightness.dark;
+
+  SheetStyle get playerTheme => usesEnamel ? harbourEnamel : fiberConsole;
+
+  SheetStyle playerPalette(Brightness brightness) => switch (brightness) {
+    Brightness.light => playerTheme,
+    Brightness.dark => usesEnamel ? harbourEnamelDark : fiberConsoleDark,
+  };
 
   double verticalFrameInset(double safeHeight) {
     if (!usesEnamel) return 0;
     return safeHeight < 336 ? 3 : 8;
   }
 
-  Color get routeInk => usesEnamel ? beam : fiberJacket;
-  Color get fittingFaceInk => usesEnamel ? ink : fittingInk;
-  Color get rimInk => usesEnamel ? ink : fittingRed;
-  Color get signalInk => usesEnamel ? alarmBeam : fittingInk;
+  Color get boardPaper => switch (this) {
+    fiberConsoleDark => const Color(0xff16131a),
+    harbourEnamelDark => const Color(0xff101c30),
+    _ => paper,
+  };
 
-  bool get usesFiberConsole => this == fiberConsole;
-  Color get controlInk => usesFiberConsole ? fittingInk : ink;
-  SheetStyle get playerTheme => usesEnamel ? harbourEnamel : fiberConsole;
+  Color get routeInk => usesEnamel ? beam : fiberJacket;
+  Color get socketInk =>
+      usesEnamel ? const Color(0xffa1c3c7) : const Color(0xffb4a4bc);
+  Color get railInk =>
+      usesEnamel ? const Color(0xff729eac) : const Color(0xffa184a0);
+  Color get fittingFaceInk => switch (this) {
+    harbourEnamelDark => const Color(0xfffff3dd),
+    harbourEnamel => ink,
+    _ => fiberAccent,
+  };
+  Color get rimInk => isDark ? plateRim : usesEnamel ? ink : fittingRed;
+  Color get printedFiberCore =>
+      this == fiberConsoleDark ? const Color(0xffff8d82) : fiberRedCore;
+  Color get fittedFiberCore =>
+      this == fiberConsoleDark ? const Color(0xffffe4ca) : fiberCore;
+  Color get contactInk => this == fiberConsoleDark ? printedFiberCore : routeInk;
+  Color get signalInk => switch (this) {
+    fiberConsoleDark => const Color(0xffffd074),
+    _ => usesEnamel ? alarmBeam : fiberAccent,
+  };
+  Color get controlInk => usesFiberConsole || usesEnamel ? fittingFaceInk : ink;
+  Color get fiberAccent => this == fiberConsoleDark ? stamp : fittingInk;
+  Color get headingInk =>
+      usesFiberConsole ? (isDark ? const Color(0xfffff0ee) : fiberPlate) : ink;
+  Color get onAccent => isDark ? paper : Colors.white;
+  Color get onBadge => isDark ? paper : mazeIvory;
+
+  Color get boardInk => usesEnamel || isDark ? ink : Colors.black;
+  Color get fittingPaper => switch (this) {
+    fiberConsoleDark => const Color(0xff28212e),
+    harbourEnamelDark => const Color(0xff1e3046),
+    _ => mazeIvory,
+  };
+  Color get fiberControlPaper =>
+      this == fiberConsoleDark ? const Color(0xff2c262e) : fiberPanel;
+  Color get crossingPaper => usesEnamel
+      ? boardPaper
+      : isDark
+      ? const Color(0xff382731)
+      : const Color(0xffffdcc7);
+  Color get failureInk => isDark ? const Color(0xffff948d) : faultInk;
+
+  Color get platePaper => switch (this) {
+    fiberConsoleDark => const Color(0xff382731),
+    harbourEnamelDark => const Color(0xff244b4b),
+    harbourEnamel => enamelCompactPlateFace,
+    _ => fiberPlate,
+  };
+  Gradient get plateGradient => this == harbourEnamelDark
+      ? const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xff254f50), Color(0xff183a3d)],
+        )
+      : enamelPlateFace;
+  Color get plateRim => switch (this) {
+    fiberConsoleDark => const Color(0xffe5a6b5),
+    harbourEnamelDark => const Color(0xff83dcce),
+    _ => enamelPlateRim,
+  };
+  Color get insertPaper => switch (this) {
+    fiberConsoleDark => const Color(0xff493b54),
+    harbourEnamelDark => const Color(0xff31505d),
+    harbourEnamel => enamelInsertFace,
+    _ => const Color(0xff536775),
+  };
 
   static const aged = SheetStyle(
     id: 'aged',
@@ -299,6 +402,11 @@ class SheetStyle {
   ];
   static const fallback = fiberConsole;
   static const playerThemes = [fiberConsole, harbourEnamel];
+  static const playerPalettes = [
+    ...playerThemes,
+    fiberConsoleDark,
+    harbourEnamelDark,
+  ];
 
   static SheetStyle byId(String? id) => switch (id) {
     'watercolour-outline' || 'watercolour' || 'paper' => harbourEnamel,
@@ -333,6 +441,7 @@ class SheetLookChoice {
     this.audio = const AudioSettings(),
     this.language = GameLanguage.system,
     this.textSize = GameTextSize.standard,
+    this.appearance = ThemeMode.system,
   });
 
   final SheetStyle style;
@@ -341,6 +450,7 @@ class SheetLookChoice {
   final AudioSettings audio;
   final GameLanguage language;
   final GameTextSize textSize;
+  final ThemeMode appearance;
 
   SheetLookChoice copyWith({
     SheetStyle? style,
@@ -348,12 +458,14 @@ class SheetLookChoice {
     AudioSettings? audio,
     GameLanguage? language,
     GameTextSize? textSize,
+    ThemeMode? appearance,
   }) => SheetLookChoice(
     style: style ?? this.style,
     standardSymbols: standardSymbols ?? this.standardSymbols,
     audio: audio ?? this.audio,
     language: language ?? this.language,
     textSize: textSize ?? this.textSize,
+    appearance: appearance ?? this.appearance,
   );
 
   Map<String, Object?> toJson() => {
@@ -362,6 +474,7 @@ class SheetLookChoice {
     'audio': audio.toJson(),
     'language': language.id,
     'textSize': textSize.percent,
+    'appearance': appearance.name,
   };
 
   factory SheetLookChoice.fromJson(Map<String, Object?> json) =>
@@ -374,6 +487,11 @@ class SheetLookChoice {
           _ => const AudioSettings(),
         },
         textSize: GameTextSize.fromJson(json['textSize']),
+        appearance: switch (json['appearance']) {
+          'light' => ThemeMode.light,
+          'dark' => ThemeMode.dark,
+          _ => ThemeMode.system,
+        },
       );
 
   @override
@@ -383,11 +501,18 @@ class SheetLookChoice {
       other.standardSymbols == standardSymbols &&
       other.audio == audio &&
       other.language == language &&
-      other.textSize == textSize;
+      other.textSize == textSize &&
+      other.appearance == appearance;
 
   @override
-  int get hashCode =>
-      Object.hash(style, standardSymbols, audio, language, textSize);
+  int get hashCode => Object.hash(
+    style,
+    standardSymbols,
+    audio,
+    language,
+    textSize,
+    appearance,
+  );
 }
 
 /// Makes the chosen look available to every screen and dialog.

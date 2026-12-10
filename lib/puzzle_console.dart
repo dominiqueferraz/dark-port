@@ -70,9 +70,7 @@ class PuzzleNavigation extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: DecoratedBox(
                     decoration: ShapeDecoration(
-                      color: context.sheet.usesFiberConsole
-                          ? SheetStyle.fiberPlate
-                          : context.sheet.ink,
+                      color: context.sheet.headingInk,
                       shape: const StadiumBorder(),
                     ),
                     child: Padding(
@@ -86,7 +84,7 @@ class PuzzleNavigation extends StatelessWidget {
                         style: draftingLettering(
                           16,
                           weight: FontWeight.w600,
-                          color: Colors.white,
+                          color: context.sheet.onAccent,
                         ),
                       ),
                     ),
@@ -127,7 +125,7 @@ List<IconButton> puzzleTools(
     tooltip: context.t(label),
     padding: EdgeInsets.zero,
     onPressed: action,
-    color: primary && action != null ? Colors.white : color,
+    color: primary && action != null ? context.sheet.onAccent : color,
     icon: icon,
   );
   IconButton speedButton() {
@@ -138,9 +136,7 @@ List<IconButton> puzzleTools(
       0.5 => '½',
       _ => '$playbackSpeed',
     };
-    final accent = sheet.usesFiberConsole
-        ? SheetStyle.fittingInk
-        : sheet.alarmBeam;
+    final accent = sheet.signalInk;
     return IconButton(
       tooltip: context.t('Playback speed {speed}×', {'speed': multiplier}),
       padding: EdgeInsets.zero,
@@ -181,7 +177,6 @@ class PuzzleConsole extends StatelessWidget {
     required this.title,
     this.titleMark,
     this.status,
-    this.titleAccent = SheetStyle.fiberJacket,
     required this.tray,
     this.lessonTarget,
     this.cellCenter,
@@ -191,7 +186,6 @@ class PuzzleConsole extends StatelessWidget {
   final String title;
   final Widget? titleMark;
   final Widget? status;
-  final Color titleAccent;
   final math.Point<int>? lessonTarget;
   final Offset Function(Size, math.Point<int>)? cellCenter;
   final Key? trayRegionKey;
@@ -204,7 +198,7 @@ class PuzzleConsole extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     return Scaffold(
-      backgroundColor: sheet.paper,
+      backgroundColor: sheet.boardPaper,
       body: LayoutBuilder(
         builder: (context, bounds) {
           final insets = MediaQuery.paddingOf(context);
@@ -229,7 +223,7 @@ class PuzzleConsole extends StatelessWidget {
               ? ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: CustomPaint(
-                    foregroundPainter: const EnamelSignRim(),
+                    foregroundPainter: EnamelSignRim(sheet),
                     child: child,
                   ),
                 )
@@ -267,12 +261,15 @@ class PuzzleConsole extends StatelessWidget {
                             ? null
                             : Border(left: BorderSide(color: sheet.fineRule)),
                       ),
-                      child: SafeArea(
-                        left: false,
-                        right: false,
-                        child: DefaultTextStyle.merge(
-                          style: TextStyle(color: sheet.ink),
-                          child: _info(context, safeHeight - 2 * frameInset),
+                      child: ColoredBox(
+                        color: sheet.paper,
+                        child: SafeArea(
+                          left: false,
+                          right: false,
+                          child: DefaultTextStyle.merge(
+                            style: TextStyle(color: sheet.ink),
+                            child: _info(context, safeHeight - 2 * frameInset),
+                          ),
                         ),
                       ),
                     ),
@@ -331,7 +328,6 @@ class PuzzleConsole extends StatelessWidget {
                             padding: headingPadding.copyWith(right: 7),
                             labelMark: titleMark,
                             trailing: status,
-                            accent: titleAccent,
                           ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(8, 3, 8, 0),
@@ -355,7 +351,6 @@ class PuzzleConsole extends StatelessWidget {
                             context.t('Tray'),
                             inventory: true,
                             padding: headingPadding,
-                            accent: SheetStyle.fittingInk,
                           ),
                           SizedBox(height: trayTopGap),
                           Flexible(
@@ -387,9 +382,7 @@ class _ToolStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final playColor = sheet.usesFiberConsole
-        ? SheetStyle.fittingInk
-        : sheet.alarmBeam;
+    final playColor = sheet.signalInk;
     return DecoratedBox(
       key: const ValueKey('edit-toolbar-frame'),
       decoration: BoxDecoration(

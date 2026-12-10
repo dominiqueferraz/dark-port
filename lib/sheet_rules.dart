@@ -69,7 +69,7 @@ class SheetPanelFrame extends CustomPainter {
         ..color = sheet.ink);
       return;
     }
-    const ink = SheetStyle.fittingInk;
+    final ink = sheet.fiberAccent;
     final outline = Path()
       ..moveTo(rect.left + cornerCut, rect.top)
       ..lineTo(rect.right, rect.top)
@@ -128,7 +128,9 @@ class SheetDivider extends StatelessWidget {
 
 /// The rolled navy lip and fine highlight of a vitreous enamel sign.
 class EnamelSignRim extends CustomPainter {
-  const EnamelSignRim();
+  const EnamelSignRim(this.sheet);
+
+  final SheetStyle sheet;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -138,15 +140,17 @@ class EnamelSignRim extends CustomPainter {
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
-      ..color = SheetStyle.harbourEnamel.ink;
+      ..color = sheet.isDark ? const Color(0xff7e9db9) : sheet.ink;
     canvas.drawRRect(rim, pen);
     canvas.drawRRect(rim.deflate(.8), pen
       ..strokeWidth = .8
-      ..color = const Color(0xff90abc1));
-    final bevel = const LinearGradient(
+      ..color = sheet.isDark ? const Color(0xffb4cfdf) : const Color(0xff90abc1));
+    final bevel = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xfffffbec), Color(0xfff4eddb), Color(0xffdaceb4)],
+      colors: sheet.isDark
+          ? const [Color(0xff3b566e), Color(0xff23364b), Color(0xff203044)]
+          : const [Color(0xfffffbec), Color(0xfff4eddb), Color(0xffdaceb4)],
     );
     canvas.drawRRect(rim.deflate(3.5), Paint()
       ..style = PaintingStyle.stroke
@@ -155,10 +159,10 @@ class EnamelSignRim extends CustomPainter {
     const boltInset = 12.0;
     const boltRadius = 3.0;
     if (face.shortestSide <= 2 * (boltInset + boltRadius)) return;
-    final bolt = Paint()..color = const Color(0xff847862);
+    final bolt = Paint()..color = sheet.isDark ? const Color(0xff617e97) : const Color(0xff847862);
     const slot = Offset(1.5, -1);
     pen
-      ..color = SheetStyle.harbourEnamel.paper
+      ..color = sheet.paper
       ..strokeWidth = 1;
     for (final x in [face.left + boltInset, face.right - boltInset]) {
       for (final y in [face.top + boltInset, face.bottom - boltInset]) {
@@ -170,5 +174,5 @@ class EnamelSignRim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(EnamelSignRim old) => false;
+  bool shouldRepaint(EnamelSignRim old) => sheet != old.sheet;
 }
