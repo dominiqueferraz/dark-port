@@ -5,17 +5,19 @@ import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:dark_port/sheet_style.dart';
+import 'package:dark_port/terminal_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final radioSheets = allMazeSheets.where((s) => s.radioMounts.isNotEmpty);
-  test('aligned exterior elbows use the same curve as plate elbows', () {
+  test('aligned exterior elbows without T1 use the same curve as plate elbows', () {
     for (final sheet in {...allMazeSheets, doubleSpiral}) {
       final layout = MazeBoardLayout(sheet);
       for (final entry in sheet.outside.entries) {
         final cell = entry.key, center = layout.point(cell);
+        if (sheet.fixedReaders[cell]?.part == FiberPart.token) continue;
         for (final lane in entry.value) {
           if (lane.a < 0 || lane.b < 0 || lane.a.isEven == lane.b.isEven) {
             continue;
@@ -67,6 +69,50 @@ void main() {
       final diagonal = unit(a - center) + unit(b - center);
       final expectedMid = center + diagonal * (radius * (1 - math.sqrt1_2));
       expect((mid - expectedMid).distance, lessThan(.001), reason: cellLabel(cell));
+    }
+  });
+
+  test('the fiber meets each T1 inlet and passes through its center at Fit', () {
+    const viewport = Size(350, 240);
+    for (final sheet in [...allMazeSheets, doubleSpiral]) {
+      final layout = MazeBoardLayout(sheet).fittedTo(viewport);
+      final pitch = math.min(
+        viewport.width / layout.field.width,
+        viewport.height / layout.field.height,
+      );
+      for (final token in sheet.fixtures.where((f) => f.part == FiberPart.token)) {
+        final run = JunctionMaze(sheet: sheet);
+        final owner = sheet.plateIndex(token.at);
+        final plate = owner < 0 ? null : sheet.plates[owner];
+        final positions = plate?.rotates == true ? 4 : plate?.railOffset != null ? 2 : 1;
+        final radius = terminalBadgeSize(FiberPart.token).width / 2 *
+            layout.fittingScale(token.at, pitch, FiberPart.token);
+        for (var position = 0; position < positions; position++) {
+          if (plate?.rotates == true) run.rotations[owner] = position;
+          if (plate?.railOffset != null && position == 1) run.shiftedPlates.add(owner);
+          final cell = run.fittingPosition(token.at);
+          final inlet = (run.fittingHeading(token) + 2) % 4;
+          final lane = run.lanesAt(cell)!.singleWhere((l) => l.a == inlet || l.b == inlet);
+          final center = layout.point(cell);
+          final arrow = center + layout.localPoint(headings[inlet]) * radius;
+          for (final state in [if (position == 0) null, run]) {
+            final path = layout.lanePath(cell, lane, rotatingTip: plate?.rotates == true, run: state);
+            final metric = path.computeMetrics().single;
+            final samples = [
+              for (var t = 0.0; t < metric.length; t += .01)
+                metric.getTangentForOffset(t)!.position,
+              metric.getTangentForOffset(metric.length)!.position,
+            ];
+            for (final point in [center, arrow]) {
+              expect(
+                samples.any((sample) => (sample - point).distance < .015),
+                isTrue,
+                reason: '${sheet.number} T1 at ${cellLabel(cell)}, carrier position $position',
+              );
+            }
+          }
+        }
+      }
     }
   });
 

@@ -927,11 +927,18 @@ class MazeBoardLayout {
         : joint(cell, cell + headings[d], rotatingTip: rotatingTip, run: run);
     final a = end(lane.a), b = end(lane.b);
     bool aligned(Offset port) => port.dx == center.dx || port.dy == center.dy;
-    if ((run?.plateAt(cell) ?? sheet.plateIndex(cell)) >= 0) {
-      return fiberPassage(center, a, b);
-    }
-    if (aligned(a) && aligned(b)) {
-      if (a != b && (a.dx == b.dx || a.dy == b.dy)) {
+    final reader = run == null ? sheet.fixedReaders[cell] : run.readerAt(cell);
+    final token = reader?.part == FiberPart.token;
+    final onPlate = (run?.plateAt(cell) ?? sheet.plateIndex(cell)) >= 0;
+    if (onPlate || (aligned(a) && aligned(b))) {
+      // The two leads meet beneath the token, including when it sits on a bend.
+      if (token) {
+        return Path()
+          ..moveTo(a.dx, a.dy)
+          ..lineTo(center.dx, center.dy)
+          ..lineTo(b.dx, b.dy);
+      }
+      if (!onPlate && a != b && (a.dx == b.dx || a.dy == b.dy)) {
         return Path()..moveTo(a.dx, a.dy)..lineTo(b.dx, b.dy);
       }
       return fiberPassage(center, a, b);
@@ -939,6 +946,8 @@ class MazeBoardLayout {
 
     // Keep each lead on its grid axis. An offset between the stationary
     // field and a plate is taken up by two rounded elbows between the ports.
+    // At the largest board scale the T1 face and its inlet arrow reach .53 cells.
+    const tokenLead = .54;
     List<Offset> arm(int side, Offset port) {
       if (port == center) return [];
       if (aligned(port)) return [port];
@@ -947,7 +956,8 @@ class MazeBoardLayout {
       final neighbor = cell + headings[side];
       var stem = along.abs();
       if ((run?.plateAt(neighbor) ?? sheet.plateIndex(neighbor)) >= 0) {
-        final minimum = sheet.radioMounts.containsKey(cell) ? .85 : socketWidth / 2;
+        final minimum = sheet.radioMounts.containsKey(cell) ? .85
+            : token ? tokenLead : socketWidth / 2;
         stem = math.min(stem, math.max(minimum, stem / 3));
       }
       final turn = center + localPoint(headings[side]) * stem;
@@ -959,6 +969,10 @@ class MazeBoardLayout {
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 1; i < points.length - 1; i++) {
       final corner = points[i];
+      if (token && corner == center) {
+        path.lineTo(center.dx, center.dy);
+        continue;
+      }
       final back = points[i - 1] - corner, ahead = points[i + 1] - corner;
       // Leave a straight tangent at both ends of the offset. Each elbow gets
       // at most half of a shared leg, so consecutive turns cannot overlap.
@@ -966,9 +980,9 @@ class MazeBoardLayout {
         back.distance * (i > 1 ? .5 : 1),
         ahead.distance * (i < points.length - 2 ? .5 : 1),
       );
-      if (sheet.radioMounts.containsKey(cell) &&
-          (points[i - 1] == center || points[i + 1] == center)) {
-        radius = math.min(radius, math.max(0, (corner - center).distance - .90));
+      if (points[i - 1] == center || points[i + 1] == center) {
+        final lead = token ? tokenLead : sheet.radioMounts.containsKey(cell) ? .90 : 0.0;
+        radius = math.min(radius, math.max(0, (corner - center).distance - lead));
       }
       _fiberCorner(path, corner, back, ahead, radius);
     }

@@ -113,6 +113,21 @@ void main() {
       );
     }
 
+    testWidgets('${style.name} marks the incoming fiber at the Two Sources token', (t) async {
+      final sheet = MazeSheet.atSlot(21);
+      await openSheet(t, sheet, style);
+      await settleArtworkFit(t);
+      final size = t.getSize(find.byKey(const ValueKey('maze-fibers')));
+      final layout = MazeBoardLayout(sheet).fittedTo(size);
+      final project = boardPaintProjection(t);
+      final pitch = (project(const Offset(1, 0)) - project(Offset.zero)).distance;
+      final token = sheet.fixtures.singleWhere((f) => f.part == FiberPart.token);
+      final scale = layout.fittingScale(token.at, pitch, FiberPart.token);
+      final inlet = layout.localPoint(headings[(token.heading + 2) % 4]);
+      final insideArrow = layout.point(token.at) + inlet * (.49 * scale);
+      expect(await sampleBoard(t, layout, insideArrow), style.ink);
+    });
+
     testWidgets('${style.name} keeps the held bit on the turning coil', (t) async {
       final sheet = timedPassages.sheets[2];
       final layout = MazeBoardLayout(sheet);

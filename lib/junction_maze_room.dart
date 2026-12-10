@@ -2605,7 +2605,9 @@ class _FiberDrawing extends CustomPainter {
       canvas.save();
       final turns = placeFitting(cell);
       canvas.scale(layout.fittingScale(cell, u, part));
-      canvas.rotate(-turns * math.pi / 2);
+      // Keep the token's square face and inlet on the turning fiber.
+      final angle = turns * math.pi / 2;
+      if (part != FiberPart.token) canvas.rotate(-angle);
       final pulseSize = terminalBadgeSize(part);
       actionHalo(
         cell,
@@ -2624,19 +2626,17 @@ class _FiberDrawing extends CustomPainter {
         ink: ink,
         hexValue: part == FiberPart.hexDisplay ? run.hexValue(cell) : null,
         dispatchNumber: dispatchNumber,
+        tokenLabelAngle: -angle,
       ).size / u;
       canvas.restore();
       canvas.save();
-      canvas.rotate(turns * math.pi / 2);
+      if (part != FiberPart.token) canvas.rotate(angle);
       final reader = board.fixedReaders[cell];
       final inlets = reader?.inlets ?? const <int>[];
       for (final d in inlets.isEmpty ? [direction] : inlets) {
         final halfExtent = (d.isEven ? face.width : face.height) / 2;
-        // A receiver's arrow enters its face. Through stations and sources
-        // show their working direction at the outgoing edge.
-        final tip =
-            vec(d) *
-            (terminal || inlets.isNotEmpty ? -halfExtent : halfExtent + .17);
+        final marksInlet = terminal || part == FiberPart.token || inlets.isNotEmpty;
+        final tip = vec(d) * (marksInlet ? -halfExtent : halfExtent + .17);
         if (part == FiberPart.hexDisplay) {
           final received = run.hexInput(cell, inlets.indexOf(d)) != null;
           final contact = tip - vec(d) * .025;

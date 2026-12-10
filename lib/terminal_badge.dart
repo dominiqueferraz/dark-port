@@ -78,6 +78,7 @@ Rect paintTerminalBadge(
   required Color ink,
   int? hexValue,
   int? dispatchNumber,
+  double tokenLabelAngle = 0,
 }) {
   final label = dispatchNumber == null
       ? part?.label ?? '1'
@@ -125,6 +126,8 @@ Rect paintTerminalBadge(
       outline: outline,
       strokeWidth: pitch * .045,
     );
+    canvas.save();
+    canvas.rotate(tokenLabelAngle);
     paintLettering(
       canvas,
       label,
@@ -133,6 +136,7 @@ Rect paintTerminalBadge(
       color: ink,
       maxWidth: slot.width * .73,
     );
+    canvas.restore();
     return slot;
   }
   final face = _terminalArt(part).paint(
