@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +15,7 @@ import 'localization.dart';
 import 'game_audio.dart';
 import 'maze_grid.dart' show Cell, headings, cellLabel;
 import 'maze_board_layout.dart';
+import 'maze_playback.dart';
 import 'parts_tray.dart';
 import 'puzzle_objective.dart';
 import 'solution_stars.dart';
@@ -112,39 +113,41 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   Cell? inspectedRadio;
   int revision = 0;
   late var contacts = rotationContacts(run.build);
-  late var angles = platePositions();
-  late var previousAngles = angles;
+  late var playbackBeat = MazePlaybackBeat.atRest(run);
   late final normalBeatDuration = JunctionMazeRoom.beatDurationFor(widget.sheet);
   int playbackSpeed = 1;
   late Duration beatDuration = normalBeatDuration;
-  late final travel = AnimationController(
-    vsync: this,
-    duration: normalBeatDuration,
-    animationBehavior: AnimationBehavior.preserve,
-  );
-  late final fittingPulses = _FittingPulses(this);
+  final travel = ValueNotifier(0.0);
+  final fittingPulses = _FittingPulses();
   final pendingRadioPulses = <Cell>{};
+  final pendingClockPulses = <Cell, double>{};
 
-  void pulseReachedReceivers() {
-    if (pendingRadioPulses.isEmpty) return;
-    final reached = pendingRadioPulses
-        .where((cell) => layout.radioArrivedAt(run, cell, travel.value))
-        .toList();
+  void pulseReachedFittings() {
+    if (pendingClockPulses.isEmpty && pendingRadioPulses.isEmpty) return;
+    final reached = [
+      ...pendingRadioPulses.where(
+        (cell) => layout.radioArrivedAt(run, cell, playbackBeat.opticalPhase(travel.value)),
+      ),
+      for (final entry in pendingClockPulses.entries)
+        if (travel.value >= entry.value) entry.key,
+    ];
     fittingPulses.trigger(reached);
     pendingRadioPulses.removeAll(reached);
+    for (final cell in reached) {
+      pendingClockPulses.remove(cell);
+    }
   }
 
-  Map<MazePulse, _TravelStrand> previousStrands = {};
-  Map<MazePulse, _TravelStrand> currentStrands = {};
+  Map<MazePulse, MazeTravelStrand> previousStrands = {};
   late final Ticker clock = createTicker(tickPlayback);
   Duration lastTick = Duration.zero;
   Duration elapsedInBeat = Duration.zero;
-  bool get playing => clock.isActive;
+  bool get playing => clock.isActive && run.ending == null;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    travel.addListener(pulseReachedReceivers);
+    travel.addListener(pulseReachedFittings);
     final pages = PuzzleLesson.introPages(widget.introductions);
     if (pages.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -235,7 +238,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     WidgetsBinding.instance.removeObserver(this);
     clock.dispose();
     travel.dispose();
-    fittingPulses.clock.dispose();
+    fittingPulses.dispose();
     dragPosition.dispose();
     lessonArtworkOffset.dispose();
     super.dispose();
@@ -247,7 +250,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && playing) setState(stop);
+    if (state != AppLifecycleState.resumed && clock.isActive) setState(stop);
   }
 
   void rewind() => restoreBuild(run.build);
@@ -258,13 +261,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     inspectedRadio = null;
     contacts = rotationContacts(run.build);
     revision++;
-    angles = previousAngles = platePositions();
+    playbackBeat = MazePlaybackBeat.atRest(run);
     travel.removeListener(radioAlarmAtCapture);
     pendingRadioPulses.clear();
+    pendingClockPulses.clear();
     fittingPulses.clear();
-    travel.reset();
+    travel.value = 0;
     previousStrands = {};
-    currentStrands = {};
   }
 
   void rememberEdit(MazeBuild previous) {
@@ -284,88 +287,51 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     GameAudio.play(context, BoardCue.disconnect);
   });
 
-  List<int> platePositions() => [
-    for (final (index, turns) in run.rotations.indexed)
-      run.shiftedPlates.contains(index) ? 1 : turns,
-  ];
-
   void advance() {
-    // Sources, released gates, radio receivers and held coils hand off a
-    // pulse at their center. Ordinary strands hand it off at the shared tip.
-    final departures = {for (final p in run.pulses) p: p.position};
-    final centerStarts = {
-      for (final p in run.pulses)
-        if (p.incoming == null) p,
-    };
-    // A fast beat can finish between two painted radio frames.
-    fittingPulses.trigger(pendingRadioPulses);
+    // A fast beat can finish between two painted frames.
+    fittingPulses.trigger([...pendingRadioPulses, ...pendingClockPulses.keys]);
     pendingRadioPulses.clear();
-    run.step();
-    if (!MediaQuery.disableAnimationsOf(context)) {
+    pendingClockPulses.clear();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    previousStrands = playbackBeat.strands;
+    playbackBeat = MazePlaybackBeat.advance(
+      run,
+      layout,
+      reduceMotion: reduceMotion,
+    );
+    if (!reduceMotion) {
       pendingRadioPulses.addAll(run.radioHops.map((hop) => hop.to));
       pendingRadioPulses.removeAll(run.radioCollisions);
+      pendingClockPulses.addAll(playbackBeat.clockPulses);
     }
     fittingPulses.trigger(
-      run.activatedFittings.where((cell) => !pendingRadioPulses.contains(cell)),
+      run.activatedFittings.where(
+        (cell) => !pendingRadioPulses.contains(cell) &&
+            !pendingClockPulses.containsKey(cell),
+      ),
     );
-    previousAngles = angles;
-    angles = platePositions();
-    previousStrands = currentStrands;
-    currentStrands = {};
-    if (!run.justLaunched) {
-      for (final pulse in run.visiblePulses) {
-        // RX launches a new pulse at its mount without an incoming fiber.
-        if (pulse.incoming == null) continue;
-        final entry = (pulse.incoming! + 2) % 4;
-        final previous = pulse.position + headings[entry];
-        // Some failures stop at the tip without entering the next cell.
-        if (run.ending != null && departures[pulse] != previous) continue;
-        final endsAtCenter = pulse.heldInCoil || pulse.emitting || run.ending != null;
-        var path = layout.lanePath(
-          pulse.position,
-          (a: entry, b: endsAtCenter ? -1 : pulse.heading),
-          run: run,
-          rotatingTip: run.sheet.onPlate(pulse.position),
-        );
-        if (centerStarts.contains(pulse) ||
-            (!departures.containsKey(pulse) &&
-                centerStarts.any((parent) => departures[parent] == previous))) {
-          final launch = layout.lanePath(
-            previous,
-            (a: -1, b: pulse.incoming!),
-            run: run,
-            rotatingTip: run.plateAt(previous) >= 0,
-          );
-          launch.extendWithPath(path, Offset.zero);
-          path = launch;
-        }
-        currentStrands[pulse] = _TravelStrand(path);
-      }
-    }
     // Every strand on a beat must reach its exit before the next step.
     // Radio, plate motion and held bits have their own one-beat actions.
     final fiberOnly =
-        currentStrands.isNotEmpty &&
-        currentStrands.length == run.visiblePulses.length &&
+        playbackBeat.strands.isNotEmpty &&
+        playbackBeat.strands.length == run.visiblePulses.length &&
         !run.pulses.any((pulse) => pulse.heldInCoil) &&
         !run.radioInFlight &&
         run.arrivingRadio.isEmpty &&
         run.beamFlights.isEmpty &&
-        listEquals(previousAngles, angles);
-    beatDuration = fiberOnly && !MediaQuery.disableAnimationsOf(context)
+        !playbackBeat.movesPlate;
+    beatDuration = fiberOnly && !reduceMotion
         ? normalBeatDuration *
-              currentStrands.values.map((strand) => strand.length).reduce(math.max)
-        : normalBeatDuration;
+              playbackBeat.strands.values
+                  .map((strand) => strand.length)
+                  .reduce(math.max)
+        : normalBeatDuration * playbackBeat.duration;
     travel.value = 0;
     if (run.ending != null) {
-      stop();
-      travel.duration = beatDuration ~/ playbackSpeed;
-      final fraction = elapsedInBeat.inMicroseconds / beatDuration.inMicroseconds;
-      travel.forward(from: fraction.clamp(0.0, 1.0));
       if (run.ending!.won) widget.onCompleted?.call(run.solutionStars);
       if (run.ending == MazeEnding.radioCollision &&
           !MediaQuery.disableAnimationsOf(context) &&
-          !layout.radioArrivedAt(run, run.position, travel.value)) {
+          !layout.radioArrivedAt(run, run.position, playbackBeat.opticalPhase(travel.value))) {
         travel.addListener(radioAlarmAtCapture);
       } else {
         GameAudio.play(
@@ -377,7 +343,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 
   void radioAlarmAtCapture() {
-    if (!layout.radioArrivedAt(run, run.position, travel.value)) return;
+    if (!layout.radioArrivedAt(run, run.position, playbackBeat.opticalPhase(travel.value))) return;
     travel.removeListener(radioAlarmAtCapture);
     GameAudio.play(context, BoardCue.alarm);
   }
@@ -446,26 +412,30 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       elapsedInBeat = Duration.zero;
       advance();
     }
-    if (run.ending != null) return;
     lastTick = Duration.zero;
     clock.start();
   }
 
   void tickPlayback(Duration elapsed) {
-    elapsedInBeat += (elapsed - lastTick) * playbackSpeed;
+    var remaining = (elapsed - lastTick) * playbackSpeed;
     lastTick = elapsed;
-    if (elapsedInBeat >= beatDuration) {
+    if (playing && elapsedInBeat + remaining >= beatDuration) {
       setState(() {
-        // Carry the unused portion of the frame into the following strand.
-        while (playing && elapsedInBeat >= beatDuration) {
-          elapsedInBeat -= beatDuration;
+        while (playing && elapsedInBeat + remaining >= beatDuration) {
+          final toContact = beatDuration - elapsedInBeat;
+          fittingPulses.elapse(toContact);
+          travel.value = 1;
+          remaining -= toContact;
+          elapsedInBeat = Duration.zero;
           advance();
         }
       });
     }
-    if (playing) {
-      travel.value = elapsedInBeat.inMicroseconds / beatDuration.inMicroseconds;
-    }
+    fittingPulses.elapse(remaining);
+    elapsedInBeat += remaining;
+    travel.value = (elapsedInBeat.inMicroseconds / beatDuration.inMicroseconds)
+        .clamp(0.0, 1.0);
+    if (!playing && travel.value == 1 && !fittingPulses.active) stop();
   }
 
   void fit(
@@ -894,7 +864,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         : end == null
         ? null
         : context.t(end.message);
-    final status = end != null || run.beat == 0
+    String? playbackStatus(double progress) => end != null || run.beat == 0
         ? null
         : run.radioInFlight || run.arrivingRadio.isNotEmpty
         ? context.t('Radio bit in flight')
@@ -904,13 +874,16 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               : dockStatus)
         : run.trippedPlates.isNotEmpty
         ? context.t('Switch tripped. Plate changing stops.')
-        : run.clockInput != null
+        : run.clockInput != null && progress >= playbackBeat.clockReadAt
         ? context.t(
-            run.clockInput == 1
+            run.clockInput == 1 &&
+                    playbackBeat.before[run.clockTarget] !=
+                        playbackBeat.after[run.clockTarget]
                 ? '{mark} · CLK read 1. Turning to {angle}°.'
-                : '{mark} · CLK read 0. Holding at {angle}°.',
+                : '{mark} · CLK read {bit}. Holding at {angle}°.',
             {
               'mark': widget.sheet.targetMark(run.clockTarget),
+              'bit': run.clockInput!,
               'angle': (run.rotations[run.clockTarget] % 4) * 90,
             },
           )
@@ -926,6 +899,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 : 'Bit {digit} · empty carrier',
             {'digit': run.digit},
           );
+    final status = playbackStatus(reduceMotion ? 1 : travel.value);
     final sheet = context.sheet;
     final accent = sheet.usesFiberConsole ? SheetStyle.fittingInk : sheet.ink;
     final stockTiles = [
@@ -992,7 +966,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             fittedSize = box.biggest;
             layout = baseLayout.fittedTo(box.biggest);
             previousStrands.clear();
-            currentStrands.clear();
+            playbackBeat.strands.clear();
           }
           final size = box.biggest;
           // Frame the opening sheet even when resizing mid-run or at a result.
@@ -1015,13 +989,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 painter: _FiberDrawing(
                   run,
                   layout,
-                  previousAngles,
-                  angles,
+                  playbackBeat,
                   travel,
                   reduceMotion,
                   fittingPulses,
                   previousStrands,
-                  currentStrands,
                   context.sheet,
                   activeTool,
                   dragging?.from,
@@ -1046,7 +1018,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                           !layout.radioArrivedAt(
                             run,
                             run.position,
-                            reduceMotion ? 1 : travel.value,
+                            reduceMotion ? 1 : playbackBeat.opticalPhase(travel.value),
                           )
                       ? const SizedBox.shrink()
                       : mark!,
@@ -1183,14 +1155,19 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             )
           : status == null
           ? null
-          : run.arrivingRadio.isEmpty
-          ? Text(status)
-          : AnimatedBuilder(
+          : !reduceMotion &&
+              (run.arrivingRadio.isNotEmpty || playbackBeat.clockReadAt > 0)
+          ? AnimatedBuilder(
               animation: travel,
               builder: (_, _) => Text(
-                radioStatus(reduceMotion ? 1 : travel.value),
+                run.arrivingRadio.isNotEmpty
+                    ? radioStatus(playbackBeat.opticalPhase(travel.value))
+                    : playbackStatus(travel.value) ?? '',
               ),
-            ),
+            )
+          : run.arrivingRadio.isNotEmpty
+          ? Text(radioStatus(1))
+          : Text(status),
       tray: PartsTray(stock: widget.sheet.stock.values, parts: stockTiles),
       tools: puzzleTools(
         context,
@@ -1246,7 +1223,7 @@ const moveFittingRule =
 const fittingSignalRule =
     'The moving digit follows the fiber through each fitting. A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery. Fittings mounted on a plate travel with it.';
 const playbackSpeedRule =
-    'Tap the multiplier beside Play to cycle from 1× to 2× to 4× and back to 1×. You can change speed during a run.';
+    'Tap the multiplier beside Play to cycle from 1× to 2× to 4× and back to 1×. The whole board changes speed and beat counts stay the same.';
 const trayRule =
     'Scroll the parts below the fixed Tray heading. Each row shows up to four parts with their remaining counts. While editing, hold it to see the part name and rule. Used-up parts disappear. Unused parts stay visible and dimmed during playback. Tap Rewind to use them again.';
 const copyClockRule =
@@ -1940,66 +1917,49 @@ class _MazeFailureMark extends StatelessWidget {
   }
 }
 
-// One clock lets simultaneous actions overlap and keeps each cue readable at 4×.
-class _FittingPulses {
-  _FittingPulses(TickerProvider vsync)
-      : clock = AnimationController.unbounded(vsync: vsync);
+class _FittingPulses extends ChangeNotifier {
+  final _starts = <Cell, Duration>{};
+  static const _duration = Duration(milliseconds: 260);
+  var _now = Duration.zero;
 
-  final AnimationController clock;
-  final _starts = <Cell, double>{};
-  static const duration = Duration(milliseconds: 260);
+  bool get active => _starts.isNotEmpty;
 
   void trigger(Iterable<Cell> cells) {
     if (cells.isEmpty) return;
-    final now = clock.value;
-    _starts.removeWhere((_, start) => now >= start + 1);
     for (final cell in cells) {
-      _starts[cell] = now;
+      _starts[cell] = _now;
     }
-    clock.animateTo(now + 1, duration: duration);
+    notifyListeners();
+  }
+
+  void elapse(Duration elapsed) {
+    if (!active || elapsed == Duration.zero) return;
+    _now += elapsed;
+    _starts.removeWhere((_, start) => _now - start >= _duration);
+    notifyListeners();
   }
 
   double? progressAt(Cell cell) {
     final start = _starts[cell];
-    if (start == null || clock.value >= start + 1) return null;
-    return clock.value - start;
+    return start == null ? null
+        : (_now - start).inMicroseconds / _duration.inMicroseconds;
   }
 
   void clear() {
-    clock.stop();
     _starts.clear();
+    _now = Duration.zero;
   }
-}
-
-// PathMetric flattens curves using a tolerance in path units. Measure in a
-// larger coordinate space so sub-cell elbows retain their arc length.
-class _TravelStrand {
-  static const _scale = 256.0;
-  static final _up = Matrix4.diagonal3Values(_scale, _scale, 1).storage;
-  static final _down = Matrix4.diagonal3Values(1 / _scale, 1 / _scale, 1).storage;
-
-  _TravelStrand(Path path) : _metric = path.transform(_up).computeMetrics().first;
-  final ui.PathMetric _metric;
-  double get length => _metric.length / _scale;
-
-  Offset pointAt(double distance) =>
-      _metric.getTangentForOffset(distance * _scale)!.position / _scale;
-
-  Path extractPath(double from, double to) =>
-      _metric.extractPath(from * _scale, to * _scale).transform(_down);
 }
 
 class _FiberDrawing extends CustomPainter {
   _FiberDrawing(
     this.run,
     this.layout,
-    this.previousAngles,
-    this.angles,
+    this.playbackBeat,
     this.travel,
     this.reduceMotion,
     this.fittingPulses,
     this.previousStrands,
-    this.currentStrands,
     this.sheet,
     this.selected,
     this.dragging,
@@ -2011,13 +1971,13 @@ class _FiberDrawing extends CustomPainter {
       openJoint = run.openJoint,
       super(
         repaint: Listenable.merge([
-          fittingPulses?.clock,
+          fittingPulses,
           if (!reduceMotion &&
-              (currentStrands.isNotEmpty ||
+              (playbackBeat.strands.isNotEmpty ||
                   run.beamFlights.isNotEmpty ||
                   run.radioInFlight ||
                   run.arrivingRadio.isNotEmpty ||
-                  !listEquals(previousAngles, angles)))
+                  playbackBeat.movesPlate))
             travel,
         ]),
       );
@@ -2027,12 +1987,10 @@ class _FiberDrawing extends CustomPainter {
     return _FiberDrawing(
       opening,
       layout,
-      opening.rotations,
-      opening.rotations,
+      MazePlaybackBeat.atRest(opening),
       const AlwaysStoppedAnimation(1.0),
       true,
       null,
-      const {},
       const {},
       style,
       layout.sheet.initialTool,
@@ -2047,10 +2005,10 @@ class _FiberDrawing extends CustomPainter {
   final _FittingPulses? fittingPulses;
   final JunctionMaze run;
   final MazeBoardLayout layout;
-  final List<int> previousAngles, angles;
-  final Animation<double> travel;
+  final MazePlaybackBeat playbackBeat;
+  final ValueListenable<double> travel;
   final bool reduceMotion;
-  final Map<MazePulse, _TravelStrand> previousStrands, currentStrands;
+  final Map<MazePulse, MazeTravelStrand> previousStrands;
   final SheetStyle sheet;
   final Offset artworkOffset;
   final int beat;
@@ -2064,9 +2022,9 @@ class _FiberDrawing extends CustomPainter {
     final board = run.sheet;
     final grid = _FiberGrid(size, layout, artworkOffset), u = grid.pitch;
     final progress = reduceMotion ? 1.0 : travel.value;
-    final plateProgress = Curves.easeInOut.transform(progress);
+    final opticalPhase = playbackBeat.opticalPhase(progress);
     double angle(int index) =>
-        ui.lerpDouble(previousAngles[index], angles[index], plateProgress)!;
+        playbackBeat.bearing(index, progress, reduceMotion: reduceMotion);
     // Draw in cell units so the spinning assembly is physically square on every screen.
     canvas.save();
     canvas.clipRect(Offset.zero & size);
@@ -2800,7 +2758,7 @@ class _FiberDrawing extends CustomPainter {
     }
     final airborneBits = <(Offset, int)>[];
     if (board.materialMounts.isNotEmpty) {
-      airborneBits.addAll(_paintMaterials(canvas, layout, run, sheet, progress, dragging, drawSocket));
+      airborneBits.addAll(_paintMaterials(canvas, layout, run, sheet, opticalPhase, dragging, drawSocket));
     }
     void radioFront(RadioWave wave, {required bool receiving}) {
       final antenna = wave.antenna;
@@ -2811,8 +2769,8 @@ class _FiberDrawing extends CustomPainter {
       }
       final front = layout.wavefront(wave);
       final center = layout.point(wave.from);
-      final radius = front.radiusAt(progress, receiving: receiving);
-      final opacity = receiving ? 1 - progress * progress : 1.0;
+      final radius = front.radiusAt(opticalPhase, receiving: receiving);
+      final opacity = receiving ? 1 - opticalPhase * opticalPhase : 1.0;
       if (opacity <= 0) return;
       if (radius > 0) {
         canvas.save();
@@ -2857,7 +2815,7 @@ class _FiberDrawing extends CustomPainter {
     // Draw the light beneath the fittings so it goes through each clip.
     final heads = {
       if (run.ending?.won != true || progress < 1)
-        for (final e in currentStrands.entries)
+        for (final e in playbackBeat.strands.entries)
           e.key: _drawTravelLight(canvas, e.value, previousStrands[e.key], progress),
     };
     final sourceFill = sheet.usesEnamel ? sheet.signalInk : SheetStyle.mazeIvory;
@@ -2887,7 +2845,7 @@ class _FiberDrawing extends CustomPainter {
       final center = layout.point(cell);
       final antenna = cell == dragging ? null : run.antennaAt(cell);
       if (!run.canBuild && antenna == null) continue;
-      final reached = layout.radioArrivedAt(run, cell, progress);
+      final reached = layout.radioArrivedAt(run, cell, opticalPhase);
       final collision = reached && run.radioCollisions.contains(cell);
       final missed = run.radioMisses.contains(cell);
       final received =
@@ -3029,7 +2987,7 @@ class _FiberDrawing extends CustomPainter {
         final device = run.readerAt(pulse.position);
         final atCoil = device?.part == FiberPart.delayCoil;
         if (pulse.incoming == null && !atCoil &&
-            !layout.radioArrivedAt(run, pulse.position, progress)) {
+            !layout.radioArrivedAt(run, pulse.position, opticalPhase)) {
           continue;
         }
         final head = heads[pulse];
@@ -3078,11 +3036,11 @@ class _FiberDrawing extends CustomPainter {
 
   Offset _drawTravelLight(
     Canvas canvas,
-    _TravelStrand strand,
-    _TravelStrand? previous,
+    MazeTravelStrand strand,
+    MazeTravelStrand? previous,
     double progress,
   ) {
-    final distance = strand.length * progress;
+    final distance = strand.distanceAt(playbackBeat.elapsed(progress));
     final head = strand.pointAt(distance);
     if (sheet.usesEnamel) return head;
     final pen = Paint()

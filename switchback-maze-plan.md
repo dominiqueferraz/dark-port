@@ -109,7 +109,7 @@ Completing Last Collection opens Branching Passages, a group of 20 sheets with 6
 | 2.14 · Latch Loop | B0 from 1.8 must see 0 on the first Toggle return. The upper printed NOT restores 1 for R1. Bridging the crossing saves four beats and needs a loose NOT on the exit. | 23 / 27 |
 | 2.15 · Polarity Loop | Use the western printed NOT to register the 0 at B0 from 1.8, or supply the digit with a loose inverter. Swapping the Sorter and Turn changes which return visits every cell. | 20 / 30 / 32 / 34 |
 | 2.16 · Spiral Relay | As in **1.13 Two Arrivals**, Copy sends the clock command and carrier along separate fibers. The duplicate clocks the insert before NOT. Both bits pass through the same Sorter and Toggle. Trade the straight and elbow at D1 and D2 for a 58-beat delivery. Patch J2 as well for par. | 52 / 58 / 70 |
-| 2.20 · Double Spiral (after the three construction sheets) | Use Copy from 1.14 to send the duplicate through CLK before NOT. The Sorter separates the two digits and Toggle sends the 0 to B0 before the token-bearing 1 reaches A1. A crossing shortens the carrier’s return. | 57 / 61 / 63 |
+| 2.20 · Double Spiral (after the three construction sheets) | Use Copy from 1.14 to send the duplicate through CLK before NOT. The Sorter separates the two digits and Toggle sends the 0 to B0 before the token-bearing 1 reaches A1. A crossing shortens the carrier’s return. The G5 clock and I6 crossing give B a counterclockwise command on the other 63-beat build. | 57 / 63 / 63 |
 
 The Full Coverage finales visit all 20, 25 and 84 grid cells respectively and earn Full Coverage. The first thirteen sheets each offer Short Passage. Their alternate builds earn Token Run, except on Signed Return and Home Signal where A1 already requires a token. Take the outer inverter lead for Inverter Loop on Signed Return or the printed clock lead for Fixed Clock Return on Home Signal. An engine check of all 5,309 legal builds with up to two fittings found zero deliveries across those ten sheets. The [reference builds](test/support/branch_builds.dart) record every fitting and orientation. The [engine tests](test/branching_passages_test.dart) replay each build, rotate a decisive component to check a near miss, and replay the restored launch state. The [iPhone walkthrough](integration_test/branching_passages_test.dart) fits and plays the reference builds on every sheet.
 
@@ -287,7 +287,7 @@ The following builds extend final-state awards to 25 campaign sheets. Each targe
 | 1.28 · Sealed Circuit | Insert Half Turn | Re-pair E3 from the coverage build to change how the pulse revisits CLK. A1 accepts the 1 on beat 43 with A at a half-turn. |
 | 2.13 · Home Signal | West Half Turn | Move West’s clock from F2 to E5. The two routes still deliver in 78 and 82 beats and leave West at a half-turn. |
 | 2.14 · Latch Loop | Right Next | Re-pair C2 for a 15-beat delivery. Toggle finishes on its right exit after the shortened return. |
-| 2.19 · Turning Loom | Home Bearing | Use I6 for the clock on either construction route. The plate ends at its opening bearing on the 44- and 48-beat builds. |
+| 2.19 · Turning Loom | Home Bearing | Use I6 for the clock on either construction route. The outlet lead takes one bit step to cross, so the turn can finish before the exit. The plate ends at its opening bearing on the 44- and 48-beat builds. |
 | 3.8 · Two Listeners | Home Bearing | On the direct build, move the clock from D1 to L5. Both delivery listeners still receive their assigned bits in 16 beats. |
 | 3.9 · Remote Turn | Home Bearing | Move the loose clock to I7 on the short route. The 14-beat build registers B0 and delivers with the plate at its opening bearing. |
 | 3.19 · Return Receipt | East Half Turn | Put the clock targeting East at D6. The 39- and 44-beat routes park East at a half-turn. |
@@ -299,7 +299,7 @@ The following builds extend final-state awards to 25 campaign sheets. Each targe
 | 4.22 · Exchange Register | Middle Half Turn | Move the middle plate’s clock from G3 to E10. Its final bearing changes on either the 95- or 101-beat delivery. |
 | 5.10 · Alternate Return | Opening Stop | Move the trip switch to C3 so successive Toggle visits can move the plate back. Fit NOT at F3 for the 29-beat route. |
 | 5.14 · Closing Time | Opening Stop | Add a trip switch at C2 on the coverage route. The returning bit reaches it after crossing the lower stop and leaves the plate at its opening stop in 17 beats. |
-| 5.16 · Receipt Handoff | Insert Half Turn | On the coverage layout, clock A using I5. The 132-beat delivery leaves A turned twice within its frame, with the sliding plate still carrying the dock reply. |
+| 5.16 · Receipt Handoff | Insert Half Turn | On the coverage layout, clock A from D3. The 134-beat delivery leaves A turned twice within its frame. Clocking A from I5 puts the bit at the insert’s exit while it is still turning, so that route fails. |
 
 ## Group 6 · Timed Passages
 

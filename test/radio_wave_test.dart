@@ -6,7 +6,7 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'support/board_paint.dart' show pumpToBeat;
+import 'support/board_paint.dart' show pumpToBeat, setPlaybackSpeed;
 import 'support/radio_builds.dart';
 import 'support/maze_replay.dart';
 
@@ -56,9 +56,9 @@ void main() {
   );
 
   for (final style in SheetStyle.playerThemes) {
-    for (final reduceMotion in [false, true]) {
+    for (final (reduceMotion, speed) in [(false, 1), (false, 2), (false, 4), (true, 1)]) {
       testWidgets(
-        '${style.name} captures on the receiving beat (Reduce Motion $reduceMotion)',
+        '${style.name} captures on the receiving beat (Reduce Motion $reduceMotion, $speed×)',
         (t) async {
           await t.binding.setSurfaceSize(const Size(874, 402));
           addTearDown(() => t.binding.setSurfaceSize(null));
@@ -89,9 +89,10 @@ void main() {
               await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
             }
           }
+          await setPlaybackSpeed(t, speed);
           await tap(find.byTooltip('Play'));
-          final beat = JunctionMazeRoom.beatDurationFor(sheet);
-          await pumpToBeat(t, 14);
+          final beat = JunctionMazeRoom.beatDurationFor(sheet) ~/ speed;
+          await pumpToBeat(t, 14, speed: speed);
           const captured = 'Interference at K6 · 2 RX decoded';
           if (!reduceMotion) {
             expect(find.text('Radio bit in flight'), findsOneWidget);

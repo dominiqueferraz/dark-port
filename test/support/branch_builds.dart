@@ -324,9 +324,10 @@ final branchBuilds = [
     [
       for (final fit in doubleSpiralDelivery)
         if (fit.$1 == BuildTool.clock)
-          (BuildTool.clock, const Cell(9, 2), 3)
+          (BuildTool.clock, const Cell(6, 4), 4)
         else
           fit,
+      (BuildTool.junction, const Cell(8, 5), 3),
     ],
   ],
 ];

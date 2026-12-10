@@ -85,6 +85,7 @@ final _branchConstruction = [
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 44,
     frames: const [(Cell(8, 3), 5, true)],
+    minimumContactReaches: const {0: 1},
     rows: const [
       '..┌┬─o────┐...',
       '..││.│....│...',

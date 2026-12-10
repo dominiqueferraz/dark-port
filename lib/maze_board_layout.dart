@@ -127,8 +127,7 @@ class MazeBoardLayout {
   static const contactRadius = .17;
   // Open space between the outermost fitting mark and a moving or fixed rim.
   static const fittingRimClearance = .25;
-  static const _contactClearance = .20;
-  static const _stubContactReach = .50;
+  static const _contactClearance = MazePlate.contactClearance;
   static const socketWidth = .68;
   static const radioBadgeSize = Size(1.20, .74);
 
@@ -152,19 +151,17 @@ class MazeBoardLayout {
   RRect _plateRim() {
     // Keep edge sockets and the working fibers of small turntables inside the rim.
     final edge = plate.side - 1;
-    final hasRimSockets = plate.sockets.any(
-      (p) => p.x == 0 || p.y == 0 || p.x == edge || p.y == edge,
-    );
-    final first = plate.rotates && plate.side > 3 && !hasRimSockets ? 1.0 : 0.0;
-    final last = plate.side - 1 - first;
-    final padding = plate.side == 1 && plate.railOffset != null ? .43 : .55;
-    final surface = Rect.fromLTRB(first, first, last, last).inflate(padding);
-    return RRect.fromRectAndRadius(surface, const Radius.circular(.23));
+    final first = plate.rimInset;
+    final last = edge - first;
+    final surface = Rect.fromLTRB(first, first, last, last).inflate(plate.rimPadding);
+    return RRect.fromRectAndRadius(surface, const Radius.circular(MazePlate.rimRadius));
   }
 
-  // The outermost point of a rounded square during a quarter turn.
-  late final double _sweep =
-      math.sqrt2 * (rim.width / 2 - rim.tlRadiusX) + rim.tlRadiusX;
+  late final _sweep = plate.sweepRadius;
+  final _contactReaches = <double, double>{};
+
+  double _contactReach(double across) =>
+      _contactReaches.putIfAbsent(across.abs(), () => plate.contactReach(across));
 
   final _points = <Cell, Offset>{};
   Offset point(Cell cell) => _points.putIfAbsent(cell, () {
@@ -887,26 +884,6 @@ class MazeBoardLayout {
     final offset = port - plateOrigin - rim.center;
     final along = direction.isEven ? offset.dy : offset.dx;
     return port + outward * _contactReach(along);
-  }
-
-  // Opposite edges have the same contact geometry through quarter turns.
-  // A crossing, bend or cap at a stub needs space between its mark and the dot.
-  late final _crowdedOffsets = {
-    for (final tip in _rimTips)
-      if (plate.fixedPlate[tip.cell]!.length > 1 ||
-          plate.fixedPlate[tip.cell]!.any((lane) => lane.b != (lane.a + 2) % 4))
-        (2 * (tip.direction.isEven ? tip.cell.y : tip.cell.x) - plate.side + 1)
-            .abs(),
-  };
-
-  double _contactReach(double across) {
-    final clear = _sweep + _contactClearance;
-    final reach =
-        math.sqrt(clear * clear - across * across) - (plate.side - 1) / 2;
-    final minimum = _crowdedOffsets.contains((across.abs() * 2).round())
-        ? _stubContactReach
-        : 0.0;
-    return math.max(minimum, reach);
   }
 
   Path plateLanePath(Cell local, FiberLane lane) => lanePath(

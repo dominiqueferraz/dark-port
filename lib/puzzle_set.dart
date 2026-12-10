@@ -32,6 +32,7 @@ MazeSheet _chart({
   Map<Cell, int>? driveSites,
   bool usesWiredClockMounts = false,
   Map<int, Cell> rails = const {},
+  Map<int, double> minimumContactReaches = const {},
   Map<Cell, int> switchSites = const {},
   String? clipMountRule,
   int Function(Cell)? outerClockTarget,
@@ -67,6 +68,7 @@ MazeSheet _chart({
         side: side,
         rotates: rotates,
         railOffset: rails[index],
+        minimumContactReach: minimumContactReaches[index] ?? 0,
         fixedPlate: {},
         sockets: {},
       ),
@@ -326,6 +328,7 @@ final _sheets = [
     title: 'Return Crossing',
     objective: 'Deliver 1 to R1.',
     frames: const [(Cell(1, 2), 5, true), (Cell(11, 4), 5, true)],
+    minimumContactReaches: const {0: 1, 1: 1},
     rows: const [
       '....┌─┐..........',
       '..╷.│.│..........',

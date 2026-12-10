@@ -239,7 +239,7 @@ enum BuildTool {
     shutter => 'Fit the shutter in a gap or on a straight fiber. Tap it to select odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. A bit passes from either side if its arrival beat matches. A printed shutter keeps its setting.',
     delayCoil => 'Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay. If the plate turns during the hold, the coil carries the bit and turns its exit with it.',
     tripSwitch => 'Fit the switch on any free straight fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, tap the fitted switch to choose the plate shown by its letter.',
-    clock => 'Fit CLK on a free straight fiber. A 1 following the straight arrow turns its target 90° clockwise. A 1 traveling against it turns the target 90° counterclockwise. A 0 passes without turning the target. Tap a fitted CLK to cycle through both arrow directions for each available target. The letter shows which target will turn.',
+    clock => 'Fit CLK on a free straight fiber. When a 1 reaches CLK along the arrow, the target turns 90° clockwise. A 1 traveling against it turns the target 90° counterclockwise. A 0 passes without turning the target. A bit that reaches an outside joint before the turn finishes stalls. Tap a fitted CLK to cycle through both arrow directions for each available target. The letter shows which target will turn.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
@@ -415,22 +415,64 @@ class MazePlate {
     required this.sockets,
     this.rotates = false,
     this.railOffset,
+    this.minimumContactReach = 0,
   }) : assert(side > 0), assert(railOffset == null || !rotates);
   const MazePlate.field()
     : origin = const Cell(0, 0),
       side = 0,
       rotates = false,
       railOffset = null,
+      minimumContactReach = 0,
       fixedPlate = const {},
       sockets = const {};
   final Cell origin;
   final int side;
   final bool rotates;
   final Cell? railOffset;
+  final double minimumContactReach;
   final FiberMap fixedPlate;
   final Set<Cell> sockets;
   bool contains(Cell p) => MazeSheet._inside(p - origin, side);
   Cell rotate(Cell p) => Cell(side - 1 - p.y, p.x);
+
+  bool get _hasRimSockets => sockets.any((p) =>
+      p.x == 0 || p.y == 0 || p.x == side - 1 || p.y == side - 1);
+
+  double get rimInset => rotates && side > 3 && !_hasRimSockets ? 1 : 0;
+  double get rimPadding => side == 1 && railOffset != null ? .43 : .55;
+  static const rimRadius = .23;
+  static const contactClearance = .20;
+
+  double get sweepRadius {
+    final halfWidth = (side - 1) / 2 - rimInset + rimPadding;
+    return math.sqrt2 * (halfWidth - rimRadius) + rimRadius;
+  }
+
+  /// Length of the fiber from an edge cell to its external contact, in cells.
+  double contactReach(double across) {
+    final clear = sweepRadius + contactClearance;
+    final half = (side - 1) / 2;
+    final reach = math.max(
+      minimumContactReach, math.sqrt(clear * clear - across * across) - half,
+    );
+    for (final entry in fixedPlate.entries) {
+      final lanes = entry.value;
+      if (lanes.length == 1 && lanes.single.b == (lanes.single.a + 2) % 4) {
+        continue;
+      }
+      for (final lane in lanes) {
+        for (final direction in [lane.a, lane.b]) {
+          if (direction < 0 || contains(origin + entry.key + headings[direction])) continue;
+          final row = direction.isEven ? entry.key.y : entry.key.x;
+          if ((2 * (row - half).abs()).round() == (2 * across.abs()).round()) {
+            return math.max(.50, reach);
+          }
+        }
+      }
+    }
+    return math.max(0, reach);
+  }
+
 }
 
 enum MazeRouteGoal {
@@ -812,7 +854,16 @@ class MazePulse {
 }
 
 // The launch cell identifies the fitting even when a plate carries it.
-typedef ClockRead = ({Cell at, int target, int input, int turn});
+typedef ClockRead = ({
+  Cell at,
+  int target,
+  int input,
+  int turn,
+  MazePulse pulse,
+});
+
+// World time is measured in bit steps. One quarter-turn takes one bit step.
+typedef ClockTurn = ({int target, int from, int to, double starts, double ends});
 
 enum ClockEdit { cycleSettings, changeTarget, reverseArrow }
 
@@ -1223,6 +1274,15 @@ class JunctionMaze {
   bool _nextSource = false;
   bool justLaunched = false;
   final clockReads = <ClockRead>[];
+  final _clockTurns = <ClockTurn>[];
+  Iterable<ClockTurn> get clockTurns => _clockTurns;
+  double _worldTime = 0;
+  double get worldTime => _worldTime;
+  double _worldBeatStart = 0;
+  double get worldBeatDuration => _worldTime - _worldBeatStart;
+  final _crossingTimes = <MazePulse, double>{};
+  double travelTimeFor(MazePulse pulse) =>
+      (_crossingTimes[pulse] ?? (_worldBeatStart + 1)) - _worldBeatStart;
   int? get clockInput => clockReads.lastOrNull?.input;
   int get clockTarget => clockReads.lastOrNull?.target ?? 0;
   MazeEnding? ending;
@@ -1314,6 +1374,49 @@ class JunctionMaze {
 
   final beamFlights = <({BeamTrace trace, MazePulse pulse})>[];
 
+  double? _exitLead(Cell from, Cell to, int target) {
+    final owner = plateAt(from);
+    if (owner < 0) return null;
+    if (target >= sheet.plates.length) {
+      final rotor = sheet.rotors[target - sheet.plates.length];
+      if (rotor.plate != owner) return null;
+      bool inside(Cell cell) {
+        final delta = localCell(cell, owner) - rotor.center;
+        return delta.x.abs() <= 1 && delta.y.abs() <= 1;
+      }
+      return inside(from) && !inside(to) ? .5 : null;
+    }
+    if (owner != target || plateAt(to) == owner) return null;
+    final plate = sheet.plates[owner];
+    final edge = from - plate.origin;
+    final row = from.x == to.x ? edge.x : edge.y;
+    return math.max(.5, plate.contactReach(row - (plate.side - 1) / 2));
+  }
+
+  bool _leavesTurningCarrier(MazePulse pulse, Cell to) {
+    final time = _crossingTimes[pulse] ?? (_worldBeatStart + (pulse.incoming == null ? .5 : 0));
+    return _clockTurns.any((turn) =>
+        turn.starts <= time + 1e-9 && turn.ends > time + 1e-9 &&
+        _exitLead(pulse.position, to, turn.target) != null);
+  }
+
+  void _advanceWorld() {
+    _crossingTimes.clear();
+    _worldTime = _worldBeatStart + 1;
+    for (final pulse in pulses) {
+      if (pulse.incoming == null || pulse.heldInCoil || pulse.emitting) continue;
+      final next = pulse.position + headings[pulse.heading];
+      var reach = .5;
+      for (final turn in _clockTurns) {
+        if (turn.ends <= _worldBeatStart + .5) continue;
+        reach = math.max(reach, _exitLead(pulse.position, next, turn.target) ?? 0);
+      }
+      final time = _worldBeatStart + .5 + reach;
+      _crossingTimes[pulse] = time;
+      _worldTime = math.max(_worldTime, time);
+    }
+  }
+
   void step() {
     if (ending != null) return;
     beamFlights.clear();
@@ -1321,6 +1424,9 @@ class JunctionMaze {
     _syncArrivals.clear();
     if (beat == 0) activatedFittings.add(sheet.source);
     clockReads.clear();
+    _worldBeatStart = _worldTime;
+    final earliestCrossing = _crossingTimes.values.fold<double>(_worldTime, math.min);
+    _clockTurns.removeWhere((turn) => turn.ends <= earliestCrossing);
     trippedPlates.clear();
     justLaunched = _nextSource;
     if (_nextSource) {
@@ -1335,6 +1441,20 @@ class JunctionMaze {
       _receiveRadio();
       _radioFailure = null;
       beat++;
+      _advanceWorld();
+      return;
+    }
+    // These bits already reached their outlet during the previous beat.
+    // Resolve a broken connection before any pulse uses a new cell.
+    for (final pulse in pulses) {
+      if (!_crossingTimes.containsKey(pulse)) continue;
+      final next = pulse.position + headings[pulse.heading];
+      if (!_leavesTurningCarrier(pulse, next)) continue;
+      _focus = pulse;
+      pulse.incoming = null;
+      openJoint = next;
+      ending = MazeEnding.openEnd;
+      _advanceWorld();
       return;
     }
     // OUT has a single write slot per beat, including the final digit.
@@ -1366,8 +1486,8 @@ class JunctionMaze {
     var advanced = radioAdvanced;
     for (final pulse in pulses) {
       _focus = pulse;
-      pulse.incoming = null;
       if (pulse.emitting) {
+        pulse.incoming = null;
         final trace = traceBeam(pulse.position);
         beamFlights.add((trace: trace, pulse: pulse));
         pulse.emitting = false;
@@ -1389,6 +1509,7 @@ class JunctionMaze {
         continue;
       }
       if (pulse.heldInCoil) {
+        pulse.incoming = null;
         pulse.heldInCoil = false;
         survivors.add(pulse);
         advanced = true;
@@ -1401,7 +1522,10 @@ class JunctionMaze {
           ?.where((l) => l.a == entry || l.b == entry)
           .firstOrNull;
       // The fixed lead reaches the socket even before its fitting is installed.
+      final tooEarly = _leavesTurningCarrier(pulse, next);
+      pulse.incoming = null;
       if (lane == null ||
+          tooEarly ||
           (sheet.outsideSockets.contains(next) &&
               build.toolAt((plate: -1, local: next)) == null)) {
         openJoint = next;
@@ -1569,12 +1693,28 @@ class JunctionMaze {
                 when coil.part == FiberPart.delayCoil)
               (pulse, coil),
     ];
+    final netTurns = <int, int>{};
     for (final read in clockReads) {
       if (read.turn != 0 &&
           (read.target >= sheet.plates.length ||
               sheet.plates[read.target].rotates)) {
-        rotations[read.target] += read.turn;
+        netTurns.update(read.target, (turns) => turns + read.turn,
+            ifAbsent: () => read.turn);
       }
+    }
+    for (final entry in netTurns.entries) {
+      final target = entry.key;
+      final delta = entry.value;
+      if (delta == 0) continue;
+      final from = rotations[target];
+      final prior = _clockTurns.where((turn) => turn.target == target).lastOrNull;
+      final arrival = _worldBeatStart + .5;
+      final starts = prior != null && prior.ends > arrival ? prior.ends : arrival;
+      final to = from + delta;
+      rotations[target] = to;
+      _clockTurns.add((
+        target: target, from: from, to: to, starts: starts, ends: starts + delta.abs(),
+      ));
     }
     for (final (pulse, before) in turningCoils) {
       pulse.position = fittingPosition(before.at);
@@ -1585,6 +1725,7 @@ class JunctionMaze {
     pulses = [...survivors, ...copies, ...received];
     if (ending != null) trippedPlates.clear();
     if (trippedPlates.isNotEmpty) _moveTrippedPlates();
+    _advanceWorld();
     if (ending != null || _nextSource) return;
     if (pulses.isEmpty && _onAir.isEmpty) {
       if (_radioFailure case (final failure, final cell)) {
@@ -1635,6 +1776,10 @@ class JunctionMaze {
       state.write('/S${(shiftedPlates.toList()..sort()).join(",")}');
     }
     if (sheet.usesShutters) state.write('/beat${beat % 2}');
+    for (final turn in _clockTurns) {
+      final remaining = ((turn.ends - _worldTime) * 1000000).round();
+      if (remaining > 0) state.write('/CLK${turn.target}:$remaining');
+    }
     state.write('/M$registerBit');
     for (final cell in sheet.routingSites) {
       state.write(turnedToggles.contains(cell) ? 'R' : 'S');
@@ -1647,6 +1792,9 @@ class JunctionMaze {
       state.write('/H${entry.key}:${entry.value}');
     }
     for (final p in pulses) {
+      if (_crossingTimes.containsKey(p) && _leavesTurningCarrier(p, p.position + headings[p.heading])) {
+        state.write('/open-turning-joint');
+      }
       if (p.emitting) state.write('/laser');
       if (p.heldInCoil) state.write('/held');
       state.write(
@@ -1758,6 +1906,7 @@ class JunctionMaze {
             target: clockTargetAt(next),
             input: digit,
             turn: heading == device.heading ? digit : -digit,
+            pulse: pulse,
           ));
         case FiberPart.invert:
           activatedFittings.add(device.at);

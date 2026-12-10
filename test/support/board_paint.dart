@@ -102,10 +102,17 @@ Future<void> settleArtworkFit(WidgetTester tester) async {
   }
 }
 
-Future<void> pumpToBeat(WidgetTester tester, int beat) async {
+Future<void> pumpToBeat(WidgetTester tester, int beat, {int speed = 1}) async {
   final target = find.text('Beat $beat');
   for (var i = 0; i < 3000 && target.evaluate().isEmpty; i++) {
-    await tester.pump(const Duration(milliseconds: 4));
+    await tester.pump(Duration(milliseconds: 4 ~/ speed));
   }
   expect(target, findsOneWidget);
+}
+
+Future<void> setPlaybackSpeed(WidgetTester tester, int speed) async {
+  for (var multiplier = 1; multiplier < speed; multiplier *= 2) {
+    await tester.tap(find.byTooltip('Playback speed $multiplier×'));
+    await tester.pump();
+  }
 }

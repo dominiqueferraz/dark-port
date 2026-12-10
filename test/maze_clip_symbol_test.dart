@@ -97,7 +97,8 @@ void main() {
     while (launch.ending == null && launch.clockReads.isEmpty && launch.beat < 40) {
       launch.step();
     }
-    expect(launch.clockReads, [(at: neighbor, target: 1, input: 1, turn: 1)]);
+    final read = launch.clockReads.single;
+    expect((read.at, read.target, read.input, read.turn), (neighbor, 1, 1, 1));
     expect(launch.rotations, [0, 1]);
   });
 

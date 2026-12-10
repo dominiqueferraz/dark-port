@@ -30,7 +30,7 @@ void main() {
     [(22, 3), (30, 5)],
     [(46, 3), (56, 5)],
     [(44, 3), (48, 5)],
-    [(63, 5), (57, 3), (61, 1)],
+    [(63, 5), (57, 3), (63, 5)],
   ];
   for (final (i, sheet) in branchingPassages.sheets.indexed) {
     test(
