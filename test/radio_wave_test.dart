@@ -93,22 +93,45 @@ void main() {
           await tap(find.byTooltip('Play'));
           final beat = JunctionMazeRoom.beatDurationFor(sheet) ~/ speed;
           await pumpToBeat(t, 14, speed: speed);
-          const captured = 'Interference at K6 · 2 RX decoded';
+          final board = find.byKey(const ValueKey('maze-fibers'));
+          final layout = MazeBoardLayout(sheet).fittedTo(t.getSize(board));
+          Color radioOutline(Cell cell) {
+            final canvas = TestRecordingCanvas();
+            t.widget<CustomPaint>(board).painter!.paint(canvas, t.getSize(board));
+            final outlines = canvas.invocations
+                .where((call) => call.invocation.memberName == #drawRRect)
+                .map((call) => call.invocation.positionalArguments)
+                .where((args) {
+                  final bounds = (args.first as RRect).outerRect;
+                  return (bounds.center - layout.point(cell)).distance < .001 &&
+                      (bounds.width - MazeBoardLayout.radioBadgeSize.width).abs() < .001 &&
+                      (args[1] as Paint).style == PaintingStyle.stroke;
+                });
+            return (outlines.single[1] as Paint).color;
+          }
+
+          final idleInk = style.usesEnamel ? style.ink : Colors.black;
           if (!reduceMotion) {
-            expect(find.text('Radio bit in flight'), findsOneWidget);
+            expect(radioOutline(shared), isSameColorAs(idleInk));
+            expect(radioOutline(outer), isSameColorAs(idleInk));
             await t.pump(beat * .43);
-            final nearOnly = find.text('Interference at K6 · 0 RX decoded');
-            expect(nearOnly, findsOneWidget);
+            expect(radioOutline(shared), isSameColorAs(SheetStyle.faultInk));
+            expect(radioOutline(outer), isSameColorAs(idleInk));
             await tap(find.byTooltip('Pause'));
             await t.pump(const Duration(seconds: 1));
-            expect(nearOnly, findsOneWidget);
+            expect(radioOutline(shared), isSameColorAs(SheetStyle.faultInk));
+            expect(radioOutline(outer), isSameColorAs(idleInk));
             await tap(find.byTooltip('Play'));
             expect(find.text('Beat 14'), findsOneWidget);
             await t.pump(beat * .39);
           }
-          expect(find.text(captured), findsOneWidget);
+          expect(radioOutline(shared), isSameColorAs(SheetStyle.faultInk));
+          expect(radioOutline(outer), isSameColorAs(style.signalInk));
+          expect(find.text('Radio bit in flight'), findsNothing);
+          expect(find.textContaining('RX decoded'), findsNothing);
           await tap(find.byTooltip('Rewind'));
-          expect(find.text(captured), findsNothing);
+          expect(radioOutline(shared), isSameColorAs(idleInk));
+          expect(radioOutline(outer), isSameColorAs(idleInk));
         },
       );
     }

@@ -194,6 +194,39 @@ void main() {
       expect(bubble, findsNothing);
       expect(find.byKey(const ValueKey('tool-junction')), findsOneWidget);
       await tap(find.byTooltip('Back to group'));
+      final progress = await store.loadProgress();
+      await store.write(
+        {
+          for (final sheet in puzzleSet.sheets.take(5)) sheet.progressId: 1,
+          timedPassages.finale.progressId: 1,
+        },
+        opened: progress.opened,
+        acknowledged: progress.acknowledged,
+      );
+      await launch();
+      await enter('return-crossing');
+      expect(find.descendant(of: bubble, matching: find.text('Printed NOT')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tool-invert')), findsNothing);
+      await capture('printed-not');
+      await dismissPuzzleTips(tester);
+      await tap(find.byTooltip('Parts guide'));
+      expect(find.text('Printed NOT'), findsOneWidget);
+      expect(find.textContaining('quarter turn'), findsNothing);
+      await tap(find.byTooltip('Close'));
+      await tap(find.byTooltip('Back to group'));
+      await tap(find.byTooltip('Back to Endless Mode'));
+      await tap(find.byKey(const ValueKey('group-7')));
+      final firstLight = materialsLab.sheets.first;
+      await tap(find.byKey(ValueKey('open-${firstLight.progressId}')));
+      final detectorTitle = find.descendant(of: bubble, matching: find.text('Fixed detector'));
+      while (bubble.evaluate().isNotEmpty && detectorTitle.evaluate().isEmpty) {
+        await tap(bubble);
+      }
+      expect(detectorTitle, findsOneWidget);
+      expect(find.byKey(const ValueKey('tool-detector')), findsNothing);
+      await capture('fixed-detector');
+      await dismissPuzzleTips(tester);
+      await tap(find.byTooltip('Back to group'));
       await tap(find.byTooltip('Back to Endless Mode'));
       await tap(find.byTooltip('Return to title'));
       await tap(find.text('Settings'));

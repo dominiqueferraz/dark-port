@@ -214,6 +214,11 @@ void main() {
           }
           final stock = trayStock();
           await tester.tap(find.byTooltip('Play'));
+          if (sheet.slot == 5) {
+            await waitFor(find.text('Beat 1'));
+            expect(find.text('Bit 1'), findsNothing);
+            await capture('sheet-${sheet.number}-playing');
+          }
           await waitForDelivery(route.ending.message, stock);
           expect(find.byKey(const ValueKey('solution-stars')), findsOneWidget);
           await capture('sheet-${sheet.number}-solved');

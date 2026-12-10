@@ -179,7 +179,6 @@ class PuzzleConsole extends StatelessWidget {
     this.boardColor,
     required this.header,
     required this.objective,
-    this.playbackMessage,
     required this.title,
     this.titleMark,
     this.status,
@@ -201,7 +200,6 @@ class PuzzleConsole extends StatelessWidget {
   final Widget board;
   final Widget header, tray;
   final Widget objective;
-  final Widget? playbackMessage;
   final List<IconButton> tools;
 
   @override
@@ -344,11 +342,6 @@ class PuzzleConsole extends StatelessWidget {
                             padding: const EdgeInsets.fromLTRB(8, 3, 8, 0),
                             child: objective,
                           ),
-                          if (playbackMessage case final message?)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                              child: message,
-                            ),
                         ],
                       ),
                     ),

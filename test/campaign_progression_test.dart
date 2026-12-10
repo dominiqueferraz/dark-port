@@ -288,6 +288,13 @@ void main() {
             0,
           ),
           'materials-laser': ([(Cell(3,3),1)], [], MazeEnding.openEnd, 4, 0),
+          'materials-detector': (
+            [(Cell(9, 3), 1)],
+            [(Cell(1, 1), 1)],
+            MazeEnding.lit,
+            19,
+            5,
+          ),
           'materials-mirror': ([(Cell(6,1),1)], [], MazeEnding.beamMiss, 6, 0),
           'materials-glassBlock': ([(Cell(5,3),1)], [(Cell(1,3),1)], MazeEnding.lit, 18, 5),
           'materials-glassWedge': ([(Cell(6,3),1)], [(Cell(3,5),2)], MazeEnding.lit, 21, 5),
@@ -302,9 +309,9 @@ void main() {
       final newLessons = PuzzleLesson.forSheet(sheet).difference(learned);
       learned.addAll(newLessons);
       if (sheet.progressId == 'return-crossing') {
-        // A printed inverter introduces NOT here. Change Bit still introduces
-        // fitting one from the tray.
-        expect(newLessons, {PuzzleLesson.invert});
+        // This lesson explains the printed fitting. Change Bit introduces
+        // the adjustable tray part and its alternative routes below.
+        expect(newLessons, {PuzzleLesson.printedInvert});
         continue;
       }
       final alternative = alternatives[sheet.progressId];

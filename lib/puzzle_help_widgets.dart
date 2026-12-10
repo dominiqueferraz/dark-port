@@ -78,10 +78,16 @@ class _LessonEntryState extends State<LessonEntry> {
 }
 
 class _LessonExample extends StatelessWidget {
-  const _LessonExample(this.lesson, {this.setting = 0, this.nextRight = false});
+  const _LessonExample(
+    this.lesson, {
+    this.setting = 0,
+    this.nextRight = false,
+    this.fixedHeading,
+  });
   final PuzzleLesson lesson;
   final int setting;
   final bool nextRight;
+  final int? fixedHeading;
 
   int get count => switch (lesson) {
     PuzzleLesson.fixedJunction ||
@@ -135,7 +141,7 @@ class _LessonExample extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tool = lesson.tool;
+    final tool = lesson.illustratedTool;
     return switch (lesson) {
       PuzzleLesson.introduction => const SheetIcon(SheetGlyph.play, size: 28),
       PuzzleLesson.source => const TerminalBadge.source(),
@@ -167,7 +173,7 @@ class _LessonExample extends StatelessWidget {
       _ when tool != null => MazeToolIcon(
         tool,
         size: 30,
-        heading: junction || lesson == PuzzleLesson.shutter ? 0 : turns,
+        heading: fixedHeading ?? (junction || lesson == PuzzleLesson.shutter ? 0 : turns),
         opensOnOdd: setting == 0,
         junctionSetting: junction ? setting : 0,
         nextRight: nextRight,
@@ -179,8 +185,9 @@ class _LessonExample extends StatelessWidget {
 
 /// Passive examples keep the entire tutorial overlay available for advancing.
 class _LessonTip extends StatelessWidget {
-  const _LessonTip(this.page);
+  const _LessonTip(this.page, this.maze);
   final List<PuzzleLesson> page;
+  final MazeSheet maze;
 
   @override
   Widget build(BuildContext context) {
@@ -197,7 +204,12 @@ class _LessonTip extends StatelessWidget {
           for (var setting = 0; setting < junctionPassages.length; setting++)
             _LessonExample(part, setting: setting),
         ] else
-          _LessonExample(part),
+          _LessonExample(
+            part,
+            fixedHeading: part == PuzzleLesson.printedInvert
+                ? PuzzleLesson.printedNotOn(maze).heading
+                : null,
+          ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,11 +380,13 @@ class _PlateSymbol extends CustomPainter {
 class _LessonBubble extends StatefulWidget {
   const _LessonBubble({
     required this.pages,
+    required this.maze,
     required this.target,
     required this.onPresent,
     required this.onAcknowledge,
   });
   final List<List<PuzzleLesson>> pages;
+  final MazeSheet maze;
   final Offset Function(PuzzleLesson) target;
   final ValueChanged<PuzzleLesson> onPresent;
   final ValueChanged<Iterable<PuzzleLesson>>? onAcknowledge;
@@ -446,7 +460,7 @@ class _LessonBubbleState extends State<_LessonBubble> {
                                 key: ValueKey(lesson),
                                 child: Semantics(
                                   liveRegion: true,
-                                  child: _LessonTip(page),
+                                  child: _LessonTip(page, widget.maze),
                                 ),
                               ),
                             ),

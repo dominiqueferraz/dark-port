@@ -77,6 +77,16 @@ void main() {
             [PuzzleLesson.rotating, PuzzleLesson.clock],
           ]);
         }
+        final expectedPartLesson = switch (sheet.title) {
+          'Return Crossing' => PuzzleLesson.printedInvert,
+          'Change Bit' => PuzzleLesson.invert,
+          'First Light' => PuzzleLesson.fixedDetector,
+          'Catch Point' => PuzzleLesson.detector,
+          _ => null,
+        };
+        if (expectedPartLesson != null) {
+          expect(pages.expand((page) => page), contains(expectedPartLesson));
+        }
         if (sheet.progressId == 'rail-first-ferry') {
           expect(pages, [
             [PuzzleLesson.sliding, PuzzleLesson.tripSwitch],
@@ -117,6 +127,28 @@ void main() {
             find.descendant(of: bubble, matching: find.byType(IconButton)),
             findsNothing,
           );
+          if (lesson == PuzzleLesson.printedInvert) {
+            expect(find.descendant(
+              of: bubble,
+              matching: find.textContaining('Its arrow stays fixed'),
+            ), findsOneWidget);
+            final symbol = find.descendant(
+              of: bubble,
+              matching: find.byType(MazeToolIcon),
+            );
+            final fixture = sheet.fixtures.firstWhere(
+              (fixture) => fixture.part == FiberPart.invert,
+            );
+            expect(tester.widget<MazeToolIcon>(symbol).heading, fixture.heading);
+            expect(find.byKey(const ValueKey('tool-invert')), findsNothing);
+          }
+          if (lesson == PuzzleLesson.fixedDetector) {
+            expect(find.descendant(
+              of: bubble,
+              matching: find.textContaining('The round lens catches the beam'),
+            ), findsOneWidget);
+            expect(find.byKey(const ValueKey('tool-detector')), findsNothing);
+          }
           if (lesson == PuzzleLesson.toggle) {
             final icons = tester.widgetList<MazeToolIcon>(
               find.descendant(of: bubble, matching: find.byType(MazeToolIcon)),
@@ -137,7 +169,7 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      expect(pageCount, 34);
+      expect(pageCount, 36);
       expect(discovered, containsAll(PuzzleLesson.values));
       expect(
         seen.intersection({

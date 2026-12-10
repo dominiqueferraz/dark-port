@@ -64,7 +64,7 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('Second Pass shows the objective and live terminal readings', (
+  testWidgets('Second Pass shows only goals while the bit moves', (
     t,
   ) async {
     final sheet = MazeSheet.atSlot(5);
@@ -88,7 +88,11 @@ void main() {
     }
     await t.tap(find.byTooltip('Play'));
     await t.pump();
-    await t.pump(JunctionMazeRoom.beatDurationFor(sheet) * route.beats);
+    await pumpToBeat(t, 1);
+    expect(inPanel('Deliver 1 to R1.'), findsOneWidget);
+    expect(inPanel('Bit 1'), findsNothing);
+    expect(filled(), [false, false]);
+    await t.pump(JunctionMazeRoom.beatDurationFor(sheet) * (route.beats - 1));
     expect(filled().last, isTrue);
     await t.tap(find.byTooltip('Rewind'));
     await t.pump();

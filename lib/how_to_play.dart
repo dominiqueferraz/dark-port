@@ -65,7 +65,7 @@ class HowToPlay extends StatelessWidget {
           description: 'A white check in a green circle follows the title after a successful delivery. It stays there when you reopen the puzzle. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
         ),
         for (final lesson in lessons)
-          if (lesson.tool == null &&
+          if (lesson.illustratedTool == null &&
               lesson.terminal == null &&
               lesson != PuzzleLesson.introduction &&
               lesson != PuzzleLesson.source)
@@ -101,10 +101,10 @@ class HowToPlay extends StatelessWidget {
         const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
         const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
       ],
-      if (lessons.any((l) => l.tool != null))
+      if (lessons.any((l) => l.illustratedTool != null))
         'Parts': [
           for (final lesson in lessons)
-            if (lesson.tool != null ||
+            if (lesson.illustratedTool != null ||
                 lesson == PuzzleLesson.radioChannels ||
                 lesson == PuzzleLesson.interference)
               LessonEntry(lesson),

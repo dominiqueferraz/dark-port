@@ -208,7 +208,7 @@ class PuzzleObjective extends StatelessWidget {
       if (sheet.has(FiberPart.archive))
         terminal(
           FiberPart.archive,
-          run.dockReceipt == null ? 'Archive + token' : 'Archive unlocked',
+          'Archive + token',
           [1],
           run.ending?.won == true ? 1 : 0,
         ),

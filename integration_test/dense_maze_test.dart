@@ -116,15 +116,21 @@ void main() {
           await replayFit(tester, action, alreadyFitted: true);
         }
         await capture('built-$marks');
+        final reference = fitPieces(doubleSpiral, fits);
+        while (reference.pulses.length < 2 && reference.ending == null) {
+          reference.step();
+        }
+        expect(reference.pulses, hasLength(2));
+        final splitBeat = find.text('Beat ${reference.beat}');
         await tester.tap(find.byTooltip('Play'));
         final result = find.byKey(const ValueKey('maze-delivery-result'));
         final until = DateTime.now().add(const Duration(seconds: 75));
         var sawSplit = false;
         var sawUnlock = false;
         while (result.evaluate().isEmpty && DateTime.now().isBefore(until)) {
-          await tester.pump(const Duration(milliseconds: 120));
-          if (!sawSplit &&
-              find.text('2 pulses in flight').evaluate().isNotEmpty) {
+          await tester.pump(const Duration(milliseconds: 60));
+          if (!sawSplit && splitBeat.evaluate().isNotEmpty) {
+            expect(find.text('2 pulses in flight'), findsNothing);
             sawSplit = true;
             await capture('split-$marks');
           }
@@ -134,6 +140,8 @@ void main() {
                 widget.properties.label == 'A1' &&
                 widget.properties.value == 'Archive unlocked'
               ).evaluate().isNotEmpty) {
+            expect(find.text('Archive + token'), findsOneWidget);
+            expect(find.text('Archive unlocked'), findsNothing);
             sawUnlock = true;
             await capture('unlocked-$marks');
           }

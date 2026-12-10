@@ -2,13 +2,13 @@ import 'junction_maze.dart';
 import 'maze_grid.dart' show Cell;
 
 const terminalSignalsRule =
-    'Read OUT from left to right. Single bits use circles. Sequences use touching squares. The marks fill as bits arrive. A display tile lights when it matches its target.';
+    'The info panel shows the delivery goal and its progress. Read OUT from left to right. Single bits use circles. Sequences use touching squares. The marks fill as bits arrive. A display tile lights when it matches its target.';
 
 /// A mechanic listed in the guides and, when useful, introduced on the board.
 enum PuzzleLesson {
   introduction(
     'How to play',
-    'Drag the Straight until it lines up with the gap above your finger. Release, then tap it to turn. Tap the square junction to change the route. Press Play to watch the bit cross the join. Rewind to edit.',
+    'Drag the Straight until it lines up with the gap above your finger. Release, then tap it to turn. Tap the square junction to change the route. Press Play and follow the digit along the fiber. R1 lights on delivery. Rewind to edit.',
   ),
   source('Source', 'The source sends its marked bit along the arrow.'),
   receiver(
@@ -95,6 +95,11 @@ enum PuzzleLesson {
   coincidence.tool(BuildTool.coincidence),
   tripSwitch.tool(BuildTool.tripSwitch),
   invert.tool(BuildTool.invert),
+  printedInvert(
+    'Printed NOT',
+    'The printed NOT flips a bit that follows its arrow. Its arrow stays fixed relative to the fiber, even when the plate turns.',
+    fixedTool: BuildTool.invert,
+  ),
   copy.tool(BuildTool.copy),
   turn.tool(BuildTool.turn),
   toggle.tool(BuildTool.toggle),
@@ -106,6 +111,11 @@ enum PuzzleLesson {
   or.tool(BuildTool.or),
   laser.tool(BuildTool.laser),
   detector.tool(BuildTool.detector),
+  fixedDetector(
+    'Fixed detector',
+    'The round lens catches the beam. The first detector the beam reaches sends the recovered digit into its fiber on the next beat.',
+    fixedTool: BuildTool.detector,
+  ),
   mirror.tool(BuildTool.mirror),
   glassBlock.tool(BuildTool.glassBlock),
   glassWedge.tool(BuildTool.glassWedge),
@@ -122,17 +132,24 @@ enum PuzzleLesson {
     'Two calls on the same channel reaching one receiver on the same beat cancel there. Other receivers can still decode a single call. Change a fiber route or aim an antenna to separate the arrivals.',
   );
 
-  const PuzzleLesson(this._title, this._rule, {this.terminal}) : tool = null;
-  const PuzzleLesson.tool(this.tool) : _title = '', _rule = '', terminal = null;
+  const PuzzleLesson(this._title, this._rule, {this.terminal, this.fixedTool})
+    : tool = null;
+  const PuzzleLesson.tool(this.tool)
+    : _title = '', _rule = '', terminal = null, fixedTool = null;
 
   final String _title, _rule;
   final FiberPart? terminal;
   final BuildTool? tool;
+  final BuildTool? fixedTool;
+  BuildTool? get illustratedTool => tool ?? fixedTool;
   String get title => tool?.label ?? _title;
   String get rule => tool?.rule ?? _rule;
 
   static PuzzleLesson forTool(BuildTool tool) =>
       values.firstWhere((lesson) => lesson.tool == tool);
+
+  static FiberReceiver printedNotOn(MazeSheet sheet) =>
+      sheet.fixtures.firstWhere((fixture) => fixture.part == FiberPart.invert);
 
   bool get _showsIntro => switch (this) {
     source ||
@@ -184,6 +201,7 @@ enum PuzzleLesson {
     output =>
       'Send the digits to OUT in the order shown in the OUT row. Only one bit can arrive per beat.',
     dock => 'B0 registers the first 0 that follows its arrow.',
+    invert => 'Fit NOT and aim its arrow along the direction the bit travels. It changes 1 to 0 and 0 to 1.',
     _ => page.first.rule,
   };
 
@@ -192,11 +210,17 @@ enum PuzzleLesson {
     if (sheet == allMazeSheets.first) introduction,
     source,
     for (final fixture in sheet.fixtures)
-      if (fixture.part.clipTool case final tool?)
+      if (fixture.part == FiberPart.invert)
+        printedInvert
+      else if (fixture.part.clipTool case final tool?)
         forTool(tool)
       else
         values.firstWhere((lesson) => lesson.terminal == fixture.part),
-    for (final mount in sheet.materialMounts.values) forTool(mount.tool),
+    for (final mount in sheet.materialMounts.values)
+      if (mount.tool == BuildTool.detector && mount.fixed)
+        fixedDetector
+      else if (mount.tool != BuildTool.detector)
+        forTool(mount.tool),
     for (final tool in sheet.stock.keys) forTool(tool),
     if (sheet.radioMounts.isNotEmpty) ...{
       transceiver,

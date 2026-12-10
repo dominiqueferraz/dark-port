@@ -164,6 +164,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             listenable: lessonArtworkOffset,
             builder: (_, _) => _LessonBubble(
               pages: pages,
+              maze: widget.sheet,
               target: lessonTarget,
               onPresent: revealLesson,
               onAcknowledge: widget.onAcknowledge,
@@ -200,6 +201,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       return box.localToGlobal(grid.project(drawing.plateOrigin + point));
     }
     final cell = switch (lesson) {
+      PuzzleLesson.printedInvert => PuzzleLesson.printedNotOn(sheet).at,
+      PuzzleLesson.fixedDetector =>
+        sheet.materialMounts.entries
+            .firstWhere((e) => e.value.fixed && e.value.tool == BuildTool.detector)
+            .key,
       _ when tool != null && tool.material => sheet.materialMounts.entries.firstWhere((e) => e.value.tool == tool).key,
       PuzzleLesson.sliding => sheet.plates.firstWhere((p) => p.railOffset != null).origin,
       PuzzleLesson.introduction =>
@@ -822,37 +828,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   BuildTool get activeTool => dragging?.tool ?? selected;
 
-  String radioStatus(double progress) {
-    final collided = run.radioCollisions.where(
-      (cell) => layout.radioArrivedAt(run, cell, progress),
-    );
-    final decoded = run.radioHops.where(
-      (hop) =>
-          !run.radioCollisions.contains(hop.to) &&
-          layout.radioArrivedAt(run, hop.to, progress),
-    );
-    if (collided.isNotEmpty) {
-      return context.t('Interference at {cells} · {count} RX decoded', {
-        'cells': collided.map(cellLabel).join(', '),
-        'count': decoded.length,
-      });
-    }
-    if (decoded.length > 1) {
-      return context.t('Decoded at {count} receivers', {
-        'count': decoded.length,
-      });
-    }
-    if (decoded.isNotEmpty) {
-      return context.t('Radio received {digit}', {
-        'digit': decoded.first.digit,
-      });
-    }
-    if (run.radioMisses.isNotEmpty) {
-      return context.t(MazeEnding.radioUnheard.message);
-    }
-    return context.t('Radio bit in flight');
-  }
-
   @override
   Widget build(BuildContext context) {
     final end = run.ending;
@@ -871,28 +846,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         : end == null
         ? null
         : context.t(end.message);
-    final status = end != null || run.beat == 0
-        ? null
-        : run.radioInFlight || run.arrivingRadio.isNotEmpty
-        ? context.t('Radio bit in flight')
-        : receipt != null && receipt.beat == run.beat
-        ? (widget.sheet.has(FiberPart.archive)
-              ? context.t('B0 registered a 0. A1 is unlocked.')
-              : dockStatus)
-        : run.trippedPlates.isNotEmpty
-        ? context.t('Switch tripped. Plate changing stops.')
-        : run.pulses.length > 1
-        ? context.t('{n} pulses in flight', {'n': run.pulses.length})
-        : widget.sheet.dispatches.isNotEmpty
-        ? null
-        : context.t(
-            widget.sheet.simpleReceiver
-                ? 'Bit {digit}'
-                : run.token
-                ? 'Bit {digit} · carrying token'
-                : 'Bit {digit} · empty carrier',
-            {'digit': run.digit},
-          );
     final sheet = context.sheet;
     final accent = sheet.usesFiberConsole ? SheetStyle.fittingInk : sheet.ink;
     final stockTiles = [
@@ -1142,21 +1095,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         },
       ),
       objective: PuzzleObjective(run),
-      playbackMessage: end == MazeEnding.hexLocked
-          ? ExcludeSemantics(
-              child: Text(context.t(MazeEnding.hexLocked.message)),
-            )
-          : status == null
-          ? null
-          : !reduceMotion && run.arrivingRadio.isNotEmpty
-          ? AnimatedBuilder(
-              animation: travel,
-              builder: (_, _) =>
-                  Text(radioStatus(playbackBeat.opticalPhase(travel.value))),
-            )
-          : run.arrivingRadio.isNotEmpty
-          ? Text(radioStatus(1))
-          : Text(status),
       tray: PartsTray(stock: widget.sheet.stock.values, parts: stockTiles),
       tools: puzzleTools(
         context,
