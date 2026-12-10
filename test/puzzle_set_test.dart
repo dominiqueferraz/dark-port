@@ -1004,7 +1004,7 @@ void main() {
   });
 
   test('the plate rims retain their original padding and insert mounts', () {
-    for (final sheet in {...allMazeSheets, doubleSpiral}) {
+    for (final sheet in allMazeSheets) {
       final layout = MazeBoardLayout(sheet);
       for (final plate in sheet.plates) {
         final rim = layout.forPlate(plate).rim;
@@ -1131,7 +1131,7 @@ void main() {
   );
 
   test('stationary crossings and junctions clear the swept rim', () {
-    for (final sheet in {...allMazeSheets, doubleSpiral}) {
+    for (final sheet in allMazeSheets) {
       final crossings = {
         for (final e in sheet.outside.entries)
           if (e.value.length > 1) e.key,

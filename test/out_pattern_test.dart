@@ -22,7 +22,7 @@ void main() {
     await font.load();
   });
 
-  final sheets = {...allMazeSheets, doubleSpiral};
+  final sheets = allMazeSheets;
   test('each physical OUT station has an ordered delivery pattern', () {
     for (final sheet in sheets) {
       expect(

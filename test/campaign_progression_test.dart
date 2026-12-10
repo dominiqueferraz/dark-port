@@ -94,7 +94,7 @@ Iterable<JunctionMaze> routeEdits(MazeBuild build) sync* {
 }
 
 void main() {
-  for (final sheet in {...allMazeSheets, doubleSpiral}) {
+  for (final sheet in allMazeSheets) {
     test('${sheet.number} saves a bonus for an alternate build', () {
       final runs = referenceBuilds(sheet).toList();
       for (final run in runs) {
@@ -137,7 +137,7 @@ void main() {
   }
 
   test('reversing active clocks spoils the standard reference deliveries', () {
-    for (final sheet in [...allMazeSheets, doubleSpiral]) {
+    for (final sheet in allMazeSheets) {
       if (!sheet.stock.containsKey(BuildTool.clock)) continue;
       for (final (index, reference) in standardReferenceBuilds(sheet).indexed) {
         final run = JunctionMaze.fromBuild(reference.build);

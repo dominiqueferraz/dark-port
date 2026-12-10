@@ -427,7 +427,7 @@ void main() {
       (Size(1024, 768), EdgeInsets.fromLTRB(0, 24, 58, 0)),
     ];
     for (final style in SheetStyle.playerThemes) {
-      for (final sheet in {...allMazeSheets, doubleSpiral}) {
+      for (final sheet in allMazeSheets) {
         final run = JunctionMaze(sheet: sheet);
         final mounts = [
           for (var y = 0; y < sheet.height; y++)
@@ -591,7 +591,7 @@ void main() {
       final tileSizes = <(MazeSheet, BuildTool), Size>{};
       double? targetColumn;
       for (final style in SheetStyle.playerThemes) {
-        for (final sheet in {...allMazeSheets, doubleSpiral}) {
+        for (final sheet in allMazeSheets) {
           await t.pumpWidget(
             MaterialApp(
               home: SheetLook(

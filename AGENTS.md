@@ -11,7 +11,7 @@
 ## Puzzle progression
 
 - Give every puzzle, including teaching sheets, a meaningful routing choice. Replay a different passage or a different traversal order. Award Full Coverage where the build must choose how to cover the field.
-- For each routing fix, replay the pre-fix build and confirm the source-route audit flags the problem. If the audit misses it, extend it in the same change so it catches the same pattern on other sheets. Run it across the campaign and Maze Lab, then replay the corrected sheet’s intended routes.
+- For each routing fix, replay the pre-fix build and confirm the source-route audit flags the problem. If the audit misses it, extend it in the same change so it catches the same pattern on other sheets. Run it across the campaign, then replay the corrected sheet’s intended routes.
 - Verify what the player’s decision changes. Compare two builds and name the choice that changes delivery, the digit or receiver reached, traversal order, beats, or an earned star. When retaining a fixed lead or shortcut as a reviewed exception, cite a replay that shows where the remaining choice affects the solve.
 - For a suspected pacing problem, replay two builds and inspect the signal where their routes differ. Check the bit, the receiving inlet, the token or receipt, the operands that meet, or the plate passage that opens. A longer trip alone is insufficient. Add the observed counterexample to the route harness when an existing check misses it.
 - Use slots .1–.5 to teach the group’s defining mechanics. Starting at .6 in a group with predecessors, require a meaningful [callback](prd.md#2--callbacks) to an earlier group in every new or redesigned puzzle. Record which earlier sheet taught it and where it affects the solve.

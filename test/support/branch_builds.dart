@@ -1,6 +1,7 @@
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 
+import 'double_spiral_builds.dart';
 import 'plate_passages.dart';
 import 'group_builds.dart' show FitAction;
 
@@ -314,6 +315,18 @@ final branchBuilds = [
         (fit) => fit.$1 != BuildTool.junction,
       ),
       ...passage([(8, 5), (9, 5), (9, 4), (10, 4), (10, 3)]),
+    ],
+  ],
+  // Double Spiral
+  [
+    doubleSpiralDelivery,
+    doubleSpiralShortcut,
+    [
+      for (final fit in doubleSpiralDelivery)
+        if (fit.$1 == BuildTool.clock)
+          (BuildTool.clock, const Cell(9, 2), 3)
+        else
+          fit,
     ],
   ],
 ];

@@ -30,6 +30,7 @@ void main() {
     [(22, 3), (30, 5)],
     [(46, 3), (56, 5)],
     [(44, 3), (48, 5)],
+    [(63, 5), (57, 3), (61, 1)],
   ];
   for (final (i, sheet) in branchingPassages.sheets.indexed) {
     test(
@@ -62,11 +63,11 @@ void main() {
       },
     );
   }
-  test('Group 2 has nineteen stable identities', () {
+  test('Group 2 has twenty stable identities', () {
     expect(branchingPassages.sheets.map((s) => s.number), [
-      for (var i = 1; i <= 19; i++) '2.$i',
+      for (var i = 1; i <= 20; i++) '2.$i',
     ]);
-    expect([...puzzleSet.sheets, ...branchingPassages.sheets].map((s) => s.progressId).toSet(), hasLength(48));
+    expect([...puzzleSet.sheets, ...branchingPassages.sheets].map((s) => s.progressId).toSet(), hasLength(49));
   });
   test('Quarter Shift holds the shared clock on the first visit', () {
     final short = fitPieces(

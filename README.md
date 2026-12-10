@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Fiber Foundations** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 19 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 30 mazes about sending fiber bits by radio. Finish Last Broadcast to unlock **Route Memory**, 32 sheets that combine a one-bit register with XOR, AND, OR and hexadecimal displays.
+Dark Port is an offline fiber-routing puzzle game. Choose **Play**, then open **Fiber Foundations** in **Endless Mode**. Completing its 29 sheets unlocks **Branching Passages**, 20 mazes built around Turn, Toggle and Sorter. Finish Spiral Relay to unlock **Radio Links**, 30 mazes about sending fiber bits by radio. Finish Last Broadcast to unlock **Route Memory**, 32 sheets that combine a one-bit register with XOR, AND, OR and hexadecimal displays.
 
 First Fiber teaches building and playback in one bubble. Later tips introduce new mechanics and group parts that work together. Crossing shows all three pairings. Tap anywhere to advance or close a tip. Open the sheet’s **Parts guide** for its pieces and terminals, or **How to play** on the title screen to revisit your discoveries.
 
@@ -45,7 +45,7 @@ Sliding Plates opens after Final Dispatch. A trip switch moves an empty plate be
 
 Timed Passages opens after Receipt Handoff (5.16) and has 21 sheets. A shutter admits a bit on odd or even beats. A coil holds it for one beat, and SYNC needs a 1 at each inlet on the same beat. The first five sheets teach those rules. Later boards let the player turn a plate with a bit still on it, move the same coil between two crossings, and route a second bit into a gate whose first inlet is already full. The last three sheets offer separate Short Passage and Full Coverage builds. Final Window brings radio, memory and both kinds of plate movement into one timed dispatch. [Timed Passages builds](switchback-maze-plan.md#group-6--timed-passages)
 
-Materials Lab opens after Final Window (6.21). Its 21 sheets bring the campaign to 172. Fit a laser and detector to carry a digit across open space. A mirror turns the beam, a single-cell glass block shifts it sideways, and a single-cell wedge changes its angle. On Listening Screen, a copper screen selects which of two simultaneous radio calls reaches the receiver. Later builds combine the optical route with stored bits, logic gates and moving plates. The final three sheets award Full Coverage. On Final Exposure, follow the cells the beam actually crosses between fittings, then bring the radio reply to B0 before the token reaches A1. [Materials Lab builds](switchback-maze-plan.md#group-7--materials-lab)
+Materials Lab opens after Final Window (6.21). Its 21 sheets bring the campaign to 173. Fit a laser and detector to carry a digit across open space. A mirror turns the beam, a single-cell glass block shifts it sideways, and a single-cell wedge changes its angle. On Listening Screen, a copper screen selects which of two simultaneous radio calls reaches the receiver. Later builds combine the optical route with stored bits, logic gates and moving plates. The final three sheets award Full Coverage. On Final Exposure, follow the cells the beam actually crosses between fittings, then bring the radio reply to B0 before the token reaches A1. [Materials Lab builds](switchback-maze-plan.md#group-7--materials-lab)
 
 Groups 2–5 each have three optional construction sheets after the group finale. Lay connected passages across an open plate as in 1.9 Switchback. Completing a finale opens both its construction sheets in sequence and the next group, where available. [Construction sheets and routes](switchback-maze-plan.md#construction-plates)
 
@@ -57,11 +57,11 @@ Run `flutter pub get` and `flutter devices` from this directory. With an iPhone 
 
 Use the same command for a booted iOS simulator. For Android, run `flutter run -d <device-id>`.
 
-## Dense maze playtest
+## Double Spiral
 
-Launch with `flutter run --flavor DarkPort --dart-define=DENSE_MAZE=true -d <device-id>`, then choose **Play → Maze Lab → Double Spiral**. This build opens a one-sheet lab with its own progress ID. Launch normally to play the campaign.
+Open **Play → Branching Passages → 2.20 Double Spiral** after completing Turning Loom (2.19). Previously earned Double Spiral stars count toward Branching Passages.
 
-Double Spiral sends one bit into a 13 × 7 board with two clock-driven discs. Copy splits it between the discs. The duplicate turns B for the returning carrier, then becomes the 0 needed at the dock. Two bits share the central Sorter and reach the receivers through one Toggle. Full Coverage visits all 91 cells in 63 beats. A crossing shortens delivery to 57 beats. To replay both builds on a simulator, run `flutter test --flavor DarkPort --dart-define=DENSE_MAZE=true -d <device-id> integration_test/dense_maze_test.dart`.
+Double Spiral sends one bit into a 13 × 7 board with two clock-driven discs. Copy splits it between the discs. The duplicate turns B for the returning carrier, then becomes the 0 needed at the dock. Two bits share the central Sorter and reach the receivers through one Toggle. Full Coverage visits all 91 cells in 63 beats. A crossing shortens delivery to 57 beats. To replay both builds on a simulator, run `flutter test --flavor DarkPort -d <device-id> integration_test/dense_maze_test.dart`.
 
 ## Archive for iPhone and iPad
 
@@ -73,13 +73,13 @@ The next build number is the highest saved or successfully archived number, plus
 
 ## Verify
 
-Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 16 Group 2 sheets. Run the same command with `integration_test/radio_links_test.dart` for Radio Links and with `integration_test/route_memory_test.dart` for Route Memory. Run `integration_test/sliding_plates_test.dart` the same way to replay all 32 Group 5 builds. Use `integration_test/timed_passages_test.dart` for all 42 Group 6 builds in both themes. Run `integration_test/materials_lab_test.dart` the same way for Group 7.
+Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 20 Group 2 sheets. Run the same command with `integration_test/radio_links_test.dart` for Radio Links and with `integration_test/route_memory_test.dart` for Route Memory. Run `integration_test/sliding_plates_test.dart` the same way to replay all 32 Group 5 builds. Use `integration_test/timed_passages_test.dart` for all 42 Group 6 builds in both themes. Run `integration_test/materials_lab_test.dart` the same way for Group 7.
 
 Run `flutter test test/board_alignment_test.dart` to audit visible board alignment at Fit. It measures the outermost painted components across compact, phone, and tablet viewports. It reports signed offsets from the safe viewport center and fails if a board is more than 2 points off center on either axis.
 
 ### Audit source routes
 
-The regular Flutter suite audits every registered campaign sheet and Maze Lab’s Double Spiral. Run the following command for the per-level report.
+The regular Flutter suite audits every registered campaign sheet. Run the following command for the per-level report.
 
 ```sh
 flutter test --reporter expanded --dart-define=ROUTE_AUDIT_REPORT=true test/source_route_audit_test.dart

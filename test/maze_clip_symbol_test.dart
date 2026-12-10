@@ -31,7 +31,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('every CLK mount cycles through both arrows on each available target', () {
-    for (final sheet in {...allMazeSheets, doubleSpiral}) {
+    for (final sheet in allMazeSheets) {
       final run = JunctionMaze(sheet: sheet);
       final targets = [
         for (var i = 0; i < run.rotations.length; i++)

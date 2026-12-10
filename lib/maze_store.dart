@@ -88,6 +88,8 @@ class MazeStore {
           ? _previousUnlocks(stars, opened)
           : {
               ...Set<String>.from(saved['unlocked'] as List? ?? []),
+              // The former standalone sheet was open on a player's first visit.
+              if (opened.contains(doubleSpiral.progressId)) doubleSpiral.progressId,
               // Saved Dispatch used to open Held Comparison directly.
               if (saved['version'] == 3 &&
                   ((stars['memory-saved-dispatch'] ?? 0) & 1) != 0)

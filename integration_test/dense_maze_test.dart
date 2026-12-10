@@ -27,6 +27,10 @@ void main() {
       final store = MazeStore(
         locate: () async => File('${dir.path}/progress.json'),
       );
+      await store.write({
+        for (final sheet in allMazeSheets.takeWhile((sheet) => sheet != doubleSpiral))
+          sheet.progressId: 1,
+      });
       final settings = SettingsStore(
         locate: () async => File('${dir.path}/settings.json'),
       );
@@ -68,16 +72,21 @@ void main() {
       }
 
       await tap(find.text('Play'));
-      await tap(find.byKey(const ValueKey('group-1')));
+      await tap(find.byKey(const ValueKey('group-2')));
       Future<void> press(String key, [int times = 1]) async {
         for (var i = 0; i < times; i++) {
           await tap(find.byKey(ValueKey(key)));
         }
       }
 
+      final card = find.byKey(ValueKey('open-${doubleSpiral.progressId}'));
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: card, matching: find.text('2.20')), findsOneWidget);
+      await capture('campaign');
       for (final marks in [5, 7]) {
         await press('open-${doubleSpiral.progressId}');
-          await dismissPuzzleTips(tester);
+        await dismissPuzzleTips(tester);
         if (marks == 5) await capture('opening');
         final fits = marks == 5 ? doubleSpiralDelivery : doubleSpiralShortcut;
         for (final action in fits) {
@@ -140,6 +149,6 @@ void main() {
         await capture('solved-$marks');
         await tap(find.byTooltip('Back to group'));
       }
-    }, skip: !const bool.fromEnvironment('DENSE_MAZE'));
+    });
   }
 }

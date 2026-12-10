@@ -32,7 +32,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('published puzzles use their route length to set the beat', () {
-    for (final sheet in [...allMazeSheets, doubleSpiral]) {
+    for (final sheet in allMazeSheets) {
       expect(
         sheet.parBeats ?? sheet.routeGoal.beatLimit ?? sheet.referenceBeats,
         isNotNull,

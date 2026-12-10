@@ -262,7 +262,7 @@ void main() {
   );
 
   const report = bool.fromEnvironment('ROUTE_AUDIT_REPORT');
-  final sheets = {...allMazeSheets, doubleSpiral};
+  final sheets = allMazeSheets;
   const parallel = bool.fromEnvironment('ROUTE_AUDIT_PARALLEL');
   const sites = int.fromEnvironment('ROUTE_AUDIT_SITES', defaultValue: 2);
   const beats = int.fromEnvironment('ROUTE_AUDIT_BEATS', defaultValue: 640);

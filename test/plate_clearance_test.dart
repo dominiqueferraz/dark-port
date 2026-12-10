@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('outside hardware clears the entire plate sweep on every sheet', () {
     final problems = <String>[];
-    for (final sheet in [...allMazeSheets, doubleSpiral]) {
+    for (final sheet in allMazeSheets) {
       final run = JunctionMaze(sheet: sheet);
       final numbered = {
         for (final d in sheet.dispatches) ...[d.source, d.sink],

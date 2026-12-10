@@ -1,6 +1,6 @@
 # Switchback maze plan
 
-The campaign has 172 playable sheets. Fiber Foundations has 29, Branching Passages 19, Radio Links 30, Route Memory 32, Sliding Plates 20, Timed Passages 21 and Materials Lab 21. Completing Final Window (6.21) opens Materials Lab (7.1). The group register also includes the optional construction and display sheets after the finales of Groups 2–5. Phase Links is proposed for Group 8.
+The campaign has 173 playable sheets. Fiber Foundations has 29, Branching Passages 20, Radio Links 30, Route Memory 32, Sliding Plates 20, Timed Passages 21 and Materials Lab 21. Completing Final Window (6.21) opens Materials Lab (7.1). The group register also includes the optional construction and display sheets after the finales of Groups 2–5. Phase Links is proposed for Group 8.
 
 ## Fiber maze groups
 
@@ -89,7 +89,7 @@ The compact returns preserve the original builds on the plate and their station 
 
 ## Group 2 · Branching Passages
 
-Completing Last Collection opens 16 sheets with 48 stars. Toggle sends successive arrivals straight, right, straight, starting afresh on Rewind. Sorter sends 0 straight and 1 right. Both accept bits at the rear. Turn joins rear and side arrivals onto its arrow. Fit these parts in an outlined branch socket and tap to rotate them before launch. Installed routing parts keep their orientation throughout a run. A Toggle's brighter arrow shows where the next bit will go. Simultaneous arrivals take turns in pulse launch order.
+Completing Last Collection opens Branching Passages, a group of 20 sheets with 64 stars. Spiral Relay (2.16) opens Radio Links. Three construction sheets and Double Spiral follow within Group 2. Toggle sends successive arrivals straight, right, straight, starting afresh on Rewind. Sorter sends 0 straight and 1 right. Both accept bits at the rear. Turn joins rear and side arrivals onto its arrow. Fit these parts in an outlined branch socket and tap to rotate them before launch. Installed routing parts keep their orientation throughout a run. A Toggle's brighter arrow shows where the next bit will go. Simultaneous arrivals take turns in pulse launch order.
 
 | Sheet | Routing decision and earlier lesson | Short / longer beats |
 | --- | --- | ---: |
@@ -109,6 +109,7 @@ Completing Last Collection opens 16 sheets with 48 stars. Toggle sends successiv
 | 2.14 · Latch Loop | B0 from 1.8 must see 0 on the first Toggle return. The upper printed NOT restores 1 for R1. Bridging the crossing saves four beats and needs a loose NOT on the exit. | 23 / 27 |
 | 2.15 · Polarity Loop | Use the western printed NOT to register the 0 at B0 from 1.8, or supply the digit with a loose inverter. Swapping the Sorter and Turn changes which return visits every cell. | 20 / 30 / 32 / 34 |
 | 2.16 · Spiral Relay | As in **1.13 Two Arrivals**, Copy sends the clock command and carrier along separate fibers. The duplicate clocks the insert before NOT. Both bits pass through the same Sorter and Toggle. Trade the straight and elbow at D1 and D2 for a 58-beat delivery. Patch J2 as well for par. | 52 / 58 / 70 |
+| 2.20 · Double Spiral (after the three construction sheets) | Use Copy from 1.14 to send the duplicate through CLK before NOT. The Sorter separates the two digits and Toggle sends the 0 to B0 before the token-bearing 1 reaches A1. A crossing shortens the carrier’s return. | 57 / 61 / 63 |
 
 The Full Coverage finales visit all 20, 25 and 84 grid cells respectively and earn Full Coverage. The first thirteen sheets each offer Short Passage. Their alternate builds earn Token Run, except on Signed Return and Home Signal where A1 already requires a token. Take the outer inverter lead for Inverter Loop on Signed Return or the printed clock lead for Fixed Clock Return on Home Signal. An engine check of all 5,309 legal builds with up to two fittings found zero deliveries across those ten sheets. The [reference builds](test/support/branch_builds.dart) record every fitting and orientation. The [engine tests](test/branching_passages_test.dart) replay each build, rotate a decisive component to check a near miss, and replay the restored launch state. The [iPhone walkthrough](integration_test/branching_passages_test.dart) fits and plays the reference builds on every sheet.
 
@@ -391,7 +392,7 @@ The original variety review traced 241 reference builds across the first 113 cam
 
 ## Implementation and playtest order
 
-All 172 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All 173 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

@@ -373,6 +373,7 @@ final branchingPassages = MazeGroup(
   'assets/groups/branching-passages.webp',
   _branchingSheets,
   _branchConstruction,
+  [doubleSpiral],
 );
 final radioLinks = MazeGroup(
   3,
@@ -400,14 +401,10 @@ final timedPassages = MazeGroup(
   'assets/groups/timed-passages.webp',
   _timedSheets,
 );
-final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
-    ? [
-        MazeGroup(1, 'Maze Lab', 'assets/groups/maze-lab.webp', [doubleSpiral]),
-      ]
-    : [
-        puzzleSet, branchingPassages, radioLinks, routeMemory, slidingPlates,
-        timedPassages, materialsLab,
-      ];
+final mazeGroups = [
+  puzzleSet, branchingPassages, radioLinks, routeMemory, slidingPlates,
+  timedPassages, materialsLab,
+];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];
 
 class MazePlate {

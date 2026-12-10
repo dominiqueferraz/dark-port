@@ -1,8 +1,6 @@
 import 'package:dark_port/junction_maze.dart';
-import 'package:dark_port/maze_grid.dart';
 
 import 'branch_builds.dart';
-import 'double_spiral_builds.dart';
 import 'expanded_final_state_builds.dart';
 import 'group_builds.dart';
 import 'maze_replay.dart';
@@ -20,17 +18,7 @@ Iterable<JunctionMaze> referenceBuilds(MazeSheet sheet) sync* {
 }
 
 Iterable<JunctionMaze> standardReferenceBuilds(MazeSheet sheet) sync* {
-  if (sheet == doubleSpiral) {
-    yield fitPieces(sheet, doubleSpiralDelivery);
-    yield fitPieces(sheet, doubleSpiralShortcut);
-    yield fitPieces(sheet, [
-      for (final fit in doubleSpiralDelivery)
-        if (fit.$1 == BuildTool.clock)
-          (BuildTool.clock, const Cell(9, 2), 3)
-        else
-          fit,
-    ]);
-  } else if (sheet.group == 1) {
+  if (sheet.group == 1) {
     for (final route in routes[sheet.slot]!) {
       yield assemble(sheet.slot, route);
     }

@@ -3,7 +3,8 @@ part of 'junction_maze.dart';
 // Each axle supplies the nine cells of its disc, including the eight dots
 // around its letter. The fixed fibers meet all eight contacts on each disc.
 final doubleSpiral = _chart(
-  slot: 1,
+  group: 2,
+  slot: 20,
   fillPlayingArea: true,
   coverageStar: true,
   progressId: 'lab-double-spiral-clocked-archive',

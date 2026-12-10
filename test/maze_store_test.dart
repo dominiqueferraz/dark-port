@@ -38,6 +38,16 @@ void main() {
     expect(isMazeSheetOpen(sheets[5], priorLab, {}), isFalse);
   });
 
+  test('Turning Loom opens Double Spiral and existing stars count in Group 2', () {
+    expect(prerequisiteFor(doubleSpiral)?.progressId, 'branch-turning-loom');
+    expect(isMazeSheetOpen(doubleSpiral, {branchingPassages.finale.progressId: 1}, {}), isFalse);
+    expect(isMazeSheetOpen(doubleSpiral, {'branch-turning-loom': 1}, {}), isTrue);
+    const saved = {'lab-double-spiral-clocked-archive': 5};
+    expect(isMazeGroupOpen(branchingPassages, saved, {}), isTrue);
+    expect(isMazeSheetOpen(doubleSpiral, saved, {}), isTrue);
+    expect(doubleSpiral.earnedStars(saved[doubleSpiral.progressId]!), 2);
+  });
+
   test('Stop Check opens after Waiting Ferry', () {
     final previous = slidingPlates.construction.last;
     expect(
@@ -76,6 +86,11 @@ void main() {
       final store = open();
       expect(await store.load(), isEmpty);
       final file = File('${directory.path}/maze-v1.json');
+      await file.writeAsString('{"version":4,"stars":{},"opened":["lab-double-spiral-clocked-archive"]}');
+      final standalone = await open().loadProgress();
+      expect(isMazeGroupOpen(branchingPassages, standalone.stars, standalone.unlocked), isTrue);
+      expect(isMazeSheetOpen(doubleSpiral, standalone.stars, standalone.unlocked), isTrue);
+      expect(standalone.stars, isEmpty);
       await file.writeAsString('["second-pass","return-crossing","1.1"]');
       expect(await open().load(), {
         'second-pass': 1,
