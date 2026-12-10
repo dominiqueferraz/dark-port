@@ -13,7 +13,7 @@ void main() {
         for (final (routeIndex, route) in timedBuilds[index].indexed) {
           final run = assembleRoute(sheet, route);
           final admissions = <int>[];
-          while (run.ending == null && run.beat < 20) {
+          while (run.ending == null && run.beat <= route.beats) {
             run.step();
             if (run.activatedFittings.any(
               (at) => run.readerAt(at)?.part == FiberPart.shutter,
@@ -21,9 +21,21 @@ void main() {
               admissions.add(run.beat);
             }
           }
-          expect(admissions, [
-            (index == 0 ? [5, 6] : [8, 12])[routeIndex],
-          ]);
+          const shutterBeats = [
+            [
+              [5],
+              [6],
+            ],
+            [
+              [8],
+              [12],
+            ],
+            [
+              [3, 10],
+              [3, 28],
+            ],
+          ];
+          expect(admissions, shutterBeats[index][routeIndex]);
           expect(
             (run.ending, run.beat, run.solutionStars),
             (MazeEnding.lit, route.beats, route.stars),
@@ -33,6 +45,76 @@ void main() {
       },
     );
   }
+
+  test(
+    'Two Shutters changes which side the carrier leaves on the clock beat',
+    () {
+      final sheet = timedPassages.sheets[2];
+      for (final (index, route) in timedBuilds[2].indexed) {
+        final run = assembleRoute(sheet, route);
+        final carrier = run.pulses.single;
+        final clockBeat = index == 0 ? 6 : 7;
+        while (run.ending == null && run.beat < clockBeat - 1) {
+          run.step();
+        }
+        if (index == 0) {
+          expect(
+            (carrier.position, carrier.heldInCoil),
+            (const Cell(6, 3), true),
+          );
+        } else {
+          expect(
+            (carrier.position, carrier.heldInCoil),
+            (const Cell(7, 3), false),
+          );
+        }
+        run.step();
+        expect(run.clockReads.single.turn, 1);
+        expect(run.turns, 1);
+        expect((
+          carrier.position,
+          carrier.heading,
+        ), index == 0 ? (const Cell(7, 2), 1) : (const Cell(8, 3), 0));
+        run.step();
+        expect(
+          carrier.position,
+          index == 0 ? const Cell(7, 3) : const Cell(9, 3),
+        );
+        play(run);
+        expect(carrier.tokens, index);
+      }
+    },
+  );
+
+  test('Two Shutters stops a mistimed pulse at each of its three checks', () {
+    final sheet = timedPassages.sheets[2];
+    // Delaying both branches makes the carrier late at the entrance shutter.
+    final earlyCoil = fitPieces(sheet, [
+      (BuildTool.delayCoil, const Cell(2, 3), 1),
+    ]);
+    play(earlyCoil);
+    expect(
+      (earlyCoil.ending, earlyCoil.beat, earlyCoil.position),
+      (MazeEnding.closedShutter, 4, const Cell(4, 3)),
+    );
+
+    // With neither pulse held, the plate closes its east passage under the bit.
+    final noCoil = JunctionMaze(sheet: sheet);
+    play(noCoil);
+    expect(
+      (noCoil.ending, noCoil.turns, noCoil.openJoint),
+      (MazeEnding.openEnd, 1, const Cell(8, 3)),
+    );
+
+    // The clock now fires in time for the outer route, but its bypass skips
+    // the printed coil. The bit crosses the turned plate and reaches H7 on odd.
+    final bypass = fitPieces(sheet, timedBuilds[2].last.fits);
+    play(bypass);
+    expect(
+      (bypass.ending, bypass.beat, bypass.position),
+      (MazeEnding.closedShutter, 21, const Cell(7, 6)),
+    );
+  });
 
   test('each route rejects a one-beat mismatch at its shutter', () {
     for (final (i, route) in timedBuilds.first.indexed) {

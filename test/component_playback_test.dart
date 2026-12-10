@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
@@ -10,6 +12,7 @@ import 'support/board_paint.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
 import 'support/rail_builds.dart';
+import 'support/timed_builds.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -59,6 +62,29 @@ void main() {
   });
 
   for (final style in SheetStyle.playerThemes) {
+    testWidgets('${style.name} keeps the held bit on the turning coil', (t) async {
+      final sheet = timedPassages.sheets[2];
+      final layout = MazeBoardLayout(sheet);
+      await openSheet(t, sheet, style, reduceMotion: false);
+      await replayFit(t, timedBuilds[2].first.fits.single);
+      await settleArtworkFit(t);
+      await t.tap(find.byTooltip('Play'));
+      await t.pump();
+      final beat = JunctionMazeRoom.beatDurationFor(sheet);
+      for (var n = 1; n < 6; n++) {
+        await t.pump(beat);
+      }
+      await t.pump(beat ~/ 2);
+      expect(find.text('Beat 6'), findsOneWidget);
+      // Halfway from west to north, sample the signal beside its white numeral.
+      final axis = layout.point(const Cell(7, 3));
+      final halfway = Offset.fromDirection(-3 * math.pi / 4);
+      final badge = axis + halfway + const Offset(0, -.54);
+      expect(await sampleBoard(t, layout, badge + const Offset(-.185, 0)), style.signalInk);
+      await t.tap(find.byTooltip('Rewind'));
+      await t.pump();
+    });
+
     testWidgets('${style.name} briefly outlines T1 at pickup', (t) async {
       final sheet = MazeSheet.atSlot(2);
       final layout = MazeBoardLayout(sheet);

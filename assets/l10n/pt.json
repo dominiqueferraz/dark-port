@@ -1,4 +1,7 @@
 {
+  "Two Shutters": "Dois obturadores",
+  "Time the turn to pass both shutters and deliver the 1 to R1.": "Sincronize o giro para passar pelos dois obturadores e levar o 1 até R1.",
+  "The copy takes the lower lead to CLK. A coil on the plate can carry the original bit through the turn. A coil on the clock lead delays the turn itself.": "A cópia segue pela fibra inferior até CLK. Uma bobina na placa pode levar o bit original junto com ela durante o giro. Na fibra que leva a CLK, a bobina atrasa o próprio giro.",
   "Timed Passages": "Passagens temporizadas",
   "Open Beat": "Pulso aberto",
   "One Beat Later": "Um pulso depois",
@@ -13,7 +16,7 @@
   "Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.": "Escolha uma lacuna e encaixe o obturador. Conte os passos até ele. Toque para selecionar pulsos de chegada ímpares (1·3) ou pares (2·4).",
   "A coil holds the bit for one extra beat. Fit one before the printed shutter or look for a route with a coil already on it.": "A bobina retém o bit por um pulso a mais. Encaixe uma antes do obturador fixo ou procure um caminho que já tenha uma bobina.",
   "Fit the shutter in a gap or on a straight fiber. Tap it to select odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. A bit passes from either side if its arrival beat matches. A printed shutter keeps its setting.": "Encaixe o obturador em uma lacuna ou em uma fibra reta. Toque nele para escolher pulsos ímpares (1·3) ou pares (2·4). O primeiro passo a partir da fonte conta como pulso 1. O bit pode vir de qualquer lado e passa se chegar no tempo certo. O obturador fixo mantém seu ajuste.",
-  "Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay.": "Encaixe a bobina em uma fibra reta. Cada bit fica nela por um pulso a mais e segue com o mesmo dígito e as fichas que carrega. A bobina fixa produz o mesmo atraso.",
+  "Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay. If the plate turns during the hold, the coil carries the bit and turns its exit with it.": "Encaixe a bobina em uma fibra reta. Cada bit fica nela por um pulso a mais e segue com o mesmo dígito e as fichas que carrega. A bobina fixa produz o mesmo atraso. Se a placa girar enquanto a bobina retém o bit, ele gira junto e acompanha a nova direção da saída.",
   "Stop Check": "Teste das paradas",
   "Align the two plates to complete the circuit.": "Alinhe as duas placas para completar o circuito.",
   "Plate readout": "Leitura das placas",

@@ -27,4 +27,18 @@ const timedBuilds = <List<ReplayRoute>>[
     ),
     (fits: [], junctions: [(Cell(7, 2), 2)], beats: 13, stars: 5),
   ],
+  [
+    (
+      fits: [(BuildTool.delayCoil, Cell(6, 3), 1)],
+      junctions: [],
+      beats: 11,
+      stars: 3,
+    ),
+    (
+      fits: [(BuildTool.delayCoil, Cell(3, 5), 1)],
+      junctions: [(Cell(10, 3), 2)],
+      beats: 29,
+      stars: 5,
+    ),
+  ],
 ];

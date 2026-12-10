@@ -2819,44 +2819,50 @@ class _FiberDrawing extends CustomPainter {
         tint,
       );
     }
+
+    // Use the same animated frame for the fitting and any bit held inside it.
+    double placeFitting(Cell cell) {
+      final owner = board.plateIndex(cell);
+      final center = layout.point(cell);
+      var carrierTurns = 0.0;
+      if (owner >= 0) {
+        final plate = board.plates[owner];
+        final drawing = layout.forPlate(plate);
+        void turnAround(Offset axis, double turns) {
+          carrierTurns += turns;
+          canvas.translate(axis.dx, axis.dy);
+          canvas.rotate(turns * math.pi / 2);
+          canvas.translate(-axis.dx, -axis.dy);
+        }
+
+        if (plate.railOffset != null) {
+          final shift = drawing.railTravel * angle(owner);
+          canvas.translate(shift.dx, shift.dy);
+        } else if (plate.rotates) {
+          turnAround(
+            drawing.plateOrigin + drawing.rim.center,
+            angle(owner),
+          );
+        }
+        final rotor =
+            board.rotorCells[(plate: owner, local: cell - plate.origin)];
+        if (rotor != null) {
+          final insert = board.rotors[rotor];
+          turnAround(
+            drawing.plateOrigin + drawing.localPoint(insert.center),
+            angle(board.plates.length + rotor) - insert.openingTurns,
+          );
+        }
+      }
+      canvas.translate(center.dx, center.dy);
+      return carrierTurns;
+    }
+
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
       if (d.at == dragging && run.build.readers.containsKey(d.at)) continue;
       if (d.part.clipTool case final tool?) {
-        final owner = board.plateIndex(d.at);
-        final center = layout.point(d.at);
-        var carrierTurns = 0.0;
         canvas.save();
-        if (owner >= 0) {
-          final plate = board.plates[owner];
-          final drawing = layout.forPlate(plate);
-          void turnAround(Offset axis, double turns) {
-            carrierTurns += turns;
-            canvas.translate(axis.dx, axis.dy);
-            canvas.rotate(turns * math.pi / 2);
-            canvas.translate(-axis.dx, -axis.dy);
-          }
-
-          if (plate.railOffset != null) {
-            final shift = drawing.railTravel * angle(owner);
-            canvas.translate(shift.dx, shift.dy);
-          } else if (plate.rotates) {
-            turnAround(
-              drawing.plateOrigin + drawing.rim.center,
-              angle(owner),
-            );
-          }
-          final rotor =
-              board.rotorCells[(plate: owner, local: d.at - plate.origin)];
-          if (rotor != null) {
-            final insert = board.rotors[rotor];
-            turnAround(
-              drawing.plateOrigin + drawing.localPoint(insert.center),
-              angle(board.plates.length + rotor) - insert.openingTurns,
-            );
-          }
-        }
-        canvas.save();
-        canvas.translate(center.dx, center.dy);
+        final carrierTurns = placeFitting(d.at);
         // Leave the supplied fiber ends visible beside the socket fitting.
         final scale = MazeBoardLayout.deviceScale(u);
         canvas.scale(board.isComponentSocket(d.at) ? math.min(scale, .65) : scale);
@@ -2877,7 +2883,6 @@ class _FiberDrawing extends CustomPainter {
               : tool.memoryClip ? 'M${run.registerBit}'
               : tool.gate ? run.gateReading(d.at) : null,
         );
-        canvas.restore();
         canvas.restore();
         continue;
       }
@@ -2928,8 +2933,13 @@ class _FiberDrawing extends CustomPainter {
         final shift = device != null
             ? vec(pulse.heading) * .35
             : Offset.zero;
+        if (atCoil) {
+          canvas.save();
+          final turns = placeFitting(device!.at);
+          canvas.rotate(-turns * math.pi / 2);
+        }
         final pos = atCoil
-            ? c + Offset(0, pulse.position.y == 0 ? .54 : -.54)
+            ? Offset(0, pulse.position.y == 0 ? .54 : -.54)
             : sheet.usesEnamel && head != null && device == null
             ? head
             : head == null
@@ -2964,6 +2974,7 @@ class _FiberDrawing extends CustomPainter {
           .32,
           Colors.white,
         );
+        if (atCoil) canvas.restore();
       }
     }
     canvas.restore();

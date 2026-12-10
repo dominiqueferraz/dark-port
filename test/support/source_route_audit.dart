@@ -177,6 +177,7 @@ class _Replay {
     while (run.ending == null && run.beat < 2500 && run.pulses.length <= 256) {
       final before = run.pulses.toSet();
       final contacts = <(MazePulse, Cell, int, int, FiberReceiver)>[];
+      final coils = <(MazePulse, Cell, int)>[];
       final transfers = <(MazePulse, Cell, int, String)>[];
       final arrivals = <(MazePulse, Cell, bool, int, _Lead)>[];
       final devices = <Cell, FiberPart>{};
@@ -184,7 +185,10 @@ class _Replay {
       final values = <MazePulse, (Cell, String)>{};
       final incoming = <MazePulse, int>{};
       for (final pulse in before) {
-        if (pulse.heldInCoil) continue;
+        if (pulse.heldInCoil) {
+          coils.add((pulse, pulse.position, pulse.heading));
+          continue;
+        }
         final next = pulse.position + headings[pulse.heading];
         final cell = _launchCell(run, next);
         final originPlate = run.plateAt(pulse.position),
@@ -206,6 +210,7 @@ class _Replay {
         }
         final device = run.readerAt(next);
         final part = device?.part;
+        if (part == FiberPart.delayCoil) coils.add((pulse, next, pulse.heading));
         if (device != null && device.reads(pulse.heading)) {
           contacts.add((pulse, next, pulse.heading, pulse.digit, device));
         }
@@ -289,6 +294,15 @@ class _Replay {
         }
       }
       run.step();
+      for (final (pulse, from, heading) in coils) {
+        if (run.readerAt(pulse.position)?.part != FiberPart.delayCoil ||
+            (pulse.position == from && pulse.heading == heading)) {
+          continue;
+        }
+        final direction = const ['east', 'south', 'west', 'north'][pulse.heading];
+        record('Carried bit', '${pulse.digit} at ${cellLabel(from)} '
+            'to ${cellLabel(pulse.position)} facing $direction');
+      }
       for (final (pulse, at, plate, transfer) in transfers) {
         if (pulse.position == at && !run.justLaunched) {
           record('Plate ${plate + 1}', transfer);

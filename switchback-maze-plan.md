@@ -1,6 +1,6 @@
 # Switchback maze plan
 
-Fiber Foundations contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates adds 16 sheets, from First Slide through Receipt Handoff. Groups 6–8 are proposals.
+Fiber Foundations contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates adds 16 sheets, from First Slide through Receipt Handoff. Timed Passages opens with three playable sheets, from Open Beat through Two Shutters. Groups 7 and 8 are proposals.
 
 ## Fiber maze groups
 
@@ -302,20 +302,21 @@ The following builds extend final-state awards to 25 campaign sheets. Each targe
 
 ## Group 6 · Timed Passages
 
-The first two sheets are playable after Receipt Handoff (5.16). They teach timing on one pulse before asking the player to align a pair. A **shutter** opens on either odd or even beats. A printed shutter has a fixed setting. Set a loose shutter before launch. A pulse arriving on a closed beat stops there. A **delay coil** adds one beat to each pulse's passage, preserving its digit and tokens. The planned **coincidence gate** emits one `1` when exactly one `1` arrives at each of its two inlets on the same beat. Arrivals expire at the end of that beat. A successful output carries the arriving tokens. Copy supplies the pair, with the original retaining its tokens as in 1.13. Show a shutter's open beat, a pulse held in a coil and both gate arrivals while stepping.
+Receipt Handoff (5.16) unlocks the first three sheets. The first pair teaches timing on a single pulse. The third splits off a copy to clock a plate while the original is crossing it. A **shutter** opens on either odd or even beats. A printed shutter has a fixed setting. Set a loose shutter before launch. A pulse arriving on a closed beat stops there. A **delay coil** adds one beat to each pulse's passage, preserving its digit and tokens. The planned **coincidence gate** emits one `1` when exactly one `1` arrives at each of its two inlets on the same beat. Arrivals expire at the end of that beat. A successful output carries the arriving tokens. Copy supplies the pair, with the original retaining its tokens as in 1.13. Show a shutter's open beat, a pulse held in a coil and both gate arrivals while stepping.
 
 | Sheet | Verified builds |
 | --- | --- |
 | **6.1 · Open Beat** | Leave C3 straight and fit the odd shutter at F3. It passes the bit on beat 5 for an 8-beat delivery. Pair C3 west–north and fit the even shutter at E1. It passes on beat 6 and delivers T1 on beat 12. Reversing either shutter setting stops the bit there. |
 | **6.2 · One Beat Later** | Turn H3 to the straight pairing and fit a coil at F3. The extra beat lets the bit pass D2 on beat 8 for a 9-beat delivery. Without the coil the bit reaches the closed shutter on beat 7. Pair H3 east–south to collect T1. The printed coil at E5 holds the token carrier, which passes the same shutter on beat 12 and lights R1 on beat 13. |
+| **6.3 · Two Shutters** | The original passes the odd shutter at E4 on beat 3. Fit the coil at G4 and the copy reaches CLK on beat 6. The turning plate carries the held original from its west rim to its north rim and points it south. It passes the even shutter at H7 on beat 10 and lights R1 on beat 11. For Token Run, move the coil to D6 on the clock lead. The plate turns on beat 7 as the original reaches its east rim. Set K4 straight to take T1 and the printed coil. The bit re-enters from the north and delivers on beat 29. Leaving K4 on the inner bypass reaches H7 on odd beat 21 and stops. |
 
 | Next sheets | Planned routing decision |
 | --- | --- |
-| **6.3 · Two Shutters** | Choose a coil between the printed shutters or take the outer lead to the second one. The first shutter admits both builds. |
 | **6.4 · Meet in the Middle** | Use Copy to feed opposite inlets of a coincidence gate. Choose which inlet the original feeds. The route to one inlet passes T1. Balance both branches to deliver the paired `1`s. |
 | **6.5 · Catch Up** | Add a coil to the early branch or re-pair the crossing so both pulses take equal-length bypasses. A fixed shutter on the gate's exit checks the resulting beat. |
 | **6.6 · Clear Air** | Reuse **3.5 Shared Channel**. A coil separates two calls by one beat, or the T1 loop delays one call on the longer build. On the receiving side, a Sorter sends each digit to its own shutter. Set the shutters for the resulting arrival beats. |
 | **6.7 · Two Ways Home** | Reuse the radio hop from **3.6 Across the Gap** to feed the far inlet of a coincidence gate. Its sibling takes fiber and carries the token. Choose the carrier's T1 loop and delay the radio branch to match, or collect T1 on the final fiber and align the shorter approaches. |
+| **6.8 · Late Transfer** | Reuse **5.7 Switch Timing**. On the direct build, coil the delivery bit before the lower stop so the copy can move the empty plate into place. On the T1 return, send the carrier across the upper stop first and coil the switch lead until the carrier clears the rim. Both builds must cross at the lower stop and pass the exit shutter. Replay an early switch with the upper deck occupied and an early arrival at the empty lower stop. |
 
 ## Proposed Group 7 · Phase Links
 
@@ -374,7 +375,7 @@ The variety review traced 241 reference builds across all 113 campaign sheets an
 
 ## Implementation and playtest order
 
-All 132 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All 133 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 
