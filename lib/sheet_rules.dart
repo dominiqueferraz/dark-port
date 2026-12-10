@@ -150,12 +150,19 @@ class EnamelSignRim extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..shader = bevel.createShader(face));
-    for (final x in [face.left + 8, face.right - 8]) {
-      for (final y in [face.top + 8, face.bottom - 8]) {
+    const boltInset = 12.0;
+    const boltRadius = 3.0;
+    if (face.shortestSide <= 2 * (boltInset + boltRadius)) return;
+    final bolt = Paint()..color = const Color(0xff847862);
+    const slot = Offset(1.5, -1);
+    pen
+      ..color = SheetStyle.harbourEnamel.paper
+      ..strokeWidth = 1;
+    for (final x in [face.left + boltInset, face.right - boltInset]) {
+      for (final y in [face.top + boltInset, face.bottom - boltInset]) {
         final center = Offset(x, y);
-        canvas.drawCircle(center, 2, Paint()..color = const Color(0xff847862));
-        canvas.drawLine(center - const Offset(1, -.7), center + const Offset(1, -.7),
-            pen..color = SheetStyle.harbourEnamel.paper);
+        canvas.drawCircle(center, boltRadius, bolt);
+        canvas.drawLine(center - slot, center + slot, pen);
       }
     }
   }
