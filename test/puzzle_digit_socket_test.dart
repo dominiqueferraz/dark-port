@@ -40,9 +40,6 @@ void main() {
                               PuzzleDigitSocket(
                                 digit,
                                 filled: filled,
-                                color: style.usesFiberConsole
-                                    ? SheetStyle.fittingInk
-                                    : null,
                               ),
                         ],
                       ),

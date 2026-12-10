@@ -1313,6 +1313,7 @@ class MazePartRules extends StatelessWidget {
       ),
       const HelpEntry(title: 'Tray', description: trayRule),
       const HelpEntry(title: 'Fitting signals', description: fittingSignalRule),
+      const HelpEntry(title: 'Terminal signals', description: terminalSignalsRule),
       const HelpEntry(title: 'Playback speed', description: playbackSpeedRule),
       const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
@@ -2592,28 +2593,17 @@ class _FiberDrawing extends CustomPainter {
       canvas.rotate(-turns * math.pi / 2);
       final pulseSize = numberedLabel == null
           ? terminalBadgeSize(part)
-          : const Size(1.48, 1.02);
+          : numberedTerminalSize;
       actionHalo(cell, Alignment.center.inscribe(pulseSize, Rect.zero));
       final Size face;
       if (numberedLabel != null) {
         face = pulseSize;
-        final body = RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: Offset.zero,
-            width: face.width,
-            height: face.height,
-          ),
-          Radius.circular(terminal ? .15 : .52),
-        );
-        canvas.drawRRect(body, Paint()..color = fill);
-        canvas.drawRRect(
-          body,
-          Paint()
-            ..color = ink
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = .075,
-        );
-        lettering(numberedLabel, Offset.zero, .78, ink, maxWidth: face.width - .18);
+        // Lay out the lettering in pixels, as for the other terminal faces.
+        canvas.save();
+        canvas.scale(1 / u);
+        paintNumberedTerminalBadge(canvas, numberedLabel,
+            receiver: terminal, fill: fill, ink: ink, pitch: u);
+        canvas.restore();
       } else {
         // Lay out the terminal lettering in logical pixels.
         canvas.save();

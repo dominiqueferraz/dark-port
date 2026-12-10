@@ -5,33 +5,43 @@ import 'localization.dart';
 import 'sheet_style.dart';
 
 class OutputReadout extends StatelessWidget {
-  const OutputReadout({
-    super.key,
-    required this.target,
-    required this.filled,
-  });
+  const OutputReadout({super.key, required this.target, required this.filled});
 
   final List<int> target;
   final int filled;
 
   @override
   Widget build(BuildContext context) {
-    final sheet = context.sheet;
-    final color = sheet.usesFiberConsole ? SheetStyle.fittingInk : null;
-    return Semantics(
+    return GoalBits(
+      target,
+      filled: filled,
       label: context.t('OUT target: {digits}', {'digits': target.join(', ')}),
+    );
+  }
+}
+
+class GoalBits extends StatelessWidget {
+  const GoalBits(this.digits, {super.key, required this.filled, this.label});
+  final List<int> digits;
+  final int filled;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: label ?? digits.join(', '),
       value: context.t('{filled} of {total} recorded', {
         'filled': filled,
-        'total': target.length,
+        'total': digits.length,
       }),
       excludeSemantics: true,
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 4,
-        runSpacing: 3,
+        runSpacing: 4,
         children: [
-          for (final (i, digit) in target.indexed)
-            PuzzleDigitSocket(digit, filled: i < filled, color: color),
+          for (final (i, digit) in digits.indexed)
+            PuzzleDigitSocket(digit, filled: i < filled),
         ],
       ),
     );
@@ -41,20 +51,14 @@ class OutputReadout extends StatelessWidget {
 class PuzzleDigitSocket extends StatelessWidget {
   static const double diameter = 16;
 
-  const PuzzleDigitSocket(
-    this.digit, {
-    super.key,
-    required this.filled,
-    this.color,
-  });
-  final Color? color;
+  const PuzzleDigitSocket(this.digit, {super.key, required this.filled});
   final int digit;
   final bool filled;
 
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final fill = color ?? sheet.approval;
+    final fill = sheet.signalInk;
     final scaler = MediaQuery.textScalerOf(context);
     final size = scaler.scale(diameter);
     final em = scaler.scale(13);

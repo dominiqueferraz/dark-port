@@ -80,6 +80,43 @@ void main() {
     expect(filled(), [false, false]);
   });
 
+  testWidgets('numbered source and receiver circles fill on separate beats', (
+    t,
+  ) async {
+    const slot = 21;
+    for (final style in SheetStyle.playerThemes) {
+      final run = assemble(slot, routes[slot]!.first);
+      Future<List<bool>> readings() async {
+        await t.pumpWidget(
+          MaterialApp(
+            home: SheetLook(
+              choice: SheetLookChoice(style: style),
+              child: PuzzleObjective(run),
+            ),
+          ),
+        );
+        // Two Sources lists its token first, then each source/receiver pair.
+        final dispatchBits = t
+            .widgetList<PuzzleDigitSocket>(find.byType(PuzzleDigitSocket))
+            .skip(run.sheet.tokenStations);
+        expect(dispatchBits.map((s) => s.digit), [1, 1, 0, 0]);
+        return dispatchBits.map((s) => s.filled).toList();
+      }
+
+      expect(await readings(), [false, false, false, false]);
+      run.step();
+      expect(await readings(), [true, false, false, false]);
+      while (run.litSinks.isEmpty && run.ending == null) {
+        run.step();
+      }
+      expect(await readings(), [true, true, false, false]);
+      run.step();
+      expect(await readings(), [true, true, true, false]);
+      play(run);
+      expect(await readings(), [true, true, true, true]);
+    }
+  });
+
   for (final (slot, digits) in [(11, [0, 1, 1]), (21, [1, 0, 1, 1, 0, 0])]) {
     testWidgets('Delivery star shows bit sockets for sheet $slot', (t) async {
       final sheet = MazeSheet.atSlot(slot);
@@ -526,6 +563,7 @@ void main() {
       await t.binding.setSurfaceSize(const Size(568, 320));
       addTearDown(() => t.binding.setSurfaceSize(null));
       final tileSizes = <(MazeSheet, BuildTool), Size>{};
+      double? targetColumn;
       for (final style in SheetStyle.playerThemes) {
         for (final sheet in {...allMazeSheets, doubleSpiral}) {
           await t.pumpWidget(
@@ -638,6 +676,20 @@ void main() {
                 ),
           );
           expect(objective, findsOneWidget);
+          final readings = find.descendant(
+            of: find.byType(PuzzleObjective),
+            matching: find.byWidgetPredicate((w) => w is GoalBits || w is DisplayGoalDigit),
+          );
+          expect(readings, findsWidgets, reason: sheet.number);
+          for (final reading in readings.evaluate()) {
+            final rect = t.getRect(find.byWidget(reading.widget));
+            final offset = rect.left - t.getTopLeft(objective).dx;
+            targetColumn ??= offset;
+            expect(offset, closeTo(targetColumn, .01), reason: '${sheet.number} ${style.name}');
+            if (reading.widget is DisplayGoalDigit) {
+              expect(rect.size, const Size.square(PuzzleDigitSocket.diameter));
+            }
+          }
           for (final entry in sheet.hexTargets.entries) {
             final mark = sheet.displayMark(entry.key);
             final target = entry.value;

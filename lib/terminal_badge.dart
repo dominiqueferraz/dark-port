@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'drafting_theme.dart';
 import 'junction_maze.dart';
+import 'output_readout.dart';
 import 'sheet_icons.dart';
 import 'sheet_style.dart';
 import 'fitting_face.dart';
@@ -62,6 +63,39 @@ void paintTokenFace(
       ..color = outline
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth,
+  );
+}
+
+const numberedTerminalSize = Size(1.48, 1.02);
+
+void paintNumberedTerminalBadge(
+  Canvas canvas,
+  String label, {
+  required bool receiver,
+  required Color fill,
+  required Color ink,
+  required double pitch,
+}) {
+  final face = numberedTerminalSize * pitch;
+  final body = RRect.fromRectAndRadius(
+    Alignment.center.inscribe(face, Rect.zero),
+    Radius.circular(pitch * (receiver ? .15 : .52)),
+  );
+  canvas.drawRRect(body, Paint()..color = fill);
+  canvas.drawRRect(
+    body,
+    Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = pitch * .075,
+  );
+  paintLettering(
+    canvas,
+    label,
+    Offset.zero,
+    size: pitch * .78,
+    color: ink,
+    maxWidth: face.width - pitch * .18,
   );
 }
 
@@ -192,16 +226,20 @@ void _paintSevenSegmentDigit(
 }
 
 class DisplayGoalDigit extends StatelessWidget {
-  const DisplayGoalDigit(this.digit, {super.key});
+  const DisplayGoalDigit(this.digit, {super.key, required this.matched});
+  final bool matched;
   final int digit;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: MediaQuery.textScalerOf(context).scale(20),
+    dimension: MediaQuery.textScalerOf(context)
+        .scale(PuzzleDigitSocket.diameter),
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.black,
-        border: Border.all(color: context.sheet.ink),
+        color: matched ? context.sheet.signalInk : Colors.black,
+        border: Border.all(
+          color: matched ? context.sheet.signalInk : context.sheet.ink,
+        ),
         borderRadius: BorderRadius.circular(3),
       ),
       child: CustomPaint(painter: _DisplayGoalDrawing(digit)),
@@ -230,13 +268,25 @@ class _DisplayGoalDrawing extends CustomPainter {
 }
 
 class TerminalBadge extends StatelessWidget {
-  const TerminalBadge(this.part, {super.key});
-  const TerminalBadge.source({super.key}) : part = null;
+  const TerminalBadge(this.part, {super.key, this.mark});
+  const TerminalBadge.source({super.key, this.mark}) : part = null;
+  final String? mark;
   final FiberPart? part;
 
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
+    if (mark != null) {
+      final pitch =
+          scaler.scale(PuzzleDigitSocket.diameter) /
+          numberedTerminalSize.height;
+      return ExcludeSemantics(
+        child: CustomPaint(
+          size: numberedTerminalSize * pitch,
+          painter: _TerminalDrawing(part, context.sheet, pitch, mark),
+        ),
+      );
+    }
     if (part == FiberPart.hexDisplay) {
       return ExcludeSemantics(
         child: Center(
@@ -244,7 +294,10 @@ class TerminalBadge extends StatelessWidget {
           heightFactor: 1,
           child: IconTheme.merge(
             data: IconThemeData(color: context.sheet.ink),
-            child: SheetIcon(SheetGlyph.display, size: scaler.scale(20)),
+            child: SheetIcon(
+              SheetGlyph.display,
+              size: scaler.scale(PuzzleDigitSocket.diameter),
+            ),
           ),
         ),
       );
@@ -262,14 +315,15 @@ class TerminalBadge extends StatelessWidget {
     return ExcludeSemantics(
       child: CustomPaint(
         size: Size(pitch, height),
-        painter: _TerminalDrawing(part, context.sheet, drawingPitch),
+        painter: _TerminalDrawing(part, context.sheet, drawingPitch, mark),
       ),
     );
   }
 }
 
 class _TerminalDrawing extends CustomPainter {
-  const _TerminalDrawing(this.part, this.sheet, this.pitch);
+  const _TerminalDrawing(this.part, this.sheet, this.pitch, this.mark);
+  final String? mark;
   final double pitch;
   final FiberPart? part;
   final SheetStyle sheet;
@@ -278,18 +332,39 @@ class _TerminalDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
-    paintTerminalBadge(
-      canvas,
-      part,
-      sheet,
-      math.min(size.width, pitch),
-      fill: sheet.usesEnamel && part == null ? sheet.signalInk : SheetStyle.mazeIvory,
-      ink: sheet.usesEnamel ? (part == null ? sheet.paper : sheet.ink) : Colors.black,
-    );
+    final enamelSource = sheet.usesEnamel && part == null;
+    final fill = enamelSource ? sheet.signalInk : SheetStyle.mazeIvory;
+    final ink = enamelSource
+        ? sheet.paper
+        : sheet.usesEnamel
+        ? sheet.ink
+        : Colors.black;
+    if (mark case final label?) {
+      paintNumberedTerminalBadge(
+        canvas,
+        label,
+        receiver: part != null,
+        fill: fill,
+        ink: ink,
+        pitch: pitch,
+      );
+    } else {
+      paintTerminalBadge(
+        canvas,
+        part,
+        sheet,
+        math.min(size.width, pitch),
+        fill: fill,
+        ink: ink,
+      );
+    }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_TerminalDrawing old) =>
-      part != old.part || sheet != old.sheet || pitch != old.pitch;
+      part != old.part ||
+      sheet != old.sheet ||
+      pitch != old.pitch ||
+      mark != old.mark;
 }

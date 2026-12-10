@@ -34,6 +34,50 @@ void main() {
   });
 
   for (final style in SheetStyle.playerThemes) {
+    testWidgets('enlarged bits wrap in the target column in ${style.name}', (
+      t,
+    ) async {
+      final sheet = allMazeSheets.singleWhere((s) => s.number == '4.11');
+      await t.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
+            child: SheetLook(
+              choice: SheetLookChoice(style: style),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 220,
+                  child: PuzzleObjective(JunctionMaze(sheet: sheet)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final sockets = find.descendant(
+        of: find.byType(OutputReadout),
+        matching: find.byType(PuzzleDigitSocket),
+      );
+      final rects = [
+        for (var i = 0; i < sheet.outputTarget.length; i++)
+          t.getRect(sockets.at(i)),
+      ];
+      expect(rects.last.top, greaterThan(rects.first.top));
+      for (final (i, rect) in rects.indexed) {
+        expect(rect.size, const Size.square(24));
+        expect(rect.right, lessThanOrEqualTo(220));
+        if (i == 0) continue;
+        final prev = rects[i - 1];
+        if (rect.top == prev.top) {
+          expect(rect.left - prev.right, 4);
+        } else {
+          expect(rect.left, rects.first.left);
+          expect(rect.top - prev.bottom, 4);
+        }
+      }
+    });
+
     testWidgets('all OUT patterns visible on opening in ${style.name}', (
       t,
     ) async {

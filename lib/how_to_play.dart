@@ -57,7 +57,7 @@ class HowToPlay extends StatelessWidget {
         const HelpEntry(title: 'Fitting signals', description: fittingSignalRule),
         const HelpEntry(
           title: 'Terminal signals',
-          description: 'B0 lights when it records a 0. T1 lights when a 1 picks up its token. The OUT row shows the target pattern from left to right. Each socket fills as its digit arrives.',
+          description: terminalSignalsRule,
         ),
         const HelpEntry(
           title: 'End of a run',

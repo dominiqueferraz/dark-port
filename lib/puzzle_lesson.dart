@@ -1,6 +1,9 @@
 import 'junction_maze.dart';
 import 'maze_grid.dart' show Cell;
 
+const terminalSignalsRule =
+    'Below the objective, each row shows a terminal and its target. Circles fill as bits are recorded. Read the OUT pattern from left to right. A display tile lights when its reading matches the hexadecimal target.';
+
 /// A mechanic listed in the guides and, when useful, introduced on the board.
 enum PuzzleLesson {
   introduction(
@@ -81,7 +84,7 @@ enum PuzzleLesson {
   ),
   dispatch(
     'Numbered deliveries',
-    'Sources launch in number order. Send each bit to its matching receiver with the required digit. Each bit inherits the board settings left by the last one.',
+    'Sources launch in number order. In each goal row, the source circle fills at launch and the receiver circle fills when the required bit arrives. Each bit inherits the board settings left by the last one.',
   ),
   straight.tool(BuildTool.straight),
   elbow.tool(BuildTool.elbow),

@@ -24,8 +24,7 @@ class StarObjective extends StatelessWidget {
     final sheet = delivery;
     // Match bit values in localized prose, keeping identifiers and beat limits intact.
     final bits = RegExp(r'\b[01]\b').allMatches(text);
-    Widget socket(int digit) =>
-        PuzzleDigitSocket(digit, filled: false, color: context.sheet.signalInk);
+    Widget socket(int digit) => PuzzleDigitSocket(digit, filled: false);
     Widget label = Text(text);
     if (bits.isNotEmpty) {
       var offset = 0;
@@ -79,35 +78,22 @@ class PuzzleObjective extends StatelessWidget {
     final sheet = run.sheet;
     final look = context.sheet;
     final style = draftingLettering(15, color: look.ink, spacing: .05);
-    TableRow row(Widget badge, String label, Widget values) => TableRow(
+    final scaler = MediaQuery.textScalerOf(context);
+    TableRow row(Widget badge, Widget label, Widget values) => TableRow(
       children: [
-        Padding(padding: const EdgeInsets.only(right: 6), child: badge),
-        Text(label, style: style),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(0, 2, 6, 2),
+          child: Center(child: badge),
+        ),
+        Padding(padding: const EdgeInsets.fromLTRB(0, 2, 6, 2), child: label),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
-          child: values,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: scaler.scale(20)),
+            child: Align(alignment: Alignment.centerLeft, child: values),
+          ),
         ),
       ],
-    );
-    Widget sockets(List<int> digits, int filled) => Semantics(
-      label: digits.join(', '),
-      value: context.t('{filled} of {total} recorded', {
-        'filled': filled,
-        'total': digits.length,
-      }),
-      excludeSemantics: true,
-      child: Wrap(
-        spacing: 3,
-        runSpacing: 3,
-        children: [
-          for (final (index, digit) in digits.indexed)
-            PuzzleDigitSocket(
-              digit,
-              filled: index < filled,
-              color: look.signalInk,
-            ),
-        ],
-      ),
     );
     TableRow terminal(
       FiberPart part,
@@ -116,8 +102,8 @@ class PuzzleObjective extends StatelessWidget {
       int filled,
     ) => row(
       Semantics(label: part.label, child: TerminalBadge(part)),
-      context.t(role),
-      sockets(digits, filled),
+      Text(context.t(role), style: style),
+      GoalBits(digits, filled: filled),
     );
     String displayGoal(Cell at, {int? digit}) {
       final mark = sheet.displayMark(at);
@@ -134,11 +120,51 @@ class PuzzleObjective extends StatelessWidget {
             });
     }
 
+    TableRow dispatchRow(int i, Dispatch dispatch) {
+      final sent = run.beat > 0 && i <= run.sourceIndex;
+      final requiredBit = _receiverDigit(sheet, i);
+      return row(
+        Semantics(
+          label: context.t('S{n} sends {bit}', {
+            'n': i + 1,
+            'bit': dispatch.digit,
+          }),
+          value: context.t(sent ? 'Sent' : 'Waiting'),
+          child: TerminalBadge.source(mark: 'S${i + 1}'),
+        ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 4,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ExcludeSemantics(
+              child: PuzzleDigitSocket(dispatch.digit, filled: sent),
+            ),
+            Text('→', style: style),
+            Semantics(
+              label: context.t('R{n} requires {bit}', {
+                'n': i + 1,
+                'bit': requiredBit,
+              }),
+              child: TerminalBadge(
+                sheet.fixedReaders[dispatch.sink]!.part,
+                mark: 'R${i + 1}',
+              ),
+            ),
+          ],
+        ),
+        GoalBits([
+          requiredBit,
+        ], filled: run.litSinks.contains(dispatch.sink) ? 1 : 0),
+      );
+    }
+
     final rows = [
       if (sheet.outputTarget.isNotEmpty)
         row(
           const TerminalBadge(FiberPart.output),
-          context.t('Pattern'),
+          Text(context.t('Pattern'), style: style),
           OutputReadout(
             key: const ValueKey('puzzle-output-readout'),
             target: sheet.outputTarget,
@@ -148,7 +174,7 @@ class PuzzleObjective extends StatelessWidget {
       for (final goal in sheet.hexTargets.entries)
         row(
           const TerminalBadge(FiberPart.hexDisplay),
-          displayGoal(goal.key),
+          Text(displayGoal(goal.key), style: style),
           Semantics(
             key: ValueKey(
               sheet.hexTargets.length == 1
@@ -156,8 +182,14 @@ class PuzzleObjective extends StatelessWidget {
                   : 'puzzle-display-goal-${sheet.displayMark(goal.key)}',
             ),
             label: displayGoal(goal.key, digit: goal.value),
+            value: context.t(
+              run.hexValue(goal.key) == goal.value ? 'Matched' : 'Waiting',
+            ),
             excludeSemantics: true,
-            child: Wrap(children: [DisplayGoalDigit(goal.value)]),
+            child: DisplayGoalDigit(
+              goal.value,
+              matched: run.hexValue(goal.key) == goal.value,
+            ),
           ),
         ),
       if (sheet.has(FiberPart.dock))
@@ -181,13 +213,7 @@ class PuzzleObjective extends StatelessWidget {
           run.ending?.won == true ? 1 : 0,
         ),
       for (final (i, dispatch) in sheet.dispatches.indexed)
-        row(
-          Text('S${i + 1} · ${dispatch.digit}', style: style),
-          '→ R${i + 1}',
-          sockets([
-            _receiverDigit(sheet, i),
-          ], run.litSinks.contains(dispatch.sink) ? 1 : 0),
-        ),
+        dispatchRow(i, dispatch),
       if (sheet.dispatches.isEmpty)
         for (final fixture in sheet.fixtures)
           if (fixture.part == FiberPart.receiver ||
@@ -208,13 +234,16 @@ class PuzzleObjective extends StatelessWidget {
           style: draftingLettering(16, color: look.ink, spacing: .05),
         ),
         if (rows.isNotEmpty) ...[
-          const SizedBox(height: 7),
+          const SizedBox(height: 4),
           Table(
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            columnWidths: const {
-              0: IntrinsicColumnWidth(),
-              1: FlexColumnWidth(2),
-              2: IntrinsicColumnWidth(flex: 1),
+            columnWidths: {
+              0: FixedColumnWidth(scaler.scale(34) + 6),
+              1: MinColumnWidth(
+                FixedColumnWidth(scaler.scale(90)),
+                const FractionColumnWidth(.40),
+              ),
+              2: const FlexColumnWidth(),
             },
             children: rows,
           ),

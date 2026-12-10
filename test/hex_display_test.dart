@@ -1,6 +1,10 @@
 import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/puzzle_objective.dart';
+import 'package:dark_port/sheet_style.dart';
+import 'package:dark_port/terminal_badge.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'support/maze_replay.dart';
 import 'support/memory_builds.dart';
@@ -59,6 +63,54 @@ void main() {
       );
     },
   );
+
+  testWidgets('each display goal lights only while its own reading matches', (
+    t,
+  ) async {
+    for (final style in SheetStyle.playerThemes) {
+      final run = JunctionMaze(sheet: twinTotals);
+      final first = twinTotals.hexTargets.entries.first;
+      run.pulses.clear();
+      for (final device in twinTotals.hexTargets.keys) {
+        final display = twinTotals.fixedReaders[device]!;
+        final value = device == first.key ? first.value : 0;
+        for (final travel in display.inlets) {
+          run.pulses.add(
+            MazePulse(
+              device - headings[travel],
+              travel,
+              value & display.hexWeight(travel) == 0 ? 0 : 1,
+            ),
+          );
+        }
+      }
+      run.step();
+      Future<List<Color?>> colors(JunctionMaze state) async {
+        await t.pumpWidget(
+          MaterialApp(
+            home: SheetLook(
+              choice: SheetLookChoice(style: style),
+              child: PuzzleObjective(state),
+            ),
+          ),
+        );
+        final tiles = find.descendant(
+          of: find.byType(DisplayGoalDigit),
+          matching: find.byType(DecoratedBox),
+        );
+        return t
+            .widgetList<DecoratedBox>(tiles)
+            .map((w) => (w.decoration as BoxDecoration).color)
+            .toList();
+      }
+
+      expect(await colors(run), [style.signalInk, Colors.black]);
+      expect(await colors(JunctionMaze.fromBuild(run.build)), [
+        Colors.black,
+        Colors.black,
+      ]);
+    }
+  });
 
   test('a missing input leaves the display blank, and a same-input collision fails', () {
     final partial = JunctionMaze(sheet: hexReadout)..pulses = [into(0, 0)];
