@@ -239,7 +239,7 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.invert, Cell(7, 0), 2),
-        (BuildTool.sorter, Cell(9, 1), 3),
+        (BuildTool.sorter, Cell(8, 1), 3),
         (BuildTool.straight, Cell(9, 7), 1),
       ],
       junctions: [(Cell(10, 7), 2)],
@@ -249,7 +249,7 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.invert, Cell(7, 0), 2),
-        (BuildTool.sorter, Cell(9, 1), 3),
+        (BuildTool.sorter, Cell(8, 1), 3),
       ],
       junctions: [],
       beats: 78,
@@ -394,11 +394,11 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
         (BuildTool.clock, Cell(2, 4), 1),
         (BuildTool.turn, Cell(2, 5), 1),
         (BuildTool.elbow, Cell(6, 8), 4),
-        (BuildTool.clock, Cell(12, 6), 3),
+        (BuildTool.clock, Cell(11, 5), 4),
         (BuildTool.invert, Cell(9, 0), 2),
       ],
       junctions: [],
-      beats: 47,
+      beats: 39,
       stars: 3,
     ),
     (
@@ -409,7 +409,7 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
         (BuildTool.clock, Cell(9, 10), 3),
       ],
       junctions: [],
-      beats: 52,
+      beats: 44,
       stars: 5,
     ),
   ],
@@ -443,11 +443,11 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
         (BuildTool.clock, Cell(9, 1), 2),
         (BuildTool.clock, Cell(9, 2), 2),
         (BuildTool.directionalAntenna, Cell(5, 4), 3),
-        (BuildTool.junction, Cell(14, 9), 3),
+        (BuildTool.junction, Cell(13, 9), 3),
         (BuildTool.invert, Cell(12, 11), 1),
       ],
       junctions: [],
-      beats: 37,
+      beats: 35,
       stars: 3,
     ),
     (
@@ -456,7 +456,7 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
         (BuildTool.clock, Cell(9, 2), 2),
         (BuildTool.invert, Cell(12, 3), 1),
         (BuildTool.directionalAntenna, Cell(5, 4), 4),
-        (BuildTool.junction, Cell(14, 9), 2),
+        (BuildTool.junction, Cell(13, 9), 2),
       ],
       junctions: [],
       beats: 40,

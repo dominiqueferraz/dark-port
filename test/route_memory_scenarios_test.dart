@@ -156,8 +156,8 @@ void main() {
       (
         20,
         BuildTool.read,
-        const Cell(2, 6),
-        const Cell(2, 10),
+        const Cell(2, 4),
+        const Cell(2, 8),
         1,
         MazeEnding.openEnd,
       ),

@@ -200,8 +200,8 @@ final _railApplications = [
     source: const Cell(0, 3),
     heading: 0,
     rows: const [
-      '..┌────────╴.',
-      '..│..┌┐......',
+      '..┌────┐.....',
+      '..│..┌┐└─╴...',
       '..│..││......',
       '╶─+──*┘───...',
       '..╵..│.......',
@@ -213,7 +213,7 @@ final _railApplications = [
     rails: const {0: Cell(0, 3)},
     switchSites: {
       const Cell(5, 0): 0,
-      const Cell(9, 0): 0,
+      const Cell(8, 1): 0,
       const Cell(11, 6): 0,
     },
     stock: const {
@@ -225,7 +225,7 @@ final _railApplications = [
       FiberReceiver(Cell(6, 2), 3, FiberPart.token),
       FiberReceiver(Cell(12, 6), 0, FiberPart.receiver),
       FiberReceiver(Cell(2, 1), 3, FiberPart.invert),
-      FiberReceiver(Cell(11, 0), 0, FiberPart.dock),
+      FiberReceiver(Cell(9, 1), 0, FiberPart.dock),
     ],
   ),
   _chart(
@@ -280,8 +280,8 @@ final _railApplications = [
     source: const Cell(0, 3),
     heading: 0,
     rows: const [
-      '..╷...╶──────┐',
-      '..│.....╶────┘',
+      '..╷...╶────┐..',
+      '..│....╶───┘..',
       '..│......┌──┐.',
       '╶─+──────*──┘.',
       '..╵......│....',
@@ -294,7 +294,7 @@ final _railApplications = [
     switchSites: {
       const Cell(7, 0): 0,
       const Cell(9, 0): 0,
-      const Cell(11, 1): 0,
+      const Cell(8, 1): 0,
     },
     stock: const {
       BuildTool.tripSwitch: 1,
@@ -306,7 +306,7 @@ final _railApplications = [
       FiberReceiver(Cell(11, 2), 2, FiberPart.token),
       FiberReceiver(Cell(0, 6), 2, FiberPart.receiver),
       FiberReceiver(Cell(2, 1), 3, FiberPart.invert),
-      FiberReceiver(Cell(8, 1), 2, FiberPart.dock),
+      FiberReceiver(Cell(7, 1), 2, FiberPart.dock),
     ],
     radioMounts: {
       const Cell(2, 0): RadioMount.tx('A', 3),
@@ -325,23 +325,22 @@ final _railApplications = [
     objective:
         'Return through the Toggle with a 0 and take its second exit to R0.',
     routeGoal: MazeRouteGoal.shortPassage,
-    parBeats: 35,
+    parBeats: 29,
     source: const Cell(0, 2),
     heading: 0,
     rows: const [
-      '..............',
-      '..............',
-      '╶┬─┬┐───......',
-      '.│.││.....┌──┐',
-      '.│.╵│.....│..│',
-      '.│..└...──*──┘',
-      '.│........│...',
-      '.│........│...',
-      '.└────────┘...',
+      '............',
+      '............',
+      '╶┬─┬┐───....',
+      '.│.││...┌──┐',
+      '.│.╵│...│..│',
+      '.│..└...*──┘',
+      '.└─┐....│...',
+      '...└────┘...',
     ],
     frames: const [(Cell(5, 1), 3, false)],
     rails: {0: const Cell(0, 3)},
-    switchSites: {const Cell(4, 3): 0, const Cell(7, 8): 0},
+    switchSites: {const Cell(4, 3): 0, const Cell(7, 7): 0},
     stock: const {
       BuildTool.tripSwitch: 1,
       BuildTool.invert: 1,
@@ -350,7 +349,7 @@ final _railApplications = [
     },
     fixtures: const [
       FiberReceiver(Cell(1, 2), 0, FiberPart.turn),
-      FiberReceiver(Cell(12, 3), 2, FiberPart.token),
+      FiberReceiver(Cell(10, 3), 2, FiberPart.token),
       FiberReceiver(Cell(3, 4), 1, FiberPart.zeroReceiver),
     ],
   ),
@@ -519,10 +518,10 @@ final _railApplications = [
     title: 'Middle Track',
     objective: 'Save the 1, register a 0 on the middle track and restore the 1 for delivery.',
     routeGoal: MazeRouteGoal.shortPassage,
-    parBeats: 28,
+    parBeats: 26,
     source: const Cell(0, 0),
     heading: 0,
-    rows: const ['╶───────*─┐', '┌──.────┴─┘', '└─────.───╴'],
+    rows: const ['╶───────*─┐', '_┌─.────┴─┘', '_└────.───╴'],
     frames: const [(Cell(3, 0), 1, false), (Cell(6, 1), 1, false)],
     rails: {0: const Cell(0, 1), 1: const Cell(0, 1)},
     switchSites: {

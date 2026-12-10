@@ -121,13 +121,13 @@ MazeSheet _dispatchFinale({required int group}) {
             'Deliver with the West plate triangle at the upper-right corner.',
             bearings: {0: 1},
           ),
-    parBeats: switch (group) { 7 => 165, 6 => 147, 5 || 4 => 108, _ => 74 },
+    parBeats: switch (group) { 7 => 149, 6 => 131, 5 || 4 => 108, _ => 74 },
     rows: [
       if (materials) ..._materialDispatchRows,
       if (timed) ...[
-        materials ? '┌++──+──────────┐' : '┌+───+──────────┐',
-        materials ? '│└+──┴──────────┤' : '│└───┴──────────┤',
-        materials ? '└─┘┌────────────┘' : '└─╴┌────────────┘',
+        materials ? '┌++──+──┐________' : '┌+───+──┐________',
+        materials ? '│└+──┴──┤________' : '│└───┴──┤________',
+        materials ? '└─┘┌────┘________' : '└─╴┌────┘________',
       ],
       if (memory) ...[
         timed ? '┌──+──+───+───+─┐' : '┌─────+───+───+─┐',
@@ -192,8 +192,8 @@ MazeSheet _dispatchFinale({required int group}) {
         FiberReceiver(timedCell(2, 1), 0, FiberPart.delayCoil),
         FiberReceiver(timedCell(3, 1), 0, FiberPart.delayCoil),
         FiberReceiver(timedCell(5, 1), 0, FiberPart.turn),
-        FiberReceiver(timedCell(10, 0), 0, FiberPart.delayCoil),
-        FiberReceiver(timedCell(16, 1), 1, FiberPart.coincidence),
+        FiberReceiver(timedCell(7, 0), 0, FiberPart.delayCoil),
+        FiberReceiver(timedCell(8, 1), 1, FiberPart.coincidence),
         FiberReceiver(at(6, 6), 0, FiberPart.shutter),
         FiberReceiver(at(12, 1), 1, FiberPart.shutter, opensOnOdd: false),
       ],

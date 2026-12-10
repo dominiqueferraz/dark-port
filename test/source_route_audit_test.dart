@@ -68,6 +68,53 @@ Future<SourceRouteAudit> _isolatedAudit(
 );
 
 void main() {
+  test('a default switch target does not break a run between bends', () {
+    for (final length in [4, 5]) {
+      final end = length + 1;
+      final sheet = MazeSheet(
+        slot: 1,
+        progressId: 'clip-run',
+        title: 'Return lead',
+        objective: '',
+        width: end + 1,
+        height: 2,
+        source: const Cell(0, 0),
+        sourceHeading: 1,
+        west: const MazePlate(
+          origin: Cell(1, 0),
+          side: 1,
+          fixedPlate: {},
+          sockets: {},
+          railOffset: Cell(1, 0),
+        ),
+        switchSites: {const Cell(3, 1): 0},
+        routeGoal: MazeRouteGoal.shortPassage,
+        parBeats: end + 2,
+        initialTool: BuildTool.invert,
+        stock: const {BuildTool.invert: 1},
+        outside: {
+          const Cell(0, 0): [(a: 1, b: -1)],
+          const Cell(0, 1): [(a: 3, b: 0)],
+          for (var x = 1; x <= length; x++) Cell(x, 1): [(a: 0, b: 2)],
+          Cell(end, 1): [(a: 2, b: 3)],
+          Cell(end, 0): [(a: 1, b: -1)],
+        },
+        fixtures: [FiberReceiver(Cell(end, 0), 3, FiberPart.zeroReceiver)],
+      );
+      final audit = SourceRouteAudit(sheet, [
+        JunctionMaze(sheet: sheet)..fit(const Cell(1, 1), BuildTool.invert),
+      ]);
+      final runs = audit.findings.entries.where(
+        (entry) => entry.key.startsWith('interchangeable-run/'),
+      );
+      if (length == 4) {
+        expect(runs, isEmpty);
+      } else {
+        expect(runs.single.value, contains('5 NOT positions'));
+      }
+    }
+  });
+
   test('a remote mirror exposes two wins outside the source fiber', () {
     final sheet = materialsLab.sheets[2];
     final search = SmallBuildSearch(sheet, beatLimit: 32, siteLimit: 2, pulseLimit: 4);
@@ -256,7 +303,7 @@ void main() {
     tearDownAll(
       () => stdout.writeln(
         'Route audit: $levels levels, $references references, $launches small builds.\n'
-        '$added new shortcut or fixed-lead findings, $known reviewed observations. '
+        '$added new routing findings, $known reviewed observations. '
         '$straightLeads straight design candidates on $straightSheets levels. '
         '$reviewedLeads reviewed straight leads, $missingReviews missing required reviews. '
         'Cutoffs: $beatCutoffs beat, $pulseCutoffs pulse.',
@@ -326,6 +373,9 @@ void main() {
           '${sheet.title} [${sheet.progressId}] — reference beats ${audit.referenceBeats.join("/")}, '
           '${search.launches} small builds. Cutoffs (beat/pulse): ${search.beatCutoffs}/${search.pulseCutoffs}.',
         );
+        for (final stretch in audit.placementRuns) {
+          stdout.writeln('  Placement run: $stretch');
+        }
         for (final difference in audit.signalChoices) {
           stdout.writeln('  Choice: $difference');
         }

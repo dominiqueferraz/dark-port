@@ -18,12 +18,12 @@ void main() {
     [(47, 3), (49, 5)],
     [(29, 3), (41, 5)],
     [(26, 3), (34, 5)],
-    [(68, 3), (70, 5)],
+    [(56, 3), (58, 5)],
     [(22, 3), (24, 5)],
     [(46, 3), (52, 5)],
     [(44, 3), (48, 5), (70, 9), (78, 13)],
     [(36, 3), (50, 5)],
-    [(90, 3), (94, 5)],
+    [(78, 3), (82, 5)],
     [(27, 5), (23, 3)],
     [(34, 5), (30, 1), (20, 3), (32, 5)],
     [(70, 5), (52, 3), (58, 1)],
@@ -88,7 +88,7 @@ void main() {
       expect(win.ending, MazeEnding.escorted);
       final clockSites = [
         const Cell(5, 1),
-        route == 0 ? const Cell(12, 6) : const Cell(13, 5),
+        route == 0 ? const Cell(10, 5) : const Cell(11, 4),
       ];
       for (final (target, at) in clockSites.indexed) {
         final miss = fitPieces(sheet, fits);
@@ -98,7 +98,7 @@ void main() {
         } else {
           // This longer route passes a fixed clock. Hold it still by
           // flipping the bit on the lead before it reaches the clock.
-          expect(miss.fit(const Cell(11, 4), BuildTool.invert), isTrue);
+          expect(miss.fit(const Cell(11, 3), BuildTool.invert), isTrue);
         }
         play(miss);
         expect(miss.ending?.won, isFalse);

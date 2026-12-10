@@ -22,11 +22,11 @@ void main() {
   test('Final Exposure needs the G11 comparison and the clocked rim read', () {
     final sheet = materialsLab.finale;
     const invertedSample = Cell(2, 9);
-    const rimRead = Cell(12, 5);
+    const rimRead = Cell(10, 5);
     for (final (route, bypassed, ending, beats, stars) in [
-      (0, invertedSample, MazeEnding.closedShutter, 128, 0),
-      (1, invertedSample, MazeEnding.orbit, 193, 0),
-      (1, rimRead, MazeEnding.recovered, 253, 1),
+      (0, invertedSample, MazeEnding.closedShutter, 112, 0),
+      (1, invertedSample, MazeEnding.orbit, 163, 0),
+      (1, rimRead, MazeEnding.recovered, 223, 1),
     ]) {
       final reference = assembleRoute(sheet, materialBuilds.last[route]);
       final altered = _BypassedReader(reference.build, bypassed);

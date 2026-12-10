@@ -43,7 +43,7 @@ void main() {
   test('Bit Wheel’s long outer lead and fitted elbow have the same bend', () {
     final sheet = MazeSheet.atSlot(11);
     final layout = MazeBoardLayout(sheet);
-    const outer = Cell(12, 3), fitted = Cell(9, 3);
+    const outer = Cell(8, 1), fitted = Cell(4, 4);
     for (final (cell, lane) in [
       (outer, sheet.outside[outer]!.single),
       (fitted, (a: 1, b: 0)),

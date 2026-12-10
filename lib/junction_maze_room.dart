@@ -390,7 +390,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               if (widget.sheet.bonusGoal case final bonus?)
                 (4, bonus.title, bonus.description)
               else if (widget.sheet.coverageStar)
-                (4, 'Full Coverage', 'Visit every cell in one delivery. Copies can cover separate passages. A laser covers each cell its beam crosses. A radio hop counts only its two stations.')
+                (4, 'Full Coverage', 'Visit every playable cell in one delivery. Copies can cover separate passages. A laser covers each cell its beam crosses. A radio hop counts only its two stations.')
               else
                 (4, 'Token Run', widget.sheet.tokenGoal),
               if (stateGoal != null) (stateStar!, stateGoal.title, stateGoal.description),
@@ -2390,7 +2390,13 @@ class _FiberDrawing extends CustomPainter {
     drawEditablePieces(-1, layout);
     for (final (index, plate) in board.plates.indexed) {
       final drawing = layout.forPlate(plate);
-      final innerStrands = strandPath(plate.fixedPlate, drawing.plateLanePath);
+      final printed = {
+        for (final e in plate.fixedPlate.entries)
+          if (!plate.sockets.contains(e.key) ||
+              run.fittedToolAt(plate.origin + e.key) == null)
+            e.key: e.value,
+      };
+      final innerStrands = strandPath(printed, drawing.plateLanePath);
       final radius = (plate.side - 1) / 2;
       final middle = drawing.plateOrigin + Offset(radius, radius);
       Offset plateJoint(FiberTip tip) => drawing.joint(
@@ -2460,7 +2466,7 @@ class _FiberDrawing extends CustomPainter {
         }
         pen.strokeCap = StrokeCap.round;
       }
-      drawField(index, drawing, plate.fixedPlate, innerStrands);
+      drawField(index, drawing, printed, innerStrands);
       for (final (i, rotor) in board.rotors.indexed) {
         if (rotor.plate != index) continue;
         final axle = drawing.localPoint(rotor.center);

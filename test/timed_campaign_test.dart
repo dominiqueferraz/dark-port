@@ -420,7 +420,7 @@ void main() {
       for (final (i, route) in timedBuilds[sheet.slot - 1].indexed) {
         final run = assembleRoute(sheet, route);
         final readings = <(Cell, int)>[];
-        const checkpoints = [Cell(16, 1), Cell(5, 9), Cell(6, 11), Cell(12, 6)];
+        const checkpoints = [Cell(8, 1), Cell(5, 9), Cell(6, 11), Cell(12, 6)];
         while (run.ending == null && run.beat <= route.beats) {
           run.step();
           for (final cell in checkpoints) {
@@ -432,15 +432,15 @@ void main() {
         expect(readings.map((r) => r.$1), checkpoints);
         expect(
           readings.map((r) => r.$2),
-          i == 0 ? [22, 89, 93, 130] : [23, 108, 111, 152],
+          i == 0 ? [14, 73, 77, 114] : [15, 92, 95, 136],
         );
-        expect(run.dockReceipt?.beat, i == 0 ? 144 : 166);
+        expect(run.dockReceipt?.beat, i == 0 ? 128 : 150);
         expect((run.ending, run.beat), (MazeEnding.recovered, route.beats));
       }
       final miss = assembleRoute(sheet, timedBuilds[sheet.slot - 1].last);
       expect(miss.dropFitting(const Cell(12, 7), null), isTrue);
       play(miss);
-      expect((miss.ending, miss.beat), (MazeEnding.closedShutter, 151));
+      expect((miss.ending, miss.beat), (MazeEnding.closedShutter, 135));
     },
   );
 }

@@ -46,7 +46,7 @@ void main() {
         ..sort();
       expect(sheet.referenceBeats, beats.first, reason: sheet.title);
     }
-    for (final (slot, milliseconds) in [(1, 180), (6, 141), (11, 115)]) {
+    for (final (slot, milliseconds) in [(1, 180), (6, 141), (11, 132)]) {
       expect(
         JunctionMazeRoom.beatDurationFor(MazeSheet.atSlot(slot)),
         Duration(milliseconds: milliseconds),
@@ -327,7 +327,7 @@ void main() {
     for (final (sheet, cell) in [
       (crossingSheet, crossingSheet.crossingMounts.first),
       (materialsLab.sheets.first, const Cell(3, 1)),
-      (MazeSheet.atSlot(11), const Cell(6, 3)),
+      (MazeSheet.atSlot(11), const Cell(4, 2)),
     ]) {
       testWidgets('${style.name} keeps an empty mount visible on ${sheet.title}', (t) async {
         final layout = MazeBoardLayout(sheet);

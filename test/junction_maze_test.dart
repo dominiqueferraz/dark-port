@@ -988,8 +988,9 @@ void main() {
       }
     }
     await t.tap(find.byTooltip('Play'));
-    for (var i = 0; i <= route.beats; i++) {
-      await t.pump(JunctionMazeRoom.beatDurationFor(MazeSheet.atSlot(1)));
+    await t.pump();
+    for (var i = 0; i < 120 && !store.stars.containsKey('first-fiber'); i++) {
+      await t.pump(const Duration(milliseconds: 100));
     }
     expect(store.stars['first-fiber'], route.stars);
     expect(t.widget<IconButton>(nextPuzzle).onPressed, isNotNull);

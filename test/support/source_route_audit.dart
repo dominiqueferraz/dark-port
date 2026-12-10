@@ -160,7 +160,8 @@ class _Replay {
   void record(String part, Object value) =>
       signals.putIfAbsent(part, () => []).add(value.toString());
 
-  _Replay(this.run, Set<Cell> configuredJunctions, Set<Cell> commonFiber) {
+  _Replay(this.run, Set<Cell> configuredJunctions, Set<Cell> commonFiber,
+      {bool requireDelivery = true}) {
     final sheet = run.sheet;
     sites = sheet.cells
         .where(
@@ -477,7 +478,7 @@ class _Replay {
       }
       origins.removeWhere((p, _) => !run.pulses.contains(p));
     }
-    if (run.ending?.won != true) {
+    if (requireDelivery && run.ending?.won != true) {
       throw StateError(
         'Reference did not deliver on ${sheet.title} at beat ${run.beat}',
       );
@@ -485,7 +486,94 @@ class _Replay {
   }
 }
 
+// Walk the printed fiber, including stretches between two bends or devices.
+// Keep plate-local runs separate even when the opening bearings happen to line up.
+Iterable<List<Cell>> _longPlacementRuns(JunctionMaze opening) sync* {
+  final sheet = opening.sheet;
+  final stops = {
+    sheet.source,
+    ...sheet.dispatches.expand((d) => [d.source, d.sink]),
+    ...sheet.fixedReaders.keys,
+    ...sheet.radioMounts.keys,
+    ...sheet.materialMounts.keys,
+    ...sheet.junctions.keys,
+    ...sheet.routingSites,
+    ...sheet.crossingMounts,
+  };
+  for (final heading in [0, 1]) {
+    final step = headings[heading];
+    bool plain(Cell cell) {
+      if (stops.contains(cell) || sheet.socketAt(cell) != null) return false;
+      final lane = opening.lanesAt(cell)?.singleOrNull;
+      return lane != null &&
+          ((lane.a == heading && lane.b == heading + 2) ||
+              (lane.b == heading && lane.a == heading + 2));
+    }
+
+    for (final start in sheet.cells) {
+      if (!plain(start)) continue;
+      final owner = sheet.plateIndex(start);
+      final previous = start - step;
+      if (sheet.plateIndex(previous) == owner && plain(previous)) continue;
+      final cells = <Cell>[];
+      for (var p = start; sheet.plateIndex(p) == owner && plain(p); p += step) {
+        cells.add(p);
+      }
+      if (cells.length > 4) yield cells;
+    }
+  }
+}
+
+// Compare the readings of the moved fitting by identity. Its address can
+// change while the rest of the signal follows exactly the same itinerary.
+Map<String, List<String>> _placementSignals(_Replay replay, Cell clip) {
+  final at = cellLabel(clip);
+  String label(String key) =>
+      key == 'Coil $at' || key == 'Shutter $at' ? 'Moved clip' : key;
+  return {for (final entry in replay.signals.entries) label(entry.key): entry.value};
+}
+
+List<Cell> _matchingPlacements(
+  _Replay reference,
+  Cell from,
+  List<Cell> cells,
+  Set<Cell> configuredJunctions,
+  Set<Cell> commonFiber,
+) {
+  final build = reference.run.build;
+  final signals = _placementSignals(reference, from);
+  final same = <Cell>[];
+  for (final to in cells) {
+    if (to == from) {
+      same.add(to);
+      continue;
+    }
+    final trial = JunctionMaze.fromBuild(build);
+    final tool = trial.fittedToolAt(from)!;
+    if (trial.fittedToolAt(to) != null ||
+        !trial.canFit(to, tool, movingFrom: from)) {
+      continue;
+    }
+    trial.dropFitting(from, to);
+    if (trial.fittedToolAt(to) != tool) continue;
+    final replay = _Replay(trial, configuredJunctions, commonFiber,
+        requireDelivery: false);
+    if (trial.ending != reference.run.ending ||
+        trial.beat != reference.run.beat ||
+        trial.solutionStars != reference.run.solutionStars) {
+      continue;
+    }
+    final moved = _placementSignals(replay, to);
+    if (signals.length == moved.length &&
+        signals.entries.every((e) => listEquals(e.value, moved[e.key]))) {
+      same.add(to);
+    }
+  }
+  return same;
+}
+
 class SourceRouteAudit {
+  final placementRuns = <String>[];
   final findings = <String, String>{};
   final emitterLeads = <String>{};
   final straightLeads = <String>{};
@@ -540,6 +628,22 @@ class SourceRouteAudit {
       for (final run in launches)
         _Replay(run, configuredJunctions, commonFiber),
     ];
+    for (final cells in _longPlacementRuns(opening)) {
+      final ends = '${cellLabel(cells.first)}–${cellLabel(cells.last)}';
+      placementRuns.add('$ends: ${cells.length} plain positions');
+      for (final (i, reference) in references.indexed) {
+        for (final clip in reference.run.build.readers.entries) {
+          final same = _matchingPlacements(
+            reference, clip.key, cells, configuredJunctions, commonFiber,
+          );
+          if (same.length <= 4) continue;
+          findings.putIfAbsent('interchangeable-run/$ends', () =>
+              'Build ${i + 1} delivers in ${reference.run.beat} beats with the same '
+              'signal and awards at ${same.length} ${clip.value.part.label} '
+              'positions: ${same.map(cellLabel).join(", ")}.');
+        }
+      }
+    }
     if (sheet.materialMounts.isNotEmpty && references.length >= 2) {
       final signatures = references.map((r) => r.firstTransmission).toSet();
       if (signatures.length == 1) {

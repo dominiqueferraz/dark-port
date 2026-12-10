@@ -422,7 +422,7 @@ void main() {
       });
     }
     for (final sheet in group.sheets.skip(group.finale.slot - 3).take(3)) {
-      test('${sheet.number} delivers across every cell of the rectangle', () {
+      test('${sheet.number} delivers across every cell of the playing field', () {
         expect(sheet.coverageStar, isTrue);
         final run = fullRoute(sheet);
         final visited = {sheet.source};
@@ -447,7 +447,8 @@ void main() {
         expect(run.ending?.won, isTrue);
         expect(visited, {
           for (var y = 0; y < sheet.height; y++)
-            for (var x = 0; x < sheet.width; x++) Cell(x, y),
+            for (var x = 0; x < sheet.width; x++)
+              if (!sheet.coverageVoids.contains(Cell(x, y))) Cell(x, y),
         });
         expect(run.solutionStars & 4, 4);
       });

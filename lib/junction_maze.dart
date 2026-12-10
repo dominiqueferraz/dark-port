@@ -454,7 +454,7 @@ enum MazeRouteGoal {
   fixedClockReturn(
     'Fixed Clock Return',
     'Use the printed clock on the long approach to East and deliver to A1.',
-    passage: (Cell(13, 5), 1),
+    passage: (Cell(11, 4), 1),
   ),
   shortPassage(
     'Short Passage',
@@ -472,8 +472,8 @@ enum MazeRouteGoal {
   ),
   twinDelivery(
     'Twin Delivery',
-    'Fill OUT in 19 beats or fewer.',
-    beatLimit: 19,
+    'Fill OUT in 18 beats or fewer.',
+    beatLimit: 18,
   ),
   relayDelivery(
     'Relay Delivery',
@@ -482,13 +482,13 @@ enum MazeRouteGoal {
   ),
   shortCircuit(
     'Short Circuit',
-    'Fill OUT in 112 beats or fewer.',
-    beatLimit: 112,
+    'Fill OUT in 73 beats or fewer.',
+    beatLimit: 73,
   ),
   shortExchange(
     'Short Exchange',
-    'Pass T1 as a 0, leave its token in place and fill OUT in 139 beats or fewer.',
-    beatLimit: 139,
+    'Pass T1 as a 0, leave its token in place and fill OUT in 125 beats or fewer.',
+    beatLimit: 125,
   ),
   lowerPassage(
     'Lower Passage',
@@ -567,6 +567,7 @@ class MazeSheet {
     this.referenceBeats,
     this.fillPlayingArea = false,
     this.coverageStar = false,
+    this.coverageVoids = const {},
     this.crossingMounts = const {},
     this.shutterSockets = const {},
     this.routingSites = const {},
@@ -610,6 +611,8 @@ class MazeSheet {
   /// Shortest reference delivery for sheets with a route goal and no par.
   final int? referenceBeats;
   final bool fillPlayingArea, coverageStar;
+  final Set<Cell> coverageVoids;
+  late final coverageField = cells.where((c) => !coverageVoids.contains(c)).toSet();
   final Set<Cell> crossingMounts;
   final Map<Cell, int> shutterSockets;
   late final usesShutters = has(FiberPart.shutter) || stock.containsKey(BuildTool.shutter);
@@ -1301,7 +1304,7 @@ class JunctionMaze {
     final earnedBonus = switch (sheet.bonusGoal) {
       final goal? => _earnedGoal(goal),
       null when sheet.coverageStar =>
-        _coveredCells.length == sheet.width * sheet.height,
+        _coveredCells.containsAll(sheet.coverageField),
       null => collectedTokens.isNotEmpty &&
           collectedTokens.length == sheet.tokenStations,
     };

@@ -209,12 +209,12 @@ List<MazeSheet> get _materialFinales => [
 // copy at AND. The upper aperture broadcasts its recovered 0 to the
 // shielded comparator. The lower aperture bypasses its writer.
 const _materialDispatchRows = [
-  '┌┬───┬──────────┐',
-  '+x───+──────────┘',
-  '└╴......┌───────┐',
-  '┌──────╴└─┬────┐│',
-  '│┌────────+────┘│',
-  '╵└┐╶──────+─────┘',
+  '┌┬───┬────────┐__',
+  '+x───+────────┘__',
+  '└╴......_┌────┐__',
+  '┌──────╴┌┴───┐│__',
+  '│┌──────+────┘│__',
+  '╵└┐╶────+─────┘__',
 ];
 
 final _materialDispatchOptics = {
@@ -245,8 +245,8 @@ const _materialDispatchFixtures = [
   FiberReceiver(Cell(1, 0), 2, FiberPart.turn),
   FiberReceiver(Cell(5, 1), 3, FiberPart.copy),
   FiberReceiver(Cell(7, 1), 0, FiberPart.invert),
-  FiberReceiver(Cell(10, 5), 3, FiberPart.copy),
-  FiberReceiver(Cell(12, 5), 0, FiberPart.read),
-  FiberReceiver(Cell(14, 5), 0, FiberPart.clock, clockTarget: 0),
+  FiberReceiver(Cell(8, 5), 3, FiberPart.copy),
+  FiberReceiver(Cell(10, 5), 0, FiberPart.read),
+  FiberReceiver(Cell(12, 5), 0, FiberPart.clock, clockTarget: 0),
   FiberReceiver(Cell(4, 4), 2, FiberPart.read),
 ];

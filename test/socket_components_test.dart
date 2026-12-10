@@ -190,19 +190,19 @@ void main() {
 
   test('socket NOT collects the tokens in Coupled Return and Relay Yard', () {
     final coupled = assemble(12, routes[12]!.first);
-    const o4 = Cell(14, 3);
-    expect(coupled.dropFitting(o4, null), isTrue);
-    expect(coupled.dropFitting(const Cell(1, 10), o4), isTrue);
+    const eastSocket = Cell(9, 9);
+    expect(coupled.dropFitting(eastSocket, null), isTrue);
+    expect(coupled.dropFitting(const Cell(3, 9), eastSocket), isTrue);
     final sheet = radioLinks.sheets[27];
     final relay = assembleRoute(sheet, radioBuilds[27].last);
-    for (final (run, at, beats) in [
-      (coupled, o4, 139),
-      (relay, const Cell(12, 2), 26),
+    for (final (run, at, beats, heading) in [
+      (coupled, eastSocket, 125, 0),
+      (relay, const Cell(12, 2), 26, 3),
     ]) {
-      for (var n = 0; n < 4 && run.readerAt(at)?.heading != 3; n++) {
+      for (var n = 0; n < 4 && run.readerAt(at)?.heading != heading; n++) {
         expect(run.fit(at, BuildTool.invert), isTrue);
       }
-      expect(run.readerAt(at)?.heading, 3);
+      expect(run.readerAt(at)?.heading, heading);
       play(run);
       expect((run.beat, run.solutionStars), (beats, 5));
     }

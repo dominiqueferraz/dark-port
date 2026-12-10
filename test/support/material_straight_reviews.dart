@@ -23,56 +23,28 @@ const materialStraightReviews = <String, Map<String, String>>{
         'between Read and T1.',
   },
   'materials-final-exposure': {
-    'Copy through F7 → Delay coil K7 | 5 steps | 0 bends | printed fiber | inputs: 1 / unused':
-        'Putting Copy at F7 splits the short build on beat 27. Its 1s '
-        'reach K7 and the fitted coil at J8 together on 32, then the two '
-        'SYNC inlets on 40. Removing either coil misses SYNC on 40.',
     'NOT C10 → Copy G10 | 4 steps | 0 bends | printed fiber | inputs: 0 / 0':
-        'C10 inverts 1. G10 sends its 0 to the side of XOR at G11 on '
-        '67/150. The through arm reads back the stored 1 at I10. AND '
-        'supplies the other XOR input on 87/170. Without C10 the gate '
-        'receives two 1s. Its 0 closes G18 on short beat 128 and sends '
-        'the full build into an orbit on 193.',
+        'C10 supplies the 0 to the side of XOR at G11. Without it the two 1s '
+        'produce 0, closing the short-route shutter and sending the full route into an orbit.',
     'Copy through K10 → Copy O10 | 4 steps | 0 bends | printed fiber | inputs: 1 / 1':
-        'K10 branches a restored 1 into AND and sends its through bit to '
-        'O10 on 74/157. O10 supplies 1 to XOR and sends the other copy '
-        'around NOT for its 0. Removing O10 leaves the short/full runs '
-        'waiting for gate inputs on 79/162.',
+        'K10 sends the restored 1 into AND. O10 supplies 1 to XOR and routes '
+        'the other copy through NOT for its 0. Both inputs are needed for delivery.',
     'XOR O11 → AND K11 | 4 steps | 0 bends | printed fiber | inputs: 1 / 1':
-        'The fitted XOR combines its 1 and 0 on 79/162. Its output reaches '
-        'the AND on 83/166, releasing the 1 parked there on 71/154. '
-        'Removing that XOR opens the side inlet at O11 on 75/158.',
+        'XOR combines 1 and 0. AND needs its output to release the other 1 from K10.',
     'AND K11 → XOR G11 | 4 steps | 0 bends | printed fiber | inputs: 1 / 1':
-        'The fitted AND releases its 1 on 83/166. It reaches G11 on '
-        '87/170 and combines with the stored 0 at XOR. '
-        'Removing K11 opens the side inlet on 71/154. Removing G10 Copy '
-        'leaves the same AND output waiting at G11 on 87/170.',
+        'The AND result combines with the 0 stored at XOR. Removing the G10 '
+        'branch leaves the AND output waiting at G11.',
     'AND F1 → Turn B1 | 4 steps | 0 bends | printed fiber | inputs: unused / 0':
-        'On the coverage launch F1 stores 1 on beat 6, receives the '
-        'inverted 0 on 28 and feeds 0 through B1 on 32. The upper '
-        'aperture sends that 0 to the radio. The short launch bypasses '
-        'AND and sends 1 through B1 on 2. Without AND the full build opens '
-        'at F1 on 6.',
-    'NOT F6 → Copy K6 | 5 steps | 0 bends | printed fiber | inputs: unused / 1':
-        'The shielded radio returns 0. F6 inverts it on 49. K6 splits '
-        'the 1 on 54. Its branch supplies 1 to OR on 56. Its through '
-        'bit reads 0 from M6, clocks the plate at O6 and reaches OR on '
-        '74. Without K6 the gate waits on 74. Without F6 the build '
-        'misses SYNC on 123.',
-    'OR K4 → Write N4 | 3 steps | 0 bends | printed fiber | inputs: unused / 1':
-        'Coverage needs its writer upstream. OR combines the 0 from the '
-        'empty register with the recovered 1 on 74, then N4 writes 1 on '
-        '77. Removing N4 makes SYNC miss at 123. The short build keeps '
-        'Write downstream at C11 and writes there on 57.',
+        'The upper build stores 1 at F1 and combines it with the inverted 0. '
+        'Turn sends that 0 to the laser. The lower build sends 1 instead.',
+    'NOT F6 → Copy I6 | 3 steps | 0 bends | printed fiber | inputs: unused / 1':
+        'On the shielded return NOT turns the received 0 into 1. Copy feeds '
+        'that 1 to the rear of OR. The rim Read restores 0 for the clock and the side inlet.',
     'Read E5 → Copper screen B5 | 3 steps | 0 bends | printed fiber | inputs: unused / 1':
-        'The screen both blocks a channel B receiver and lets the fiber '
-        'through. Without it the upper catch reaches an open end at C3 '
-        'on 47. With it the register supplies 1 at E5 on 91. The lower '
-        'catch bypasses radio, reads 0 on 9 and needs NOT at D5 instead.',
-    'Copy through B7 → Delay coil I7 | 7 steps | 0 bends | printed fiber | inputs: unused / 1':
-        'Moving Copy to B7 splits the full build on 105. Its through bit '
-        'reaches the fitted coil at I7 on 112 as the other bit reaches '
-        'F8. Both reach SYNC on 123. Removing I7 misses SYNC on 123. '
-        'The short build fits Copy at F7 and the delay at J8 instead.',
+        'The screen blocks the unwanted channel B listener. Read restores the '
+        'written 1 before the bit crosses the screen. The lower route bypasses the radio.',
+    'Copy through B7 → Delay coil G7 | 5 steps | 0 bends | printed fiber | inputs: unused / 1':
+        'The full route splits earlier at B7. Moving the fitted coil to the '
+        'through arm makes its 1 meet the returning 1 at SYNC.',
   },
 };

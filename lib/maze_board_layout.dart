@@ -150,8 +150,12 @@ class MazeBoardLayout {
   late final RRect rim = _plateRim();
 
   RRect _plateRim() {
-    // A three-cell turntable carries working fibers in its outer cells.
-    final first = plate.rotates && plate.side > 3 ? 1.0 : 0.0;
+    // Keep edge sockets and the working fibers of small turntables inside the rim.
+    final edge = plate.side - 1;
+    final hasRimSockets = plate.sockets.any(
+      (p) => p.x == 0 || p.y == 0 || p.x == edge || p.y == edge,
+    );
+    final first = plate.rotates && plate.side > 3 && !hasRimSockets ? 1.0 : 0.0;
     final last = plate.side - 1 - first;
     final padding = plate.side == 1 && plate.railOffset != null ? .43 : .55;
     final surface = Rect.fromLTRB(first, first, last, last).inflate(padding);

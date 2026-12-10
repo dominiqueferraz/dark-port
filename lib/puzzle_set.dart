@@ -1,5 +1,6 @@
 part of 'junction_maze.dart';
 
+// An underscore is outside the coverage field. A dot is empty ground inside it.
 // Each row is one sheet row, including the fixed field around the plates.
 // o is an empty fiber socket. x, a and b are the three initial pairings of
 // a four-port junction. q and z are fixed versions of the two elbow pairings.
@@ -85,7 +86,7 @@ MazeSheet _chart({
     assert(row.length == rows.first.length);
     for (var x = 0; x < row.length; x++) {
       final mark = row[x];
-      if (mark == '.') continue;
+      if (mark == '.' || mark == '_') continue;
       final cell = Cell(x, y);
       final owner = plates.indexWhere((p) => p.contains(cell));
       final local = owner < 0 ? cell : cell - plates[owner].origin;
@@ -109,9 +110,8 @@ MazeSheet _chart({
           for (final d in station.inlets) (a: (d + 2) % 4, b: -1),
         ];
       } else if (const {'<', '>', 'v'}.contains(mark)) {
-        assert(owner < 0);
-        outsideSockets.add(cell);
-        outside[cell] = [(a: switch (mark) { '<' => 2, 'v' => 1, _ => 0 }, b: -1)];
+        (owner < 0 ? outsideSockets : plates[owner].sockets).add(local);
+        (owner < 0 ? outside : plates[owner].fixedPlate)[local] = [(a: switch (mark) { '<' => 2, 'v' => 1, _ => 0 }, b: -1)];
       } else if (mark == '*') {
         // A live crossing mount conducts straight through until patched.
         assert(owner < 0);
@@ -154,6 +154,11 @@ MazeSheet _chart({
     referenceBeats: referenceBeats,
     fillPlayingArea: fillPlayingArea,
     coverageStar: coverageStar,
+    coverageVoids: {
+      for (final (y, row) in rows.indexed)
+        for (var x = 0; x < row.length; x++)
+          if (row[x] == '_') Cell(x, y),
+    },
     crossingMounts: crossingMounts,
     routingSites: routingSites,
     shutterSockets: shutterSockets,
@@ -454,21 +459,17 @@ final _sheets = [
     progressId: 'bit-wheel',
     title: 'Bit Wheel',
     objective: orderedOutputObjective,
-    frames: const [(Cell(3, 1), 9, true)],
+    frames: const [(Cell(3, 1), 5, true)],
     rows: const [
-      '.┌───┐.......',
-      '.│...│.......',
-      '.│...│.......',
-      '.│...│oooo──┐',
-      '.│...oo+─o..│',
-      '┌a╴..o╷o╶o..│',
-      '││...oo+oo..│',
-      '└x───ooooo..│',
-      '.╵.......│..│',
-      '.........│..│',
-      '.........└──┘',
+      '.┌─┐.....',
+      '.│.│ooo>┐',
+      '.│.oo+─o│',
+      '┌a╴o╷o╶o│',
+      '││.oo+oo│',
+      '└x─<ooov│',
+      '.╵.....└┘',
     ],
-    source: const Cell(3, 0),
+    source: const Cell(2, 0),
     heading: 0,
     stock: const {
       BuildTool.elbow: 8,
@@ -477,9 +478,9 @@ final _sheets = [
       BuildTool.invert: 1,
     },
     fixtures: const [
-      FiberReceiver(Cell(8, 4), 2, FiberPart.invert),
+      FiberReceiver(Cell(6, 2), 2, FiberPart.invert),
       FiberReceiver(Cell(1, 2), 3, FiberPart.output),
-      FiberReceiver(Cell(0, 6), 3, FiberPart.token),
+      FiberReceiver(Cell(0, 4), 3, FiberPart.token),
     ],
     driveSites: {Cell(1, 1): 0},
     usesWiredClockMounts: true,
@@ -492,21 +493,25 @@ final _sheets = [
     progressId: 'coupled-return',
     title: 'Coupled Return',
     objective: orderedOutputObjective,
-    frames: const [(Cell(1, 1), 8, true), (Cell(13, 1), 5, true)],
+    frames: const [(Cell(1, 1), 6, true), (Cell(7, 8), 5, true)],
     rows: const [
-      '...┌──────────┐╷....',
-      '...│╷.........││....',
-      '...o+o....╷...│╵┌─┐.',
-      '...ooo.┌──x──┐oox─x╴',
-      '...┌─o─┘..└──+o┘│.│.',
-      '...│.│.......└─┐│.│.',
-      '┌──┘.└┐..┌─────+┘.│.',
-      '│.....│..│.....╵..│.',
-      '│.....│..│........│.',
-      '│.....└──┘........│.',
-      '└─────────────────┘.',
+      '..┌────┐.....',
+      '..│╷...└───┐.',
+      '..o+o┌──┐..│.',
+      '..ooo│..│╷.│.',
+      '..┌─o┘..└x┐│.',
+      '┌─┘.└┐..┌┘│└┐',
+      '│....│..│.│.│',
+      '│....│..│┌┘.│',
+      '│....│.┌+┘..│',
+      '└───┐│.│oo──┘',
+      '....││╶┘└o╶─╴',
+      '....│└───x┐..',
+      '....│....││..',
+      '....└────x┘..',
+      '.........╵...',
     ],
-    source: const Cell(3, 0),
+    source: const Cell(2, 0),
     heading: 1,
     stock: const {
       BuildTool.junction: 1,
@@ -516,16 +521,20 @@ final _sheets = [
       BuildTool.invert: 1,
     },
     fixtures: const [
-      FiberReceiver(Cell(14, 1), 1, FiberPart.invert),
-      FiberReceiver(Cell(3, 1), 3, FiberPart.invert),
-      FiberReceiver(Cell(9, 6), 2, FiberPart.invert),
-      FiberReceiver(Cell(9, 3), 0, FiberPart.output),
-      FiberReceiver(Cell(2, 10), 0, FiberPart.token),
+      FiberReceiver(Cell(11, 9), 2, FiberPart.invert),
+      FiberReceiver(Cell(2, 1), 3, FiberPart.invert),
+      FiberReceiver(Cell(5, 7), 3, FiberPart.invert),
+      FiberReceiver(Cell(8, 3), 1, FiberPart.output),
+      FiberReceiver(Cell(4, 10), 1, FiberPart.token),
     ],
     // The short transfer drives East. The stepped return drives West.
     driveSites: {
-      Cell(11, 4): 1, Cell(12, 4): 1,
-      Cell(10, 6): 0, Cell(11, 6): 0, Cell(12, 6): 0,
+      Cell(8, 6): 1,
+      Cell(8, 7): 1,
+      Cell(5, 8): 0,
+      Cell(5, 9): 0,
+      Cell(5, 10): 0,
+      Cell(6, 11): 0,
     },
     outputTarget: const [1, 1, 0],
   ),
@@ -562,17 +571,17 @@ final _sheets = [
     objective: orderedOutputObjective,
     frames: const [(Cell(4, 3), 6, false)],
     rows: const [
-      '...o──────o....',
-      '...│......│....',
+      '....o────o.....',
+      '...┌┘....└┐....',
       '..╷│......│....',
-      '╶─+x┐.╶oo─+──┐.',
+      '.╶+x┐.╶oo─+──┐.',
       '..││oooo╵.│..│.',
       '..││ooooo.o──O┐',
       '..│╵oo─oo────┘│',
       '..└─oo╷╵o.....│',
       '....ooooo─────┘',
     ],
-    source: const Cell(0, 3),
+    source: const Cell(1, 3),
     heading: 0,
     stock: const {
       BuildTool.elbow: 7,

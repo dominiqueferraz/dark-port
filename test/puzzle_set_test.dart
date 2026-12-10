@@ -94,12 +94,12 @@ void main() {
     );
   }
 
-  test('collecting T1 on a 139-beat exchange earns Token Run and West Half Turn', () {
+  test('collecting T1 on a 125-beat exchange earns Token Run and West Half Turn', () {
     final run = assemble(12, routes[12]!.first);
-    expect(run.dropFitting(const Cell(12, 4), const Cell(8, 3)), isTrue);
+    expect(run.dropFitting(const Cell(8, 7), const Cell(6, 2)), isTrue);
     play(run);
     expect(run.ending, MazeEnding.outputFull);
-    expect((run.beat, run.solutionStars), (139, 13));
+    expect((run.beat, run.solutionStars), (125, 13));
   });
 
   test('the 25-beat Relay Copies shortcut misses the final inlet', () {
@@ -216,11 +216,12 @@ void main() {
   test('the new side contacts have reachable capped ends', () {
     for (final route in routes[12]!) {
       final run = assemble(12, route);
-      expect(run.turnJunction(const Cell(18, 3)), isTrue);
+      expect(run.turnJunction(const Cell(9, 13)), isTrue);
+      expect(run.turnJunction(const Cell(9, 13)), isTrue);
       play(run);
       expect(
         (run.beat, run.position, run.openJoint),
-        (109, const Cell(19, 3), null),
+        (101, const Cell(9, 14), null),
       );
       expect(run.ending, MazeEnding.openEnd);
     }
@@ -258,10 +259,10 @@ void main() {
   test('Copy branches reach the same terminal OUT on separate beats', () {
     // Each write records its beat and travel heading into the single OUT.
     for (final (slot, index, arrivals, clockBeats, pickups) in [
-      (14, 0, [(17, 1), (19, 3)], <int>[], 1),
-      (14, 1, [(17, 1), (23, 2)], <int>[], 2),
-      (14, 2, [(21, 0), (23, 1)], <int>[], 1),
-      (14, 3, [(19, 3), (21, 0)], <int>[], 0),
+      (14, 0, [(16, 1), (18, 3)], <int>[], 1),
+      (14, 1, [(16, 1), (22, 2)], <int>[], 2),
+      (14, 2, [(20, 0), (22, 1)], <int>[], 1),
+      (14, 3, [(18, 3), (20, 0)], <int>[], 0),
       (15, 0, [(11, 0), (19, 1), (29, 2)], [3], 2),
       (15, 1, [(11, 0), (19, 3), (31, 2)], [3], 3),
       (15, 2, [(19, 3), (23, 0), (33, 2)], [9], 3),
@@ -464,9 +465,7 @@ void main() {
         final original = run.pulses.single;
         original.digit = bit;
         original.tokens = 1;
-        for (var i = 0; i < 2; i++) {
-          run.step();
-        }
+        run.step();
         expect(
           run.pulses.map((p) => (p.position, p.heading, p.digit, p.tokens)),
           [(const Cell(2, 3), 0, bit, 1), (const Cell(2, 3), 1, bit, 0)],
@@ -523,7 +522,7 @@ void main() {
       expect(run.fit(Cell(x, 4), BuildTool.straight), isTrue);
     }
     play(run);
-    expect(run.beat, 19);
+    expect(run.beat, 18);
     expect(run.ending, MazeEnding.outputBusy);
     expect(run.outputFilled, 0);
   });
@@ -566,12 +565,12 @@ void main() {
           if (run.outputFilled < 3) expect(run.ending, isNull);
         }
         expect(run.ending, MazeEnding.outputFull);
-        const out = Cell(1, 2), transfer = Cell(9, 3);
+        const out = Cell(1, 2), transfer = Cell(8, 3);
         expect(writes, switch ((slot, i)) {
-          (11, 0) => [(42, out, 0), (88, out, 1), (112, out, 1)],
-          (11, _) => [(44, out, 0), (92, out, 1), (118, out, 1)],
-          (12, 0) => [(11, transfer, 1), (45, transfer, 1), (139, transfer, 0)],
-          _ => [(11, transfer, 1), (45, transfer, 1), (141, transfer, 0)],
+          (11, 0) => [(27, out, 0), (57, out, 1), (73, out, 1)],
+          (11, _) => [(29, out, 0), (61, out, 1), (79, out, 1)],
+          (12, 0) => [(13, transfer, 1), (43, transfer, 1), (125, transfer, 0)],
+          _ => [(13, transfer, 1), (43, transfer, 1), (127, transfer, 0)],
         });
         expect(clocks, switch ((slot, i)) {
           (11, _) => [(0, 0), (0, 1)],
@@ -1009,7 +1008,14 @@ void main() {
       final layout = MazeBoardLayout(sheet);
       for (final plate in sheet.plates) {
         final rim = layout.forPlate(plate).rim;
-        final innerSpan = plate.side - (plate.rotates && plate.side > 3 ? 3 : 1);
+        final edge = plate.side - 1;
+        final rimSockets = plate.sockets.where((p) =>
+            p.x == 0 || p.y == 0 || p.x == edge || p.y == edge);
+        for (final socket in rimSockets) {
+          expect(rim.contains(layout.localPoint(socket)), isTrue, reason: sheet.title);
+        }
+        final innerSpan = plate.side -
+            (plate.rotates && plate.side > 3 && rimSockets.isEmpty ? 3 : 1);
         final padding = plate.side == 1 && plate.railOffset != null ? .86 : 1.10;
         expect(rim.width, closeTo(innerSpan + padding, 1e-9), reason: sheet.title);
         expect(rim.height, closeTo(rim.width, 1e-9), reason: sheet.title);
