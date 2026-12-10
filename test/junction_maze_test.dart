@@ -835,6 +835,15 @@ void main() {
           );
           expect(t.getRect(inventoryViewport).top - headingRect.bottom, closeTo(6, .01));
           expect(firstTileRect.top - headingRect.bottom, closeTo(6, .01));
+          final titleHeading = find.byKey(const ValueKey('puzzle-title'));
+          final trayText = find.descendant(of: trayHeading, matching: find.text('Tray'));
+          final trayGap = t.getRect(trayHeading).bottom - t.getRect(trayText).bottom;
+          expect(trayGap, closeTo(4, .01), reason: sheet.number);
+          expect(
+            t.getRect(titleHeading).bottom - title.bottom,
+            closeTo(trayGap, .01),
+            reason: '${sheet.number} ${style.name}',
+          );
           expect(firstTileRect.width, closeTo((tray.width - 12) / columns, .01));
           expect(firstTileRect.width, greaterThanOrEqualTo(44));
           expect(centers.take(columns).map((p) => p.dy).toSet(), hasLength(1));

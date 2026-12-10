@@ -64,33 +64,40 @@ class SheetSectionLabel extends StatelessWidget {
     final ink = sheet.usesFiberConsole ? accent : sheet.ink;
     return SheetBar(
       child: Padding(
-        padding: padding,
+        padding: EdgeInsets.only(left: padding.left, right: padding.right),
         child: LayoutBuilder(
           builder: (context, bounds) => Row(
+            // Keep the rule with the label when the status needs a taller tap target.
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (inventory && sheet.usesFiberConsole) ...[
-                Icon(Icons.inventory_2_outlined, size: 16, color: ink),
-                const SizedBox(width: 5),
-              ],
               Expanded(
-                child: Row(
-                  spacing: 4,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: draftingLettering(
-                          inventory ? 16 : 23,
-                          color: ink,
-                          spacing: inventory ? 1.1 : .2,
-                          weight: FontWeight.w600,
+                child: Padding(
+                  padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
+                  child: Row(
+                    children: [
+                      if (inventory && sheet.usesFiberConsole) ...[
+                        Icon(Icons.inventory_2_outlined, size: 16, color: ink),
+                        const SizedBox(width: 5),
+                      ],
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: draftingLettering(
+                            inventory ? 16 : 23,
+                            color: ink,
+                            spacing: inventory ? 1.1 : .2,
+                            weight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    ?labelMark,
-                  ],
+                      if (labelMark != null) ...[
+                        const SizedBox(width: 4),
+                        labelMark!,
+                      ],
+                    ],
+                  ),
                 ),
               ),
               if (trailing != null)

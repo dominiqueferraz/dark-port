@@ -294,12 +294,9 @@ class PuzzleConsole extends StatelessWidget {
     // room for wrapped OUT digits and a full row of scrollable parts.
     final compact = height < 360;
     final sectionGap = compact ? 0.0 : 8.0;
-    final trayLabelPadding = EdgeInsets.symmetric(
-      horizontal: 8,
-      vertical: compact ? 1 : 4,
-    );
+    final headingPadding = EdgeInsets.fromLTRB(8, compact ? 0 : 4, 8, 4);
     final trayHeadingHeight =
-        MediaQuery.textScalerOf(context).scale(20) + trayLabelPadding.vertical;
+        MediaQuery.textScalerOf(context).scale(20) + headingPadding.vertical;
     final trayTopGap = compact ? 6.0 : 8.0;
     final minTrayHeight = trayHeadingHeight + trayTopGap + PartsTray.tileHeight;
     return Padding(
@@ -333,10 +330,7 @@ class PuzzleConsole extends StatelessWidget {
                           SheetSectionLabel(
                             title,
                             key: const ValueKey('puzzle-title'),
-                            // Inset frames leave less room for wrapped OUT digits.
-                            padding: height < 320
-                                ? const EdgeInsets.fromLTRB(8, 1, 7, 1)
-                                : const EdgeInsets.fromLTRB(8, 5, 7, 2),
+                            padding: headingPadding.copyWith(right: 7),
                             labelMark: titleMark,
                             trailing: status,
                             accent: titleAccent,
@@ -367,7 +361,7 @@ class PuzzleConsole extends StatelessWidget {
                           SheetSectionLabel(
                             context.t('Tray'),
                             inventory: true,
-                            padding: trayLabelPadding,
+                            padding: headingPadding,
                             accent: SheetStyle.fittingInk,
                           ),
                           SizedBox(height: trayTopGap),
