@@ -65,7 +65,8 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/groups/
+    - assets/groups/fiber-console/
+    - assets/groups/harbour-enamel/
     - assets/stations/fiber-console.webp
     - assets/stations/harbour-enamel.webp
     - assets/audio/five_steps.m4a

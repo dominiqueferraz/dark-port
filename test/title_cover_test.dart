@@ -2,6 +2,7 @@ import 'package:dark_port/how_to_play.dart';
 import 'package:dark_port/junction_maze.dart' show mazeGroups;
 import 'package:dark_port/puzzle_lesson.dart';
 import 'package:dark_port/localization.dart';
+import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/title_cover.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:flutter/foundation.dart';
@@ -10,10 +11,51 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('each group has a distinct bundled illustration', (tester) async {
+  testWidgets('group cards and headers use distinct artwork for each theme', (
+    tester,
+  ) async {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-    final illustrations = mazeGroups.map((group) => group.illustration).toSet();
-    expect(illustrations, hasLength(mazeGroups.length));
+    final illustrations = <String>{};
+
+    String artworkAt(Finder finder) =>
+        (tester.widget<Image>(finder).image as AssetImage).assetName;
+
+    Future<void> showPicker(SheetStyle style, {int? groupNumber}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SheetLook(
+            choice: SheetLookChoice(style: style),
+            child: SheetPicker(
+              key: ValueKey(groupNumber),
+              stars: const {},
+              inGroup: groupNumber != null,
+              groupNumber: groupNumber ?? 1,
+              onBack: () {},
+              onOpen: (_) {},
+              onGroup: (_) {},
+            ),
+          ),
+        ),
+      );
+    }
+
+    for (final style in SheetStyle.playerThemes) {
+      await showPicker(style);
+      final cardArt = <int, String>{};
+      for (final group in mazeGroups) {
+        final card = find.byKey(ValueKey('group-${group.number}'));
+        final path = artworkAt(
+          find.descendant(of: card, matching: find.byType(Image)),
+        );
+        expect(path, 'assets/groups/${style.id}/${group.illustrationId}.webp');
+        expect(illustrations.add(path), isTrue);
+        cardArt[group.number] = path;
+      }
+      for (final group in mazeGroups) {
+        await showPicker(style, groupNumber: group.number);
+        expect(artworkAt(find.byType(Image)), cardArt[group.number]);
+      }
+    }
     expect(manifest.listAssets(), containsAll(illustrations));
   });
 

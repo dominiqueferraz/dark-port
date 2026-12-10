@@ -81,7 +81,7 @@ class _SheetPickerState extends State<SheetPicker> {
                   : SizedBox(
                       width: 94,
                       height: 46,
-                      child: _groupIllustration(group),
+                      child: _groupIllustration(context, group),
                     ),
             ),
             const SizedBox(height: 12),
@@ -173,11 +173,14 @@ class _SheetPickerState extends State<SheetPicker> {
 
   int _marks(MazeSheet sheet) => widget.stars[sheet.progressId] ?? 0;
 
-  Widget _groupIllustration(MazeGroup group) => Image.asset(
-    group.illustration,
-    fit: BoxFit.contain,
-    excludeFromSemantics: true,
-  );
+  Widget _groupIllustration(BuildContext context, MazeGroup group) {
+    final theme = context.sheet.playerTheme.id;
+    return Image.asset(
+      'assets/groups/$theme/${group.illustrationId}.webp',
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+    );
+  }
 
   Widget _groupCard(BuildContext context, double side, MazeGroup group) {
     final members = group.sheets;
@@ -189,7 +192,7 @@ class _SheetPickerState extends State<SheetPicker> {
       context,
       side: side,
       key: ValueKey('group-${group.number}'),
-      scene: _groupIllustration(group),
+      scene: _groupIllustration(context, group),
       title: context.t(group.title),
       number: '${group.number}',
       status: context.t(unlocked ? 'Open' : 'Locked'),

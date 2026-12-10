@@ -350,7 +350,7 @@ class MazeGroup {
   MazeGroup(
     this.number,
     this.title,
-    this.illustration,
+    this.illustrationId,
     List<MazeSheet> campaign, [
     List<MazeSheet> construction = const [],
     List<MazeSheet> practice = const [],
@@ -359,7 +359,7 @@ class MazeGroup {
        sheets = List.unmodifiable([...campaign, ...construction, ...practice]);
 
   final int number;
-  final String title, illustration;
+  final String title, illustrationId;
   final MazeSheet finale;
   final List<MazeSheet> construction, sheets;
 }
@@ -367,13 +367,13 @@ class MazeGroup {
 final puzzleSet = MazeGroup(
   1,
   'Fiber Foundations',
-  'assets/groups/puzzle-set.webp',
+  'puzzle-set',
   _sheets,
 );
 final branchingPassages = MazeGroup(
   2,
   'Branching Passages',
-  'assets/groups/branching-passages.webp',
+  'branching-passages',
   _branchingSheets,
   _branchConstruction,
   [doubleSpiral],
@@ -381,19 +381,19 @@ final branchingPassages = MazeGroup(
 final radioLinks = MazeGroup(
   3,
   'Radio Links',
-  'assets/groups/radio-links.webp',
+  'radio-links',
   _radioSheets,
   _radioConstruction,
 );
 final routeMemory = MazeGroup(
   4,
   'Route Memory',
-  'assets/groups/route-memory.webp',
+  'route-memory',
   _memorySheets,
   _memoryConstruction,
   [hexReadout, storedPattern, twinTotals, radioReadouts],
 );
-final slidingPlates = MazeGroup(5, 'Sliding Plates', 'assets/groups/sliding-plates.webp', [
+final slidingPlates = MazeGroup(5, 'Sliding Plates', 'sliding-plates', [
   _railSheet(returnTrip: false),
   _railSheet(returnTrip: true),
   ..._railApplications,
@@ -401,7 +401,7 @@ final slidingPlates = MazeGroup(5, 'Sliding Plates', 'assets/groups/sliding-plat
 final timedPassages = MazeGroup(
   6,
   'Timed Passages',
-  'assets/groups/timed-passages.webp',
+  'timed-passages',
   _timedSheets,
 );
 final mazeGroups = [

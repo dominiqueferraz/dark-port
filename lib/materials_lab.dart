@@ -4,7 +4,7 @@ part of 'junction_maze.dart';
 final materialsLab = MazeGroup(
   7,
   'Materials Lab',
-  'assets/groups/materials-lab.webp',
+  'materials-lab',
   [
     _materialSheet(
       1,
