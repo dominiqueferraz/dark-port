@@ -13,6 +13,14 @@ import 'support/source_route_audit.dart';
 // Each entry acknowledges one measured outcome. A new lead, a different
 // distance, or a cheaper winning build requires a fresh design review.
 const reviewed = <String, Map<String, String>>{
+  'branch-home-signal': {
+    'interchangeable-run/J11–N11':
+        'The clock positions share a return. The 78-beat reference uses the loose NOT twice. The 82-beat reference restores the 1 with the printed NOT at L3.',
+  },
+  'radio-quiet-crossing': {
+    'interchangeable-run/L7–R7':
+        'The restoration clock shares a return after RX. The 28- and 32-beat references differ in whether the upper branch collects T1 before transmitting.',
+  },
   'radio-round-trip': {
     'fixed-lead/B3/F4/5':
         'The returning pulse reuses TX for its second clock read.',

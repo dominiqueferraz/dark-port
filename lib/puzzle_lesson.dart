@@ -72,7 +72,7 @@ enum PuzzleLesson {
   ),
   insert(
     'Turning inserts',
-    'When a 1 reaches CLK, the lettered disc turns clockwise with the arrow and counterclockwise against it. A 0 passes without turning the disc. Rewind restores the printed starting position.',
+    'A 1 entering CLK from either end turns the lettered disc in the direction shown. A 0 passes without turning the disc. Rewind restores the printed starting position.',
   ),
   fixedJunction(
     'Four-port junction',
@@ -172,7 +172,7 @@ enum PuzzleLesson {
     fixedFrame when page.contains(elbow) =>
       'The plate stays still. Fit the elbow and tap it to connect neighboring ends.',
     rotating when page.contains(clock) =>
-      'Fit CLK on a straight fiber. When a 1 reaches CLK, the target turns 90° clockwise with the arrow or counterclockwise against it. The bit must reach an outside joint after the turn finishes. Tap the fitted CLK to reverse its arrow. The triangle marks the plate’s angle.',
+      'Fit CLK on a straight fiber. A 1 from either end turns the plate 90° in the direction shown. Tap CLK to change the turn. Watch the triangle on the plate. Reach the outside joint after the turn finishes.',
     sliding when page.contains(tripSwitch) =>
       'Fit a trip switch on a straight fiber. Either bit sends the solid plate to the outlined stop. The plate must be empty when it moves.',
     shutter => 'Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.',

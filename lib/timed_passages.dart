@@ -486,7 +486,7 @@ final _timedSheets = [
     stock: const {BuildTool.clock: 1, BuildTool.delayCoil: 1},
     fixtures: const [
       FiberReceiver(Cell(3, 6), 1, FiberPart.copy),
-      FiberReceiver(Cell(4, 10), 2, FiberPart.clock, clockTarget: 1),
+      FiberReceiver(Cell(4, 10), 2, FiberPart.clock, clockTarget: 1, clockwise: false),
       FiberReceiver(Cell(5, 11), 1, FiberPart.invert),
       FiberReceiver(Cell(5, 12), 1, FiberPart.dock),
       FiberReceiver(Cell(9, 11), 0, FiberPart.token),
@@ -529,7 +529,7 @@ final _timedSheets = [
       FiberReceiver(Cell(5, 4), 0, FiberPart.turn),
       FiberReceiver(Cell(5, 6), 3, FiberPart.turn),
       FiberReceiver(Cell(0, 7), 1, FiberPart.token),
-      FiberReceiver(Cell(4, 7), 2, FiberPart.clock, clockTarget: 0),
+      FiberReceiver(Cell(4, 7), 2, FiberPart.clock, clockTarget: 0, clockwise: false),
       FiberReceiver(Cell(2, 9), 0, FiberPart.clock, clockTarget: 0),
       FiberReceiver(Cell(10, 1), 3, FiberPart.shutter, opensOnOdd: false),
       FiberReceiver(Cell(11, 2), 3, FiberPart.shutter, opensOnOdd: false),

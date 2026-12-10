@@ -24,8 +24,6 @@ void main() {
       final mount = find.byKey(const ValueKey('fit-6-2'));
       await t.tap(mount);
       await t.pump();
-      await t.tap(mount);
-      await t.pump();
       const plateCell = Cell(2, 3);
       final carriedClock = find.byKey(const ValueKey('fit-2-3'));
       await t.tap(carriedClock);
@@ -68,11 +66,9 @@ void main() {
       expect(await hasInk(clockOffset + letterOffset, clockInk), isTrue);
       await t.tap(find.byTooltip('Play'));
       await t.pump();
-      final clockRead = find.textContaining('W · CLK read 1');
-      for (var beat = 0; beat < 40 && clockRead.evaluate().isEmpty; beat++) {
+      for (var beat = 0; beat < 40 && !await hasInk(turned, ink); beat++) {
         await t.pump(JunctionMazeRoom.beatDurationFor(sheet));
       }
-      expect(clockRead, findsOneWidget);
       expect(await hasInk(turned, ink), isTrue);
       expect(await hasInk(corner, ink), isFalse);
       expect(await hasInk(turnedClockOffset + letterOffset, clockInk), isTrue);

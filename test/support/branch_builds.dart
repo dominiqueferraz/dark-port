@@ -145,7 +145,7 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
     [
       (BuildTool.toggle, Cell(4, 5), 1),
       (BuildTool.invert, Cell(5, 5), 1),
-      (BuildTool.clock, Cell(6, 6), 1),
+      (BuildTool.clock, Cell(6, 6), 2),
       (BuildTool.elbow, Cell(5, 0), 1),
       (BuildTool.junction, Cell(10, 5), 2),
     ],
@@ -159,7 +159,7 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
     [
       (BuildTool.toggle, Cell(4, 5), 1),
       (BuildTool.invert, Cell(5, 5), 1),
-      (BuildTool.clock, Cell(6, 0), 1),
+      (BuildTool.clock, Cell(6, 0), 2),
       (BuildTool.elbow, Cell(5, 0), 1),
       (BuildTool.junction, Cell(10, 5), 2),
     ],

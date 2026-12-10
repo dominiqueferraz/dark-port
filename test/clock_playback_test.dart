@@ -113,23 +113,6 @@ void main() {
                     '$reason CLK at ${cellLabel(entry.key)} lit away from the bit',
               );
             }
-            final lastRead = reads.last;
-            expect(
-              reads
-                  .where((read) => read.target == lastRead.target)
-                  .any(
-                    (read) =>
-                        _fromClock(
-                          beat,
-                          layout,
-                          read,
-                          beat.clockReadAt,
-                        ).distance <
-                        _positionTolerance,
-                  ),
-              isTrue,
-              reason: '$reason CLK readout appeared away from contact',
-            );
           }
           expect(
             run.ending?.won,
@@ -224,26 +207,37 @@ void main() {
     expect(settled.bearing(target, 1), beat.before[target] + 2);
   });
 
-  test(
-    'opposite CLK reads in the same beat leave the target still throughout',
-    () {
-      const clock = Cell(4, 3);
-      final run = JunctionMaze(sheet: doubleSpiral);
-      run.build.readers[clock] = const FiberReceiver(clock, 0, FiberPart.clock);
-      run.pulses = [
-        for (final heading in [0, 2])
-          MazePulse(clock - headings[heading], heading, 1),
-      ];
-      final layout = MazeBoardLayout(run.sheet);
-      final beat = MazePlaybackBeat.advance(run, layout, reduceMotion: false);
-      expect(run.clockReads.map((read) => read.turn), [1, -1]);
-      expect(beat.clockPulses.keys, [clock]);
-      final target = run.clockTarget;
-      for (var frame = 0; frame <= 32; frame++) {
-        expect(beat.bearing(target, frame / 32), beat.before[target]);
-      }
-    },
-  );
+  test('two clocks set to opposite turns on the same target cancel', () {
+    final run = JunctionMaze(sheet: doubleSpiral);
+    final target = run.sheet.clockTargets.last;
+    const first = Cell(4, 3);
+    const second = Cell(1, 1);
+    final secondHeading = (run.lanesAt(second)!.single.a + 2) % 4;
+    run.build.readers[first] = FiberReceiver(
+      first,
+      0,
+      FiberPart.clock,
+      clockTarget: target,
+    );
+    run.build.readers[second] = FiberReceiver(
+      second,
+      secondHeading,
+      FiberPart.clock,
+      clockTarget: target,
+      clockwise: false,
+    );
+    run.pulses = [
+      MazePulse(first - headings[0], 0, 1),
+      MazePulse(second - headings[secondHeading], secondHeading, 1),
+    ];
+    final layout = MazeBoardLayout(run.sheet);
+    final beat = MazePlaybackBeat.advance(run, layout, reduceMotion: false);
+    expect(run.clockReads.map((read) => read.turn), [1, -1]);
+    expect(beat.clockPulses.keys, unorderedEquals([first, second]));
+    for (var frame = 0; frame <= 32; frame++) {
+      expect(beat.bearing(target, frame / 32), beat.before[target]);
+    }
+  });
 }
 
 Offset _fromClock(

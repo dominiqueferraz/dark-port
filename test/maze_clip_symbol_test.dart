@@ -30,7 +30,7 @@ Future<ByteData> pixels(void Function(Canvas) paint) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('every CLK mount cycles through both arrows on each available target', () {
+  test('every CLK mount cycles through both turn directions on each available target', () {
     for (final sheet in allMazeSheets) {
       final run = JunctionMaze(sheet: sheet);
       final targets = [
@@ -53,8 +53,9 @@ void main() {
           final start = allowed.indexOf(firstTarget);
           expect(start, isNonNegative);
           for (var i = 0; i < allowed.length; i++) {
-            for (final heading in [firstHeading, (firstHeading + 2) % 4]) {
-              expect(run.readerAt(cell)!.heading, heading);
+            for (final clockwise in [true, false]) {
+              expect(run.readerAt(cell)!.heading, firstHeading);
+              expect(run.readerAt(cell)!.clockwise, clockwise);
               expect(run.clockTargetAt(cell), allowed[(start + i) % allowed.length]);
               expect(run.fit(cell, BuildTool.clock), isTrue);
             }
@@ -74,8 +75,8 @@ void main() {
               targets.length == 1 ? isNull : sheet.targetMark(firstTarget),
             );
           }
-          expect(run.fit(cell, BuildTool.clock, clockEdit: ClockEdit.reverseArrow), isTrue);
-          expect(run.readerAt(cell)!.heading, (firstHeading + 2) % 4);
+          expect(run.fit(cell, BuildTool.clock, clockEdit: ClockEdit.reverseTurn), isTrue);
+          expect(run.readerAt(cell)!.clockwise, isFalse);
           expect(run.clockTargetAt(cell), firstTarget);
           expect(run.dropFitting(cell, null), isTrue);
         }
@@ -92,24 +93,25 @@ void main() {
     }
     expect(run.dropFitting(cell, neighbor), isTrue);
     final launch = JunctionMaze.fromBuild(run.build);
-    expect(launch.readerAt(neighbor)!.heading, 3);
+    expect(launch.readerAt(neighbor)!.heading, 1);
+    expect(launch.readerAt(neighbor)!.clockwise, isFalse);
     expect(launch.clockTargetAt(neighbor), 1);
     while (launch.ending == null && launch.clockReads.isEmpty && launch.beat < 40) {
       launch.step();
     }
     final read = launch.clockReads.single;
-    expect((read.at, read.target, read.input, read.turn), (neighbor, 1, 1, 1));
-    expect(launch.rotations, [0, 1]);
+    expect((read.at, read.target, read.input, read.turn), (neighbor, 1, 1, -1));
+    expect(launch.rotations, [0, -1]);
   });
 
-  test('moving a Twin Needles clock keeps its arrow setting and adopts the new mount target', () {
+  test('moving a Twin Needles clock keeps its turn direction and adopts the new mount target', () {
     final run = JunctionMaze(sheet: MazeSheet.atSlot(19));
     const left = Cell(1, 3), lower = Cell(6, 6);
     expect(run.fit(left, BuildTool.clock), isTrue);
     reverseClock(run, left);
-    expect(run.readerAt(left)!.heading, 2);
+    expect(run.readerAt(left)!.clockwise, isFalse);
     expect(run.dropFitting(left, lower), isTrue);
-    expect(run.readerAt(lower)!.heading, 2);
+    expect(run.readerAt(lower)!.clockwise, isFalse);
     expect(run.clockTargetAt(lower), 3);
     expect(run.fit(lower, BuildTool.clock), isTrue);
     expect(run.clockTargetAt(lower), 3);
@@ -126,25 +128,25 @@ void main() {
       await t.pump();
       await t.tap(mount);
       await t.pump();
-      expect(t.getSemantics(mount).hint, 'A 1 turns W clockwise with the arrow and counterclockwise against it');
-      expect(t.getSemantics(mount).value, 'Clockwise for southbound 1');
+      expect(t.getSemantics(mount).hint, 'A 1 from either side turns W in the selected direction');
+      expect(t.getSemantics(mount).value, 'Clockwise');
       expect(find.descendant(of: tray, matching: find.text('Clock targets')), findsNothing);
 
-      for (final (mark, heading) in [
-        ('W', 'northbound'),
-        ('E', 'southbound'),
-        ('E', 'northbound'),
-        ('W', 'southbound'),
+      for (final (mark, direction) in [
+        ('W', 'Counterclockwise'),
+        ('E', 'Clockwise'),
+        ('E', 'Counterclockwise'),
+        ('W', 'Clockwise'),
       ]) {
         await t.tap(mount);
         await t.pump();
-        expect(t.getSemantics(mount).hint, 'A 1 turns $mark clockwise with the arrow and counterclockwise against it');
-        expect(t.getSemantics(mount).value, 'Clockwise for $heading 1');
+        expect(t.getSemantics(mount).hint, 'A 1 from either side turns $mark in the selected direction');
+        expect(t.getSemantics(mount).value, direction);
       }
       await t.longPress(mount);
       await t.pump();
-      expect(t.getSemantics(mount).hint, 'A 1 turns W clockwise with the arrow and counterclockwise against it');
-      expect(t.getSemantics(mount).value, 'Clockwise for northbound 1');
+      expect(t.getSemantics(mount).hint, 'A 1 from either side turns W in the selected direction');
+      expect(t.getSemantics(mount).value, 'Counterclockwise');
 
       await t.tap(find.byTooltip('Play'));
       await t.pump();
@@ -158,8 +160,8 @@ void main() {
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
       expect(t.widget<TextButton>(clock).onPressed, isNotNull);
-      expect(t.getSemantics(mount).hint, 'A 1 turns W clockwise with the arrow and counterclockwise against it');
-      expect(t.getSemantics(mount).value, 'Clockwise for northbound 1');
+      expect(t.getSemantics(mount).hint, 'A 1 from either side turns W in the selected direction');
+      expect(t.getSemantics(mount).value, 'Counterclockwise');
     });
   }
 
@@ -236,7 +238,7 @@ void main() {
     }
   });
 
-  testWidgets('installed clips show the tray face and arrow at each heading', (
+  testWidgets('installed clips show the tray face and direction mark at each heading', (
     t,
   ) async {
     final sheet = MazeSheet.atSlot(9);
@@ -282,7 +284,11 @@ void main() {
             final match = await t.runAsync(() async {
               final reference = await pixels((canvas) {
                 canvas.translate(48, 48);
-                canvas.rotate(facing * math.pi / 2);
+                if (tool == BuildTool.clock) {
+                  if (facing >= 2) canvas.scale(-1, 1);
+                } else {
+                  canvas.rotate(facing * math.pi / 2);
+                }
                 canvas.translate(-48, -48);
                 icon.paint(canvas, const Size.square(96));
               });

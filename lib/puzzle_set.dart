@@ -770,7 +770,7 @@ final _sheets = [
     ],
     driveSites: {Cell(1, 3): 2, Cell(6, 6): 3},
     usesWiredClockMounts: true,
-    clipMountRule: 'The left mount drives insert A. The lower mount drives insert B. Tap either CLK to reverse its arrow.',
+    clipMountRule: 'The left mount drives insert A. The lower mount drives insert B. Tap either CLK to change its turn direction.',
   ),
   _chart(
     slot: 20,

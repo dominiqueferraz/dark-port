@@ -86,27 +86,29 @@ Set<int> _leads(JunctionMaze run, Cell cell) {
 }
 
 void main() {
-  test('Quarter Turn accepts free straights and gives each winning mount one direction', () {
+  test('Quarter Turn accepts either clock turn on every straight mount', () {
     final sheet = MazeSheet.atSlot(3);
-    final legal = <String>{}, wins = <(String, int)>{};
+    final legal = <String>{};
+    final wins = <(String, bool), (int, int)>{};
     for (final cell in sheet.cells) {
       final build = JunctionMaze(sheet: sheet);
       if (!build.fit(cell, BuildTool.clock)) continue;
-      legal.add(cellLabel(cell));
-      for (var i = 0; i < 2; i++) {
+      final mark = cellLabel(cell);
+      legal.add(mark);
+      for (final clockwise in [true, false]) {
         final run = JunctionMaze.fromBuild(build.build);
         play(run);
         if (run.ending!.won) {
-          expect((run.beat, run.solutionStars), run.beat == 10 ? (10, 3) : (30, 5));
-          wins.add((cellLabel(cell), build.readerAt(cell)!.heading));
+          wins[(mark, clockwise)] = (run.beat, run.solutionStars);
         }
         expect(build.fit(cell, BuildTool.clock), isTrue);
       }
     }
     expect(legal, {'A2', 'A3', 'B4', 'C4', 'D2', 'F4', 'D5', 'G5', 'E6', 'F6'});
     expect(wins, {
-      ('A2', 1), ('A3', 1), ('B4', 0), ('C4', 0),
-      ('F4', 0), ('G5', 1), ('E6', 2), ('F6', 2),
+      for (final mark in ['A2', 'A3', 'B4', 'C4']) (mark, true): (10, 3),
+      for (final mark in ['F4', 'G5', 'E6', 'F6']) (mark, false): (30, 5),
+      ('D5', false): (20, 5),
     });
   });
 

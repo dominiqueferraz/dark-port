@@ -141,7 +141,7 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
     final clockTargets = fixedClock
         ? [run.clockTargetAt(p)]
         : run.canFit(p, BuildTool.clock) ? sheet.clockTargetsAt(p) : const <int>[];
-    final clockTurns = fixedClock ? [part.heading == heading ? 1 : -1] : [1, -1];
+    final clockTurns = fixedClock ? [part.clockwise ? 1 : -1] : [1, -1];
     for (final d in exits.where((d) => d >= 0)) {
       pending.add((p, d, turns));
       for (final clock in clockTargets.where((i) => i < sheet.plates.length)) {

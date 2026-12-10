@@ -441,7 +441,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void fit(
     Cell cell,
     BuildTool tool, {
-    ClockEdit clockEdit = ClockEdit.reverseArrow,
+    ClockEdit clockEdit = ClockEdit.reverseTurn,
   }) => setState(() {
     final fitted = run.fittedToolAt(cell);
     final previous = run.build.copy();
@@ -538,6 +538,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         clockMark: tool == BuildTool.clock && from != null
             ? run.clockMarkAt(from)
             : null,
+        counterclockwise: !(run.build.readers[from]?.clockwise ?? true),
       ),
       onDragStarted: () => setState(() => dragging = part),
       onDragUpdate: (details) => dragPosition.value += details.delta,
@@ -554,6 +555,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     int junctionSetting, {
     bool opensOnOdd = true,
     String? clockMark,
+    bool counterclockwise = false,
   }) {
     final sheet = context.sheet;
     final painter = _ToolDrawing(
@@ -565,6 +567,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       boardSized: true,
       opensOnOdd: opensOnOdd,
       clockMark: clockMark,
+      counterclockwise: counterclockwise,
     );
     return ValueListenableBuilder(
       valueListenable: dragPosition,
@@ -600,9 +603,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         'cell': cellLabel(cell),
       }),
       hint: tool == BuildTool.clock || fitted == BuildTool.clock
-          ? context.t('A 1 turns {mark} clockwise with the arrow and counterclockwise against it', {
-              'mark': run.sheet.targetMark(run.clockTargetAt(cell)),
-            })
+          ? context.t(
+              'A 1 from either side turns {mark} in the selected direction',
+              {'mark': run.sheet.targetMark(run.clockTargetAt(cell))},
+            )
           : tool == BuildTool.tripSwitch && run.sheet.hasSeveralRails
           ? context.t('Moves plate {mark}', {
               'mark': run.sheet.targetMark(run.switchTargetAt(cell)),
@@ -626,7 +630,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 ][clip.heading],
               ),
               (final clip?, _) when clip.part == FiberPart.clock => context.t(
-                clockDirectionNames[clip.heading],
+                clip.clockwise ? 'Clockwise' : 'Counterclockwise',
               ),
               (final clip?, _) => context.t(clipDirectionNames[clip.heading]),
               (_, final setting?) => context.t(junctionSettingNames[setting]),
@@ -636,8 +640,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           ? null
           : {
               if (changesClockTarget)
-                CustomSemanticsAction(label: context.t('Reverse arrow')): () =>
-                    fit(cell, BuildTool.clock),
+                CustomSemanticsAction(
+                  label: context.t('Reverse clock turn'),
+                ): () => fit(cell, BuildTool.clock),
               CustomSemanticsAction(label: context.t('Return to tray')): () =>
                   drop(cell, null),
             },
@@ -864,7 +869,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         : end == null
         ? null
         : context.t(end.message);
-    String? playbackStatus(double progress) => end != null || run.beat == 0
+    final status = end != null || run.beat == 0
         ? null
         : run.radioInFlight || run.arrivingRadio.isNotEmpty
         ? context.t('Radio bit in flight')
@@ -874,19 +879,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               : dockStatus)
         : run.trippedPlates.isNotEmpty
         ? context.t('Switch tripped. Plate changing stops.')
-        : run.clockInput != null && progress >= playbackBeat.clockReadAt
-        ? context.t(
-            run.clockInput == 1 &&
-                    playbackBeat.before[run.clockTarget] !=
-                        playbackBeat.after[run.clockTarget]
-                ? '{mark} · CLK read 1. Turning to {angle}°.'
-                : '{mark} · CLK read {bit}. Holding at {angle}°.',
-            {
-              'mark': widget.sheet.targetMark(run.clockTarget),
-              'bit': run.clockInput!,
-              'angle': (run.rotations[run.clockTarget] % 4) * 90,
-            },
-          )
         : run.pulses.length > 1
         ? context.t('{n} pulses in flight', {'n': run.pulses.length})
         : widget.sheet.dispatches.isNotEmpty
@@ -899,7 +891,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 : 'Bit {digit} · empty carrier',
             {'digit': run.digit},
           );
-    final status = playbackStatus(reduceMotion ? 1 : travel.value);
     final sheet = context.sheet;
     final accent = sheet.usesFiberConsole ? SheetStyle.fittingInk : sheet.ink;
     final stockTiles = [
@@ -1155,15 +1146,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             )
           : status == null
           ? null
-          : !reduceMotion &&
-              (run.arrivingRadio.isNotEmpty || playbackBeat.clockReadAt > 0)
+          : !reduceMotion && run.arrivingRadio.isNotEmpty
           ? AnimatedBuilder(
               animation: travel,
-              builder: (_, _) => Text(
-                run.arrivingRadio.isNotEmpty
-                    ? radioStatus(playbackBeat.opticalPhase(travel.value))
-                    : playbackStatus(travel.value) ?? '',
-              ),
+              builder: (_, _) =>
+                  Text(radioStatus(playbackBeat.opticalPhase(travel.value))),
             )
           : run.arrivingRadio.isNotEmpty
           ? Text(radioStatus(1))
@@ -1229,14 +1216,8 @@ const trayRule =
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. CLK applies turns for the next beat. Opposite turns on the same target cancel.';
 const clockTargetRule =
-    'Tap a fitted CLK once to reverse its arrow. Tap again to advance to the next available target with the original arrow direction. Match the letter on CLK to its plate or disc.';
+    'Tap a fitted CLK to cycle through clockwise and counterclockwise turns for each target. Match the letter on CLK to its plate or disc. Hold CLK to change the turn without changing the target.';
 
-const clockDirectionNames = [
-  'Clockwise for eastbound 1',
-  'Clockwise for southbound 1',
-  'Clockwise for westbound 1',
-  'Clockwise for northbound 1',
-];
 
 const clipDirectionNames = [
   'Reads east',
@@ -1355,8 +1336,9 @@ class _ToolDrawing extends CustomPainter {
     this.opensOnOdd = true,
     this.boardSized = false,
     this.clockMark,
+    this.counterclockwise = false,
   });
-  final bool nextRight, boardSized, opensOnOdd;
+  final bool nextRight, boardSized, opensOnOdd, counterclockwise;
   final int heading, junctionSetting;
   final BuildTool tool;
   final SheetStyle sheet;
@@ -1381,6 +1363,7 @@ class _ToolDrawing extends CustomPainter {
         nextRight: nextRight,
         opensOnOdd: opensOnOdd,
         clockMark: clockMark,
+        counterclockwise: counterclockwise,
       );
     } else {
       // Center the elbow in tray icons. The drag preview keeps the board
@@ -1413,7 +1396,8 @@ class _ToolDrawing extends CustomPainter {
       old.nextRight != nextRight ||
       old.boardSized != boardSized ||
       old.opensOnOdd != opensOnOdd ||
-      old.clockMark != clockMark;
+      old.clockMark != clockMark ||
+      old.counterclockwise != counterclockwise;
 }
 
 void _paintRadioIcon(
@@ -1461,8 +1445,7 @@ void _paintRadioIcon(
   }
 }
 
-// Clip artwork is drawn facing east. Both the mark and its arrow rotate
-// together with the heading used by the simulation.
+// Clip artwork is drawn in its east-facing setup position.
 void _paintClip(
   Canvas canvas,
   BuildTool tool,
@@ -1471,6 +1454,7 @@ void _paintClip(
   bool nextRight = false,
   String? stateLabel,
   String? clockMark,
+  bool counterclockwise = false,
   double carrierTurns = 0,
   bool opensOnOdd = true,
 }) {
@@ -1639,8 +1623,7 @@ void _paintClip(
     height: markedClock ? .88 : .74,
   );
   // A marked face reads left to right at every fiber heading.
-  final faceAngle = (heading + carrierTurns) * math.pi / 2;
-  if (markedClock) canvas.rotate(-faceAngle);
+  if (clock) canvas.rotate(-(heading + carrierTurns) * math.pi / 2);
   (clock ? FittingFace.clock : FittingFace.inverter).paint(
     canvas,
     slot,
@@ -1659,7 +1642,8 @@ void _paintClip(
       canvas.translate(-.18, 0);
       canvas.scale(.72);
     }
-    // In canvas coordinates a positive sweep turns clockwise.
+    // Mirror the curve and arrowhead for a counterclockwise turn.
+    if (counterclockwise) canvas.scale(-1, 1);
     canvas.drawArc(
       const Rect.fromLTWH(-.22, -.18, .36, .36),
       math.pi * .48,
@@ -1701,13 +1685,7 @@ void _paintClip(
     );
     canvas.drawCircle(const Offset(.12, 0), .07, mark);
   }
-  if (markedClock) {
-    // Leave room between the rim and the direction arrow within the fitting envelope.
-    canvas.rotate(faceAngle);
-    canvas.translate(.625, 0);
-    canvas.scale(.72);
-    _paintDirectionArrow(canvas, Offset.zero, 0, sheet.ink);
-  } else {
+  if (!clock) {
     _paintDirectionArrow(canvas, const Offset(.50, 0), 0, sheet.ink);
   }
   canvas.restore();
@@ -2940,6 +2918,7 @@ class _FiberDrawing extends CustomPainter {
           clockMark: tool == BuildTool.clock
               ? run.clockMarkAt(run.fittingPosition(d.at))
               : null,
+          counterclockwise: !d.clockwise,
           carrierTurns: carrierTurns,
           stateLabel: tool == BuildTool.tripSwitch && board.hasSeveralRails
               ? board.targetMark(run.switchTargetAt(d.at))

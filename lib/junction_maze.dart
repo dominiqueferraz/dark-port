@@ -112,6 +112,7 @@ class FiberReceiver {
     this.heading,
     this.part, {
     this.clockTarget,
+    this.clockwise = true,
     this.switchTarget,
     this.opensOnOdd = true,
   }) : inlets = const [], finalInlet = null;
@@ -122,6 +123,7 @@ class FiberReceiver {
     this.finalInlet,
   }) : opensOnOdd = true,
       clockTarget = null,
+      clockwise = true,
       switchTarget = null,
       heading = 0;
   const FiberReceiver.hexDisplay(this.at)
@@ -132,6 +134,7 @@ class FiberReceiver {
       heading = 0,
       finalInlet = null,
       clockTarget = null,
+      clockwise = true,
       switchTarget = null;
   // Each inlet is a travel heading that terminates at this station.
   final List<int> inlets;
@@ -154,7 +157,7 @@ class FiberReceiver {
   final int heading;
   final FiberPart part;
   final int? clockTarget, switchTarget;
-  final bool opensOnOdd;
+  final bool opensOnOdd, clockwise;
 
   int hexWeight(int travel) => 8 >> inlets.indexOf(travel);
 
@@ -239,7 +242,7 @@ enum BuildTool {
     shutter => 'Fit the shutter in a gap or on a straight fiber. Tap it to select odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. A bit passes from either side if its arrival beat matches. A printed shutter keeps its setting.',
     delayCoil => 'Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay. If the plate turns during the hold, the coil carries the bit and turns its exit with it.',
     tripSwitch => 'Fit the switch on any free straight fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, tap the fitted switch to choose the plate shown by its letter.',
-    clock => 'Fit CLK on a free straight fiber. When a 1 reaches CLK along the arrow, the target turns 90° clockwise. A 1 traveling against it turns the target 90° counterclockwise. A 0 passes without turning the target. A bit that reaches an outside joint before the turn finishes stalls. Tap a fitted CLK to cycle through both arrow directions for each available target. The letter shows which target will turn.',
+    clock => 'Fit CLK on a free straight fiber. A 1 from either end turns the target 90° in the direction shown by the curved arrow. A 0 passes without turning it. A bit stalls if it reaches an outside joint before the turn finishes. Tap CLK to cycle through both turn directions for each target. The letter identifies the target.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
@@ -865,7 +868,7 @@ typedef ClockRead = ({
 // World time is measured in bit steps. One quarter-turn takes one bit step.
 typedef ClockTurn = ({int target, int from, int to, double starts, double ends});
 
-enum ClockEdit { cycleSettings, changeTarget, reverseArrow }
+enum ClockEdit { cycleSettings, changeTarget, reverseTurn }
 
 class JunctionMaze {
   JunctionMaze({MazeSheet? sheet})
@@ -959,6 +962,7 @@ class JunctionMaze {
       heading,
       reader.part,
       clockTarget: reader.clockTarget,
+      clockwise: reader.clockwise,
       switchTarget: reader.switchTarget,
       opensOnOdd: reader.opensOnOdd,
     );
@@ -1173,29 +1177,38 @@ class JunctionMaze {
         );
         return true;
       }
-      if (socketComponent) build.tiles.remove(socket);
-      final turnsFreely = tool.fourHeadings || socketComponent;
-      final heading = switch (old?.part == part ? old : null) {
-        null => turnsFreely ? 0 : lanesAt(p)!.single.a % 2,
-        final clip
-            when tool == BuildTool.clock && clockEdit == ClockEdit.changeTarget =>
-          clip.heading,
-        final clip => (clip.heading + (turnsFreely ? 1 : 2)) % 4,
-      };
-      int? target;
       if (tool == BuildTool.clock) {
-        target = clockTargetAt(p);
+        final targets = sheet.clockTargetsAt(p);
+        if (old != null &&
+            clockEdit == ClockEdit.changeTarget &&
+            targets.length == 1) {
+          return false;
+        }
+        var target = clockTargetAt(p);
+        var clockwise = old?.clockwise ?? true;
+        if (old != null && clockEdit != ClockEdit.changeTarget) {
+          clockwise = !clockwise;
+        }
         if (old != null &&
             (clockEdit == ClockEdit.changeTarget ||
-                (clockEdit == ClockEdit.cycleSettings && heading < 2))) {
-          final targets = sheet.clockTargetsAt(p);
-          if (clockEdit == ClockEdit.changeTarget && targets.length == 1) {
-            return false;
-          }
+                (clockEdit == ClockEdit.cycleSettings && clockwise))) {
           target = targets[(targets.indexOf(target) + 1) % targets.length];
         }
+        build.readers[p] = FiberReceiver(
+          p,
+          lanesAt(p)!.single.a % 2,
+          part,
+          clockTarget: target,
+          clockwise: clockwise,
+        );
+        return true;
       }
-      build.readers[p] = FiberReceiver(p, heading, part, clockTarget: target);
+      if (socketComponent) build.tiles.remove(socket);
+      final turnsFreely = tool.fourHeadings || socketComponent;
+      final heading = old?.part != part
+          ? (turnsFreely ? 0 : lanesAt(p)!.single.a % 2)
+          : (old!.heading + (turnsFreely ? 1 : 2)) % 4;
+      build.readers[p] = FiberReceiver(p, heading, part);
     }
     return true;
   }
@@ -1242,6 +1255,7 @@ class JunctionMaze {
             ? clip.switchTarget ?? sheet.initialSwitchTargetAt(from)
             : null,
         clockTarget: target,
+        clockwise: clip.clockwise,
       );
     } else {
       build.tiles[sheet.socketAt(to)!] = tile!;
@@ -1905,7 +1919,7 @@ class JunctionMaze {
             at: device.at,
             target: clockTargetAt(next),
             input: digit,
-            turn: heading == device.heading ? digit : -digit,
+            turn: device.clockwise ? digit : -digit,
             pulse: pulse,
           ));
         case FiberPart.invert:

@@ -7,11 +7,11 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
   'return-crossing': [
     (
       fits: [
-        (BuildTool.clock, Cell(6, 2), 2),
+        (BuildTool.clock, Cell(6, 2), 1),
         (BuildTool.junction, Cell(8, 6), 1),
         (BuildTool.junction, Cell(10, 6), 3),
         (BuildTool.clock, Cell(14, 6), 3),
-        (BuildTool.clock, Cell(11, 9), 2),
+        (BuildTool.clock, Cell(11, 9), 1),
       ],
       junctions: [],
       beats: 64,
@@ -19,11 +19,11 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
     ),
     (
       fits: [
-        (BuildTool.clock, Cell(6, 1), 2),
+        (BuildTool.clock, Cell(6, 1), 1),
         (BuildTool.junction, Cell(8, 6), 2),
         (BuildTool.junction, Cell(10, 6), 1),
         (BuildTool.clock, Cell(14, 6), 3),
-        (BuildTool.clock, Cell(11, 9), 2),
+        (BuildTool.clock, Cell(11, 9), 1),
       ],
       junctions: [],
       beats: 64,
@@ -40,7 +40,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.straight, Cell(9, 9), 1),
         (BuildTool.junction, Cell(4, 4), 3),
         (BuildTool.elbow, Cell(8, 9), 4),
-        (BuildTool.clock, Cell(6, 11), 2),
+        (BuildTool.clock, Cell(6, 11), 1),
         (BuildTool.invert, Cell(3, 9), 1),
       ],
       junctions: [(Cell(9, 4), 2)],
@@ -58,7 +58,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.elbow, Cell(9, 10), 3),
         (BuildTool.junction, Cell(4, 4), 3),
         (BuildTool.straight, Cell(8, 9), 2),
-        (BuildTool.clock, Cell(6, 11), 2),
+        (BuildTool.clock, Cell(6, 11), 1),
         (BuildTool.invert, Cell(4, 11), 1),
       ],
       junctions: [(Cell(9, 4), 2)],
@@ -69,7 +69,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
   'counterflow': [
     (
       fits: [
-        (BuildTool.clock, Cell(14, 1), 2),
+        (BuildTool.clock, Cell(14, 1), 1),
         (BuildTool.straight, Cell(13, 3), 1),
         (BuildTool.elbow, Cell(3, 4), 2),
         (BuildTool.elbow, Cell(4, 4), 4),
@@ -85,7 +85,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
     ),
     (
       fits: [
-        (BuildTool.clock, Cell(14, 1), 2),
+        (BuildTool.clock, Cell(14, 1), 1),
         (BuildTool.straight, Cell(13, 3), 1),
         (BuildTool.elbow, Cell(3, 4), 2),
         (BuildTool.elbow, Cell(4, 4), 4),
@@ -153,7 +153,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
   'sealed-circuit': [
     (
       fits: [
-        (BuildTool.clock, Cell(3, 0), 2),
+        (BuildTool.clock, Cell(3, 0), 1),
         (BuildTool.junction, Cell(5, 2), 2),
         (BuildTool.invert, Cell(6, 3), 2),
         (BuildTool.invert, Cell(5, 4), 1),
@@ -168,7 +168,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       fits: [
         (BuildTool.invert, Cell(10, 0), 2),
         (BuildTool.toggle, Cell(4, 2), 4),
-        (BuildTool.clock, Cell(4, 3), 2),
+        (BuildTool.clock, Cell(4, 3), 1),
         (BuildTool.sorter, Cell(9, 3), 1),
         (BuildTool.elbow, Cell(10, 3), 2),
         (BuildTool.invert, Cell(10, 4), 1),
@@ -184,7 +184,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       fits: [
         (BuildTool.invert, Cell(10, 0), 2),
         (BuildTool.toggle, Cell(4, 2), 4),
-        (BuildTool.clock, Cell(4, 3), 2),
+        (BuildTool.clock, Cell(4, 3), 1),
         (BuildTool.sorter, Cell(9, 3), 1),
         (BuildTool.elbow, Cell(10, 3), 3),
         (BuildTool.junction, Cell(4, 6), 2),
@@ -217,7 +217,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.straight, Cell(10, 4), 2),
         (BuildTool.toggle, Cell(4, 5), 1),
         (BuildTool.invert, Cell(5, 5), 1),
-        (BuildTool.clock, Cell(8, 5), 2),
+        (BuildTool.clock, Cell(2, 1), 2),
+        (BuildTool.clock, Cell(8, 5), 1),
         (BuildTool.straight, Cell(9, 5), 1),
         (BuildTool.junction, Cell(10, 5), 2),
       ],
@@ -232,7 +233,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.elbow, Cell(10, 4), 3),
         (BuildTool.toggle, Cell(4, 5), 1),
         (BuildTool.invert, Cell(5, 5), 1),
-        (BuildTool.clock, Cell(8, 5), 2),
+        (BuildTool.clock, Cell(2, 1), 2),
+        (BuildTool.clock, Cell(8, 5), 1),
         (BuildTool.elbow, Cell(9, 5), 3),
       ],
       junctions: [],
@@ -245,7 +247,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       fits: [
         (BuildTool.transceiver, Cell(8, 4), 1),
         (BuildTool.turn, Cell(9, 4), 1),
-        (BuildTool.clock, Cell(11, 4), 1),
+        (BuildTool.clock, Cell(3, 0), 1),
+        (BuildTool.clock, Cell(13, 2), 2),
       ],
       junctions: [(Cell(1, 3), 1)],
       beats: 16,
@@ -254,7 +257,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
     (
       fits: [
         (BuildTool.turn, Cell(9, 4), 1),
-        (BuildTool.clock, Cell(11, 4), 1),
+        (BuildTool.clock, Cell(3, 0), 1),
+        (BuildTool.clock, Cell(13, 2), 2),
         (BuildTool.transceiver, Cell(4, 6), 1),
       ],
       junctions: [],
@@ -267,7 +271,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       fits: [
         (BuildTool.directionalAntenna, Cell(2, 3), 2),
         (BuildTool.copy, Cell(2, 6), 4),
-        (BuildTool.clock, Cell(8, 6), 1),
+        (BuildTool.clock, Cell(7, 3), 1),
+        (BuildTool.clock, Cell(10, 4), 2),
       ],
       junctions: [(Cell(4, 6), 1), (Cell(6, 6), 2)],
       beats: 14,
@@ -277,7 +282,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       fits: [
         (BuildTool.directionalAntenna, Cell(2, 3), 2),
         (BuildTool.copy, Cell(2, 6), 4),
-        (BuildTool.clock, Cell(8, 6), 1),
+        (BuildTool.clock, Cell(7, 3), 1),
+        (BuildTool.clock, Cell(10, 4), 2),
         (BuildTool.straight, Cell(5, 7), 1),
       ],
       junctions: [(Cell(4, 7), 2), (Cell(6, 7), 1)],
@@ -288,7 +294,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       fits: [
         (BuildTool.directionalAntenna, Cell(2, 3), 2),
         (BuildTool.copy, Cell(2, 6), 4),
-        (BuildTool.clock, Cell(8, 6), 1),
+        (BuildTool.clock, Cell(7, 3), 1),
+        (BuildTool.clock, Cell(10, 4), 2),
       ],
       junctions: [],
       beats: 20,
@@ -325,7 +332,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       fits: [
         (BuildTool.sorter, Cell(4, 1), 3),
         (BuildTool.straight, Cell(4, 3), 1),
-        (BuildTool.clock, Cell(12, 3), 6),
+        (BuildTool.clock, Cell(12, 3), 5),
         (BuildTool.clock, Cell(4, 8), 3),
       ],
       junctions: [(Cell(5, 3), 2)],
@@ -335,7 +342,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
     (
       fits: [
         (BuildTool.sorter, Cell(4, 1), 3),
-        (BuildTool.clock, Cell(12, 3), 6),
+        (BuildTool.clock, Cell(12, 3), 5),
         (BuildTool.clock, Cell(5, 4), 3),
       ],
       junctions: [],
@@ -348,7 +355,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       fits: [
         (BuildTool.straight, Cell(6, 2), 1),
         (BuildTool.copy, Cell(2, 5), 2),
-        (BuildTool.clock, Cell(17, 8), 1),
+        (BuildTool.clock, Cell(5, 2), 1),
+        (BuildTool.clock, Cell(11, 6), 2),
       ],
       junctions: [(Cell(6, 8), 2)],
       beats: 28,
@@ -358,7 +366,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       fits: [
         (BuildTool.elbow, Cell(6, 2), 3),
         (BuildTool.copy, Cell(2, 5), 2),
-        (BuildTool.clock, Cell(17, 8), 1),
+        (BuildTool.clock, Cell(6, 1), 1),
+        (BuildTool.clock, Cell(11, 6), 2),
       ],
       junctions: [],
       beats: 32,
@@ -402,7 +411,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.write, Cell(1, 4), 2),
         (BuildTool.read, Cell(2, 4), 1),
         (BuildTool.and, Cell(8, 4), 1),
-        (BuildTool.clock, Cell(5, 6), 3),
+        (BuildTool.clock, Cell(2, 0), 3),
+        (BuildTool.clock, Cell(11, 1), 4),
         (BuildTool.clock, Cell(2, 7), 1),
         (BuildTool.copy, Cell(1, 8), 4),
         (BuildTool.elbow, Cell(6, 9), 4),
@@ -416,7 +426,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.write, Cell(1, 4), 2),
         (BuildTool.read, Cell(2, 4), 1),
         (BuildTool.and, Cell(8, 4), 1),
-        (BuildTool.clock, Cell(5, 6), 3),
+        (BuildTool.clock, Cell(2, 0), 3),
+        (BuildTool.clock, Cell(7, 4), 4),
         (BuildTool.clock, Cell(2, 7), 1),
         (BuildTool.copy, Cell(1, 8), 4),
         (BuildTool.straight, Cell(6, 9), 2),
@@ -432,8 +443,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.xor, Cell(7, 1), 4),
         (BuildTool.read, Cell(8, 1), 2),
         (BuildTool.toggle, Cell(7, 3), 4),
-        (BuildTool.clock, Cell(7, 4), 2),
-        (BuildTool.clock, Cell(7, 5), 2),
+        (BuildTool.clock, Cell(7, 4), 1),
+        (BuildTool.clock, Cell(7, 5), 1),
         (BuildTool.copy, Cell(2, 10), 2),
         (BuildTool.junction, Cell(11, 12), 3),
       ],
@@ -446,8 +457,8 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.xor, Cell(7, 1), 4),
         (BuildTool.read, Cell(8, 1), 2),
         (BuildTool.toggle, Cell(7, 3), 4),
-        (BuildTool.clock, Cell(7, 4), 2),
-        (BuildTool.clock, Cell(7, 5), 2),
+        (BuildTool.clock, Cell(7, 4), 1),
+        (BuildTool.clock, Cell(7, 5), 1),
         (BuildTool.copy, Cell(2, 10), 4),
         (BuildTool.junction, Cell(11, 12), 2),
       ],
@@ -465,7 +476,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.sorter, Cell(4, 2), 3),
         (BuildTool.copy, Cell(11, 2), 3),
         (BuildTool.straight, Cell(4, 4), 1),
-        (BuildTool.clock, Cell(12, 4), 6),
+        (BuildTool.clock, Cell(12, 4), 5),
         (BuildTool.clock, Cell(4, 9), 3),
         (BuildTool.write, Cell(1, 12), 1),
       ],
@@ -480,7 +491,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.or, Cell(1, 2), 3),
         (BuildTool.sorter, Cell(4, 2), 3),
         (BuildTool.copy, Cell(11, 2), 3),
-        (BuildTool.clock, Cell(12, 4), 6),
+        (BuildTool.clock, Cell(12, 4), 5),
         (BuildTool.clock, Cell(4, 9), 3),
         (BuildTool.write, Cell(1, 12), 1),
       ],
@@ -542,7 +553,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.or, Cell(6, 1), 3),
         (BuildTool.and, Cell(10, 1), 3),
         (BuildTool.xor, Cell(14, 1), 3),
-        (BuildTool.clock, Cell(3, 2), 1),
+        (BuildTool.clock, Cell(3, 2), 2),
         (BuildTool.omniAntenna, Cell(13, 2), 1),
         (BuildTool.straight, Cell(5, 3), 2),
         (BuildTool.elbow, Cell(6, 3), 4),

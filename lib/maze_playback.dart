@@ -13,7 +13,7 @@ import 'maze_grid.dart';
 class MazePlaybackBeat {
   factory MazePlaybackBeat.atRest(JunctionMaze run) {
     final positions = _platePositions(run);
-    return MazePlaybackBeat._(positions, positions, {}, const {}, {}, 0, 1, 0);
+    return MazePlaybackBeat._(positions, positions, {}, const {}, {}, 0, 1);
   }
 
   MazePlaybackBeat._(
@@ -24,7 +24,6 @@ class MazePlaybackBeat {
     this._turns,
     this._worldStart,
     this.duration,
-    this.clockReadAt,
   );
 
   factory MazePlaybackBeat.advance(
@@ -101,7 +100,6 @@ class MazePlaybackBeat {
       turns,
       start,
       run.worldBeatDuration,
-      run.clockReads.isEmpty || reduceMotion ? 0 : .5 / run.worldBeatDuration,
     );
   }
 
@@ -110,7 +108,7 @@ class MazePlaybackBeat {
   final Map<Cell, double> clockPulses;
   final Map<int, List<ClockTurn>> _turns;
   final double _worldStart;
-  final double duration, clockReadAt;
+  final double duration;
 
   double elapsed(double progress) => duration * progress;
   double opticalPhase(double progress) => math.min(1.0, elapsed(progress));

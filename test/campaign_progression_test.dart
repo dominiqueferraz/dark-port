@@ -261,7 +261,7 @@ void main() {
             3,
           ),
           'token-bend': ([(Cell(0, 1), 1)], [], MazeEnding.lit, 5, 3),
-          'quarter-turn': ([(Cell(6, 4), 2)], [], MazeEnding.openEnd, 15, 0),
+          'quarter-turn': ([(Cell(6, 4), 1)], [], MazeEnding.openEnd, 15, 0),
           'four-ends': ([(Cell(2, 1), 1)], [], MazeEnding.openEnd, 16, 0),
           'change-bit': (
             [(Cell(2, 1), 1)],
@@ -341,7 +341,7 @@ void main() {
     // Start with the Full Coverage build and change one printed pairing.
     for (final (group, slot, at, turns, ending) in [
       (1, 27, const Cell(1, 1), 1, MazeEnding.missingReceipt),
-      (1, 29, const Cell(2, 1), 2, MazeEnding.wrongOutput),
+      (1, 29, const Cell(1, 2), 1, MazeEnding.wrongOutput),
       (2, 14, const Cell(2, 1), 1, MazeEnding.blockedPort),
       (2, 15, const Cell(3, 2), 2, MazeEnding.missingReceipt),
       (2, 16, const Cell(2, 3), 2, MazeEnding.missingToken),
@@ -455,10 +455,12 @@ void main() {
     }
 
     test(
-      'both the plate and the insert must turn in ${group.finale.title}',
+      'both the plate and the insert must turn on the timed reference for ${group.finale.title}',
       () {
         final sheet = group.finale;
-        final build = fullRoute(sheet).build;
+        final build = sheet.progressId == 'last-collection'
+            ? assemble(29, routes[29]!.firstWhere((route) => route.beats == sheet.parBeats)).build
+            : fullRoute(sheet).build;
         expect(sheet.plates.where((p) => p.rotates), hasLength(1));
         expect(sheet.rotors, hasLength(1));
         for (final target in sheet.clockTargets) {

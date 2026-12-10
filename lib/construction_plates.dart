@@ -102,7 +102,7 @@ final _branchConstruction = [
     heading: 0,
     stock: const {
       BuildTool.toggle: 1,
-      BuildTool.clock: 1,
+      BuildTool.clock: 2,
       BuildTool.invert: 2,
       BuildTool.straight: 5,
       BuildTool.elbow: 5,

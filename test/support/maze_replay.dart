@@ -91,7 +91,7 @@ void reverseClock(JunctionMaze run, Cell at) {
   final target = run.clockTargetAt(at);
   for (var i = 0; i < 2 * run.sheet.clockTargets.length; i++) {
     expect(run.fit(at, BuildTool.clock), isTrue);
-    if (run.readerAt(at)!.heading != clip.heading &&
+    if (run.readerAt(at)!.clockwise != clip.clockwise &&
         run.clockTargetAt(at) == target) {
       return;
     }

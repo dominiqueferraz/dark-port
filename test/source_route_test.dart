@@ -107,14 +107,15 @@ void main() {
         isFalse,
       );
       for (final (upper, lower, beats) in [
-        (BuildTool.straight, BuildTool.elbow, 46),
-        (BuildTool.elbow, BuildTool.straight, 52),
+        (BuildTool.straight, BuildTool.elbow, 74),
+        (BuildTool.elbow, BuildTool.straight, 80),
       ]) {
         final run = fitPieces(sheet, [
+          (BuildTool.junction, const Cell(1, 1), 1),
           (BuildTool.junction, const Cell(3, 2), 3),
           (upper, const Cell(9, 3), upper == BuildTool.straight ? 2 : 4),
           (lower, const Cell(9, 4), lower == BuildTool.straight ? 1 : 3),
-          (BuildTool.copy, const Cell(6, 2), 1),
+          (BuildTool.copy, const Cell(6, 2), 4),
           (BuildTool.invert, const Cell(6, 1), 2),
         ]);
         play(run);

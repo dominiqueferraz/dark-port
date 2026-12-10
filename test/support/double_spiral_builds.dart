@@ -5,7 +5,7 @@ import 'group_builds.dart';
 
 const doubleSpiralDelivery = <FitAction>[
   (BuildTool.copy, Cell(4, 3), 3),
-  (BuildTool.clock, Cell(1, 1), 2),
+  (BuildTool.clock, Cell(1, 1), 1),
   (BuildTool.invert, Cell(0, 1), 1),
   (BuildTool.turn, Cell(5, 3), 1),
   (BuildTool.sorter, Cell(6, 3), 1),

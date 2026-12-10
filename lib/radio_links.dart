@@ -229,7 +229,7 @@ final _radioSheets = [
     stock: const {
       BuildTool.transceiver: 1,
       BuildTool.turn: 1,
-      BuildTool.clock: 1,
+      BuildTool.clock: 2,
     },
     mounts: {
       Cell(5, 2): RadioMount.tx('A', 0),
@@ -269,7 +269,7 @@ final _radioSheets = [
     stock: const {
       BuildTool.copy: 1,
       BuildTool.directionalAntenna: 1,
-      BuildTool.clock: 1,
+      BuildTool.clock: 2,
       BuildTool.straight: 1,
     },
     driveSites: {const Cell(9, 3): 0, const Cell(3, 0): 0},
@@ -1100,7 +1100,7 @@ MazeSheet _quietCrossing({required bool memory}) => _radioChart(
     if (memory) BuildTool.write: 1,
     if (memory) BuildTool.read: 1,
     BuildTool.copy: 1,
-    BuildTool.clock: 1,
+    BuildTool.clock: memory ? 1 : 2,
     BuildTool.straight: 1,
     BuildTool.elbow: 1,
   },

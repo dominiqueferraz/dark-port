@@ -580,7 +580,7 @@ final _memorySheets = [
       BuildTool.copy: 1,
       BuildTool.write: 1,
       BuildTool.read: 1,
-      BuildTool.clock: 2,
+      BuildTool.clock: 3,
       BuildTool.invert: 1,
       BuildTool.and: 1,
       BuildTool.elbow: 1,

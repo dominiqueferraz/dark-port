@@ -211,7 +211,10 @@ void main() {
       expect(await sampleBoard(t, layout, insideArrow), style.ink);
     });
 
-    for (final route in routes[3]!) {
+    final quarterTurn = MazeSheet.atSlot(3);
+    for (final route in routes[3]!.where(
+      (route) => !quarterTurn.onPlate(route.fits.single.$2),
+    )) {
       testWidgets(
         '${style.name} turns Quarter Turn only when the bit reaches CLK '
         'on the ${route.beats}-beat route',
@@ -220,7 +223,8 @@ void main() {
           final layout = MazeBoardLayout(sheet);
           final (_, mount, _) = route.fits.single;
           final run = assemble(3, route);
-          final readings = <int, ({Offset direction, bool token, double before})>{};
+          final readings =
+              <int, ({Offset direction, bool token, double before, int turn})>{};
           while (run.ending == null) {
             final before = run.turns * math.pi / 2;
             run.step();
@@ -229,6 +233,7 @@ void main() {
                 direction: layout.localPoint(headings[run.heading]),
                 token: run.token,
                 before: before,
+                turn: run.clockReads.single.turn,
               );
             }
           }
@@ -239,6 +244,31 @@ void main() {
           await openSheet(t, sheet, style, reduceMotion: false);
           await replayFit(t, route.fits.single);
           await settleArtworkFit(t);
+          final board = find.byKey(const ValueKey('maze-fibers'));
+          bool counterclockwiseFace() {
+            final canvas = TestRecordingCanvas();
+            t.widget<CustomPaint>(board).painter!.paint(canvas, t.getSize(board));
+            return canvas.invocations.any(
+              (call) =>
+                  call.invocation.memberName == #scale &&
+                  call.invocation.positionalArguments.first == -1,
+            );
+          }
+
+          final fitLayout = layout.fittedTo(t.getSize(board));
+          final project = boardPaintProjection(t);
+          final pitch =
+              (project(const Offset(1, 0)) - project(Offset.zero)).distance;
+          final scale = fitLayout.fittingScale(mount, pitch, FiberPart.clock);
+          final clockwise = run.build.readers[mount]!.clockwise;
+          final axis = layout.localPoint(headings[run.build.readers[mount]!.heading]);
+          for (final side in [-1, 1]) {
+            expect(
+              await sampleBoard(t, layout, center + axis * (side * .34 * scale)),
+              style.fittingFaceInk,
+            );
+          }
+          expect(counterclockwiseFace(), !clockwise);
           await t.tap(find.byTooltip('Play'));
           await t.pump();
           await pumpToBeat(t, readings.keys.first);
@@ -246,9 +276,10 @@ void main() {
           final approached = <int>{};
           final turned = <int>{};
           var bearing = 0.0;
-          final readStatus = find.textContaining('CLK read 1');
+          final readStatus = find.textContaining('CLK read');
           final result = find.byKey(const ValueKey('maze-delivery-result'));
           for (var frame = 0; frame < 2000; frame++) {
+            expect(readStatus, findsNothing);
             final next = paintedPlateBearing(t);
             expect(
               next * turn.sign,
@@ -268,10 +299,10 @@ void main() {
                   closeTo(read.before, .0001),
                   reason: 'The bit is still approaching CLK',
                 );
-                expect(readStatus, findsNothing);
               } else if (approach > .08) {
-                if ((bearing - read.before).abs() > .01) turned.add(entry.key);
-                expect(readStatus, findsOneWidget);
+                if ((bearing - read.before).abs() > .01 && turned.add(entry.key)) {
+                  expect(counterclockwiseFace(), read.turn < 0);
+                }
               }
             }
             if (result.evaluate().isNotEmpty) break;
@@ -281,6 +312,10 @@ void main() {
           expect(approached, readings.keys.toSet());
           expect(turned, readings.keys.toSet());
           expect(bearing, closeTo(turn, .0001));
+          expect(counterclockwiseFace(), turn < 0);
+          await t.tap(find.byTooltip('Rewind'));
+          await t.pump();
+          expect(counterclockwiseFace(), !clockwise);
         },
       );
     }
@@ -299,7 +334,7 @@ void main() {
             reads.add((run.beat, read.pulse.position, read.turn));
           }
         }
-        expect(reads, [(5, const Cell(2, 3), 1), (7, const Cell(3, 2), -1)]);
+        expect(reads, [(5, const Cell(2, 3), 1), (7, const Cell(3, 2), 1)]);
         expect(run.beat, 10);
         expect(run.ending, MazeEnding.lit);
 

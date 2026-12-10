@@ -437,7 +437,7 @@ class _ThemeCard extends StatelessWidget {
                         children: [
                           _sample(BuildTool.elbow, 6, 6),
                           _sample(BuildTool.invert, 2.7, 0),
-                          _sample(BuildTool.clock, 4, 0),
+                          _sample(BuildTool.clock, 4, 4),
                         ],
                       ),
                     ),

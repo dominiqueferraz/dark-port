@@ -61,10 +61,18 @@ const routes = <int, List<MazeRoute>>{
       ending: MazeEnding.lit,
     ),
     (
-      fits: [(BuildTool.clock, Cell(5, 3), 1)],
+      fits: [(BuildTool.clock, Cell(5, 3), 2)],
       junctions: [],
       beats: 30,
       bends: 11,
+      stars: 5,
+      ending: MazeEnding.lit,
+    ),
+    (
+      fits: [(BuildTool.clock, Cell(3, 4), 2)],
+      junctions: [],
+      beats: 20,
+      bends: 7,
       stars: 5,
       ending: MazeEnding.lit,
     ),
@@ -117,9 +125,9 @@ const routes = <int, List<MazeRoute>>{
   6: [
     (
       fits: [
-        (BuildTool.clock, Cell(6, 2), 2),
-        (BuildTool.clock, Cell(15, 3), 2),
-        (BuildTool.clock, Cell(11, 9), 2),
+        (BuildTool.clock, Cell(6, 2), 1),
+        (BuildTool.clock, Cell(15, 3), 1),
+        (BuildTool.clock, Cell(11, 9), 1),
         (BuildTool.junction, Cell(8, 6), 1),
         (BuildTool.junction, Cell(10, 6), 3),
       ],
@@ -131,9 +139,9 @@ const routes = <int, List<MazeRoute>>{
     ),
     (
       fits: [
-        (BuildTool.clock, Cell(6, 1), 2),
-        (BuildTool.clock, Cell(14, 3), 2),
-        (BuildTool.clock, Cell(11, 9), 2),
+        (BuildTool.clock, Cell(6, 1), 1),
+        (BuildTool.clock, Cell(14, 3), 1),
+        (BuildTool.clock, Cell(11, 9), 1),
         (BuildTool.junction, Cell(8, 6), 2),
         (BuildTool.junction, Cell(10, 6), 1),
       ],
@@ -261,7 +269,7 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.elbow, Cell(8, 4), 1),
         (BuildTool.straight, Cell(8, 5), 2),
         (BuildTool.elbow, Cell(8, 6), 4),
-        (BuildTool.clock, Cell(5, 1), 2),
+        (BuildTool.clock, Cell(5, 1), 1),
         (BuildTool.invert, Cell(6, 0), 1),
         (BuildTool.invert, Cell(10, 5), 1),
       ],
@@ -304,7 +312,7 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.straight, Cell(7, 5), 2),
         (BuildTool.elbow, Cell(4, 5), 3),
         (BuildTool.straight, Cell(3, 5), 1),
-        (BuildTool.clock, Cell(1, 1), 2),
+        (BuildTool.clock, Cell(1, 1), 1),
         (BuildTool.invert, Cell(8, 3), 1),
       ],
       junctions: [(Cell(1, 3), 2), (Cell(1, 5), 2)],
@@ -325,7 +333,7 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.straight, Cell(7, 5), 2),
         (BuildTool.elbow, Cell(4, 5), 3),
         (BuildTool.straight, Cell(3, 5), 1),
-        (BuildTool.clock, Cell(1, 1), 2),
+        (BuildTool.clock, Cell(1, 1), 1),
         (BuildTool.invert, Cell(8, 3), 1),
       ],
       junctions: [],
@@ -345,7 +353,7 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.straight, Cell(9, 9), 1),
         (BuildTool.elbow, Cell(8, 9), 4),
         (BuildTool.clock, Cell(8, 7), 1),
-        (BuildTool.clock, Cell(6, 11), 2),
+        (BuildTool.clock, Cell(6, 11), 1),
         (BuildTool.invert, Cell(3, 9), 1),
       ],
       junctions: [(Cell(9, 4), 2)],
@@ -365,7 +373,7 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.elbow, Cell(9, 10), 3),
         (BuildTool.straight, Cell(8, 9), 2),
         (BuildTool.clock, Cell(8, 7), 1),
-        (BuildTool.clock, Cell(6, 11), 2),
+        (BuildTool.clock, Cell(6, 11), 1),
         (BuildTool.invert, Cell(4, 11), 1),
       ],
       junctions: [(Cell(9, 4), 2)],
@@ -681,8 +689,8 @@ const routes = <int, List<MazeRoute>>{
       fits: [
         (BuildTool.elbow, Cell(3, 3), 2),
         (BuildTool.straight, Cell(7, 3), 1),
-        (BuildTool.clock, Cell(10, 4), 2),
-        (BuildTool.clock, Cell(5, 8), 2),
+        (BuildTool.clock, Cell(10, 4), 1),
+        (BuildTool.clock, Cell(5, 8), 1),
       ],
       junctions: [],
       beats: 36,
@@ -726,7 +734,7 @@ const routes = <int, List<MazeRoute>>{
     (
       fits: [
         (BuildTool.junction, Cell(5, 1), 3),
-        (BuildTool.clock, Cell(5, 2), 2),
+        (BuildTool.clock, Cell(5, 2), 1),
       ],
       junctions: [],
       beats: 22,
@@ -737,7 +745,7 @@ const routes = <int, List<MazeRoute>>{
     (
       fits: [
         (BuildTool.junction, Cell(5, 1), 1),
-        (BuildTool.clock, Cell(5, 2), 2),
+        (BuildTool.clock, Cell(5, 2), 1),
       ],
       junctions: [],
       beats: 30,
@@ -780,8 +788,8 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.straight, Cell(5, 4), 1),
         (BuildTool.straight, Cell(6, 7), 2),
         (BuildTool.straight, Cell(13, 3), 1),
-        (BuildTool.clock, Cell(14, 1), 2),
-        (BuildTool.clock, Cell(13, 0), 2),
+        (BuildTool.clock, Cell(14, 1), 1),
+        (BuildTool.clock, Cell(13, 0), 1),
         (BuildTool.invert, Cell(6, 9), 1),
         (BuildTool.invert, Cell(4, 9), 2),
       ],
@@ -798,8 +806,8 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.elbow, Cell(5, 4), 2),
         (BuildTool.elbow, Cell(6, 7), 2),
         (BuildTool.straight, Cell(13, 3), 1),
-        (BuildTool.clock, Cell(14, 1), 2),
-        (BuildTool.clock, Cell(13, 0), 2),
+        (BuildTool.clock, Cell(14, 1), 1),
+        (BuildTool.clock, Cell(13, 0), 1),
         (BuildTool.invert, Cell(6, 9), 1),
         (BuildTool.invert, Cell(4, 9), 2),
       ],
@@ -815,8 +823,8 @@ const routes = <int, List<MazeRoute>>{
       fits: [
         (BuildTool.junction, Cell(12, 9), 3),
         (BuildTool.copy, Cell(2, 7), 2),
-        (BuildTool.clock, Cell(7, 2), 2),
-        (BuildTool.clock, Cell(7, 1), 2),
+        (BuildTool.clock, Cell(7, 2), 1),
+        (BuildTool.clock, Cell(7, 1), 1),
         (BuildTool.invert, Cell(3, 7), 1),
       ],
       junctions: [],
@@ -829,8 +837,8 @@ const routes = <int, List<MazeRoute>>{
       fits: [
         (BuildTool.junction, Cell(12, 9), 2),
         (BuildTool.copy, Cell(2, 7), 4),
-        (BuildTool.clock, Cell(7, 2), 2),
-        (BuildTool.clock, Cell(7, 1), 2),
+        (BuildTool.clock, Cell(7, 2), 1),
+        (BuildTool.clock, Cell(7, 1), 1),
         (BuildTool.invert, Cell(3, 7), 1),
       ],
       junctions: [],
@@ -849,7 +857,7 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.straight, Cell(17, 7), 1),
         (BuildTool.elbow, Cell(18, 7), 2),
         (BuildTool.clock, Cell(5, 2), 1),
-        (BuildTool.clock, Cell(17, 0), 2),
+        (BuildTool.clock, Cell(17, 0), 1),
         (BuildTool.invert, Cell(16, 1), 1),
         (BuildTool.invert, Cell(13, 6), 2),
       ],
@@ -867,7 +875,7 @@ const routes = <int, List<MazeRoute>>{
         (BuildTool.elbow, Cell(17, 7), 3),
         (BuildTool.elbow, Cell(18, 7), 1),
         (BuildTool.clock, Cell(5, 2), 1),
-        (BuildTool.clock, Cell(17, 0), 2),
+        (BuildTool.clock, Cell(17, 0), 1),
         (BuildTool.invert, Cell(16, 1), 1),
         (BuildTool.invert, Cell(17, 10), 2),
       ],
@@ -882,7 +890,7 @@ const routes = <int, List<MazeRoute>>{
     // Rim Circuit
     (
       fits: [
-        (BuildTool.clock, Cell(4, 2), 2),
+        (BuildTool.clock, Cell(4, 2), 1),
         (BuildTool.invert, Cell(3, 1), 2),
       ],
       junctions: [(Cell(2, 1), 2)],
@@ -893,7 +901,7 @@ const routes = <int, List<MazeRoute>>{
     ),
     (
       fits: [
-        (BuildTool.clock, Cell(4, 2), 2),
+        (BuildTool.clock, Cell(4, 2), 1),
         (BuildTool.invert, Cell(3, 1), 2),
       ],
       junctions: [(Cell(2, 1), 1)],
@@ -907,7 +915,7 @@ const routes = <int, List<MazeRoute>>{
     // Sealed Circuit
     (
       fits: [
-        (BuildTool.clock, Cell(3, 0), 2),
+        (BuildTool.clock, Cell(3, 0), 1),
         (BuildTool.invert, Cell(5, 4), 1),
         (BuildTool.invert, Cell(6, 3), 2),
         (BuildTool.junction, Cell(5, 2), 2),
@@ -920,7 +928,7 @@ const routes = <int, List<MazeRoute>>{
     ),
     (
       fits: [
-        (BuildTool.clock, Cell(3, 0), 2),
+        (BuildTool.clock, Cell(3, 0), 1),
         (BuildTool.invert, Cell(5, 4), 1),
         (BuildTool.invert, Cell(6, 3), 2),
         (BuildTool.junction, Cell(5, 2), 2),
@@ -936,7 +944,6 @@ const routes = <int, List<MazeRoute>>{
     // Last Collection
     (
       fits: [
-        (BuildTool.clock, Cell(2, 3), 2),
         (BuildTool.clock, Cell(12, 1), 1),
         (BuildTool.junction, Cell(3, 2), 3),
         (BuildTool.copy, Cell(10, 1), 3),
@@ -952,7 +959,7 @@ const routes = <int, List<MazeRoute>>{
     ),
     (
       fits: [
-        (BuildTool.clock, Cell(2, 3), 2),
+        (BuildTool.clock, Cell(2, 3), 1),
         (BuildTool.clock, Cell(12, 1), 1),
         (BuildTool.junction, Cell(3, 2), 3),
         (BuildTool.copy, Cell(10, 1), 3),
@@ -968,7 +975,6 @@ const routes = <int, List<MazeRoute>>{
     ),
     (
       fits: [
-        (BuildTool.clock, Cell(2, 3), 2),
         (BuildTool.clock, Cell(12, 1), 1),
         (BuildTool.junction, Cell(3, 2), 3),
         (BuildTool.copy, Cell(10, 1), 3),

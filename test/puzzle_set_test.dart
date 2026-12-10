@@ -84,7 +84,7 @@ void main() {
             'archive-receipt' => MazeEnding.locked,
             'sealed-circuit' => MazeEnding.missingToken,
             'rim-circuit' => i == 0 ? MazeEnding.wrongReceiver : MazeEnding.missingReceipt,
-            'last-collection' => MazeEnding.wrongOutput,
+            'last-collection' => i == 1 ? MazeEnding.wrongOutput : MazeEnding.openEnd,
             _ => MazeEnding.openEnd,
           });
           expect(edit.solutionStars, 0);
@@ -717,7 +717,7 @@ void main() {
       ]) {
         for (final facing in [axis, axis + 2]) {
           expect(edit.fit(cell, tool), isTrue);
-          expect(edit.readerAt(cell)!.heading, facing);
+          expect(edit.readerAt(cell)!.heading, tool == BuildTool.clock ? axis : facing);
           for (final travel in [axis, axis + 2]) {
             for (final bit in [0, 1]) {
               final run = JunctionMaze.fromBuild(edit.build)
@@ -736,7 +736,7 @@ void main() {
                 run.clockInput,
                 tool == BuildTool.clock ? bit : null,
               );
-              expect(run.turns, tool == BuildTool.clock ? (reads ? bit : -bit) : 0);
+              expect(run.turns, tool == BuildTool.clock ? (facing < 2 ? bit : -bit) : 0);
             }
           }
         }
@@ -926,12 +926,11 @@ void main() {
       expect(run.build.remaining(BuildTool.elbow), 0);
 
       const clock = Cell(7, 3), vertical = Cell(8, 5);
-      expect(run.fit(clock, BuildTool.clock), isTrue); // Aim west.
+      expect(run.fit(clock, BuildTool.clock), isTrue);
+      expect(run.readerAt(clock)!.clockwise, isFalse);
       expect(run.dropFitting(clock, vertical), isTrue);
-      expect(
-        run.readerAt(vertical)!.heading,
-        3,
-      ); // Same reversed arrow, now north.
+      expect(run.readerAt(vertical)!.heading, 1);
+      expect(run.readerAt(vertical)!.clockwise, isFalse);
       expect(run.dropFitting(vertical, run.sheet.source), isTrue);
       expect(run.readerAt(vertical), isNull);
       expect(run.build.remaining(BuildTool.clock), 1);
