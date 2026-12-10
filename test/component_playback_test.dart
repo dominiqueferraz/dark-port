@@ -113,6 +113,51 @@ void main() {
       );
     }
 
+    for (final filled in [false, true]) {
+      testWidgets('${style.name} keeps the bit continuous around the upper First Fiber route (filled: $filled)', (t) async {
+        final sheet = MazeSheet.atSlot(1);
+        final route = routes[1]!.first;
+        await openSheet(t, sheet, style, reduceMotion: false);
+        if (filled) await replayFit(t, route.fits.single);
+        for (final (cell, turns) in route.junctions) {
+          for (var n = 0; n < turns; n++) {
+            await t.tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
+            await t.pump();
+          }
+        }
+        await settleArtworkFit(t);
+        final layout = MazeBoardLayout(sheet);
+        await t.tap(find.byTooltip('Play'));
+        await t.pump();
+        var last = paintedBitPosition(t);
+        expect((last - layout.point(sheet.source)).distance, lessThan(.002));
+        var reachedToken = false;
+        var finished = false;
+        for (var frame = 1; frame < 200; frame++) {
+          await t.pump(const Duration(milliseconds: 12));
+          reachedToken |= find.text('Beat 3').evaluate().isNotEmpty;
+          if (filled && find.byKey(const ValueKey('maze-delivery-result')).evaluate().isNotEmpty) {
+            finished = true;
+            break;
+          }
+          final pos = paintedBitPosition(t, carriesToken: reachedToken);
+          final distance = (pos - last).distance;
+          expect(distance, lessThan(.071), reason: 'Frame $frame: $last to $pos');
+          if (find.byTooltip('Replay').evaluate().isNotEmpty) {
+            final tip = layout.joint(const Cell(2, 0), const Cell(2, 1));
+            expect((pos - tip).distance, lessThan(.002));
+            await t.pump(const Duration(milliseconds: 200));
+            expect(paintedBitPosition(t, carriesToken: true), pos);
+            finished = true;
+            break;
+          }
+          expect(distance, greaterThan(.054), reason: 'Stopped at frame $frame');
+          last = pos;
+        }
+        expect(finished, isTrue);
+      });
+    }
+
     testWidgets('${style.name} marks the incoming fiber at the Two Sources token', (t) async {
       final sheet = MazeSheet.atSlot(21);
       await openSheet(t, sheet, style);
@@ -143,7 +188,7 @@ void main() {
       // Halfway from west to north, sample the signal beside its white numeral.
       final axis = layout.point(const Cell(7, 3));
       final halfway = Offset.fromDirection(-3 * math.pi / 4);
-      final badge = axis + halfway + const Offset(0, -.54);
+      final badge = axis + halfway;
       expect(await sampleBoard(t, layout, badge + const Offset(-.185, 0)), style.signalInk);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();

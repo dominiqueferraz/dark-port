@@ -134,8 +134,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     pendingRadioPulses.removeAll(reached);
   }
 
-  Map<MazePulse, ui.PathMetric> previousStrands = {};
-  Map<MazePulse, ui.PathMetric> currentStrands = {};
+  Map<MazePulse, _TravelStrand> previousStrands = {};
+  Map<MazePulse, _TravelStrand> currentStrands = {};
   late final Ticker clock = createTicker(tickPlayback);
   Duration lastTick = Duration.zero;
   Duration elapsedInBeat = Duration.zero;
@@ -290,9 +290,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   ];
 
   void advance() {
-    final launching = run.canBuild || run.justLaunched;
-    final source = run.position;
-    final launchHeading = run.heading;
+    // Sources, released gates, radio receivers and held coils hand off a
+    // pulse at their center. Ordinary strands hand it off at the shared tip.
+    final departures = {for (final p in run.pulses) p: p.position};
+    final centerStarts = {
+      for (final p in run.pulses)
+        if (p.incoming == null) p,
+    };
     // A fast beat can finish between two painted radio frames.
     fittingPulses.trigger(pendingRadioPulses);
     pendingRadioPulses.clear();
@@ -308,35 +312,41 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     angles = platePositions();
     previousStrands = currentStrands;
     currentStrands = {};
-    if (!run.justLaunched && run.ending == null) {
-      for (final pulse in run.pulses) {
+    if (!run.justLaunched) {
+      for (final pulse in run.visiblePulses) {
         // RX launches a new pulse at its mount without an incoming fiber.
         if (pulse.incoming == null) continue;
         final entry = (pulse.incoming! + 2) % 4;
+        final previous = pulse.position + headings[entry];
+        // Some failures stop at the tip without entering the next cell.
+        if (run.ending != null && departures[pulse] != previous) continue;
+        final endsAtCenter = pulse.heldInCoil || pulse.emitting || run.ending != null;
         var path = layout.lanePath(
           pulse.position,
-          (a: entry, b: pulse.heading),
+          (a: entry, b: endsAtCenter ? -1 : pulse.heading),
           run: run,
           rotatingTip: run.sheet.onPlate(pulse.position),
         );
-        final previous = pulse.position + headings[entry];
-        if (launching || widget.sheet.radioMounts[previous]?.transmits == false ||
-            widget.sheet.materialMounts[previous]?.tool == BuildTool.detector) {
+        if (centerStarts.contains(pulse) ||
+            (!departures.containsKey(pulse) &&
+                centerStarts.any((parent) => departures[parent] == previous))) {
           final launch = layout.lanePath(
-            launching ? source : previous,
-            (a: -1, b: launching ? launchHeading : pulse.incoming!),
+            previous,
+            (a: -1, b: pulse.incoming!),
+            run: run,
+            rotatingTip: run.plateAt(previous) >= 0,
           );
           launch.extendWithPath(path, Offset.zero);
           path = launch;
         }
-        currentStrands[pulse] = path.computeMetrics().first;
+        currentStrands[pulse] = _TravelStrand(path);
       }
     }
     // Every strand on a beat must reach its exit before the next step.
     // Radio, plate motion and held bits have their own one-beat actions.
     final fiberOnly =
         currentStrands.isNotEmpty &&
-        currentStrands.length == run.pulses.length &&
+        currentStrands.length == run.visiblePulses.length &&
         !run.pulses.any((pulse) => pulse.heldInCoil) &&
         !run.radioInFlight &&
         run.arrivingRadio.isEmpty &&
@@ -350,7 +360,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     if (run.ending != null) {
       stop();
       travel.duration = beatDuration ~/ playbackSpeed;
-      travel.forward();
+      final fraction = elapsedInBeat.inMicroseconds / beatDuration.inMicroseconds;
+      travel.forward(from: fraction.clamp(0.0, 1.0));
       if (run.ending!.won) widget.onCompleted?.call(run.solutionStars);
       if (run.ending == MazeEnding.radioCollision &&
           !MediaQuery.disableAnimationsOf(context) &&
@@ -1234,7 +1245,7 @@ const boardGestureRule =
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const fittingSignalRule =
-    'A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery. Fittings mounted on a plate travel with it.';
+    'The moving digit follows the fiber through each fitting. A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery. Fittings mounted on a plate travel with it.';
 const playbackSpeedRule =
     'Tap the multiplier beside Play to cycle from 1× to 2× to 4× and back to 1×. You can change speed during a run.';
 const trayRule =
@@ -1961,6 +1972,24 @@ class _FittingPulses {
   }
 }
 
+// PathMetric flattens curves using a tolerance in path units. Measure in a
+// larger coordinate space so sub-cell elbows retain their arc length.
+class _TravelStrand {
+  static const _scale = 256.0;
+  static final _up = Matrix4.diagonal3Values(_scale, _scale, 1).storage;
+  static final _down = Matrix4.diagonal3Values(1 / _scale, 1 / _scale, 1).storage;
+
+  _TravelStrand(Path path) : _metric = path.transform(_up).computeMetrics().first;
+  final ui.PathMetric _metric;
+  double get length => _metric.length / _scale;
+
+  Offset pointAt(double distance) =>
+      _metric.getTangentForOffset(distance * _scale)!.position / _scale;
+
+  Path extractPath(double from, double to) =>
+      _metric.extractPath(from * _scale, to * _scale).transform(_down);
+}
+
 class _FiberDrawing extends CustomPainter {
   _FiberDrawing(
     this.run,
@@ -1999,7 +2028,7 @@ class _FiberDrawing extends CustomPainter {
   final List<int> previousAngles, angles;
   final Animation<double> travel;
   final bool reduceMotion;
-  final Map<MazePulse, ui.PathMetric> previousStrands, currentStrands;
+  final Map<MazePulse, _TravelStrand> previousStrands, currentStrands;
   final SheetStyle sheet;
   final Offset artworkOffset;
   final int beat;
@@ -2805,8 +2834,9 @@ class _FiberDrawing extends CustomPainter {
     }
     // Draw the light beneath the fittings so it goes through each clip.
     final heads = {
-      for (final e in currentStrands.entries)
-        e.key: _drawTravelLight(canvas, e.value, previousStrands[e.key], progress),
+      if (run.ending?.won != true || progress < 1)
+        for (final e in currentStrands.entries)
+          e.key: _drawTravelLight(canvas, e.value, previousStrands[e.key], progress),
     };
     final sourceFill = sheet.usesEnamel ? sheet.signalInk : SheetStyle.mazeIvory;
     final sourceInk = sheet.usesEnamel ? sheet.paper : ink;
@@ -2969,7 +2999,7 @@ class _FiberDrawing extends CustomPainter {
       lettering('$digit', pos, .27, SheetStyle.mazeIvory);
     }
     if (run.beat > 0 &&
-        run.ending?.won != true &&
+        (run.ending?.won != true || heads.isNotEmpty) &&
         run.ending != MazeEnding.radioCollision &&
         run.ending != MazeEnding.radioUnheard) {
       for (final pulse in run.visiblePulses) {
@@ -2980,28 +3010,20 @@ class _FiberDrawing extends CustomPainter {
             !layout.radioArrivedAt(run, pulse.position, progress)) {
           continue;
         }
-        final c = layout.point(pulse.position);
         final head = heads[pulse];
-        final shift = device != null
-            ? vec(pulse.heading) * .35
-            : Offset.zero;
-        if (atCoil) {
+        final onCarrier = atCoil && head == null;
+        if (onCarrier) {
           canvas.save();
           final turns = placeFitting(device!.at);
           canvas.rotate(-turns * math.pi / 2);
         }
-        final pos = atCoil
-            ? Offset(0, pulse.position.y == 0 ? .54 : -.54)
-            : sheet.usesEnamel && head != null && device == null
-            ? head
-            : head == null
-            ? c + shift
-            : head +
-                  Offset(
-                    0,
-                    (pulse.position.y == 0 ? 1 : -1) *
-                        (device == null ? .31 : .56),
-                  );
+        final previous = previousStrands[pulse];
+        final stoppedAtTip = run.openJoint != null && previous != null;
+        final pos = onCarrier
+            ? Offset.zero
+            : head ?? (stoppedAtTip
+                ? previous.pointAt(previous.length)
+                : layout.point(pulse.position));
         if (pulse.tokens > 0) {
           paintTokenFace(
             canvas,
@@ -3026,7 +3048,7 @@ class _FiberDrawing extends CustomPainter {
           .32,
           Colors.white,
         );
-        if (atCoil) canvas.restore();
+        if (onCarrier) canvas.restore();
       }
     }
     canvas.restore();
@@ -3034,12 +3056,12 @@ class _FiberDrawing extends CustomPainter {
 
   Offset _drawTravelLight(
     Canvas canvas,
-    ui.PathMetric strand,
-    ui.PathMetric? previous,
+    _TravelStrand strand,
+    _TravelStrand? previous,
     double progress,
   ) {
     final distance = strand.length * progress;
-    final head = strand.getTangentForOffset(distance)!.position;
+    final head = strand.pointAt(distance);
     if (sheet.usesEnamel) return head;
     final pen = Paint()
       ..style = PaintingStyle.stroke

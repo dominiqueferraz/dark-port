@@ -1008,7 +1008,11 @@ Path fiberPassage(Offset center, Offset a, Offset b) {
   final path = Path()..moveTo(a.dx, a.dy);
   final back = a - center, ahead = b - center;
   if (back == Offset.zero || ahead == Offset.zero ||
-      back.dx * ahead.dx + back.dy * ahead.dy != 0) {
+      (back.dx * ahead.dy == back.dy * ahead.dx &&
+          back.dx * ahead.dx + back.dy * ahead.dy <= 0)) {
+    return path..lineTo(b.dx, b.dy);
+  }
+  if (back.dx * ahead.dx + back.dy * ahead.dy != 0) {
     return path..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);
   }
   _fiberCorner(path, center, back, ahead, math.min(back.distance, ahead.distance));
