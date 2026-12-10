@@ -35,25 +35,58 @@ class GoalBits extends StatelessWidget {
         'total': digits.length,
       }),
       excludeSemantics: true,
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 4,
-        runSpacing: 4,
-        children: [
-          for (final (i, digit) in digits.indexed)
-            PuzzleDigitSocket(digit, filled: i < filled),
-        ],
-      ),
+      child: switch (digits) {
+        [] => const SizedBox.shrink(),
+        [final digit] => Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: PuzzleDigitSocket(digit, filled: filled > 0),
+        ),
+        _ => LayoutBuilder(
+          builder: (context, constraints) {
+            final size = MediaQuery.textScalerOf(context)
+                .scale(PuzzleDigitSocket.diameter);
+            final columns = (constraints.maxWidth / size)
+                .clamp(1, digits.length)
+                .floor();
+            final line = BorderSide(color: context.sheet.faint);
+            return Wrap(
+              children: [
+                for (final (i, digit) in digits.indexed)
+                  PuzzleDigitSocket(
+                    digit,
+                    filled: i < filled,
+                    // Each shared edge is drawn by just one cell.
+                    gridBorder: Border(
+                      top: i < columns ? line : BorderSide.none,
+                      left: i % columns == 0 ? line : BorderSide.none,
+                      right: line,
+                      bottom: line,
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      },
     );
   }
 }
 
 class PuzzleDigitSocket extends StatelessWidget {
-  static const double diameter = 16;
+  static const double diameter = 20;
+  static const double _fontSize = 16;
 
-  const PuzzleDigitSocket(this.digit, {super.key, required this.filled});
+  const PuzzleDigitSocket(
+    this.digit, {
+    super.key,
+    required this.filled,
+    this.gridBorder,
+  });
   final int digit;
   final bool filled;
+  final Border? gridBorder;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +94,7 @@ class PuzzleDigitSocket extends StatelessWidget {
     final fill = sheet.signalInk;
     final scaler = MediaQuery.textScalerOf(context);
     final size = scaler.scale(diameter);
-    final em = scaler.scale(13);
+    final em = scaler.scale(_fontSize);
 
     // DINish Condensed SemiBold uses 1024 units per em. Both bit glyphs
     // centre 353.5 units above the baseline. The tabular 1 has 29 more
@@ -72,9 +105,11 @@ class PuzzleDigitSocket extends StatelessWidget {
       dimension: size,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
+          shape: gridBorder == null ? BoxShape.circle : BoxShape.rectangle,
           color: filled ? fill : sheet.paper,
-          border: Border.all(color: filled ? fill : sheet.faint, width: 1.5),
+          border:
+              gridBorder ??
+              Border.all(color: filled ? fill : sheet.faint, width: 1.5),
         ),
         child: Baseline(
           baseline: baseline,
@@ -87,7 +122,7 @@ class PuzzleDigitSocket extends StatelessWidget {
                 '$digit',
                 textAlign: TextAlign.center,
                 style: draftingLettering(
-                  13,
+                  _fontSize,
                   spacing: 0,
                   weight: FontWeight.w600,
                   color: filled ? sheet.paper : sheet.ink,

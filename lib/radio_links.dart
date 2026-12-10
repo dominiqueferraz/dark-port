@@ -5,7 +5,7 @@ final _radioSheets = [
     slot: 1,
     id: 'listening-post',
     title: 'Listening Post',
-    objective: 'Deliver a 1 to R1.',
+    objective: 'Deliver 1 to R1.',
     par: 9,
     rows: const [
       '.┌──╴...╶─┐..',
@@ -60,7 +60,7 @@ final _radioSheets = [
     slot: 3,
     id: 'aiming-line',
     title: 'Aiming Line',
-    objective: 'Deliver a 1 to R1.',
+    objective: 'Deliver 1 to R1.',
     par: 9,
     rows: const [
       '....╶───────┐..',
@@ -135,7 +135,7 @@ final _radioSheets = [
     slot: 6,
     id: 'across-the-gap',
     title: 'Across the Gap',
-    objective: 'Relay a 0 to R0 on channel B.',
+    objective: 'Relay 0 to R0 on channel B.',
     par: 15,
     rows: const [
       '..╷.╷................',
@@ -213,7 +213,7 @@ final _radioSheets = [
     slot: 8,
     id: 'two-listeners',
     title: 'Two Listeners',
-    objective: 'Register a 0 at B0 and deliver a 1 to R1.',
+    objective: 'Register 0 at B0 and deliver 1 to R1.',
     par: 16,
     rows: const [
       '..╶────╴........',
@@ -250,7 +250,7 @@ final _radioSheets = [
     slot: 9,
     id: 'remote-turn',
     title: 'Remote Turn',
-    objective: 'Register a 0 at B0 and deliver a 1 to R1.',
+    objective: 'Register 0 at B0 and deliver 1 to R1.',
     par: 14,
     rows: const [
       '..╶─╴........',
@@ -353,7 +353,7 @@ final _radioSheets = [
     slot: 11,
     id: 'round-trip',
     title: 'Round Trip',
-    objective: 'Register a 0 at B0 before delivering a 1 to R1.',
+    objective: 'Register 0 at B0 before delivering 1 to R1.',
     par: 37,
     rows: const [
       '.......┌─┐....',
@@ -435,7 +435,7 @@ final _radioSheets = [
     slot: 13,
     id: 'chain-of-custody',
     title: 'Chain of Custody',
-    objective: 'Carry a token-bearing 1 to A1 after registering a 0 at B0.',
+    objective: 'Carry a token-bearing 1 to A1 after registering 0 at B0.',
     par: 25,
     rows: const [
       '..........╶────╴....',
@@ -480,7 +480,7 @@ final _radioSheets = [
     slot: 14,
     id: 'second-call',
     title: 'Second Call',
-    objective: 'Register a 0 at B0 and deliver a 1 to R1.',
+    objective: 'Register 0 at B0 and deliver 1 to R1.',
     par: 39,
     rows: const [
       '.┌──┐.........┌─┐.....',
@@ -617,7 +617,7 @@ final _radioSheets = [
     slot: 17,
     id: 'offset-dial',
     title: 'Offset Dial',
-    objective: 'Deliver a 1 from S1 and a 0 from S2.',
+    objective: 'Deliver 1 from S1 and 0 from S2.',
     par: 24,
     rows: const [
       '..┌─────┐',
@@ -722,7 +722,7 @@ final _radioSheets = [
     slot: 19,
     id: 'return-receipt',
     title: 'Return Receipt',
-    objective: 'Register the reply at B0 and bring a 1 back to R1.',
+    objective: 'Register the reply at B0 and bring 1 back to R1.',
     par: 39,
     rows: const [
       '........╶────┐',
@@ -856,7 +856,7 @@ final _radioSheets = [
     slot: 22,
     id: 'harbour-exchange',
     title: 'Channel Exchange',
-    objective: 'Register a 0 at B0 and deliver the final 1 to R1.',
+    objective: 'Register 0 at B0 and deliver the final 1 to R1.',
     par: 75,
     rows: const [
       '.┌──┐.............',
@@ -1078,7 +1078,7 @@ MazeSheet _quietCrossing({required bool memory}) => _radioChart(
       : null,
   title: memory ? 'Quiet Reference' : 'Quiet Crossing',
   objective: memory
-      ? 'Keep the middle RX silent and deliver a 1 to R1.'
+      ? 'Keep the middle RX silent and deliver 1 to R1.'
       : 'Keep the middle RX silent.',
   par: 28,
   rows: const [

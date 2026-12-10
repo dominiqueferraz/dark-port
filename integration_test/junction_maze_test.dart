@@ -162,7 +162,7 @@ void main() {
           await tap(card);
           await dismissPuzzleTips(tester);
           expect(find.text(sheet.number), findsOneWidget);
-          expect(find.text(sheet.objective.replaceAll('{pattern}', 'the pattern below')), findsOneWidget);
+          expect(find.text(sheet.objective.replaceAll('{pattern}', 'these bits')), findsOneWidget);
           final digits = find.descendant(
             of: find.byType(OutputReadout),
             matching: find.byType(PuzzleDigitSocket),

@@ -916,13 +916,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           )
         : run.pulses.length > 1
         ? context.t('{n} pulses in flight', {'n': run.pulses.length})
-        : widget.sheet.simpleReceiver
-        ? (widget.sheet.dispatches.isEmpty
-                  ? ''
-                  : 'S${run.sourceIndex + 1} · ') +
-              context.t('Bit {digit}', {'digit': run.digit})
+        : widget.sheet.dispatches.isNotEmpty
+        ? null
         : context.t(
-            run.token
+            widget.sheet.simpleReceiver
+                ? 'Bit {digit}'
+                : run.token
                 ? 'Bit {digit} · carrying token'
                 : 'Bit {digit} · empty carrier',
             {'digit': run.digit},

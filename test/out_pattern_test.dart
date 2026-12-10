@@ -34,7 +34,7 @@ void main() {
   });
 
   for (final style in SheetStyle.playerThemes) {
-    testWidgets('enlarged bits wrap in the target column in ${style.name}', (
+    testWidgets('enlarged bit grids wrap below the OUT badge in ${style.name}', (
       t,
     ) async {
       final sheet = allMazeSheets.singleWhere((s) => s.number == '4.11');
@@ -59,21 +59,29 @@ void main() {
         of: find.byType(OutputReadout),
         matching: find.byType(PuzzleDigitSocket),
       );
+      final badge = find.byWidgetPredicate(
+        (w) => w is TerminalBadge && w.part == FiberPart.output,
+      );
+      expect(
+        t.getSize(badge).height,
+        closeTo(PuzzleDigitSocket.diameter * 1.5, .01),
+      );
       final rects = [
         for (var i = 0; i < sheet.outputTarget.length; i++)
           t.getRect(sockets.at(i)),
       ];
+      expect(rects.first.top, greaterThan(t.getBottomLeft(badge).dy));
       expect(rects.last.top, greaterThan(rects.first.top));
       for (final (i, rect) in rects.indexed) {
-        expect(rect.size, const Size.square(24));
+        expect(rect.size, const Size.square(PuzzleDigitSocket.diameter * 1.5));
         expect(rect.right, lessThanOrEqualTo(220));
         if (i == 0) continue;
         final prev = rects[i - 1];
         if (rect.top == prev.top) {
-          expect(rect.left - prev.right, 4);
+          expect(rect.left, closeTo(prev.right, .01));
         } else {
           expect(rect.left, rects.first.left);
-          expect(rect.top - prev.bottom, 4);
+          expect(rect.top, closeTo(prev.bottom, .01));
         }
       }
     });
@@ -124,7 +132,24 @@ void main() {
                 reason: '$reason $surface',
               );
               for (var i = 0; i < sheet.outputTarget.length; i++) {
-                final rect = t.getRect(sockets.at(i));
+                final socket = sockets.at(i);
+                final rect = t.getRect(socket);
+                final border = t.widget<PuzzleDigitSocket>(socket).gridBorder;
+                if (sheet.outputTarget.length == 1) {
+                  expect(border, isNull, reason: '$reason $surface');
+                } else {
+                  expect(border, isNotNull, reason: '$reason $surface');
+                }
+                if (i > 0) {
+                  final previous = t.getRect(sockets.at(i - 1));
+                  if (rect.top == previous.top) {
+                    expect(rect.left, closeTo(previous.right, .01));
+                    expect(border!.left, BorderSide.none);
+                  } else {
+                    expect(rect.top, closeTo(previous.bottom, .01));
+                    expect(border!.top, BorderSide.none);
+                  }
+                }
                 if (visible.intersect(rect) != rect) {
                   clipped.add(
                     '$reason $surface digit ${i + 1}: $rect outside $visible',
@@ -139,6 +164,32 @@ void main() {
               const ValueKey('puzzle-objective-scroll'),
             );
             checkDigits(row, t.getRect(viewport), 'panel');
+            expect(find.text('Pattern'), findsNothing);
+            final outputBadge = find.descendant(
+              of: viewport,
+              matching: find.byWidgetPredicate(
+                (w) => w is TerminalBadge && w.part == FiberPart.output,
+              ),
+            );
+            final firstBit = find
+                .descendant(of: row, matching: find.byType(PuzzleDigitSocket))
+                .first;
+            final lastBit = find
+                .descendant(of: row, matching: find.byType(PuzzleDigitSocket))
+                .last;
+            expect(
+              t.getCenter(lastBit).dy,
+              closeTo(t.getCenter(firstBit).dy, .01),
+              reason: '$reason keeps the full OUT pattern on one line',
+            );
+            final badgeBounds = t.getRect(outputBadge);
+            final firstBitBounds = t.getRect(firstBit);
+            if (firstBitBounds.top < badgeBounds.bottom) {
+              expect(firstBitBounds.left, greaterThan(badgeBounds.right));
+              expect(firstBitBounds.center.dy, closeTo(badgeBounds.center.dy, .01));
+            } else {
+              expect(firstBitBounds.left, lessThan(badgeBounds.right));
+            }
             if (sheet.tokenStations > 0) {
               Finder badge(FiberPart part) => find.descendant(
                 of: viewport,
@@ -147,25 +198,17 @@ void main() {
                 ),
               );
               final token = t.getCenter(badge(FiberPart.token));
+              if (sheet.number == '4.11' && size.width == 874) {
+                final bounds = t.getRect(badge(FiberPart.token));
+                expect(
+                  t.getRect(viewport).intersect(bounds),
+                  bounds,
+                  reason: '$reason keeps the token row below the OUT pattern',
+                );
+              }
               expect(
                 t.getCenter(badge(FiberPart.output)).dx,
                 closeTo(token.dx, .01),
-                reason: reason,
-              );
-              final tokenSockets = find
-                  .descendant(
-                    of: viewport,
-                    matching: find.byType(PuzzleDigitSocket),
-                  )
-                  .evaluate()
-                  .map((e) => t.getRect(find.byWidget(e.widget)))
-                  .where((rect) => (rect.center.dy - token.dy).abs() < 1);
-              final firstBit = find
-                  .descendant(of: row, matching: find.byType(PuzzleDigitSocket))
-                  .first;
-              expect(
-                tokenSockets.first.left,
-                closeTo(t.getRect(firstBit).left, .01),
                 reason: reason,
               );
             }

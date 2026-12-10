@@ -29,6 +29,21 @@ import 'support/maze_replay.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('campaign objectives and star descriptions use bare bit values', () {
+    final article = RegExp(r'\b(?:a|the) [01]\b', caseSensitive: false);
+    for (final sheet in allMazeSheets) {
+      for (final text in [
+        sheet.objective,
+        sheet.routeGoal.description,
+        sheet.bonusGoal?.description ?? sheet.tokenGoal,
+        if (sheet.finalStateGoal case final goal?) goal.description,
+      ]) {
+        expect(text, isNot(matches(article)), reason: sheet.number);
+      }
+    }
+  });
+
   final nextPuzzle = find.byWidgetPredicate(
     (widget) => widget is IconButton && widget.tooltip == 'Next puzzle',
   );
@@ -57,7 +72,7 @@ void main() {
     final panel = find.byKey(const ValueKey('puzzle-objective-scroll'));
     Finder inPanel(String text) =>
         find.descendant(of: panel, matching: find.text(text));
-    expect(inPanel('Deliver the 1 to R1.'), findsOneWidget);
+    expect(inPanel('Deliver 1 to R1.'), findsOneWidget);
     expect(inPanel('Optional token'), findsOneWidget);
     expect(inPanel('Receiver'), findsOneWidget);
     final sockets = find.descendant(
@@ -91,15 +106,32 @@ void main() {
           MaterialApp(
             home: SheetLook(
               choice: SheetLookChoice(style: style),
-              child: PuzzleObjective(run),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(width: 220, child: PuzzleObjective(run)),
+              ),
             ),
           ),
         );
         // Two Sources lists its token first, then each source/receiver pair.
         final dispatchBits = t
             .widgetList<PuzzleDigitSocket>(find.byType(PuzzleDigitSocket))
-            .skip(run.sheet.tokenStations);
+            .skip(run.sheet.tokenStations)
+            .toList();
         expect(dispatchBits.map((s) => s.digit), [1, 1, 0, 0]);
+        for (final (i, _) in run.sheet.dispatches.indexed) {
+          final receiver = find.byWidgetPredicate(
+            (w) =>
+                w is TerminalBadge &&
+                w.part != null &&
+                w.dispatchNumber == i + 1,
+          );
+          expect(
+            t.getCenter(receiver).dy,
+            closeTo(t.getCenter(find.byWidget(dispatchBits[2 * i])).dy, .01),
+            reason: 'R${i + 1} wraps below the starting bit in ${style.name}',
+          );
+        }
         return dispatchBits.map((s) => s.filled).toList();
       }
 
@@ -117,12 +149,34 @@ void main() {
     }
   });
 
+  testWidgets('numbered playback uses the source reading in the goal row', (
+    t,
+  ) async {
+    final sheet = MazeSheet.atSlot(21);
+    await openSheet(t, sheet, SheetStyle.harbourEnamel);
+    for (final fit in routes[21]!.first.fits) {
+      await replayFit(t, fit);
+    }
+    await t.tap(find.byTooltip('Play'));
+    await t.pump();
+    await t.pump(JunctionMazeRoom.beatDurationFor(sheet));
+    final readouts = t.widgetList<PuzzleDigitSocket>(
+      find.byType(PuzzleDigitSocket),
+    );
+    expect(readouts.any((bit) => bit.filled), isTrue);
+    expect(find.text('S1 · Bit 1'), findsNothing);
+    await t.tap(find.byTooltip('Pause'));
+    await t.pumpAndSettle();
+    expect(find.text('S1 · Bit 1'), findsNothing);
+  });
+
   for (final (slot, digits) in [(11, [0, 1, 1]), (21, [1, 0, 1, 1, 0, 0])]) {
     testWidgets('Delivery star shows bit sockets for sheet $slot', (t) async {
       final sheet = MazeSheet.atSlot(slot);
       await openSheet(t, sheet, SheetStyle.fiberConsole);
       if (slot == 11) {
-        expect(find.text('Fill OUT with the pattern below.'), findsOneWidget);
+        expect(find.text('Fill OUT with these bits.'), findsOneWidget);
+        expect(find.text('Pattern'), findsNothing);
         final row = find.byKey(const ValueKey('puzzle-output-readout'));
         final sockets = find.descendant(of: row, matching: find.byType(PuzzleDigitSocket));
         expect(t.widgetList<PuzzleDigitSocket>(sockets).map((s) => s.digit), digits);
@@ -693,7 +747,7 @@ void main() {
           );
           final objective = find.text(
             sheet.objective
-                .replaceAll('{pattern}', 'the pattern below')
+                .replaceAll('{pattern}', 'these bits')
                 .replaceAll(
                   '{digit}',
                   sheet.hexTargets.length == 1
@@ -702,16 +756,39 @@ void main() {
                 ),
           );
           expect(objective, findsOneWidget);
+          final badges = find.descendant(
+            of: find.byType(PuzzleObjective),
+            matching: find.byType(TerminalBadge),
+          );
+          for (var i = 0; i < badges.evaluate().length; i++) {
+            final badge = badges.at(i);
+            expect(
+              t.getSize(badge).height,
+              closeTo(PuzzleDigitSocket.diameter, .01),
+              reason: '${sheet.number} ${style.name} ${t.widget<TerminalBadge>(badge).part}',
+            );
+          }
           final readings = find.descendant(
             of: find.byType(PuzzleObjective),
             matching: find.byWidgetPredicate((w) => w is GoalBits || w is DisplayGoalDigit),
           );
           expect(readings, findsWidgets, reason: sheet.number);
           for (final reading in readings.evaluate()) {
-            final rect = t.getRect(find.byWidget(reading.widget));
-            final offset = rect.left - t.getTopLeft(objective).dx;
-            targetColumn ??= offset;
-            expect(offset, closeTo(targetColumn, .01), reason: '${sheet.number} ${style.name}');
+            final value = find.byWidget(reading.widget);
+            final rect = t.getRect(value);
+            final table = find.ancestor(
+              of: value,
+              matching: find.byType(Table),
+            );
+            if (table.evaluate().isNotEmpty) {
+              final offset = rect.left - t.getTopLeft(objective).dx;
+              targetColumn ??= offset;
+              expect(
+                offset,
+                closeTo(targetColumn, .01),
+                reason: '${sheet.number} ${style.name}',
+              );
+            }
             if (reading.widget is DisplayGoalDigit) {
               expect(rect.size, const Size.square(PuzzleDigitSocket.diameter));
             }
@@ -888,7 +965,10 @@ void main() {
             sheet.outputTarget,
           );
           for (var i = 0; i < digits.evaluate().length; i++) {
-            expect(t.getSize(digits.at(i)), const Size.square(16));
+            expect(
+              t.getSize(digits.at(i)),
+              const Size.square(PuzzleDigitSocket.diameter),
+            );
             await checkVisible(digits.at(i));
           }
           final faces = find.byType(TrayPartFace);

@@ -9,7 +9,7 @@ final doubleSpiral = _chart(
   coverageStar: true,
   progressId: 'lab-double-spiral-clocked-archive',
   title: 'Double Spiral',
-  objective: 'Register a 0 at B0 before a 1 carrying the T1 token reaches A1.',
+  objective: 'Register 0 at B0, then deliver 1 with the T1 token to A1.',
   routeGoal: MazeRouteGoal.shortPassage,
   parBeats: 57,
   frames: const [(Cell(1, 2), 3, false), (Cell(7, 2), 3, false)],

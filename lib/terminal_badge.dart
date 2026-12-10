@@ -244,10 +244,17 @@ class _DisplayGoalDrawing extends CustomPainter {
 }
 
 class TerminalBadge extends StatelessWidget {
-  const TerminalBadge(this.part, {super.key, this.dispatchNumber});
-  const TerminalBadge.source({super.key, this.dispatchNumber}) : part = null;
+  const TerminalBadge(
+    this.part, {
+    super.key,
+    this.dispatchNumber,
+    this.height,
+  });
+  const TerminalBadge.source({super.key, this.dispatchNumber, this.height})
+    : part = null;
   final int? dispatchNumber;
   final FiberPart? part;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -261,33 +268,50 @@ class TerminalBadge extends StatelessWidget {
             data: IconThemeData(color: context.sheet.ink),
             child: SheetIcon(
               SheetGlyph.display,
-              size: scaler.scale(PuzzleDigitSocket.diameter),
+              size: scaler.scale(height ?? 16),
             ),
           ),
         ),
       );
     }
     final slot = Offset.zero & terminalBadgeSize(part);
-    final faceHeight = part == FiberPart.token
-        ? slot.height
-        : _terminalArt(part).faceIn(slot).height;
-    final pitch = dispatchNumber == null
+    // The token outline is centered on the square face. Other badges draw
+    // their outlines inside the face.
+    final face = part == FiberPart.token ? slot : _terminalArt(part).faceIn(slot);
+    final paintedFace = part == FiberPart.token ? face.inflate(.045 / 2) : face;
+    final targetHeight = height;
+    final pitch = targetHeight == null
         ? scaler.scale(34)
-        : scaler.scale(PuzzleDigitSocket.diameter) / (faceHeight + .06);
-    final height = pitch * (faceHeight + .06);
+        : scaler.scale(targetHeight) / paintedFace.height;
+    final size = targetHeight == null
+        ? Size(pitch, pitch * (face.height + .06))
+        : paintedFace.size * pitch;
     return ExcludeSemantics(
       child: CustomPaint(
-        size: Size(pitch, height),
-        painter: _TerminalDrawing(part, context.sheet, pitch, dispatchNumber),
+        size: size,
+        painter: _TerminalDrawing(
+          part,
+          context.sheet,
+          pitch,
+          size.width,
+          dispatchNumber,
+        ),
       ),
     );
   }
 }
 
 class _TerminalDrawing extends CustomPainter {
-  const _TerminalDrawing(this.part, this.sheet, this.pitch, this.dispatchNumber);
+  const _TerminalDrawing(
+    this.part,
+    this.sheet,
+    this.pitch,
+    this.width,
+    this.dispatchNumber,
+  );
   final int? dispatchNumber;
   final double pitch;
+  final double width;
   final FiberPart? part;
   final SheetStyle sheet;
 
@@ -299,7 +323,7 @@ class _TerminalDrawing extends CustomPainter {
       canvas,
       part,
       sheet,
-      math.min(size.width, pitch),
+      pitch * math.min(1, size.width / width),
       dispatchNumber: dispatchNumber,
       fill: sheet.usesEnamel && part == null ? sheet.signalInk : SheetStyle.mazeIvory,
       ink: sheet.usesEnamel ? (part == null ? sheet.paper : sheet.ink) : Colors.black,
@@ -309,6 +333,9 @@ class _TerminalDrawing extends CustomPainter {
 
   @override
   bool shouldRepaint(_TerminalDrawing old) =>
-      part != old.part || sheet != old.sheet || pitch != old.pitch ||
+      part != old.part ||
+      sheet != old.sheet ||
+      pitch != old.pitch ||
+      width != old.width ||
       dispatchNumber != old.dispatchNumber;
 }

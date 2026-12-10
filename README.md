@@ -77,6 +77,8 @@ Run `flutter analyze` and `flutter test`. The tests cover the campaign reference
 
 Run `flutter test test/board_alignment_test.dart` to audit visible board alignment at Fit. It measures the outermost painted components across compact, phone, and tablet viewports. It reports signed offsets from the safe viewport center and fails if a board is more than 2 points off center on either axis. It also replays a winning build on every campaign sheet in both themes and checks that the board stays in place through edits, playback, delivery, and Rewind.
 
+The regular suite checks goal bit shapes and spacing on every campaign sheet in both themes, including Solution Stars and the readings produced by a winning replay. OUT patterns also run through all supported languages on compact and standard phone viewports.
+
 ### Audit source routes
 
 The regular Flutter suite audits every registered campaign sheet. Run the following command for the per-level report.

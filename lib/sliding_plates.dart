@@ -9,8 +9,8 @@ MazeSheet _railSheet({required bool returnTrip}) {
     progressId: returnTrip ? 'rail-return-ticket' : 'rail-first-ferry',
     title: returnTrip ? 'Reverse Crossing' : 'First Slide',
     objective: returnTrip
-        ? 'Deliver the 1 downstairs. Bring the 0 back to the upper receiver.'
-        : 'Move the plate to deliver a 1 to the lower receiver.',
+        ? 'Deliver 1 downstairs. Bring 0 back to the upper receiver.'
+        : 'Move the plate to deliver 1 to the lower receiver.',
     source: source,
     heading: 0,
     rows: const [
@@ -161,7 +161,7 @@ final _railApplications = [
     progressId: 'rail-customs-ferry',
     title: 'Receipt Transfer',
     objective:
-        'Carry the 1 downstairs, register a 0 at B0 and deliver it to R0.',
+        'Carry 1 downstairs, register 0 at B0 and deliver it to R0.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 22,
     source: const Cell(0, 1),
@@ -233,7 +233,7 @@ final _railApplications = [
     slot: 8,
     progressId: 'rail-bonded-transfer',
     title: 'Stored Transfer',
-    objective: 'Register a 0 at B0 and restore the saved 1 for delivery.',
+    objective: 'Register 0 at B0 and restore the saved 1 for delivery.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 25,
     source: const Cell(0, 1),
@@ -323,7 +323,7 @@ final _railApplications = [
     progressId: 'rail-second-sailing',
     title: 'Alternate Return',
     objective:
-        'Return through the Toggle with a 0 and take its second exit to R0.',
+        'Return through the Toggle with 0 and take its second exit to R0.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 29,
     source: const Cell(0, 2),
@@ -516,7 +516,7 @@ final _railApplications = [
     ),
     progressId: 'rail-berth-ledger',
     title: 'Middle Track',
-    objective: 'Save the 1, register a 0 on the middle track and restore the 1 for delivery.',
+    objective: 'Save 1, register 0 on the middle track and restore 1 for delivery.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 26,
     source: const Cell(0, 0),

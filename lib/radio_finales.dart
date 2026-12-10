@@ -5,7 +5,7 @@ final _radioFinales = [
     slot: 25,
     id: 'return-band',
     title: 'Return Band',
-    objective: 'Register a 0 at B0 and deliver it to R0.',
+    objective: 'Register 0 at B0 and deliver it to R0.',
     par: 33,
     rows: const [
       '┌─┬─╴┌┐',

@@ -12,7 +12,7 @@ final materialsLab = MazeGroup(
       BuildTool.laser,
       source: const Cell(0, 2),
       par: 7,
-      objective: 'Send the 1 across the gap and light R1.',
+      objective: 'Send 1 across the gap and light R1.',
       strands: const [
         [Cell(0, 2), Cell(1, 2)],
         [Cell(1, 2), Cell(1, 1), Cell(3, 1)],
@@ -38,7 +38,7 @@ final materialsLab = MazeGroup(
       BuildTool.detector,
       source: const Cell(0, 0),
       par: 11,
-      objective: 'Catch the beam and deliver a 0 to R0.',
+      objective: 'Catch the beam and deliver 0 to R0.',
       strands: const [
         [Cell(0, 0), Cell(1, 0), Cell(1, 1)],
         [Cell(1, 1), Cell(1, 3), Cell(2, 3)],
@@ -152,7 +152,7 @@ final materialsLab = MazeGroup(
       BuildTool.copperScreen,
       source: const Cell(0, 3),
       par: 11,
-      objective: 'Separate the calls and deliver a 1 to R1.',
+      objective: 'Separate the calls and deliver 1 to R1.',
       strands: const [
         [Cell(0, 3), Cell(3, 3), Cell(3, 5)],
         [Cell(1, 3), Cell(1, 1), Cell(3, 1)],

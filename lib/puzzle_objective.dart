@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_theme.dart';
+import 'fitting_face.dart';
 import 'junction_maze.dart';
 import 'maze_grid.dart' show Cell;
 import 'localization.dart';
@@ -23,7 +26,7 @@ class StarObjective extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = delivery;
     // Match bit values in localized prose, keeping identifiers and beat limits intact.
-    final bits = RegExp(r'\b[01]\b').allMatches(text);
+    final bits = RegExp(r'\b[01](?: [01])*\b').allMatches(text);
     Widget socket(int digit) => PuzzleDigitSocket(digit, filled: false);
     Widget label = Text(text);
     if (bits.isNotEmpty) {
@@ -31,10 +34,11 @@ class StarObjective extends StatelessWidget {
       final spans = <InlineSpan>[];
       for (final bit in bits) {
         spans.add(TextSpan(text: text.substring(offset, bit.start)));
+        final digits = bit[0]!.split(' ').map(int.parse).toList();
         spans.add(
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: socket(int.parse(bit[0]!)),
+            child: GoalBits(digits, filled: 0),
           ),
         );
         offset = bit.end;
@@ -79,17 +83,19 @@ class PuzzleObjective extends StatelessWidget {
     final look = context.sheet;
     final style = draftingLettering(15, color: look.ink, spacing: .05);
     final scaler = MediaQuery.textScalerOf(context);
+    const badgeHeight = PuzzleDigitSocket.diameter;
+    Widget badgeCell(Widget badge) => Padding(
+      padding: const EdgeInsets.fromLTRB(0, 1.5, 6, 1.5),
+      child: Center(child: badge),
+    );
     TableRow row(Widget badge, Widget label, Widget values) => TableRow(
       children: [
+        badgeCell(badge),
+        Padding(padding: const EdgeInsets.fromLTRB(0, 1.5, 6, 1.5), child: label),
         Padding(
-          padding: const EdgeInsets.fromLTRB(0, 2, 6, 2),
-          child: Center(child: badge),
-        ),
-        Padding(padding: const EdgeInsets.fromLTRB(0, 2, 6, 2), child: label),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
+          padding: const EdgeInsets.symmetric(vertical: 1.5),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: scaler.scale(20)),
+            constraints: BoxConstraints(minHeight: scaler.scale(badgeHeight)),
             child: Align(alignment: Alignment.centerLeft, child: values),
           ),
         ),
@@ -101,7 +107,10 @@ class PuzzleObjective extends StatelessWidget {
       List<int> digits,
       int filled,
     ) => row(
-      Semantics(label: part.label, child: TerminalBadge(part)),
+      Semantics(
+        label: part.label,
+        child: TerminalBadge(part, height: badgeHeight),
+      ),
       Text(context.t(role), style: style),
       GoalBits(digits, filled: filled),
     );
@@ -130,7 +139,7 @@ class PuzzleObjective extends StatelessWidget {
             'bit': dispatch.digit,
           }),
           value: context.t(sent ? 'Sent' : 'Waiting'),
-          child: TerminalBadge.source(dispatchNumber: i + 1),
+          child: TerminalBadge.source(dispatchNumber: i + 1, height: badgeHeight),
         ),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
@@ -150,6 +159,7 @@ class PuzzleObjective extends StatelessWidget {
               child: TerminalBadge(
                 sheet.fixedReaders[dispatch.sink]!.part,
                 dispatchNumber: i + 1,
+                height: badgeHeight,
               ),
             ),
           ],
@@ -161,19 +171,9 @@ class PuzzleObjective extends StatelessWidget {
     }
 
     final rows = [
-      if (sheet.outputTarget.isNotEmpty)
-        row(
-          const TerminalBadge(FiberPart.output),
-          Text(context.t('Pattern'), style: style),
-          OutputReadout(
-            key: const ValueKey('puzzle-output-readout'),
-            target: sheet.outputTarget,
-            filled: run.outputFilled,
-          ),
-        ),
       for (final goal in sheet.hexTargets.entries)
         row(
-          const TerminalBadge(FiberPart.hexDisplay),
+          const TerminalBadge(FiberPart.hexDisplay, height: badgeHeight),
           Text(displayGoal(goal.key), style: style),
           Semantics(
             key: ValueKey(
@@ -227,25 +227,66 @@ class PuzzleObjective extends StatelessWidget {
       children: [
         Text(
           context.t(sheet.objective, {
-            'pattern': context.t('the pattern below'),
+            'pattern': context.t('these bits'),
             if (sheet.hexTargets.length == 1)
               'digit': hexDigit(sheet.hexTargets.values.single),
           }),
           style: draftingLettering(16, color: look.ink, spacing: .05),
         ),
-        if (rows.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Table(
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            columnWidths: {
-              0: FixedColumnWidth(scaler.scale(34) + 6),
-              1: MinColumnWidth(
-                FixedColumnWidth(scaler.scale(90)),
-                const FractionColumnWidth(.40),
-              ),
-              2: const FlexColumnWidth(),
+        if (rows.isNotEmpty || sheet.outputTarget.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final badgeWidth = math.min(
+                scaler.scale(badgeHeight) * FittingFace.capsule.aspectRatio + 6,
+                width * .39,
+              );
+              final labelWidth = math.min(scaler.scale(100) + 6, width * .44);
+              Widget table(List<TableRow> children) => Table(
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                columnWidths: {
+                  0: FixedColumnWidth(badgeWidth),
+                  1: FixedColumnWidth(labelWidth),
+                  2: const FlexColumnWidth(),
+                },
+                children: children,
+              );
+
+              final pattern = sheet.outputTarget;
+              if (pattern.isEmpty) return table(rows);
+
+              final readout = OutputReadout(
+                key: const ValueKey('puzzle-output-readout'),
+                target: pattern,
+                filled: run.outputFilled,
+              );
+              final readoutWidth = scaler.scale(badgeHeight) * pattern.length;
+              final fitsBesideBadge = readoutWidth <= width - badgeWidth;
+              final output = Row(
+                children: [
+                  SizedBox(
+                    width: badgeWidth,
+                    child: badgeCell(
+                      const TerminalBadge(FiberPart.output, height: badgeHeight),
+                    ),
+                  ),
+                  if (fitsBesideBadge) Expanded(child: readout),
+                ],
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  output,
+                  if (!fitsBesideBadge)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 2, 0, 2),
+                      child: readout,
+                    ),
+                  if (rows.isNotEmpty) table(rows),
+                ],
+              );
             },
-            children: rows,
           ),
         ],
       ],

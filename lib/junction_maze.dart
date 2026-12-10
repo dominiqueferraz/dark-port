@@ -436,7 +436,7 @@ class MazePlate {
 enum MazeRouteGoal {
   zeroAtToken(
     'Zero at T1',
-    'Send a 0 through T1 in its marked direction and complete the delivery.',
+    'Send 0 through T1 in its marked direction and complete the delivery.',
   ),
   separateReturn(
     'Separate Return',
@@ -459,12 +459,12 @@ enum MazeRouteGoal {
   ),
   shortRoute(
     'Short Route',
-    'Deliver the 1 in 42 beats or fewer.',
+    'Deliver 1 in 42 beats or fewer.',
     beatLimit: 42,
   ),
   lowerReturn(
     'Lower Return',
-    'Bring the 1 home on the lower track.',
+    'Bring 1 home on the lower track.',
     passage: (Cell(9, 6), 2),
   ),
   twinDelivery(
@@ -484,12 +484,12 @@ enum MazeRouteGoal {
   ),
   shortExchange(
     'Short Exchange',
-    'Pass T1 as a 0, leave its token in place and fill OUT in 125 beats or fewer.',
+    'Pass T1 as 0, leave its token in place and fill OUT in 125 beats or fewer.',
     beatLimit: 125,
   ),
   lowerPassage(
     'Lower Passage',
-    'Register the 0 before collecting T1, then take the lower passage.',
+    'Register 0 before collecting T1, then take the lower passage.',
     passage: (Cell(6, 5), 1),
   ),
   upperPassage(
@@ -497,7 +497,7 @@ enum MazeRouteGoal {
     'Carry T1 to the dock, then take the upper passage.',
     passage: (Cell(5, 3), 2),
   ),
-  tokenEscort('Token Escort', 'Collect T1 before registering the 0 at B0.'),
+  tokenEscort('Token Escort', 'Collect T1 before registering 0 at B0.'),
   shortOrbit('Short Orbit', 'Deliver in 36 beats or fewer.', beatLimit: 36),
   earlyShift(
     'Early Shift',
@@ -510,7 +510,7 @@ enum MazeRouteGoal {
   homeRun('Home Run', 'Deliver in 74 beats or fewer.', beatLimit: 74),
   lowerLoop(
     'Lower Loop',
-    'Travel west along the lower-left loop and deliver the 1.',
+    'Travel west along the lower-left loop and deliver 1.',
     passage: (Cell(4, 9), 2),
   );
 
@@ -725,7 +725,7 @@ class MazeSheet {
     if (dispatches.isNotEmpty) {
       return 'Collect T1 and complete the numbered deliveries.';
     }
-    if (has(FiberPart.zeroReceiver)) return 'Collect T1 and deliver a 0 to R0.';
+    if (has(FiberPart.zeroReceiver)) return 'Collect T1 and deliver 0 to R0.';
     if (radioMounts.isNotEmpty) return 'Collect T1 and light R1.';
     return 'Collect T1 and deliver the token to R1.';
   }

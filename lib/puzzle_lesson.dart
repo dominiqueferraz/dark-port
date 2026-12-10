@@ -2,7 +2,7 @@ import 'junction_maze.dart';
 import 'maze_grid.dart' show Cell;
 
 const terminalSignalsRule =
-    'Below the objective, each row shows a terminal and its target. Circles fill as bits are recorded. Read the OUT pattern from left to right. A display tile lights when its reading matches the hexadecimal target.';
+    'Read OUT from left to right. Single bits use circles. Sequences use touching squares. The marks fill as bits arrive. A display tile lights when it matches its target.';
 
 /// A mechanic listed in the guides and, when useful, introduced on the board.
 enum PuzzleLesson {
