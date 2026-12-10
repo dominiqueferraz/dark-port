@@ -141,16 +141,7 @@ class _LessonExample extends StatelessWidget {
       PuzzleLesson.source => const TerminalBadge.source(),
       PuzzleLesson.radioChannels || PuzzleLesson.interference =>
         const MazeToolIcon(BuildTool.transceiver, size: 30),
-      PuzzleLesson.dispatch => DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: context.sheet.ink),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
-          child: Text('S1'),
-        ),
-      ),
+      PuzzleLesson.dispatch => const TerminalBadge.source(dispatchNumber: 1),
       PuzzleLesson.fixedCrossing => const FixedFiberIcon(crossing: true),
       PuzzleLesson.mount => const FixedFiberIcon(crossing: true, socket: true),
       PuzzleLesson.fixedJunction => MazeToolIcon(

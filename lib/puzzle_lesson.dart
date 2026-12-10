@@ -13,12 +13,12 @@ enum PuzzleLesson {
   source('Source', 'The source sends its marked bit along the arrow.'),
   receiver(
     'R1 · Receiver',
-    'R1 lights when a 1 enters along any arrow pointing into the receiver.',
+    'The round R1 receiver lights when a 1 enters along any inward arrow.',
     terminal: FiberPart.receiver,
   ),
   zeroReceiver(
     'R0 · Receiver',
-    'Lights on an aligned 0. If the sheet has a dock, it must first register a 0.',
+    'The round R0 receiver lights when a 0 follows an inlet arrow. If the sheet has a dock, the dock must first register a 0.',
     terminal: FiberPart.zeroReceiver,
   ),
   dock(
@@ -84,7 +84,7 @@ enum PuzzleLesson {
   ),
   dispatch(
     'Numbered deliveries',
-    'Sources launch in number order. In each goal row, the source circle fills at launch and the receiver circle fills when the required bit arrives. Each bit inherits the board settings left by the last one.',
+    'Sources launch in number order. The info panel shows each starting bit and the bit its receiver needs. In each goal row, the source circle fills at launch and the receiver circle fills when the required bit arrives. Each bit inherits the board settings left by the last one.',
   ),
   straight.tool(BuildTool.straight),
   elbow.tool(BuildTool.elbow),

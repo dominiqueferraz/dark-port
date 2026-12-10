@@ -244,7 +244,6 @@ class MazeBoardLayout {
         for (final origin in [p.origin, p.origin + p.railOffset!])
           (start: horizontal ? origin.x : origin.y, across: horizontal ? origin.y : origin.x, side: p.side),
     ];
-    final numbered = {for (final d in sheet.dispatches) ...[d.source, d.sink]};
     final shifts = List.filled(count, 0.0);
     for (var i = 1; i < count; i++) {
       shifts[i] = shifts[i - 1];
@@ -261,7 +260,7 @@ class MazeBoardLayout {
         final a = horizontal ? Cell(i - 1, j) : Cell(j, i - 1);
         final b = horizontal ? Cell(i, j) : Cell(j, i);
         if (_fittings.contains(a) && _fittings.contains(b)) {
-          gap = math.max(gap, numbered.contains(a) || numbered.contains(b) ? .68 : .28);
+          gap = math.max(gap, .28);
         }
       }
       shifts[i] += gap;
@@ -619,9 +618,7 @@ class MazeBoardLayout {
 
   double fittingScale(Cell cell, double pitch, FiberPart? part) {
     final tool = part?.clipTool;
-    final numbered = sheet.dispatches.any((d) => d.source == cell || d.sink == cell);
-    final extent = numbered ? .94
-        : sheet.displayMark(cell) != null ? 1.05
+    final extent = sheet.displayMark(cell) != null ? 1.05
         : part == FiberPart.hexDisplay ? .75
         : tool == null || tool == BuildTool.clock ? .65
         : tool == BuildTool.shutter || tool == BuildTool.delayCoil ? .46 : .55;

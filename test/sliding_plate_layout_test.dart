@@ -108,8 +108,6 @@ void main() {
               for (final cell in fittings) {
                 final face = sheet.radioMounts.containsKey(cell)
                     ? MazeBoardLayout.radioBadgeSize
-                    : numbered.contains(cell)
-                    ? const Size(1.48, 1.02) * scale
                     : const Size(.91, .82) * scale;
                 faces[cell] = Rect.fromCenter(
                   center: center(cell),

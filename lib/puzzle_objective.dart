@@ -130,7 +130,7 @@ class PuzzleObjective extends StatelessWidget {
             'bit': dispatch.digit,
           }),
           value: context.t(sent ? 'Sent' : 'Waiting'),
-          child: TerminalBadge.source(mark: 'S${i + 1}'),
+          child: TerminalBadge.source(dispatchNumber: i + 1),
         ),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
@@ -149,7 +149,7 @@ class PuzzleObjective extends StatelessWidget {
               }),
               child: TerminalBadge(
                 sheet.fixedReaders[dispatch.sink]!.part,
-                mark: 'R${i + 1}',
+                dispatchNumber: i + 1,
               ),
             ),
           ],

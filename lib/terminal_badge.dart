@@ -14,18 +14,20 @@ const _tokenSlot = Size.square(.78);
 const _hexSlot = Size.square(1.12);
 
 Size terminalBadgeSize(FiberPart? part) => switch (part) {
+  FiberPart.receiver || FiberPart.zeroReceiver =>
+    const Size.square(.78),
   FiberPart.token => _tokenSlot,
   FiberPart.hexDisplay => _hexSlot,
   _ => _terminalSlot,
 };
 
 FittingFace _terminalArt(FiberPart? part) => switch (part) {
-  null => FittingFace.source,
+  null => FittingFace.round,
   FiberPart.output ||
   FiberPart.dock ||
-  FiberPart.archive ||
+  FiberPart.archive => FittingFace.capsule,
   FiberPart.receiver ||
-  FiberPart.zeroReceiver => FittingFace.receiver,
+  FiberPart.zeroReceiver => FittingFace.round,
   FiberPart.hexDisplay ||
   FiberPart.token ||
   FiberPart.toggle ||
@@ -66,39 +68,6 @@ void paintTokenFace(
   );
 }
 
-const numberedTerminalSize = Size(1.48, 1.02);
-
-void paintNumberedTerminalBadge(
-  Canvas canvas,
-  String label, {
-  required bool receiver,
-  required Color fill,
-  required Color ink,
-  required double pitch,
-}) {
-  final face = numberedTerminalSize * pitch;
-  final body = RRect.fromRectAndRadius(
-    Alignment.center.inscribe(face, Rect.zero),
-    Radius.circular(pitch * (receiver ? .15 : .52)),
-  );
-  canvas.drawRRect(body, Paint()..color = fill);
-  canvas.drawRRect(
-    body,
-    Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = pitch * .075,
-  );
-  paintLettering(
-    canvas,
-    label,
-    Offset.zero,
-    size: pitch * .78,
-    color: ink,
-    maxWidth: face.width - pitch * .18,
-  );
-}
-
 /// Draw the terminal at the origin. A single source is marked with its bit.
 Rect paintTerminalBadge(
   Canvas canvas,
@@ -108,8 +77,11 @@ Rect paintTerminalBadge(
   required Color fill,
   required Color ink,
   int? hexValue,
+  int? dispatchNumber,
 }) {
-  final label = part?.label ?? '1';
+  final label = dispatchNumber == null
+      ? part?.label ?? '1'
+      : '${part == null ? 'S' : 'R'}$dispatchNumber';
   final outline = sheet.usesEnamel && fill == sheet.paper
       ? switch (part) {
           FiberPart.token => sheet.approval,
@@ -268,25 +240,14 @@ class _DisplayGoalDrawing extends CustomPainter {
 }
 
 class TerminalBadge extends StatelessWidget {
-  const TerminalBadge(this.part, {super.key, this.mark});
-  const TerminalBadge.source({super.key, this.mark}) : part = null;
-  final String? mark;
+  const TerminalBadge(this.part, {super.key, this.dispatchNumber});
+  const TerminalBadge.source({super.key, this.dispatchNumber}) : part = null;
+  final int? dispatchNumber;
   final FiberPart? part;
 
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    if (mark != null) {
-      final pitch =
-          scaler.scale(PuzzleDigitSocket.diameter) /
-          numberedTerminalSize.height;
-      return ExcludeSemantics(
-        child: CustomPaint(
-          size: numberedTerminalSize * pitch,
-          painter: _TerminalDrawing(part, context.sheet, pitch, mark),
-        ),
-      );
-    }
     if (part == FiberPart.hexDisplay) {
       return ExcludeSemantics(
         child: Center(
@@ -302,28 +263,26 @@ class TerminalBadge extends StatelessWidget {
         ),
       );
     }
-    final pitch = scaler.scale(34);
-    final art = part == FiberPart.token
-        ? FittingFace.receiver
-        : _terminalArt(part);
-    final faceHeight = art.faceIn(Offset.zero & _terminalSlot).height;
-    // The square token shares the capsule height in readings and lesson icons.
-    final drawingPitch = part == FiberPart.token
-        ? pitch * faceHeight / _tokenSlot.height
-        : pitch;
+    final slot = Offset.zero & terminalBadgeSize(part);
+    final faceHeight = part == FiberPart.token
+        ? slot.height
+        : _terminalArt(part).faceIn(slot).height;
+    final pitch = dispatchNumber == null
+        ? scaler.scale(34)
+        : scaler.scale(PuzzleDigitSocket.diameter) / (faceHeight + .06);
     final height = pitch * (faceHeight + .06);
     return ExcludeSemantics(
       child: CustomPaint(
         size: Size(pitch, height),
-        painter: _TerminalDrawing(part, context.sheet, drawingPitch, mark),
+        painter: _TerminalDrawing(part, context.sheet, pitch, dispatchNumber),
       ),
     );
   }
 }
 
 class _TerminalDrawing extends CustomPainter {
-  const _TerminalDrawing(this.part, this.sheet, this.pitch, this.mark);
-  final String? mark;
+  const _TerminalDrawing(this.part, this.sheet, this.pitch, this.dispatchNumber);
+  final int? dispatchNumber;
   final double pitch;
   final FiberPart? part;
   final SheetStyle sheet;
@@ -332,39 +291,20 @@ class _TerminalDrawing extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
-    final enamelSource = sheet.usesEnamel && part == null;
-    final fill = enamelSource ? sheet.signalInk : SheetStyle.mazeIvory;
-    final ink = enamelSource
-        ? sheet.paper
-        : sheet.usesEnamel
-        ? sheet.ink
-        : Colors.black;
-    if (mark case final label?) {
-      paintNumberedTerminalBadge(
-        canvas,
-        label,
-        receiver: part != null,
-        fill: fill,
-        ink: ink,
-        pitch: pitch,
-      );
-    } else {
-      paintTerminalBadge(
-        canvas,
-        part,
-        sheet,
-        math.min(size.width, pitch),
-        fill: fill,
-        ink: ink,
-      );
-    }
+    paintTerminalBadge(
+      canvas,
+      part,
+      sheet,
+      math.min(size.width, pitch),
+      dispatchNumber: dispatchNumber,
+      fill: sheet.usesEnamel && part == null ? sheet.signalInk : SheetStyle.mazeIvory,
+      ink: sheet.usesEnamel ? (part == null ? sheet.paper : sheet.ink) : Colors.black,
+    );
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_TerminalDrawing old) =>
-      part != old.part ||
-      sheet != old.sheet ||
-      pitch != old.pitch ||
-      mark != old.mark;
+      part != old.part || sheet != old.sheet || pitch != old.pitch ||
+      dispatchNumber != old.dispatchNumber;
 }

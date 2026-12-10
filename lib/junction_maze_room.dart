@@ -2530,7 +2530,7 @@ class _FiberDrawing extends CustomPainter {
       }
       canvas.restore();
     }
-    void actionHalo(Cell cell, Rect face) {
+    void actionHalo(Cell cell, Rect face, {bool round = false}) {
       final elapsed = fittingPulses?.progressAt(cell);
       if (elapsed == null) return;
       final expansion = reduceMotion
@@ -2539,7 +2539,7 @@ class _FiberDrawing extends CustomPainter {
       final opacity = reduceMotion ? .8 : 1 - elapsed * elapsed;
       final halo = RRect.fromRectAndRadius(
         face.inflate(expansion),
-        Radius.circular(expansion + .10),
+        Radius.circular(expansion + (round ? face.shortestSide / 2 : .10)),
       );
       canvas.drawRRect(
         halo,
@@ -2598,7 +2598,7 @@ class _FiberDrawing extends CustomPainter {
       Color fill,
       Color ink, {
       FiberPart? part,
-      String? numberedLabel,
+      int? dispatchNumber,
     }) {
       final terminal =
           part == FiberPart.receiver || part == FiberPart.zeroReceiver;
@@ -2606,36 +2606,26 @@ class _FiberDrawing extends CustomPainter {
       final turns = placeFitting(cell);
       canvas.scale(layout.fittingScale(cell, u, part));
       canvas.rotate(-turns * math.pi / 2);
-      final pulseSize = numberedLabel == null
-          ? terminalBadgeSize(part)
-          : numberedTerminalSize;
-      actionHalo(cell, Alignment.center.inscribe(pulseSize, Rect.zero));
-      final Size face;
-      if (numberedLabel != null) {
-        face = pulseSize;
-        // Lay out the lettering in pixels, as for the other terminal faces.
-        canvas.save();
-        canvas.scale(1 / u);
-        paintNumberedTerminalBadge(canvas, numberedLabel,
-            receiver: terminal, fill: fill, ink: ink, pitch: u);
-        canvas.restore();
-      } else {
-        // Lay out the terminal lettering in logical pixels.
-        canvas.save();
-        canvas.scale(1 / u);
-        face =
-            paintTerminalBadge(
-              canvas,
-              part,
-              sheet,
-              u,
-              fill: fill,
-              ink: ink,
-              hexValue: part == FiberPart.hexDisplay ? run.hexValue(cell) : null,
-            ).size /
-            u;
-        canvas.restore();
-      }
+      final pulseSize = terminalBadgeSize(part);
+      actionHalo(
+        cell,
+        Alignment.center.inscribe(pulseSize, Rect.zero),
+        round: terminal,
+      );
+      // Lay out the terminal lettering in logical pixels.
+      canvas.save();
+      canvas.scale(1 / u);
+      final face = paintTerminalBadge(
+        canvas,
+        part,
+        sheet,
+        u,
+        fill: fill,
+        ink: ink,
+        hexValue: part == FiberPart.hexDisplay ? run.hexValue(cell) : null,
+        dispatchNumber: dispatchNumber,
+      ).size / u;
+      canvas.restore();
       canvas.save();
       canvas.rotate(turns * math.pi / 2);
       final reader = board.fixedReaders[cell];
@@ -2821,7 +2811,7 @@ class _FiberDrawing extends CustomPainter {
           dispatch.heading,
           sourceFill,
           sourceInk,
-          numberedLabel: 'S${i + 1} · ${dispatch.digit}',
+          dispatchNumber: i + 1,
         );
       }
     }
@@ -2963,9 +2953,7 @@ class _FiberDrawing extends CustomPainter {
             ? targetInk
             : ink,
         part: d.part,
-        numberedLabel: receiver < 0
-            ? null
-            : 'R${receiver + 1} · ${d.part == FiberPart.zeroReceiver ? 0 : 1}',
+        dispatchNumber: receiver < 0 ? null : receiver + 1,
       );
     }
     final pulseInk = sheet.signalInk;

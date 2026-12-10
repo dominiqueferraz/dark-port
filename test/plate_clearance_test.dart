@@ -49,8 +49,6 @@ void main() {
             // player reverses the fitting after the board is laid out.
             final size = sheet.radioMounts.containsKey(cell)
                 ? const Size(1.58, 1.12)
-                : numbered.contains(cell)
-                ? const Size(1.86, 1.40) * scale
                 : const Size(1.28, 1.28) * scale;
             var face = Rect.fromCenter(
               center: at,

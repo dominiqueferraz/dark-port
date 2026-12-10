@@ -36,9 +36,7 @@ double _radius(
   double pitch,
 ) {
   final sheet = layout.sheet;
-  final extent = sheet.dispatches.any((d) => d.source == cell || d.sink == cell)
-      ? .93
-      : sheet.displayMark(cell) != null
+  final extent = sheet.displayMark(cell) != null
       ? 1.043
       : part == FiberPart.hexDisplay
       ? .74

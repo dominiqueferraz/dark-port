@@ -148,7 +148,8 @@ void main() {
           height: side,
         );
         for (final (part, ratio) in [
-          (FittingFace.receiver, 241 / 102),
+          (FittingFace.round, 1.0),
+          (FittingFace.capsule, 241 / 102),
           (FittingFace.inverter, 241 / 116),
           (FittingFace.clock, 238 / 240),
         ]) {
@@ -161,6 +162,31 @@ void main() {
       }
     },
   );
+  test('dispatch numbers use the standard round source and receiver outlines', () {
+    for (final part in [null, FiberPart.receiver, FiberPart.zeroReceiver]) {
+      RRect? standard;
+      for (final numbered in [false, true]) {
+        final canvas = TestRecordingCanvas();
+        final face = paintTerminalBadge(
+          canvas,
+          part,
+          SheetStyle.fiberConsole,
+          32,
+          fill: Colors.white,
+          ink: Colors.black,
+          dispatchNumber: numbered ? 2 : null,
+        );
+        final body = canvas.invocations
+            .firstWhere((call) => call.invocation.memberName == #drawRRect)
+            .invocation.positionalArguments.first as RRect;
+        expect(body.isCircle, isTrue);
+        expect(body.center, Offset.zero);
+        expect(body.outerRect, face);
+        standard ??= body;
+        expect(body, standard);
+      }
+    }
+  });
   testWidgets('Undo and Redo track build edits, including Erase during playback', (t) async {
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(5))));
     final straight = find.byKey(const ValueKey('tool-straight'));

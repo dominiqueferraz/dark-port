@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Face proportions used by both the board and its part previews.
 enum FittingFace {
-  source(1),
-  receiver(241 / 102),
+  round(1),
+  capsule(241 / 102),
   clock(238 / 240),
   inverter(241 / 116);
 
