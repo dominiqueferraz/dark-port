@@ -61,7 +61,7 @@ enum PuzzleLesson {
   ),
   sliding(
     'Sliding plate',
-    'A plate slides between two stops. All bits advance one cell before the switch moves the plate. Time the signal so the plate is empty at that moment. Rewind returns it to its starting stop.',
+    'The solid plate slides to the outlined stop. All bits advance one cell before the switch moves the plate. Time the signal so the plate is empty at that moment. Rewind returns it to its starting stop.',
   ),
   rotating(
     'Rotating plate',
@@ -165,7 +165,7 @@ enum PuzzleLesson {
     rotating when page.contains(clock) =>
       'Fit CLK on a straight fiber. Only a 1 turns the target, 90° clockwise with the arrow or counterclockwise against it. Tap the fitted CLK to reverse its arrow. The triangle marks the plate’s angle.',
     sliding when page.contains(tripSwitch) =>
-      'Fit a trip switch on a straight fiber. Either bit sends the plate to its other stop. The plate must be empty when it moves.',
+      'Fit a trip switch on a straight fiber. Either bit sends the solid plate to the outlined stop. The plate must be empty when it moves.',
     shutter => 'Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.',
     delayCoil => 'A coil holds the bit for one extra beat. Fit one before the printed shutter or look for a route with a coil already on it.',
     copy =>

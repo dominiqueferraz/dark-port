@@ -156,10 +156,11 @@ class _LessonExample extends StatelessWidget {
         size: 30,
         junctionSetting: setting,
       ),
-      PuzzleLesson.sliding => const Icon(Icons.swap_vert, size: 30),
-      PuzzleLesson.fixedFrame => CustomPaint(
+      PuzzleLesson.sliding when !context.sheet.usesEnamel =>
+        const Icon(Icons.swap_vert, size: 30),
+      PuzzleLesson.sliding || PuzzleLesson.fixedFrame => CustomPaint(
         size: const Size.square(30),
-        painter: _PlateSymbol(false, context.sheet, fixed: true),
+        painter: _PlateSymbol(lesson, context.sheet),
       ),
       PuzzleLesson.routingSeat ||
       PuzzleLesson.sockets => const Icon(Icons.crop_square, size: 30),
@@ -167,7 +168,7 @@ class _LessonExample extends StatelessWidget {
         quarterTurns: turns,
         child: CustomPaint(
           size: const Size.square(30),
-          painter: _PlateSymbol(lesson == PuzzleLesson.insert, context.sheet),
+          painter: _PlateSymbol(lesson, context.sheet),
         ),
       ),
       _ when tool != null => MazeToolIcon(
@@ -303,9 +304,8 @@ class _FixedFiberDrawing extends CustomPainter {
 }
 
 class _PlateSymbol extends CustomPainter {
-  const _PlateSymbol(this.insert, this.sheet, {this.fixed = false});
-  final bool fixed;
-  final bool insert;
+  const _PlateSymbol(this.lesson, this.sheet);
+  final PuzzleLesson lesson;
   final SheetStyle sheet;
 
   @override
@@ -315,7 +315,10 @@ class _PlateSymbol extends CustomPainter {
       ..color = sheet.controlInk
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
-    if (insert) {
+    if (lesson == PuzzleLesson.insert) {
+      if (sheet.usesEnamel) {
+        canvas.drawOval(frame, Paint()..color = SheetStyle.enamelInsertFace);
+      }
       canvas.drawOval(frame, pen);
       canvas.drawPath(
         Path()
@@ -324,26 +327,49 @@ class _PlateSymbol extends CustomPainter {
           ..lineTo(frame.center.dx, frame.top),
         pen,
       );
-    } else {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(frame, const Radius.circular(3)),
-        pen,
+      return;
+    }
+
+    var plate = RRect.fromRectAndRadius(frame, const Radius.circular(3));
+    if (lesson == PuzzleLesson.sliding) {
+      final side = frame.shortestSide * .46;
+      plate = RRect.fromRectAndRadius(
+        Rect.fromLTWH(frame.center.dx - side / 2, frame.top, side, side),
+        const Radius.circular(2),
       );
-      if (fixed) return;
+      canvas.drawRRect(
+        plate.shift(Offset(0, frame.height - side)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = sheet.fineRule
+          ..strokeWidth = 1,
+      );
+    }
+    if (sheet.usesEnamel) {
+      canvas.drawRRect(
+        plate,
+        Paint()..shader = SheetStyle.enamelPlateFace.createShader(plate.outerRect),
+      );
+      pen.color = SheetStyle.enamelPlateRim;
+    }
+    canvas.drawRRect(plate, pen);
+    if (lesson == PuzzleLesson.rotating) {
       canvas.drawPath(
         Path()
           ..moveTo(5, 5)
           ..relativeLineTo(8, 0)
           ..relativeLineTo(-8, 8)
           ..close(),
-        pen..style = PaintingStyle.fill,
+        pen
+          ..color = sheet.controlInk
+          ..style = PaintingStyle.fill,
       );
     }
   }
 
   @override
   bool shouldRepaint(_PlateSymbol old) =>
-      old.insert != insert || old.fixed != fixed || old.sheet != sheet;
+      old.lesson != lesson || old.sheet != sheet;
 }
 
 class _LessonBubble extends StatefulWidget {

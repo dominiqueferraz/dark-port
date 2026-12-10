@@ -2099,11 +2099,7 @@ class _FiberDrawing extends CustomPainter {
     void drawPlate(RRect plateRect, MazeBoardLayout drawing) {
       final face = Paint()..color = SheetStyle.fiberPlate;
       if (sheet.usesEnamel) {
-        face.shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xfffffbec), Color(0xfffcf1d8), Color(0xffede1c5)],
-        ).createShader(plateRect.outerRect);
+        face.shader = SheetStyle.enamelPlateFace.createShader(plateRect.outerRect);
       }
       canvas.drawRRect(plateRect, face);
       canvas.save();
@@ -2112,19 +2108,21 @@ class _FiberDrawing extends CustomPainter {
       }
       if (sheet.usesEnamel) {
         canvas.drawRRect(
-          plateRect.deflate(.05),
+          plateRect.deflate(.115),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = .045
-            ..color = Colors.white,
+            ..strokeWidth = .035
+            ..color = SheetStyle.enamelInsertFace,
         );
       }
       canvas.drawRRect(
-        plateRect,
+        sheet.usesEnamel ? plateRect.deflate(.05) : plateRect,
         pen
           ..style = PaintingStyle.stroke
-          ..color = drawing.plate.rotates ? fittingInk : sheet.fineRule
-          ..strokeWidth = .045,
+          ..color = sheet.usesEnamel
+              ? SheetStyle.enamelPlateRim
+              : drawing.plate.rotates ? fittingInk : sheet.fineRule
+          ..strokeWidth = sheet.usesEnamel ? .10 : .045,
       );
       canvas.restore();
     }
@@ -2432,7 +2430,7 @@ class _FiberDrawing extends CustomPainter {
           1.48,
           pen
             ..style = PaintingStyle.fill
-            ..color = sheet.usesEnamel ? const Color(0xffdde5df) : const Color(0xff536775),
+            ..color = sheet.usesEnamel ? SheetStyle.enamelInsertFace : const Color(0xff536775),
         );
         canvas.drawCircle(
           Offset.zero,
