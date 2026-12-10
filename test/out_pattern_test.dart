@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/board_paint.dart' show settleArtworkFit;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -119,6 +121,7 @@ void main() {
                 home: JunctionMazeRoom(sheet: sheet),
               ),
             );
+            await settleArtworkFit(t);
             await t.pumpAndSettle();
             final reason = '${sheet.number} ${sheet.title}, $locale, $size';
             void checkDigits(Finder parent, Rect visible, String surface) {

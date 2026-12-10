@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../test/support/board_paint.dart' show waitForPuzzleOpening;
 import 'support/landscape.dart';
 
 void main() {
@@ -73,6 +74,7 @@ void main() {
         await tap(find.text('Play'));
         await tap(find.byKey(const ValueKey('group-1')));
         await tap(find.byKey(ValueKey('open-$id')));
+        await waitForPuzzleOpening(tester);
       }
 
       await launch();
@@ -222,6 +224,7 @@ void main() {
       await tap(find.byKey(const ValueKey('group-7')));
       final firstLight = materialsLab.sheets.first;
       await tap(find.byKey(ValueKey('open-${firstLight.progressId}')));
+      await waitForPuzzleOpening(tester);
       final detectorTitle = find.descendant(of: bubble, matching: find.text('Fixed detector'));
       while (bubble.evaluate().isNotEmpty && detectorTitle.evaluate().isEmpty) {
         await tap(bubble);

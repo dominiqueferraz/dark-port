@@ -9,6 +9,8 @@ import 'package:dark_port/terminal_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/board_paint.dart' show settleArtworkFit;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final radioSheets = allMazeSheets.where((s) => s.radioMounts.isNotEmpty);
@@ -202,6 +204,7 @@ void main() {
               ),
             ),
           );
+          await settleArtworkFit(t);
           final board = t.getRect(find.byKey(const ValueKey('maze-fibers')));
           final stations = sheet.radioMounts.entries;
           for (final tx in stations.where((e) => e.value.transmits)) {

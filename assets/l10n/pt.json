@@ -598,7 +598,7 @@
   "Straight crossing": "Cruzamento reto",
   "East to south": "Leste a sul",
   "East to north": "Leste a norte",
-  "Spread two fingers to zoom in. Pinch them together to return to Fit. The board stays in place as you build and play. Drag the background to pan while zoomed in.": "Afaste dois dedos para ampliar. Aproxime-os para voltar a ver o tabuleiro inteiro. O tabuleiro fica no mesmo lugar enquanto você monta o circuito e joga. Arraste o fundo para mover a área visível com o tabuleiro ampliado.",
+  "Spread two fingers to zoom in. Pinch them together to return to Fit. The board opens at Fit and stays in place as you build and play. Drag the background to pan while zoomed in.": "Afaste dois dedos para ampliar. Aproxime-os para voltar a ver o tabuleiro inteiro. O tabuleiro abre com a vista inteira e fica no mesmo lugar enquanto você monta o circuito e joga. Arraste o fundo para mover a área visível com o tabuleiro ampliado.",
   "Endless Mode": "Modo sem fim",
   "Back to Endless Mode": "Voltar ao modo sem fim",
   "{done} of {total} complete": "{done} de {total} concluídas",

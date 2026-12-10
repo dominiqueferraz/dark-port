@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../test/support/board_paint.dart' show waitForPuzzleOpening;
+
 Future<void> useLandscape(WidgetTester tester) async {
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.landscapeLeft,
@@ -22,6 +24,7 @@ Future<void> useLandscape(WidgetTester tester) async {
 }
 
 Future<void> dismissPuzzleTips(WidgetTester tester) async {
+  await waitForPuzzleOpening(tester);
   final bubble = find.byKey(const ValueKey('puzzle-lesson'));
   while (bubble.evaluate().isNotEmpty) {
     final tip = tester

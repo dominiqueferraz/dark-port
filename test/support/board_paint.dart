@@ -13,18 +13,22 @@ Future<void> openSheet(
   MazeSheet sheet,
   SheetStyle style, {
   bool reduceMotion = true,
-}) => t.pumpWidget(
-  MaterialApp(
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-      child: child!,
+  bool waitForFit = true,
+}) async {
+  await t.pumpWidget(
+    MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        child: child!,
+      ),
+      home: SheetLook(
+        choice: SheetLookChoice(style: style),
+        child: JunctionMazeRoom(sheet: sheet),
+      ),
     ),
-    home: SheetLook(
-      choice: SheetLookChoice(style: style),
-      child: JunctionMazeRoom(sheet: sheet),
-    ),
-  ),
-);
+  );
+  if (waitForFit) await settleArtworkFit(t);
+}
 
 Future<Color> sampleBoard(
   WidgetTester t,
@@ -99,8 +103,14 @@ Future<void> settleArtworkFit(WidgetTester tester) async {
   final fit = tester.widget<FutureBuilder<Offset>>(finder).future;
   if (fit != null) {
     await tester.runAsync(() => fit);
-    await tester.pump();
+    await tester.pump(); // Paint the fitted board.
+    await tester.pump(); // Enable controls and present any lesson.
   }
+}
+
+Future<void> waitForPuzzleOpening(WidgetTester tester) async {
+  await settleArtworkFit(tester);
+  await tester.pumpAndSettle();
 }
 
 Future<void> pumpToBeat(WidgetTester tester, int beat, {int speed = 1}) async {

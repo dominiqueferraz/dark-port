@@ -13,6 +13,8 @@ import 'support/group_builds.dart';
 
 import 'support/maze_replay.dart';
 
+import 'support/board_paint.dart' show settleArtworkFit;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -1308,6 +1310,7 @@ void main() {
                 ),
               ),
             );
+            await settleArtworkFit(t);
             await t.pumpAndSettle();
             for (final action in actions.fits) {
               await replayFit(t, action);

@@ -6,7 +6,7 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'support/board_paint.dart' show pumpToBeat, setPlaybackSpeed;
+import 'support/board_paint.dart' show pumpToBeat, setPlaybackSpeed, settleArtworkFit;
 import 'support/radio_builds.dart';
 import 'support/maze_replay.dart';
 
@@ -76,6 +76,7 @@ void main() {
               ),
             ),
           );
+          await settleArtworkFit(t);
           Future<void> tap(Finder control) async {
             await t.tap(control);
             await t.pump();

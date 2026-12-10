@@ -103,6 +103,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   (Size, SheetStyle)? artworkFitKey;
   Future<Offset>? artworkFit;
   Offset artworkOffset = Offset.zero;
+  bool openingFitReady = false;
   final lessonArtworkOffset = ValueNotifier(Offset.zero);
   late BuildTool selected = widget.sheet.initialTool;
   final boardKey = GlobalKey();
@@ -150,29 +151,28 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     travel.addListener(pulseReachedFittings);
+  }
+
+  void showIntroductions() {
     final pages = PuzzleLesson.introPages(widget.introductions);
-    if (pages.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        revealLesson(pages.first.first);
-        showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          useSafeArea: false,
-          barrierColor: Colors.black26,
-          builder: (_) => ListenableBuilder(
-            listenable: lessonArtworkOffset,
-            builder: (_, _) => _LessonBubble(
-              pages: pages,
-              maze: widget.sheet,
-              target: lessonTarget,
-              onPresent: revealLesson,
-              onAcknowledge: widget.onAcknowledge,
-            ),
-          ),
-        );
-      });
-    }
+    if (pages.isEmpty) return;
+    revealLesson(pages.first.first);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      useSafeArea: false,
+      barrierColor: Colors.black26,
+      builder: (_) => ListenableBuilder(
+        listenable: lessonArtworkOffset,
+        builder: (_, _) => _LessonBubble(
+          pages: pages,
+          maze: widget.sheet,
+          target: lessonTarget,
+          onPresent: revealLesson,
+          onAcknowledge: widget.onAcknowledge,
+        ),
+      ),
+    );
   }
 
   void revealLesson(PuzzleLesson lesson) {
@@ -909,13 +909,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       ),
       board: LayoutBuilder(
         builder: (context, box) {
-          if (widget.sheet.fillPlayingArea && fittedSize != box.biggest) {
-            fittedSize = box.biggest;
-            layout = baseLayout.fittedTo(box.biggest);
+          final size = box.biggest;
+          if (size.isEmpty) return const SizedBox.expand();
+          if (widget.sheet.fillPlayingArea && fittedSize != size) {
+            fittedSize = size;
+            layout = baseLayout.fittedTo(size);
             previousStrands.clear();
             playbackBeat.strands.clear();
           }
-          final size = box.biggest;
           // Frame the opening sheet even when resizing mid-run or at a result.
           final fitKey = (size, sheet);
           if (artworkFitKey != fitKey) {
@@ -1079,10 +1080,21 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             key: const ValueKey('board-artwork-fit'),
             future: artworkFit,
             builder: (context, snapshot) {
-              if (dragging == null &&
+              final measured = snapshot.connectionState == ConnectionState.done;
+              if (!openingFitReady) {
+                // Draw the opening sheet at its final position on its first frame.
+                if (!measured) return const SizedBox.expand();
+                artworkOffset = snapshot.data ?? Offset.zero;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted || openingFitReady) return;
+                  setState(() => openingFitReady = true);
+                  lessonArtworkOffset.value = artworkOffset;
+                  showIntroductions();
+                });
+              } else if (dragging == null &&
                   BoardViewport.isAtFit(context) &&
+                  measured &&
                   snapshot.hasData &&
-                  snapshot.connectionState == ConnectionState.done &&
                   artworkOffset != snapshot.requireData) {
                 artworkOffset = snapshot.requireData;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1132,8 +1144,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           fit(to, tool);
         }
       },
-      builder: (_, _, _) =>
-          IgnorePointer(ignoring: dragging != null, child: console),
+      builder: (_, _, _) => ExcludeFocus(
+        excluding: !openingFitReady,
+        child: IgnorePointer(
+          ignoring: !openingFitReady || dragging != null,
+          child: console,
+        ),
+      ),
     );
   }
 }
@@ -1158,7 +1175,7 @@ const editHistoryRule =
 const fitAndTurnRule =
     'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The part floats just above your finger. Release when the part is centered on the spot. To turn a fitted part, tap it with the same tool selected or hold it. During playback, a faint outline marks empty fiber sockets, fitted straights, elbows and crossings. Fitted fibers take the color of the line.';
 const boardGestureRule =
-    'Spread two fingers to zoom in. Pinch them together to return to Fit. The board stays in place as you build and play. Drag the background to pan while zoomed in.';
+    'Spread two fingers to zoom in. Pinch them together to return to Fit. The board opens at Fit and stays in place as you build and play. Drag the background to pan while zoomed in.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const fittingSignalRule =

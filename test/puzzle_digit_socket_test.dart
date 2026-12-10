@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/board_paint.dart' show settleArtworkFit;
 import 'support/maze_replay.dart';
 import 'support/reference_builds.dart';
 
@@ -106,6 +107,7 @@ void main() {
         await t.pumpWidget(
           page(JunctionMazeRoom(key: ValueKey(sheet), sheet: sheet)),
         );
+        await settleArtworkFit(t);
         await t.pumpAndSettle();
         checkReadouts(panel, panelGrids(t.widget<PuzzleObjective>(panel).run));
 

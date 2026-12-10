@@ -257,6 +257,7 @@ void main() {
   });
   testWidgets('Undo and Redo track build edits, including Erase during playback', (t) async {
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(5))));
+    await settleArtworkFit(t);
     final straight = find.byKey(const ValueKey('tool-straight'));
     final socket = find.byKey(const ValueKey('fit-8-3'));
     bool enabled(String label) => t.widget<IconButton>(
@@ -298,6 +299,7 @@ void main() {
 
   testWidgets('Undo and Redo restore a printed junction pairing', (t) async {
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: MazeSheet.atSlot(1))));
+    await settleArtworkFit(t);
     final junction = find.byKey(const ValueKey('junction-4-1'));
     final opening = t.getSemantics(junction).value;
     await t.tap(junction);
@@ -317,6 +319,7 @@ void main() {
   ) async {
     final sheet = MazeSheet.atSlot(6);
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
+    await settleArtworkFit(t);
     final clock = find.byKey(const ValueKey('tool-clock'));
     final crossing = find.byKey(const ValueKey('tool-junction'));
     final mount = find.byKey(const ValueKey('fit-6-2'));
@@ -379,6 +382,7 @@ void main() {
   testWidgets('drag fitted pieces between sockets or off the line', (t) async {
     final sheet = MazeSheet.atSlot(5);
     await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
+    await settleArtworkFit(t);
     Finder target(int x, int y) => find.byKey(ValueKey('fit-$x-$y'));
     final straight = find.byKey(const ValueKey('tool-straight'));
     final board = t.getRect(find.byKey(const ValueKey('playing-area')));
@@ -431,6 +435,7 @@ void main() {
     (t) async {
       final sheet = MazeSheet.atSlot(6);
       await t.pumpWidget(MaterialApp(home: JunctionMazeRoom(sheet: sheet)));
+      await settleArtworkFit(t);
       final board = find.byKey(const ValueKey('playing-area'));
       final center = t.getCenter(board);
       final points = [
@@ -519,6 +524,7 @@ void main() {
               ),
             ),
           );
+          await settleArtworkFit(t);
           await t.pumpAndSettle();
           final reason = '${sheet.title}, ${style.name}, $size';
           final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
@@ -627,6 +633,7 @@ void main() {
           home: JunctionMazeRoom(sheet: doubleSpiral),
         ),
       );
+      await settleArtworkFit(t);
       await t.pumpAndSettle();
       final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
       final view = t.getRect(find.byKey(const ValueKey('playing-area')));
@@ -672,6 +679,7 @@ void main() {
               ),
             ),
           );
+          await settleArtworkFit(t);
           await t.pumpAndSettle();
           final board = t.getRect(find.byKey(const ValueKey('playing-area')));
           final info = t.getRect(find.byKey(const ValueKey('puzzle-info')));
@@ -1098,6 +1106,7 @@ void main() {
     await tap(find.text('Play'));
     await tap(find.byKey(const ValueKey('group-1')));
     await tap(find.byKey(const ValueKey('open-first-fiber')));
+    await waitForPuzzleOpening(t);
     final lesson = find.byKey(const ValueKey('puzzle-lesson'));
     while (lesson.evaluate().isNotEmpty) {
       await tap(lesson);
@@ -1124,6 +1133,7 @@ void main() {
     expect(store.stars['first-fiber'], route.stars);
     expect(t.widget<IconButton>(nextPuzzle).onPressed, isNotNull);
     await tap(nextPuzzle);
+    await waitForPuzzleOpening(t);
     expect(find.text('1.2'), findsOneWidget);
     expect(lesson, findsOneWidget);
     expect(store.opened, contains('token-bend'));
@@ -1150,10 +1160,12 @@ void main() {
     await tap(find.byKey(const ValueKey('group-1')));
     final lesson = find.byKey(const ValueKey('puzzle-lesson'));
     await tap(find.byKey(const ValueKey('open-last-collection')));
+    await waitForPuzzleOpening(t);
     while (lesson.evaluate().isNotEmpty) {
       await tap(lesson);
     }
     await tap(nextPuzzle);
+    await waitForPuzzleOpening(t);
     expect(find.text('2.1'), findsOneWidget);
     while (lesson.evaluate().isNotEmpty) {
       await tap(lesson);
@@ -1163,6 +1175,7 @@ void main() {
     await tap(find.byTooltip('Back to Endless Mode'));
     await tap(find.byKey(ValueKey('group-${mazeGroups.last.number}')));
     await tap(find.byKey(ValueKey('open-${allMazeSheets.last.progressId}')));
+    await waitForPuzzleOpening(t);
     expect(t.widget<IconButton>(nextPuzzle).onPressed, isNull);
   });
 
@@ -1206,6 +1219,7 @@ void main() {
         matching: find.byIcon(Icons.check),
       );
       await tap(first);
+      await waitForPuzzleOpening(t);
       expect(titleCheck, findsNothing);
       final bubble = find.byKey(const ValueKey('puzzle-lesson'));
       while (bubble.evaluate().isNotEmpty) {
@@ -1362,6 +1376,7 @@ void main() {
         greaterThan(t.getRect(find.text('SECOND PASS')).right),
       );
       await tap(first);
+      await waitForPuzzleOpening(t);
       expect(delivery, findsNothing);
       expect(titleCheck, findsOneWidget);
       expect(

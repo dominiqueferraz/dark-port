@@ -6,6 +6,8 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/board_paint.dart' show settleArtworkFit;
+
 void main() {
 
   testWidgets(
@@ -22,6 +24,7 @@ void main() {
           ),
         ),
       );
+      await settleArtworkFit(tester);
       await tester.pumpAndSettle();
       final cell = sheet.outsideSockets.first;
       final socket = find.byKey(ValueKey('fit-${cell.x}-${cell.y}'));
@@ -110,6 +113,7 @@ void main() {
             ),
           ),
         );
+        await settleArtworkFit(tester);
         await tester.pumpAndSettle();
         final bubble = find.byKey(const ValueKey('puzzle-lesson'));
         for (final page in pages) {

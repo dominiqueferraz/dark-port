@@ -25,13 +25,12 @@ void main() {
         play(reference);
         expect(reference.ending?.won, isTrue);
 
-        await openSheet(tester, sheet, style);
-        await settleArtworkFit(tester);
-        final board = find.byKey(const ValueKey('maze-fibers'));
-        Offset anchor() => tester
-            .renderObject<RenderBox>(board)
-            .localToGlobal(boardPaintProjection(tester)(Offset.zero));
-        final opening = anchor();
+        await openSheet(tester, sheet, style, waitForFit: false);
+        Offset anchor() => _boardAnchor(tester);
+        final opening = await _checkOpeningPosition(
+          tester,
+          '${sheet.number} ${sheet.title} in ${style.name}',
+        );
 
         for (final action in fits) {
           final (tool, cell, taps) = action;
@@ -173,7 +172,7 @@ void main() {
     expect(boardPaintProjection(tester)(Offset.zero), opening);
   });
 
-  testWidgets('Visible puzzle bounds center at Fit', (
+  testWidgets('Visible puzzle bounds start centered and stay at Fit', (
     tester,
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -200,13 +199,16 @@ void main() {
               home: SheetLook(
                 choice: SheetLookChoice(style: style),
                 child: JunctionMazeRoom(
-                  key: ValueKey((sheet, style)),
+                  key: ValueKey((sheet, style, size)),
                   sheet: sheet,
                 ),
               ),
             ),
           );
-          await settleArtworkFit(tester);
+          await _checkOpeningPosition(
+            tester,
+            '${sheet.number} ${sheet.title} in ${style.name} at $size',
+          );
           // Measure the pane the player sees, including space reserved for hardware.
           final screen = tester.getRect(find.byType(Scaffold));
           final console = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
@@ -284,4 +286,31 @@ void main() {
           '${flagged.entries.map((entry) => '${entry.key}: ${entry.value.join(', ')}').join('\n')}',
     );
   });
+}
+
+Offset _boardAnchor(WidgetTester tester) => tester
+    .renderObject<RenderBox>(find.byKey(const ValueKey('maze-fibers')))
+    .localToGlobal(boardPaintProjection(tester)(Offset.zero));
+
+Future<Offset> _checkOpeningPosition(WidgetTester tester, String sheet) async {
+  final board = find.byKey(const ValueKey('maze-fibers'));
+  final initial = board.evaluate().isEmpty ? null : _boardAnchor(tester);
+  final fit = tester.widget<FutureBuilder<Offset>>(
+    find.byKey(const ValueKey('board-artwork-fit')),
+  ).future!;
+  await tester.runAsync(() => fit);
+  await tester.pump();
+  final opening = initial ?? _boardAnchor(tester);
+  expect(
+    _boardAnchor(tester),
+    opening,
+    reason: '$sheet shifted after measuring opening artwork',
+  );
+  await tester.pump();
+  expect(
+    _boardAnchor(tester),
+    opening,
+    reason: '$sheet shifted after enabling board controls',
+  );
+  return opening;
 }
