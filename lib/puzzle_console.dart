@@ -110,7 +110,7 @@ List<IconButton> puzzleTools(
   required VoidCallback? onPlay,
   String playLabel = 'Play',
   Widget playIcon = const SheetIcon(SheetGlyph.play),
-  required int playbackSpeed,
+  required num playbackSpeed,
   required VoidCallback onCyclePlaybackSpeed,
   required VoidCallback? onRewind,
   required VoidCallback? onUndo,
@@ -132,24 +132,29 @@ List<IconButton> puzzleTools(
   );
   IconButton speedButton() {
     final sheet = context.sheet;
-    final accelerated = playbackSpeed > 1;
+    final adjusted = playbackSpeed != 1;
+    final multiplier = switch (playbackSpeed) {
+      0.25 => '¼',
+      0.5 => '½',
+      _ => '$playbackSpeed',
+    };
     final accent = sheet.usesFiberConsole
         ? SheetStyle.fittingInk
         : sheet.alarmBeam;
     return IconButton(
-      tooltip: context.t('Playback speed {speed}×', {'speed': playbackSpeed}),
+      tooltip: context.t('Playback speed {speed}×', {'speed': multiplier}),
       padding: EdgeInsets.zero,
       onPressed: onCyclePlaybackSpeed,
       icon: ExcludeSemantics(
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            '$playbackSpeed×',
+            '$multiplier×',
             style: draftingLettering(
               17,
               spacing: 0,
               weight: FontWeight.w600,
-              color: accelerated ? accent : color ?? sheet.ink,
+              color: adjusted ? accent : color ?? sheet.ink,
             ),
           ),
         ),

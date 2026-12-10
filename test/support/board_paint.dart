@@ -110,9 +110,18 @@ Future<void> pumpToBeat(WidgetTester tester, int beat, {int speed = 1}) async {
   expect(target, findsOneWidget);
 }
 
-Future<void> setPlaybackSpeed(WidgetTester tester, int speed) async {
-  for (var multiplier = 1; multiplier < speed; multiplier *= 2) {
-    await tester.tap(find.byTooltip('Playback speed $multiplier×'));
+Future<void> setPlaybackSpeed(WidgetTester tester, num speed) async {
+  const cycle = [
+    (1, '1×'),
+    (2, '2×'),
+    (4, '4×'),
+    (0.25, '¼×'),
+    (0.5, '½×'),
+  ];
+  final target = cycle.indexWhere((option) => option.$1 == speed);
+  expect(target, greaterThanOrEqualTo(0));
+  for (final (_, label) in cycle.take(target)) {
+    await tester.tap(find.byTooltip('Playback speed $label'));
     await tester.pump();
   }
 }

@@ -115,7 +115,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   late var contacts = rotationContacts(run.build);
   late var playbackBeat = MazePlaybackBeat.atRest(run);
   late final normalBeatDuration = JunctionMazeRoom.beatDurationFor(widget.sheet);
-  int playbackSpeed = 1;
+  static const playbackSpeeds = <num>[1, 2, 4, 0.25, 0.5];
+  int playbackSpeedIndex = 0;
+  num get playbackSpeed => playbackSpeeds[playbackSpeedIndex];
   late Duration beatDuration = normalBeatDuration;
   final travel = ValueNotifier(0.0);
   final fittingPulses = _FittingPulses();
@@ -404,7 +406,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   });
 
   void cyclePlaybackSpeed() => setState(() {
-    playbackSpeed = playbackSpeed == 4 ? 1 : playbackSpeed * 2;
+    playbackSpeedIndex = (playbackSpeedIndex + 1) % playbackSpeeds.length;
   });
 
   void resumePlayback() {
@@ -1208,7 +1210,7 @@ const moveFittingRule =
 const fittingSignalRule =
     'The moving digit follows the fiber through each fitting. A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery. Fittings mounted on a plate travel with it.';
 const playbackSpeedRule =
-    'Tap the multiplier beside Play to cycle from 1× to 2× to 4× and back to 1×. The whole board changes speed and beat counts stay the same.';
+    'Tap the multiplier beside Play to cycle through 1×, 2×, 4×, ¼× and ½×. The whole board changes speed and beat counts stay the same.';
 const playAgainRule =
     'After a run, tap Play Again to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.';
 const trayRule =

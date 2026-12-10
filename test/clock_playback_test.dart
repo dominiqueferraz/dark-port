@@ -136,7 +136,7 @@ void main() {
     t,
   ) async {
     final arrivals = <int>[];
-    for (final speed in [1, 2, 4]) {
+    for (final speed in [1, 2, 4, 0.25, 0.5]) {
       final sheet = _shortExit();
       final run = JunctionMaze(sheet: sheet);
       while (run.ending == null && run.beat < 10) {

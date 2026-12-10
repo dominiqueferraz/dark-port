@@ -472,25 +472,25 @@ void main() {
     }
 
     testWidgets(
-      '${style.name} applies 2× and 4× to the current playback beat',
+      '${style.name} applies every speed to the current playback beat',
       (t) async {
         final sheet = MazeSheet.atSlot(1);
         await openSheet(t, sheet, style, reduceMotion: false);
         await replayFit(t, routes[1]!.last.fits.single);
 
-        Finder speedButton(int speed) =>
-            find.widgetWithText(IconButton, '$speed×');
+        Finder speedButton(String label) =>
+            find.widgetWithText(IconButton, label);
         final play = find.byTooltip('Play');
-        await t.tap(speedButton(1));
+        await t.tap(speedButton('1×'));
         await t.pump();
-        expect(speedButton(2), findsOneWidget);
+        expect(speedButton('2×'), findsOneWidget);
         expect(play, findsOneWidget);
         await t.tap(play);
         await t.pump();
 
         await pumpToBeat(t, 3);
         const frame = Duration(milliseconds: 18);
-        Future<void> expectTravel(int speed) async {
+        Future<void> expectTravel(num speed) async {
           final start = paintedBitPosition(t);
           await t.pump(frame);
           final delta = paintedBitPosition(t) - start;
@@ -499,13 +499,18 @@ void main() {
         }
 
         await expectTravel(2);
-        for (final (speed, next) in [(2, 4), (4, 1)]) {
+        for (final (label, nextLabel, nextSpeed) in [
+          ('2×', '4×', 4),
+          ('4×', '¼×', 0.25),
+          ('¼×', '½×', 0.5),
+          ('½×', '1×', 1),
+        ]) {
           final before = paintedBitPosition(t);
-          await t.tap(speedButton(speed));
+          await t.tap(speedButton(label));
           await t.pump();
-          expect(speedButton(next), findsOneWidget);
+          expect(speedButton(nextLabel), findsOneWidget);
           expect(paintedBitPosition(t), before);
-          await expectTravel(next);
+          await expectTravel(nextSpeed);
         }
         await t.tap(find.byTooltip('Rewind'));
         await t.pump();
