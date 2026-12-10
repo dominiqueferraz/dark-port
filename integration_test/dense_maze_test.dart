@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:dark_port/drafting_controls.dart';
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/main.dart';
 import 'package:dark_port/maze_store.dart';
@@ -92,7 +93,15 @@ void main() {
           await tester.pump();
           final preview = find.byKey(const ValueKey('part-drag-preview'));
           expect((tester.getCenter(preview) - socket).distance, lessThan(.01));
-          if (tool == BuildTool.invert && marks == 5) await capture('drag');
+          if (tool == BuildTool.invert && marks == 5) {
+            final heading = find.descendant(
+              of: find.byKey(const ValueKey('tray-frame')),
+              matching: find.byType(SheetSectionLabel),
+            );
+            final clearance = tester.getTopLeft(tile).dy - tester.getBottomLeft(heading).dy;
+            expect(clearance, greaterThanOrEqualTo(5.99));
+            await capture('drag');
+          }
           await drag.up();
           await tester.pumpAndSettle();
           await replayFit(tester, action, alreadyFitted: true);

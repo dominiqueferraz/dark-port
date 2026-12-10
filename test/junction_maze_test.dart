@@ -425,6 +425,19 @@ void main() {
             final tile = find.byKey(ValueKey('tool-${sheet.initialTool.name}'));
             await t.ensureVisible(tile);
             await t.pumpAndSettle();
+            final heading = find.descendant(
+              of: find.byKey(const ValueKey('tray-frame')),
+              matching: find.byType(SheetSectionLabel),
+            );
+            final inventory = find.ancestor(
+              of: tile,
+              matching: find.byType(SingleChildScrollView),
+            );
+            expect(
+              t.getTopLeft(inventory).dy - t.getBottomLeft(heading).dy,
+              closeTo(8, .01),
+              reason: reason,
+            );
             final drag = await t.startGesture(t.getCenter(tile));
             await drag.moveBy(const Offset(-30, 0));
             final at = target(first);
@@ -738,6 +751,11 @@ void main() {
             matching: find.byType(SheetSectionLabel),
           );
           final headingRect = t.getRect(trayHeading);
+          final inventoryViewport = find.ancestor(
+            of: tiles.first,
+            matching: find.byType(SingleChildScrollView),
+          );
+          expect(t.getRect(inventoryViewport).top - headingRect.bottom, closeTo(6, .01));
           expect(firstTileRect.top - headingRect.bottom, closeTo(6, .01));
           expect(firstTileRect.width, closeTo((tray.width - 12) / columns, .01));
           expect(firstTileRect.width, greaterThanOrEqualTo(44));
@@ -765,6 +783,7 @@ void main() {
             final tile = find.byKey(ValueKey('tool-${tool.name}'));
             await checkVisible(tile);
             expect(t.getRect(trayHeading), headingRect);
+            expect(t.getRect(tile).top - headingRect.bottom, greaterThanOrEqualTo(5.99));
             final shape = t.widget<TextButton>(tile).style!.shape!.resolve({});
             expect(shape!.side.style, BorderStyle.none);
             final size = t.getSize(tile);

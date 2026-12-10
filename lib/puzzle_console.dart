@@ -294,9 +294,14 @@ class PuzzleConsole extends StatelessWidget {
     // room for wrapped OUT digits and a full row of scrollable parts.
     final compact = height < 360;
     final sectionGap = compact ? 0.0 : 8.0;
-    final trayHeadingHeight = MediaQuery.textScalerOf(context).scale(20) + 8;
+    final trayLabelPadding = EdgeInsets.symmetric(
+      horizontal: 8,
+      vertical: compact ? 1 : 4,
+    );
+    final trayHeadingHeight =
+        MediaQuery.textScalerOf(context).scale(20) + trayLabelPadding.vertical;
     final trayTopGap = compact ? 6.0 : 8.0;
-    final minTrayHeight = trayHeadingHeight + PartsTray.tileHeight;
+    final minTrayHeight = trayHeadingHeight + trayTopGap + PartsTray.tileHeight;
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: _panelPadding,
@@ -328,6 +333,10 @@ class PuzzleConsole extends StatelessWidget {
                           SheetSectionLabel(
                             title,
                             key: const ValueKey('puzzle-title'),
+                            // Inset frames leave less room for wrapped OUT digits.
+                            padding: height < 320
+                                ? const EdgeInsets.fromLTRB(8, 1, 7, 1)
+                                : const EdgeInsets.fromLTRB(8, 5, 7, 2),
                             labelMark: titleMark,
                             trailing: status,
                             accent: titleAccent,
@@ -358,11 +367,13 @@ class PuzzleConsole extends StatelessWidget {
                           SheetSectionLabel(
                             context.t('Tray'),
                             inventory: true,
+                            padding: trayLabelPadding,
                             accent: SheetStyle.fittingInk,
                           ),
+                          SizedBox(height: trayTopGap),
                           Flexible(
                             child: SingleChildScrollView(
-                              padding: EdgeInsets.only(top: trayTopGap, bottom: 7),
+                              padding: const EdgeInsets.only(bottom: 7),
                               child: tray,
                             ),
                           ),

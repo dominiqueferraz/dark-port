@@ -49,12 +49,14 @@ class SheetSectionLabel extends StatelessWidget {
     this.trailing,
     this.accent = SheetStyle.fiberJacket,
     this.inventory = false,
+    required this.padding,
     this.labelMark,
   });
   final String label;
   final Widget? labelMark, trailing;
   final Color accent;
   final bool inventory;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
@@ -62,9 +64,7 @@ class SheetSectionLabel extends StatelessWidget {
     final ink = sheet.usesFiberConsole ? accent : sheet.ink;
     return SheetBar(
       child: Padding(
-        padding: inventory
-            ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
-            : const EdgeInsets.fromLTRB(8, 5, 7, 2),
+        padding: padding,
         child: LayoutBuilder(
           builder: (context, bounds) => Row(
             children: [
