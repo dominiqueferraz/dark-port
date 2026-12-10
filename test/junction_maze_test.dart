@@ -1063,21 +1063,30 @@ void main() {
       final group = find.bySemanticsLabel('Group 1. Fiber Foundations');
       expect(t.getSemantics(group).value, contains('6 of 93 Solution Stars'));
       expect(find.text('GROUP 1'), findsNothing);
-      final groupHint = find.byTooltip('Complete Last Collection to unlock');
+      final groupHint = find.byTooltip('Complete 1.29 Last Collection to unlock');
+      final lockedGroup = find.bySemanticsLabel('Group 2. Branching Passages');
+      expect(
+        t.getSemantics(lockedGroup).value,
+        'Locked. Complete 1.29 Last Collection to unlock',
+      );
+      expect(find.text('Complete 1.29'), findsOneWidget);
       expect(groupHint, findsOneWidget);
       await t.ensureVisible(groupHint);
       await t.longPress(groupHint);
       await t.pumpAndSettle();
-      expect(find.text('Complete Last Collection to unlock'), findsOneWidget);
+      expect(find.text('Complete 1.29 Last Collection to unlock'), findsOneWidget);
       await picker(true, {});
       final locked = find.bySemanticsLabel('1.6. Return Crossing');
-      expect(t.getSemantics(locked).hint, 'Complete Second Pass to unlock');
-      expect(t.getSemantics(locked).value, contains('Locked'));
+      expect(
+        t.getSemantics(locked).value,
+        'Locked. Complete 1.5 Second Pass to unlock',
+      );
       expect(find.text('SHEET'), findsNothing);
-      expect(find.text('Complete Second Pass to unlock'), findsNothing);
-      expect(find.byTooltip('Complete Second Pass to unlock'), findsOneWidget);
+      expect(find.text('Complete 1.5'), findsOneWidget);
+      expect(find.byTooltip('Complete 1.5 Second Pass to unlock'), findsOneWidget);
       await picker(true, {'second-pass': 3});
       expect(t.getSemantics(locked).value, contains('Start'));
+      expect(find.text('Complete 1.5'), findsNothing);
       expect(
         t.getSemantics(find.bySemanticsLabel('1.5. Second Pass')).value,
         contains('2 of 3 Solution Stars'),

@@ -58,7 +58,13 @@ class _SheetPickerState extends State<SheetPicker> {
     final group = mazeGroups[widget.groupNumber - 1];
     final levels = widget.inGroup ? group.sheets : allMazeSheets;
     final done = levels.where((s) => _marks(s) & 1 != 0).length;
-    final next = levels.where((s) => _marks(s) & 1 == 0).firstOrNull;
+    final next = levels
+        .where(
+          (s) =>
+              _marks(s) & 1 == 0 &&
+              isMazeSheetOpen(s, widget.stars, widget.unlocked),
+        )
+        .firstOrNull;
     final focus = widget.focus ?? next ?? levels.first;
     return DraftingScaffold(
       child: DraftingSheet(
@@ -186,7 +192,10 @@ class _SheetPickerState extends State<SheetPicker> {
     final members = group.sheets;
     final done = members.where((s) => _marks(s) & 1 != 0).length;
     final unlocked = isMazeGroupOpen(group, widget.stars, widget.unlocked);
-    final earned = members.fold(0, (sum, sheet) => sum + sheet.earnedStars(_marks(sheet)));
+    final earned = members.fold(
+      0,
+      (sum, sheet) => sum + sheet.earnedStars(_marks(sheet)),
+    );
     final total = members.fold(0, (sum, sheet) => sum + sheet.starBits.length);
     return _card(
       context,
@@ -196,15 +205,10 @@ class _SheetPickerState extends State<SheetPicker> {
       title: context.t(group.title),
       number: '${group.number}',
       status: context.t(unlocked ? 'Open' : 'Locked'),
-      hint: unlocked
-          ? null
-          : context.t('Complete {sheet} to unlock', {
-              'sheet': context.t(prerequisiteFor(members.first)!.title),
-            }),
+      prerequisite: unlocked ? null : prerequisiteFor(members.first),
       open: unlocked ? () => widget.onGroup(group.number) : null,
       current: unlocked && done < members.length,
       complete: done == members.length,
-      icon: Icon(unlocked ? Icons.arrow_forward : Icons.lock_outline, size: 13),
       starLabel: context.t('{earned} of {total} Solution Stars', {
         'earned': earned,
         'total': total,
@@ -248,11 +252,7 @@ class _SheetPickerState extends State<SheetPicker> {
       title: title,
       number: level.number,
       status: status,
-      hint: unlocked
-          ? null
-          : context.t('Complete {sheet} to unlock', {
-              'sheet': context.t(prerequisiteFor(level)!.title),
-            }),
+      prerequisite: unlocked ? null : prerequisiteFor(level),
       starLabel: context.t('{earned} of {total} Solution Stars', {
         'earned': count,
         'total': level.starBits.length,
@@ -260,9 +260,6 @@ class _SheetPickerState extends State<SheetPicker> {
       open: open,
       current: current,
       complete: complete,
-      icon: !unlocked
-          ? const Icon(Icons.lock_outline, size: 13)
-          : const SheetIcon(SheetGlyph.play, size: 13),
       awards: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(
@@ -285,26 +282,30 @@ class _SheetPickerState extends State<SheetPicker> {
     required String title,
     required String number,
     required String status,
-    required String? hint,
+    required MazeSheet? prerequisite,
     required String starLabel,
     required VoidCallback? open,
     required bool current,
     required bool complete,
-    required Widget icon,
     required Widget awards,
   }) {
     final sheet = context.sheet;
+    final locked = open == null;
+    final hint = prerequisite == null
+        ? null
+        : context.t('Complete {sheet} to unlock', {
+            'sheet': '${prerequisite.number} ${context.t(prerequisite.title)}',
+          });
     return Semantics(
       button: true,
-      enabled: open != null,
-      hint: hint,
+      enabled: !locked,
       label: scene == null
           ? '$number. $title'
           : "${context.t('Group {n}', {'n': number})}. $title",
       value: [
         status,
         if (complete && scene != null) context.t('Done'),
-        starLabel,
+        hint ?? starLabel,
       ].join('. '),
       onTap: open,
       excludeSemantics: true,
@@ -325,49 +326,96 @@ class _SheetPickerState extends State<SheetPicker> {
                   width: side,
                   height: side,
                   decoration: BoxDecoration(
-                    color: sheet.paper,
+                    color: locked
+                        ? Color.alphaBlend(
+                            sheet.ink.withValues(alpha: .06),
+                            sheet.paper,
+                          )
+                        : sheet.paper,
                     border: Border.all(
-                      color: sheet.ink,
+                      color: locked ? sheet.faint : sheet.ink,
                       width: current ? 2 : 1,
                     ),
                   ),
                   padding: const EdgeInsets.all(5),
                   child: Column(
                     children: [
-                      Row(
-                        children: [
-                          if (scene != null)
-                            Text(
-                              number,
-                              style: draftingLettering(
-                                9,
-                                color: sheet.faint,
-                                spacing: .5,
-                              ),
-                            ),
-                          const Spacer(),
-                          IconTheme.merge(
-                            data: IconThemeData(
-                              color: complete ? sheet.stamp : sheet.ink,
-                            ),
-                            child: icon,
-                          ),
-                        ],
-                      ),
-                      Expanded(
-                        child:
-                            scene ??
-                            Center(
-                              child: Text(
+                      if (scene != null || !locked)
+                        Row(
+                          children: [
+                            if (scene != null)
+                              Text(
                                 number,
                                 style: draftingLettering(
-                                  24,
-                                  color: complete ? sheet.stamp : sheet.ink,
+                                  9,
+                                  color: sheet.faint,
+                                  spacing: .5,
                                 ),
                               ),
-                            ),
+                            const Spacer(),
+                            if (!locked)
+                              IconTheme.merge(
+                                data: IconThemeData(
+                                  color: complete ? sheet.stamp : sheet.ink,
+                                ),
+                                child: scene == null
+                                    ? const SheetIcon(SheetGlyph.play, size: 13)
+                                    : const Icon(Icons.arrow_forward, size: 13),
+                              ),
+                          ],
+                        ),
+                      Expanded(
+                        child: scene != null
+                            ? Opacity(opacity: locked ? .4 : 1, child: scene)
+                            : Center(
+                                child: Text(
+                                  number,
+                                  style: draftingLettering(
+                                    24,
+                                    color: complete
+                                        ? sheet.stamp
+                                        : locked
+                                        ? sheet.faint
+                                        : sheet.ink,
+                                  ),
+                                ),
+                              ),
                       ),
-                      awards,
+                      if (scene != null) const SizedBox(height: 8),
+                      if (locked)
+                        Container(
+                          width: double.infinity,
+                          color: sheet.faint,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 3,
+                            vertical: 3,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 3,
+                              children: [
+                                Icon(
+                                  Icons.lock_outline,
+                                  size: 12,
+                                  color: sheet.paper,
+                                ),
+                                Text(
+                                  status.toUpperCase(),
+                                  style: draftingLettering(
+                                    11,
+                                    color: sheet.paper,
+                                    spacing: .4,
+                                    weight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        awards,
                     ],
                   ),
                 ),
@@ -389,6 +437,17 @@ class _SheetPickerState extends State<SheetPicker> {
                     ],
                   ),
                 ),
+                if (prerequisite != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(3, 3, 3, 0),
+                    child: Text(
+                      context.t('Complete {sheet}', {
+                        'sheet': prerequisite.number,
+                      }),
+                      textAlign: TextAlign.center,
+                      style: draftingLettering(12, color: sheet.faint),
+                    ),
+                  ),
               ],
             ),
           ),

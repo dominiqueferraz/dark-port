@@ -44,9 +44,19 @@ void main() {
       final cardArt = <int, String>{};
       for (final group in mazeGroups) {
         final card = find.byKey(ValueKey('group-${group.number}'));
-        final path = artworkAt(
-          find.descendant(of: card, matching: find.byType(Image)),
-        );
+        final artwork = find.descendant(of: card, matching: find.byType(Image));
+        final path = artworkAt(artwork);
+        if (group.number != 1) {
+          final lockBand = find.descendant(
+            of: card,
+            matching: find.widgetWithText(Container, 'LOCKED'),
+          );
+          expect(
+            tester.getRect(lockBand).top - tester.getRect(artwork).bottom,
+            greaterThanOrEqualTo(8),
+            reason: '${style.name}, ${group.title}',
+          );
+        }
         expect(path, 'assets/groups/${style.id}/${group.illustrationId}.webp');
         expect(illustrations.add(path), isTrue);
         cardArt[group.number] = path;
