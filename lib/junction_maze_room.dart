@@ -1228,7 +1228,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const editHistoryRule =
     'Undo reverses the last build edit. Redo restores it. Erase returns all parts to the tray and resets junctions, even during playback. Undo can restore an erased build.';
 const fitAndTurnRule =
-    'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The part floats just above your finger. Release when the part is centered on the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, socket outlines disappear and fitted fibers take the color of the line.';
+    'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The part floats just above your finger. Release when the part is centered on the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, faint outlines mark empty sockets and mounts. Fitted fibers take the color of the line.';
 const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
@@ -2251,8 +2251,20 @@ class _FiberDrawing extends CustomPainter {
           faceScale: layout.faceScale(cell, .505, 1));
     }
 
+    Paint socketOutline(Cell cell) {
+      final color = !sheet.usesEnamel && board.onPlate(cell)
+          ? SheetStyle.mazeIvory
+          : sheet.ink;
+      return Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = run.canBuild ? .035 : math.max(.052, 1.1 / u)
+        ..color = run.canBuild
+            ? fittingInk.withValues(alpha: .66)
+            : color.withValues(alpha: .42);
+    }
+
     void drawSocket(Cell cell, Offset center) {
-      if (!run.canBuild) return;
+      if (!run.canBuild && run.fittedToolAt(cell) != null) return;
       final width = MazeBoardLayout.socketWidth * layout.faceScale(cell, .36, 1);
       final box = Rect.fromCenter(
         center: center,
@@ -2261,10 +2273,7 @@ class _FiberDrawing extends CustomPainter {
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(box, const Radius.circular(.13)),
-        pen
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = .035
-          ..color = fittingInk.withValues(alpha: .66),
+        socketOutline(cell),
       );
     }
 
@@ -2362,16 +2371,18 @@ class _FiberDrawing extends CustomPainter {
     });
     drawField(-1, layout, board.outerField, outerStrands);
     for (final mount in board.mountFibers.entries) {
-      if (run.canBuild &&
-          (run.fittedToolAt(mount.key) != BuildTool.junction || dragging == mount.key)) {
+      if (run.fittedToolAt(mount.key) == BuildTool.junction && dragging != mount.key) {
+        continue;
+      }
+      if (run.canBuild) {
         fibers(
           mount.value,
           strandPath(mount.value, layout.lanePath),
           false,
           layout,
         );
-        drawSocket(mount.key, layout.point(mount.key));
       }
+      drawSocket(mount.key, layout.point(mount.key));
     }
     for (final cell in board.outsideSockets) {
       drawSocket(cell, layout.point(cell));
@@ -2819,7 +2830,6 @@ class _FiberDrawing extends CustomPainter {
       final cell = entry.key, mount = entry.value;
       final center = layout.point(cell);
       final antenna = cell == dragging ? null : run.antennaAt(cell);
-      if (!run.canBuild && antenna == null) continue;
       final reached = layout.radioArrivedAt(run, cell, progress);
       final collision = reached && run.radioCollisions.contains(cell);
       final missed = run.radioMisses.contains(cell);
@@ -2843,6 +2853,11 @@ class _FiberDrawing extends CustomPainter {
         bounds,
         const Radius.circular(.13),
       );
+      if (!run.canBuild && antenna == null) {
+        canvas.drawRRect(face, socketOutline(cell));
+        canvas.restore();
+        continue;
+      }
       actionHalo(cell, bounds);
       canvas.drawRRect(face, Paint()..color = SheetStyle.mazeIvory);
       canvas.drawRRect(

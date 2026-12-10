@@ -182,7 +182,7 @@ List<(Offset, int)> _paintMaterials(
     final at = entry.key;
     final center = layout.point(at);
     if (!run.materialInstalled(at) || at == dragging) {
-      if (run.canBuild) drawSocket(at, center);
+      drawSocket(at, center);
       continue;
     }
     canvas.save();

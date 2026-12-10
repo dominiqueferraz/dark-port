@@ -273,7 +273,7 @@ void main() {
     });
 
     testWidgets(
-      '${style.name} hides sockets and joins fitted fiber until rewind',
+      '${style.name} keeps empty sockets faint and joins fitted fiber until rewind',
       (t) async {
         final sheet = MazeSheet.atSlot(5);
         final layout = MazeBoardLayout(sheet);
@@ -303,13 +303,18 @@ void main() {
         }
         expect(runningFiber, await sample(layout.point(const Cell(7, 3))));
         expect(await sample(empty), background);
-        expect(await sample(empty + edge), background);
+        final ghost = await sample(empty + edge);
+        expectFaintOutline(ghost, emptyOutline, background);
         expect(await sample(center + edge), background);
 
         await t.tap(find.byTooltip('Pause'));
         await t.pump();
         expect(await sample(center), runningFiber);
-        expect(await sample(empty + edge), background);
+        expect(await sample(empty + edge), ghost);
+        await t.tap(find.byTooltip('Play'));
+        await t.pump(JunctionMazeRoom.beatDurationFor(sheet) * 60);
+        expect(find.byTooltip('Replay'), findsOneWidget);
+        expect(await sample(empty + edge), ghost);
         await t.tap(find.byTooltip('Rewind'));
         await t.pump();
         expect(await sample(center), editingFiber);
@@ -317,7 +322,29 @@ void main() {
         expect(await sample(center + edge), filledOutline);
       },
     );
-    testWidgets('${style.name} shows only equipped radio stations on the run', (
+    final crossingSheet = allMazeSheets.firstWhere((s) => s.crossingMounts.isNotEmpty);
+    for (final (sheet, cell) in [
+      (crossingSheet, crossingSheet.crossingMounts.first),
+      (materialsLab.sheets.first, const Cell(3, 1)),
+      (MazeSheet.atSlot(11), const Cell(6, 3)),
+    ]) {
+      testWidgets('${style.name} keeps an empty mount visible on ${sheet.title}', (t) async {
+        final layout = MazeBoardLayout(sheet);
+        await openSheet(t, sheet, style);
+        final half = MazeBoardLayout.socketWidth * layout.faceScale(cell, .36, 1) / 2;
+        final edge = layout.point(cell) - Offset(.14, half);
+        final editing = await sampleBoard(t, layout, edge);
+        await t.tap(find.byTooltip('Play'));
+        await t.pump();
+        final ghost = await sampleBoard(t, layout, edge);
+        final background = await sampleBoard(t, layout, edge - const Offset(0, .09));
+        expectFaintOutline(ghost, editing, background);
+        await t.tap(find.byTooltip('Rewind'));
+        await t.pump();
+        expect(await sampleBoard(t, layout, edge), editing);
+      });
+    }
+    testWidgets('${style.name} keeps vacant radio mounts fainter than equipped stations', (
       t,
     ) async {
       final sheet = allMazeSheets.firstWhere((s) => s.number == '3.1');
@@ -345,10 +372,20 @@ void main() {
       expect(socket, isNot(background));
       expect(await border(tx), transmitter);
       expect(await border(rx), receiver);
-      expect(await border(vacant), background);
+      expectFaintOutline(await border(vacant), socket, background);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
       expect(await border(vacant), socket);
     });
   }
+}
+
+void expectFaintOutline(Color ghost, Color editing, Color background) {
+  double difference(Color color) => [
+    (color.r - background.r).abs(),
+    (color.g - background.g).abs(),
+    (color.b - background.b).abs(),
+  ].reduce(math.max);
+  expect(difference(ghost), greaterThan(.12));
+  expect(difference(ghost), lessThan(difference(editing)));
 }
