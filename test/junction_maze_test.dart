@@ -203,7 +203,7 @@ void main() {
     final initialCount = count(clock);
     expect(mount, findsNothing);
     final canceled = await dragClock();
-    await canceled.moveTo(t.getCenter(mount));
+    await canceled.moveTo(t.getCenter(mount) + const Offset(0, 36));
     await canceled.cancel();
     await t.pumpAndSettle();
     expect(count(clock), initialCount);
@@ -216,13 +216,19 @@ void main() {
     expect(count(clock), initialCount);
 
     final valid = await dragClock();
-    await valid.moveTo(t.getCenter(mount));
+    final finger = t.getCenter(mount) + const Offset(0, 36);
+    await valid.moveTo(finger);
+    await t.pump();
+    final preview = find.byKey(const ValueKey('part-drag-preview'));
+    expect(t.widget(preview), isA<CustomPaint>());
+    expect(t.getCenter(preview), t.getCenter(mount));
+    expect(t.getRect(mount).contains(finger), isFalse);
     await valid.up();
     await t.pumpAndSettle();
     expect(count(clock), initialCount - 1);
     final heading = t.getSemantics(mount).value;
     final occupied = await dragClock();
-    await occupied.moveTo(t.getCenter(mount));
+    await occupied.moveTo(t.getCenter(mount) + const Offset(0, 36));
     await occupied.up();
     await t.pumpAndSettle();
     expect(count(clock), initialCount - 1);
@@ -251,7 +257,7 @@ void main() {
     await t.pumpAndSettle();
     final from = t.getCenter(target(8, 3));
     final to = t.getCenter(target(7, 7));
-    await t.drag(straight, from - t.getCenter(straight));
+    await t.drag(straight, from + const Offset(0, 36) - t.getCenter(straight));
     await t.pump();
     expect(straight, findsNothing);
 
@@ -260,26 +266,22 @@ void main() {
     await cancel.moveTo(board.center);
     await t.pump();
     final preview = find.byKey(const ValueKey('part-drag-preview'));
-    final symbol = find.descendant(
-      of: preview,
-      matching: find.byType(CustomPaint),
-    );
     final layout = MazeBoardLayout(sheet);
     final pitch = math.min(
       board.width / layout.field.width,
       board.height / layout.field.height,
     );
-    expect(t.getSize(symbol).width, closeTo(pitch * 2, .01));
-    final badge = t.getRect(preview);
-    expect(badge.center.dx, closeTo(board.center.dx, .01));
-    expect(badge.bottom, lessThan(board.center.dy - 24));
+    expect(t.getSize(preview).width, closeTo(pitch * 2, .01));
+    final aim = t.getCenter(preview);
+    expect(aim.dx, closeTo(board.center.dx, .01));
+    expect(aim.dy, closeTo(board.center.dy - 36, .01));
     await cancel.cancel();
     await t.pumpAndSettle();
     expect(preview, findsNothing);
     expect(target(8, 3), findsOneWidget);
     expect(straight, findsNothing);
 
-    await t.dragFrom(from, to - from);
+    await t.dragFrom(from, to + const Offset(0, 36) - from);
     await t.pumpAndSettle();
     expect(target(8, 3), findsNothing);
     expect(target(7, 7), findsOneWidget);
@@ -426,18 +428,14 @@ void main() {
             final drag = await t.startGesture(t.getCenter(tile));
             await drag.moveBy(const Offset(-30, 0));
             final at = target(first);
-            await drag.moveTo(at);
+            await drag.moveTo(at + const Offset(0, 36));
             await t.pump();
             final preview = find.byKey(const ValueKey('part-drag-preview'));
-            final symbol = find.descendant(
-              of: preview,
-              matching: find.byType(CustomPaint),
-            );
             final scale = sheet.initialTool.part == null
                 ? 1.0
                 : MazeBoardLayout.deviceScale(pitch);
             expect(
-              t.getSize(symbol).width,
+              t.getSize(preview).width,
               closeTo(math.max(18, pitch * scale), .01),
               reason: reason,
             );
@@ -445,10 +443,17 @@ void main() {
             final nearTop = safe.topLeft + const Offset(4, 4);
             await drag.moveTo(nearTop);
             await t.pump();
-            final badge = t.getRect(preview);
-            expect(safe.contains(badge.topLeft), isTrue, reason: reason);
-            expect(safe.contains(badge.bottomRight), isTrue, reason: reason);
-            expect(badge.top, greaterThan(nearTop.dy + 24), reason: reason);
+            final part = t.getRect(preview);
+            expect(safe.contains(part.topLeft), isTrue, reason: reason);
+            expect(safe.contains(part.bottomRight), isTrue, reason: reason);
+            expect(part.center.dy, lessThan(safe.top + 18), reason: reason);
+
+            final nearBottom = safe.bottomCenter - const Offset(0, 8);
+            await drag.moveTo(nearBottom);
+            await t.pump();
+            final aim = t.getCenter(preview);
+            expect(aim.dy, lessThan(nearBottom.dy), reason: reason);
+            expect(nearBottom.dy - aim.dy, lessThan(12), reason: reason);
             await drag.cancel();
             await t.pumpAndSettle();
             expect(preview, findsNothing, reason: reason);

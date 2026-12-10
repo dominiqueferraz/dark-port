@@ -30,6 +30,32 @@ part 'material_drawing.dart';
 
 typedef _PartDrag = ({BuildTool tool, Cell? from});
 
+// All lengths are screen points, including when the board is zoomed.
+class _PartDragGeometry {
+  const _PartDragGeometry(this.safeBounds, this.boardSize);
+
+  final Rect safeBounds;
+  final double boardSize;
+
+  Rect previewAt(Offset finger) {
+    // Keep the bottom row reachable even when there is no room beneath it
+    // for the usual lead. At the top, stop at the edge without flipping.
+    final lead = (safeBounds.bottom - finger.dy).clamp(0.0, 36.0);
+    final centers = safeBounds.deflate(12);
+    final center = Offset(
+      finger.dx.clamp(centers.left, centers.right),
+      (finger.dy - lead).clamp(centers.top, centers.bottom),
+    );
+    // The fiber stroke can extend beyond the nominal cell by 11% per side.
+    final clearance = math.min(
+      math.min(center.dx - safeBounds.left, safeBounds.right - center.dx),
+      math.min(center.dy - safeBounds.top, safeBounds.bottom - center.dy),
+    );
+    final size = math.min(math.max(18.0, boardSize), clearance / .61);
+    return Rect.fromCenter(center: center, width: size, height: size);
+  }
+}
+
 class JunctionMazeRoom extends StatefulWidget {
   static Duration beatDurationFor(MazeSheet sheet) {
     const slowest = 180;
@@ -81,6 +107,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   final boardKey = GlobalKey();
   final trayKeys = <BuildTool, GlobalKey>{};
   _PartDrag? dragging;
+  late _PartDragGeometry dragGeometry;
   final dragPosition = ValueNotifier(Offset.zero);
   Cell? inspectedRadio;
   int revision = 0;
@@ -488,6 +515,22 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     return null;
   }
 
+  _PartDragGeometry _dragGeometryFor(BuildTool tool) {
+    final box = boardKey.currentContext!.findRenderObject()! as RenderBox;
+    final pitch = _FiberGrid(box.size, layout, artworkOffset).pitch;
+    final localSize = tool.part == null
+        ? pitch
+        : pitch * MazeBoardLayout.deviceScale(pitch);
+    final boardSize =
+        (box.localToGlobal(Offset(localSize, 0)) - box.localToGlobal(Offset.zero))
+            .distance;
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final safeBounds = MediaQuery.paddingOf(context).deflateRect(
+      overlay.localToGlobal(Offset.zero) & overlay.size,
+    );
+    return _PartDragGeometry(safeBounds, boardSize);
+  }
+
   Widget _draggablePart({
     required BuildTool tool,
     required Widget child,
@@ -502,6 +545,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       // Leave vertical swipes available to the scrollable tray.
       affinity: from == null ? Axis.horizontal : null,
       dragAnchorStrategy: (_, _, position) {
+        dragGeometry = _dragGeometryFor(tool);
         dragPosition.value = position;
         return Offset.zero;
       },
@@ -515,7 +559,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             : null,
       ),
       onDragStarted: () => setState(() => dragging = part),
-      onDragUpdate: (details) => dragPosition.value = details.globalPosition,
+      onDragUpdate: (details) => dragPosition.value += details.delta,
       onDragEnd: (_) {
         if (dragging == part) setState(() => dragging = null);
       },
@@ -531,87 +575,26 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     String? clockMark,
   }) {
     final sheet = context.sheet;
-    return Builder(
-      builder: (context) {
-        final box = boardKey.currentContext!.findRenderObject()! as RenderBox;
-        final pitch = _FiberGrid(box.size, layout, artworkOffset).pitch;
-        final localSize = tool.part == null
-            ? pitch
-            : pitch * MazeBoardLayout.deviceScale(pitch);
-        final boardSize =
-            (box.localToGlobal(Offset(localSize, 0)) -
-                    box.localToGlobal(Offset.zero))
-                .distance;
-        final overlay =
-            Overlay.of(context).context.findRenderObject()! as RenderBox;
-        final safeBounds = MediaQuery.paddingOf(context).deflateRect(
-          overlay.localToGlobal(Offset.zero) & overlay.size,
-        );
-        final bounds = safeBounds.deflate(8);
-        const fingerGap = 32.0;
-        const borderSpace = 6.0;
-        // Leave room for the fiber stroke beyond the grid cell and for the
-        // backing. At high zoom, fit the badge on either side of the finger.
-        const paddingFactor = .11;
-        final maxBadgeSize = math.min(
-          bounds.width,
-          bounds.height / 2 - fingerGap,
-        );
-        final size = math.min(
-          math.max(18.0, boardSize),
-          math.max(
-            0.0,
-            (maxBadgeSize - 2 * borderSpace) / (1 + 2 * paddingFactor),
-          ),
-        );
-        final padding = borderSpace + size * paddingFactor;
-        final badgeSize = size + 2 * padding;
-        return ValueListenableBuilder(
-          valueListenable: dragPosition,
-          builder: (context, position, child) {
-            final left = (position.dx - badgeSize / 2).clamp(
-              bounds.left,
-              bounds.right - badgeSize,
-            );
-            final above = position.dy - fingerGap - badgeSize;
-            final top = above >= bounds.top ? above : position.dy + fingerGap;
-            // Move only the image. Draggable continues to report the
-            // unshifted pointer position to the drop target.
-            return Transform.translate(
-              offset: Offset(left, top) - position,
-              child: child,
-            );
-          },
-          child: DecoratedBox(
+    final painter = _ToolDrawing(
+      tool,
+      sheet,
+      heading,
+      junctionSetting,
+      false,
+      boardSized: true,
+      opensOnOdd: opensOnOdd,
+      clockMark: clockMark,
+    );
+    return ValueListenableBuilder(
+      valueListenable: dragPosition,
+      builder: (context, position, _) {
+        final rect = dragGeometry.previewAt(position);
+        return Transform.translate(
+          offset: rect.topLeft - position,
+          child: CustomPaint(
             key: const ValueKey('part-drag-preview'),
-            decoration: BoxDecoration(
-              color: sheet.paper,
-              border: Border.all(color: sheet.controlInk),
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: const [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: EdgeInsets.all(padding),
-              child: CustomPaint(
-                size: Size.square(size),
-                painter: _ToolDrawing(
-                  tool,
-                  sheet,
-                  heading,
-                  junctionSetting,
-                  false,
-                  boardSized: true,
-                  opensOnOdd: opensOnOdd,
-                  clockMark: clockMark,
-                ),
-              ),
-            ),
+            size: rect.size,
+            painter: painter,
           ),
         );
       },
@@ -1228,7 +1211,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     return DragTarget<_PartDrag>(
       onAcceptWithDetails: (details) {
         final (:tool, :from) = details.data;
-        final to = cellAtDrop(details.offset, tool);
+        final to = cellAtDrop(dragGeometry.previewAt(details.offset).center, tool);
         if (from != null) {
           drop(from, to);
         } else if (to != null && run.fittedToolAt(to) == null && run.canFit(to, tool)) {
@@ -1245,7 +1228,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const editHistoryRule =
     'Undo reverses the last build edit. Redo restores it. Erase returns all parts to the tray and resets junctions, even during playback. Undo can restore an erased build.';
 const fitAndTurnRule =
-    'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The preview floats beside your finger. Release when your finger is over the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, socket outlines disappear and fitted fibers take the color of the line.';
+    'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The part floats just above your finger. Release when the part is centered on the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, socket outlines disappear and fitted fibers take the color of the line.';
 const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
@@ -1412,11 +1395,13 @@ class _ToolDrawing extends CustomPainter {
         clockMark: clockMark,
       );
     } else {
-      // A loose fiber shows the ports it connects on the first tap. Center
-      // the visible quarter-turn within the icon.
+      // Center the elbow in tray icons. The drag preview keeps the board
+      // origin so both ends line up with the socket before release.
       canvas.rotate(heading * math.pi / 2);
-      if (!boardSized && tool != BuildTool.junction) canvas.scale(.86);
-      if (tool == BuildTool.elbow) canvas.translate(-.25, -.25);
+      if (!boardSized) {
+        if (tool != BuildTool.junction) canvas.scale(.86);
+        if (tool == BuildTool.elbow) canvas.translate(-.25, -.25);
+      }
       Offset tip(int side) => _point(headings[side]) * .5;
       _paintRoutingPiece(
         canvas,

@@ -5,7 +5,7 @@ import 'maze_grid.dart' show Cell;
 enum PuzzleLesson {
   introduction(
     'How to play',
-    'Drag the Straight into the gap and tap it to turn. Tap the square junction to change the route. Press Play to watch the bit cross the join. Rewind to edit.',
+    'Drag the Straight until it lines up with the gap above your finger. Release, then tap it to turn. Tap the square junction to change the route. Press Play to watch the bit cross the join. Rewind to edit.',
   ),
   source('Source', 'The source sends its marked bit along the arrow.'),
   receiver(

@@ -87,7 +87,12 @@ void main() {
           final drag = await tester.startGesture(tester.getCenter(tile));
           await drag.moveBy(const Offset(-30, 0));
           await tester.pump();
-          await drag.moveTo(tester.getCenter(target));
+          final socket = tester.getCenter(target);
+          await drag.moveTo(socket + const Offset(0, 36));
+          await tester.pump();
+          final preview = find.byKey(const ValueKey('part-drag-preview'));
+          expect((tester.getCenter(preview) - socket).distance, lessThan(.01));
+          if (tool == BuildTool.invert && marks == 5) await capture('drag');
           await drag.up();
           await tester.pumpAndSettle();
           await replayFit(tester, action, alreadyFitted: true);
