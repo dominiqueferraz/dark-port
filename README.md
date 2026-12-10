@@ -75,7 +75,7 @@ The next build number is the highest saved or successfully archived number, plus
 
 Run `flutter analyze` and `flutter test`. The tests cover the campaign reference builds, all sixteen two-plate orientations and short landscape screens. Run `flutter test --flavor DarkPort -d <device-id> integration_test/junction_maze_test.dart` for the Group 1 iPhone walkthrough. Use the same command with `integration_test/branching_passages_test.dart` for the reference routes on all 20 Group 2 sheets. Run the same command with `integration_test/radio_links_test.dart` for Radio Links and with `integration_test/route_memory_test.dart` for Route Memory. Run `integration_test/sliding_plates_test.dart` the same way to replay all 32 Group 5 builds. Use `integration_test/timed_passages_test.dart` for all 42 Group 6 builds in both themes. Run `integration_test/materials_lab_test.dart` the same way for Group 7.
 
-Run `flutter test test/board_alignment_test.dart` to audit visible board alignment at Fit. It measures the outermost painted components across compact, phone, and tablet viewports. It reports signed offsets from the safe viewport center and fails if a board is more than 2 points off center on either axis.
+Run `flutter test test/board_alignment_test.dart` to audit visible board alignment at Fit. It measures the outermost painted components across compact, phone, and tablet viewports. It reports signed offsets from the safe viewport center and fails if a board is more than 2 points off center on either axis. It also replays a winning build on every campaign sheet in both themes and checks that the board stays in place through edits, playback, delivery, and Rewind.
 
 ### Audit source routes
 

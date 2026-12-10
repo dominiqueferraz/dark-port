@@ -17,26 +17,37 @@ Iterable<JunctionMaze> referenceBuilds(MazeSheet sheet) sync* {
   }
 }
 
-Iterable<JunctionMaze> standardReferenceBuilds(MazeSheet sheet) sync* {
-  if (sheet.group == 1) {
-    for (final route in routes[sheet.slot]!) {
-      yield assemble(sheet.slot, route);
-    }
-  } else if (sheet.group == 2) {
-    for (final fits in branchBuilds[sheet.slot - 1]) {
-      yield fitPieces(sheet, fits);
-    }
-  } else {
-    final builds = switch (sheet.group) {
-      3 => radioBuilds,
-      4 => memoryBuilds,
-      5 => railBuilds,
-      6 => timedBuilds,
-      7 => materialBuilds,
-      _ => throw StateError('Missing reference builds for ${sheet.title}'),
-    };
-    for (final route in builds[sheet.slot - 1]) {
-      yield assembleRoute(sheet, route);
-    }
+Iterable<JunctionMaze> standardReferenceBuilds(MazeSheet sheet) =>
+    standardReferenceFits(sheet).map((fits) => fitPieces(sheet, fits));
+
+Iterable<List<FitAction>> standardReferenceFits(MazeSheet sheet) sync* {
+  if (sheet.group == 2) {
+    yield* branchBuilds[sheet.slot - 1];
+    return;
+  }
+
+  final builds = switch (sheet.group) {
+    1 => [
+      for (final route in routes[sheet.slot]!)
+        (
+          fits: route.fits,
+          junctions: route.junctions,
+          beats: route.beats,
+          stars: route.stars,
+        ),
+    ],
+    3 => radioBuilds[sheet.slot - 1],
+    4 => memoryBuilds[sheet.slot - 1],
+    5 => railBuilds[sheet.slot - 1],
+    6 => timedBuilds[sheet.slot - 1],
+    7 => materialBuilds[sheet.slot - 1],
+    _ => throw StateError('Missing reference builds for ${sheet.title}'),
+  };
+  for (final route in builds) {
+    yield [
+      ...route.fits,
+      for (final (cell, taps) in route.junctions)
+        (BuildTool.junction, cell, taps),
+    ];
   }
 }

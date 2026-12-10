@@ -8,11 +8,75 @@ import 'support/board_gestures.dart';
 import 'support/board_paint.dart';
 import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
+import 'support/reference_builds.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   for (final style in SheetStyle.playerThemes) {
+    for (final sheet in allMazeSheets) {
+      testWidgets('${sheet.number} ${sheet.title} holds Fit in ${style.name}', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(874, 402));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final fits = standardReferenceFits(sheet).first;
+        final reference = fitPieces(sheet, fits);
+        play(reference);
+        expect(reference.ending?.won, isTrue);
+
+        await openSheet(tester, sheet, style);
+        await settleArtworkFit(tester);
+        final board = find.byKey(const ValueKey('maze-fibers'));
+        Offset anchor() => tester
+            .renderObject<RenderBox>(board)
+            .localToGlobal(boardPaintProjection(tester)(Offset.zero));
+        final opening = anchor();
+
+        for (final action in fits) {
+          final (tool, cell, taps) = action;
+          if (tool == BuildTool.junction && sheet.junctions.containsKey(cell)) {
+            final junction = find.byKey(
+              ValueKey('junction-${cell.x}-${cell.y}'),
+            );
+            for (var turn = 0; turn < taps; turn++) {
+              await tester.tap(junction);
+              await tester.pump();
+            }
+          } else {
+            await replayFit(tester, action);
+          }
+          await settleArtworkFit(tester);
+          expect(
+            anchor(),
+            opening,
+            reason: 'after editing ${tool.name} at $cell',
+          );
+        }
+
+        await tester.tap(find.byTooltip('Play'));
+        await tester.pump();
+        final beat = JunctionMazeRoom.beatDurationFor(sheet);
+        await tester.pump(beat);
+        expect(anchor(), opening, reason: 'during playback');
+
+        await tester.pump(beat * reference.beat);
+        final result = find.byKey(const ValueKey('maze-delivery-result'));
+        expect(
+          tester.widget<Semantics>(result).properties.label,
+          reference.ending!.message,
+        );
+        await tester.pumpAndSettle();
+        await settleArtworkFit(tester);
+        expect(anchor(), opening, reason: 'at delivery');
+
+        await tester.tap(find.byTooltip('Rewind'));
+        await tester.pumpAndSettle();
+        await settleArtworkFit(tester);
+        expect(anchor(), opening, reason: 'after rewind');
+      });
+    }
+
     for (final slot in [2, 3]) {
       final sheet = MazeSheet.atSlot(slot);
       testWidgets('${sheet.title} keeps its position on both routes in ${style.name}', (
