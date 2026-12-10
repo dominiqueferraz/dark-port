@@ -312,6 +312,7 @@ void main() {
         expect(await sample(center), runningFiber);
         expect(await sample(empty + edge), ghost);
         await t.tap(find.byTooltip('Play'));
+        await t.pump();
         await t.pump(JunctionMazeRoom.beatDurationFor(sheet) * 60);
         expect(find.byTooltip('Replay'), findsOneWidget);
         expect(await sample(empty + edge), ghost);

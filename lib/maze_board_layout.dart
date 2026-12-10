@@ -961,20 +961,41 @@ class MazeBoardLayout {
       final back = points[i - 1] - corner, ahead = points[i + 1] - corner;
       // Leave a straight tangent at both ends of the offset. Each elbow gets
       // at most half of a shared leg, so consecutive turns cannot overlap.
-      var radius = math.min(.5, math.min(back.distance, ahead.distance) * .45);
+      var radius = math.min(
+        back.distance * (i > 1 ? .5 : 1),
+        ahead.distance * (i < points.length - 2 ? .5 : 1),
+      );
       if (sheet.radioMounts.containsKey(cell) &&
           (points[i - 1] == center || points[i + 1] == center)) {
         radius = math.min(radius, math.max(0, (corner - center).distance - .90));
       }
-      final entry = corner + back / back.distance * radius;
-      final exit = corner + ahead / ahead.distance * radius;
-      path.lineTo(entry.dx, entry.dy);
-      path.quadraticBezierTo(corner.dx, corner.dy, exit.dx, exit.dy);
+      _fiberCorner(path, corner, back, ahead, radius);
     }
     return path..lineTo(points.last.dx, points.last.dy);
   }
 }
 
-Path fiberPassage(Offset center, Offset a, Offset b) => Path()
-  ..moveTo(a.dx, a.dy)
-  ..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);
+// Keep the turn inside the narrowest standard socket. Additional lead length
+// belongs to the straight arms, even when only one contact is far away.
+void _fiberCorner(Path path, Offset center, Offset back, Offset ahead, double room) {
+  final radius = math.min(MazeBoardLayout.socketWidth / 2, room);
+  if (radius <= 0) {
+    path.lineTo(center.dx, center.dy);
+    return;
+  }
+  final entry = center + back * (radius / back.distance);
+  final exit = center + ahead * (radius / ahead.distance);
+  path.lineTo(entry.dx, entry.dy);
+  path.conicTo(center.dx, center.dy, exit.dx, exit.dy, math.sqrt1_2);
+}
+
+Path fiberPassage(Offset center, Offset a, Offset b) {
+  final path = Path()..moveTo(a.dx, a.dy);
+  final back = a - center, ahead = b - center;
+  if (back == Offset.zero || ahead == Offset.zero ||
+      back.dx * ahead.dx + back.dy * ahead.dy != 0) {
+    return path..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);
+  }
+  _fiberCorner(path, center, back, ahead, math.min(back.distance, ahead.distance));
+  return path..lineTo(b.dx, b.dy);
+}

@@ -230,7 +230,7 @@ enum BuildTool {
     glassWedge => 'Tap the fitted wedge to flip its thick edge. The wedge fits in one cell and bends the beam toward that edge. A distant detector makes the change in angle easier to see.',
     copperScreen => 'Fit the mesh between radio stations to block their line of sight. A bit on fiber can pass through the mesh. Two calls arriving together at one RX collide.',
     straight => 'Joins opposite fiber ends. The bit crosses the join at fiber speed. Tap the fitted piece to turn it.',
-    elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
+    elbow => 'Joins adjacent fiber ends with the same quarter turn as the printed fiber. Tap the fitted elbow to turn it.',
     junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. On the board, tap the fitted crossing to switch between the three pairings.',
     turn => 'Aim the arrow to join passages. A bit entering from behind or either side leaves along the arrow. The front blocks.',
     toggle => 'Feed the back. The first bit goes straight, the next turns right, then the exits alternate. The solid arrow shows the next exit. Rewind resets it.',

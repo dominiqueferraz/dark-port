@@ -12,7 +12,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final radioSheets = allMazeSheets.where((s) => s.radioMounts.isNotEmpty);
   test('aligned exterior elbows use the same curve as plate elbows', () {
-    for (final sheet in allMazeSheets) {
+    for (final sheet in {...allMazeSheets, doubleSpiral}) {
       final layout = MazeBoardLayout(sheet);
       for (final entry in sheet.outside.entries) {
         final cell = entry.key, center = layout.point(cell);
@@ -37,6 +37,36 @@ void main() {
           }
         }
       }
+    }
+  });
+
+  test('Bit Wheel’s long outer lead and fitted elbow have the same bend', () {
+    final sheet = MazeSheet.atSlot(11);
+    final layout = MazeBoardLayout(sheet);
+    const outer = Cell(12, 3), fitted = Cell(9, 3);
+    for (final (cell, lane) in [
+      (outer, sheet.outside[outer]!.single),
+      (fitted, (a: 1, b: 0)),
+    ]) {
+      final center = layout.point(cell);
+      final a = layout.joint(cell, cell + headings[lane.a]);
+      final b = layout.joint(cell, cell + headings[lane.b]);
+      final path = layout.lanePath(cell, lane);
+      // Measure in pixels so PathMetric resolves the small circular arc.
+      const scale = 1000.0, radius = MazeBoardLayout.socketWidth / 2;
+      final metric = path.transform(Matrix4.diagonal3Values(scale, scale, 1).storage)
+          .computeMetrics().single;
+      final expectedLength = (a - center).distance + (b - center).distance
+          - 2 * radius + math.pi / 2 * radius;
+      expect(metric.length / scale, closeTo(expectedLength, .001),
+          reason: cellLabel(cell));
+      final mid = metric.getTangentForOffset(
+        ((a - center).distance - radius + math.pi / 4 * radius) * scale,
+      )!.position / scale;
+      Offset unit(Offset arm) => arm / arm.distance;
+      final diagonal = unit(a - center) + unit(b - center);
+      final expectedMid = center + diagonal * (radius * (1 - math.sqrt1_2));
+      expect((mid - expectedMid).distance, lessThan(.001), reason: cellLabel(cell));
     }
   });
 

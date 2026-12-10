@@ -2492,9 +2492,7 @@ class _FiberDrawing extends CustomPainter {
         Path insertPassage(Cell cell, FiberLane lane) {
           final center = drawing.localPoint(cell);
           final a = center + vec(lane.a) * .5, b = center + vec(lane.b) * .5;
-          return Path()
-            ..moveTo(a.dx, a.dy)
-            ..quadraticBezierTo(center.dx, center.dy, b.dx, b.dy);
+          return fiberPassage(center, a, b);
         }
 
         // Print between the two upper leads, inside the disc's outline.
