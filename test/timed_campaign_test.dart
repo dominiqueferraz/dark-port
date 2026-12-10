@@ -239,4 +239,97 @@ void main() {
       expect(early.ending, MazeEnding.gateBusy);
     },
   );
+
+  test(
+    'Double Mooring needs its shutter back upstairs for the token return',
+    () {
+      final sheet = timedPassages.sheets.singleWhere(
+        (s) => s.progressId == 'timed-double-mooring',
+      );
+      final routes = timedBuilds[sheet.slot - 1];
+      for (final (i, r) in routes.indexed) {
+        final run = assembleRoute(sheet, r);
+        while (run.ending == null && run.beat < 7) {
+          run.step();
+        }
+        expect(run.shiftedPlates, {1});
+        expect(run.rotations.first, i == 0 ? 1 : -1);
+        play(run);
+        expect(run.shiftedPlates, i == 0 ? {1} : isEmpty);
+      }
+      final stranded = assembleRoute(sheet, routes.last);
+      expect(stranded.dropFitting(const Cell(10, 1), null), isTrue);
+      play(stranded);
+      expect(
+        (stranded.ending, stranded.openJoint),
+        (MazeEnding.openEnd, const Cell(12, 2)),
+      );
+    },
+  );
+
+  test('Aperture exchanges which read sees the committed bit', () {
+    final sheet = timedPassages.sheets[16];
+    for (final (index, route) in timedBuilds[16].indexed) {
+      final run = assembleRoute(sheet, route);
+      final upper = <(int, int)>[];
+      final lower = <(int, int)>[];
+      while (run.ending == null && run.beat < 30) {
+        run.step();
+        for (final pulse in run.pulses) {
+          if (pulse.position == const Cell(7, 1)) {
+            upper.add((run.beat, pulse.digit));
+          }
+          if (pulse.position == const Cell(4, 4)) {
+            lower.add((run.beat, pulse.digit));
+          }
+        }
+      }
+      expect(upper, [index == 0 ? (8, 1) : (7, 0)]);
+      expect(lower, [index == 0 ? (7, 0) : (15, 1)]);
+    }
+    final miss = assembleRoute(sheet, timedBuilds[16].last);
+    expect(miss.dropFitting(const Cell(6, 5), null), isTrue);
+    play(miss);
+    expect((miss.ending, miss.beat), (MazeEnding.closedShutter, 19));
+  });
+
+  test(
+    'Sample Window orders the radio reference and both sides of the write',
+    () {
+      final sheet = timedPassages.sheets.firstWhere(
+        (s) => s.progressId == 'timed-sample-window',
+      );
+      for (final (i, route) in timedBuilds[sheet.slot - 1].indexed) {
+        final run = assembleRoute(sheet, route);
+        final samples = <(int, int)>[], output = <int>[];
+        while (run.ending == null && run.beat <= route.beats) {
+          final filled = run.outputFilled;
+          run.step();
+          for (final p in run.pulses) {
+            if ({const Cell(5, 6), const Cell(4, 8)}.contains(p.position))
+              samples.add((run.beat, p.digit));
+          }
+          if (run.outputFilled > filled) output.add(run.beat);
+        }
+        expect(samples, i == 0 ? [(9, 1), (11, 0)] : [(14, 1), (15, 0)]);
+        expect(output, i == 0 ? [12, 14, 19, 28] : [14, 16, 25, 32]);
+      }
+      for (final (missing, accepted) in [
+        (const Cell(3, 1), 0),
+        (const Cell(10, 2), 1),
+      ]) {
+        final miss = assembleRoute(sheet, timedBuilds[sheet.slot - 1].last);
+        expect(miss.dropFitting(missing, null), isTrue);
+        play(miss);
+        expect(
+          (miss.ending, miss.outputFilled),
+          (MazeEnding.wrongOutput, accepted),
+        );
+      }
+      final late = assembleRoute(sheet, timedBuilds[sheet.slot - 1].first);
+      expect(late.dropFitting(const Cell(4, 7), const Cell(5, 8)), isTrue);
+      play(late);
+      expect((late.ending, late.outputFilled), (MazeEnding.wrongOutput, 3));
+    },
+  );
 }

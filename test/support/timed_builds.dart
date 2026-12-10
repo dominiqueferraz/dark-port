@@ -264,4 +264,71 @@ const timedBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
+  [
+    (
+      fits: [
+        (BuildTool.clock, Cell(3, 7), 1),
+        (BuildTool.delayCoil, Cell(6, 4), 1),
+        (BuildTool.shutter, Cell(13, 2), 2),
+      ],
+      junctions: [],
+      beats: 19,
+      stars: 3,
+    ),
+    (
+      fits: [
+        (BuildTool.clock, Cell(3, 7), 2),
+        (BuildTool.delayCoil, Cell(6, 4), 1),
+        (BuildTool.shutter, Cell(13, 2), 1),
+        (BuildTool.tripSwitch, Cell(10, 1), 1),
+      ],
+      junctions: [],
+      beats: 28,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [
+        (BuildTool.write, Cell(6, 0), 1),
+        (BuildTool.invert, Cell(11, 4), 2),
+        (BuildTool.delayCoil, Cell(6, 1), 1),
+      ],
+      junctions: [(Cell(3, 3), 1), (Cell(6, 4), 2)],
+      beats: 24,
+      stars: 3,
+    ),
+    (
+      fits: [
+        (BuildTool.write, Cell(6, 0), 1),
+        (BuildTool.invert, Cell(11, 4), 2),
+        (BuildTool.delayCoil, Cell(6, 5), 1),
+      ],
+      junctions: [(Cell(3, 3), 2), (Cell(6, 4), 1)],
+      beats: 28,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [
+        (BuildTool.transceiver, Cell(7, 0), 1),
+        (BuildTool.delayCoil, Cell(4, 7), 1),
+      ],
+      junctions: [(Cell(2, 4), 1), (Cell(4, 2), 2), (Cell(9, 6), 1)],
+      beats: 28,
+      stars: 3,
+    ),
+    (
+      fits: [
+        (BuildTool.transceiver, Cell(7, 0), 1),
+        (BuildTool.delayCoil, Cell(6, 6), 1),
+        (BuildTool.invert, Cell(3, 1), 2),
+        (BuildTool.invert, Cell(10, 2), 1),
+      ],
+      junctions: [(Cell(2, 4), 2), (Cell(4, 2), 1), (Cell(9, 6), 1)],
+      beats: 32,
+      stars: 5,
+    ),
+  ],
 ];
