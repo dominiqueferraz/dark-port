@@ -288,7 +288,7 @@ void main() {
     });
 
     testWidgets(
-      '${style.name} keeps empty sockets faint and joins fitted fiber until rewind',
+      '${style.name} keeps both socket outlines and the installed fiber visible until rewind',
       (t) async {
         final sheet = MazeSheet.atSlot(5);
         final layout = MazeBoardLayout(sheet);
@@ -320,17 +320,19 @@ void main() {
         expect(await sample(empty), background);
         final ghost = await sample(empty + edge);
         expectFaintOutline(ghost, emptyOutline, background);
-        expect(await sample(center + edge), background);
+        expectFaintOutline(await sample(center + edge), filledOutline, background);
 
         await t.tap(find.byTooltip('Pause'));
         await t.pump();
         expect(await sample(center), runningFiber);
         expect(await sample(empty + edge), ghost);
+        expectFaintOutline(await sample(center + edge), filledOutline, background);
         await t.tap(find.byTooltip('Play'));
         await t.pump();
         await t.pump(JunctionMazeRoom.beatDurationFor(sheet) * 60);
         expect(find.byTooltip('Replay'), findsOneWidget);
         expect(await sample(empty + edge), ghost);
+        expectFaintOutline(await sample(center + edge), filledOutline, background);
         await t.tap(find.byTooltip('Rewind'));
         await t.pump();
         expect(await sample(center), editingFiber);
@@ -339,12 +341,12 @@ void main() {
       },
     );
     final crossingSheet = allMazeSheets.firstWhere((s) => s.crossingMounts.isNotEmpty);
-    for (final (sheet, cell) in [
-      (crossingSheet, crossingSheet.crossingMounts.first),
-      (materialsLab.sheets.first, const Cell(3, 1)),
-      (MazeSheet.atSlot(11), const Cell(4, 2)),
+    for (final (sheet, cell, pathSocket) in [
+      (crossingSheet, crossingSheet.crossingMounts.first, true),
+      (materialsLab.sheets.first, const Cell(3, 1), false),
+      (MazeSheet.atSlot(11), const Cell(4, 2), true),
     ]) {
-      testWidgets('${style.name} keeps an empty mount visible on ${sheet.title}', (t) async {
+      testWidgets('${style.name} uses playback outlines only for path sockets on ${sheet.title}', (t) async {
         final layout = MazeBoardLayout(sheet);
         await openSheet(t, sheet, style);
         final half = MazeBoardLayout.socketWidth * layout.faceScale(cell, .36, 1) / 2;
@@ -354,13 +356,56 @@ void main() {
         await t.pump();
         final ghost = await sampleBoard(t, layout, edge);
         final background = await sampleBoard(t, layout, edge - const Offset(0, .09));
-        expectFaintOutline(ghost, editing, background);
+        if (pathSocket) {
+          expectFaintOutline(ghost, editing, background);
+        } else {
+          expect(editing, isNot(background));
+          expect(ghost, background);
+        }
         await t.tap(find.byTooltip('Rewind'));
         await t.pump();
         expect(await sampleBoard(t, layout, edge), editing);
       });
     }
-    testWidgets('${style.name} keeps vacant radio mounts fainter than equipped stations', (
+    testWidgets('${style.name} keeps the clock face clear of a socket outline', (t) async {
+      final sheet = MazeSheet.atSlot(3);
+      final fit = routes[3]!.last.fits.single;
+      await openSheet(t, sheet, style);
+      await replayFit(t, fit);
+      await settleArtworkFit(t);
+      final size = t.getSize(find.byKey(const ValueKey('maze-fibers')));
+      final layout = MazeBoardLayout(sheet).fittedTo(size);
+      final project = boardPaintProjection(t);
+      final pitch = (project(const Offset(1, 0)) - project(Offset.zero)).distance;
+      final scale = layout.fittingScale(fit.$2, pitch, FiberPart.clock);
+      final edge = layout.point(fit.$2) + const Offset(-.51, -.25) * scale;
+      final editing = await sampleBoard(t, layout, edge);
+      await t.tap(find.byTooltip('Play'));
+      await t.pump();
+      expect(await sampleBoard(t, layout, edge), editing);
+    });
+
+    testWidgets('${style.name} drops the socket outline when NOT fills a shared socket', (t) async {
+      final sheet = MazeSheet.atSlot(11);
+      final layout = MazeBoardLayout(sheet);
+      const cell = Cell(4, 2);
+      final center = layout.point(cell);
+      final half = MazeBoardLayout.socketWidth * layout.faceScale(cell, .36, 1) / 2;
+      final edge = center - Offset(.14, half);
+      await openSheet(t, sheet, style);
+      await replayFit(t, (BuildTool.invert, cell, 1));
+      final editing = await sampleBoard(t, layout, edge);
+      await t.tap(find.byTooltip('Play'));
+      await t.pump();
+      final background = await sampleBoard(t, layout, edge - const Offset(0, .09));
+      expect(editing, isNot(background));
+      // The enamel plate has a slight gradient between these two samples.
+      final running = await sampleBoard(t, layout, edge);
+      expect(running.r, closeTo(background.r, .01));
+      expect(running.g, closeTo(background.g, .01));
+      expect(running.b, closeTo(background.b, .01));
+    });
+    testWidgets('${style.name} shows equipped radio stations and clears their empty mounts during playback', (
       t,
     ) async {
       final sheet = allMazeSheets.firstWhere((s) => s.number == '3.1');
@@ -388,7 +433,7 @@ void main() {
       expect(socket, isNot(background));
       expect(await border(tx), transmitter);
       expect(await border(rx), receiver);
-      expectFaintOutline(await border(vacant), socket, background);
+      expect(await border(vacant), background);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
       expect(await border(vacant), socket);

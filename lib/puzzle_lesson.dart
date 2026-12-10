@@ -48,7 +48,7 @@ enum PuzzleLesson {
   ),
   sockets(
     'Fiber sockets',
-    'Follow the outer fiber from its last bend straight into the plate contact. Join neighboring sockets with straights and elbows to build a passage between leads. You can leave sockets empty. Their outlines fade when you press Play. At a shared socket, turning a piece can send the bit onto another strand. On a plate, NOT, Read and Write can bridge two ends. AND, OR and XOR join two inputs to one output.',
+    'Follow the outer fiber from its last bend straight into the plate contact. Join neighboring sockets with straights and elbows to build a passage between leads. You can leave sockets empty. During playback, empty fiber sockets and fitted path pieces keep a faint outline. At a shared socket, turning a piece can send the bit onto another strand. On a plate, NOT, Read and Write can bridge two ends. AND, OR and XOR join two inputs to one output.',
   ),
   routingSeat(
     'Routing sockets',

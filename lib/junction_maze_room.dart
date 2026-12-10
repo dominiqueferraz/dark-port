@@ -1228,7 +1228,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 const editHistoryRule =
     'Undo reverses the last build edit. Redo restores it. Erase returns all parts to the tray and resets junctions, even during playback. Undo can restore an erased build.';
 const fitAndTurnRule =
-    'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The part floats just above your finger. Release when the part is centered on the spot. To turn a fitted part, tap it with the same tool selected or hold it. On Play, faint outlines mark empty sockets and mounts. Fitted fibers take the color of the line.';
+    'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The part floats just above your finger. Release when the part is centered on the spot. To turn a fitted part, tap it with the same tool selected or hold it. During playback, a faint outline marks empty fiber sockets, fitted straights, elbows and crossings. Fitted fibers take the color of the line.';
 const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
 const moveFittingRule =
@@ -2264,7 +2264,13 @@ class _FiberDrawing extends CustomPainter {
     }
 
     void drawSocket(Cell cell, Offset center) {
-      if (!run.canBuild && run.fittedToolAt(cell) != null) return;
+      if (!run.canBuild) {
+        if (run.build.readers.containsKey(cell) || board.fixedReaders.containsKey(cell)) return;
+        if (board.shutterSockets.containsKey(cell) &&
+            run.build.toolAt(board.socketAt(cell)) == null) {
+          return;
+        }
+      }
       final width = MazeBoardLayout.socketWidth * layout.faceScale(cell, .36, 1);
       final box = Rect.fromCenter(
         center: center,
@@ -2307,6 +2313,10 @@ class _FiberDrawing extends CustomPainter {
         return;
       }
       Cell local(Cell cell) => onPlate ? cell - drawing.plate.origin : cell;
+      for (final cell in board.junctions.keys) {
+        if (board.plateIndex(cell) != index) continue;
+        drawSocket(cell, onPlate ? drawing.localPoint(local(cell)) : layout.point(cell));
+      }
       final installed = {
         if (!onPlate)
           for (final cell in board.crossingMounts) cell: board.outside[cell]!,
@@ -2369,12 +2379,13 @@ class _FiberDrawing extends CustomPainter {
           .first;
       return lead.extractPath(0, lead.length - MazeBoardLayout.socketWidth / 2);
     });
-    drawField(-1, layout, board.outerField, outerStrands);
+    for (final cell in board.outsideSockets) {
+      drawSocket(cell, layout.point(cell));
+    }
     for (final mount in board.mountFibers.entries) {
-      if (run.fittedToolAt(mount.key) == BuildTool.junction && dragging != mount.key) {
-        continue;
-      }
-      if (run.canBuild) {
+      drawSocket(mount.key, layout.point(mount.key));
+      if (run.canBuild &&
+          (run.fittedToolAt(mount.key) != BuildTool.junction || dragging == mount.key)) {
         fibers(
           mount.value,
           strandPath(mount.value, layout.lanePath),
@@ -2382,11 +2393,8 @@ class _FiberDrawing extends CustomPainter {
           layout,
         );
       }
-      drawSocket(mount.key, layout.point(mount.key));
     }
-    for (final cell in board.outsideSockets) {
-      drawSocket(cell, layout.point(cell));
-    }
+    drawField(-1, layout, board.outerField, outerStrands);
     drawEditablePieces(-1, layout);
     for (final (index, plate) in board.plates.indexed) {
       final drawing = layout.forPlate(plate);
@@ -2815,15 +2823,18 @@ class _FiberDrawing extends CustomPainter {
         );
       }
     }
-    for (final cell in board.routingSites) {
-      if (run.readerAt(cell) == null || cell == dragging) {
-        drawSocket(cell, layout.point(cell));
+    if (run.canBuild) {
+      for (final cell in board.routingSites) {
+        if (run.readerAt(cell) == null || cell == dragging) {
+          drawSocket(cell, layout.point(cell));
+        }
       }
     }
     for (final entry in board.radioMounts.entries) {
       final cell = entry.key, mount = entry.value;
       final center = layout.point(cell);
       final antenna = cell == dragging ? null : run.antennaAt(cell);
+      if (!run.canBuild && antenna == null) continue;
       final reached = layout.radioArrivedAt(run, cell, progress);
       final collision = reached && run.radioCollisions.contains(cell);
       final missed = run.radioMisses.contains(cell);
@@ -2847,11 +2858,6 @@ class _FiberDrawing extends CustomPainter {
         bounds,
         const Radius.circular(.13),
       );
-      if (!run.canBuild && antenna == null) {
-        canvas.drawRRect(face, socketOutline(cell));
-        canvas.restore();
-        continue;
-      }
       actionHalo(cell, bounds);
       canvas.drawRRect(face, Paint()..color = SheetStyle.mazeIvory);
       canvas.drawRRect(

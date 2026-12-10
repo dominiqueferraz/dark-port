@@ -181,10 +181,8 @@ List<(Offset, int)> _paintMaterials(
   for (final entry in board.materialMounts.entries) {
     final at = entry.key;
     final center = layout.point(at);
-    if (!run.materialInstalled(at) || at == dragging) {
-      drawSocket(at, center);
-      continue;
-    }
+    if (run.canBuild && !entry.value.fixed) drawSocket(at, center);
+    if (!run.materialInstalled(at) || at == dragging) continue;
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.scale(spacing);
