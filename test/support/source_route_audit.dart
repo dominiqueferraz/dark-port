@@ -22,8 +22,8 @@ class SmallBuildSearch {
   final _best = <(int, int), SmallWin>{};
   List<SmallWin> get wins => _best.values.toList();
 
-  // For an optical edit to change a run, a pulse must attempt to enter its
-  // cell. Radios can act at a distance, so always try every station as well.
+  // Fiber edits act where a pulse attempts to enter. Radio antennas, screens
+  // and optical faces can also act at a distance from every fiber passage.
   // Each recursion replays from launch, allowing edit one to expose edit two.
   SmallBuildSearch(
     MazeSheet sheet, {
@@ -40,7 +40,7 @@ class SmallBuildSearch {
     void search(MazeBuild build, List<RouteEdit> edits) {
       launches++;
       final run = JunctionMaze.fromBuild(build);
-      final contacts = {...sheet.radioMounts.keys};
+      final contacts = {...sheet.radioMounts.keys, ...sheet.materialMounts.keys};
       while (run.ending == null &&
           run.beat < beatLimit &&
           run.pulses.length <= pulseLimit) {
@@ -151,6 +151,7 @@ bool _movedContact(JunctionMaze run, Cell world) {
 class _Replay {
   final JunctionMaze run;
   late final int sites;
+  String? firstTransmission;
   final leadDigits = <_Lead, List<int>>{};
   final listeners = <Cell, Set<Cell>>{};
   // Compare the work done by two winning builds without including timestamps,
@@ -185,6 +186,7 @@ class _Replay {
       final values = <MazePulse, (Cell, String)>{};
       final incoming = <MazePulse, int>{};
       for (final pulse in before) {
+        if (pulse.emitting) continue;
         if (pulse.heldInCoil) {
           coils.add((pulse, pulse.position, pulse.heading));
           continue;
@@ -230,6 +232,7 @@ class _Replay {
             part == FiberPart.output ||
             part == FiberPart.hexDisplay;
         final station = sheet.radioMounts[next];
+        final laser = sheet.materialMounts[next]?.tool == BuildTool.laser;
         final accepts = terminal && device!.reads(pulse.heading);
         final moved = _movedContact(run, next);
         final previous = origins[pulse] ?? [];
@@ -246,7 +249,7 @@ class _Replay {
             ? split[pulse] == next
             : device?.reads(pulse.heading) == true;
         if (!moved &&
-            (station?.transmits == true || deviceContact || fiberChoice)) {
+            (station?.transmits == true || laser || deviceContact || fiberChoice)) {
           for (final o in previous) {
             arrivals.add((
               pulse,
@@ -258,7 +261,7 @@ class _Replay {
                 to: next,
                 emitter: o.part,
                 steps: o.steps + 1,
-                endpoint:
+                endpoint: laser ? 'LAS' :
                     station?.mark ?? part?.label ?? tool?.label ?? 'junction',
                 fitted: o.fitted,
                 bends: o.bends,
@@ -272,7 +275,7 @@ class _Replay {
             part == FiberPart.invert ||
             part == FiberPart.token ||
             terminal && !device!.reads(pulse.heading);
-        if (station != null ||
+        if (station != null || laser ||
             accepts ||
             moved ||
             configuredJunctions.contains(cell) ||
@@ -294,6 +297,27 @@ class _Replay {
         }
       }
       run.step();
+      if (firstTransmission == null) {
+        final waves = run.outgoingRadio.toList();
+        final launches = [
+          for (final p in run.pulses.where((p) => p.emitting))
+            'LAS ${cellLabel(p.position)}=${p.digit}',
+          for (final w in waves)
+            'TX ${cellLabel(w.from)}=${w.digit}'
+                '${waves.length > 1 ? '→${w.receivers.map(cellLabel).join(",")}' : ''}',
+        ]..sort();
+        if (launches.isNotEmpty) {
+          final other = run.pulses.where((p) => !p.emitting).map(
+            (p) => '${cellLabel(p.position)}/${p.heading}/${p.digit}/${p.tokens}',
+          ).toList()..sort();
+          firstTransmission = [
+            ...launches, ...other, 'M${run.registerBit}',
+            'B0:${run.dockReceipt?.token}', 'turns:${run.rotations.join(",")}',
+            'rail:${run.shiftedPlates.join(",")}',
+            if (sheet.has(FiberPart.shutter)) 'parity:${run.beat % 2}',
+          ].join(' ');
+        }
+      }
       for (final (pulse, from, heading) in coils) {
         if (run.readerAt(pulse.position)?.part != FiberPart.delayCoil ||
             (pulse.position == from && pulse.heading == heading)) {
@@ -379,6 +403,13 @@ class _Replay {
             record('Read', pulse.digit);
           default:
             break;
+        }
+      }
+      for (final flight in run.beamFlights) {
+        final detector = flight.trace.detector;
+        if (detector != null) {
+          record('DET ${cellLabel(detector)}', flight.pulse.digit);
+          origins[flight.pulse] = [_emit(detector, 'DET')];
         }
       }
       for (final clock in run.clockReads) {
@@ -499,6 +530,13 @@ class SourceRouteAudit {
       for (final run in launches)
         _Replay(run, configuredJunctions, commonFiber),
     ];
+    if (sheet.materialMounts.isNotEmpty && references.length >= 2) {
+      final signatures = references.map((r) => r.firstTransmission).toSet();
+      if (signatures.length == 1) {
+        findings['compulsory-launch'] = 'All winning references reach the same '
+            'first transmission in the same signal state: ${signatures.single}';
+      }
+    }
     if (references.isEmpty) {
       throw StateError('Missing reference for ${sheet.title}');
     }
@@ -571,6 +609,19 @@ class SourceRouteAudit {
           lead.emitter == 'source' ||
           RegExp(r'^S[0-9]+$').hasMatch(lead.emitter);
       final tx = sheet.radioMounts[lead.to];
+      final laser = sheet.materialMounts[lead.to]?.tool == BuildTool.laser;
+      final launchOrigin = fromSource || lead.emitter.startsWith('RX ') || lead.emitter == 'DET';
+      if (sheet.materialMounts.isNotEmpty && launchOrigin &&
+          lead.bends == 0 && lead.steps >= 3 &&
+          references.every((r) => r.leadDigits.containsKey(lead)) &&
+          references.map((r) => r.leadDigits[lead]!.join(',')).toSet().length == 1) {
+        findings['fixed-approach/$from/$to'] = description;
+      }
+      if (sheet.materialMounts.isNotEmpty && lead.bends == 0 &&
+          launchOrigin &&
+          (laser || tx?.transmits == true)) {
+        findings['direct-transmission/$from/$to'] = description;
+      }
       final terminal = const {
         'A1', 'OUT', 'Display', 'R0', 'R1',
       }.contains(lead.endpoint);

@@ -6,6 +6,9 @@ import 'maze_grid.dart' show Cell, headings;
 part 'puzzle_set.dart';
 part 'material_optics.dart';
 part 'materials_lab.dart';
+part 'material_applications.dart';
+part 'material_workshops.dart';
+part 'material_finales.dart';
 part 'branching_passages.dart';
 part 'dense_maze.dart';
 part 'campaign_finales.dart';
@@ -220,11 +223,11 @@ enum BuildTool {
   bool get fitsPlateSocket => this == invert || memoryClip || gate;
   bool get fourHeadings => routing || gate || this == copy;
   String get rule => switch (this) {
-    laser => 'Fit the laser at a launch mount. A fiber bit entering its back sends the same digit along the sight line.',
-    detector => 'Fit the detector at a catch mount. The first detector on the beam launches the recovered digit onto its fiber on the next beat.',
+    laser => 'Fit the ribbed laser barrel at a launch mount. A fiber bit entering its back sends the same digit along the sight line.',
+    detector => 'Fit the detector with the round lens at a catch mount. The first detector on the beam launches the recovered digit onto its fiber on the next beat.',
     mirror => 'Fit the mirror on a marked mount. Tap it to turn its diagonal face. The beam reflects at the same angle that it arrives.',
-    glassBlock => 'Tap the fitted block to reverse its tilt. The beam bends at both parallel faces and emerges parallel to its original path, shifted to one side.',
-    glassWedge => 'Tap the fitted wedge to reverse its tilt. Its two faces bend the outgoing beam toward the thick edge. The farther it travels, the farther it moves sideways.',
+    glassBlock => 'Tap the fitted block to reverse its tilt. The block fits in one cell. Its two parallel faces shift the beam sideways so it can reach an offset detector.',
+    glassWedge => 'Tap the fitted wedge to flip its thick edge. The wedge fits in one cell and bends the beam toward that edge. A distant detector makes the change in angle easier to see.',
     copperScreen => 'Fit the mesh between radio stations to block their line of sight. A bit on fiber can pass through the mesh. Two calls arriving together at one RX collide.',
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
@@ -403,7 +406,7 @@ final mazeGroups = const bool.fromEnvironment('DENSE_MAZE')
       ]
     : [
         puzzleSet, branchingPassages, radioLinks, routeMemory, slidingPlates,
-        timedPassages,
+        timedPassages, materialsLab,
       ];
 final allMazeSheets = [for (final group in mazeGroups) ...group.sheets];
 
@@ -628,7 +631,7 @@ class MazeSheet {
       : const [1, 2, 4];
   int get allStars => finalStateStar == 8 ? 15 : 7;
   int earnedStars(int marks) => starBits.where((bit) => marks & bit != 0).length;
-  String get number => group == 0 ? 'M.$slot' : '$group.$slot';
+  String get number => '$group.$slot';
   // Completion follows this layout when its displayed slot changes.
   final String progressId;
   final String title, objective;
@@ -1373,6 +1376,10 @@ class JunctionMaze {
         if (detector == null) {
           ending = MazeEnding.beamMiss;
           break;
+        }
+        if (sheet.coverageStar) {
+          _coveredCells.addAll(beamCells(trace));
+          _coveredCells.add(detector);
         }
         pulse.position = detector;
         pulse.heading = sheet.materialMounts[detector]!.heading;

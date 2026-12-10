@@ -2,7 +2,15 @@ part of 'junction_maze.dart';
 
 /// Coordinates are cell centers. The same faces drive ray tracing and painting.
 class MaterialMount {
-  const MaterialMount(this.tool, {this.fixed = false, this.heading = 0});
+  const MaterialMount(
+    this.tool, {
+    this.fixed = false,
+    this.heading = 0,
+    this.opticalOffset = Offset.zero,
+  });
+  // Distance from the fiber mount to the center of a remote optical aperture.
+  final Offset opticalOffset;
+  double get apertureRadius => opticalOffset == Offset.zero ? .34 : .055;
   final BuildTool tool;
   final bool fixed;
   final int heading;
@@ -10,7 +18,7 @@ class MaterialMount {
 
 const glassIndex = 1.6;
 Rect opticalPostBounds(Cell cell) =>
-    Rect.fromCenter(center: cellPoint(cell), width: .32, height: .65);
+    Rect.fromCenter(center: cellPoint(cell), width: .20, height: .12);
 Offset cellPoint(Cell c) => Offset(c.x.toDouble(), c.y.toDouble());
 
 List<Offset> materialFace(BuildTool tool, int setting) {
@@ -20,16 +28,16 @@ List<Offset> materialFace(BuildTool tool, int setting) {
     // Opposite faces of the slab are parallel. Only the exit face of the
     // wedge is inclined. Reflecting each shape swaps its two mount settings.
     BuildTool.glassBlock => [
-      Offset(-2.42, -.97 * tilt),
-      Offset(.48, -.97 * tilt),
-      Offset(2.42, .97 * tilt),
-      Offset(-.48, .97 * tilt),
+      Offset(-.448, -.18 * tilt),
+      Offset(.089, -.18 * tilt),
+      Offset(.448, .18 * tilt),
+      Offset(-.089, .18 * tilt),
     ],
     BuildTool.glassWedge => [
-      Offset(-.58, -1.08 * tilt),
-      Offset(.20, -1.08 * tilt),
-      Offset(.92, 1.08 * tilt),
-      Offset(-.58, 1.08 * tilt),
+      Offset(-.232, -.432 * tilt),
+      Offset(.080, -.432 * tilt),
+      Offset(.368, .432 * tilt),
+      Offset(-.232, .432 * tilt),
     ],
     BuildTool.copperScreen => const [
       Offset(-.38, -.48),
@@ -42,6 +50,34 @@ List<Offset> materialFace(BuildTool tool, int setting) {
 }
 
 typedef BeamTrace = ({List<Offset> points, Cell? detector});
+
+/// Split each straight beam segment at grid boundaries. A corner touch has
+/// zero length and does not visit either of the two neighboring squares.
+Iterable<Cell> beamCells(BeamTrace trace) sync* {
+  for (var i = 1; i < trace.points.length; i++) {
+    final start = trace.points[i - 1];
+    final delta = trace.points[i] - start;
+    if (delta.distanceSquared < 1e-16) continue;
+    final cuts = <double>[0, 1];
+    void crossBoundaries(double from, double change) {
+      if (change.abs() < 1e-10) return;
+      final to = from + change;
+      final first = (math.min(from, to) + .5).floor() + .5;
+      for (var boundary = first; boundary < math.max(from, to); boundary++) {
+        cuts.add((boundary - from) / change);
+      }
+    }
+
+    crossBoundaries(start.dx, delta.dx);
+    crossBoundaries(start.dy, delta.dy);
+    cuts.sort();
+    for (var j = 1; j < cuts.length; j++) {
+      if (cuts[j] - cuts[j - 1] < 1e-9) continue;
+      final mid = start + delta * ((cuts[j] + cuts[j - 1]) / 2);
+      yield Cell((mid.dx + .5).floor(), (mid.dy + .5).floor());
+    }
+  }
+}
 
 double _cross(Offset a, Offset b) => a.dx * b.dy - a.dy * b.dx;
 double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
@@ -137,9 +173,11 @@ extension MaterialOptics on JunctionMaze {
         final center = cellPoint(entry.key);
         final tool = entry.value.tool;
         if (tool == BuildTool.detector) {
-          final delta = center - start;
+          final delta = center + entry.value.opticalOffset - start;
           final along = _dot(delta, ray);
-          if (along > 0 && along < nearest && _cross(delta, ray).abs() <= .34) {
+          if (along > 0 &&
+              along < nearest &&
+              _cross(delta, ray).abs() <= entry.value.apertureRadius) {
             nearest = along;
             target = entry.key;
           }

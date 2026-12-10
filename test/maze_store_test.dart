@@ -8,7 +8,7 @@ void main() {
   test('saved finale deliveries open construction and the next group independently', () {
     for (final group in mazeGroups.skip(1)) {
       final construction = group.construction;
-      expect(construction, hasLength(group == timedPassages ? 0 : 3));
+      expect(construction, hasLength(group.number >= 6 ? 0 : 3));
       final stars = {group.finale.progressId: 1};
       if (group.number < mazeGroups.length) {
         final next = mazeGroups[group.number];
@@ -23,6 +23,19 @@ void main() {
         stars[sheet.progressId] = 1;
       }
     }
+  });
+
+  test('Final Window opens Materials and previous lab stars carry forward', () {
+    final sheets = materialsLab.sheets;
+    expect(isMazeGroupOpen(materialsLab, {}, {}), isFalse);
+    final unlocked = {timedPassages.finale.progressId: 1};
+    expect(isMazeSheetOpen(sheets.first, unlocked, {}), isTrue);
+    expect(isMazeSheetOpen(sheets[1], unlocked, {}), isFalse);
+    final priorLab = {'materials-glassBlock': 5};
+    expect(isMazeGroupOpen(materialsLab, priorLab, {}), isTrue);
+    expect(isMazeSheetOpen(sheets[3], priorLab, {}), isTrue);
+    expect(isMazeSheetOpen(sheets[4], priorLab, {}), isTrue);
+    expect(isMazeSheetOpen(sheets[5], priorLab, {}), isFalse);
   });
 
   test('Stop Check opens after Waiting Ferry', () {

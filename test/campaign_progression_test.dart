@@ -12,14 +12,15 @@ import 'support/radio_builds.dart';
 import 'support/memory_builds.dart';
 import 'support/rail_builds.dart';
 import 'support/timed_builds.dart';
+import 'support/material_builds.dart';
 
 ReplayRoute coverageRoute(MazeSheet sheet) => radioBuilds[sheet.slot - 1]
     .where((r) => r.stars & 4 != 0)
     .reduce((a, b) => a.beats < b.beats ? a : b);
 
 JunctionMaze fullRoute(MazeSheet sheet) {
-  if (sheet.group == 6) {
-    final routes = timedBuilds[sheet.slot - 1];
+  if (sheet.group >= 6) {
+    final routes = (sheet.group == 7 ? materialBuilds : timedBuilds)[sheet.slot - 1];
     final route = sheet.coverageStar
         ? routes.firstWhere((route) => route.stars & 4 != 0)
         : routes.first;
@@ -174,7 +175,7 @@ void main() {
     'new tray mechanics use small builds and Token Bend teaches the fixed plate in one tip',
     () {
       final learned = <PuzzleLesson>{};
-      for (final sheet in [...allMazeSheets, ...materialsLab.sheets]) {
+      for (final sheet in allMazeSheets) {
         final lessons = PuzzleLesson.forSheet(sheet);
         final newLessons = lessons.difference(learned);
         if (sheet.progressId == 'token-bend') {
@@ -286,6 +287,11 @@ void main() {
             14,
             0,
           ),
+          'materials-laser': ([(Cell(3,3),1)], [], MazeEnding.openEnd, 4, 0),
+          'materials-mirror': ([(Cell(6,1),1)], [], MazeEnding.beamMiss, 6, 0),
+          'materials-glassBlock': ([(Cell(5,3),1)], [(Cell(1,3),1)], MazeEnding.lit, 18, 5),
+          'materials-glassWedge': ([(Cell(6,3),1)], [(Cell(3,5),2)], MazeEnding.lit, 21, 5),
+          'materials-copperScreen': ([(Cell(5,2),1)], [], MazeEnding.wrongReceiver, 11, 0),
           'two-sources': ([(Cell(2, 1), 1)], [], MazeEnding.wrongSink, 4, 0),
           'one-arrow': ([(Cell(0, 1), 4)], [], MazeEnding.lit, 6, 3),
           'next-exit': ([(Cell(2, 2), 1)], [], MazeEnding.wrongReceiver, 9, 0),
@@ -426,6 +432,12 @@ void main() {
           final arriving = [...run.pulses];
           run.step();
           visited.addAll(arriving.map((pulse) => pulse.position));
+          if (run.justLaunched) {
+            visited.addAll(run.pulses.map((pulse) => pulse.position));
+          }
+          for (final flight in run.beamFlights) {
+            visited.addAll(beamCells(flight.trace));
+          }
           visited.addAll(
             run.radioHops
                 .where((hop) => !run.radioCollisions.contains(hop.to))
@@ -482,6 +494,7 @@ void main() {
           3 => coverageRoute(finale).fits,
           4 => memoryBuilds[finale.slot - 1].first.fits,
           5 => railBuilds[finale.slot - 1].first.fits,
+          7 => materialBuilds[finale.slot - 1].firstWhere((r) => r.stars & 4 != 0).fits,
           6 => timedBuilds[finale.slot - 1]
               .firstWhere((route) => route.stars & 4 != 0).fits,
           _ => throw StateError('Missing finale build for group ${finale.group}'),

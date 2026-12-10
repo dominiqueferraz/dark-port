@@ -9,13 +9,13 @@ void main() {
   test(
     'Radio Links follows the existing campaign with independent progress',
     () {
-      expect(mazeGroups.map((group) => group.number), [1, 2, 3, 4, 5, 6]);
+      expect(mazeGroups.map((group) => group.number), [1, 2, 3, 4, 5, 6, 7]);
       expect(radioLinks.sheets.map((sheet) => sheet.number), [
         for (var n = 1; n <= 30; n++) '3.$n',
       ]);
       expect(
         allMazeSheets.map((sheet) => sheet.progressId).toSet(),
-        hasLength(151),
+        hasLength(172),
       );
     },
   );

@@ -9,11 +9,14 @@ import 'support/radio_builds.dart';
 import 'support/memory_builds.dart';
 import 'support/rail_builds.dart';
 import 'support/timed_builds.dart';
+import 'support/material_builds.dart';
 
 typedef _Build = (List<FitAction>, List<(Cell, int)>);
 
 List<_Build> _builds(MazeSheet sheet) => sheet.group == 1
     ? [for (final r in routes[sheet.slot]!) (r.fits, r.junctions)]
+    : sheet.group == 7
+    ? [for (final r in materialBuilds[sheet.slot - 1]) (r.fits, r.junctions)]
     : sheet.group == 6
     ? [for (final r in timedBuilds[sheet.slot - 1]) (r.fits, r.junctions)]
     : sheet.group == 5
@@ -193,7 +196,7 @@ void main() {
             reason:
                 '${tool.label} at ${cellLabel(cell)} changes no pulse or delivery',
           );
-          if (tool.part != null || tool.radio) continue;
+          if (tool.part != null || tool.radio || tool.material) continue;
           (socketUses[cell] ??= {}).add((tool, turns));
           (leads[cell] ??= {}).addAll(
             _leads(JunctionMaze.fromBuild(run.build), cell),

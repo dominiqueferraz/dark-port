@@ -42,7 +42,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'Full Coverage',
-          description: 'Visit every cell in one delivery. Copies can cover separate passages. A radio hop counts only its two stations.',
+          description: 'Visit every cell in one delivery. Copies can cover separate passages. A laser covers each cell its beam crosses. A radio hop counts only its two stations.',
         ),
         if (lessons.contains(PuzzleLesson.source)) ...[
           LessonEntry(PuzzleLesson.source),

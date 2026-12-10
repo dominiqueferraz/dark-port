@@ -97,7 +97,7 @@ class MazeBoardLayout {
   /// Distribute spare room across the steps between stationary cells and
   /// plate edges. The grid within each plate stays square at every bearing.
   MazeBoardLayout fittedTo(Size viewport) {
-    if (!sheet.fillPlayingArea || viewport.isEmpty || sheet.radioMounts.isNotEmpty) {
+    if (!sheet.fillPlayingArea || viewport.isEmpty || _spacedGrid) {
       return this;
     }
     final pitch = math.min(
@@ -165,7 +165,7 @@ class MazeBoardLayout {
   final _points = <Cell, Offset>{};
   Offset point(Cell cell) => _points.putIfAbsent(cell, () {
     final original = _project(cell);
-    if (sheet.plates.isEmpty || _plateStopAt(cell) || sheet.radioMounts.containsKey(cell)) {
+    if (sheet.plates.isEmpty || _plateStopAt(cell) || sheet.radioMounts.containsKey(cell) || sheet.materialMounts.containsKey(cell)) {
       return original;
     }
     return Offset(
@@ -188,7 +188,7 @@ class MazeBoardLayout {
     while (_hasLead(p, direction)) {
       p += headings[direction];
       if (_plateStopAt(p)) return p;
-      if (sheet.radioMounts.containsKey(p) || !_hasLead(p, (direction + 2) % 4)) break;
+      if (sheet.radioMounts.containsKey(p) || sheet.materialMounts.containsKey(p) || !_hasLead(p, (direction + 2) % 4)) break;
     }
     return null;
   }
@@ -314,10 +314,13 @@ class MazeBoardLayout {
     return localPoint(cell) * _radioPitch;
   }
 
-  Offset materialPoint(Offset cell) => sheet.radioMounts.isEmpty ? cell : cell * _radioPitch;
+  bool get _spacedGrid => sheet.radioMounts.isNotEmpty ||
+      (sheet.materialMounts.isNotEmpty && sheet.plates.isNotEmpty);
+
+  Offset materialPoint(Offset cell) => _spacedGrid ? cell * _radioPitch : cell;
 
   Offset _project(Cell cell) {
-    if (sheet.radioMounts.isNotEmpty) return _radioPoint(cell);
+    if (_spacedGrid) return _radioPoint(cell);
     if (sheet.materialMounts.isNotEmpty) return localPoint(cell);
     // Both stops share a uniform pitch so the plate meets the fixed leads.
     if (_railGrid) {
@@ -536,6 +539,7 @@ class MazeBoardLayout {
   late final _fittings = {
     ..._stations,
     ...sheet.radioMounts.keys,
+    ...sheet.materialMounts.keys,
     ...sheet.switchSites.keys,
     ...sheet.junctions.keys,
     ...sheet.routingSites,

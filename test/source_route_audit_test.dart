@@ -7,6 +7,7 @@ import 'package:dark_port/maze_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/reference_builds.dart';
+import 'support/material_straight_reviews.dart';
 import 'support/source_route_audit.dart';
 
 // Each entry acknowledges one measured outcome. A new lead, a different
@@ -67,6 +68,42 @@ Future<SourceRouteAudit> _isolatedAudit(
 );
 
 void main() {
+  test('a remote mirror exposes two wins outside the source fiber', () {
+    final sheet = materialsLab.sheets[2];
+    final search = SmallBuildSearch(sheet, beatLimit: 32, siteLimit: 2, pulseLimit: 4);
+    final wins = {for (final win in search.wins) win.stars: win};
+    expect(wins[3]?.beats, 8);
+    expect(wins[5]?.beats, 14);
+    expect(wins[3]?.edits.single.cell, const Cell(6, 1));
+    expect(wins[5]?.edits.map((e) => e.cell), contains(const Cell(9, 5)));
+  });
+
+  test('different catches cannot excuse a compulsory source-to-laser wire', () {
+    const laser = Cell(1, 0), near = Cell(2, 0), far = Cell(4, 0);
+    final sheet = MazeSheet(
+      slot: 1, progressId: 'audit-direct-laser', title: 'Direct laser',
+      objective: '', width: 6, height: 1, source: const Cell(0, 0),
+      west: const MazePlate.field(), initialTool: BuildTool.detector,
+      routeGoal: MazeRouteGoal.shortPassage, parBeats: 3,
+      stock: const {BuildTool.detector: 1},
+      materialMounts: {
+        laser: const MaterialMount(BuildTool.laser, fixed: true),
+        near: const MaterialMount(BuildTool.detector),
+        far: const MaterialMount(BuildTool.detector),
+      },
+      outside: {for (var x = 0; x < 6; x++) Cell(x, 0): [(a: 0, b: 2)]},
+      fixtures: const [FiberReceiver(Cell(5, 0), 0, FiberPart.receiver)],
+    );
+    final audit = SourceRouteAudit(sheet, [
+      JunctionMaze(sheet: sheet)..fit(near, BuildTool.detector),
+      JunctionMaze(sheet: sheet)..fit(far, BuildTool.detector),
+    ]);
+    expect(audit.referenceBeats, [5, 3]);
+    expect(audit.signalChoices, isNotEmpty);
+    expect(audit.findings, contains('compulsory-launch'));
+    expect(audit.findings, contains('direct-transmission/A1/B1'));
+  });
+
   test('a default crossing skips the longer reference and its edit', () {
     const fork = Cell(1, 1);
     final sheet = MazeSheet(
@@ -214,12 +251,14 @@ void main() {
       beatCutoffs = 0,
       pulseCutoffs = 0;
   var known = 0, added = 0, straightLeads = 0, straightSheets = 0;
+  var reviewedLeads = 0, missingReviews = 0;
   if (report) {
     tearDownAll(
       () => stdout.writeln(
         'Route audit: $levels levels, $references references, $launches small builds.\n'
         '$added new shortcut or fixed-lead findings, $known reviewed observations. '
         '$straightLeads straight design candidates on $straightSheets levels. '
+        '$reviewedLeads reviewed straight leads, $missingReviews missing required reviews. '
         'Cutoffs: $beatCutoffs beat, $pulseCutoffs pulse.',
       ),
     );
@@ -243,10 +282,19 @@ void main() {
       final obsolete = expected.keys.toSet().difference(
         audit.findings.keys.toSet(),
       );
+      final checkedOptics = sheet.materialMounts.isNotEmpty;
+      final reviewedStraights = materialStraightReviews[sheet.progressId] ?? {};
+      final observedStraights = {
+        for (final entry in audit.straightLeadReadings.entries)
+          '${entry.key} | inputs: ${entry.value}',
+      };
       final messages = [
         if (audit.signalChoices.isEmpty) 'No reference build changes a delivered digit, inlet, token, memory, gate, clock, or radio result.',
-        if (const bool.fromEnvironment('ROUTE_AUDIT_DESIGN'))
-          for (final lead in audit.straightLeads) 'DESIGN $lead',
+        if (checkedOptics || const bool.fromEnvironment('ROUTE_AUDIT_DESIGN'))
+          for (final lead in observedStraights)
+            if (!reviewedStraights.containsKey(lead)) 'DESIGN $lead',
+        for (final lead in reviewedStraights.keys)
+          if (!observedStraights.contains(lead)) 'RESOLVED design review: $lead',
         for (final key in unexpected) 'NEW $key: ${audit.findings[key]}',
         for (final key in obsolete)
           'RESOLVED $key: remove or revise its review note.',
@@ -270,6 +318,8 @@ void main() {
         pulseCutoffs += search.pulseCutoffs;
         known += audit.findings.length - unexpected.length;
         added += unexpected.length;
+        reviewedLeads += observedStraights.where(reviewedStraights.containsKey).length;
+        missingReviews += messages.where((m) => m.startsWith('DESIGN ')).length;
         straightLeads += audit.straightLeads.length;
         if (audit.straightLeads.isNotEmpty) straightSheets++;
         stdout.writeln(
@@ -282,10 +332,9 @@ void main() {
         for (final lead in audit.emitterLeads.toList()..sort()) {
           stdout.writeln('  Emitter: $lead');
         }
-        for (final entry in audit.straightLeadReadings.entries) {
-          stdout.writeln(
-            '  Straight: ${entry.key} | receiver inputs: ${entry.value}',
-          );
+        for (final lead in observedStraights) {
+          final review = reviewedStraights[lead];
+          stdout.writeln('  Straight: $lead${review == null ? "" : " | Reviewed: $review"}');
         }
         for (final key in expected.keys.where(audit.findings.containsKey)) {
           stdout.writeln(

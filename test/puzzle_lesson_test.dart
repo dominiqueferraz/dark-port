@@ -57,7 +57,7 @@ void main() {
       final discovered = <PuzzleLesson>{};
       final seen = <PuzzleLesson>{};
       var pageCount = 0;
-      for (final sheet in [...allMazeSheets, ...materialsLab.sheets]) {
+      for (final sheet in allMazeSheets) {
         final lessons = PuzzleLesson.forSheet(sheet).difference(discovered);
         if (lessons.isEmpty) continue;
         discovered.addAll(lessons);

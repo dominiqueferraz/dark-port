@@ -348,7 +348,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               if (widget.sheet.bonusGoal case final bonus?)
                 (4, bonus.title, bonus.description)
               else if (widget.sheet.coverageStar)
-                (4, 'Full Coverage', 'Visit every cell in one delivery. Copies can cover separate passages. A radio hop counts only its two stations.')
+                (4, 'Full Coverage', 'Visit every cell in one delivery. Copies can cover separate passages. A laser covers each cell its beam crosses. A radio hop counts only its two stations.')
               else
                 (4, 'Token Run', widget.sheet.tokenGoal),
               if (stateGoal != null) (stateStar!, stateGoal.title, stateGoal.description),
@@ -662,15 +662,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         onLongPress: fitted == null ? null : () => fit(cell, fitted),
       ),
     );
-    var bounds = grid.bounds(cell);
-    Path? facePath;
-    if (fitted == BuildTool.glassBlock || fitted == BuildTool.glassWedge) {
-      final vertices = materialFace(fitted!, run.build.materialSettings[cell]!);
-      facePath = Path()..addPolygon([
-        for (final vertex in vertices) grid.project(layout.materialPoint(cellPoint(cell) + vertex)),
-      ], true);
-      bounds = facePath.getBounds();
-    }
     final control = fitted == null
           ? target
           : _draggablePart(
@@ -686,8 +677,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               child: target,
             );
     return Positioned.fromRect(
-      key: ValueKey(cell), rect: bounds,
-      child: facePath == null ? control : ClipPath(clipper: _MaterialHitFace(facePath.shift(-bounds.topLeft)), child: control),
+      key: ValueKey(cell), rect: grid.bounds(cell),
+      child: control,
     );
   }
 
@@ -1086,6 +1077,17 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                         value: run.litSinks.contains(cell)
                             ? context.t(MazeEnding.lit.message)
                             : null,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+              for (final mount in widget.sheet.materialMounts.entries)
+                if (mount.value.fixed || !run.canBuild && run.materialInstalled(mount.key))
+                  Positioned.fromRect(
+                    rect: grid.bounds(mount.key),
+                    child: IgnorePointer(
+                      child: Semantics(
+                        label: context.t(mount.value.tool.label),
                         child: const SizedBox.expand(),
                       ),
                     ),
@@ -1812,15 +1814,6 @@ void _drawFiber(
 }
 
 Offset _point(Cell cell) => Offset(cell.x.toDouble(), cell.y.toDouble());
-
-class _MaterialHitFace extends CustomClipper<Path> {
-  const _MaterialHitFace(this.face);
-  final Path face;
-  @override
-  Path getClip(Size size) => face;
-  @override
-  bool shouldReclip(_MaterialHitFace oldClipper) => true;
-}
 
 class _FiberGrid {
   _FiberGrid(this.size, this.layout, this.artworkOffset)

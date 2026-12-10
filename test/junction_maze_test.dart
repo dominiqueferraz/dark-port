@@ -685,14 +685,9 @@ void main() {
           expect(t.getRect(fibers), fitted);
           final layout = MazeBoardLayout(sheet).fittedTo(board.size);
           final build = JunctionMaze(sheet: sheet);
-          final socket = [
-            ...sheet.routingSites,
-            ...sheet.outside.keys,
-            ...sheet.outsideSockets,
-            for (final plate in sheet.plates)
-              ...plate.sockets.map((p) => p + plate.origin),
-            ...?sheet.clockSites?.keys,
-          ].firstWhere((p) => build.canFit(p, sheet.initialTool));
+          final socket = sheet.cells.firstWhere(
+            (cell) => build.canFit(cell, sheet.initialTool),
+          );
           final target = t.getCenter(
             find.byKey(ValueKey('fit-${socket.x}-${socket.y}')),
           );

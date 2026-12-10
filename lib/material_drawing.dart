@@ -8,6 +8,7 @@ void _paintMaterial(
   bool miniature = false,
   int heading = 0,
   bool active = false,
+  Offset aperture = Offset.zero,
 }) {
   final ink = sheet.fittingFaceInk;
   final outline = Paint()
@@ -17,43 +18,67 @@ void _paintMaterial(
   if (tool == BuildTool.laser || tool == BuildTool.detector) {
     canvas.save();
     canvas.rotate(heading * math.pi / 2);
-    final emitter = tool == BuildTool.laser;
-    final body = RRect.fromRectAndRadius(
-      const Rect.fromLTRB(-.48, -.30, .48, .30),
-      const Radius.circular(.09),
-    );
-    canvas.drawRRect(
-      body,
-      Paint()..color = active ? sheet.signalInk : SheetStyle.mazeIvory,
-    );
-    canvas.drawRRect(body, outline);
-    final edge = emitter ? .36 : -.36;
-    canvas.drawLine(
-      Offset(edge, -.20),
-      Offset(edge, .20),
-      outline..strokeWidth = .075,
-    );
-    canvas.rotate(-heading * math.pi / 2);
-    canvas.scale(.01);
-    paintLettering(
-      canvas,
-      emitter ? 'LAS' : 'DET',
-      Offset.zero,
-      size: 27,
-      color: active ? Colors.white : ink,
-      maxWidth: 62,
-    );
+    final face = Paint()
+      ..color = active ? sheet.signalInk : SheetStyle.mazeIvory;
+    final detail = Paint()
+      ..color = active ? Colors.white : ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .058
+      ..strokeCap = StrokeCap.round;
+    if (tool == BuildTool.laser) {
+      // Ribbed laser barrel, collimating lens and the emerging beam.
+      final barrel = Path()
+        ..moveTo(-.45, -.21)
+        ..lineTo(.03, -.21)
+        ..lineTo(.18, -.12)
+        ..lineTo(.18, .12)
+        ..lineTo(.03, .21)
+        ..lineTo(-.45, .21)
+        ..close();
+      canvas.drawPath(barrel, face);
+      canvas.drawPath(barrel, outline);
+      for (final x in [-.33, -.21]) {
+        canvas.drawLine(Offset(x, -.15), Offset(x, .15), detail);
+      }
+      final lens = RRect.fromRectAndRadius(
+        const Rect.fromLTRB(.12, -.17, .23, .17),
+        const Radius.circular(.04),
+      );
+      canvas.drawRRect(lens, face);
+      canvas.drawRRect(lens, outline);
+      final ray = Paint()
+        ..color = sheet.signalInk
+        ..strokeWidth = .065
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(const Offset(.26, 0), const Offset(.47, 0), ray);
+    } else {
+      // A separate connector and concentric lens distinguish the photosensor
+      // from the directional barrel even at the smallest board scale.
+      canvas.drawLine(
+        const Offset(.21, 0),
+        const Offset(.47, 0),
+        outline..strokeWidth = .12,
+      );
+      final housing = RRect.fromRectAndRadius(
+        const Rect.fromLTRB(-.32, -.30, .32, .30),
+        const Radius.circular(.16),
+      );
+      canvas.drawRRect(housing, face);
+      canvas.drawRRect(housing, outline..strokeWidth = .06);
+      canvas.rotate(-heading * math.pi / 2);
+      final center = aperture.distance < .24 ? aperture : Offset.zero;
+      canvas.drawCircle(center, .15, detail);
+      canvas.drawCircle(
+        center,
+        .064,
+        Paint()..color = active ? Colors.white : sheet.signalInk,
+      );
+    }
     canvas.restore();
     return;
   }
   canvas.save();
-  if (miniature) {
-    canvas.scale(switch (tool) {
-      BuildTool.glassBlock => .17,
-      BuildTool.glassWedge => .4,
-      _ => .88,
-    });
-  }
+  if (miniature) canvas.scale(.94);
   final points = materialFace(tool, setting);
   final mesh = tool == BuildTool.copperScreen;
   final mirror = tool == BuildTool.mirror;
@@ -72,11 +97,7 @@ void _paintMaterial(
       shape,
       Paint()..color = mesh ? const Color(0x55b06a36) : const Color(0x4436a7ad),
     );
-    canvas.drawPath(
-      shape,
-      outline
-        ..strokeWidth = miniature && tool == BuildTool.glassBlock ? .21 : .06,
-    );
+    canvas.drawPath(shape, outline..strokeWidth = .06);
     if (mesh) {
       canvas.clipPath(shape);
       for (double x = -1; x < 1; x += .19) {
@@ -105,8 +126,7 @@ List<(Offset, int)> _paintMaterials(
   final ink = sheet.usesEnamel ? sheet.ink : Colors.black;
   final targetInk = sheet.signalInk;
   final airborneBits = <(Offset, int)>[];
-  final spacing =
-      (layout.point(const Cell(1, 0)) - layout.point(const Cell(0, 0))).dx;
+  final spacing = layout.materialPoint(const Offset(1, 0)).dx;
   final projectRay = layout.materialPoint;
   Path rayPath(List<Offset> points) =>
       Path()..addPolygon(points.map(projectRay).toList(), false);
@@ -137,20 +157,20 @@ List<(Offset, int)> _paintMaterials(
       }
     }
   }
-  if (board.radioMounts.isNotEmpty) {
+  if (board.materialMounts.values.any(
+    (mount) => mount.tool == BuildTool.copperScreen,
+  )) {
     for (final tx in board.radioMounts.entries.where(
       (e) => e.value.transmits,
     )) {
       if (!run.canBuild && !run.arrivingRadio.any((w) => w.from == tx.key)) {
         continue;
       }
-      for (final rx in board.radioMounts.entries.where(
-        (e) => !e.value.transmits,
-      )) {
-        final stop = run.screenHit(tx.key, rx.key);
+      for (final rx in run.radioCandidates(tx.key)) {
+        final stop = run.screenHit(tx.key, rx);
         sightLine([
           cellPoint(tx.key),
-          stop ?? cellPoint(rx.key),
+          stop ?? cellPoint(rx),
         ], stop == null ? targetInk : ink);
         if (stop != null) {
           canvas.drawCircle(projectRay(stop), .11, Paint()..color = targetInk);
@@ -168,12 +188,21 @@ List<(Offset, int)> _paintMaterials(
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.scale(spacing);
+    final aperture = entry.value.opticalOffset;
+    if (aperture != Offset.zero) {
+      final line = Paint()
+        ..color = sheet.fittingFaceInk
+        ..strokeWidth = .045;
+      canvas.drawLine(Offset.zero, aperture, line);
+      canvas.drawCircle(aperture, entry.value.apertureRadius, line);
+    }
     _paintMaterial(
       canvas,
       entry.value.tool,
       run.build.materialSettings[at] ?? 0,
       sheet,
       heading: entry.value.heading,
+      aperture: aperture,
       active: run.activatedFittings.contains(at),
     );
     canvas.restore();

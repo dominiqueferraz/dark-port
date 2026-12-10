@@ -5,6 +5,7 @@ import 'support/group_replays.dart';
 
 void main() => replayGroup(
   group: materialsLab,
+  previous: timedPassages,
   routes: materialBuilds,
   capturePrefix: 'materials',
   captureBoards: const bool.fromEnvironment('CAPTURE_MATERIALS'),

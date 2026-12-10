@@ -76,6 +76,11 @@ void replayGroup({
       }
 
       await tap(find.text('Play'));
+      if (captureBoards && group == materialsLab) {
+        await tester.ensureVisible(find.byKey(ValueKey('group-${group.number}')));
+        await tester.pumpAndSettle();
+        await capture('group');
+      }
       await tap(find.byKey(ValueKey('group-${group.number}')));
       for (final (index, sheet) in group.sheets.indexed) {
         final builds = [
@@ -102,8 +107,8 @@ void replayGroup({
           if ((sheet.progressId == 'radio-remote-turn' || group.number == 5 || group == timedPassages) && routeIndex == 0) {
             await capture('${sheet.number}-build');
           }
-          // Longer Timed Passages combine multiple deliveries and return trips.
-          if (group == timedPassages && sheet.slot >= 7) {
+          // Later sheets combine multiple deliveries and return trips.
+          if ((group == timedPassages || group == materialsLab) && sheet.slot >= 7) {
             await tap(find.byTooltip('Playback speed 1×'));
             await tap(find.byTooltip('Playback speed 2×'));
           }

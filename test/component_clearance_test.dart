@@ -54,7 +54,7 @@ double _radius(
 
 void main() {
   test('fixed components and sources occupy distinct mounts', () {
-    for (final sheet in [...allMazeSheets, ...materialsLab.sheets, doubleSpiral]) {
+    for (final sheet in [...allMazeSheets, doubleSpiral]) {
       final cells = [
         if (sheet.dispatches.isEmpty) sheet.source,
         ...sheet.dispatches.map((d) => d.source),
@@ -80,7 +80,7 @@ void main() {
 
   test('component faces clear each other across their complete travel', () {
     final problems = <String>{};
-    for (final sheet in [...allMazeSheets, ...materialsLab.sheets, doubleSpiral]) {
+    for (final sheet in [...allMazeSheets, doubleSpiral]) {
       final run = JunctionMaze(sheet: sheet);
       for (final viewport in [const Size(350, 240), const Size(540, 310)]) {
         final layout = MazeBoardLayout(sheet).fittedTo(viewport);

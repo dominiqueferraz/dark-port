@@ -55,9 +55,8 @@ class _SheetPickerState extends State<SheetPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = [...mazeGroups, if (!const bool.fromEnvironment('DENSE_MAZE')) materialsLab];
-    final group = groups.firstWhere((g) => g.number == widget.groupNumber);
-    final levels = widget.inGroup ? group.sheets : groups.expand((g) => g.sheets).toList();
+    final group = mazeGroups[widget.groupNumber - 1];
+    final levels = widget.inGroup ? group.sheets : allMazeSheets;
     final done = levels.where((s) => _marks(s) & 1 != 0).length;
     final next = levels.where((s) => _marks(s) & 1 == 0).firstOrNull;
     final focus = widget.focus ?? next ?? levels.first;
@@ -133,7 +132,7 @@ class _SheetPickerState extends State<SheetPicker> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     if (!widget.inGroup)
-                                      for (final item in groups)
+                                      for (final item in mazeGroups)
                                         SizedBox(
                                           width: stride,
                                           child: _groupCard(
@@ -192,7 +191,7 @@ class _SheetPickerState extends State<SheetPicker> {
       key: ValueKey('group-${group.number}'),
       scene: _groupIllustration(group),
       title: context.t(group.title),
-      number: group == materialsLab ? 'M' : '${group.number}',
+      number: '${group.number}',
       status: context.t(unlocked ? 'Open' : 'Locked'),
       hint: unlocked
           ? null

@@ -73,7 +73,11 @@ extension MazeRadio on JunctionMaze {
   int aimAt(Cell cell) =>
       build.radioFittings[cell] ?? sheet.radioMounts[cell]!.aim;
 
-  Iterable<Cell> radioPeers(Cell cell) sync* {
+  Iterable<Cell> radioPeers(Cell cell) => radioCandidates(cell).where(
+    (peer) => sheet.materialMounts.isEmpty || screenHit(cell, peer) == null,
+  );
+
+  Iterable<Cell> radioCandidates(Cell cell) sync* {
     final mount = sheet.radioMounts[cell];
     final antenna = antennaAt(cell);
     if (mount == null || antenna == null) return;
@@ -86,7 +90,6 @@ extension MazeRadio on JunctionMaze {
       final delta = entry.key - cell;
       final peer = antennaAt(entry.key);
       if (peer != null &&
-          (sheet.materialMounts.isEmpty || screenHit(cell, entry.key) == null) &&
           antenna.covers(delta, aimAt(cell)) &&
           peer.covers(cell - entry.key, aimAt(entry.key))) {
         yield entry.key;
