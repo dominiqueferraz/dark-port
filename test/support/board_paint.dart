@@ -4,6 +4,7 @@ import 'package:dark_port/board_artwork.dart';
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
+import 'package:dark_port/maze_grid.dart' show Cell;
 import 'package:dark_port/sheet_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,4 +136,57 @@ Future<void> setPlaybackSpeed(WidgetTester tester, num speed) async {
     await tester.tap(find.byTooltip('Playback speed $label'));
     await tester.pump();
   }
+}
+
+Iterable<Offset> paintedHalos(WidgetTester tester, SheetStyle style) sync* {
+  final board = find.byKey(const ValueKey('maze-fibers'));
+  final canvas = TestRecordingCanvas();
+  tester
+      .widget<CustomPaint>(board)
+      .painter!
+      .paint(canvas, tester.getSize(board));
+  var transform = Matrix4.identity();
+  final stack = <Matrix4>[];
+  for (final entry in canvas.invocations) {
+    final call = entry.invocation;
+    final args = call.positionalArguments;
+    switch (call.memberName) {
+      case #save:
+      case #saveLayer:
+        stack.add(transform.clone());
+      case #restore:
+        transform = stack.removeLast();
+      case #translate:
+        transform.translateByDouble(args[0] as double, args[1] as double, 0, 1);
+      case #rotate:
+        transform.rotateZ(args[0] as double);
+      case #scale:
+        final x = args[0] as double, y = args[1] as double? ?? x;
+        transform.scaleByDouble(x, y, 1, 1);
+      case #drawRRect:
+        final paint = args[1] as Paint;
+        if (paint.style == PaintingStyle.stroke &&
+            (paint.strokeWidth - .075).abs() < .0001 &&
+            (paint.color.r - style.signalInk.r).abs() < .001 &&
+            (paint.color.g - style.signalInk.g).abs() < .001 &&
+            (paint.color.b - style.signalInk.b).abs() < .001) {
+          yield MatrixUtils.transformPoint(
+            transform,
+            (args[0] as RRect).center,
+          );
+        }
+    }
+  }
+}
+
+bool hasHalo(
+  WidgetTester tester,
+  SheetStyle style,
+  MazeBoardLayout layout,
+  Cell cell,
+) {
+  final board = find.byKey(const ValueKey('maze-fibers'));
+  final fit = layout.fittedTo(tester.getSize(board));
+  final center = boardPaintProjection(tester)(fit.point(cell));
+  return paintedHalos(tester, style).any((p) => (p - center).distance < 1);
 }

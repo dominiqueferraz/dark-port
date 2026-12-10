@@ -89,28 +89,30 @@ void main() {
               bearings[target] = after;
             }
 
-            if (reads.isEmpty) {
-              expect(beat.clockPulses, isEmpty, reason: reason);
-              continue;
-            }
+            final clockPulses = beat.fittingPulses.where(
+              (event) =>
+                  (run.build.readers[event.at] ?? sheet.fixedReaders[event.at])
+                      ?.part ==
+                  FiberPart.clock,
+            );
             final active = reads.where((read) => read.input == 1);
             expect(
-              beat.clockPulses.keys.toSet(),
+              clockPulses.map((event) => event.at).toSet(),
               active.map((read) => read.at).toSet(),
               reason: reason,
             );
-            for (final entry in beat.clockPulses.entries) {
+            for (final entry in clockPulses) {
               expect(
                 active
-                    .where((read) => read.at == entry.key)
+                    .where((read) => read.at == entry.at)
                     .any(
                       (read) =>
-                          _fromClock(beat, layout, read, entry.value).distance <
+                          _fromClock(beat, layout, read, entry.phase).distance <
                           _positionTolerance,
                     ),
                 isTrue,
                 reason:
-                    '$reason CLK at ${cellLabel(entry.key)} lit away from the bit',
+                    '$reason CLK at ${cellLabel(entry.at)} lit away from the bit',
               );
             }
           }
@@ -192,7 +194,10 @@ void main() {
     ];
     final layout = MazeBoardLayout(run.sheet);
     final beat = MazePlaybackBeat.advance(run, layout, reduceMotion: false);
-    expect(beat.clockPulses, {first: .5, second: .5});
+    expect(
+      beat.fittingPulses,
+      containsAll([(at: first, phase: .5), (at: second, phase: .5)]),
+    );
     expect(beat.bearing(target, .5), beat.before[target]);
     final boundary = beat.bearing(target, 1);
     expect(
@@ -233,7 +238,10 @@ void main() {
     final layout = MazeBoardLayout(run.sheet);
     final beat = MazePlaybackBeat.advance(run, layout, reduceMotion: false);
     expect(run.clockReads.map((read) => read.turn), [1, -1]);
-    expect(beat.clockPulses.keys, unorderedEquals([first, second]));
+    expect(
+      beat.fittingPulses.map((event) => event.at),
+      containsAll([first, second]),
+    );
     for (var frame = 0; frame <= 32; frame++) {
       expect(beat.bearing(target, frame / 32), beat.before[target]);
     }

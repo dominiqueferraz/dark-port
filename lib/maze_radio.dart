@@ -124,7 +124,7 @@ extension MazeRadio on JunctionMaze {
       if (entry.value.length > 1) {
         radioCollisions.add(entry.key);
       } else {
-        activatedFittings.add(entry.key);
+        _activate(entry.key, null, kind: FittingContactKind.radio);
         final mount = sheet.radioMounts[entry.key]!;
         received.add(
           MazePulse(entry.key, mount.heading, entry.value.single.digit),

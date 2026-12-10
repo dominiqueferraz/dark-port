@@ -78,9 +78,13 @@ class RadioWavefront {
     if (!receiving) return _boundary * progress;
     // Finish sweeping the coverage area by the last quarter of the receive
     // beat so even the farthest listener can show its digit before moving it.
-    final speed = math.max(_boundary, (reach - _boundary) / .75);
-    return math.min(reach, _boundary + speed * progress);
+    return math.min(reach, _boundary + _receiveSpeed * progress);
   }
+
+  double get _receiveSpeed => math.max(_boundary, (reach - _boundary) / .75);
+
+  double arrivalPhase(Cell receiver) =>
+      ((distances[receiver]! - _boundary) / _receiveSpeed).clamp(0.0, 1.0);
 }
 
 typedef _PlateSpan = ({int start, int end, double before, double after});
@@ -800,7 +804,7 @@ class MazeBoardLayout {
     for (final wave in run.arrivingRadio) {
       if (!wave.receivers.contains(cell)) continue;
       final front = wavefront(wave);
-      if (front.radiusAt(progress, receiving: true) < front.distances[cell]!) {
+      if (progress < front.arrivalPhase(cell)) {
         return false;
       }
     }

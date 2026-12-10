@@ -97,7 +97,7 @@ enum PuzzleLesson {
   invert.tool(BuildTool.invert),
   printedInvert(
     'Printed NOT',
-    'The printed NOT flips a bit that follows its arrow. Its arrow stays fixed relative to the fiber, even when the plate turns.',
+    'The printed NOT pulses and flips a bit as it follows the arrow through the fitting. Its arrow stays fixed relative to the fiber, even when the plate turns.',
     fixedTool: BuildTool.invert,
   ),
   copy.tool(BuildTool.copy),
@@ -189,7 +189,7 @@ enum PuzzleLesson {
     fixedFrame when page.contains(elbow) =>
       'The plate stays still. Fit the elbow and tap it to connect neighboring ends.',
     rotating when page.contains(clock) =>
-      'Fit CLK on a straight fiber. A 1 from either end turns the plate 90° in the direction shown. Tap CLK to change the turn. Watch the triangle inside the rim. Reach the outside joint after the turn finishes.',
+      'Fit CLK on a straight fiber. When a 1 reaches CLK from either end, the fitting pulses and turns the plate 90° in the direction shown. Tap CLK to change the turn. Watch the triangle inside the rim. Reach the outside joint after the turn finishes.',
     sliding when page.contains(tripSwitch) =>
       'Fit a trip switch on a straight fiber. Either bit sends the solid plate to the outlined stop. The plate must be empty when it moves.',
     shutter => 'Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.',
@@ -201,7 +201,7 @@ enum PuzzleLesson {
     output =>
       'Send the digits to OUT in the order shown in the OUT row. Only one bit can arrive per beat.',
     dock => 'B0 registers the first 0 that follows its arrow.',
-    invert => 'Fit NOT and aim its arrow along the direction the bit travels. It changes 1 to 0 and 0 to 1.',
+    invert => 'Fit NOT and aim its arrow along the direction the bit travels. When the bit reaches NOT, the fitting pulses and changes 1 to 0 or 0 to 1.',
     _ => page.first.rule,
   };
 

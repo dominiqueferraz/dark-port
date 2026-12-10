@@ -121,6 +121,8 @@ List<(Offset, int)> _paintMaterials(
   double progress,
   Cell? dragging,
   void Function(Cell, Offset) drawSocket,
+  void Function(Cell, Rect) actionHalo,
+  bool Function(Cell) isPulsing,
 ) {
   final board = run.sheet;
   final ink = sheet.boardInk;
@@ -194,6 +196,10 @@ List<(Offset, int)> _paintMaterials(
       canvas.drawLine(Offset.zero, aperture, line);
       canvas.drawCircle(aperture, entry.value.apertureRadius, line);
     }
+    final tool = entry.value.tool;
+    if (tool == BuildTool.laser || tool == BuildTool.detector) {
+      actionHalo(at, const Rect.fromLTRB(-.47, -.34, .47, .34));
+    }
     _paintMaterial(
       canvas,
       entry.value.tool,
@@ -201,7 +207,7 @@ List<(Offset, int)> _paintMaterials(
       sheet,
       heading: entry.value.heading,
       aperture: aperture,
-      active: run.activatedFittings.contains(at),
+      active: isPulsing(at),
     );
     canvas.restore();
   }

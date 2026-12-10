@@ -122,24 +122,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   late Duration beatDuration = normalBeatDuration;
   final travel = ValueNotifier(0.0);
   final fittingPulses = _FittingPulses();
-  final pendingRadioPulses = <Cell>{};
-  final pendingClockPulses = <Cell, double>{};
-
-  void pulseReachedFittings() {
-    if (pendingClockPulses.isEmpty && pendingRadioPulses.isEmpty) return;
-    final reached = [
-      ...pendingRadioPulses.where(
-        (cell) => layout.radioArrivedAt(run, cell, playbackBeat.opticalPhase(travel.value)),
-      ),
-      for (final entry in pendingClockPulses.entries)
-        if (travel.value >= entry.value) entry.key,
-    ];
-    fittingPulses.trigger(reached);
-    pendingRadioPulses.removeAll(reached);
-    for (final cell in reached) {
-      pendingClockPulses.remove(cell);
-    }
-  }
+  int nextFittingPulse = 0;
 
   Map<MazePulse, MazeTravelStrand> previousStrands = {};
   late final Ticker clock = createTicker(tickPlayback);
@@ -150,7 +133,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    travel.addListener(pulseReachedFittings);
   }
 
   void showIntroductions() {
@@ -273,8 +255,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     revision++;
     playbackBeat = MazePlaybackBeat.atRest(run);
     travel.removeListener(radioAlarmAtCapture);
-    pendingRadioPulses.clear();
-    pendingClockPulses.clear();
+    nextFittingPulse = 0;
     fittingPulses.clear();
     travel.value = 0;
     previousStrands = {};
@@ -298,10 +279,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   });
 
   void advance() {
-    // A fast beat can finish between two painted frames.
-    fittingPulses.trigger([...pendingRadioPulses, ...pendingClockPulses.keys]);
-    pendingRadioPulses.clear();
-    pendingClockPulses.clear();
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     previousStrands = playbackBeat.strands;
     playbackBeat = MazePlaybackBeat.advance(
@@ -309,23 +286,13 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       layout,
       reduceMotion: reduceMotion,
     );
-    if (!reduceMotion) {
-      pendingRadioPulses.addAll(run.radioHops.map((hop) => hop.to));
-      pendingRadioPulses.removeAll(run.radioCollisions);
-      pendingClockPulses.addAll(playbackBeat.clockPulses);
-    }
-    fittingPulses.trigger(
-      run.activatedFittings.where(
-        (cell) => !pendingRadioPulses.contains(cell) &&
-            !pendingClockPulses.containsKey(cell),
-      ),
-    );
     // Every strand on a beat must reach its exit before the next step.
     // Radio, plate motion and held bits have their own one-beat actions.
     final fiberOnly =
         playbackBeat.strands.isNotEmpty &&
         playbackBeat.strands.length == run.visiblePulses.length &&
         !run.pulses.any((pulse) => pulse.heldInCoil) &&
+        playbackBeat.approaches.isEmpty &&
         !run.radioInFlight &&
         run.arrivingRadio.isEmpty &&
         run.beamFlights.isEmpty &&
@@ -336,7 +303,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   .map((strand) => strand.length)
                   .reduce(math.max)
         : normalBeatDuration * playbackBeat.duration;
-    travel.value = 0;
+    nextFittingPulse = 0;
+    updatePlaybackFrame(Duration.zero);
     if (run.ending != null) {
       if (run.ending!.won) widget.onCompleted?.call(run.solutionStars);
       if (run.ending == MazeEnding.radioCollision &&
@@ -433,19 +401,34 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       setState(() {
         while (playing && elapsedInBeat + remaining >= beatDuration) {
           final toContact = beatDuration - elapsedInBeat;
-          fittingPulses.elapse(toContact);
-          travel.value = 1;
+          updatePlaybackFrame(beatDuration);
           remaining -= toContact;
           elapsedInBeat = Duration.zero;
           advance();
         }
       });
     }
-    fittingPulses.elapse(remaining);
-    elapsedInBeat += remaining;
-    travel.value = (elapsedInBeat.inMicroseconds / beatDuration.inMicroseconds)
-        .clamp(0.0, 1.0);
+    updatePlaybackFrame(elapsedInBeat + remaining);
     if (!playing && travel.value == 1 && !fittingPulses.active) stop();
+  }
+
+  void updatePlaybackFrame(Duration target) {
+    final events = playbackBeat.fittingPulses;
+    // A single frame may cross several contacts. Age each halo from its own
+    // contact, even if no frame is painted at that instant.
+    while (nextFittingPulse < events.length) {
+      final event = events[nextFittingPulse];
+      final contact = beatDuration * event.phase;
+      if (contact > target) break;
+      fittingPulses.elapse(contact - elapsedInBeat);
+      fittingPulses.trigger(event.at);
+      elapsedInBeat = contact;
+      nextFittingPulse++;
+    }
+    fittingPulses.elapse(target - elapsedInBeat);
+    elapsedInBeat = target;
+    travel.value = (target.inMicroseconds / beatDuration.inMicroseconds)
+        .clamp(0.0, 1.0);
   }
 
   void fit(
@@ -917,6 +900,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             layout = baseLayout.fittedTo(size);
             previousStrands.clear();
             playbackBeat.strands.clear();
+            playbackBeat.approaches.clear();
           }
           // Frame the opening sheet even when resizing mid-run or at a result.
           final fitKey = (size, sheet);
@@ -1202,7 +1186,7 @@ const boardGestureRule =
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const fittingSignalRule =
-    'The moving digit follows the fiber through each fitting. A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery. Fittings mounted on a plate travel with it.';
+    'Watch for a brief outline as the bit reaches a fitting and it acts. NOT pulses when it flips the bit. CLK pulses when a 1 commands a turn. TX pulses when it sends, RX when it captures a call, and DET when the beam reaches its lens. Delivery stations pulse when they accept an arrival.';
 const playbackSpeedRule =
     'Tap the multiplier beside Play to cycle through 1×, 2×, 4×, ¼× and ½×. The whole board changes speed and beat counts stay the same.';
 const playAgainRule =
@@ -1925,11 +1909,8 @@ class _FittingPulses extends ChangeNotifier {
 
   bool get active => _starts.isNotEmpty;
 
-  void trigger(Iterable<Cell> cells) {
-    if (cells.isEmpty) return;
-    for (final cell in cells) {
-      _starts[cell] = _now;
-    }
+  void trigger(Cell cell) {
+    _starts[cell] = _now;
     notifyListeners();
   }
 
@@ -1975,6 +1956,7 @@ class _FiberDrawing extends CustomPainter {
           fittingPulses,
           if (!reduceMotion &&
               (playbackBeat.strands.isNotEmpty ||
+                  playbackBeat.approaches.isNotEmpty ||
                   run.beamFlights.isNotEmpty ||
                   run.radioInFlight ||
                   run.arrivingRadio.isNotEmpty ||
@@ -2776,7 +2758,11 @@ class _FiberDrawing extends CustomPainter {
     }
     final airborneBits = <(Offset, int)>[];
     if (board.materialMounts.isNotEmpty) {
-      airborneBits.addAll(_paintMaterials(canvas, layout, run, sheet, opticalPhase, dragging, drawSocket));
+      airborneBits.addAll(_paintMaterials(
+        canvas, layout, run, sheet, opticalPhase, dragging, drawSocket,
+        (cell, face) => actionHalo(cell, face),
+        (cell) => fittingPulses?.progressAt(cell) != null,
+      ));
     }
     void radioFront(RadioWave wave, {required bool receiving}) {
       final antenna = wave.antenna;
@@ -2787,7 +2773,11 @@ class _FiberDrawing extends CustomPainter {
       }
       final front = layout.wavefront(wave);
       final center = layout.point(wave.from);
-      final radius = front.radiusAt(opticalPhase, receiving: receiving);
+      final phase = receiving
+          ? opticalPhase
+          : playbackBeat.outgoingRadioPhase(wave.from, progress);
+      if (!receiving && phase == 0) return;
+      final radius = front.radiusAt(phase, receiving: receiving);
       final opacity = receiving ? 1 - opticalPhase * opticalPhase : 1.0;
       if (opacity <= 0) return;
       if (radius > 0) {
@@ -2836,6 +2826,13 @@ class _FiberDrawing extends CustomPainter {
         for (final e in playbackBeat.strands.entries)
           e.key: _drawTravelLight(canvas, e.value, previousStrands[e.key], progress),
     };
+    for (final entry in playbackBeat.approaches.entries) {
+      if (playbackBeat.elapsed(progress) >= entry.value.duration) continue;
+      final head = _drawTravelLight(
+        canvas, entry.value, previousStrands[entry.key], progress,
+      );
+      airborneBits.add((head, playbackBeat.departingSignals[entry.key]!.digit));
+    }
     final coloredSource = sheet.usesEnamel || sheet.isDark;
     final sourceFill = coloredSource ? targetInk : sheet.fittingPaper;
     final sourceInk = coloredSource ? sheet.paper : ink;
@@ -2970,7 +2967,7 @@ class _FiberDrawing extends CustomPainter {
         canvas.restore();
         continue;
       }
-      final lit = switch (d.part) {
+      final lit = playbackBeat.reached(d.at, progress) && switch (d.part) {
         FiberPart.receiver ||
         FiberPart.zeroReceiver => run.litSinks.contains(d.at),
         FiberPart.output => run.lastWriteBeat == run.beat || run.ending?.won == true,
@@ -3009,8 +3006,10 @@ class _FiberDrawing extends CustomPainter {
         if (run.beamFlights.any((flight) => flight.pulse == pulse)) continue;
         final device = run.readerAt(pulse.position);
         final atCoil = device?.part == FiberPart.delayCoil;
-        if (pulse.incoming == null && !atCoil &&
-            !layout.radioArrivedAt(run, pulse.position, opticalPhase)) {
+        final fitting = device?.at ?? pulse.position;
+        if (pulse.incoming == null &&
+            (!playbackBeat.reached(fitting, progress) ||
+                !layout.radioArrivedAt(run, pulse.position, opticalPhase))) {
           continue;
         }
         final head = heads[pulse];
@@ -3027,7 +3026,12 @@ class _FiberDrawing extends CustomPainter {
             : head ?? (stoppedAtTip
                 ? previous.pointAt(previous.length)
                 : layout.point(pulse.position));
-        if (pulse.tokens > 0) {
+        final contact = playbackBeat.strands[pulse]?.contactTimeOnStrand;
+        final signal = contact != null && playbackBeat.elapsed(progress) < contact
+            ? playbackBeat.departingSignals[pulse] ??
+                  (digit: pulse.digit, tokens: pulse.tokens)
+            : (digit: pulse.digit, tokens: pulse.tokens);
+        if (signal.tokens > 0) {
           paintTokenFace(
             canvas,
             Rect.fromCenter(center: pos, width: .52, height: .52),
@@ -3046,7 +3050,7 @@ class _FiberDrawing extends CustomPainter {
           canvas.drawCircle(pos, pulseRadius, pen..color = pulseInk);
         }
         lettering(
-          '${pulse.digit}',
+          '${signal.digit}',
           pos,
           sheet.isDark ? .36 : .32,
           sheet.onAccent,

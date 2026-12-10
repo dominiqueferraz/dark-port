@@ -9,18 +9,34 @@ import 'junction_maze.dart';
 import 'maze_board_layout.dart';
 import 'maze_grid.dart';
 
-/// Drawing state for one simulation beat, including the CLK arrival times.
+typedef FittingPulse = ({Cell at, double phase});
+typedef TravelSignal = ({int digit, int tokens});
+
+/// Drawing state for one simulation beat, including when the bit reaches each
+/// fitting on its drawn path.
 class MazePlaybackBeat {
   factory MazePlaybackBeat.atRest(JunctionMaze run) {
     final positions = _platePositions(run);
-    return MazePlaybackBeat._(positions, positions, {}, const {}, {}, 0, 1);
+    return MazePlaybackBeat._(
+      positions,
+      positions,
+      {},
+      {},
+      const {},
+      const [],
+      {},
+      0,
+      1,
+    );
   }
 
   MazePlaybackBeat._(
     this.before,
     this.after,
     this.strands,
-    this.clockPulses,
+    this.approaches,
+    this.departingSignals,
+    this.fittingPulses,
     this._turns,
     this._worldStart,
     this.duration,
@@ -40,8 +56,41 @@ class MazePlaybackBeat {
       for (final p in run.pulses)
         if (p.incoming == null) p,
     };
+    final departingSignals = {
+      for (final p in run.pulses) p: (digit: p.digit, tokens: p.tokens),
+    };
     run.step();
     final after = _platePositions(run);
+    MazeTravelStrand strandTo(
+      MazePulse pulse,
+      Cell cell,
+      int incoming,
+      int exit,
+      double duration,
+    ) {
+      final entry = (incoming + 2) % 4;
+      final previous = cell + headings[entry];
+      var path = layout.lanePath(
+        cell,
+        (a: entry, b: exit),
+        run: run,
+        rotatingTip: run.sheet.onPlate(cell),
+      );
+      if (centerStarts.contains(pulse) ||
+          (!departures.containsKey(pulse) &&
+              centerStarts.any((parent) => departures[parent] == previous))) {
+        final launch = layout.lanePath(
+          previous,
+          (a: -1, b: incoming),
+          run: run,
+          rotatingTip: run.plateAt(previous) >= 0,
+        );
+        launch.extendWithPath(path, Offset.zero);
+        path = launch;
+      }
+      return MazeTravelStrand(path, duration);
+    }
+
     final strands = <MazePulse, MazeTravelStrand>{};
     if (!run.justLaunched) {
       for (final pulse in run.visiblePulses) {
@@ -53,41 +102,74 @@ class MazePlaybackBeat {
         if (run.ending != null && departures[pulse] != previous) continue;
         final endsAtCenter =
             pulse.heldInCoil || pulse.emitting || run.ending != null;
-        var path = layout.lanePath(
+        strands[pulse] = strandTo(
+          pulse,
           pulse.position,
-          (a: entry, b: endsAtCenter ? -1 : pulse.heading),
-          run: run,
-          rotatingTip: run.sheet.onPlate(pulse.position),
+          pulse.incoming!,
+          endsAtCenter ? -1 : pulse.heading,
+          run.travelTimeFor(pulse),
         );
-        if (centerStarts.contains(pulse) ||
-            (!departures.containsKey(pulse) &&
-                centerStarts.any((parent) => departures[parent] == previous))) {
-          final launch = layout.lanePath(
-            previous,
-            (a: -1, b: pulse.incoming!),
-            run: run,
-            rotatingTip: run.plateAt(previous) >= 0,
-          );
-          launch.extendWithPath(path, Offset.zero);
-          path = launch;
-        }
-        strands[pulse] = MazeTravelStrand(path, run.travelTimeFor(pulse));
       }
     }
 
-    final clockPulses = <Cell, double>{};
-    if (!reduceMotion) {
-      for (final read in run.clockReads) {
-        if (strands[read.pulse] case final strand?) {
-          final pulse = read.pulse;
-          strand.syncClock(
-            layout.point(pulse.position),
-            layout.localPoint(headings[pulse.incoming!]),
-          );
-        }
-        if (read.turn != 0) clockPulses[read.at] = .5 / run.worldBeatDuration;
+    for (final read in run.clockReads) {
+      if (strands[read.pulse] case final strand?) {
+        final pulse = read.pulse;
+        strand.syncContact(
+          layout.point(pulse.position),
+          layout.localPoint(headings[pulse.incoming!]),
+          .5,
+        );
       }
     }
+    final approaches = <MazePulse, MazeTravelStrand>{};
+    final fittingPulses = <FittingPulse>[];
+    final duration = run.worldBeatDuration;
+    for (final contact in run.fittingContacts) {
+      var time = 0.0;
+      if (!reduceMotion) {
+        switch (contact.kind) {
+          case FittingContactKind.source:
+            break;
+          case FittingContactKind.beam:
+            time = 1;
+          case FittingContactKind.radio:
+            time = run.arrivingRadio
+                .where((wave) => wave.receivers.contains(contact.at))
+                .map((wave) => layout.wavefront(wave).arrivalPhase(contact.at))
+                .reduce(math.max);
+          case FittingContactKind.fiber:
+            final pulse = contact.pulse!;
+            final clock = run.clockReads.any((read) => read.pulse == pulse);
+            final tx = run.sheet.radioMounts[contact.at]?.transmits == true;
+            final endpointTime = clock || tx ? .5 : 1.0;
+            final strand =
+                strands[pulse] ??
+                approaches.putIfAbsent(
+                  pulse,
+                  () => strandTo(
+                    pulse,
+                    contact.position,
+                    contact.heading!,
+                    -1,
+                    endpointTime,
+                  ),
+                );
+            if (clock ||
+                tx ||
+                pulse.heldInCoil ||
+                pulse.emitting ||
+                approaches.containsKey(pulse) ||
+                run.ending != null) {
+              time = clock ? .5 : strand.duration;
+            } else {
+              time = strand.contactTime(layout.point(contact.position));
+            }
+        }
+      }
+      fittingPulses.add((at: contact.at, phase: time / duration));
+    }
+    fittingPulses.sort((a, b) => a.phase.compareTo(b.phase));
     final turns = <int, List<ClockTurn>>{};
     for (final turn in run.clockTurns) {
       if (turn.ends > start) (turns[turn.target] ??= []).add(turn);
@@ -96,7 +178,9 @@ class MazePlaybackBeat {
       before,
       after,
       strands,
-      clockPulses,
+      approaches,
+      departingSignals,
+      fittingPulses,
       turns,
       start,
       run.worldBeatDuration,
@@ -105,7 +189,21 @@ class MazePlaybackBeat {
 
   final List<int> before, after;
   final Map<MazePulse, MazeTravelStrand> strands;
-  final Map<Cell, double> clockPulses;
+  final Map<MazePulse, MazeTravelStrand> approaches;
+  final Map<MazePulse, TravelSignal> departingSignals;
+  final List<FittingPulse> fittingPulses;
+
+  bool reached(Cell cell, double progress) => fittingPulses.every(
+    (pulse) => pulse.at != cell || progress >= pulse.phase,
+  );
+
+  double outgoingRadioPhase(Cell cell, double progress) {
+    final launch = elapsed(
+      fittingPulses.firstWhere((pulse) => pulse.at == cell).phase,
+    );
+    return ((opticalPhase(progress) - launch) / (1 - launch)).clamp(0.0, 1.0);
+  }
+
   final Map<int, List<ClockTurn>> _turns;
   final double _worldStart;
   final double duration;
@@ -164,32 +262,59 @@ class MazeTravelStrand {
   Offset pointAt(double distance) =>
       _metric.getTangentForOffset(distance * _scale)!.position / _scale;
 
-  double? _clockCenter;
+  ({double distance, double time})? _contact;
+  double? get contactTimeOnStrand => _contact?.time;
 
   double distanceAt(double elapsed) {
     final phase = math.min(elapsed, duration);
-    final center = _clockCenter;
-    if (center == null) return length * phase / duration;
-    return phase <= .5
-        ? center * (2 * phase)
-        : lerpDouble(center, length, (phase - .5) / (duration - .5))!;
+    final contact = _contact;
+    if (contact == null) return length * phase / duration;
+    final (distance: center, :time) = contact;
+    return phase <= time
+        ? center * (phase / time)
+        : lerpDouble(center, length, (phase - time) / (duration - time))!;
   }
 
   // CLK reads at the center of a bit step. The two drawn halves may have
   // different lengths, especially on the lead from a launch or a rim.
-  void syncClock(Offset center, Offset direction) {
+  void syncContact(Offset center, Offset direction, double time) {
+    _contact = (distance: _distanceToContact(center, direction), time: time);
+  }
+
+  double contactTime(Offset center) {
+    // A curved route, such as an inline dock on a bend, can pass under the
+    // fitting without crossing its geometric center.
+    var before = 0.0;
+    var after = length;
+    for (var i = 0; i < 24; i++) {
+      final left = (2 * before + after) / 3;
+      final right = (before + 2 * after) / 3;
+      if ((pointAt(left) - center).distanceSquared <
+          (pointAt(right) - center).distanceSquared) {
+        after = right;
+      } else {
+        before = left;
+      }
+    }
+    final distance = (before + after) / 2;
+    final time = duration * distance / length;
+    _contact = (distance: distance, time: time);
+    return time;
+  }
+
+  double _distanceToContact(Offset center, Offset direction) {
     var before = 0.0;
     var after = length;
     for (var i = 0; i < 16; i++) {
       final middle = (before + after) / 2;
       final delta = pointAt(middle) - center;
-      if (delta.dx * direction.dx + delta.dy * direction.dy < 0) {
+      if (delta.dx * direction.dx + delta.dy * direction.dy < -1e-5) {
         before = middle;
       } else {
         after = middle;
       }
     }
-    _clockCenter = after;
+    return after;
   }
 
   Path extractPath(double from, double to) =>

@@ -21,7 +21,9 @@ Offset paintedBitPosition(WidgetTester tester, {bool carriesToken = false}) {
   tester.widget<CustomPaint>(board).painter!.paint(canvas, tester.getSize(board));
   final calls = canvas.invocations.map((entry) => entry.invocation);
   if (carriesToken) {
-    final face = calls.lastWhere((call) => call.memberName == #drawRRect);
+    final face = calls.lastWhere((call) =>
+        call.memberName == #drawRRect &&
+        ((call.positionalArguments.first as RRect).outerRect.width - .52).abs() < .001);
     return (face.positionalArguments.first as RRect).center;
   }
   final badge = calls.lastWhere((call) =>
@@ -173,7 +175,15 @@ void main() {
         var finished = false;
         for (var frame = 1; frame < 200; frame++) {
           await t.pump(const Duration(milliseconds: 12));
-          reachedToken |= find.text('Beat 3').evaluate().isNotEmpty;
+          if (!reachedToken) {
+            final board = find.byKey(const ValueKey('maze-fibers'));
+            final canvas = TestRecordingCanvas();
+            t.widget<CustomPaint>(board).painter!.paint(canvas, t.getSize(board));
+            reachedToken = canvas.invocations.any((entry) =>
+                entry.invocation.memberName == #drawRRect &&
+                ((entry.invocation.positionalArguments.first as RRect)
+                        .outerRect.width - .52).abs() < .001);
+          }
           if (filled && find.byKey(const ValueKey('maze-delivery-result')).evaluate().isNotEmpty) {
             finished = true;
             break;
@@ -408,20 +418,18 @@ void main() {
       await openSheet(t, sheet, style, reduceMotion: false);
       await replayFit(t, routes[2]!.first.fits.single);
       await settleArtworkFit(t);
-      final project = boardPaintProjection(t);
-      final pitch = (project(const Offset(1, 0)) - project(Offset.zero)).distance;
-      final token = layout.point(const Cell(1, 0));
-      final edge = token - Offset(0, .46 * MazeBoardLayout.deviceScale(pitch));
-      final resting = await sampleBoard(t, layout, edge);
+      const token = Cell(1, 0);
+      expect(hasHalo(t, style, layout, token), isFalse);
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       final beat = JunctionMazeRoom.beatDurationFor(sheet);
       await pumpToBeat(t, 3);
-      await t.pump(const Duration(milliseconds: 70));
-      expect(await sampleBoard(t, layout, edge), isNot(resting));
-      await t.pump(beat);
-      await t.pump(beat);
-      expect(await sampleBoard(t, layout, edge), resting);
+      await t.pump(beat * .25);
+      expect(hasHalo(t, style, layout, token), isFalse);
+      await t.pump(beat * .55);
+      expect(hasHalo(t, style, layout, token), isTrue);
+      await t.pump(beat * 2);
+      expect(hasHalo(t, style, layout, token), isFalse);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
     });
