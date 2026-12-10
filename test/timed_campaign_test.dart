@@ -369,6 +369,8 @@ void main() {
     'Double Watch uses the same coil twice to serialize the OUT arrivals',
     () {
       final sheet = timedPassages.sheets[19];
+      expect(sheet.plates.map((plate) => plate.side), [2, 2]);
+      const splitter = Cell(2, 1);
       const coil = Cell(6, 2);
       const out = Cell(1, 5);
       for (final (index, route) in timedBuilds[19].indexed) {
@@ -376,6 +378,7 @@ void main() {
         final visited = {sheet.source};
         final holds = <(int, Cell)>[];
         final writes = <int>[];
+        final splits = <Cell>[];
         while (run.ending == null && run.beat < 60) {
           final previous = run.outputFilled;
           run.step();
@@ -384,10 +387,14 @@ void main() {
             writes.add(run.beat);
             visited.add(out);
           }
+          if (run.activatedFittings.contains(splitter)) {
+            splits.add(run.fittingPosition(splitter));
+          }
           if (run.activatedFittings.contains(coil)) {
             holds.add((run.beat, run.fittingPosition(coil)));
           }
         }
+        expect(splits, [const Cell(2, 2)]);
         final offset = 10 * index;
         expect(holds, [(21 + offset, coil), (33 + offset, const Cell(6, 3))]);
         expect(writes, [42 + offset, 43 + offset]);
