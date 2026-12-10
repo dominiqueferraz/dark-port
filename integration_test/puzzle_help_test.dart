@@ -126,8 +126,10 @@ void main() {
       }
       await tap(find.byTooltip('Playback speed 1×'));
       expect(find.widgetWithText(IconButton, '2×'), findsOneWidget);
+      await capture('speed-2x');
       await tap(find.byTooltip('Playback speed 2×'));
       expect(find.widgetWithText(IconButton, '4×'), findsOneWidget);
+      await capture('speed-4x');
       await tester.tap(find.byTooltip('Play'));
       final delivery = find.byKey(const ValueKey('maze-delivery-result'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));

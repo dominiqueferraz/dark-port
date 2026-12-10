@@ -140,9 +140,6 @@ List<IconButton> puzzleTools(
       tooltip: context.t('Playback speed {speed}×', {'speed': playbackSpeed}),
       padding: EdgeInsets.zero,
       onPressed: onCyclePlaybackSpeed,
-      style: IconButton.styleFrom(
-        backgroundColor: accelerated ? accent.withValues(alpha: .16) : null,
-      ),
       icon: ExcludeSemantics(
         child: FittedBox(
           fit: BoxFit.scaleDown,

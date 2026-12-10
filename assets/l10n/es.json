@@ -538,7 +538,7 @@
   "Play and Pause": "Jugar y pausar",
   "Playback speed {speed}×": "Velocidad de reproducción {speed}×",
   "Playback speed": "Velocidad de reproducción",
-  "Tap the speed beside Play to cycle from 1× to 2× to 4× and back to 1×. You can change speed during a run.": "Toca la velocidad junto a Jugar para pasar de 1× a 2×, luego a 4× y de vuelta a 1×. Puedes cambiar la velocidad durante el recorrido.",
+  "Tap the multiplier beside Play to cycle from 1× to 2× to 4× and back to 1×. You can change speed during a run.": "Toca el multiplicador junto a Jugar para pasar de 1× a 2×, luego a 4× y de vuelta a 1×. Puedes cambiar la velocidad durante el recorrido.",
   "Play advances the bits one beat at a time. Longer puzzles play at a quicker pace. Plates turn or slide within a beat. Pause holds the current motion, and Play resumes it.": "Jugar hace avanzar los bits un pulso a la vez. Los puzles más largos tienen un ritmo más rápido. Las placas giran o se deslizan durante un pulso. Pausar detiene el movimiento y Jugar lo reanuda.",
   "After a run, tap Replay to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.": "Al terminar el recorrido, toca Volver a jugar para repetir el mismo montaje. Toca Volver al inicio para editarlo con las piezas en su sitio.",
   "Undo, Redo and Erase": "Deshacer, Rehacer y Borrar",

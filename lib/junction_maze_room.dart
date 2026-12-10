@@ -1231,7 +1231,7 @@ const moveFittingRule =
 const fittingSignalRule =
     'A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery. Fittings mounted on a plate travel with it.';
 const playbackSpeedRule =
-    'Tap the speed beside Play to cycle from 1× to 2× to 4× and back to 1×. You can change speed during a run.';
+    'Tap the multiplier beside Play to cycle from 1× to 2× to 4× and back to 1×. You can change speed during a run.';
 const trayRule =
     'Below the Tray heading, each row shows up to four parts with their remaining counts. While editing, hold it to see the part name and rule. Used-up parts disappear. Unused parts stay visible and dimmed during playback. Tap Rewind to use them again.';
 const copyClockRule =
