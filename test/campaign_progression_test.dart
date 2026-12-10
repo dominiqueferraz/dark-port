@@ -94,6 +94,19 @@ Iterable<JunctionMaze> routeEdits(MazeBuild build) sync* {
 }
 
 void main() {
+  test('crossings do not fill an otherwise empty fixed plate', () {
+    final redundantPlates = [
+      for (final sheet in allMazeSheets)
+        for (final plate in sheet.plates)
+          if (!plate.rotates &&
+              plate.railOffset == null &&
+              sheet.junctions.keys.where(plate.contains).length ==
+                  plate.side * plate.side)
+            '${sheet.number} ${sheet.title} at ${cellLabel(plate.origin)}',
+    ];
+    expect(redundantPlates, isEmpty);
+  });
+
   for (final sheet in allMazeSheets) {
     test('${sheet.number} saves a bonus for an alternate build', () {
       final runs = referenceBuilds(sheet).toList();

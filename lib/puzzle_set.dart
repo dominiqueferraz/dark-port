@@ -369,7 +369,7 @@ final _sheets = [
     title: 'Change Bit',
     objective: 'Deliver 0 to R0.',
     routeGoal: MazeRouteGoal.zeroAtToken,
-    frames: const [(Cell(1, 1), 1, false)],
+    frames: const [],
     rows: const [
       '.┌──┐',
       '╶a──┘',

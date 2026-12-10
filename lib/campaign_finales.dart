@@ -141,7 +141,7 @@ final _branchLoops = [
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 20,
     coverageStar: true,
-    frames: const [(Cell(2, 2), 2, false)],
+    frames: const [],
     rows: const [
       '╶┐┌┬┐',
       '┌ba┤│',
