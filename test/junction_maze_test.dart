@@ -1225,7 +1225,15 @@ void main() {
       expect(find.byKey(const ValueKey('part-drag-preview')), findsNothing);
       await drag.up();
       await t.tap(find.byTooltip('Play'));
-      await until(find.byTooltip('Replay'));
+      final playAgain = find.byTooltip('Play Again');
+      final playAgainGlyph = find.descendant(
+        of: playAgain,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SheetIcon && widget.glyph == SheetGlyph.play,
+        ),
+      );
+      await until(playAgain);
+      expect(playAgainGlyph, findsOneWidget);
       expect(t.widget<TrayPartFace>(face).enabled, isFalse);
       await tap(find.byTooltip('Rewind'));
       expect(t.widget<TrayPartFace>(face).enabled, isTrue);
@@ -1292,7 +1300,8 @@ void main() {
           t.widget<DecoratedBox>(circle).decoration as BoxDecoration;
       expect(decoration.shape, BoxShape.circle);
       expect(decoration.color, const Color(0xff276339));
-      await t.tap(find.byTooltip('Replay'));
+      expect(playAgainGlyph, findsOneWidget);
+      await t.tap(playAgain);
       await t.pump();
       expect(find.text('Beat 1'), findsOneWidget);
       expect(mark, findsNothing);
@@ -1324,6 +1333,16 @@ void main() {
         matching: find.byType(SheetCompletionTick),
       );
       expect(cardTick, findsOneWidget);
+      expect(find.byTooltip('Second Pass · Play Again'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: first,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is SheetIcon && widget.glyph == SheetGlyph.play,
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(
         t.getRect(cardTick).left,
         greaterThan(t.getRect(find.text('SECOND PASS')).right),

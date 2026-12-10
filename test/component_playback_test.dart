@@ -181,7 +181,7 @@ void main() {
           final pos = paintedBitPosition(t, carriesToken: reachedToken);
           final distance = (pos - last).distance;
           expect(distance, lessThan(.071), reason: 'Frame $frame: $last to $pos');
-          if (find.byTooltip('Replay').evaluate().isNotEmpty) {
+          if (find.byTooltip('Play Again').evaluate().isNotEmpty) {
             final tip = layout.joint(const Cell(2, 0), const Cell(2, 1));
             expect((pos - tip).distance, lessThan(.002));
             await t.pump(const Duration(milliseconds: 200));
@@ -348,7 +348,7 @@ void main() {
           await t.tap(find.byTooltip('Play'));
           await t.pump();
           final frameDuration = Duration(milliseconds: 4 ~/ speed);
-          final replay = find.byTooltip('Replay');
+          final replay = find.byTooltip('Play Again');
           var movedDuringTurn = false;
           var sawClockApproach = false;
           var frames = 0;
@@ -466,7 +466,7 @@ void main() {
             find.byKey(const ValueKey('maze-delivery-result')),
             findsOneWidget,
           );
-          expect(find.byTooltip('Replay'), findsOneWidget);
+          expect(find.byTooltip('Play Again'), findsOneWidget);
         },
       );
     }
@@ -583,7 +583,7 @@ void main() {
         await t.tap(find.byTooltip('Play'));
         await t.pump();
         await t.pump(JunctionMazeRoom.beatDurationFor(sheet) * 60);
-        expect(find.byTooltip('Replay'), findsOneWidget);
+        expect(find.byTooltip('Play Again'), findsOneWidget);
         expect(await sample(empty + edge), ghost);
         expectFaintOutline(await sample(center + edge), filledOutline, background);
         await t.tap(find.byTooltip('Rewind'));

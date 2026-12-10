@@ -232,7 +232,7 @@ class _SheetPickerState extends State<SheetPicker> {
       !unlocked
           ? 'Locked'
           : complete
-          ? 'Replay'
+          ? 'Play Again'
           : 'Start',
     );
     final title = context.t(level.title);
@@ -259,8 +259,6 @@ class _SheetPickerState extends State<SheetPicker> {
       complete: complete,
       icon: !unlocked
           ? const Icon(Icons.lock_outline, size: 13)
-          : complete
-          ? const SheetIcon(SheetGlyph.reset, size: 13)
           : const SheetIcon(SheetGlyph.play, size: 13),
       awards: FittedBox(
         fit: BoxFit.scaleDown,

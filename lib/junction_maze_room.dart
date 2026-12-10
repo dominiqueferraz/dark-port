@@ -1162,12 +1162,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         playLabel: playing
             ? 'Pause'
             : end != null
-            ? 'Replay'
+            ? 'Play Again'
             : 'Play',
         playIcon: playing
             ? const Icon(Icons.pause, size: 20)
-            : end != null
-            ? const Icon(Icons.replay, size: 20)
             : const SheetIcon(SheetGlyph.play),
         playbackSpeed: playbackSpeed,
         onCyclePlaybackSpeed: cyclePlaybackSpeed,
@@ -1211,6 +1209,8 @@ const fittingSignalRule =
     'The moving digit follows the fiber through each fitting. A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery. Fittings mounted on a plate travel with it.';
 const playbackSpeedRule =
     'Tap the multiplier beside Play to cycle from 1× to 2× to 4× and back to 1×. The whole board changes speed and beat counts stay the same.';
+const playAgainRule =
+    'After a run, tap Play Again to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.';
 const trayRule =
     'Scroll the parts below the fixed Tray heading. Each row shows up to four parts with their remaining counts. While editing, hold it to see the part name and rule. Used-up parts disappear. Unused parts stay visible and dimmed during playback. Tap Rewind to use them again.';
 const copyClockRule =
@@ -1283,6 +1283,7 @@ class MazePartRules extends StatelessWidget {
       const HelpEntry(title: 'Fitting signals', description: fittingSignalRule),
       const HelpEntry(title: 'Terminal signals', description: terminalSignalsRule),
       const HelpEntry(title: 'Playback speed', description: playbackSpeedRule),
+      const HelpEntry(title: 'Play Again', description: playAgainRule),
       const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
     ],

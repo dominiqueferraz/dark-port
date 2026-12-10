@@ -159,7 +159,7 @@ void main() {
       }
       expect(marker, findsOneWidget);
       expect(t.widget<Semantics>(marker).properties.label, 'Open joint at D2.');
-      expect(find.byTooltip('Replay'), findsOneWidget);
+      expect(find.byTooltip('Play Again'), findsOneWidget);
       await t.pump(const Duration(seconds: 1));
       expect(
         marker,
