@@ -501,6 +501,16 @@ class SourceRouteAudit {
     int beatLimit = 640,
     int pulseLimit = 256,
   }) {
+    final opening = JunctionMaze(sheet: sheet);
+    for (final fitting in sheet.fixtures.where((f) => f.part == FiberPart.invert)) {
+      final inlet = (fitting.heading + 2) % 4;
+      final lanes = opening.lanesAt(fitting.at) ?? const <FiberLane>[];
+      if (!lanes.any((lane) => lane.a == inlet || lane.b == inlet)) {
+        final seat = cellLabel(fitting.at);
+        findings['unsupported-not/$seat'] =
+            'Printed NOT at $seat has no printed fiber at its reading inlet.';
+      }
+    }
     final launches = builds.toList();
     final configuredJunctions = {
       for (final run in launches)

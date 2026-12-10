@@ -477,7 +477,7 @@ final _sheets = [
       BuildTool.invert: 1,
     },
     fixtures: const [
-      FiberReceiver(Cell(9, 4), 1, FiberPart.invert),
+      FiberReceiver(Cell(8, 4), 2, FiberPart.invert),
       FiberReceiver(Cell(1, 2), 3, FiberPart.output),
       FiberReceiver(Cell(0, 6), 3, FiberPart.token),
     ],

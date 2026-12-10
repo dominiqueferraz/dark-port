@@ -612,7 +612,21 @@ void main() {
         for (final (_, at, _) in route.fits.where((a) => a.$1 == BuildTool.clock)) {
           final run = assemble(slot, route);
           reverseClock(run, at);
-          play(run);
+          if (slot == 11) {
+            final printed = run.sheet.fixtures.singleWhere((f) => f.part == FiberPart.invert);
+            final flips = <(int, int)>[];
+            while (run.ending == null && run.beat < 250) {
+              final incoming = run.digit;
+              run.step();
+              if (run.activatedFittings.contains(printed.at)) {
+                flips.add((incoming, run.digit));
+              }
+            }
+            expect(flips, [(1, 0)]);
+            expect(run.ending, MazeEnding.wrongOutput);
+          } else {
+            play(run);
+          }
           expect(run.ending!.won, isFalse);
           expect(run.outputFilled, lessThan(3));
           expect(run.solutionStars, 0);

@@ -418,7 +418,7 @@
   "Paper": "Papel",
   "Joins opposite fiber ends. The bit crosses the join at fiber speed. Tap the fitted piece to turn it.": "Une extremos opuestos de la fibra. El bit atraviesa la unión a la misma velocidad. Toca la pieza colocada para girarla.",
   "Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.": "Une extremos contiguos de la fibra con una curva de 90°. Toca la pieza colocada para girarla.",
-  "NOT flips a bit that follows the arrow. On a free straight fiber, tap NOT to reverse it. In a plate socket, NOT supplies its own straight fiber. Tap to turn it a quarter turn. It moves with the plate.": "NOT invierte el bit que sigue la flecha. En una fibra recta libre, toca NOT para invertir la flecha. En un hueco de la placa, NOT incluye su propia fibra recta. Tócalo para girarlo un cuarto de vuelta. Se mueve con la placa.",
+  "NOT flips a bit that follows the arrow. A printed NOT is already attached to the fiber. On a free straight fiber, tap NOT to reverse it. In a plate socket, NOT supplies its own straight fiber. Tap to turn it a quarter turn. It moves with the plate.": "NOT invierte el bit que sigue la flecha. Si está impreso, ya está conectado a la fibra. En una fibra recta libre, toca NOT para invertir la flecha. En un hueco de la placa, NOT incluye su propia fibra recta. Tócalo para girarlo un cuarto de vuelta. Se mueve con la placa.",
   "Move or remove a part": "Mover o retirar una pieza",
   "Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.": "Arrastra una pieza o un lector que hayas colocado hasta un punto compatible para moverlo. Suéltalo donde no encaje para devolverlo a la bandeja.",
   "Return to tray": "Devolver a la bandeja",

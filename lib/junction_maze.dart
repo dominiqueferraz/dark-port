@@ -249,7 +249,7 @@ enum BuildTool {
     coincidence => 'SYNC releases one 1 when exactly one 1 enters from behind the arrow and one from the side on the same beat. The output carries their tokens. Each beat starts with empty inlets. The two digits show arrivals on this beat. A cross marks multiple arrivals at one inlet.',
     and => 'AND sends 1 if both inputs are 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
     or => 'OR sends 1 if at least one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
-    invert => 'NOT flips a bit that follows the arrow. On a free straight fiber, tap NOT to reverse it. In a plate socket, NOT supplies its own straight fiber. Tap to turn it a quarter turn. It moves with the plate.',
+    invert => 'NOT flips a bit that follows the arrow. A printed NOT is already attached to the fiber. On a free straight fiber, tap NOT to reverse it. In a plate socket, NOT supplies its own straight fiber. Tap to turn it a quarter turn. It moves with the plate.',
   };
 
   FiberLane laneAt(int direction) => switch (this) {
