@@ -31,6 +31,7 @@ void main() {
 
     await pinchBoard(tester, viewport.center, fromRadius: 64, toRadius: 20);
     await tester.tap(find.byTooltip('Play'));
+    await tester.pump();
     await tester.pump(JunctionMazeRoom.beatDurationFor(sheet) * route.beats);
     expect(find.byKey(const ValueKey('maze-delivery-result')), findsOneWidget);
     await tester.pumpAndSettle(); // Let the receiver’s delivery pulse finish.

@@ -14,6 +14,20 @@ import 'support/maze_replay.dart';
 import 'support/rail_builds.dart';
 import 'support/timed_builds.dart';
 
+Offset paintedBitPosition(WidgetTester tester, {bool carriesToken = false}) {
+  final board = find.byKey(const ValueKey('maze-fibers'));
+  final canvas = TestRecordingCanvas();
+  tester.widget<CustomPaint>(board).painter!.paint(canvas, tester.getSize(board));
+  final calls = canvas.invocations.map((entry) => entry.invocation);
+  if (carriesToken) {
+    final face = calls.lastWhere((call) => call.memberName == #drawRRect);
+    return (face.positionalArguments.first as RRect).center;
+  }
+  final badge = calls.lastWhere((call) =>
+      call.memberName == #drawCircle && call.positionalArguments[1] == .2);
+  return badge.positionalArguments.first as Offset;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -62,6 +76,43 @@ void main() {
   });
 
   for (final style in SheetStyle.playerThemes) {
+    for (final route in routes[1]!) {
+      final withToken = route == routes[1]!.first;
+      testWidgets(
+        '${style.name} carries the bit through the fitted Straight at fiber speed '
+        'on the ${route.beats}-beat First Fiber route',
+        (t) async {
+          final sheet = MazeSheet.atSlot(1);
+          await openSheet(t, sheet, style, reduceMotion: false);
+          await replayFit(t, route.fits.single);
+          for (final (cell, taps) in route.junctions) {
+            for (var i = 0; i < taps; i++) {
+              await t.tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
+              await t.pump();
+            }
+          }
+          await settleArtworkFit(t);
+          await t.tap(find.byTooltip('Play'));
+          await t.pump();
+          final throughSocket = withToken ? 5 : 3;
+          await pumpToBeat(t, throughSocket);
+          final start = paintedBitPosition(t, carriesToken: withToken);
+          const frame = Duration(milliseconds: 18);
+          final frames = withToken ? 5 : 8;
+          for (var i = 1; i <= frames; i++) {
+            await t.pump(frame);
+            final delta = paintedBitPosition(t, carriesToken: withToken) - start;
+            // This sheet travels one drawing unit in 180 ms.
+            final expected = withToken ? Offset(0, .1 * i) : Offset(-.1 * i, 0);
+            expect((delta - expected).distance, lessThan(.002),
+                reason: 'Frame $i crossing the fitted Straight');
+          }
+          await t.pump(const Duration(seconds: 2));
+          expect(find.byKey(const ValueKey('maze-delivery-result')), findsOneWidget);
+        },
+      );
+    }
+
     testWidgets('${style.name} keeps the held bit on the turning coil', (t) async {
       final sheet = timedPassages.sheets[2];
       final layout = MazeBoardLayout(sheet);
@@ -71,9 +122,7 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       final beat = JunctionMazeRoom.beatDurationFor(sheet);
-      for (var n = 1; n < 6; n++) {
-        await t.pump(beat);
-      }
+      await pumpToBeat(t, 6);
       await t.pump(beat ~/ 2);
       expect(find.text('Beat 6'), findsOneWidget);
       // Halfway from west to north, sample the signal beside its white numeral.
@@ -99,9 +148,7 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       final beat = JunctionMazeRoom.beatDurationFor(sheet);
-      await t.pump(beat);
-      await t.pump(beat);
-      expect(find.text('Beat 3'), findsOneWidget);
+      await pumpToBeat(t, 3);
       await t.pump(const Duration(milliseconds: 70));
       expect(await sampleBoard(t, layout, edge), isNot(resting));
       await t.pump(beat);
@@ -123,9 +170,9 @@ void main() {
       (slidingPlates.sheets.first, ferry.fits, ferry.junctions, ferry.beats),
     ]) {
       testWidgets(
-        '${style.name} plays ${sheet.title} at one beat per interval',
+        '${style.name} plays ${sheet.title} at one beat per interval with Reduce Motion',
         (t) async {
-          await openSheet(t, sheet, style, reduceMotion: false);
+          await openSheet(t, sheet, style);
           for (final action in fits) {
             await replayFit(t, action);
           }
@@ -160,15 +207,8 @@ void main() {
       '${style.name} applies 2× and 4× to the current playback beat',
       (t) async {
         final sheet = MazeSheet.atSlot(1);
-        final route = routes[1]!.first;
         await openSheet(t, sheet, style, reduceMotion: false);
-        await replayFit(t, route.fits.single);
-        for (final (cell, taps) in route.junctions) {
-          for (var i = 0; i < taps; i++) {
-            await t.tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
-            await t.pump();
-          }
-        }
+        await replayFit(t, routes[1]!.last.fits.single);
 
         Finder speedButton(int speed) =>
             find.widgetWithText(IconButton, '$speed×');
@@ -180,31 +220,25 @@ void main() {
         await t.tap(play);
         await t.pump();
 
-        final normal = JunctionMazeRoom.beatDurationFor(sheet);
-        const tick = Duration(microseconds: 1);
-        await t.pump(normal ~/ 2 - tick);
-        expect(find.text('Beat 1'), findsOneWidget);
-        await t.pump(tick);
-        expect(find.text('Beat 2'), findsOneWidget);
+        await pumpToBeat(t, 3);
+        const frame = Duration(milliseconds: 18);
+        Future<void> expectTravel(int speed) async {
+          final start = paintedBitPosition(t);
+          await t.pump(frame);
+          final delta = paintedBitPosition(t) - start;
+          expect(delta.dx, closeTo(-.1 * speed, .002));
+          expect(delta.dy, closeTo(0, .002));
+        }
 
-        await t.pump(normal ~/ 4);
-        await t.tap(speedButton(2));
-        await t.pump();
-        expect(speedButton(4), findsOneWidget);
-        await t.pump(normal ~/ 8 - tick);
-        expect(find.text('Beat 2'), findsOneWidget);
-        await t.pump(tick);
-        expect(find.text('Beat 3'), findsOneWidget);
-        await t.pump(normal ~/ 4);
-        expect(find.text('Beat 4'), findsOneWidget);
-
-        await t.tap(speedButton(4));
-        await t.pump();
-        expect(speedButton(1), findsOneWidget);
-        await t.pump(normal - tick);
-        expect(find.text('Beat 4'), findsOneWidget);
-        await t.pump(tick);
-        expect(find.text('Beat 5'), findsOneWidget);
+        await expectTravel(2);
+        for (final (speed, next) in [(2, 4), (4, 1)]) {
+          final before = paintedBitPosition(t);
+          await t.tap(speedButton(speed));
+          await t.pump();
+          expect(speedButton(next), findsOneWidget);
+          expect(paintedBitPosition(t), before);
+          await expectTravel(next);
+        }
         await t.tap(find.byTooltip('Rewind'));
         await t.pump();
       },
@@ -219,7 +253,10 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       const lastMillisecond = Duration(milliseconds: 1);
-      final halfBeat = JunctionMazeRoom.beatDurationFor(sheet) * .5;
+      final layout = MazeBoardLayout(sheet);
+      final exit = layout.joint(const Cell(4, 1), const Cell(3, 1));
+      final halfBeat = JunctionMazeRoom.beatDurationFor(sheet) *
+          ((exit - layout.point(sheet.source)).distance / 2);
       await t.pump(halfBeat);
       expect(find.text('Beat 1'), findsOneWidget);
 
@@ -229,7 +266,7 @@ void main() {
       await t.pump();
       await t.pump(halfBeat - lastMillisecond);
       expect(find.text('Beat 1'), findsOneWidget);
-      await t.pump(lastMillisecond);
+      await t.pump(lastMillisecond * 2);
       expect(find.text('Beat 2'), findsOneWidget);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();

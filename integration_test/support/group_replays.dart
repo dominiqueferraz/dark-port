@@ -114,12 +114,9 @@ void replayGroup({
           }
           await tester.tap(find.byTooltip('Play'));
           final result = find.byKey(const ValueKey('maze-delivery-result'));
-          final budgetPerBeat =
-              JunctionMazeRoom.beatDurationFor(sheet) +
-              const Duration(milliseconds: 35);
-          final deadline = DateTime.now().add(
-            const Duration(seconds: 3) + budgetPerBeat * route.beats,
-          );
+          final counter = find.textContaining(RegExp(r'^Beat \d+$'));
+          final stalled = Stopwatch()..start();
+          int? lastBeat;
           final frame = switch (sheet.progressId) {
             'timed-one-beat-later' => (5, 'held'),
             'timed-two-shutters' => (6, 'held'),
@@ -130,8 +127,15 @@ void replayGroup({
           };
           var pending = captureBoards && routeIndex == 0 ? frame : null;
           while (result.evaluate().isEmpty &&
-              DateTime.now().isBefore(deadline)) {
+              stalled.elapsed < const Duration(seconds: 4)) {
             await tester.pump(Duration(milliseconds: pending == null ? 120 : 30));
+            final label = tester.widgetList<Text>(counter).firstOrNull?.data;
+            if (label != null) {
+              final beat = int.parse(label.substring('Beat '.length));
+              expect(beat, lessThanOrEqualTo(route.beats), reason: sheet.number);
+              if (beat != lastBeat) stalled.reset();
+              lastBeat = beat;
+            }
             if (pending case (final beat, final name)
                 when find.text('Beat $beat').evaluate().isNotEmpty) {
               await tester.pump(JunctionMazeRoom.beatDurationFor(sheet) ~/ 2);

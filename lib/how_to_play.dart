@@ -87,7 +87,7 @@ class HowToPlay extends StatelessWidget {
         const HelpEntry(title: 'Tray', description: trayRule),
         const HelpEntry(
           title: 'Play and Pause',
-          description: 'Play advances the bits one beat at a time. Longer puzzles play at a quicker pace. Plates turn or slide within a beat. Pause holds the current motion, and Play resumes it.',
+          description: 'Each fiber cell takes one beat. A bit crosses a short strand in less time than a long one. Longer puzzles play at a quicker pace. Plates turn or slide within a beat. Pause holds the current motion, and Play resumes it.',
         ),
         const HelpEntry(
           title: 'Playback speed',

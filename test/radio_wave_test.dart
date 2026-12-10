@@ -6,6 +6,7 @@ import 'package:dark_port/sheet_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/board_paint.dart' show pumpToBeat;
 import 'support/radio_builds.dart';
 import 'support/maze_replay.dart';
 
@@ -90,10 +91,7 @@ void main() {
           }
           await tap(find.byTooltip('Play'));
           final beat = JunctionMazeRoom.beatDurationFor(sheet);
-          for (var n = 2; n <= 14; n++) {
-            await t.pump(beat);
-          }
-          expect(find.text('Beat 14'), findsOneWidget);
+          await pumpToBeat(t, 14);
           const captured = 'Interference at K6 · 2 RX decoded';
           if (!reduceMotion) {
             expect(find.text('Radio bit in flight'), findsOneWidget);

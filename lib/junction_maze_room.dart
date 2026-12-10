@@ -1,8 +1,8 @@
-import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
@@ -89,10 +89,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   late var previousAngles = angles;
   late final normalBeatDuration = JunctionMazeRoom.beatDurationFor(widget.sheet);
   int playbackSpeed = 1;
-  Duration get beatDuration => normalBeatDuration ~/ playbackSpeed;
+  late Duration beatDuration = normalBeatDuration;
   late final travel = AnimationController(
     vsync: this,
-    duration: beatDuration,
+    duration: normalBeatDuration,
     animationBehavior: AnimationBehavior.preserve,
   );
   late final fittingPulses = _FittingPulses(this);
@@ -109,8 +109,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
 
   Map<MazePulse, ui.PathMetric> previousStrands = {};
   Map<MazePulse, ui.PathMetric> currentStrands = {};
-  Timer? clock;
-  bool get playing => clock != null;
+  late final Ticker clock = createTicker(tickPlayback);
+  Duration lastTick = Duration.zero;
+  Duration elapsedInBeat = Duration.zero;
+  bool get playing => clock.isActive;
   @override
   void initState() {
     super.initState();
@@ -204,7 +206,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    stop();
+    clock.dispose();
     travel.dispose();
     fittingPulses.clock.dispose();
     dragPosition.dispose();
@@ -213,9 +215,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 
   void stop() {
-    if (playing && run.ending == null) travel.stop();
-    clock?.cancel();
-    clock = null;
+    clock.stop();
   }
 
   @override
@@ -305,10 +305,25 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         currentStrands[pulse] = path.computeMetrics().first;
       }
     }
-    // Fiber, radio and moving plates all use this beat's progress.
-    travel.forward(from: 0);
+    // Every strand on a beat must reach its exit before the next step.
+    // Radio, plate motion and held bits have their own one-beat actions.
+    final fiberOnly =
+        currentStrands.isNotEmpty &&
+        currentStrands.length == run.pulses.length &&
+        !run.pulses.any((pulse) => pulse.heldInCoil) &&
+        !run.radioInFlight &&
+        run.arrivingRadio.isEmpty &&
+        run.beamFlights.isEmpty &&
+        listEquals(previousAngles, angles);
+    beatDuration = fiberOnly && !MediaQuery.disableAnimationsOf(context)
+        ? normalBeatDuration *
+              currentStrands.values.map((strand) => strand.length).reduce(math.max)
+        : normalBeatDuration;
+    travel.value = 0;
     if (run.ending != null) {
       stop();
+      travel.duration = beatDuration ~/ playbackSpeed;
+      travel.forward();
       if (run.ending!.won) widget.onCompleted?.call(run.solutionStars);
       if (run.ending == MazeEnding.radioCollision &&
           !MediaQuery.disableAnimationsOf(context) &&
@@ -385,29 +400,36 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   });
 
   void cyclePlaybackSpeed() => setState(() {
-    final wasPlaying = playing;
-    if (wasPlaying) stop();
     playbackSpeed = playbackSpeed == 4 ? 1 : playbackSpeed * 2;
-    travel.duration = beatDuration;
-    if (wasPlaying) resumePlayback();
   });
 
   void resumePlayback() {
-    if (!run.canBuild && travel.value < 1) {
-      final remaining = beatDuration * (1 - travel.value);
-      travel.forward();
-      clock = Timer(remaining, () => setState(startClock));
-    } else {
-      startClock();
+    if (run.canBuild) {
+      elapsedInBeat = Duration.zero;
+      advance();
+    }
+    if (run.ending != null) return;
+    lastTick = Duration.zero;
+    clock.start();
+  }
+
+  void tickPlayback(Duration elapsed) {
+    elapsedInBeat += (elapsed - lastTick) * playbackSpeed;
+    lastTick = elapsed;
+    if (elapsedInBeat >= beatDuration) {
+      setState(() {
+        // Carry the unused portion of the frame into the following strand.
+        while (playing && elapsedInBeat >= beatDuration) {
+          elapsedInBeat -= beatDuration;
+          advance();
+        }
+      });
+    }
+    if (playing) {
+      travel.value = elapsedInBeat.inMicroseconds / beatDuration.inMicroseconds;
     }
   }
 
-  void startClock() {
-    advance();
-    if (run.ending == null) {
-      clock = Timer.periodic(beatDuration, (_) => setState(advance));
-    }
-  }
   void fit(
     Cell cell,
     BuildTool tool, {
@@ -1978,6 +2000,7 @@ class _FiberDrawing extends CustomPainter {
           fittingPulses?.clock,
           if (!reduceMotion &&
               (currentStrands.isNotEmpty ||
+                  run.beamFlights.isNotEmpty ||
                   run.radioInFlight ||
                   run.arrivingRadio.isNotEmpty ||
                   !listEquals(previousAngles, angles)))

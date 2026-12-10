@@ -101,3 +101,11 @@ Future<void> settleArtworkFit(WidgetTester tester) async {
     await tester.pump();
   }
 }
+
+Future<void> pumpToBeat(WidgetTester tester, int beat) async {
+  final target = find.text('Beat $beat');
+  for (var i = 0; i < 3000 && target.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 4));
+  }
+  expect(target, findsOneWidget);
+}
