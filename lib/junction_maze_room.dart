@@ -1212,7 +1212,7 @@ const boardGestureRule =
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const fittingSignalRule =
-    'A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery.';
+    'A brief outline pulses around a fitting when it acts. Watch for it when a bit changes, a gate takes an input or a station accepts a delivery. Fittings mounted on a plate travel with it.';
 const playbackSpeedRule =
     'Tap the speed beside Play to cycle from 1× to 2× to 4× and back to 1×. You can change speed during a run.';
 const trayRule =
@@ -1265,9 +1265,11 @@ class MazePartRules extends StatelessWidget {
         ),
       if (sheet.clipMountRule case final rule?)
         HelpEntry(
-          title: 'Clock targets',
+          title: sheet.clockTargets.isEmpty && sheet.railTargets.isNotEmpty
+              ? 'Trip switch' : 'Clock targets',
           description: rule,
-          leading: const MazeToolIcon(BuildTool.clock),
+          leading: MazeToolIcon(sheet.clockTargets.isEmpty && sheet.railTargets.isNotEmpty
+              ? BuildTool.tripSwitch : BuildTool.clock),
         )
       else if (sheet.stock.containsKey(BuildTool.clock) &&
           sheet.stock.containsKey(BuildTool.copy))
@@ -1718,13 +1720,17 @@ void _paintRoutingPiece(
   SheetStyle sheet,
   Offset center,
   List<FiberLane> lanes,
-  Path Function(FiberLane) pathFor,
-) {
+  Path Function(FiberLane) pathFor, {
+  double faceScale = 1,
+}) {
   final junction = lanes.length == 2;
   final pen = Paint();
   if (junction) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(faceScale);
     final body = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: center, width: .94, height: .94),
+      Rect.fromCenter(center: Offset.zero, width: .94, height: .94),
       const Radius.circular(.23),
     );
     canvas.drawRRect(
@@ -1738,6 +1744,7 @@ void _paintRoutingPiece(
         ..strokeWidth = .065
         ..color = sheet.rimInk,
     );
+    canvas.restore();
   }
   for (final (i, lane) in lanes.indexed) {
     final path = pathFor(lane);
@@ -1843,7 +1850,7 @@ class _MazeFailureMark extends StatelessWidget {
     final size = (grid.pitch * .54).clamp(12.0, 24.0);
     final displayHalfWidth =
         terminalBadgeSize(FiberPart.hexDisplay).width *
-        MazeBoardLayout.deviceScale(grid.pitch) *
+        grid.layout.fittingScale(run.position, grid.pitch, FiberPart.hexDisplay) *
         grid.pitch /
         2;
     final markerOffset = switch (ending) {
@@ -2180,11 +2187,11 @@ class _FiberDrawing extends CustomPainter {
       }
     }
 
-    void targetBadge(int target, Offset center) {
+    void targetBadge(int target, Offset center, {Size size = const Size(.57, .56)}) {
       canvas.save();
       canvas.translate(center.dx, center.dy);
       final badge = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset.zero, width: .57, height: .56),
+        Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height),
         const Radius.circular(.10),
       );
       canvas.drawRRect(badge, Paint()..color = SheetStyle.mazeIvory);
@@ -2195,7 +2202,7 @@ class _FiberDrawing extends CustomPainter {
           ..strokeWidth = .04
           ..color = ink,
       );
-      lettering(board.targetMark(target), Offset.zero, .48, ink);
+      lettering(board.targetMark(target), Offset.zero, size.height * .86, ink);
       canvas.restore();
     }
 
@@ -2211,15 +2218,17 @@ class _FiberDrawing extends CustomPainter {
           ? layout.lanePath(cell, lane)
           : drawing.plateLanePath(local, lane);
       if (lanes.length == 1 && !sheet.usesEnamel) shadow(pathFor(lanes.single));
-      _paintRoutingPiece(canvas, sheet, center, lanes, pathFor);
+      _paintRoutingPiece(canvas, sheet, center, lanes, pathFor,
+          faceScale: layout.faceScale(cell, .505, 1));
     }
 
-    void drawSocket(Offset center) {
+    void drawSocket(Cell cell, Offset center) {
       if (!run.canBuild) return;
+      final width = MazeBoardLayout.socketWidth * layout.faceScale(cell, .36, 1);
       final box = Rect.fromCenter(
         center: center,
-        width: MazeBoardLayout.socketWidth,
-        height: MazeBoardLayout.socketWidth,
+        width: width,
+        height: width,
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(box, const Radius.circular(.13)),
@@ -2332,11 +2341,11 @@ class _FiberDrawing extends CustomPainter {
           false,
           layout,
         );
-        drawSocket(layout.point(mount.key));
+        drawSocket(mount.key, layout.point(mount.key));
       }
     }
     for (final cell in board.outsideSockets) {
-      drawSocket(layout.point(cell));
+      drawSocket(cell, layout.point(cell));
     }
     drawEditablePieces(-1, layout);
     for (final (index, plate) in board.plates.indexed) {
@@ -2386,7 +2395,7 @@ class _FiberDrawing extends CustomPainter {
         );
       }
       for (final local in plate.sockets) {
-        drawSocket(drawing.localPoint(local));
+        drawSocket(plate.origin + local, drawing.localPoint(local));
       }
       if (!plate.rotates) {
         for (final e in plate.fixedPlate.entries) {
@@ -2472,12 +2481,8 @@ class _FiberDrawing extends CustomPainter {
       for (final tip in contacts[index].moving) {
         drawContact(tip, plateJoint(tip) - drawing.plateOrigin);
       }
-      if (plate.railOffset != null && board.hasSeveralRails) {
-        if (plate.side > 1) {
-          targetBadge(index, drawing.rim.outerRect.topLeft + const Offset(.47, .42));
-        } else {
-          lettering(board.targetMark(index), const Offset(0, -.25), .24, sheet.usesEnamel ? ink : SheetStyle.mazeIvory);
-        }
+      if (drawing.railMark case final mark?) {
+        targetBadge(index, mark.center, size: mark.size);
       }
       canvas.restore();
     }
@@ -2505,6 +2510,44 @@ class _FiberDrawing extends CustomPainter {
       );
     }
 
+    // Fittings and held bits share the animated carrier frame.
+    double placeFitting(Cell cell) {
+      final owner = board.plateIndex(cell);
+      final center = layout.point(cell);
+      var carrierTurns = 0.0;
+      if (owner >= 0) {
+        final plate = board.plates[owner];
+        final drawing = layout.forPlate(plate);
+        void turnAround(Offset axis, double turns) {
+          carrierTurns += turns;
+          canvas.translate(axis.dx, axis.dy);
+          canvas.rotate(turns * math.pi / 2);
+          canvas.translate(-axis.dx, -axis.dy);
+        }
+
+        if (plate.railOffset != null) {
+          final shift = drawing.railTravel * angle(owner);
+          canvas.translate(shift.dx, shift.dy);
+        } else if (plate.rotates) {
+          turnAround(
+            drawing.plateOrigin + drawing.rim.center,
+            angle(owner),
+          );
+        }
+        final rotor =
+            board.rotorCells[(plate: owner, local: cell - plate.origin)];
+        if (rotor != null) {
+          final insert = board.rotors[rotor];
+          turnAround(
+            drawing.plateOrigin + drawing.localPoint(insert.center),
+            angle(board.plates.length + rotor) - insert.openingTurns,
+          );
+        }
+      }
+      canvas.translate(center.dx, center.dy);
+      return carrierTurns;
+    }
+
     void device(
       Cell cell,
       int direction,
@@ -2513,12 +2556,12 @@ class _FiberDrawing extends CustomPainter {
       FiberPart? part,
       String? numberedLabel,
     }) {
-      final c = layout.point(cell);
       final terminal =
           part == FiberPart.receiver || part == FiberPart.zeroReceiver;
       canvas.save();
-      canvas.translate(c.dx, c.dy);
-      canvas.scale(MazeBoardLayout.deviceScale(u));
+      final turns = placeFitting(cell);
+      canvas.scale(layout.fittingScale(cell, u, part));
+      canvas.rotate(-turns * math.pi / 2);
       final pulseSize = numberedLabel == null
           ? terminalBadgeSize(part)
           : const Size(1.48, 1.02);
@@ -2560,7 +2603,9 @@ class _FiberDrawing extends CustomPainter {
             u;
         canvas.restore();
       }
-      final reader = run.readerAt(cell);
+      canvas.save();
+      canvas.rotate(turns * math.pi / 2);
+      final reader = board.fixedReaders[cell];
       final inlets = reader?.inlets ?? const <int>[];
       for (final d in inlets.isEmpty ? [direction] : inlets) {
         final halfExtent = (d.isEven ? face.width : face.height) / 2;
@@ -2596,6 +2641,7 @@ class _FiberDrawing extends CustomPainter {
           _paintDirectionArrow(canvas, tip, d, sheet.ink);
         }
       }
+      canvas.restore();
       if (board.displayMark(cell) case final mark?) {
         const label = Offset(.79, -.74);
         final badge = RRect.fromRectAndRadius(
@@ -2745,7 +2791,7 @@ class _FiberDrawing extends CustomPainter {
     }
     for (final cell in board.routingSites) {
       if (run.readerAt(cell) == null || cell == dragging) {
-        drawSocket(layout.point(cell));
+        drawSocket(cell, layout.point(cell));
       }
     }
     for (final entry in board.radioMounts.entries) {
@@ -2763,6 +2809,10 @@ class _FiberDrawing extends CustomPainter {
           : received
           ? targetInk
           : ink;
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.scale(layout.faceScale(cell, .81, 1));
+      canvas.translate(-center.dx, -center.dy);
       final bounds = Rect.fromCenter(
         center: center,
         width: MazeBoardLayout.radioBadgeSize.width,
@@ -2823,44 +2873,7 @@ class _FiberDrawing extends CustomPainter {
         mount.heading,
         tint,
       );
-    }
-
-    // Use the same animated frame for the fitting and any bit held inside it.
-    double placeFitting(Cell cell) {
-      final owner = board.plateIndex(cell);
-      final center = layout.point(cell);
-      var carrierTurns = 0.0;
-      if (owner >= 0) {
-        final plate = board.plates[owner];
-        final drawing = layout.forPlate(plate);
-        void turnAround(Offset axis, double turns) {
-          carrierTurns += turns;
-          canvas.translate(axis.dx, axis.dy);
-          canvas.rotate(turns * math.pi / 2);
-          canvas.translate(-axis.dx, -axis.dy);
-        }
-
-        if (plate.railOffset != null) {
-          final shift = drawing.railTravel * angle(owner);
-          canvas.translate(shift.dx, shift.dy);
-        } else if (plate.rotates) {
-          turnAround(
-            drawing.plateOrigin + drawing.rim.center,
-            angle(owner),
-          );
-        }
-        final rotor =
-            board.rotorCells[(plate: owner, local: cell - plate.origin)];
-        if (rotor != null) {
-          final insert = board.rotors[rotor];
-          turnAround(
-            drawing.plateOrigin + drawing.localPoint(insert.center),
-            angle(board.plates.length + rotor) - insert.openingTurns,
-          );
-        }
-      }
-      canvas.translate(center.dx, center.dy);
-      return carrierTurns;
+      canvas.restore();
     }
 
     for (final d in [...board.fixtures, ...run.build.readers.values]) {
@@ -2869,8 +2882,7 @@ class _FiberDrawing extends CustomPainter {
         canvas.save();
         final carrierTurns = placeFitting(d.at);
         // Leave the supplied fiber ends visible beside the socket fitting.
-        final scale = MazeBoardLayout.deviceScale(u);
-        canvas.scale(board.isComponentSocket(d.at) ? math.min(scale, .65) : scale);
+        canvas.scale(layout.fittingScale(d.at, u, d.part));
         actionHalo(d.at, const Rect.fromLTWH(-.5, -.5, 1, 1));
         _paintClip(
           canvas,

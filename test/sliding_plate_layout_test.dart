@@ -4,12 +4,66 @@ import 'dart:ui';
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
+import 'package:dark_port/junction_maze_room.dart';
+import 'package:dark_port/sheet_style.dart';
+import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/board_paint.dart';
+import 'support/maze_replay.dart';
 import 'support/rail_builds.dart';
+import 'support/timed_builds.dart';
 
 void main() {
-  for (final (index, sheet) in slidingPlates.sheets.indexed) {
+  for (final style in SheetStyle.playerThemes) {
+    testWidgets(
+      'the token rides the first Double Transfer deck in ${style.name}',
+      (tester) async {
+        final sheet = slidingPlates.sheets[17];
+        final route = railBuilds[17].first;
+        const token = Cell(3, 2);
+        final model = assembleRoute(sheet, route);
+        await openSheet(tester, sheet, style);
+        for (final action in route.fits) {
+          await replayFit(tester, action);
+        }
+        for (final (cell, taps) in route.junctions) {
+          for (var i = 0; i < taps; i++) {
+            await tester.tap(
+              find.byKey(ValueKey('junction-${cell.x}-${cell.y}')),
+            );
+            await tester.pump();
+          }
+        }
+        final layout = MazeBoardLayout(sheet);
+        const inside = Offset(.17, .23);
+        final paper = await sampleBoard(
+          tester,
+          layout,
+          layout.point(token) + inside,
+        );
+        await tester.tap(find.byTooltip('Play'));
+        await tester.pump();
+        while (model.fittingPosition(token) == token && model.ending == null) {
+          model.step();
+          await tester.pump(JunctionMazeRoom.beatDurationFor(sheet));
+        }
+        final stop = model.fittingPosition(token);
+        expect(stop, isNot(token));
+        expect(
+          await sampleBoard(tester, layout, layout.point(stop) + inside),
+          paper,
+        );
+        await tester.tap(find.byTooltip('Rewind'));
+        await tester.pump();
+      },
+    );
+  }
+
+  for (final sheet in [
+    ...slidingPlates.sheets,
+    ...timedPassages.sheets,
+  ].where((sheet) => sheet.railTargets.isNotEmpty)) {
     test(
       '${sheet.number} keeps the fitted hardware clear at both rail stops',
       () {
@@ -26,7 +80,8 @@ void main() {
               launch.sink,
             ],
           };
-          for (final route in railBuilds[index]) {
+          final routes = sheet.group == 5 ? railBuilds : timedBuilds;
+          for (final route in routes[sheet.slot - 1]) {
             final fittings = {
               sheet.source,
               ...numbered,

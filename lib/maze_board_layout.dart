@@ -229,23 +229,30 @@ class MazeBoardLayout {
 
   // Keep a square cell pitch at both stops. Leave room beside the plate
   // and between stationary controls without stretching the moving plate.
-  late final _railColumns = _railSpacing(true);
-  late final _railRows = _railSpacing(false);
+  final _railColumns = <int, List<double>>{};
+  final _railRows = <int, List<double>>{};
 
-  List<double> _railSpacing(bool horizontal) {
+  List<double> _railSpacing(bool horizontal, int strip) {
     final count = horizontal ? sheet.width : sheet.height;
     final across = horizontal ? sheet.height : sheet.width;
     final stops = [
       for (final p in sheet.plates)
         for (final origin in [p.origin, p.origin + p.railOffset!])
-          (start: horizontal ? origin.x : origin.y, side: p.side),
+          (start: horizontal ? origin.x : origin.y, across: horizontal ? origin.y : origin.x, side: p.side),
     ];
     final numbered = {for (final d in sheet.dispatches) ...[d.source, d.sink]};
     final shifts = List.filled(count, 0.0);
     for (var i = 1; i < count; i++) {
       shifts[i] = shifts[i - 1];
-      if (stops.any((s) => i > s.start && i < s.start + s.side)) continue;
-      var gap = stops.any((s) => i == s.start || i == s.start + s.side) ? .78 : 0.0;
+      final edge = stops.any((s) => i == s.start || i == s.start + s.side);
+      final inside = stops.where((s) => i > s.start && i < s.start + s.side);
+      // Where one rail ends alongside another, open room at its rim
+      // without stretching the cells of the neighbouring rigid plate.
+      if (inside.isNotEmpty && (!edge || inside.any((s) =>
+          strip >= s.across && strip < s.across + s.side))) {
+        continue;
+      }
+      var gap = edge ? .78 : 0.0;
       for (var j = 0; j < across; j++) {
         final a = horizontal ? Cell(i - 1, j) : Cell(j, i - 1);
         final b = horizontal ? Cell(i, j) : Cell(j, i);
@@ -312,8 +319,8 @@ class MazeBoardLayout {
     // Both stops share a uniform pitch so the plate meets the fixed leads.
     if (_railGrid) {
       return localPoint(cell) + Offset(
-        _railColumns[cell.x.clamp(0, sheet.width - 1)],
-        _railRows[cell.y.clamp(0, sheet.height - 1)],
+        _railColumns.putIfAbsent(cell.y, () => _railSpacing(true, cell.y))[cell.x.clamp(0, sheet.width - 1)],
+        _railRows.putIfAbsent(cell.x, () => _railSpacing(false, cell.x))[cell.y.clamp(0, sheet.height - 1)],
       );
     }
     // Expand each distinct plate span once. Transfer strands share one sheet
@@ -539,12 +546,95 @@ class MazeBoardLayout {
   late final _launch = JunctionMaze(sheet: sheet);
   late final _clipTools = sheet.stock.keys.where((tool) => tool.part != null);
 
+  // A build can put a clip on either side of a short lead. Reserve space
+  // before launch so installing, aiming or removing one never shifts its peers.
+  late final _hardwareSites = <Cell>{
+    ..._fittings,
+    for (final plate in sheet.plates)
+      for (final local in plate.sockets) plate.origin + local,
+    for (final cell in sheet.cells)
+      if (sheet.onPlate(cell) &&
+          _clipTools.any((tool) => _launch.canFit(cell, tool))) cell,
+  };
+
+  // Print the rail address on the upper rim, between ports on a larger
+  // deck. The marking travels with the deck and has its own reserved space.
+  Rect? get railMark {
+    if (plate.railOffset == null || !sheet.hasSeveralRails) return null;
+    return Rect.fromCenter(
+      center: Offset(plate.side == 1 ? 0 : .5, rim.top - .025),
+      width: .40, height: .30,
+    );
+  }
+
+  final _faceRooms = <Cell, double>{};
+
+  double _faceRoom(Cell cell) => _faceRooms.putIfAbsent(cell, () {
+    final pos = point(cell);
+    var room = double.infinity;
+    final plate = sheet.plateIndex(cell);
+    final local = plate < 0 ? cell : cell - sheet.plates[plate].origin;
+    final rotor = sheet.rotorCells[(plate: plate, local: local)];
+    final mark = plate < 0 ? null : forPlate(sheet.plates[plate]).railMark;
+    if (mark != null) {
+      final p = localPoint(local);
+      final dx = math.max(mark.left - p.dx, p.dx - mark.right);
+      final dy = math.max(mark.top - p.dy, p.dy - mark.bottom);
+      room = math.max(dx, dy) - .04;
+    }
+    for (final other in _hardwareSites) {
+      if (cell == other) continue;
+      final delta = point(other) - pos;
+      var separation = math.max(delta.dx.abs(), delta.dy.abs());
+      if (plate >= 0 && sheet.plates[plate].contains(other)) {
+        final otherLocal = other - sheet.plates[plate].origin;
+        final otherRotor = sheet.rotorCells[(plate: plate, local: otherLocal)];
+        if (rotor != otherRotor && (rotor == null || otherRotor == null)) {
+          // A corner on the insert passes closest to the fixed neighbour
+          // between two bearings. Reserve its whole circular path.
+          final axis = sheet.rotors[(rotor ?? otherRotor)!].center;
+          separation = ((local - axis).magnitude - (otherLocal - axis).magnitude).abs() / math.sqrt2;
+        }
+      }
+      room = math.min(room, (separation - .06) / 2);
+    }
+    return math.max(0, room);
+  });
+
+  /// Limit the artwork, including its direction arrow, inside its share of
+  /// the lead. The build editor continues to use the whole cell for taps.
+  double faceScale(Cell cell, double extent, double preferred) =>
+      math.min(preferred, _faceRoom(cell) / extent);
+
+  double fittingScale(Cell cell, double pitch, FiberPart? part) {
+    final tool = part?.clipTool;
+    final numbered = sheet.dispatches.any((d) => d.source == cell || d.sink == cell);
+    final extent = numbered ? .94
+        : sheet.displayMark(cell) != null ? 1.05
+        : part == FiberPart.hexDisplay ? .75
+        : tool == null || tool == BuildTool.clock ? .65
+        : tool == BuildTool.shutter || tool == BuildTool.delayCoil ? .46 : .55;
+    final scale = deviceScale(pitch);
+    return faceScale(cell, extent,
+        tool != null && sheet.isComponentSocket(cell) ? math.min(scale, .65) : scale);
+  }
+
+  // Large turntables have contact cells beyond the painted rim. A fitting on
+  // one of those cells sweeps a larger circle than the rim itself.
+  late final double _hardwareSweep = _hardwareSites.where(plate.contains).fold(
+    _sweep,
+    (reach, cell) => math.max(reach,
+        (localPoint(cell - plate.origin) - rim.center).distance + .92),
+  );
+
   double _plateGap(MazePlate p, int direction) {
     final drawing = forPlate(p);
     final half = (p.side - 1) / 2;
     // Allow for a full turn next to the field, then enlarge only the edges
     // where a contact actually faces a fitting that needs more room.
-    var gap = p.rotates ? 0.0 : .12;
+    var gap = p.rotates && drawing._hardwareSweep > drawing._sweep
+        ? math.max(0.0, drawing._hardwareSweep + .94 + fittingRimClearance - half - 1)
+        : p.rotates ? 0.0 : .12;
     final outward = headings[direction];
     final transverse = headings[direction.isEven ? 1 : 0];
     final edge = direction < 2 ? p.side - 1 : 0;
