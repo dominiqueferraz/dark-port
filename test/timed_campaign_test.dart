@@ -165,4 +165,78 @@ void main() {
     play(miss);
     expect((miss.ending, miss.beat), (MazeEnding.missedCoincidence, 13));
   });
+
+  test('Counterfoil reverses the dock carrier and the paired operand', () {
+    final sheet = timedPassages.sheets.singleWhere(
+      (s) => s.progressId == 'timed-counterfoil',
+    );
+    final routes = timedBuilds[sheet.slot - 1];
+    for (final (index, route) in routes.indexed) {
+      final run = assembleRoute(sheet, route);
+      play(run);
+      expect(run.dockReceipt, (beat: 13 + index, token: index == 1));
+      expect(
+        run.ending,
+        index == 0 ? MazeEnding.recovered : MazeEnding.escorted,
+      );
+    }
+    final wrong = assembleRoute(sheet, routes.last);
+    expect(wrong.dropFitting(const Cell(6, 2), const Cell(2, 3)), isTrue);
+    play(wrong);
+    expect(
+      (wrong.ending, wrong.dockReceipt, wrong.registerBit),
+      (MazeEnding.missedCoincidence, null, 0),
+    );
+    expect(wrong.gateReading(const Cell(12, 7)), '0 0');
+  });
+
+  test(
+    'Travelling Axle carries the same coil between both rotor crossings',
+    () {
+      final sheet = timedPassages.sheets[13];
+      final run = assembleRoute(sheet, timedBuilds[13].first);
+      final coilReads = <(int, Cell)>[];
+      const coil = Cell(6, 7);
+      while (run.ending == null && run.beat <= 26) {
+        run.step();
+        if (run.activatedFittings.contains(coil)) {
+          coilReads.add((run.beat, run.fittingPosition(coil)));
+        }
+      }
+      expect(coilReads, [(6, coil), (21, const Cell(8, 3))]);
+      final miss = assembleRoute(sheet, timedBuilds[13].last);
+      reverseClock(miss, const Cell(7, 9));
+      play(miss);
+      expect(miss.ending?.won, isFalse);
+    },
+  );
+
+  test(
+    'Turn the Inlet assigns the same west contact to opposite AND inputs',
+    () {
+      final sheet = timedPassages.sheets.firstWhere(
+        (s) => s.progressId == 'timed-turn-the-inlet',
+      );
+      for (final (i, route) in timedBuilds[sheet.slot - 1].indexed) {
+        final run = assembleRoute(sheet, route);
+        final arrivals = <(int, String)>[], turns = <(int, int)>[];
+        while (run.ending == null && run.beat <= route.beats) {
+          run.step();
+          if (run.activatedFittings.contains(const Cell(8, 4))) {
+            arrivals.add((run.beat, run.gateReading(const Cell(8, 4))));
+          }
+          for (final clock in run.clockReads) turns.add((run.beat, clock.turn));
+        }
+        expect(
+          arrivals,
+          i == 0 ? [(8, '1 ·'), (15, '· ·')] : [(8, '· 1'), (24, '· ·')],
+        );
+        expect(turns, i == 0 ? [(8, -1)] : [(11, 1)]);
+      }
+      final early = assembleRoute(sheet, timedBuilds[sheet.slot - 1].first);
+      expect(early.dropFitting(const Cell(3, 7), null), isTrue);
+      play(early);
+      expect(early.ending, MazeEnding.gateBusy);
+    },
+  );
 }
