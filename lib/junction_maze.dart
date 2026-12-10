@@ -59,6 +59,7 @@ enum FiberPart {
   tripSwitch('Trip switch'),
   shutter('Shutter'),
   delayCoil('Delay coil'),
+  coincidence('Coincidence gate'),
   write('Write'),
   read('Read'),
   xor('XOR'),
@@ -85,6 +86,7 @@ enum FiberPart {
     tripSwitch => BuildTool.tripSwitch,
     shutter => BuildTool.shutter,
     delayCoil => BuildTool.delayCoil,
+    coincidence => BuildTool.coincidence,
     write => BuildTool.write,
     read => BuildTool.read,
     xor => BuildTool.xor,
@@ -181,6 +183,7 @@ enum BuildTool {
   tripSwitch('Trip switch'),
   shutter('Shutter'),
   delayCoil('Delay coil'),
+  coincidence('Coincidence gate'),
   write('Write'),
   read('Read'),
   xor('XOR'),
@@ -196,7 +199,7 @@ enum BuildTool {
   bool get routing => this == turn || this == toggle || this == sorter;
   bool get radio =>
       this == transceiver || this == omniAntenna || this == directionalAntenna;
-  bool get gate => this == xor || this == and || this == or;
+  bool get gate => this == xor || this == and || this == or || this == coincidence;
   bool get memoryClip => this == write || this == read;
   bool get fitsPlateSocket => this == invert || memoryClip || gate;
   bool get fourHeadings => routing || gate || this == copy;
@@ -218,6 +221,7 @@ enum BuildTool {
     write => 'Write saves the passing bit in M and lets it continue. Aim the arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat. M keeps its value between sources. In a plate socket, it supplies its own straight fiber. Tap to turn it a quarter turn.',
     read => 'Read replaces the passing bit with the value in M when the pulse follows the arrow. Read uses the value at the start of the beat. Rewind resets M to 0. In a plate socket, it supplies its own straight fiber. Tap to turn it a quarter turn.',
     xor => 'XOR sends 1 if exactly one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
+    coincidence => 'SYNC releases one 1 when exactly one 1 enters from behind the arrow and one from the side on the same beat. The output carries their tokens. Each beat starts with empty inlets. The two digits show arrivals on this beat. A cross marks multiple arrivals at one inlet.',
     and => 'AND sends 1 if both inputs are 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
     or => 'OR sends 1 if at least one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
     invert => 'NOT flips a bit that follows the arrow. On a free straight fiber, tap NOT to reverse it. In a plate socket, NOT supplies its own straight fiber. Tap to turn it a quarter turn. It moves with the plate.',
@@ -238,6 +242,7 @@ enum BuildTool {
     tripSwitch => FiberPart.tripSwitch,
     shutter => FiberPart.shutter,
     delayCoil => FiberPart.delayCoil,
+    coincidence => FiberPart.coincidence,
     write => FiberPart.write,
     read => FiberPart.read,
     xor => FiberPart.xor,
@@ -1183,7 +1188,21 @@ class JunctionMaze {
   // Key by launch cell so held inputs travel with their gate.
   // Slot 0 is the rear inlet, slot 1 is the side inlet.
   final _gateInputs = <Cell, List<({int bit, int tokens})?>>{};
+  // Keep this beat’s arrivals visible until the next step, including misses.
+  final _syncArrivals = <Cell, List<({int inlet, int bit, int tokens})>>{};
   String gateReading(Cell at) {
+    final arrivals = _syncArrivals[at];
+    if (arrivals != null) {
+      String reading(int inlet) {
+        final hits = arrivals.where((a) => a.inlet == inlet);
+        return switch (hits.length) {
+          0 => '·',
+          1 => '${hits.first.bit}',
+          _ => '×',
+        };
+      }
+      return "${reading(0)} ${reading(1)}";
+    }
     final pair = _gateInputs[at];
     return "${pair?[0]?.bit ?? '·'} ${pair?[1]?.bit ?? '·'}";
   }
@@ -1242,6 +1261,7 @@ class JunctionMaze {
   void step() {
     if (ending != null) return;
     activatedFittings.clear();
+    _syncArrivals.clear();
     if (beat == 0) activatedFittings.add(sheet.source);
     clockReads.clear();
     trippedPlates.clear();
@@ -1361,8 +1381,17 @@ class JunctionMaze {
           break;
         }
         if (device.part.clipTool?.gate == true) {
-          final inputs = _gateInputs.putIfAbsent(device.at, () => [null, null]);
           final inlet = heading == forward ? 0 : 1;
+          if (device.part == FiberPart.coincidence) {
+            activatedFittings.add(device.at);
+            (_syncArrivals[device.at] ??= []).add((
+              inlet: inlet,
+              bit: pulse.digit,
+              tokens: pulse.tokens,
+            ));
+            continue;
+          }
+          final inputs = _gateInputs.putIfAbsent(device.at, () => [null, null]);
           if (inputs[inlet] != null) {
             ending = MazeEnding.gateBusy;
             break;
@@ -1432,6 +1461,7 @@ class JunctionMaze {
     }
     if (writtenBit != null) registerBit = writtenBit;
     if (ending == null) _releaseGates(readyGates, survivors);
+    if (ending == null) _releaseCoincidences(survivors);
     if (ending == null) {
       for (final MapEntry(key: (cell, inlet), value: bit) in hexArrivals.entries) {
         _hexInputs.putIfAbsent(cell, () => List.filled(4, null))[inlet] = bit;
@@ -1469,6 +1499,11 @@ class JunctionMaze {
       if (_radioFailure case (final failure, final cell)) {
         ending = failure;
         _focus = MazePulse(cell, 0, 0);
+        return;
+      }
+      if (_syncArrivals.isNotEmpty) {
+        ending = MazeEnding.missedCoincidence;
+        _focus = MazePulse(fittingPosition(_syncArrivals.keys.first), 0, 0);
         return;
       }
       if (_gateInputs.isNotEmpty) {
@@ -1553,16 +1588,24 @@ class JunctionMaze {
     }
   }
 
+  void _releaseCoincidences(List<MazePulse> survivors) {
+    for (final entry in _syncArrivals.entries) {
+      final hits = entry.value;
+      if (hits.length != 2 ||
+          hits.first.inlet == hits.last.inlet ||
+          hits.any((a) => a.bit != 1)) {
+        continue;
+      }
+      final gate = readerAt(fittingPosition(entry.key))!;
+      _emitGate(gate, 1, hits.first.tokens + hits.last.tokens, survivors);
+      if (ending != null) return;
+    }
+  }
+
   // Release after all arrivals so a full inlet cannot be reused on this beat.
   void _releaseGates(List<FiberReceiver> readyGates, List<MazePulse> survivors) {
     for (final gate in readyGates) {
-      final cell = fittingPosition(gate.at);
-      if (!lanesAt(cell)!.any((lane) => lane.a == gate.heading)) {
-        openJoint = cell;
-        ending = MazeEnding.openEnd;
-        break;
-      }
-      final inputs = _gateInputs.remove(gate.at)!;
+      final inputs = _gateInputs[gate.at]!;
       final a = inputs[0]!, b = inputs[1]!;
       final bit = switch (gate.part) {
         FiberPart.and => a.bit & b.bit,
@@ -1570,10 +1613,25 @@ class JunctionMaze {
         FiberPart.xor => a.bit ^ b.bit,
         _ => throw StateError('Expected logic gate'),
       };
-      survivors.add(
-        MazePulse(cell, gate.heading, bit)..tokens = a.tokens + b.tokens,
-      );
+      _emitGate(gate, bit, a.tokens + b.tokens, survivors);
+      if (ending != null) return;
+      _gateInputs.remove(gate.at);
     }
+  }
+
+  void _emitGate(
+    FiberReceiver gate,
+    int bit,
+    int tokens,
+    List<MazePulse> survivors,
+  ) {
+    final cell = fittingPosition(gate.at);
+    if (!lanesAt(cell)!.any((lane) => lane.a == gate.heading)) {
+      openJoint = cell;
+      ending = MazeEnding.openEnd;
+      return;
+    }
+    survivors.add(MazePulse(cell, gate.heading, bit)..tokens = tokens);
   }
 
   void _read(MazePulse pulse, FiberReceiver? device) {
@@ -1586,6 +1644,7 @@ class JunctionMaze {
         case FiberPart.tripSwitch:
         case FiberPart.copy:
         case FiberPart.write:
+        case FiberPart.coincidence:
         case FiberPart.and:
         case FiberPart.or:
         case FiberPart.xor:
@@ -1677,6 +1736,7 @@ class JunctionMaze {
 enum MazeEnding {
   closedShutter('The bit reached the shutter on a closed beat.'),
   occupiedPlate('A bit is still on the sliding plate. Trip the switch after it clears the rim.'),
+  missedCoincidence('SYNC needs one 1 at each inlet on the same beat.'),
   gateBusy('A second bit reached an occupied gate input.'),
   gateWaiting('The gate still needs its other input.'),
   blockedPort('The bit reached a closed port.'),

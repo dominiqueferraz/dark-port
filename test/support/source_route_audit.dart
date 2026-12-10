@@ -345,6 +345,11 @@ class _Replay {
                 run.dockReceipt!.token ? 'with token' : 'without token',
               );
             }
+          case FiberPart.coincidence:
+            record(
+              'SYNC ${heading == device.heading ? "rear" : "side"}',
+              '$digit with ${pulse.tokens} tokens, inputs ${run.gateReading(device.at)}',
+            );
           case FiberPart.and:
           case FiberPart.or:
           case FiberPart.xor:

@@ -109,20 +109,23 @@ void replayGroup({
           final deadline = DateTime.now().add(
             const Duration(seconds: 3) + budgetPerBeat * route.beats,
           );
-          final holdBeat = switch (sheet.progressId) {
-            'timed-one-beat-later' => 5,
-            'timed-two-shutters' => 6,
+          final frame = switch (sheet.progressId) {
+            'timed-one-beat-later' => (5, 'held'),
+            'timed-two-shutters' => (6, 'held'),
+            'timed-meet-in-the-middle' => (12, 'sync'),
+            'timed-catch-up' => (7, 'slide'),
+            'timed-clear-air' => (17, 'slide'),
             _ => null,
           };
-          var captureHold = captureBoards && routeIndex == 0 && holdBeat != null;
+          var pending = captureBoards && routeIndex == 0 ? frame : null;
           while (result.evaluate().isEmpty &&
               DateTime.now().isBefore(deadline)) {
-            await tester.pump(Duration(milliseconds: captureHold ? 30 : 120));
-            if (captureHold && find.text('Beat $holdBeat').evaluate().isNotEmpty) {
-              // Capture the middle of the hold, including any plate movement.
+            await tester.pump(Duration(milliseconds: pending == null ? 120 : 30));
+            if (pending case (final beat, final name)
+                when find.text('Beat $beat').evaluate().isNotEmpty) {
               await tester.pump(JunctionMazeRoom.beatDurationFor(sheet) ~/ 2);
-              await capture('${sheet.number}-held');
-              captureHold = false;
+              await capture('${sheet.number}-$name');
+              pending = null;
             }
           }
           expect(result, findsOneWidget, reason: sheet.number);

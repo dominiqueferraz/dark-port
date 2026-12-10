@@ -1517,7 +1517,12 @@ void _paintClip(
     _paintDirectionArrow(canvas, const Offset(.52, 0), 0, ink);
     canvas.rotate(-heading * math.pi / 2);
     canvas.scale(.01);
-    final name = tool.memoryClip ? (tool == BuildTool.write ? 'W' : 'R') : tool.label;
+    final name = switch (tool) {
+      BuildTool.write => 'W',
+      BuildTool.read => 'R',
+      BuildTool.coincidence => 'SYNC',
+      _ => tool.label,
+    };
     paintLettering(canvas, name, Offset(0, stateLabel == null ? 0 : -13),
         size: 39, color: ink, maxWidth: 74);
     if (stateLabel != null) {

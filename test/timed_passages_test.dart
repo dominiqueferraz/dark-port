@@ -16,7 +16,9 @@ void main() {
           while (run.ending == null && run.beat <= route.beats) {
             run.step();
             if (run.activatedFittings.any(
-              (at) => run.readerAt(at)?.part == FiberPart.shutter,
+              (at) =>
+                  (run.build.readers[at] ?? sheet.fixedReaders[at])?.part ==
+                  FiberPart.shutter,
             )) {
               admissions.add(run.beat);
             }
@@ -34,17 +36,206 @@ void main() {
               [3, 10],
               [3, 28],
             ],
+            [
+              [14],
+              [22],
+            ],
+            [
+              [20],
+              [24],
+            ],
+            [
+              [12, 15, 19],
+              [14, 15, 22],
+            ],
           ];
           expect(admissions, shutterBeats[index][routeIndex]);
           expect(
             (run.ending, run.beat, run.solutionStars),
-            (MazeEnding.lit, route.beats, route.stars),
+            (
+              sheet.outputTarget.isEmpty
+                  ? MazeEnding.lit
+                  : MazeEnding.outputFull,
+              route.beats,
+              route.stars,
+            ),
           );
           expect(run.collectedTokens.length, routeIndex);
         }
       },
     );
   }
+
+  test('SYNC consumes only one 1 per inlet in a beat and combines tokens', () {
+    final sheet = timedPassages.sheets[3];
+    const gate = Cell(7, 6);
+    MazePulse rear(int digit) =>
+        MazePulse(const Cell(6, 6), 0, digit)..tokens = 2;
+    MazePulse side(int digit) =>
+        MazePulse(const Cell(7, 5), 1, digit)..tokens = 1;
+
+    for (final (inputs, reading, emits) in [
+      ([rear(1), side(1)], '1 1', true),
+      ([side(1), rear(1)], '1 1', true),
+      ([rear(1), side(0)], '1 0', false),
+      ([rear(0), side(1)], '0 1', false),
+      ([rear(1), side(1), rear(1)], '× 1', false),
+      ([side(1), side(1)], '· ×', false),
+    ]) {
+      final run = JunctionMaze(sheet: sheet)..pulses = inputs;
+      run.step();
+      expect(run.gateReading(gate), reading);
+      if (emits) {
+        final bit = run.pulses.single;
+        expect(
+          (bit.position, bit.heading, bit.digit, bit.tokens),
+          (gate, 0, 1, 3),
+        );
+        run.step();
+        expect(run.gateReading(gate), '· ·');
+      } else {
+        expect(run.pulses, isEmpty);
+        expect(run.ending, MazeEnding.missedCoincidence);
+      }
+      expect(JunctionMaze.fromBuild(run.build).gateReading(gate), '· ·');
+    }
+  });
+
+  test(
+    'Meet in the Middle swaps the original inlet and expires early arrivals',
+    () {
+      final sheet = timedPassages.sheets[3];
+      const gate = Cell(7, 6);
+      for (final (index, route) in timedBuilds[3].indexed) {
+        final run = assembleRoute(sheet, route);
+        final original = run.pulses.single;
+        final meet = index == 0 ? 12 : 20;
+        while (run.beat < meet - 1 && run.ending == null) {
+          run.step();
+        }
+        expect((
+          original.heading,
+          original.tokens,
+        ), index == 0 ? (1, 0) : (0, 1));
+        run.step();
+        expect(run.gateReading(gate), '1 1');
+        expect(
+          (run.pulses.single.position, run.pulses.single.tokens),
+          (gate, index),
+        );
+
+        final early = assembleRoute(sheet, route);
+        expect(early.turnJunction(const Cell(3, 5)), isTrue);
+        expect(early.turnJunction(const Cell(3, 5)), isTrue);
+        while (early.beat < meet - 1 && early.ending == null) {
+          early.step();
+        }
+        expect(early.gateReading(gate), '1 ·');
+        early.step();
+        expect(
+          (early.ending, early.gateReading(gate)),
+          (MazeEnding.missedCoincidence, '· 1'),
+        );
+      }
+    },
+  );
+
+  test(
+    'Catch Up moves the empty deck one beat before entry on either route',
+    () {
+      final sheet = timedPassages.sheets[4];
+      for (final (index, route) in timedBuilds[4].indexed) {
+        final run = assembleRoute(sheet, route);
+        final carrier = run.pulses.single;
+        final slide = index == 0 ? 7 : 10;
+        while (run.beat < slide && run.ending == null) {
+          run.step();
+        }
+        expect(run.trippedPlates, {0});
+        expect(run.shiftedPlates, {0});
+        expect(carrier.position, const Cell(6, 2));
+        run.step();
+        expect(carrier.position, const Cell(7, 2));
+      }
+      final early = assembleRoute(sheet, timedBuilds[4].first);
+      expect(early.dropFitting(const Cell(5, 2), null), isTrue);
+      play(early);
+      expect(
+        (early.beat, early.ending, early.openJoint),
+        (6, MazeEnding.openEnd, const Cell(7, 2)),
+      );
+
+      final lateWrite = assembleRoute(sheet, timedBuilds[4].last);
+      expect(
+        lateWrite.dropFitting(const Cell(13, 7), const Cell(3, 2)),
+        isTrue,
+      );
+      while (lateWrite.beat < 6 && lateWrite.ending == null) {
+        lateWrite.step();
+      }
+      expect(lateWrite.registerBit, 1);
+      expect(
+        lateWrite.pulses
+            .singleWhere((p) => p.position == const Cell(0, 4))
+            .digit,
+        0,
+      );
+
+      final earlyExit = assembleRoute(sheet, timedBuilds[4].last);
+      expect(earlyExit.dropFitting(const Cell(13, 7), null), isTrue);
+      play(earlyExit);
+      expect(
+        (earlyExit.beat, earlyExit.ending),
+        (23, MazeEnding.closedShutter),
+      );
+    },
+  );
+
+  test('Clear Air reverses the calls while OUT still records 0 then 1', () {
+    final sheet = timedPassages.sheets[5];
+    for (final (index, route) in timedBuilds[5].indexed) {
+      final run = assembleRoute(sheet, route);
+      final heard = <(int, int)>[], written = <(int, int)>[];
+      final crossings = <(int, int, bool)>[];
+      while (run.ending == null && run.beat <= route.beats) {
+        final filled = run.outputFilled;
+        final arrivals = [...run.pulses];
+        run.step();
+        for (final hop in run.radioHops) {
+          expect(run.radioCollisions, isEmpty);
+          heard.add((run.beat, hop.digit));
+          expect(run.pulses.singleWhere((p) => p.position == hop.to).tokens, 0);
+        }
+        if (run.activatedFittings.contains(const Cell(14, 3))) {
+          final at = run.fittingPosition(const Cell(14, 3));
+          crossings.add((
+            run.beat,
+            arrivals.singleWhere((p) => p.position == at).digit,
+            run.shiftedPlates.contains(0),
+          ));
+        }
+        if (run.outputFilled > filled) {
+          written.add((
+            run.beat,
+            arrivals.singleWhere((p) => p.position == const Cell(17, 3)).digit,
+          ));
+        }
+      }
+      expect(heard, index == 0 ? [(9, 1), (10, 0)] : [(9, 0), (12, 1)]);
+      expect(written, index == 0 ? [(18, 0), (26, 1)] : [(17, 0), (29, 1)]);
+      expect(
+        crossings,
+        index == 0
+            ? [(15, 0, false), (19, 1, true)]
+            : [(14, 0, false), (22, 1, true)],
+      );
+    }
+    final collision = assembleRoute(sheet, timedBuilds[5].first);
+    expect(collision.dropFitting(const Cell(4, 0), null), isTrue);
+    play(collision);
+    expect((collision.ending, collision.beat), (MazeEnding.radioCollision, 9));
+    expect(collision.radioCollisions, {const Cell(9, 3)});
+  });
 
   test(
     'Two Shutters changes which side the carrier leaves on the clock beat',

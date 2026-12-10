@@ -89,6 +89,7 @@ enum PuzzleLesson {
   clock.tool(BuildTool.clock),
   shutter.tool(BuildTool.shutter),
   delayCoil.tool(BuildTool.delayCoil),
+  coincidence.tool(BuildTool.coincidence),
   tripSwitch.tool(BuildTool.tripSwitch),
   invert.tool(BuildTool.invert),
   copy.tool(BuildTool.copy),

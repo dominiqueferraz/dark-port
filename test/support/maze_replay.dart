@@ -17,7 +17,7 @@ int fittingSettings(BuildTool tool, MazeSheet sheet, Cell at) => switch (tool) {
   BuildTool.junction => 3,
   BuildTool.clock => 2 * sheet.clockTargetsAt(at).length,
   BuildTool.elbow ||
-  BuildTool.and || BuildTool.or || BuildTool.xor ||
+  BuildTool.and || BuildTool.or || BuildTool.xor || BuildTool.coincidence ||
   BuildTool.turn ||
   BuildTool.toggle ||
   BuildTool.sorter ||

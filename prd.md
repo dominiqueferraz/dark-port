@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three or four stars each. Lock icons mark unavailable cards. Press and hold a locked card to see its prerequisite, which is also available to screen readers. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. Completing 5.16 unlocks Timed Passages. The six group cards track 93, 61, 96, 101, 64 and 9 stars. A delivery unlocks the next sheet. Next opens the following sheet in campaign order when it is unlocked, including across group boundaries. The control is disabled while that sheet is locked and on the final sheet. The grid in the puzzle toolbar returns to the current group. The registers lead back from the group to Endless Mode and then the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three or four stars each. Lock icons mark unavailable cards. Press and hold a locked card to see its prerequisite, which is also available to screen readers. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. Completing 5.16 unlocks Timed Passages. The six group cards track 93, 61, 96, 101, 64 and 18 stars. A delivery unlocks the next sheet. Next opens the following sheet in campaign order when it is unlocked, including across group boundaries. The control is disabled while that sheet is locked and on the final sheet. The grid in the puzzle toolbar returns to the current group. The registers lead back from the group to Endless Mode and then the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
 
 ## How to play
 
@@ -114,7 +114,11 @@ One Beat Later (6.2) introduces the delay coil. Every arriving pulse spends one 
 
 Two Shutters (6.3) sends a copy to CLK while the original passes an odd-beat shutter. A coil on the plate holds the original as the copy turns it. The bit rides from the west rim to the north rim, exits south and reaches the even-beat shutter. Placing the coil on the clock lead gives the original time to reach the east rim. Take the outer T1 return and its printed coil to come back through the vertical plate on the correct parity. The shorter bypass reaches the exit shutter one beat out of phase.
 
-The next planned sheet uses Copy to feed the two inlets of a coincidence gate on the same beat. [Timed Passages lessons and builds](switchback-maze-plan.md#group-6--timed-passages)
+Meet in the Middle (6.4) introduces the coincidence gate, marked SYNC. It emits a single 1 with both inputs’ tokens when exactly one 1 reaches the rear inlet and one reaches the side inlet on the same beat. All other combinations are consumed. A lone arrival expires, and later arrivals can still form a fresh pair. The two readouts show this beat’s rear and side digits during playback and stepping. A cross marks multiple arrivals at an inlet. The lower crossing chooses between a printed coil and an equal-length bypass. Taking the bypass makes that bit arrive one beat early. Approaching Copy from the west sends the original to the side inlet. On the northern route, the original carries T1 into the rear inlet.
+
+Catch Up (6.5) sends the copy to a trip switch. On the short route the carrier needs a coil before the plate so the upper stop is connected when it arrives. On the outer route the carrier writes 1 to M one beat before the copy reads M to recover from NOT. Both branches reach SYNC together, then a coil on the output aligns the token carrier with the exit shutter.
+
+Clear Air (6.6) returns to the radio contention from 3.5 Shared Channel. Adding a transceiver and delaying the 0 lets RX hear 1 before 0. The T1 route goes to the farther printed transmitter and reverses that order. The Sorter sends 0 across the upper stop to trip the switch and 1 around the lower lead. Both must pass the same shutter at different stops to record 0, 1 at OUT. The short build uses odd beats on the plate and even beats at the lower inlet. The token build reverses both settings. [Timed Passages lessons and builds](switchback-maze-plan.md#group-6--timed-passages)
 
 ## Proposed campaign groups
 
@@ -124,7 +128,7 @@ The next planned sheet uses Copy to feed the two inlets of a coincidence gate on
 
 ## Final-state stars
 
-Twenty-five of the 133 campaign sheets offer a fourth star. Award it from the board state when a successful delivery ends. It can depend on a plate bearing, the Toggle’s next exit, the value held in M or a sliding plate’s stop. Tap the stars beside the title to read the target in Solution Stars. The fourth star is optional for campaign progression. [Final-state reference routes](switchback-maze-plan.md#final-state-stars)
+Twenty-five of the 136 campaign sheets offer a fourth star. Award it from the board state when a successful delivery ends. It can depend on a plate bearing, the Toggle’s next exit, the value held in M or a sliding plate’s stop. Tap the stars beside the title to read the target in Solution Stars. The fourth star is optional for campaign progression. [Final-state reference routes](switchback-maze-plan.md#final-state-stars)
 
 ## Construction plates
 

@@ -196,6 +196,13 @@ void main() {
     // Each counterbuild spends the whole tray. The insert also has a faster win.
     const alternatives =
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
+          'timed-meet-in-the-middle': (
+            [(Cell(3, 4), 2)],
+            [(Cell(1, 2), 1)],
+            MazeEnding.missedCoincidence,
+            12,
+            0,
+          ),
           'timed-open-beat': ([(Cell(5, 2), 2)], [], MazeEnding.closedShutter, 5, 0),
           'timed-one-beat-later': ([(Cell(5, 4), 1)], [(Cell(7, 2), 1)], MazeEnding.closedShutter, 7, 0),
           'rail-first-ferry': ([(Cell(1, 3), 1)], [], MazeEnding.openEnd, 2, 0),

@@ -37,6 +37,7 @@ FittingFace _terminalArt(FiberPart? part) => switch (part) {
   FiberPart.clock ||
   FiberPart.write ||
   FiberPart.read ||
+  FiberPart.coincidence ||
   FiberPart.xor ||
   FiberPart.and ||
   FiberPart.or ||
