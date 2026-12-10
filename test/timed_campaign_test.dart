@@ -107,4 +107,62 @@ void main() {
       );
     },
   );
+
+  test('Held Bearing turns XOR after sampling the rear on the token build', () {
+    final sheet = timedPassages.sheets.singleWhere(
+      (s) => s.progressId == 'timed-held-bearing',
+    );
+    final run = assembleRoute(sheet, timedBuilds[sheet.slot - 1].last);
+    while (run.ending == null && run.beat < 10) {
+      run.step();
+    }
+    expect(run.gateReading(const Cell(8, 3)), '1 ·');
+    expect(run.rotations.first, 1);
+    final early = assembleRoute(sheet, timedBuilds[sheet.slot - 1].last);
+    expect(early.dropFitting(const Cell(3, 6), null), isTrue);
+    play(early);
+    expect(early.ending, MazeEnding.gateBusy);
+    expect(early.gateReading(const Cell(8, 3)), '· 1');
+  });
+
+  test('Escrow preserves the identity of the bit that earned the receipt', () {
+    final sheet = timedPassages.sheets[10];
+    for (final (index, route) in timedBuilds[10].indexed) {
+      final run = assembleRoute(sheet, route);
+      play(run);
+      expect(run.dockReceipt, (beat: index == 0 ? 10 : 11, token: index == 1));
+      expect(
+        run.ending,
+        index == 0 ? MazeEnding.recovered : MazeEnding.escorted,
+      );
+    }
+    final zero = assembleRoute(sheet, timedBuilds[10].last);
+    expect(zero.dropFitting(const Cell(3, 1), null), isTrue);
+    play(zero);
+    expect(zero.ending, MazeEnding.wrongArchive);
+  });
+
+  test('Waiting Room swaps which AND operand waits for the pair', () {
+    final sheet = timedPassages.sheets.firstWhere(
+      (s) => s.progressId == 'timed-waiting-room',
+    );
+    for (final (i, route) in timedBuilds[sheet.slot - 1].indexed) {
+      final run = assembleRoute(sheet, route);
+      final arrivals = <(int, String)>[];
+      while (run.ending == null && run.beat <= route.beats) {
+        run.step();
+        if (run.activatedFittings.contains(const Cell(5, 5))) {
+          arrivals.add((run.beat, run.gateReading(const Cell(5, 5))));
+        }
+      }
+      expect(
+        arrivals,
+        i == 0 ? [(8, '1 ·'), (9, '· ·')] : [(9, '· 1'), (12, '· ·')],
+      );
+    }
+    final miss = assembleRoute(sheet, timedBuilds[sheet.slot - 1].first);
+    expect(miss.dropFitting(const Cell(7, 2), const Cell(3, 5)), isTrue);
+    play(miss);
+    expect((miss.ending, miss.beat), (MazeEnding.missedCoincidence, 13));
+  });
 }

@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three or four stars each. Lock icons mark unavailable cards. Press and hold a locked card to see its prerequisite, which is also available to screen readers. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. Completing 5.16 unlocks Timed Passages. The six group cards track 93, 61, 96, 101, 64 and 27 stars. A delivery unlocks the next sheet. Next opens the following sheet in campaign order when it is unlocked, including across group boundaries. The control is disabled while that sheet is locked and on the final sheet. The grid in the puzzle toolbar returns to the current group. The registers lead back from the group to Endless Mode and then the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three or four stars each. Lock icons mark unavailable cards. Press and hold a locked card to see its prerequisite, which is also available to screen readers. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. Completing 5.16 unlocks Timed Passages. The six group cards track 93, 61, 96, 101, 64 and 36 stars. A delivery unlocks the next sheet. Next opens the following sheet in campaign order when it is unlocked, including across group boundaries. The control is disabled while that sheet is locked and on the final sheet. The grid in the puzzle toolbar returns to the current group. The registers lead back from the group to Endless Mode and then the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
 
 ## How to play
 
@@ -120,7 +120,9 @@ Catch Up (6.5) sends the copy to a trip switch. On the short route the carrier n
 
 Clear Air (6.6) returns to the radio contention from 3.5 Shared Channel. Adding a transceiver and delaying the 0 lets RX hear 1 before 0. The T1 route goes to the farther printed transmitter and reverses that order. The Sorter sends 0 across the upper stop to trip the switch and 1 around the lower lead. Both must pass the same shutter at different stops to record 0, 1 at OUT. The short build uses odd beats on the plate and even beats at the lower inlet. The token build reverses both settings.
 
-Two Ways Home (6.7) balances the return from a radio hop against the token carrier’s fiber journey. In Late Transfer (6.8), the coil can hold the carrier while the empty plate moves or delay the switch until the carrier clears it. Second Through (6.9) sends both bits through a single shutter. Which bit arrives first determines which one takes Toggle’s straight exit through NOT. [Timed Passages lessons and builds](switchback-maze-plan.md#group-6--timed-passages)
+Two Ways Home (6.7) balances the return from a radio hop against the token carrier’s fiber journey. In Late Transfer (6.8), the coil can hold the carrier while the empty plate moves or delay the switch until the carrier clears it. Second Through (6.9) sends both bits through a single shutter. Which bit arrives first determines which one takes Toggle’s straight exit through NOT.
+
+Held Bearing (6.10) turns a loaded XOR and exposes its side inlet to a returning 0. Escrow (6.11) asks which bit should register the dock receipt and which should carry the token to the archive. Waiting Room (6.12) gives the player three 1s. AND can store an early input, but its output and the third 1 must reach SYNC together. [Timed Passages lessons and builds](switchback-maze-plan.md#group-6--timed-passages)
 
 ## Proposed campaign groups
 
@@ -130,7 +132,7 @@ Two Ways Home (6.7) balances the return from a radio hop against the token carri
 
 ## Final-state stars
 
-Twenty-five of the 139 campaign sheets offer a fourth star. Award it from the board state when a successful delivery ends. It can depend on a plate bearing, the Toggle’s next exit, the value held in M or a sliding plate’s stop. Tap the stars beside the title to read the target in Solution Stars. The fourth star is optional for campaign progression. [Final-state reference routes](switchback-maze-plan.md#final-state-stars)
+Twenty-five of the 142 campaign sheets offer a fourth star. Award it from the board state when a successful delivery ends. It can depend on a plate bearing, the Toggle’s next exit, the value held in M or a sliding plate’s stop. Tap the stars beside the title to read the target in Solution Stars. The fourth star is optional for campaign progression. [Final-state reference routes](switchback-maze-plan.md#final-state-stars)
 
 ## Construction plates
 
