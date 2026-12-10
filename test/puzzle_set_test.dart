@@ -814,7 +814,7 @@ void main() {
     },
   );
 
-  test('Return Crossing requires three loose pieces and two working track pairings', () {
+  test('Return Crossing wired builds need three pieces and working track pairings', () {
     final sheet = MazeSheet.atSlot(6);
     final empty = JunctionMaze(sheet: sheet);
     final sites = sheet.clockSites!.keys.toList();
@@ -879,6 +879,27 @@ void main() {
     }
     expect(builds, 876);
     expect(wins, {(0, 3, false): 6, (1, 1, true): 6});
+  });
+
+  test('a clock at Return Crossing F4 fires before the west joint is clear', () {
+    const clock = Cell(5, 3), joint = Cell(6, 3);
+    for (final useFarCrossing in [false, true]) {
+      final run = JunctionMaze(sheet: MazeSheet.atSlot(6));
+      expect(run.fit(clock, BuildTool.clock), isTrue);
+      for (var turn = 0; turn < 2; turn++) {
+        expect(
+          useFarCrossing
+              ? run.fit(const Cell(10, 6), BuildTool.junction)
+              : run.turnJunction(const Cell(8, 6)),
+          isTrue,
+        );
+      }
+      expect(play(run), [(0, 1)]);
+      expect(
+        (run.ending, run.position, run.openJoint, run.beat, run.digit),
+        (MazeEnding.openEnd, clock, joint, 5, 1),
+      );
+    }
   });
 
   test('the far crossing can send 1 to East before its return passage opens', () {

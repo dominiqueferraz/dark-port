@@ -242,7 +242,7 @@ enum BuildTool {
     shutter => 'Fit the shutter in a gap or on a straight fiber. Tap it to select odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. A bit passes from either side if its arrival beat matches. A printed shutter keeps its setting.',
     delayCoil => 'Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay. If the plate turns during the hold, the coil carries the bit and turns its exit with it.',
     tripSwitch => 'Fit the switch on any free straight fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, tap the fitted switch to choose the plate shown by its letter.',
-    clock => 'Fit CLK on a free straight fiber. A 1 from either end turns the target 90° in the direction shown by the curved arrow. A 0 passes without turning it. A bit stalls if it reaches an outside joint before the turn finishes. Tap CLK to cycle through both turn directions for each target. The letter identifies the target.',
+    clock => 'Fit CLK on any free straight fiber. A 1 from either end turns the target 90° in the direction shown. A 0 passes through. Tap to cycle through both turns for each available target. A wired site keeps its assigned target. On a moving plate, the fiber turns as far out as the contact dot. A bit stalls if it reaches that joint before the turn finishes.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
@@ -692,8 +692,13 @@ class MazeSheet {
   final String? clipMountRule;
   int initialClockTargetAt(Cell cell) => clockSites?[cell] ?? clockTargets.first;
 
-  List<int> clockTargetsAt(Cell cell) =>
-      usesWiredClockMounts ? [initialClockTargetAt(cell)] : clockTargets;
+  int? _wiredClockTargetAt(Cell cell) =>
+      usesWiredClockMounts ? (clockSites?[cell]) : null;
+
+  List<int> clockTargetsAt(Cell cell) {
+    final wiredTarget = _wiredClockTargetAt(cell);
+    return wiredTarget == null ? clockTargets : [wiredTarget];
+  }
 
   late final clockTargets = [
     for (final (index, plate) in plates.indexed)
@@ -777,7 +782,7 @@ class MazeSheet {
 
   late final fixedReaders = {for (final part in fixtures) part.at: part};
   final MazePlate? east;
-  // Optional target defaults at launch. Placement follows the fiber geometry.
+  // Optional target defaults at launch. Only listed sites can be hardwired.
   final Map<Cell, int>? clockSites;
   final bool usesWiredClockMounts;
   // Printed rail assignments override the first rail as a switch's initial target.
@@ -1122,12 +1127,7 @@ class JunctionMaze {
           lanes.every(straight) &&
           lanes.first.a.isEven != lanes.last.a.isEven;
     }
-    if (tool == BuildTool.clock &&
-        (sheet.clockTargets.isEmpty ||
-            (sheet.usesWiredClockMounts &&
-                sheet.clockSites?.containsKey(p) != true))) {
-      return false;
-    }
+    if (tool == BuildTool.clock && sheet.clockTargets.isEmpty) return false;
     if (tool == BuildTool.tripSwitch && sheet.railTargets.isEmpty) return false;
     return lanes != null && lanes.length == 1 && straight(lanes.single);
   }
@@ -1255,9 +1255,9 @@ class JunctionMaze {
           : lanesAt(to)!.single.a % 2 + (clip.heading >= 2 ? 2 : 0);
       final target = tool != BuildTool.clock
           ? null
-          : sheet.usesWiredClockMounts
-          ? sheet.initialClockTargetAt(to)
-          : clip.clockTarget ?? sheet.initialClockTargetAt(from);
+          : sheet._wiredClockTargetAt(to) ??
+                clip.clockTarget ??
+                sheet.initialClockTargetAt(from);
       build.readers[to] = FiberReceiver(
         to,
         clip.part == FiberPart.shutter ? sheet.shutterSockets[to] ?? heading : heading,

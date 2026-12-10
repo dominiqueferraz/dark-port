@@ -74,6 +74,8 @@ Bit Wheel uses the return CLK on both routes. The direct build writes 0, 1, 1 at
 
 On Coupled Return, the same transfer station writes 1 at beats 13 and 43. The short build writes 0 at 125. The other build wires different passages on both plates and places NOT past T1. It collects the token and writes 0 at 127. Short Exchange requires passing T1 as a 0 and leaving its token in place within the 125-beat limit. Reversing either clock spoils delivery on both builds.
 
+In Return Crossing, F4 can hold CLK. If it clocks West on the way out, the 1 reaches the G4 contact before the turn finishes and stalls on beat 5. The two 66-beat reference builds clock West from the stationary upper lead, then use their crossing pairings to choose the westbound lower return or collect T1 eastbound.
+
 Second Pass awards Delivery, Short Route (42 beats or fewer) and Token Run. Return Crossing awards Delivery, Lower Return (westbound on the lower track) and Token Run. Only successful deliveries count. Each pair of builds earns all three stars across two runs.
 
 ### Switchback reference builds

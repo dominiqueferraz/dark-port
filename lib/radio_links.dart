@@ -849,7 +849,7 @@ final _radioSheets = [
     insertPatterns: const [InsertPattern.highOutlet],
     driveSites: {const Cell(9, 2): 1, const Cell(9, 1): 0},
     usesWiredClockMounts: true,
-    clipMountRule: 'The lower CLK mount drives insert A. The upper mount drives the whole plate.',
+    clipMountRule: 'The lower wired site drives insert A and the upper one drives the plate. Elsewhere, tap CLK to choose either target.',
     output: const [1, 0],
   ),
   ..._radioReturnLessons,

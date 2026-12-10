@@ -117,7 +117,7 @@ final _railApplications = [
     openingTurns: const [3],
     driveSites: {const Cell(6, 3): 1},
     usesWiredClockMounts: true,
-    clipMountRule: 'Fit CLK on the upper lead before the moving frame.',
+    clipMountRule: 'Try CLK on the upper lead before the moving frame.',
     fixtures: const [
       FiberReceiver(Cell(5, 9), 2, FiberPart.token),
       FiberReceiver(Cell(10, 0), 3, FiberPart.receiver),

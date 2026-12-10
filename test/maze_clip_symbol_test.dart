@@ -108,20 +108,48 @@ void main() {
     expect(launch.rotations, [0, -1]);
   });
 
-  test('moving a Twin Needles clock keeps its turn direction and adopts the new mount target', () {
+  test('moving a clock between ordinary and wired sites preserves its turn', () {
     final run = JunctionMaze(sheet: MazeSheet.atSlot(19));
-    const left = Cell(1, 3), lower = Cell(6, 6);
+    const left = Cell(1, 3), lower = Cell(6, 6), upperLead = Cell(4, 0);
     expect(run.fit(left, BuildTool.clock), isTrue);
     reverseClock(run, left);
-    expect(run.readerAt(left)!.clockwise, isFalse);
     expect(run.dropFitting(left, lower), isTrue);
     expect(run.readerAt(lower)!.clockwise, isFalse);
     expect(run.clockTargetAt(lower), 3);
-    expect(run.fit(lower, BuildTool.clock), isTrue);
-    expect(run.clockTargetAt(lower), 3);
+    expect(run.dropFitting(lower, upperLead), isTrue);
+    expect(run.readerAt(upperLead)!.clockwise, isFalse);
+    expect(run.clockTargetAt(upperLead), 3);
+    expect(run.sheet.clockTargetsAt(upperLead), [2, 3]);
+    expect(
+      run.fit(upperLead, BuildTool.clock, clockEdit: ClockEdit.changeTarget),
+      isTrue,
+    );
+    expect(run.clockTargetAt(upperLead), 2);
   });
 
   for (final style in SheetStyle.playerThemes) {
+    testWidgets(
+      '${style.name} fits and aims a clock on an ordinary Twin Needles lead',
+      (t) async {
+        await openSheet(t, MazeSheet.atSlot(19), style);
+        final clock = find.byKey(const ValueKey('tool-clock'));
+        final site = find.byKey(const ValueKey('fit-4-0'));
+        await t.ensureVisible(clock);
+        await t.tap(clock);
+        await t.pump();
+        await t.tap(site);
+        await t.pump();
+        expect(t.getSemantics(site).hint, 'A 1 from either side turns A in the selected direction');
+        expect(t.getSemantics(site).value, 'Clockwise');
+        await t.tap(site);
+        await t.pump();
+        await t.tap(site);
+        await t.pump();
+        expect(t.getSemantics(site).hint, 'A 1 from either side turns B in the selected direction');
+        expect(t.getSemantics(site).value, 'Clockwise');
+      },
+    );
+
     testWidgets('${style.name} changes CLK targets on the board and keeps the tray for stock', (t) async {
       final sheet = MazeSheet.atSlot(24);
       await openSheet(t, sheet, style);

@@ -37,7 +37,7 @@ final _radioReturnLessons = [
     frames: const [(Cell(2, 1), 2, true)],
     driveSites: {Cell(3, 0): 0},
     usesWiredClockMounts: true,
-    clipMountRule: 'Fit CLK on the lead from RX.',
+    clipMountRule: 'Try CLK on the lead from RX.',
     heading: 2,
   ),
   _radioChart(

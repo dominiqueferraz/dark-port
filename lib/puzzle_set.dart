@@ -330,7 +330,7 @@ final _sheets = [
     title: 'Return Crossing',
     objective: 'Deliver 1 to R1.',
     frames: const [(Cell(1, 2), 5, true), (Cell(11, 4), 5, true)],
-    minimumContactReaches: const {0: 1, 1: 1},
+    minimumContactReaches: const {1: 1},
     rows: const [
       '....┌─┐..........',
       '..╷.│.│..........',
@@ -495,7 +495,7 @@ final _sheets = [
     ],
     driveSites: {Cell(1, 1): 0},
     usesWiredClockMounts: true,
-    clipMountRule: 'Fit CLK on the return immediately after OUT.',
+    clipMountRule: 'Try CLK on the return immediately after OUT.',
     outputTarget: const [0, 1, 1],
   ),
   _chart(
@@ -778,7 +778,7 @@ final _sheets = [
     ],
     driveSites: {Cell(1, 3): 2, Cell(6, 6): 3},
     usesWiredClockMounts: true,
-    clipMountRule: 'The left mount drives insert A. The lower mount drives insert B. Tap either CLK to change its turn direction.',
+    clipMountRule: 'The left wired site drives A and the lower one drives B. Elsewhere, tap CLK to choose either insert.',
   ),
   _chart(
     slot: 20,
@@ -812,7 +812,7 @@ final _sheets = [
     ],
     driveSites: {Cell(10, 4): 0, Cell(5, 8): 0},
     usesWiredClockMounts: true,
-    clipMountRule: 'Fit CLK on the right return or the bottom loop.',
+    clipMountRule: 'Try CLK on the right return or the bottom loop.',
   ),
   _chart(
     slot: 21,
