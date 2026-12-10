@@ -151,6 +151,12 @@ class SheetStyle {
   );
 
   bool get usesEnamel => this == harbourEnamel;
+
+  double verticalFrameInset(double safeHeight) {
+    if (!usesEnamel) return 0;
+    return safeHeight < 336 ? 3 : 8;
+  }
+
   Color get routeInk => usesEnamel ? beam : fiberJacket;
   Color get fittingFaceInk => usesEnamel ? ink : fittingInk;
   Color get rimInk => usesEnamel ? ink : fittingRed;

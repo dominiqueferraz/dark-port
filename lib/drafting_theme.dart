@@ -152,7 +152,12 @@ class DraftingSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
+    padding: EdgeInsets.symmetric(
+      horizontal: 8,
+      vertical: context.sheet.verticalFrameInset(
+        MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).vertical,
+      ),
+    ),
     child: CustomPaint(
       painter: frame ?? DraftingSheetFrame(context.sheet),
       child: SafeArea(

@@ -202,11 +202,14 @@ class PuzzleConsole extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
+    final boardSurface = boardColor ?? sheet.paper;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: sheet.usesEnamel ? boardSurface : Colors.white,
       body: LayoutBuilder(
         builder: (context, bounds) {
           final insets = MediaQuery.paddingOf(context);
+          final safeHeight = bounds.maxHeight - insets.vertical;
+          final frameInset = sheet.verticalFrameInset(safeHeight);
           final safeWidth = bounds.maxWidth - insets.horizontal;
           // Reserve room for the speed button and editing controls.
           final toolbarWidth =
@@ -217,7 +220,11 @@ class PuzzleConsole extends StatelessWidget {
             safeWidth * .50,
             math.max(toolbarWidth, safeWidth / 3),
           );
-          final verticalInset = math.max(insets.top, insets.bottom);
+          // The outer margin already supplies part of the hardware clearance.
+          final boardPadding = math.max(
+            0.0,
+            math.max(insets.top, insets.bottom) - frameInset,
+          );
           Widget frame(Color surface, Widget child) => sheet.usesEnamel
               ? ClipRRect(
                   borderRadius: BorderRadius.circular(12),
@@ -227,52 +234,55 @@ class PuzzleConsole extends StatelessWidget {
                   ),
                 )
               : ColoredBox(color: surface, child: child);
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(width: insets.left),
-              Expanded(
-                child: frame(
-                  boardColor ?? sheet.paper,
-                  Padding(
-                    key: const ValueKey('board-pane'),
-                    // Keep the artwork centered above the home indicator.
-                    padding: EdgeInsets.symmetric(vertical: verticalInset),
-                    child: BoardViewport(
-                      key: const ValueKey('playing-area'),
-                      lessonTarget: lessonTarget,
-                      cellCenter: cellCenter,
-                      board: board,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: _paneGap),
-              SizedBox(
-                key: const ValueKey('puzzle-info'),
-                width: width,
-                child: frame(
-                  sheet.paper,
-                  DecoratedBox(
-                    position: DecorationPosition.foreground,
-                    decoration: BoxDecoration(
-                      border: sheet.usesEnamel
-                          ? null
-                          : Border(left: BorderSide(color: sheet.fineRule)),
-                    ),
-                    child: SafeArea(
-                      left: false,
-                      right: false,
-                      child: DefaultTextStyle.merge(
-                        style: TextStyle(color: sheet.ink),
-                        child: _info(context, bounds.maxHeight - insets.vertical),
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: frameInset),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: insets.left),
+                Expanded(
+                  child: frame(
+                    boardSurface,
+                    Padding(
+                      key: const ValueKey('board-pane'),
+                      // Keep the artwork centered above the home indicator.
+                      padding: EdgeInsets.symmetric(vertical: boardPadding),
+                      child: BoardViewport(
+                        key: const ValueKey('playing-area'),
+                        lessonTarget: lessonTarget,
+                        cellCenter: cellCenter,
+                        board: board,
                       ),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(width: insets.right),
-            ],
+                const SizedBox(width: _paneGap),
+                SizedBox(
+                  key: const ValueKey('puzzle-info'),
+                  width: width,
+                  child: frame(
+                    sheet.paper,
+                    DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        border: sheet.usesEnamel
+                            ? null
+                            : Border(left: BorderSide(color: sheet.fineRule)),
+                      ),
+                      child: SafeArea(
+                        left: false,
+                        right: false,
+                        child: DefaultTextStyle.merge(
+                          style: TextStyle(color: sheet.ink),
+                          child: _info(context, safeHeight - 2 * frameInset),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: insets.right),
+              ],
+            ),
           );
         },
       ),
@@ -283,6 +293,7 @@ class PuzzleConsole extends StatelessWidget {
     // Compact vertical gaps keep long objectives and wrapped patterns in view.
     final compact = height < 360;
     final gap = compact ? 4.0 : 8.0;
+    final sectionGap = context.sheet.usesEnamel && height < 320 ? 2.0 : gap;
     final trayHeadingHeight = MediaQuery.textScalerOf(context).scale(20) + 8;
     final trayTopGap = compact ? 6.0 : 8.0;
     final firstPartCenter = trayHeadingHeight + trayTopGap + PartsTray.tileHeight / 2;
@@ -295,7 +306,7 @@ class PuzzleConsole extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           header,
-          SizedBox(height: gap),
+          SizedBox(height: sectionGap),
           Expanded(
             child: LayoutBuilder(
               builder: (context, available) => Column(
@@ -306,7 +317,7 @@ class PuzzleConsole extends StatelessWidget {
                       // Leave the first tray row tappable before scrolling.
                       maxHeight: math.max(
                         0,
-                        available.maxHeight - gap - firstPartCenter - 1,
+                        available.maxHeight - sectionGap - firstPartCenter - 1,
                       ),
                     ),
                     child: SingleChildScrollView(
@@ -334,7 +345,7 @@ class PuzzleConsole extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox(height: gap),
+                  SizedBox(height: sectionGap),
                   Expanded(
                     key: trayRegionKey,
                     child: Align(
@@ -363,7 +374,7 @@ class PuzzleConsole extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(height: gap),
+          SizedBox(height: sectionGap),
           _ToolStrip(tools: tools),
         ],
       ),

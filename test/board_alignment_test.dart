@@ -48,17 +48,17 @@ void main() {
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     const viewports = [
-      (Size(568, 320), EdgeInsets.zero),
-      (Size(874, 402), EdgeInsets.fromLTRB(62, 0, 62, 21)),
-      (Size(950, 430), EdgeInsets.fromLTRB(22, 0, 58, 18)),
-      (Size(1024, 768), EdgeInsets.fromLTRB(0, 24, 58, 0)),
+      (Size(568, 320), EdgeInsets.zero, 3.0),
+      (Size(874, 402), EdgeInsets.fromLTRB(62, 0, 62, 21), 8.0),
+      (Size(950, 430), EdgeInsets.fromLTRB(22, 0, 58, 18), 8.0),
+      (Size(1024, 768), EdgeInsets.fromLTRB(0, 24, 58, 0), 8.0),
     ];
     const tolerance = 2.0;
     final flagged = <String, List<String>>{};
-    final infoBounds = <Size, Rect>{};
+    final infoWidths = <Size, double>{};
     for (final style in SheetStyle.playerThemes) {
       for (final sheet in {...allMazeSheets, doubleSpiral}) {
-        for (final (size, insets) in viewports) {
+        for (final (size, insets, enamelInset) in viewports) {
           await tester.binding.setSurfaceSize(size);
           await tester.pumpWidget(
             MaterialApp(
@@ -82,12 +82,22 @@ void main() {
           final console = tester.getRect(find.byKey(const ValueKey('puzzle-info')));
           final pane = tester.getRect(find.byKey(const ValueKey('board-pane')));
           expect(pane.left, screen.left + insets.left);
-          expect(pane.top, screen.top);
-          expect(pane.bottom, screen.bottom);
+          final frameInset = style.usesEnamel ? enamelInset : 0.0;
+          expect(pane.top, screen.top + frameInset);
+          expect(pane.bottom, screen.bottom - frameInset);
+          expect(console.top, pane.top);
+          expect(console.bottom, pane.bottom);
+          expect(
+            tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+            style.usesEnamel ? SheetStyle.mazeIvory : Colors.white,
+          );
           expect(console.left - pane.right, closeTo(8, .01));
           expect(console.right, screen.right - insets.right);
-          expect(console, infoBounds.putIfAbsent(size, () => console),
-              reason: 'The info panel must fit the same area in every theme and puzzle.');
+          expect(
+            console.width,
+            infoWidths.putIfAbsent(size, () => console.width),
+            reason: 'The info panel width must match in every theme and puzzle.',
+          );
           final artwork = await paintedBoardBounds(tester);
           final offset = artwork.center - pane.center;
           final safe = insets.deflateRect(screen).intersect(pane);
