@@ -45,7 +45,7 @@ void main() {
     () {
       for (final (slot, at, ending) in [
         (5, const Cell(2, 2), MazeEnding.gateBusy),
-        (9, const Cell(6, 8), MazeEnding.wrongDock),
+        (10, const Cell(6, 8), MazeEnding.wrongDock),
         (25, const Cell(14, 4), MazeEnding.locked),
       ]) {
         final run = assembleRoute(
@@ -57,22 +57,22 @@ void main() {
         expect(run.ending, ending, reason: run.sheet.number);
       }
       final undocked = fitPieces(
-        routeMemory.sheets[5],
-        memoryBuilds[5].first.fits,
+        routeMemory.sheets[6],
+        memoryBuilds[6].first.fits,
       );
       play(undocked);
       expect(undocked.ending, MazeEnding.missingReceipt);
       final handoff = assembleRoute(
-        routeMemory.sheets[6],
-        memoryBuilds[6].first,
+        routeMemory.sheets[7],
+        memoryBuilds[7].first,
       );
       expect(handoff.dropFitting(const Cell(8, 4), null), isTrue);
       expect(handoff.fit(const Cell(9, 2), BuildTool.write), isTrue);
       play(handoff);
       expect(handoff.ending, MazeEnding.wrongReceiver);
       final swapped = assembleRoute(
-        routeMemory.sheets[10],
-        memoryBuilds[10].first,
+        routeMemory.sheets[12],
+        memoryBuilds[12].first,
       );
       const sum = Cell(16, 0), carry = Cell(14, 4);
       expect(swapped.dropFitting(sum, null), isTrue);
@@ -82,7 +82,7 @@ void main() {
       play(swapped);
       expect(swapped.ending, MazeEnding.wrongOutput);
       expect(swapped.outputFilled, 0);
-      final bothZero = assembleRoute(routeMemory.sheets[22], memoryBuilds[22].first);
+      final bothZero = assembleRoute(routeMemory.sheets[5], memoryBuilds[5].first);
       expect(bothZero.fit(const Cell(1, 2), BuildTool.read), isTrue);
       play(bothZero);
       expect(bothZero.ending, MazeEnding.wrongReceiver);
@@ -90,7 +90,7 @@ void main() {
   );
 
   test('the later sheets need each moving bearing on both routes', () {
-    for (final sheet in routeMemory.sheets.skip(11).take(11)) {
+    for (final sheet in routeMemory.sheets.where((s) => s.slot >= 12 && s.slot < routeMemory.finale.slot)) {
       for (final route in memoryBuilds[sheet.slot - 1]) {
         for (final target in sheet.clockTargets) {
           final run = assembleRoute(sheet, route);
@@ -114,7 +114,7 @@ void main() {
     // Move one correctly oriented clip while keeping all the other fittings.
     for (final (slot, tool, from, to, taps, ending) in [
       (
-        12,
+        14,
         BuildTool.read,
         const Cell(6, 0),
         const Cell(2, 4),
@@ -122,7 +122,7 @@ void main() {
         MazeEnding.openEnd,
       ),
       (
-        13,
+        16,
         BuildTool.clock,
         const Cell(2, 4),
         const Cell(6, 2),
@@ -138,7 +138,7 @@ void main() {
         MazeEnding.wrongReceiver,
       ),
       (
-        16,
+        12,
         BuildTool.write,
         const Cell(9, 4),
         const Cell(6, 4),
@@ -146,7 +146,7 @@ void main() {
         MazeEnding.wrongOutput,
       ),
       (
-        17,
+        19,
         BuildTool.write,
         const Cell(3, 1),
         const Cell(1, 9),
@@ -154,7 +154,7 @@ void main() {
         MazeEnding.wrongReceiver,
       ),
       (
-        20,
+        23,
         BuildTool.read,
         const Cell(2, 4),
         const Cell(2, 8),
@@ -170,7 +170,7 @@ void main() {
         MazeEnding.openEnd,
       ),
       (
-        22,
+        24,
         BuildTool.read,
         const Cell(8, 1),
         const Cell(10, 3),
@@ -191,7 +191,7 @@ void main() {
 
   test('the selected launch passage must match the post-XOR outlet', () {
     const launch = Cell(1, 2), outlet = Cell(13, 5);
-    for (final slot in [14, 27]) {
+    for (final slot in [17, 27]) {
       final sheet = routeMemory.sheets[slot - 1];
       for (final (index, route) in memoryBuilds[slot - 1].indexed) {
         final run = assembleRoute(sheet, route);
@@ -232,7 +232,7 @@ void main() {
 
       // Keep the assembled fibers and change only which RX hears the call.
       const tx = Cell(4, 2);
-      for (final slot in [14, 27]) {
+      for (final slot in [17, 27]) {
         final sheet = routeMemory.sheets[slot - 1];
         for (final route in memoryBuilds[slot - 1]) {
           final both = assembleRoute(sheet, route);
@@ -247,7 +247,7 @@ void main() {
         }
       }
 
-      final onePlate = shortRoute(18);
+      final onePlate = shortRoute(20);
       // Keep the input facing west and target the other plate.
       for (var i = 0; i < 2; i++) {
         expect(onePlate.fit(const Cell(5, 0), BuildTool.clock), isTrue);
@@ -255,7 +255,7 @@ void main() {
       play(onePlate);
       expect(onePlate.ending, MazeEnding.orbit);
 
-      final swapped = shortRoute(19);
+      final swapped = shortRoute(22);
       const pilot = Cell(7, 1), carry = Cell(9, 5);
       expect(swapped.dropFitting(pilot, null), isTrue);
       expect(swapped.dropFitting(carry, null), isTrue);
@@ -309,8 +309,8 @@ void main() {
   test(
     'Second Shift hands the plate position and stored bit to source two',
     () {
-      final sheet = routeMemory.sheets[6];
-      for (final route in memoryBuilds[6]) {
+      final sheet = routeMemory.sheets[7];
+      for (final route in memoryBuilds[7]) {
         final run = assembleRoute(sheet, route);
         final hops = <(int, String, int)>{};
         while (run.ending == null && run.beat <= route.beats) {
@@ -334,8 +334,8 @@ void main() {
   );
 
   test('One Behind reports the old bit on each overwrite', () {
-    final sheet = routeMemory.sheets[7];
-    for (final route in memoryBuilds[7]) {
+    final sheet = routeMemory.sheets[8];
+    for (final route in memoryBuilds[8]) {
       final run = assembleRoute(sheet, route);
       final writes = <int>[];
       final reads = <int>[];
@@ -362,8 +362,8 @@ void main() {
   });
 
   test('Quiet Reference cancels only the middle receiver', () {
-    for (final route in memoryBuilds[8]) {
-      final run = assembleRoute(routeMemory.sheets[8], route);
+    for (final route in memoryBuilds[9]) {
+      final run = assembleRoute(routeMemory.sheets[9], route);
       final collisions = <Cell>[];
       final decoded = <(Cell, int)>{};
       while (run.ending == null && run.beat <= route.beats) {
@@ -391,7 +391,7 @@ void main() {
     'all gate input pairs and arrival orders occur in playable circuits',
     () {
       final timing = <int>{};
-      for (final slot in [10, 11, 23]) {
+      for (final slot in [11, 13, 6]) {
         final sheet = routeMemory.sheets[slot - 1];
         for (final route in memoryBuilds[slot - 1]) {
           final run = assembleRoute(sheet, route);
@@ -416,7 +416,7 @@ void main() {
               (samples[run.readerAt(at)!.part] ??= []).add((a, b, p.digit));
             }
           }
-          if (slot == 23) {
+          if (slot == 6) {
             expect(run.ending, MazeEnding.lit);
             expect(samples[FiberPart.xor], hasLength(1));
             continue;
@@ -424,7 +424,7 @@ void main() {
           expect(run.ending, MazeEnding.outputFull);
           expect(
             samples.keys.toSet(),
-            slot == 10 ? {FiberPart.or} : {FiberPart.xor, FiberPart.and},
+            slot == 11 ? {FiberPart.or} : {FiberPart.xor, FiberPart.and},
           );
           for (final entry in samples.entries) {
             // The next lap can already be in flight when OUT accepts the last carry.
@@ -444,7 +444,7 @@ void main() {
             });
           }
         }
-        if (slot == 23) continue;
+        if (slot == 6) continue;
         final direct = fitPieces(sheet, memoryBuilds[slot - 1].first.fits);
         play(direct);
         expect(direct.ending, MazeEnding.gateBusy);

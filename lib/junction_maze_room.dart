@@ -1211,13 +1211,7 @@ class MazePartRules extends StatelessWidget {
           leading: SheetIcon(SheetGlyph.display),
         ),
       if (sheet.clipMountRule case final rule?)
-        HelpEntry(
-          title: sheet.clockTargets.isEmpty && sheet.railTargets.isNotEmpty
-              ? 'Trip switch' : 'Clock targets',
-          description: rule,
-          leading: MazeToolIcon(sheet.clockTargets.isEmpty && sheet.railTargets.isNotEmpty
-              ? BuildTool.tripSwitch : BuildTool.clock),
-        )
+        _partSetup(rule)
       else if (sheet.stock.containsKey(BuildTool.clock) &&
           sheet.stock.containsKey(BuildTool.copy))
         const HelpEntry(
@@ -1245,6 +1239,17 @@ class MazePartRules extends StatelessWidget {
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
     ],
   );
+  Widget _partSetup(String rule) {
+    final hasClocks = sheet.clockTargets.isNotEmpty;
+    final hasRails = sheet.railTargets.isNotEmpty;
+    final (title, tool) = switch ((hasClocks, hasRails)) {
+      (true, _) => ('Clock targets', BuildTool.clock),
+      (false, true) => ('Trip switch', BuildTool.tripSwitch),
+      _ => ('Part setup', sheet.initialTool),
+    };
+    return HelpEntry(title: title, description: rule, leading: MazeToolIcon(tool));
+  }
+
 }
 
 class MazeToolIcon extends StatelessWidget {

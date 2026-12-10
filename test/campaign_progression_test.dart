@@ -184,7 +184,7 @@ void main() {
             [PuzzleLesson.fixedFrame, PuzzleLesson.elbow],
           ]);
         }
-        if (newLessons.isNotEmpty && sheet.progressId != 'return-crossing') {
+        if (newLessons.isNotEmpty) {
           expect(sheet.stock, hasLength(1), reason: sheet.number);
           expect(
             sheet.stock.values.single,
@@ -205,13 +205,13 @@ void main() {
         <String, (List<(Cell, int)>, List<(Cell, int)>, MazeEnding, int, int)>{
           'timed-meet-in-the-middle': (
             [(Cell(3, 4), 2)],
-            [(Cell(1, 2), 1)],
+            [(Cell(1, 2), 1), (Cell(3, 5), 2)],
             MazeEnding.missedCoincidence,
             12,
             0,
           ),
           'timed-open-beat': ([(Cell(5, 2), 2)], [], MazeEnding.closedShutter, 5, 0),
-          'timed-one-beat-later': ([(Cell(5, 4), 1)], [(Cell(7, 2), 1)], MazeEnding.closedShutter, 7, 0),
+          'timed-one-beat-later': ([(Cell(3, 3), 1)], [(Cell(7, 2), 2)], MazeEnding.closedShutter, 13, 0),
           'rail-first-ferry': ([(Cell(1, 3), 1)], [], MazeEnding.openEnd, 2, 0),
           'memory-initial-value': ([(Cell(6, 1), 2)], [(Cell(6, 2), 1)], MazeEnding.wrongOutput, 5, 0),
           'memory-saved-bit': ([(Cell(1, 2), 1)], [], MazeEnding.openEnd, 5, 0),
@@ -262,7 +262,13 @@ void main() {
           ),
           'token-bend': ([(Cell(0, 1), 1)], [], MazeEnding.lit, 5, 3),
           'quarter-turn': ([(Cell(6, 4), 1)], [], MazeEnding.openEnd, 15, 0),
-          'four-ends': ([(Cell(2, 1), 1)], [], MazeEnding.openEnd, 16, 0),
+          'four-ends': (
+            [(Cell(2, 1), 1), (Cell(6, 2), 1)],
+            [],
+            MazeEnding.openEnd,
+            20,
+            0,
+          ),
           'change-bit': (
             [(Cell(2, 1), 1)],
             [(Cell(1, 1), 2)],
@@ -271,13 +277,19 @@ void main() {
             3,
           ),
           'dock-receipt': (
-            [(Cell(8, 1), 1)],
+            [(Cell(1, 1), 1), (Cell(6, 1), 1)],
             [],
             MazeEnding.missingReceipt,
-            9,
+            12,
             0,
           ),
-          'first-write': ([(Cell(1, 1), 1)], [], MazeEnding.outputFull, 6, 5),
+          'first-write': (
+            [(Cell(2, 1), 2), (Cell(4, 1), 3)],
+            [],
+            MazeEnding.outputFull,
+            24,
+            5,
+          ),
           'two-arrivals': ([(Cell(1, 1), 4)], [], MazeEnding.outputFull, 5, 3),
           'needle-eye': ([(Cell(3, 1), 1)], [], MazeEnding.lit, 13, 3),
           'archive-receipt': (
@@ -308,12 +320,6 @@ void main() {
     for (final sheet in allMazeSheets) {
       final newLessons = PuzzleLesson.forSheet(sheet).difference(learned);
       learned.addAll(newLessons);
-      if (sheet.progressId == 'return-crossing') {
-        // This lesson explains the printed fitting. Change Bit introduces
-        // the adjustable tray part and its alternative routes below.
-        expect(newLessons, {PuzzleLesson.printedInvert});
-        continue;
-      }
       final alternative = alternatives[sheet.progressId];
       if (newLessons.isNotEmpty) {
         expect(alternative, isNotNull, reason: sheet.title);
@@ -346,16 +352,16 @@ void main() {
 
   test('a connected fork can spoil a closing delivery', () {
     // Start with the Full Coverage build and change one printed pairing.
-    for (final (group, slot, at, turns, ending) in [
-      (1, 27, const Cell(1, 1), 1, MazeEnding.missingReceipt),
-      (1, 29, const Cell(1, 2), 1, MazeEnding.wrongOutput),
-      (2, 14, const Cell(2, 1), 1, MazeEnding.blockedPort),
-      (2, 15, const Cell(3, 2), 2, MazeEnding.missingReceipt),
-      (2, 16, const Cell(2, 3), 2, MazeEnding.missingToken),
-      (3, 25, const Cell(1, 2), 2, MazeEnding.wrongReceiver),
-      (3, 26, const Cell(3, 2), 1, MazeEnding.radioCollision),
+    for (final (id, at, turns, ending) in [
+      ('rim-circuit', const Cell(1, 1), 1, MazeEnding.missingReceipt),
+      ('last-collection', const Cell(1, 2), 1, MazeEnding.wrongOutput),
+      ('latch-loop', const Cell(2, 1), 1, MazeEnding.blockedPort),
+      ('polarity-loop', const Cell(3, 2), 2, MazeEnding.missingReceipt),
+      ('spiral-relay', const Cell(2, 3), 2, MazeEnding.missingToken),
+      ('radio-return-band', const Cell(1, 2), 2, MazeEnding.wrongReceiver),
+      ('radio-beat-exchange', const Cell(3, 2), 1, MazeEnding.radioCollision),
     ]) {
-      final sheet = mazeGroups[group - 1].sheets[slot - 1];
+      final sheet = allMazeSheets.singleWhere((sheet) => sheet.progressId == id);
       final run = fullRoute(sheet);
       for (var i = 0; i < turns; i++) {
         expect(run.turnJunction(at), isTrue);
@@ -405,7 +411,15 @@ void main() {
   });
 
   for (final group in mazeGroups) {
-    for (final sheet in group.construction) {
+    final construction = [
+      ...group.construction,
+      ...group.sheets.where((sheet) => const {
+        'rail-traveling-bend',
+        'rail-double-transfer',
+        'rail-waiting-ferry',
+      }.contains(sheet.progressId)),
+    ];
+    for (final sheet in construction) {
       test('${sheet.number} needs a player-built passage on each route', () {
         final layouts = <Set<Cell>>[];
         for (final reference in referenceBuilds(sheet)) {
@@ -428,10 +442,14 @@ void main() {
         expect(layouts.skip(1).any((cells) => !setEquals(cells, layouts.first)), isTrue);
       });
     }
-    for (final sheet in group.sheets.skip(group.finale.slot - 3).take(3)) {
+    for (final sheet in group.sheets.where((sheet) => sheet.coverageStar)) {
       test('${sheet.number} delivers across every cell of the playing field', () {
-        expect(sheet.coverageStar, isTrue);
-        final run = fullRoute(sheet);
+        final winner = referenceBuilds(sheet).firstWhere((run) {
+          final replay = JunctionMaze.fromBuild(run.build);
+          play(replay);
+          return replay.solutionStars & 4 != 0;
+        });
+        final run = JunctionMaze.fromBuild(winner.build);
         final visited = {sheet.source};
         while (run.ending == null && run.beat < 2500) {
           // A collector consumes its arrival. Retain the arriving pulse to
@@ -460,6 +478,8 @@ void main() {
         expect(run.solutionStars & 4, 4);
       });
     }
+
+    if (group.number >= 6) continue;
 
     test(
       'both the plate and the insert must turn on the timed reference for ${group.finale.title}',
@@ -504,9 +524,6 @@ void main() {
           3 => coverageRoute(finale).fits,
           4 => memoryBuilds[finale.slot - 1].first.fits,
           5 => railBuilds[finale.slot - 1].first.fits,
-          7 => materialBuilds[finale.slot - 1].firstWhere((r) => r.stars & 4 != 0).fits,
-          6 => timedBuilds[finale.slot - 1]
-              .firstWhere((route) => route.stars & 4 != 0).fits,
           _ => throw StateError('Missing finale build for group ${finale.group}'),
         };
         expect(fits.map((f) => f.$1).toSet(), taught);

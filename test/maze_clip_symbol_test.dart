@@ -12,7 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/board_paint.dart';
-import 'support/maze_replay.dart' show reverseClock;
+import 'support/group_builds.dart';
+import 'support/maze_replay.dart' show assemble, reverseClock;
 
 Future<ByteData> pixels(void Function(Canvas) paint) async {
   final recorder = ui.PictureRecorder();
@@ -85,15 +86,18 @@ void main() {
   });
 
   test('a clock keeps its chosen target when moved, rewound and fired', () {
-    final run = JunctionMaze(sheet: MazeSheet.atSlot(6));
-    const cell = Cell(6, 2), neighbor = Cell(6, 1);
+    final run = assemble(12, routes[12]!.first);
+    for (final (tool, at, _) in routes[12]!.first.fits) {
+      if (tool == BuildTool.clock) run.dropFitting(at, null);
+    }
+    const cell = Cell(7, 2), neighbor = Cell(6, 2);
     expect(run.sheet.initialClockTargetAt(neighbor), 0);
     for (var i = 0; i < 4; i++) {
       expect(run.fit(cell, BuildTool.clock), isTrue);
     }
     expect(run.dropFitting(cell, neighbor), isTrue);
     final launch = JunctionMaze.fromBuild(run.build);
-    expect(launch.readerAt(neighbor)!.heading, 1);
+    expect(launch.readerAt(neighbor)!.heading, 0);
     expect(launch.readerAt(neighbor)!.clockwise, isFalse);
     expect(launch.clockTargetAt(neighbor), 1);
     while (launch.ending == null && launch.clockReads.isEmpty && launch.beat < 40) {
@@ -119,10 +123,11 @@ void main() {
 
   for (final style in SheetStyle.playerThemes) {
     testWidgets('${style.name} changes CLK targets on the board and keeps the tray for stock', (t) async {
-      await openSheet(t, MazeSheet.atSlot(6), style);
+      final sheet = MazeSheet.atSlot(24);
+      await openSheet(t, sheet, style);
       final tray = find.byKey(const ValueKey('tray-frame'));
       final clock = find.byKey(const ValueKey('tool-clock'));
-      final mount = find.byKey(const ValueKey('fit-6-2'));
+      final mount = find.byKey(const ValueKey('fit-14-1'));
 
       await t.tap(clock);
       await t.pump();
@@ -151,11 +156,11 @@ void main() {
       await t.tap(find.byTooltip('Play'));
       await t.pump();
       final trayButtons = find.descendant(of: tray, matching: find.byType(TextButton));
-      expect(trayButtons, findsNWidgets(2));
+      expect(trayButtons, findsNWidgets(sheet.stock.length));
       expect(t.widget<TextButton>(clock).onPressed, isNull);
       await t.tap(find.byTooltip('Pause'));
       await t.pump();
-      expect(trayButtons, findsNWidgets(2));
+      expect(trayButtons, findsNWidgets(sheet.stock.length));
       expect(t.widget<TextButton>(clock).onPressed, isNull);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();

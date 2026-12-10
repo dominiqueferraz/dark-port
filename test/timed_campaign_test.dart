@@ -83,8 +83,15 @@ void main() {
         final run = assembleRoute(sheet, route);
         final original = run.pulses.single;
         final calls = <(int, bool, int)>[];
+        final writes = <(int, int, int)>[];
         while (run.ending == null && run.beat <= route.beats) {
+          final arrivals = [...run.pulses];
           run.step();
+          for (final pulse in arrivals) {
+            if (pulse.position == const Cell(3, 8)) {
+              writes.add((run.beat, pulse.incoming!, pulse.digit));
+            }
+          }
           for (final p in run.pulses.where(
             (p) => p.position == const Cell(5, 5),
           )) {
@@ -93,10 +100,13 @@ void main() {
         }
         expect(
           calls,
-          i == 0
-              ? [(8, true, 0), (10, false, 0)]
-              : [(9, false, 0), (13, true, 1)],
+          switch (i) {
+            0 => [(8, true, 0), (10, false, 0)],
+            1 => [(9, false, 0), (13, true, 1)],
+            _ => [(9, true, 0), (9, false, 0)],
+          },
         );
+        if (i == 2) expect(writes, [(14, 2, 0), (18, 0, 1)]);
       }
       final miss = assembleRoute(sheet, timedBuilds[sheet.slot - 1].first);
       expect(miss.dropFitting(const Cell(3, 4), null), isTrue);
@@ -411,36 +421,52 @@ void main() {
     },
   );
 
-  test(
-    'Final Window changes both the SYNC arm and which dispatched bit must wait',
-    () {
-      final sheet = timedPassages.sheets.firstWhere(
-        (s) => s.progressId == 'timed-final-window',
-      );
-      for (final (i, route) in timedBuilds[sheet.slot - 1].indexed) {
-        final run = assembleRoute(sheet, route);
-        final readings = <(Cell, int)>[];
-        const checkpoints = [Cell(8, 1), Cell(5, 9), Cell(6, 11), Cell(12, 6)];
-        while (run.ending == null && run.beat <= route.beats) {
-          run.step();
-          for (final cell in checkpoints) {
-            if (run.activatedFittings.contains(cell)) {
-              readings.add((cell, run.beat));
-            }
-          }
+  test('Final Window times both SYNC inlets and the sliding return', () {
+    final sheet = timedPassages.finale;
+    const sync = Cell(8, 1), railHome = Cell(5, 2), returnSlot = Cell(5, 3);
+    const shutter = Cell(6, 3);
+    for (final (index, route) in timedBuilds.last.indexed) {
+      final run = assembleRoute(sheet, route);
+      while (run.ending == null && run.beat < route.beats) {
+        run.step();
+        if (run.beat == 14 + index) {
+          expect((run.position, run.gateReading(sync)), (sync, '1 1'));
         }
-        expect(readings.map((r) => r.$1), checkpoints);
-        expect(
-          readings.map((r) => r.$2),
-          i == 0 ? [14, 73, 77, 114] : [15, 92, 95, 136],
-        );
-        expect(run.dockReceipt?.beat, i == 0 ? 128 : 150);
-        expect((run.ending, run.beat), (MazeEnding.recovered, route.beats));
+        if (run.beat == 18 + index) {
+          expect((run.position, run.heading, run.digit), (railHome, 2, 0));
+          expect(run.dockReceipt, (beat: run.beat, token: true));
+        }
+        if (run.beat == 23 + index) {
+          expect((run.position, run.heading, run.digit), (returnSlot, 0, 1));
+          expect(run.shiftedPlates, {0});
+        }
+        if (run.beat == 24 + index) {
+          expect(
+            (run.position, run.digit, run.pulses.single.tokens),
+            (shutter, 1, 1),
+          );
+        }
       }
-      final miss = assembleRoute(sheet, timedBuilds[sheet.slot - 1].last);
-      expect(miss.dropFitting(const Cell(12, 7), null), isTrue);
-      play(miss);
-      expect((miss.ending, miss.beat), (MazeEnding.closedShutter, 135));
-    },
-  );
+      expect((run.ending, run.beat), (MazeEnding.escorted, route.beats));
+
+      final unbalanced = assembleRoute(sheet, route);
+      final coil = route.fits
+          .singleWhere((fit) => fit.$1 == BuildTool.delayCoil)
+          .$2;
+      expect(unbalanced.dropFitting(coil, null), isTrue);
+      play(unbalanced);
+      expect(
+        (unbalanced.ending, unbalanced.gateReading(sync)),
+        (MazeEnding.missedCoincidence, index == 0 ? '1 ·' : '· 1'),
+      );
+
+      final mistimed = assembleRoute(sheet, route);
+      expect(mistimed.fit(shutter, BuildTool.shutter), isTrue);
+      play(mistimed);
+      expect(
+        (mistimed.ending, mistimed.position, mistimed.beat),
+        (MazeEnding.closedShutter, shutter, 24 + index),
+      );
+    }
+  });
 }

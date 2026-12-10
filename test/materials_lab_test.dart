@@ -5,38 +5,55 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/material_builds.dart';
 import 'support/maze_replay.dart';
 
-// Keep a reference build intact while bypassing one printed reader during play.
-class _BypassedReader extends JunctionMaze {
-  _BypassedReader(super.build, this.bypassed) : super.fromBuild();
-
-  final Cell bypassed;
-
-  @override
-  FiberReceiver? readerAt(Cell cell) {
-    final reader = super.readerAt(cell);
-    return reader?.at == bypassed ? null : reader;
-  }
-}
-
 void main() {
-  test('Final Exposure needs the G11 comparison and the clocked rim read', () {
+  test('Final Exposure pairs the sampled bit with the correct receipt', () {
     final sheet = materialsLab.finale;
-    const invertedSample = Cell(2, 9);
-    const rimRead = Cell(10, 5);
-    for (final (route, bypassed, ending, beats, stars) in [
-      (0, invertedSample, MazeEnding.closedShutter, 112, 0),
-      (1, invertedSample, MazeEnding.orbit, 163, 0),
-      (1, rimRead, MazeEnding.recovered, 223, 1),
-    ]) {
-      final reference = assembleRoute(sheet, materialBuilds.last[route]);
-      final altered = _BypassedReader(reference.build, bypassed);
-      play(altered);
+    const upper = Cell(7, 3), lower = Cell(6, 4), gate = Cell(9, 3);
+    const shutter = Cell(2, 4);
+    for (final (index, route) in materialBuilds.last.indexed) {
+      final run = assembleRoute(sheet, route);
+      final samples = <(Cell?, int)>[];
+      final radioBits = <(Cell, Cell, int)>[];
+      while (run.ending == null && run.beat < route.beats) {
+        run.step();
+        for (final flight in run.beamFlights) {
+          samples.add((flight.trace.detector, flight.pulse.digit));
+        }
+        for (final hop in run.radioHops) {
+          radioBits.add((hop.from, hop.to, hop.digit));
+        }
+        if (index == 1 && run.beat == 51) expect(run.gateReading(gate), '1 ·');
+        if (index == 1 && run.beat == 63) {
+          expect((run.position, run.digit), (gate, 1));
+        }
+      }
+      expect(samples, [index == 0 ? (lower, 1) : (upper, 0)]);
       expect(
-        (altered.ending, altered.beat, altered.solutionStars),
-        (ending, beats, stars),
-        reason: 'Route ${route + 1} bypassing ${cellLabel(bypassed)}',
+        radioBits,
+        index == 0 ? isEmpty : [(const Cell(0, 5), const Cell(3, 5), 0)],
+      );
+      expect(run.dockReceipt, (beat: index == 0 ? 9 : 78, token: index != 0));
+      expect(
+        run.ending,
+        index == 0 ? MazeEnding.recovered : MazeEnding.escorted,
+      );
+
+      final mistimed = assembleRoute(sheet, route);
+      expect(mistimed.fit(shutter, BuildTool.shutter), isTrue);
+      play(mistimed);
+      expect(
+        (mistimed.ending, mistimed.position, mistimed.beat),
+        (MazeEnding.closedShutter, shutter, index == 0 ? 11 : 80),
       );
     }
+
+    final wrongOperand = assembleRoute(sheet, materialBuilds.last.last);
+    expect(wrongOperand.dropFitting(const Cell(5, 5), null), isTrue);
+    play(wrongOperand);
+    expect(
+      (wrongOperand.ending, wrongOperand.beat, wrongOperand.dockReceipt),
+      (MazeEnding.locked, 86, null),
+    );
   });
 
   test('the glass and its outline stay in one cell at either tilt', () {

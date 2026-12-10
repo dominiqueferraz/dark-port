@@ -4,8 +4,81 @@ import 'package:dark_port/maze_grid.dart';
 import 'maze_replay.dart';
 import 'plate_passages.dart';
 import 'memory_builds.dart';
+import 'radio_builds.dart';
 
-final _railCampaignBuilds = <List<ReplayRoute>>[
+final _sideSlipBuilds = <ReplayRoute>[
+  (
+    fits: [
+      (BuildTool.tripSwitch, Cell(7, 1), 1),
+      (BuildTool.junction, Cell(11, 4), 2),
+    ],
+    junctions: [],
+    beats: 11,
+    stars: 3,
+  ),
+  (
+    fits: [(BuildTool.tripSwitch, Cell(7, 1), 1)],
+    junctions: [],
+    beats: 21,
+    stars: 5,
+  ),
+];
+
+final _storedTransferBuilds = <ReplayRoute>[
+  (
+    fits: [
+      (BuildTool.tripSwitch, Cell(5, 1), 1),
+      (BuildTool.tripSwitch, Cell(11, 2), 1),
+      (BuildTool.read, Cell(1, 4), 2),
+      (BuildTool.sorter, Cell(6, 4), 3),
+      (BuildTool.write, Cell(1, 1), 1),
+      (BuildTool.junction, Cell(11, 1), 3),
+    ],
+    junctions: [],
+    beats: 25,
+    stars: 3,
+  ),
+  (
+    fits: [
+      (BuildTool.tripSwitch, Cell(5, 1), 1),
+      (BuildTool.tripSwitch, Cell(11, 2), 1),
+      (BuildTool.read, Cell(1, 4), 2),
+      (BuildTool.sorter, Cell(6, 4), 3),
+      (BuildTool.write, Cell(13, 1), 1),
+    ],
+    junctions: [],
+    beats: 33,
+    stars: 5,
+  ),
+];
+
+final _waitingInputBuilds = <ReplayRoute>[
+  (
+    fits: [
+      (BuildTool.copy, Cell(2, 2), 4),
+      (BuildTool.tripSwitch, Cell(7, 5), 1),
+      (BuildTool.xor, Cell(8, 4), 2),
+      (BuildTool.read, Cell(5, 0), 1),
+      (BuildTool.junction, Cell(8, 2), 3),
+    ],
+    junctions: [],
+    beats: 23,
+    stars: 3,
+  ),
+  (
+    fits: [
+      (BuildTool.copy, Cell(2, 2), 4),
+      (BuildTool.tripSwitch, Cell(7, 5), 1),
+      (BuildTool.xor, Cell(8, 4), 2),
+      (BuildTool.read, Cell(10, 0), 2),
+    ],
+    junctions: [],
+    beats: 29,
+    stars: 5,
+  ),
+];
+
+final railBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [(BuildTool.tripSwitch, Cell(7, 3), 1)],
@@ -34,24 +107,7 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Side Slip
-  [
-    (
-      fits: [
-        (BuildTool.tripSwitch, Cell(7, 1), 1),
-        (BuildTool.junction, Cell(11, 4), 2),
-      ],
-      junctions: [],
-      beats: 11,
-      stars: 3,
-    ),
-    (
-      fits: [(BuildTool.tripSwitch, Cell(7, 1), 1)],
-      junctions: [],
-      beats: 21,
-      stars: 5,
-    ),
-  ],
+  _sideSlipBuilds,
   // Call Ahead
   [
     (
@@ -141,33 +197,17 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Stored Transfer
   [
-    (
-      fits: [
-        (BuildTool.tripSwitch, Cell(5, 1), 1),
-        (BuildTool.tripSwitch, Cell(11, 2), 1),
-        (BuildTool.read, Cell(1, 4), 2),
-        (BuildTool.sorter, Cell(6, 4), 3),
-        (BuildTool.write, Cell(1, 1), 1),
-        (BuildTool.junction, Cell(11, 1), 3),
-      ],
-      junctions: [],
-      beats: 25,
-      stars: 3,
-    ),
-    (
-      fits: [
-        (BuildTool.tripSwitch, Cell(5, 1), 1),
-        (BuildTool.tripSwitch, Cell(11, 2), 1),
-        (BuildTool.read, Cell(1, 4), 2),
-        (BuildTool.sorter, Cell(6, 4), 3),
-        (BuildTool.write, Cell(13, 1), 1),
-      ],
-      junctions: [],
-      beats: 33,
-      stars: 5,
-    ),
+    for (final route in _storedTransferBuilds)
+      (
+        fits: [
+          for (final fit in route.fits)
+            if (fit.$1 != BuildTool.read && fit.$1 != BuildTool.sorter) fit,
+        ],
+        junctions: route.junctions,
+        beats: route.beats,
+        stars: route.stars,
+      ),
   ],
   // Radio Trigger
   [
@@ -217,32 +257,18 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  // Waiting Input
+  // Traveling Bend
   [
-    (
-      fits: [
-        (BuildTool.copy, Cell(2, 2), 4),
-        (BuildTool.tripSwitch, Cell(7, 5), 1),
-        (BuildTool.xor, Cell(8, 4), 2),
-        (BuildTool.read, Cell(5, 0), 1),
-        (BuildTool.junction, Cell(8, 2), 3),
-      ],
-      junctions: [],
-      beats: 23,
-      stars: 3,
+    withPassages(
+      _sideSlipBuilds.first,
+      passage([(2, 1), (2, 4), (4, 4)]),
     ),
-    (
-      fits: [
-        (BuildTool.copy, Cell(2, 2), 4),
-        (BuildTool.tripSwitch, Cell(7, 5), 1),
-        (BuildTool.xor, Cell(8, 4), 2),
-        (BuildTool.read, Cell(10, 0), 2),
-      ],
-      junctions: [],
-      beats: 29,
-      stars: 5,
+    withPassages(
+      _sideSlipBuilds.last,
+      passage([(2, 1), (2, 2), (3, 2), (3, 4), (4, 4)]),
     ),
   ],
+  _waitingInputBuilds,
   // Opposing Traffic
   [
     (
@@ -336,11 +362,44 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
         stars: (short ? 3 : 5) | (upperBerth ? 8 : 0),
       ),
   ],
+  // Waiting Ferry
+  [
+    withPassages(_waitingInputBuilds.first, passage([(3, 2), (7, 2)])),
+    withPassages(_waitingInputBuilds.last, [
+      ...passage([(3, 2), (4, 2), (4, 3), (5, 3)]),
+      ...passage([(5, 3), (6, 3), (6, 2), (7, 2)]),
+    ], extraBeats: 4),
+  ],
+  // Double Transfer
+  [
+    withPassages(_storedTransferBuilds.first, [
+      ...passage([(1, 1), (5, 1)]),
+      ...passage([(7, 1), (11, 1)]),
+    ]),
+    withPassages(_storedTransferBuilds.last, [
+      ...passage([(1, 1), (2, 1), (2, 2), (3, 2)]),
+      ...passage([(3, 2), (4, 2), (4, 1), (5, 1)]),
+      ...passage([(7, 1), (8, 1), (8, 0), (10, 0), (10, 1), (11, 1)]),
+    ], extraBeats: 8),
+  ],
+  [
+    for (final route in radioBuilds[radioLinks.finale.slot - 1].take(2))
+      (
+        fits: [
+          ...route.fits,
+          (BuildTool.tripSwitch, route.stars & 4 != 0 ? const Cell(15, 6) : const Cell(16, 3), 1),
+        ],
+        junctions: route.junctions,
+        beats: route.beats,
+        stars: route.stars & 7,
+      ),
+  ],
   [
     for (final route in memoryBuilds[routeMemory.finale.slot - 1])
       (
         fits: [
-          ...route.fits,
+          for (final fit in route.fits)
+            if (fit.$2 != const Cell(9, 7)) fit,
           (
             BuildTool.tripSwitch,
             route.stars & 4 != 0 ? const Cell(15, 8) : const Cell(16, 5),
@@ -351,41 +410,6 @@ final _railCampaignBuilds = <List<ReplayRoute>>[
         beats: route.beats,
         stars: route.stars,
       ),
-  ],
-];
-
-final railBuilds = <List<ReplayRoute>>[
-  ..._railCampaignBuilds,
-  // Traveling Bend
-  [
-    withPassages(
-      _railCampaignBuilds[2].first,
-      passage([(2, 1), (2, 4), (4, 4)]),
-    ),
-    withPassages(
-      _railCampaignBuilds[2].last,
-      passage([(2, 1), (2, 2), (3, 2), (3, 4), (4, 4)]),
-    ),
-  ],
-  // Double Transfer
-  [
-    withPassages(_railCampaignBuilds[7].first, [
-      ...passage([(1, 1), (5, 1)]),
-      ...passage([(7, 1), (11, 1)]),
-    ]),
-    withPassages(_railCampaignBuilds[7].last, [
-      ...passage([(1, 1), (2, 1), (2, 2), (3, 2)]),
-      ...passage([(3, 2), (4, 2), (4, 1), (5, 1)]),
-      ...passage([(7, 1), (8, 1), (8, 0), (10, 0), (10, 1), (11, 1)]),
-    ], extraBeats: 8),
-  ],
-  // Waiting Ferry
-  [
-    withPassages(_railCampaignBuilds[10].first, passage([(3, 2), (7, 2)])),
-    withPassages(_railCampaignBuilds[10].last, [
-      ...passage([(3, 2), (4, 2), (4, 3), (5, 3)]),
-      ...passage([(5, 3), (6, 3), (6, 2), (7, 2)]),
-    ], extraBeats: 4),
   ],
   // Stop Check
   [

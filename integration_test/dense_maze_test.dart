@@ -82,7 +82,7 @@ void main() {
       final card = find.byKey(ValueKey('open-${doubleSpiral.progressId}'));
       await tester.ensureVisible(card);
       await tester.pumpAndSettle();
-      expect(find.descendant(of: card, matching: find.text('2.20')), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text('2.21')), findsOneWidget);
       await capture('campaign');
       for (final marks in [5, 7]) {
         await press('open-${doubleSpiral.progressId}');

@@ -43,6 +43,10 @@ const reviewed = <String, Map<String, String>>{
     'fixed-lead/P6/N3/7':
         'Three comparisons precede the inherited Last Broadcast relay.',
   },
+  'rail-reply-crossing': {
+    'fixed-lead/P4/N1/7':
+        'The 0 trips P7 on beat 88 or Q4 on beat 62. B0 registers the reply on beat 92 or 72 before the token reaches A1.',
+  },
   'rail-port-authority': {
     'fixed-lead/P6/N3/7':
         'The relay moves the plate after the carrier clears it.',
@@ -53,7 +57,8 @@ const reviewed = <String, Map<String, String>>{
 // a future change also rewrites the reference builds to take the shortcut.
 const protectedDeliveries = {
   'second-pass': 54,
-  'return-crossing': 64,
+  'return-crossing': 66,
+  'branch-return-drill': 62,
   'rim-circuit': 23,
   'last-collection': 66,
   'branch-return-address': 41,
@@ -76,6 +81,42 @@ Future<SourceRouteAudit> _isolatedAudit(
 );
 
 void main() {
+  test('the returning 0 shifts Reply Crossing before B0 takes its receipt', () {
+    final sheet = allMazeSheets.singleWhere((s) => s.progressId == 'rail-reply-crossing');
+    final builds = referenceBuilds(sheet).toList();
+    expect(builds, hasLength(2));
+    for (final (index, run) in builds.indexed) {
+      final (trigger, shiftBeat, dockBeat, arrival, stars) = [
+        (const Cell(15, 6), 88, 92, 100, 5),
+        (const Cell(16, 3), 62, 72, 74, 3),
+      ][index];
+      final missing = JunctionMaze.fromBuild(run.build);
+      expect(missing.dropFitting(trigger, null), isTrue);
+      while (missing.ending == null && missing.beat < arrival) {
+        missing.step();
+      }
+      expect((missing.ending, missing.openJoint, missing.dockReceipt),
+          (MazeEnding.openEnd, const Cell(13, 5), null));
+
+      while (run.beat < shiftBeat - 1 && run.ending == null) {
+        run.step();
+      }
+      expect(run.shiftedPlates, isEmpty);
+      run.step();
+      expect(run.shiftedPlates, {2});
+      expect(run.pulses.map((p) => (p.position, p.digit, p.tokens)), unorderedEquals([
+        (trigger, 0, 0),
+        (const Cell(14, 2), 1, 1),
+      ]));
+      while (run.ending == null && run.beat < arrival) {
+        run.step();
+      }
+      expect(run.dockReceipt, (beat: dockBeat, token: false));
+      expect((run.ending, run.beat, run.solutionStars),
+          (MazeEnding.recovered, arrival, stars));
+    }
+  });
+
   test('a default switch target does not break a run between bends', () {
     for (final length in [4, 5]) {
       final end = length + 1;

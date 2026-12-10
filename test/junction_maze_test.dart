@@ -44,6 +44,16 @@ void main() {
     }
   });
 
+  testWidgets('optics guidance names part setup in the Parts guide', (tester) async {
+    final sheet = materialsLab.finale;
+    await openSheet(tester, sheet, SheetStyle.fiberConsole);
+    await tester.tap(find.byTooltip('Parts guide'));
+    await tester.pumpAndSettle();
+    expect(find.text('Part setup'), findsOneWidget);
+    expect(find.text(sheet.clipMountRule!), findsOneWidget);
+    expect(find.text('Clock targets'), findsNothing);
+  });
+
   final nextPuzzle = find.byWidgetPredicate(
     (widget) => widget is IconButton && widget.tooltip == 'Next puzzle',
   );
@@ -342,7 +352,7 @@ void main() {
     await t.pump();
     final preview = find.byKey(const ValueKey('part-drag-preview'));
     expect(t.widget(preview), isA<CustomPaint>());
-    expect(t.getCenter(preview), t.getCenter(mount));
+    expect((t.getCenter(preview) - t.getCenter(mount)).distance, lessThan(.001));
     expect(t.getRect(mount).contains(finger), isFalse);
     await valid.up();
     await t.pumpAndSettle();

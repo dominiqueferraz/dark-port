@@ -21,11 +21,12 @@ void main() {
     [(56, 3), (58, 5)],
     [(22, 3), (24, 5)],
     [(46, 3), (52, 5)],
-    [(44, 3), (48, 5), (70, 9), (78, 13)],
-    [(36, 3), (50, 5)],
-    [(78, 3), (82, 5)],
     [(27, 5), (23, 3)],
     [(34, 5), (30, 1), (20, 3), (32, 5)],
+    [(44, 3), (48, 5), (70, 9), (78, 13)],
+    [(36, 3), (50, 5)],
+    [(58, 3), (62, 5)],
+    [(78, 3), (82, 5)],
     [(70, 5), (52, 3), (58, 1)],
     [(22, 3), (30, 5)],
     [(46, 3), (56, 5)],
@@ -63,27 +64,68 @@ void main() {
       },
     );
   }
-  test('Group 2 has twenty stable identities', () {
+  test('Group 2 has twenty-one stable identities', () {
     expect(branchingPassages.sheets.map((s) => s.number), [
-      for (var i = 1; i <= 20; i++) '2.$i',
+      for (var i = 1; i <= 21; i++) '2.$i',
     ]);
-    expect([...puzzleSet.sheets, ...branchingPassages.sheets].map((s) => s.progressId).toSet(), hasLength(49));
+    expect([...puzzleSet.sheets, ...branchingPassages.sheets].map((s) => s.progressId).toSet(), hasLength(50));
   });
   test('Quarter Shift holds the shared clock on the first visit', () {
     final short = fitPieces(
-      branchingPassages.sheets[10],
-      branchBuilds[10].first,
+      branchingPassages.sheets[12],
+      branchBuilds[12].first,
     );
     expect(play(short), [(0, 0), (0, 1)]);
-    final long = fitPieces(branchingPassages.sheets[10], branchBuilds[10][1]);
+    final long = fitPieces(branchingPassages.sheets[12], branchBuilds[12][1]);
     expect(play(long), [(0, 1)]);
     expect(short.ending, MazeEnding.lit);
     expect(long.ending, MazeEnding.lit);
   });
 
+  test('Return Drill chooses the East clock that opens its route home', () {
+    final sheet = branchingPassages.sheets.singleWhere(
+      (sheet) => sheet.progressId == 'branch-return-drill',
+    );
+    final references = branchBuilds[sheet.slot - 1];
+    for (final (index, fits) in references.indexed) {
+      final eastMount = index == 0 ? const Cell(17, 3) : const Cell(19, 3);
+      final unusedMount = index == 0 ? const Cell(19, 3) : const Cell(17, 3);
+      final run = fitPieces(sheet, fits);
+      final clocks = <(int, Cell, int, int)>[];
+      while (run.ending == null && run.beat < 100) {
+        run.step();
+        clocks.addAll(
+          run.clockReads.map(
+            (read) => (run.beat, read.at, read.target, read.input),
+          ),
+        );
+      }
+      expect(clocks, [
+        (9, const Cell(9, 4), 0, 1),
+        (18 + 2 * index, eastMount, 1, 1),
+      ]);
+      expect(
+        (run.ending, run.digit, run.beat),
+        (MazeEnding.lit, 1, 58 + 4 * index),
+      );
+      expect(run.collectedTokens, index == 0 ? isEmpty : {const Cell(18, 1)});
+      expect(run.dockReceipt, (beat: 35 + 4 * index, token: index == 1));
+
+      final missed = fitPieces(sheet, fits);
+      expect(missed.dropFitting(eastMount, unusedMount), isTrue);
+      play(missed);
+      expect(
+        (missed.ending, missed.position, missed.digit, missed.rotations[1]),
+        (MazeEnding.openEnd, const Cell(13, 3), 1, 0),
+      );
+    }
+  });
+
   test('Home Signal needs both independently clocked plates', () {
-    for (final (route, fits) in branchBuilds[12].indexed) {
-      final sheet = branchingPassages.sheets[12];
+    final sheet = branchingPassages.sheets.singleWhere(
+      (sheet) => sheet.progressId == 'branch-home-signal',
+    );
+    for (final (route, fits) in branchBuilds[sheet.slot - 1].indexed) {
       final win = fitPieces(sheet, fits);
       expect(play(win), [(0, 1), (1, 1)]);
       expect(win.ending, MazeEnding.escorted);
@@ -148,7 +190,7 @@ void main() {
   });
 
   test('the short dispatch needs the crossing to exchange its two strands', () {
-    final run = fitPieces(branchingPassages.sheets[11], branchBuilds[11].first);
+    final run = fitPieces(branchingPassages.sheets[13], branchBuilds[13].first);
     expect(run.fit(const Cell(5, 4), BuildTool.junction), isTrue);
     play(run);
     expect(run.ending, MazeEnding.wrongOutput);

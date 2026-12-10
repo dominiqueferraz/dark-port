@@ -202,51 +202,78 @@ List<MazeSheet> get _materialFinales => [
       FiberReceiver(Cell(5, 0), 0, FiberPart.zeroReceiver),
     ],
   ),
-  _dispatchFinale(group: 7),
-];
-
-// The launch fork either sends the original 1 or compares it with an inverted
-// copy at AND. The upper aperture broadcasts its recovered 0 to the
-// shielded comparator. The lower aperture bypasses its writer.
-const _materialDispatchRows = [
-  '┌┬───┬────────┐__',
-  '+x───+────────┘__',
-  '└╴......_┌────┐__',
-  '┌──────╴┌┴───┐│__',
-  '│┌──────+────┘│__',
-  '╵└┐╶────+─────┘__',
-];
-
-final _materialDispatchOptics = {
-  const Cell(1, 2): const MaterialMount(BuildTool.laser),
-  const Cell(3, 2): const MaterialMount(BuildTool.glassBlock),
-  const Cell(5, 2): const MaterialMount(BuildTool.glassWedge),
-  const Cell(7, 2): const MaterialMount(BuildTool.mirror),
-  const Cell(7, 3): const MaterialMount(
-    BuildTool.detector,
-    heading: 2,
-    opticalOffset: Offset(.46, 0),
+  _chart(
+    group: 7,
+    slot: 21,
+    progressId: 'materials-final-exposure',
+    title: 'Final Exposure',
+    objective: 'Recover 1 from the detector field, stamp B0 and carry the token to A1.',
+    routeGoal: MazeRouteGoal.shortPassage,
+    parBeats: 17,
+    coverageStar: true,
+    clipMountRule:
+        'The wedge selects the aperture. The upper detector sends a radio '
+        'sample to the two OR inlets. Both paths pass Read on the way home.',
+    rows: const [
+      '┌┬───┬────────┐',
+      '+a───+────────┘',
+      '└╴......_┌────┐',
+      '┌──────╴┌┴───┐│',
+      '│┌h─────+────┘│',
+      '╵└┐╶────+─────┘',
+      '╶─┘____________',
+    ],
+    source: const Cell(0, 1),
+    heading: 0,
+    frames: const [(Cell(2, 4), 1, false)],
+    stock: const {
+      BuildTool.mirror: 1,
+      BuildTool.glassWedge: 1,
+      BuildTool.copperScreen: 1,
+      BuildTool.invert: 1,
+      BuildTool.shutter: 1,
+    },
+    materialMounts: {
+      const Cell(1, 2): const MaterialMount(BuildTool.laser, fixed: true),
+      const Cell(3, 2): const MaterialMount(BuildTool.glassBlock, fixed: true),
+      const Cell(5, 2): const MaterialMount(BuildTool.glassWedge),
+      const Cell(7, 2): const MaterialMount(BuildTool.mirror),
+      const Cell(7, 3): const MaterialMount(
+        BuildTool.detector,
+        fixed: true,
+        heading: 2,
+        opticalOffset: Offset(.46, 0),
+      ),
+      const Cell(6, 4): const MaterialMount(
+        BuildTool.detector,
+        fixed: true,
+        heading: 2,
+        opticalOffset: Offset(.08, 0),
+      ),
+      const Cell(1, 4): const MaterialMount(BuildTool.copperScreen),
+    },
+    radioMounts: {
+      const Cell(0, 5): const RadioMount.tx('B', 1),
+      const Cell(2, 2): const RadioMount.rx('B', 1),
+      const Cell(3, 5): const RadioMount.rx('B', 0),
+    },
+    fixtures: const [
+      FiberReceiver(Cell(0, 0), 2, FiberPart.write),
+      FiberReceiver(Cell(1, 0), 2, FiberPart.turn),
+      FiberReceiver(Cell(5, 1), 3, FiberPart.copy),
+      FiberReceiver(Cell(7, 1), 0, FiberPart.invert),
+      FiberReceiver(Cell(5, 0), 2, FiberPart.and),
+      FiberReceiver(Cell(8, 5), 3, FiberPart.copy),
+      FiberReceiver(Cell(10, 5), 0, FiberPart.read),
+      FiberReceiver(Cell(9, 3), 0, FiberPart.or),
+      FiberReceiver(Cell(11, 3), 0, FiberPart.write),
+      FiberReceiver(Cell(10, 3), 0, FiberPart.delayCoil),
+      FiberReceiver(Cell(12, 3), 0, FiberPart.token),
+      FiberReceiver(Cell(5, 4), 2, FiberPart.invert),
+      FiberReceiver(Cell(4, 4), 2, FiberPart.dock),
+      FiberReceiver(Cell(3, 4), 2, FiberPart.read),
+      FiberReceiver(Cell(1, 6), 2, FiberPart.token),
+      FiberReceiver(Cell(0, 6), 2, FiberPart.archive),
+    ],
   ),
-  const Cell(6, 4): const MaterialMount(
-    BuildTool.detector,
-    heading: 2,
-    opticalOffset: Offset(.08, 0),
-  ),
-  const Cell(1, 4): const MaterialMount(BuildTool.copperScreen),
-};
-
-final _materialDispatchRadios = {
-  const Cell(0, 5): const RadioMount.tx('B', 1),
-  const Cell(2, 2): const RadioMount.rx('B', 1),
-  const Cell(3, 5): const RadioMount.rx('B', 0),
-};
-
-const _materialDispatchFixtures = [
-  FiberReceiver(Cell(1, 0), 2, FiberPart.turn),
-  FiberReceiver(Cell(5, 1), 3, FiberPart.copy),
-  FiberReceiver(Cell(7, 1), 0, FiberPart.invert),
-  FiberReceiver(Cell(8, 5), 3, FiberPart.copy),
-  FiberReceiver(Cell(10, 5), 0, FiberPart.read),
-  FiberReceiver(Cell(12, 5), 0, FiberPart.clock, clockTarget: 0),
-  FiberReceiver(Cell(4, 4), 2, FiberPart.read),
 ];

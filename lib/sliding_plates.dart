@@ -258,10 +258,10 @@ final _railApplications = [
       BuildTool.tripSwitch: 2,
       BuildTool.junction: 1,
       BuildTool.write: 1,
-      BuildTool.read: 1,
-      BuildTool.sorter: 1,
     },
     fixtures: const [
+      FiberReceiver(Cell(1, 4), 2, FiberPart.read),
+      FiberReceiver(Cell(6, 4), 2, FiberPart.sorter),
       FiberReceiver(Cell(13, 0), 2, FiberPart.token),
       FiberReceiver(Cell(11, 3), 1, FiberPart.invert),
       FiberReceiver(Cell(6, 1), 0, FiberPart.turn),
@@ -353,9 +353,10 @@ final _railApplications = [
       FiberReceiver(Cell(3, 4), 1, FiberPart.zeroReceiver),
     ],
   ),
+  _travelingBend,
   _chart(
     group: 5,
-    slot: 11,
+    slot: 12,
     progressId: 'rail-held-at-dock',
     title: 'Waiting Input',
     objective:
@@ -394,7 +395,7 @@ final _railApplications = [
   ),
   _chart(
     group: 5,
-    slot: 12,
+    slot: 13,
     progressId: 'rail-opposing-traffic',
     title: 'Opposing Traffic',
     objective: 'Send 1 across both sliding plates. Return the second source’s bit as 0.',
@@ -437,7 +438,7 @@ final _railApplications = [
   ),
   _chart(
     group: 5,
-    slot: 13,
+    slot: 14,
     progressId: 'rail-cargo-manifest',
     title: 'Shared Plate',
     objective:
@@ -481,7 +482,7 @@ final _railApplications = [
   ),
   _chart(
     group: 5,
-    slot: 14,
+    slot: 15,
     progressId: 'rail-closing-time',
     title: 'Closing Time',
     objective: 'Register the outbound 0 and bring it back through the same sliding fiber.',
@@ -508,7 +509,7 @@ final _railApplications = [
   ),
   _chart(
     group: 5,
-    slot: 15,
+    slot: 16,
     finalStateGoal: const FinalStateGoal(
       'Upper Berth',
       'Deliver with the West sliding plate at its upper stop.',
@@ -544,12 +545,15 @@ final _railApplications = [
     ],
     coverageStar: true,
   ),
+  _waitingFerry,
+  _doubleTransfer,
+  _dispatchFinale(group: 5, replyCrossing: true),
   _dispatchFinale(group: 5),
 ];
 
 final stopCheck = _chart(
   group: 5,
-  slot: 20,
+  slot: 21,
   progressId: 'rail-stop-check',
   title: 'Stop Check',
   objective: 'Align the two plates to complete the circuit.',

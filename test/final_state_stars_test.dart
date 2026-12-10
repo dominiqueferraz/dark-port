@@ -10,7 +10,7 @@ void main() {
   final awarded = allMazeSheets.where((sheet) => sheet.finalStateGoal != null);
 
   test('25 campaign sheets offer a fourth star', () {
-    expect(allMazeSheets, hasLength(173));
+    expect(allMazeSheets, hasLength(175));
     expect(
       awarded.map((sheet) => sheet.progressId).toSet(),
       finalStateBuilds.keys.toSet(),

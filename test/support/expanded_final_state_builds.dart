@@ -8,60 +8,49 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
     (
       fits: [
         (BuildTool.clock, Cell(6, 2), 1),
-        (BuildTool.junction, Cell(8, 6), 1),
         (BuildTool.junction, Cell(10, 6), 3),
-        (BuildTool.clock, Cell(14, 6), 3),
-        (BuildTool.clock, Cell(11, 9), 1),
+        (BuildTool.clock, Cell(15, 5), 1),
       ],
-      junctions: [],
-      beats: 64,
+      junctions: [(Cell(8, 6), 0)],
+      beats: 66,
       stars: 11,
     ),
     (
       fits: [
         (BuildTool.clock, Cell(6, 1), 1),
-        (BuildTool.junction, Cell(8, 6), 2),
         (BuildTool.junction, Cell(10, 6), 1),
-        (BuildTool.clock, Cell(14, 6), 3),
-        (BuildTool.clock, Cell(11, 9), 1),
+        (BuildTool.clock, Cell(15, 5), 1),
       ],
-      junctions: [],
-      beats: 64,
+      junctions: [(Cell(8, 6), 1)],
+      beats: 66,
       stars: 13,
     ),
   ],
   'coupled-return': [
     (
       fits: [
-        (BuildTool.elbow, Cell(2, 2), 4),
-        (BuildTool.elbow, Cell(4, 2), 2),
         (BuildTool.straight, Cell(4, 3), 2),
         (BuildTool.clock, Cell(6, 2), 3),
         (BuildTool.straight, Cell(9, 9), 1),
-        (BuildTool.junction, Cell(4, 4), 3),
         (BuildTool.elbow, Cell(8, 9), 4),
-        (BuildTool.clock, Cell(6, 11), 1),
         (BuildTool.invert, Cell(3, 9), 1),
       ],
-      junctions: [(Cell(9, 4), 2)],
+      junctions: [],
       beats: 125,
       stars: 13,
     ),
     (
       fits: [
-        (BuildTool.straight, Cell(2, 2), 2),
         (BuildTool.elbow, Cell(2, 3), 4),
         (BuildTool.straight, Cell(3, 3), 1),
         (BuildTool.elbow, Cell(4, 3), 2),
         (BuildTool.clock, Cell(6, 2), 3),
         (BuildTool.elbow, Cell(9, 9), 1),
         (BuildTool.elbow, Cell(9, 10), 3),
-        (BuildTool.junction, Cell(4, 4), 3),
         (BuildTool.straight, Cell(8, 9), 2),
-        (BuildTool.clock, Cell(6, 11), 1),
         (BuildTool.invert, Cell(4, 11), 1),
       ],
-      junctions: [(Cell(9, 4), 2)],
+      junctions: [(Cell(2, 2), 1)],
       beats: 127,
       stars: 9,
     ),
@@ -70,8 +59,6 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
     (
       fits: [
         (BuildTool.clock, Cell(14, 1), 1),
-        (BuildTool.straight, Cell(13, 3), 1),
-        (BuildTool.elbow, Cell(3, 4), 2),
         (BuildTool.elbow, Cell(4, 4), 4),
         (BuildTool.straight, Cell(5, 4), 1),
         (BuildTool.clock, Cell(16, 4), 4),
@@ -86,8 +73,6 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
     (
       fits: [
         (BuildTool.clock, Cell(14, 1), 1),
-        (BuildTool.straight, Cell(13, 3), 1),
-        (BuildTool.elbow, Cell(3, 4), 2),
         (BuildTool.elbow, Cell(4, 4), 4),
         (BuildTool.elbow, Cell(5, 4), 2),
         (BuildTool.clock, Cell(16, 4), 4),
@@ -377,11 +362,9 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
   'memory-twin-aerials': [
     (
       fits: [
-        (BuildTool.read, Cell(9, 0), 1),
         (BuildTool.elbow, Cell(1, 2), 2),
         (BuildTool.elbow, Cell(3, 2), 1),
         (BuildTool.directionalAntenna, Cell(4, 2), 2),
-        (BuildTool.xor, Cell(12, 3), 1),
         (BuildTool.elbow, Cell(9, 5), 3),
         (BuildTool.elbow, Cell(13, 5), 3),
       ],
@@ -391,11 +374,9 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
     ),
     (
       fits: [
-        (BuildTool.read, Cell(8, 0), 1),
         (BuildTool.elbow, Cell(1, 2), 2),
         (BuildTool.elbow, Cell(3, 2), 1),
         (BuildTool.directionalAntenna, Cell(4, 2), 2),
-        (BuildTool.xor, Cell(12, 3), 1),
         (BuildTool.elbow, Cell(9, 5), 2),
         (BuildTool.elbow, Cell(13, 5), 3),
       ],
@@ -563,7 +544,6 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
         (BuildTool.sorter, Cell(5, 5), 1),
         (BuildTool.directionalAntenna, Cell(15, 5), 2),
         (BuildTool.transceiver, Cell(12, 6), 1),
-        (BuildTool.turn, Cell(9, 7), 1),
         (BuildTool.toggle, Cell(10, 7), 1),
         (BuildTool.invert, Cell(1, 8), 1),
         (BuildTool.tripSwitch, Cell(15, 8), 1),

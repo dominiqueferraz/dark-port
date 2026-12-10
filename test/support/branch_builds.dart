@@ -49,7 +49,6 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
     [
       (BuildTool.turn, Cell(4, 2), 1),
       (BuildTool.toggle, Cell(6, 2), 1),
-      (BuildTool.toggle, Cell(9, 2), 1),
       (BuildTool.elbow, Cell(9, 4), 3),
       (BuildTool.junction, Cell(6, 5), 1),
       (BuildTool.junction, Cell(3, 7), 2),
@@ -57,7 +56,6 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
     [
       (BuildTool.turn, Cell(4, 2), 1),
       (BuildTool.toggle, Cell(6, 2), 1),
-      (BuildTool.toggle, Cell(9, 2), 1),
       (BuildTool.straight, Cell(9, 4), 2),
       (BuildTool.junction, Cell(6, 5), 2),
       (BuildTool.junction, Cell(3, 7), 1),
@@ -132,80 +130,6 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
       (BuildTool.elbow, Cell(11, 6), 4),
     ],
   ],
-  [
-    // Quarter Shift
-    [
-      (BuildTool.toggle, Cell(4, 5), 1),
-      (BuildTool.invert, Cell(5, 5), 1),
-      (BuildTool.clock, Cell(7, 5), 2),
-      (BuildTool.invert, Cell(4, 0), 2),
-      (BuildTool.straight, Cell(5, 0), 1),
-      (BuildTool.junction, Cell(10, 5), 2),
-    ],
-    [
-      (BuildTool.toggle, Cell(4, 5), 1),
-      (BuildTool.invert, Cell(5, 5), 1),
-      (BuildTool.clock, Cell(6, 6), 2),
-      (BuildTool.elbow, Cell(5, 0), 1),
-      (BuildTool.junction, Cell(10, 5), 2),
-    ],
-    [
-      (BuildTool.toggle, Cell(4, 5), 1),
-      (BuildTool.invert, Cell(5, 5), 1),
-      (BuildTool.clock, Cell(7, 5), 2),
-      (BuildTool.straight, Cell(5, 0), 1),
-      (BuildTool.junction, Cell(10, 5), 2),
-    ],
-    [
-      (BuildTool.toggle, Cell(4, 5), 1),
-      (BuildTool.invert, Cell(5, 5), 1),
-      (BuildTool.clock, Cell(6, 0), 2),
-      (BuildTool.elbow, Cell(5, 0), 1),
-      (BuildTool.junction, Cell(10, 5), 2),
-    ],
-  ],
-  [
-    // Crossed Dispatch
-    [
-      (BuildTool.copy, Cell(3, 2), 1),
-      (BuildTool.copy, Cell(10, 3), 2),
-      (BuildTool.sorter, Cell(7, 3), 4),
-      (BuildTool.invert, Cell(5, 3), 1),
-      (BuildTool.invert, Cell(11, 6), 1),
-      (BuildTool.junction, Cell(5, 4), 3),
-    ],
-    [
-      (BuildTool.copy, Cell(3, 2), 3),
-      (BuildTool.copy, Cell(10, 3), 2),
-      (BuildTool.sorter, Cell(7, 3), 4),
-      (BuildTool.invert, Cell(3, 3), 1),
-      (BuildTool.invert, Cell(11, 6), 1),
-      (BuildTool.straight, Cell(5, 4), 1),
-    ],
-  ],
-  [
-    // Home Signal
-    [
-      (BuildTool.toggle, Cell(4, 2), 4),
-      (BuildTool.sorter, Cell(9, 3), 1),
-      (BuildTool.clock, Cell(5, 1), 1),
-      (BuildTool.invert, Cell(10, 0), 2),
-      (BuildTool.elbow, Cell(10, 3), 2),
-      (BuildTool.invert, Cell(10, 4), 1),
-      (BuildTool.clock, Cell(10, 5), 1),
-      (BuildTool.junction, Cell(4, 6), 2),
-      (BuildTool.junction, Cell(14, 6), 2),
-    ],
-    [
-      (BuildTool.toggle, Cell(4, 2), 4),
-      (BuildTool.sorter, Cell(9, 3), 1),
-      (BuildTool.clock, Cell(5, 1), 1),
-      (BuildTool.invert, Cell(10, 0), 2),
-      (BuildTool.elbow, Cell(10, 3), 3),
-      (BuildTool.junction, Cell(4, 6), 2),
-      (BuildTool.junction, Cell(14, 6), 2),
-    ],
-  ],
   // Latch Loop
   [
     [
@@ -242,6 +166,84 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
       (BuildTool.sorter, Cell(3, 0), 3),
       (BuildTool.turn, Cell(3, 1), 2),
       (BuildTool.junction, Cell(1, 1), 2),
+    ],
+  ],
+  [
+    // Quarter Shift
+    [
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.clock, Cell(7, 5), 2),
+      (BuildTool.invert, Cell(4, 0), 2),
+      (BuildTool.straight, Cell(5, 0), 1),
+    ],
+    [
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.clock, Cell(6, 6), 2),
+      (BuildTool.elbow, Cell(5, 0), 1),
+    ],
+    [
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.clock, Cell(7, 5), 2),
+      (BuildTool.straight, Cell(5, 0), 1),
+    ],
+    [
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.clock, Cell(6, 0), 2),
+      (BuildTool.elbow, Cell(5, 0), 1),
+    ],
+  ],
+  [
+    // Crossed Dispatch
+    [
+      (BuildTool.copy, Cell(3, 2), 1),
+      (BuildTool.sorter, Cell(7, 3), 4),
+      (BuildTool.invert, Cell(5, 3), 1),
+      (BuildTool.junction, Cell(5, 4), 3),
+    ],
+    [
+      (BuildTool.copy, Cell(3, 2), 3),
+      (BuildTool.sorter, Cell(7, 3), 4),
+      (BuildTool.invert, Cell(3, 3), 1),
+      (BuildTool.straight, Cell(5, 4), 1),
+    ],
+  ],
+  [
+    // Return Drill
+    [
+      (BuildTool.toggle, Cell(2, 4), 1),
+      (BuildTool.clock, Cell(9, 4), 1),
+      (BuildTool.invert, Cell(8, 9), 2),
+      (BuildTool.clock, Cell(17, 3), 1),
+      (BuildTool.junction, Cell(17, 4), 2),
+    ],
+    [
+      (BuildTool.toggle, Cell(2, 4), 1),
+      (BuildTool.clock, Cell(9, 4), 1),
+      (BuildTool.invert, Cell(8, 9), 2),
+      (BuildTool.clock, Cell(19, 3), 1),
+    ],
+  ],
+  [
+    // Home Signal
+    [
+      (BuildTool.toggle, Cell(4, 2), 4),
+      (BuildTool.sorter, Cell(9, 3), 1),
+      (BuildTool.clock, Cell(5, 1), 1),
+      (BuildTool.invert, Cell(10, 0), 2),
+      (BuildTool.elbow, Cell(10, 3), 2),
+      (BuildTool.invert, Cell(10, 4), 1),
+      (BuildTool.clock, Cell(10, 5), 1),
+      (BuildTool.junction, Cell(4, 6), 2),
+      (BuildTool.junction, Cell(14, 6), 2),
+    ],
+    [
+      (BuildTool.toggle, Cell(4, 2), 4),
+      (BuildTool.sorter, Cell(9, 3), 1),
+      (BuildTool.clock, Cell(5, 1), 1),
+      (BuildTool.invert, Cell(10, 0), 2),
+      (BuildTool.elbow, Cell(10, 3), 3),
+      (BuildTool.junction, Cell(4, 6), 2),
+      (BuildTool.junction, Cell(14, 6), 2),
     ],
   ],
   // Spiral Relay
@@ -306,14 +308,15 @@ final branchBuilds = [
   // Turning Loom
   [
     [
-      ..._branchCampaignBuilds[10][0],
+      ..._branchCampaignBuilds[12][0],
+      (BuildTool.invert, Cell(5, 5), 1),
+      (BuildTool.junction, Cell(10, 5), 2),
       ...passage([(10, 3), (10, 5)]),
       ...passage([(8, 5), (10, 5)]),
     ],
     [
-      ..._branchCampaignBuilds[10][1].where(
-        (fit) => fit.$1 != BuildTool.junction,
-      ),
+      ..._branchCampaignBuilds[12][1],
+      (BuildTool.invert, Cell(5, 5), 1),
       ...passage([(8, 5), (9, 5), (9, 4), (10, 4), (10, 3)]),
     ],
   ],

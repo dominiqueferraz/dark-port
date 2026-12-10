@@ -12,8 +12,8 @@ import 'support/maze_replay.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final sheet = radioLinks.sheets[23];
-  final route = radioBuilds[23].first;
+  final sheet = radioLinks.sheets[24];
+  final route = radioBuilds[24].first;
   const shared = Cell(10, 5), outer = Cell(14, 2);
 
   test(

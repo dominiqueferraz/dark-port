@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dark_port/maze_store.dart';
@@ -8,7 +9,7 @@ void main() {
   test('saved finale deliveries open construction and the next group independently', () {
     for (final group in mazeGroups.skip(1)) {
       final construction = group.construction;
-      expect(construction, hasLength(group.number >= 6 ? 0 : 3));
+      expect(construction, hasLength(group.number >= 5 ? 0 : 3));
       final stars = {group.finale.progressId: 1};
       if (group.number < mazeGroups.length) {
         final next = mazeGroups[group.number];
@@ -48,14 +49,117 @@ void main() {
     expect(doubleSpiral.earnedStars(saved[doubleSpiral.progressId]!), 2);
   });
 
-  test('Stop Check opens after Waiting Ferry', () {
-    final previous = slidingPlates.construction.last;
-    expect(
-      isMazeSheetOpen(stopCheck, {slidingPlates.finale.progressId: 1}, {}),
-      isFalse,
-    );
-    expect(isMazeSheetOpen(stopCheck, {previous.progressId: 1}, {}), isTrue);
+  test('the sliding rehearsals open in sequence before the finale', () {
+    final names = [
+      'rail-waiting-ferry',
+      'rail-double-transfer',
+      'rail-reply-crossing',
+      'rail-port-authority',
+      'rail-stop-check',
+    ];
+    final sheets = [
+      for (final name in names)
+        slidingPlates.sheets.singleWhere((sheet) => sheet.progressId == name),
+    ];
+    final stars = <String, int>{};
+    for (final (index, sheet) in sheets.skip(1).indexed) {
+      expect(prerequisiteFor(sheet), sheets[index]);
+      expect(isMazeSheetOpen(sheet, stars, {}), isFalse);
+      stars[sheets[index].progressId] = 1;
+      expect(isMazeSheetOpen(sheet, stars, {}), isTrue);
+    }
   });
+
+  test('Return Drill unlocks Home Signal and preserves prior access', () async {
+    final cross = branchingPassages.sheets.singleWhere(
+      (sheet) => sheet.progressId == 'branch-crossed-dispatch',
+    );
+    final drill = branchingPassages.sheets.singleWhere(
+      (sheet) => sheet.progressId == 'branch-return-drill',
+    );
+    final home = branchingPassages.sheets.singleWhere(
+      (sheet) => sheet.progressId == 'branch-home-signal',
+    );
+    final directory = await Directory.systemTemp.createTemp('return-drill-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/maze-v1.json');
+    final store = MazeStore(locate: () async => file);
+    final stars = {cross.progressId: 3};
+
+    expect(prerequisiteFor(drill), cross);
+    expect(prerequisiteFor(home), drill);
+    expect(isMazeSheetOpen(drill, {}, {}), isFalse);
+    await store.write(stars);
+    final fresh = await store.loadProgress();
+    expect(isMazeSheetOpen(drill, fresh.stars, fresh.unlocked), isTrue);
+    expect(isMazeSheetOpen(home, fresh.stars, fresh.unlocked), isFalse);
+    expect(isMazeSheetOpen(home, {...stars, drill.progressId: 1}, {}), isTrue);
+
+    for (final oldVersion in [4, 5]) {
+      await file.writeAsString(jsonEncode({'version': oldVersion, 'stars': stars}));
+      final migrated = await store.loadProgress();
+      expect(migrated.stars, stars);
+      expect(isMazeSheetOpen(drill, migrated.stars, migrated.unlocked), isTrue);
+      expect(isMazeSheetOpen(home, migrated.stars, migrated.unlocked), isTrue);
+      await store.write(migrated.stars, unlocked: migrated.unlocked);
+      expect((await store.loadProgress()).unlocked, migrated.unlocked);
+    }
+  });
+
+  test(
+    'existing saves retain access through the previous campaign order',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'campaign-migration-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/maze-v1.json');
+      final store = MazeStore(locate: () async => file);
+      const previousSuccessors = {
+        'polarity-loop': 'spiral-relay',
+        'radio-beat-exchange': 'radio-last-broadcast',
+        'memory-either-high': 'memory-saved-dispatch',
+        'rail-berth-ledger': 'rail-port-authority',
+      };
+      for (final entry in previousSuccessors.entries) {
+        final sheet = allMazeSheets.singleWhere(
+          (sheet) => sheet.progressId == entry.value,
+        );
+        final stars = {entry.key: 3};
+        expect(isMazeSheetOpen(sheet, stars, {}), isFalse);
+        await file.writeAsString(
+          jsonEncode({
+            'version': 4,
+            'stars': stars,
+            'opened': [entry.key],
+            'acknowledged': ['straight'],
+            'unlocked': ['first-fiber'],
+          }),
+        );
+        final migrated = await store.loadProgress();
+        expect(migrated.stars, stars);
+        expect(migrated.opened, {entry.key});
+        expect(migrated.acknowledged, {'straight'});
+        expect(
+          migrated.unlocked,
+          containsAll([entry.key, entry.value, 'first-fiber']),
+        );
+        expect(
+          isMazeSheetOpen(sheet, migrated.stars, migrated.unlocked),
+          isTrue,
+        );
+        await store.write(
+          migrated.stars,
+          opened: migrated.opened,
+          acknowledged: migrated.acknowledged,
+          unlocked: migrated.unlocked,
+        );
+        expect((await store.loadProgress()).unlocked, migrated.unlocked);
+        await store.write(stars);
+        expect((await store.loadProgress()).unlocked, isEmpty);
+      }
+    },
+  );
 
   test('the display sheets unlock one at a time after Feedback Grid', () {
     final sheets = [
@@ -116,7 +220,7 @@ void main() {
         '{"version":3,"stars":{"memory-saved-dispatch":1},"unlocked":[]}',
       );
       final memory = await open().loadProgress();
-      expect(memory.unlocked, {'memory-held-comparison'});
+      expect(memory.unlocked, contains('memory-held-comparison'));
       expect(memory.stars, {'memory-saved-dispatch': 1});
       await store.write(memory.stars, unlocked: memory.unlocked);
       expect((await open().loadProgress()).unlocked, memory.unlocked);

@@ -56,7 +56,7 @@ void main() {
         ..sort();
       expect(sheet.referenceBeats, beats.first, reason: sheet.title);
     }
-    for (final (slot, milliseconds) in [(1, 180), (6, 141), (11, 132)]) {
+    for (final (slot, milliseconds) in [(1, 180), (6, 139), (11, 132)]) {
       expect(
         JunctionMazeRoom.beatDurationFor(MazeSheet.atSlot(slot)),
         Duration(milliseconds: milliseconds),
@@ -647,21 +647,26 @@ void main() {
       final sheet = MazeSheet.atSlot(11);
       final layout = MazeBoardLayout(sheet);
       const cell = Cell(4, 2);
-      final center = layout.point(cell);
-      final half = MazeBoardLayout.socketWidth * layout.faceScale(cell, .36, 1) / 2;
-      final edge = center - Offset(.14, half);
+      final width = MazeBoardLayout.socketWidth * layout.faceScale(cell, .36, 1);
+      final socket = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: layout.localPoint(cell - sheet.west.origin), width: width, height: width),
+        const Radius.circular(.13),
+      );
+      bool paintsSocket() {
+        final board = find.byKey(const ValueKey('maze-fibers'));
+        final canvas = TestRecordingCanvas();
+        t.widget<CustomPaint>(board).painter!.paint(canvas, t.getSize(board));
+        return canvas.invocations.any((call) =>
+            call.invocation.memberName == #drawRRect &&
+            call.invocation.positionalArguments.first == socket);
+      }
+
       await openSheet(t, sheet, style);
       await replayFit(t, (BuildTool.invert, cell, 1));
-      final editing = await sampleBoard(t, layout, edge);
+      expect(paintsSocket(), isTrue);
       await t.tap(find.byTooltip('Play'));
       await t.pump();
-      final background = await sampleBoard(t, layout, edge - const Offset(0, .09));
-      expect(editing, isNot(background));
-      // The enamel plate has a slight gradient between these two samples.
-      final running = await sampleBoard(t, layout, edge);
-      expect(running.r, closeTo(background.r, .01));
-      expect(running.g, closeTo(background.g, .01));
-      expect(running.b, closeTo(background.b, .01));
+      expect(paintsSocket(), isFalse);
     });
     testWidgets('${style.name} shows equipped radio stations and clears their empty mounts during playback', (
       t,

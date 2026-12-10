@@ -121,8 +121,35 @@ void main() {
     ]) {
       final run = assemble(8, route);
       play(run);
-      expect(run.dockReceipt?.beat, receiptBeat);
-      expect(run.token, token);
+      expect(run.dockReceipt, (beat: receiptBeat, token: token));
+      expect(run.digit, 1);
+
+      final reversed = assemble(8, route);
+      final returnInverter = route.fits.last.$2;
+      expect(reversed.fit(returnInverter, BuildTool.invert), isTrue);
+      play(reversed);
+      expect(reversed.dockReceipt, run.dockReceipt);
+      expect((reversed.digit, reversed.ending), (0, MazeEnding.wrongReceiver));
+    }
+  });
+
+  test('First Write returns the original bit to the same OUT after NOT', () {
+    for (final (route, first, second, token) in [
+      (routes[10]!.first, 4, 20, false),
+      (routes[10]!.last, 6, 24, true),
+    ]) {
+      final run = assemble(10, route);
+      final writes = <(int, int, bool)>[];
+      while (run.ending == null && run.beat <= second) {
+        final filled = run.outputFilled;
+        run.step();
+        if (run.outputFilled > filled) {
+          expect(run.position, run.sheet.outputStation!.at);
+          writes.add((run.beat, run.digit, run.token));
+        }
+      }
+      expect(writes, [(first, 1, token), (second, 0, token)]);
+      expect(run.ending, MazeEnding.outputFull);
     }
   });
 
@@ -227,10 +254,8 @@ void main() {
     }
     for (final route in routes[24]!) {
       final run = assemble(24, route);
-      expect(run.dropFitting(const Cell(3, 4), null), isTrue);
-      for (var tap = 0; tap < 3; tap++) {
-        expect(run.fit(const Cell(3, 4), BuildTool.elbow), isTrue);
-      }
+      expect(run.turnJunction(const Cell(3, 4)), isTrue);
+      expect(run.turnJunction(const Cell(3, 4)), isTrue);
       play(run);
       expect(
         (run.beat, run.position, run.openJoint),
@@ -748,14 +773,14 @@ void main() {
   test(
     'a fitted fiber carries the pulse both ways through each paired port',
     () {
-      const cell = Cell(8, 6);
+      const cell = Cell(6, 2);
       for (final tool in [
         BuildTool.straight,
         BuildTool.elbow,
         BuildTool.junction,
       ]) {
         final edit = JunctionMaze(
-          sheet: MazeSheet.atSlot(tool == BuildTool.junction ? 6 : 5),
+          sheet: MazeSheet.atSlot(tool == BuildTool.junction ? 4 : 5),
         );
         final at = tool == BuildTool.junction ? cell : const Cell(8, 3);
         for (
@@ -787,21 +812,15 @@ void main() {
     },
   );
 
-  test('Return Crossing has two routes with interchangeable clock mounts', () {
+  test('Return Crossing requires three loose pieces and two working track pairings', () {
     final sheet = MazeSheet.atSlot(6);
     final empty = JunctionMaze(sheet: sheet);
-    final sites = [
-      for (final entry in sheet.outside.entries)
-        if (entry.value.length == 1 &&
-            entry.value.single.a >= 0 &&
-            entry.value.single.b == (entry.value.single.a + 2) % 4 &&
-            entry.key != sheet.source &&
-            !sheet.fixedReaders.containsKey(entry.key))
-          entry.key,
-    ];
-    expect(sheet.stock, {BuildTool.junction: 2, BuildTool.clock: 3});
-    expect(sheet.junctions, isEmpty);
-    expect(sheet.has(FiberPart.clock), isFalse);
+    final sites = sheet.clockSites!.keys.toList();
+    expect(sheet.stock, {BuildTool.junction: 1, BuildTool.clock: 2});
+    expect(sheet.junctions, {const Cell(8, 6): 0});
+    expect(sheet.fixedReaders[const Cell(11, 9)]?.part, FiberPart.clock);
+    expect(sheet.has(FiberPart.invert), isFalse);
+    expect(sites.where((p) => empty.canFit(p, BuildTool.clock)), sites);
 
     // Visit each partial and complete placement once, in mount order.
     Iterable<MazeBuild> clockBuilds(MazeBuild build, int start) sync* {
@@ -819,11 +838,11 @@ void main() {
     final wins = <(int, int, bool), int>{};
     var builds = 0;
     for (final build in clockBuilds(empty.build, 0)) {
-      for (var near = 0; near <= 3; near++) {
+      for (var near = 0; near < 3; near++) {
         for (var far = 0; far <= 3; far++) {
           final run = JunctionMaze.fromBuild(build);
           for (var i = 0; i < near; i++) {
-            expect(run.fit(const Cell(8, 6), BuildTool.junction), isTrue);
+            expect(run.turnJunction(const Cell(8, 6)), isTrue);
           }
           for (var i = 0; i < far; i++) {
             expect(run.fit(const Cell(10, 6), BuildTool.junction), isTrue);
@@ -841,13 +860,13 @@ void main() {
             );
           }
           expect(run.ending, isNotNull);
-          expect(run.solutionStars, run.ending!.won ? (run.token ? 5 : 3) : 0);
+          expect(run.solutionStars & 7, run.ending!.won ? (run.token ? 5 : 3) : 0);
           if (!run.ending!.won) continue;
           expect(run.build.remaining(BuildTool.clock), 0);
           expect(run.build.remaining(BuildTool.junction), 0);
-          expect(clocks, [0, 1, 0]);
+          expect(clocks, run.solutionStars & 8 != 0 ? [0, 1, 1, 0] : [0, 1, 0]);
           expect(crossings, run.token ? [(6, 0), (5, 2)] : [(5, 0), (6, 2)]);
-          expect(run.beat, 64);
+          expect(run.beat, 66);
           wins.update(
             (near, far, run.token),
             (count) => count + 1,
@@ -856,8 +875,17 @@ void main() {
         }
       }
     }
-    expect(builds, 96304);
-    expect(wins, {(1, 3, false): 32, (2, 1, true): 32});
+    expect(builds, 876);
+    expect(wins, {(0, 3, false): 6, (1, 1, true): 6});
+  });
+
+  test('the far crossing can send 1 to East before its return passage opens', () {
+    final run = assemble(6, routes[6]!.first);
+    expect(run.turnJunction(const Cell(10, 6)), isTrue);
+    expect(play(run), [(0, 1), (0, 1)]);
+    expect((run.ending, run.position, run.beat),
+        (MazeEnding.openEnd, const Cell(14, 7), 38));
+    expect((run.digit, run.openJoint, run.solutionStars), (1, null, 0));
   });
 
   test('a misplaced Return Crossing clock sends the bit into the capped return', () {
@@ -876,19 +904,23 @@ void main() {
   test(
     'moving a crossing keeps its pairing and removing it restores stock',
     () {
-      final run = JunctionMaze(sheet: MazeSheet.atSlot(6));
-      const left = Cell(8, 6), right = Cell(10, 6);
-      expect(run.turnJunction(left), isFalse);
+      final run = JunctionMaze(sheet: MazeSheet.atSlot(4));
+      const left = Cell(2, 1), right = Cell(6, 2);
       expect(run.fit(left, BuildTool.junction), isTrue);
       expect(run.turnJunction(left), isTrue);
       expect(run.dropFitting(left, right), isTrue);
-      expect(run.lanesAt(left), isNull);
+      expect(run.lanesAt(left), junctionPassages.first);
       expect(run.junctionSetting(right), 1);
       expect(run.build.remaining(BuildTool.junction), 1);
-      expect(run.dropFitting(right, const Cell(6, 2)), isTrue);
+      expect(run.dropFitting(right, null), isTrue);
       expect(run.fittedToolAt(right), isNull);
-      expect(run.lanesAt(right), [(a: 0, b: -1)]); // The fixed rim lead.
       expect(run.build.remaining(BuildTool.junction), 2);
+
+      final rim = JunctionMaze(sheet: MazeSheet.atSlot(6));
+      const lead = Cell(10, 6);
+      expect(rim.fit(lead, BuildTool.junction), isTrue);
+      expect(rim.dropFitting(lead, null), isTrue);
+      expect(rim.lanesAt(lead), [(a: 0, b: -1)]);
     },
   );
 
@@ -1002,7 +1034,7 @@ void main() {
     }
   });
 
-  test('the plate rims retain their original padding and insert mounts', () {
+  test('the plate rims retain the specified padding and insert mounts', () {
     for (final sheet in allMazeSheets) {
       final layout = MazeBoardLayout(sheet);
       for (final plate in sheet.plates) {
@@ -1015,7 +1047,7 @@ void main() {
         }
         final innerSpan = plate.side -
             (plate.rotates && plate.side > 3 && rimSockets.isEmpty ? 3 : 1);
-        final padding = plate.side == 1 && plate.railOffset != null ? .86 : 1.10;
+        final padding = plate.side == 1 && plate.railOffset != null ? .91 : 1.10;
         expect(rim.width, closeTo(innerSpan + padding, 1e-9), reason: sheet.title);
         expect(rim.height, closeTo(rim.width, 1e-9), reason: sheet.title);
         expect(rim.tlRadiusX, .23, reason: sheet.title);

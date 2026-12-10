@@ -116,7 +116,7 @@ void main() {
       expect(run.litSinks, isEmpty);
     }
     // Swapping the gates in Two Reports makes the stored 0 veto the final 1.
-    final run = assembleRoute(routeMemory.sheets[23], memoryBuilds[23].first);
+    final run = assembleRoute(routeMemory.sheets[17], memoryBuilds[17].first);
     for (final cell in [const Cell(3, 1), const Cell(6, 1)]) {
       expect(run.dropFitting(cell, null), isTrue);
     }

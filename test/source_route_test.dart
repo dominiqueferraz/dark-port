@@ -20,7 +20,7 @@ void main() {
       (MazeEnding.wrongReceiver, 26),
     );
 
-    final undocked = fitPieces(branchingPassages.sheets[13], [
+    final undocked = fitPieces(branchingPassages.sheets[10], [
       (BuildTool.turn, const Cell(3, 1), 3),
       (BuildTool.junction, const Cell(2, 1), 1),
     ]);
@@ -49,7 +49,7 @@ void main() {
       for (final (sheet, builds) in [
         (radioLinks.sheets[6], radioBuilds[6]),
         (radioLinks.sheets[18], radioBuilds[18]),
-        (routeMemory.sheets[19], memoryBuilds[19]),
+        (routeMemory.sheets[22], memoryBuilds[22]),
       ]) {
         for (final (index, build) in builds.indexed) {
           final run = assembleRoute(sheet, build);
@@ -85,16 +85,23 @@ void main() {
     },
   );
 
-  test('Return Crossing can reuse moving clocks on both plates', () {
-    for (final (near, far, stars) in [(1, 3, 11), (2, 1, 13)]) {
+  test('the East clock rides the plate and reads again at the offset outlet', () {
+    for (final (near, far, stars) in [(0, 3, 11), (1, 1, 13)]) {
       final run = fitPieces(puzzleSet.sheets[5], [
-        (BuildTool.clock, const Cell(5, 3), 1),
-        (BuildTool.clock, const Cell(14, 6), 3),
+        (BuildTool.clock, const Cell(6, 2), 1),
+        (BuildTool.clock, const Cell(15, 5), 1),
         (BuildTool.junction, const Cell(8, 6), near),
         (BuildTool.junction, const Cell(10, 6), far),
       ]);
-      expect(play(run), [(0, 1), (0, 1), (1, 1), (1, 1), (0, 1)]);
-      expect((run.beat, run.solutionStars), (64, stars));
+      final eastReads = <Cell>[];
+      while (run.ending == null && run.beat < 70) {
+        run.step();
+        if (run.clockReads.any((read) => read.target == 1)) {
+          eastReads.add(run.position);
+        }
+      }
+      expect(eastReads, [const Cell(15, 5), const Cell(14, 8)]);
+      expect((run.beat, run.solutionStars), (66, stars));
     }
   });
 
@@ -169,8 +176,8 @@ void main() {
   test(
     'Channel Exchange routes launch and both replies through the same TX',
     () {
-      final sheet = radioLinks.sheets[21];
-      for (final (index, route) in radioBuilds[21].indexed) {
+      final sheet = radioLinks.sheets[25];
+      for (final (index, route) in radioBuilds[25].indexed) {
         final run = assembleRoute(sheet, route);
         final calls = <(Cell, int)>[];
         while (run.ending == null && run.beat <= route.beats) {

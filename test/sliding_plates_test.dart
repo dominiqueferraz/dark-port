@@ -119,7 +119,7 @@ void main() {
         const Cell(7, 6),
       ),
       (
-        13,
+        14,
         1,
         const Cell(4, 5),
         const Cell(8, 0),
@@ -153,7 +153,11 @@ void main() {
       expect(shortcut.ending, MazeEnding.wrongReceiver);
       expect(shortcut.registerBit, 0);
 
-      final earlyRead = assembleRoute(sheet, railBuilds[7].first);
+      // Double Transfer leaves the same return reader available for construction.
+      final doubleTransfer = slidingPlates.sheets.singleWhere(
+        (s) => s.progressId == 'rail-double-transfer',
+      );
+      final earlyRead = assembleRoute(doubleTransfer, railBuilds[doubleTransfer.slot - 1].first);
       expect(earlyRead.dropFitting(const Cell(1, 4), const Cell(7, 4)), isTrue);
       play(earlyRead);
       expect(
@@ -165,8 +169,8 @@ void main() {
 
   test('the token loop changes which operand waits in the dock XOR', () {
     const gate = Cell(8, 4);
-    for (final (index, route) in railBuilds[10].indexed) {
-      final run = assembleRoute(slidingPlates.sheets[10], route);
+    for (final (index, route) in railBuilds[11].indexed) {
+      final run = assembleRoute(slidingPlates.sheets[11], route);
       final waiting = <String>{};
       while (run.ending == null && run.beat <= route.beats) {
         run.step();

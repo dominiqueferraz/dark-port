@@ -4,7 +4,7 @@ part of 'junction_maze.dart';
 // around its letter. The fixed fibers meet all eight contacts on each disc.
 final doubleSpiral = _chart(
   group: 2,
-  slot: 20,
+  slot: 21,
   fillPlayingArea: true,
   coverageStar: true,
   progressId: 'lab-double-spiral-clocked-archive',

@@ -197,14 +197,18 @@ void main() {
       final progress = await store.loadProgress();
       await store.write(
         {
-          for (final sheet in puzzleSet.sheets.take(5)) sheet.progressId: 1,
+          for (final sheet in puzzleSet.sheets.take(9)) sheet.progressId: 1,
           timedPassages.finale.progressId: 1,
         },
         opened: progress.opened,
         acknowledged: progress.acknowledged,
       );
       await launch();
-      await enter('return-crossing');
+      await enter('first-write');
+      while (bubble.evaluate().isNotEmpty &&
+          find.descendant(of: bubble, matching: find.text('Printed NOT')).evaluate().isEmpty) {
+        await tap(bubble);
+      }
       expect(find.descendant(of: bubble, matching: find.text('Printed NOT')), findsOneWidget);
       expect(find.byKey(const ValueKey('tool-invert')), findsNothing);
       await capture('printed-not');

@@ -37,7 +37,7 @@ void main() {
     testWidgets('enlarged bit grids wrap below the OUT badge in ${style.name}', (
       t,
     ) async {
-      final sheet = allMazeSheets.singleWhere((s) => s.number == '4.11');
+      final sheet = routeMemory.sheets.singleWhere((s) => s.progressId == 'memory-sum-carry');
       await t.pumpWidget(
         MaterialApp(
           home: MediaQuery(

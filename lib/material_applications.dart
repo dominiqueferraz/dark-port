@@ -24,7 +24,7 @@ List<MazeSheet> get _materialApplications => [
     materialMounts: {
       const Cell(4, 2): const MaterialMount(BuildTool.laser, fixed: true),
       const Cell(6, 2): const MaterialMount(BuildTool.mirror),
-      const Cell(6, 0): const MaterialMount(BuildTool.mirror),
+      const Cell(6, 0): const MaterialMount(BuildTool.mirror, fixed: true),
       const Cell(6, 4): const MaterialMount(BuildTool.mirror),
       const Cell(9, 0): const MaterialMount(BuildTool.detector, fixed: true),
       const Cell(9, 4): const MaterialMount(BuildTool.detector, fixed: true),

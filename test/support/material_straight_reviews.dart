@@ -23,28 +23,15 @@ const materialStraightReviews = <String, Map<String, String>>{
         'between Read and T1.',
   },
   'materials-final-exposure': {
-    'NOT C10 → Copy G10 | 4 steps | 0 bends | printed fiber | inputs: 0 / 0':
-        'C10 supplies the 0 to the side of XOR at G11. Without it the two 1s '
-        'produce 0, closing the short-route shutter and sending the full route into an orbit.',
-    'Copy through K10 → Copy O10 | 4 steps | 0 bends | printed fiber | inputs: 1 / 1':
-        'K10 sends the restored 1 into AND. O10 supplies 1 to XOR and routes '
-        'the other copy through NOT for its 0. Both inputs are needed for delivery.',
-    'XOR O11 → AND K11 | 4 steps | 0 bends | printed fiber | inputs: 1 / 1':
-        'XOR combines 1 and 0. AND needs its output to release the other 1 from K10.',
-    'AND K11 → XOR G11 | 4 steps | 0 bends | printed fiber | inputs: 1 / 1':
-        'The AND result combines with the 0 stored at XOR. Removing the G10 '
-        'branch leaves the AND output waiting at G11.',
     'AND F1 → Turn B1 | 4 steps | 0 bends | printed fiber | inputs: unused / 0':
-        'The upper build stores 1 at F1 and combines it with the inverted 0. '
-        'Turn sends that 0 to the laser. The lower build sends 1 instead.',
+        'The upper route combines 1 and 0 at F1. Turn sends the resulting 0 '
+        'to the laser. The lower route launches its original 1.',
+    'AND F1 → Write A1 | 5 steps | 0 bends | printed fiber | inputs: unused / 0':
+        'Write saves the upper launch’s 0. K6 reads it into the side of OR '
+        'against the inverted radio sample. OR replaces the stored bit with '
+        '1 via L4. The near build saves its original 1 directly at A1.',
     'NOT F6 → Copy I6 | 3 steps | 0 bends | printed fiber | inputs: unused / 1':
-        'On the shielded return NOT turns the received 0 into 1. Copy feeds '
-        'that 1 to the rear of OR. The rim Read restores 0 for the clock and the side inlet.',
-    'Read E5 → Copper screen B5 | 3 steps | 0 bends | printed fiber | inputs: unused / 1':
-        'The screen blocks the unwanted channel B listener. Read restores the '
-        'written 1 before the bit crosses the screen. The lower route bypasses the radio.',
-    'Copy through B7 → Delay coil G7 | 5 steps | 0 bends | printed fiber | inputs: unused / 1':
-        'The full route splits earlier at B7. Moving the fitted coil to the '
-        'through arm makes its 1 meet the returning 1 at SYNC.',
+        'F6 turns the radio’s 0 into 1 for the rear of OR. Without it OR '
+        'produces 0 and B0 never issues the receipt needed by A1.',
   },
 };

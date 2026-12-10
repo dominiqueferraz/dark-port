@@ -42,13 +42,13 @@ void main() {
     }
   });
 
-  test('Bit Wheel’s long outer lead and fitted elbow have the same bend', () {
+  test('Bit Wheel’s long outer lead and plate elbow have the same bend', () {
     final sheet = MazeSheet.atSlot(11);
     final layout = MazeBoardLayout(sheet);
-    const outer = Cell(8, 1), fitted = Cell(4, 4);
+    const outer = Cell(8, 1), onPlate = Cell(4, 4);
     for (final (cell, lane) in [
       (outer, sheet.outside[outer]!.single),
-      (fitted, (a: 1, b: 0)),
+      (onPlate, sheet.west.fixedPlate[onPlate - sheet.west.origin]!.single),
     ]) {
       final center = layout.point(cell);
       final a = layout.joint(cell, cell + headings[lane.a]);

@@ -101,10 +101,10 @@ final _group1Finales = [
   ),
 ];
 
-final _group2Finales = [
+final _branchLoops = [
   _chart(
     group: 2,
-    slot: 14,
+    slot: 11,
     progressId: 'latch-loop',
     title: 'Latch Loop',
     objective: 'Register 0 at B0 and deliver 1 to R1.',
@@ -134,7 +134,7 @@ final _group2Finales = [
   ),
   _chart(
     group: 2,
-    slot: 15,
+    slot: 12,
     progressId: 'polarity-loop',
     title: 'Polarity Loop',
     objective: 'Register 0 at B0 and deliver it to R0.',
@@ -163,46 +163,47 @@ final _group2Finales = [
       FiberReceiver(Cell(4, 4), 1, FiberPart.zeroReceiver),
     ],
   ),
-  _chart(
-    group: 2,
-    slot: 16,
-    coverageStar: true,
-    progressId: 'spiral-relay',
-    title: 'Spiral Relay',
-    objective:
-        'Register 0 at B0, then deliver 1 with the T1 token to A1.',
-    routeGoal: MazeRouteGoal.shortPassage,
-    parBeats: 52,
-    frames: const [(Cell(1, 2), 2, true), (Cell(6, 2), 3, false)],
-    insertPatterns: const [InsertPattern.lowOutlet],
-    rows: const [
-      '┌──o┐┌┐┌┐┌─┐',
-      '└┐┌o││└*v*─┘',
-      '┌bb+┘└...│┌┐',
-      '└xbb┬┬.A.+┘│',
-      '┌abx┘│...*─┘',
-      '│││└┐│└*┐├┬╴',
-      '└┘└─┘└─┘└┘└╴',
-    ],
-    source: const Cell(2, 1),
-    heading: 1,
-    stock: const {
-      BuildTool.straight: 1,
-      BuildTool.elbow: 1,
-      BuildTool.junction: 2,
-      BuildTool.copy: 1,
-      BuildTool.invert: 1,
-      BuildTool.turn: 2,
-      BuildTool.toggle: 1,
-      BuildTool.sorter: 1,
-      BuildTool.clock: 1,
-    },
-    driveSites: {Cell(4, 1): 0, Cell(2, 5): 2, Cell(1, 5): 2},
-    fixtures: const [
-      FiberReceiver(Cell(4, 1), 3, FiberPart.clock),
-      FiberReceiver(Cell(9, 2), 1, FiberPart.token),
-      FiberReceiver(Cell(11, 5), 0, FiberPart.dock),
-      FiberReceiver(Cell(11, 6), 0, FiberPart.archive),
-    ],
-  ),
 ];
+
+final _spiralRelay = _chart(
+  group: 2,
+  slot: 17,
+  coverageStar: true,
+  progressId: 'spiral-relay',
+  title: 'Spiral Relay',
+  objective:
+      'Register 0 at B0, then deliver 1 with the T1 token to A1.',
+  routeGoal: MazeRouteGoal.shortPassage,
+  parBeats: 52,
+  frames: const [(Cell(1, 2), 2, true), (Cell(6, 2), 3, false)],
+  insertPatterns: const [InsertPattern.lowOutlet],
+  rows: const [
+    '┌──o┐┌┐┌┐┌─┐',
+    '└┐┌o││└*v*─┘',
+    '┌bb+┘└...│┌┐',
+    '└xbb┬┬.A.+┘│',
+    '┌abx┘│...*─┘',
+    '│││└┐│└*┐├┬╴',
+    '└┘└─┘└─┘└┘└╴',
+  ],
+  source: const Cell(2, 1),
+  heading: 1,
+  stock: const {
+    BuildTool.straight: 1,
+    BuildTool.elbow: 1,
+    BuildTool.junction: 2,
+    BuildTool.copy: 1,
+    BuildTool.invert: 1,
+    BuildTool.turn: 2,
+    BuildTool.toggle: 1,
+    BuildTool.sorter: 1,
+    BuildTool.clock: 1,
+  },
+  driveSites: {Cell(4, 1): 0, Cell(2, 5): 2, Cell(1, 5): 2},
+  fixtures: const [
+    FiberReceiver(Cell(4, 1), 3, FiberPart.clock),
+    FiberReceiver(Cell(9, 2), 1, FiberPart.token),
+    FiberReceiver(Cell(11, 5), 0, FiberPart.dock),
+    FiberReceiver(Cell(11, 6), 0, FiberPart.archive),
+  ],
+);

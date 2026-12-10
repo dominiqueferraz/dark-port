@@ -397,7 +397,7 @@ final slidingPlates = MazeGroup(5, 'Sliding Plates', 'sliding-plates', [
   _railSheet(returnTrip: false),
   _railSheet(returnTrip: true),
   ..._railApplications,
-], _railConstruction, [stopCheck]);
+], const [], [stopCheck]);
 final timedPassages = MazeGroup(
   6,
   'Timed Passages',

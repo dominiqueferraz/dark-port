@@ -72,30 +72,76 @@ class MazeStore {
         stars: stars,
         opened: <String>{},
         acknowledged: <String>{},
-        unlocked: _previousUnlocks(stars, {}),
+        unlocked: {
+          ..._previousUnlocks(stars, {}),
+          ..._revisionUnlocks(stars),
+          if (_hadHomeSignalAccess(stars)) 'branch-home-signal',
+        },
       );
     }
-    if (saved is! Map || !const {2, 3, 4}.contains(saved['version'])) {
+    if (saved is! Map || !const {2, 3, 4, 5, 6}.contains(saved['version'])) {
       throw const FormatException('Unknown maze progress format');
     }
+    final version = saved['version'] as int;
     final stars = Map<String, int>.from(saved['stars'] as Map);
     final opened = Set<String>.from(saved['opened'] as List? ?? []);
     return (
       stars: stars,
       opened: opened,
       acknowledged: Set<String>.from(saved['acknowledged'] as List? ?? []),
-      unlocked: saved['version'] == 2
-          ? _previousUnlocks(stars, opened)
-          : {
-              ...Set<String>.from(saved['unlocked'] as List? ?? []),
-              // The former standalone sheet was open on a player's first visit.
-              if (opened.contains(doubleSpiral.progressId)) doubleSpiral.progressId,
-              // Saved Dispatch used to open Held Comparison directly.
-              if (saved['version'] == 3 &&
-                  ((stars['memory-saved-dispatch'] ?? 0) & 1) != 0)
-                'memory-held-comparison',
-            },
+      unlocked: {
+        if (version == 2)
+          ..._previousUnlocks(stars, opened)
+        else
+          ...Set<String>.from(saved['unlocked'] as List? ?? []),
+        if (version < 5) ...opened,
+        if (version < 5) ..._revisionUnlocks(stars),
+        if (version < 6 && _hadHomeSignalAccess(stars)) 'branch-home-signal',
+        // Saved Dispatch used to open Held Comparison directly.
+        if (version == 3 && ((stars['memory-saved-dispatch'] ?? 0) & 1) != 0)
+          'memory-held-comparison',
+      },
     );
+  }
+
+  // Crossed Dispatch previously unlocked Home Signal directly.
+  static bool _hadHomeSignalAccess(Map<String, int> stars) =>
+      ((stars['branch-crossed-dispatch'] ?? 0) & 1) != 0;
+
+  // Only the previous prerequisite edges that changed. Older stars keep
+  // their previously available next sheets when the route order is revised.
+  static const _beforeProgressionRevision = {
+    'branch-signed-return': 'branch-quarter-shift',
+    'branch-home-signal': 'latch-loop',
+    'polarity-loop': 'spiral-relay',
+    'radio-common-bearing': 'radio-harbour-exchange',
+    'radio-harbour-exchange': 'radio-selective-hearing',
+    'radio-quiet-crossing': 'radio-return-band',
+    'radio-beat-exchange': 'radio-last-broadcast',
+    'memory-either-high': 'memory-saved-dispatch',
+    'memory-four-samples': 'memory-sum-carry',
+    'memory-pilot-loop': 'memory-witness-pair',
+    'memory-twin-aerials': 'memory-watch-change',
+    'memory-watch-change': 'memory-running-difference',
+    'memory-running-difference': 'memory-relief-watch',
+    'memory-counterweight': 'memory-proof-of-carry',
+    'memory-receipt-carrier': 'memory-split-verdict',
+    'memory-split-verdict': 'memory-exchange-register',
+    'memory-exchange-register': 'memory-held-comparison',
+    'memory-held-comparison': 'memory-two-reports',
+    'memory-two-reports': 'memory-final-dispatch',
+    'rail-second-sailing': 'rail-held-at-dock',
+    'rail-berth-ledger': 'rail-port-authority',
+    'rail-port-authority': 'rail-traveling-bend',
+    'rail-traveling-bend': 'rail-double-transfer',
+    'rail-double-transfer': 'rail-waiting-ferry',
+    'rail-waiting-ferry': 'rail-stop-check',
+  };
+
+  static Iterable<String> _revisionUnlocks(Map<String, int> stars) sync* {
+    for (final edge in _beforeProgressionRevision.entries) {
+      if ((stars[edge.key] ?? 0) & 1 != 0) yield edge.value;
+    }
   }
 
   // Preserve access across the lessons inserted between previously adjacent
@@ -136,7 +182,7 @@ class MazeStore {
     Set<String> unlocked = const {},
   }) {
     final snapshot = jsonEncode({
-      'version': 4,
+      'version': 6,
       'unlocked': unlocked.toList(),
       'stars': stars,
       'opened': opened.toList(),

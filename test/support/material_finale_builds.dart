@@ -2,7 +2,6 @@ import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 
 import 'maze_replay.dart';
-import 'timed_builds.dart';
 
 final materialFinaleBuilds = <List<ReplayRoute>>[
   const [
@@ -86,35 +85,28 @@ final materialFinaleBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  [
-    for (final (i, old) in timedBuilds.last.indexed)
-      (
-        fits: [
-          (BuildTool.laser, const Cell(1, 2), 1),
-          (BuildTool.glassBlock, const Cell(3, 2), 1),
-          (BuildTool.glassWedge, const Cell(5, 2), i == 0 ? 2 : 1),
-          (BuildTool.mirror, const Cell(7, 2), 2),
-          (BuildTool.detector, i == 0 ? const Cell(6, 4) : const Cell(7, 3), 1),
-          if (i == 1) (BuildTool.copperScreen, const Cell(1, 4), 1),
-          if (i == 1) (BuildTool.or, const Cell(9, 3), 1),
-          if (i == 1) (BuildTool.write, const Cell(11, 3), 1),
-          if (i == 0) (BuildTool.invert, const Cell(3, 4), 2),
-          if (i == 1) (BuildTool.invert, const Cell(5, 5), 1),
-          if (i == 1) (BuildTool.and, const Cell(5, 0), 3),
-          for (final (tool, at, taps) in old.fits)
-            if (i == 0 || tool != BuildTool.write)
-              (
-                tool == BuildTool.or ? BuildTool.xor : tool,
-                Cell(at.x, at.y + 6),
-                taps,
-              ),
-        ],
-        junctions: [
-          if (i == 0) (const Cell(1, 1), 1),
-          for (final (at, taps) in old.junctions) (Cell(at.x, at.y + 6), taps),
-        ],
-        beats: i == 0 ? 149 : 243,
-        stars: i == 0 ? 3 : 5,
-      ),
+  const [
+    (
+      fits: [
+        (BuildTool.glassWedge, Cell(5, 2), 2),
+        (BuildTool.mirror, Cell(7, 2), 2),
+        (BuildTool.shutter, Cell(2, 4), 1),
+      ],
+      junctions: [],
+      beats: 17,
+      stars: 3,
+    ),
+    (
+      fits: [
+        (BuildTool.glassWedge, Cell(5, 2), 1),
+        (BuildTool.mirror, Cell(7, 2), 2),
+        (BuildTool.copperScreen, Cell(1, 4), 1),
+        (BuildTool.invert, Cell(5, 5), 1),
+        (BuildTool.shutter, Cell(2, 4), 2),
+      ],
+      junctions: [(Cell(1, 1), 2)],
+      beats: 86,
+      stars: 5,
+    ),
   ],
 ];

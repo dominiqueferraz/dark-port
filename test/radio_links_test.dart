@@ -15,7 +15,7 @@ void main() {
       ]);
       expect(
         allMazeSheets.map((sheet) => sheet.progressId).toSet(),
-        hasLength(173),
+        hasLength(allMazeSheets.length),
       );
     },
   );
@@ -177,8 +177,8 @@ void main() {
   });
 
   test('Channel Exchange needs both B listeners before the last A call', () {
-    for (final route in radioBuilds[21]) {
-      final run = assembleRoute(radioLinks.sheets[21], route);
+    for (final route in radioBuilds[25]) {
+      final run = assembleRoute(radioLinks.sheets[25], route);
       final calls = <List<(String, int)>>[];
       final clocks = <(int, int)>[];
       while (run.ending == null) {
@@ -210,8 +210,8 @@ void main() {
   test(
     'Selective Hearing can lose one call while the other RX still launches',
     () {
-      final sheet = radioLinks.sheets[22];
-      final run = assembleRoute(sheet, radioBuilds[22].first);
+      final sheet = radioLinks.sheets[23];
+      final run = assembleRoute(sheet, radioBuilds[23].first);
       const upper = Cell(8, 2), lower = Cell(8, 6);
       // Turn the upper receiver from south back to west. Both TX are now in its sector.
       expect(run.fit(upper, BuildTool.directionalAntenna), isTrue);
@@ -230,9 +230,9 @@ void main() {
   test(
     'Quiet Crossing needs a collision at the shared RX for either route',
     () {
-      final sheet = radioLinks.sheets[23];
+      final sheet = radioLinks.sheets[24];
       const shared = Cell(10, 5);
-      for (final route in radioBuilds[23]) {
+      for (final route in radioBuilds[24]) {
         final run = assembleRoute(sheet, route);
         while (!run.radioInFlight && run.ending == null) {
           run.step();
@@ -249,7 +249,7 @@ void main() {
       }
 
       // Shorten only the upper feed. Two distinct arrivals leak onto the dock lead.
-      final mixed = fitPieces(sheet, radioBuilds[23].first.fits);
+      final mixed = fitPieces(sheet, radioBuilds[24].first.fits);
       final leaked = <int>[];
       while (mixed.ending == null) {
         mixed.step();
@@ -266,8 +266,8 @@ void main() {
   test(
     'Beat Exchange loses both calls when the two transmitter leads tie',
     () {
-      final sheet = radioLinks.sheets[25];
-      final full = radioBuilds[25].first;
+      final sheet = radioLinks.sheets[22];
+      final full = radioBuilds[22].first;
       final run = assembleRoute(sheet, (
         fits: full.fits,
         junctions: [(const Cell(3, 2), 1)],

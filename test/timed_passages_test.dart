@@ -323,7 +323,7 @@ void main() {
       if (i == 0) {
         expect(run.dropFitting(const Cell(5, 2), null), isTrue);
       } else {
-        expect(run.fit(const Cell(5, 4), BuildTool.delayCoil), isTrue);
+        expect(run.fit(const Cell(3, 3), BuildTool.delayCoil), isTrue);
       }
       play(run);
       expect(
@@ -356,9 +356,40 @@ void main() {
     },
   );
 
+  test(
+    'One Beat Later clocks open the short passage before its first write',
+    () {
+      final sheet = timedPassages.sheets[1];
+      for (final (index, route) in timedBuilds[1].indexed) {
+        final run = assembleRoute(sheet, route);
+        final writes = <(int, int, int)>[];
+        final held = <Cell>[];
+        while (run.ending == null && run.beat < 15) {
+          final arriving = [...run.pulses];
+          run.step();
+          if (run.beat == 2) {
+            expect((run.clockReads.single.input, run.rotations.first), (1, 1));
+          }
+          for (final pulse in arriving) {
+            if (pulse.heldInCoil) held.add(pulse.position);
+            if (pulse.position == const Cell(3, 0)) {
+              writes.add((run.beat, pulse.incoming!, pulse.digit));
+            }
+          }
+        }
+        expect(held, [index == 0 ? const Cell(5, 2) : const Cell(4, 4)]);
+        expect(writes, [(8, 2, 1), (route.beats, 3, 1)]);
+      }
+    },
+  );
+
   test('opposing pulses spend one extra beat each in the same coil', () {
     const coil = Cell(5, 2);
     final run = assembleRoute(timedPassages.sheets[1], timedBuilds[1].first);
+    // Open the clocked passage before introducing the two test pulses.
+    run.step();
+    run.step();
+    run.step();
     final left = MazePulse(const Cell(4, 2), 0, 0)..tokens = 2;
     final right = MazePulse(const Cell(6, 2), 2, 1)..tokens = 1;
     run.pulses = [left, right];

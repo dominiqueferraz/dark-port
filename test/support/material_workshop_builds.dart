@@ -8,7 +8,6 @@ const materialWorkshopBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.mirror, Cell(10, 2), 1),
-        (BuildTool.laser, Cell(7, 2), 1),
         (BuildTool.turn, Cell(4, 2), 1),
       ],
       junctions: [],
@@ -18,7 +17,6 @@ const materialWorkshopBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.mirror, Cell(10, 2), 2),
-        (BuildTool.laser, Cell(7, 2), 1),
         (BuildTool.turn, Cell(4, 2), 1),
       ],
       junctions: [(Cell(1, 2), 1)],
@@ -30,7 +28,6 @@ const materialWorkshopBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.glassWedge, Cell(8, 1), 2),
-        (BuildTool.copy, Cell(5, 1), 2),
         (BuildTool.xor, Cell(15, 1), 1),
       ],
       junctions: [(Cell(8, 3), 1)],
@@ -40,7 +37,6 @@ const materialWorkshopBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.glassWedge, Cell(8, 1), 1),
-        (BuildTool.copy, Cell(5, 1), 2),
         (BuildTool.xor, Cell(15, 1), 1),
       ],
       junctions: [(Cell(1, 1), 2)],

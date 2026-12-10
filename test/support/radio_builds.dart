@@ -17,7 +17,6 @@ const _gapRadios = [
 const _channelPair = [
   (BuildTool.turn, Cell(1, 3), 1),
   (BuildTool.omniAntenna, Cell(4, 5), 1),
-  (BuildTool.omniAntenna, Cell(4, 1), 1),
 ];
 const _remoteClock = [
   (BuildTool.copy, Cell(2, 6), 4),
@@ -75,13 +74,13 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
   [
     (
       fits: _channelPair,
-      junctions: [(Cell(9, 4), 2), (Cell(11, 4), 1)],
+      junctions: [(Cell(11, 4), 2)],
       beats: 26,
       stars: 3,
     ),
     (
       fits: _channelPair,
-      junctions: [(Cell(9, 4), 1), (Cell(11, 4), 2)],
+      junctions: [(Cell(9, 4), 2)],
       beats: 30,
       stars: 5,
     ),
@@ -466,24 +465,50 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [
-        (BuildTool.sorter, Cell(4, 1), 3),
-        (BuildTool.clock, Cell(6, 1), 3),
-        (BuildTool.clock, Cell(12, 3), 5),
-        (BuildTool.straight, Cell(4, 3), 1),
+        (BuildTool.omniAntenna, Cell(4, 4), 1),
+        (BuildTool.turn, Cell(2, 0), 2),
+        (BuildTool.clock, Cell(3, 0), 1),
       ],
-      junctions: [(Cell(5, 3), 2)],
-      beats: 75,
-      stars: 3,
+      junctions: [],
+      beats: 37,
+      stars: 5,
     ),
     (
       fits: [
-        (BuildTool.sorter, Cell(4, 1), 3),
-        (BuildTool.clock, Cell(6, 1), 3),
-        (BuildTool.clock, Cell(12, 3), 5),
+        (BuildTool.omniAntenna, Cell(4, 4), 1),
+        (BuildTool.invert, Cell(4, 1), 1),
+        (BuildTool.turn, Cell(2, 0), 2),
+        (BuildTool.clock, Cell(3, 0), 1),
+        (BuildTool.junction, Cell(5, 1), 3),
       ],
       junctions: [],
-      beats: 84,
+      beats: 33,
+      stars: 3,
+    ),
+  ],
+  [
+    (
+      fits: [
+        (BuildTool.transceiver, Cell(7, 2), 1),
+        (BuildTool.copy, Cell(1, 2), 2),
+        (BuildTool.toggle, Cell(7, 0), 1),
+        (BuildTool.invert, Cell(2, 4), 1),
+      ],
+      junctions: [],
+      beats: 32,
       stars: 5,
+    ),
+    (
+      fits: [
+        (BuildTool.transceiver, Cell(7, 2), 1),
+        (BuildTool.copy, Cell(1, 2), 2),
+        (BuildTool.toggle, Cell(7, 0), 1),
+        (BuildTool.invert, Cell(3, 0), 1),
+        (BuildTool.junction, Cell(2, 2), 2),
+      ],
+      junctions: [],
+      beats: 28,
+      stars: 3,
     ),
   ],
   [
@@ -546,50 +571,24 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [
-        (BuildTool.omniAntenna, Cell(4, 4), 1),
-        (BuildTool.turn, Cell(2, 0), 2),
-        (BuildTool.clock, Cell(3, 0), 1),
+        (BuildTool.sorter, Cell(4, 1), 3),
+        (BuildTool.clock, Cell(6, 1), 3),
+        (BuildTool.clock, Cell(12, 3), 5),
+        (BuildTool.straight, Cell(4, 3), 1),
       ],
-      junctions: [],
-      beats: 37,
-      stars: 5,
-    ),
-    (
-      fits: [
-        (BuildTool.omniAntenna, Cell(4, 4), 1),
-        (BuildTool.invert, Cell(4, 1), 1),
-        (BuildTool.turn, Cell(2, 0), 2),
-        (BuildTool.clock, Cell(3, 0), 1),
-        (BuildTool.junction, Cell(5, 1), 3),
-      ],
-      junctions: [],
-      beats: 33,
+      junctions: [(Cell(5, 3), 2)],
+      beats: 75,
       stars: 3,
     ),
-  ],
-  [
     (
       fits: [
-        (BuildTool.transceiver, Cell(7, 2), 1),
-        (BuildTool.copy, Cell(1, 2), 2),
-        (BuildTool.toggle, Cell(7, 0), 1),
-        (BuildTool.invert, Cell(2, 4), 1),
+        (BuildTool.sorter, Cell(4, 1), 3),
+        (BuildTool.clock, Cell(6, 1), 3),
+        (BuildTool.clock, Cell(12, 3), 5),
       ],
       junctions: [],
-      beats: 32,
+      beats: 84,
       stars: 5,
-    ),
-    (
-      fits: [
-        (BuildTool.transceiver, Cell(7, 2), 1),
-        (BuildTool.copy, Cell(1, 2), 2),
-        (BuildTool.toggle, Cell(7, 0), 1),
-        (BuildTool.invert, Cell(3, 0), 1),
-        (BuildTool.junction, Cell(2, 2), 2),
-      ],
-      junctions: [],
-      beats: 28,
-      stars: 3,
     ),
   ],
   [

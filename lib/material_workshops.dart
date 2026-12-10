@@ -20,9 +20,9 @@ List<MazeSheet> get _materialWorkshops => [
     ],
     source: const Cell(0, 2),
     heading: 0,
-    stock: const {BuildTool.mirror: 1, BuildTool.laser: 1, BuildTool.turn: 1},
+    stock: const {BuildTool.mirror: 1, BuildTool.turn: 1},
     materialMounts: {
-      Cell(7, 2): MaterialMount(BuildTool.laser),
+      Cell(7, 2): MaterialMount(BuildTool.laser, fixed: true),
       Cell(10, 2): MaterialMount(BuildTool.mirror),
       Cell(10, 0): MaterialMount(BuildTool.detector, fixed: true),
       Cell(10, 4): MaterialMount(BuildTool.detector, fixed: true),
@@ -55,7 +55,7 @@ List<MazeSheet> get _materialWorkshops => [
     ],
     source: const Cell(0, 1),
     heading: 0,
-    stock: const {BuildTool.glassWedge: 1, BuildTool.copy: 1, BuildTool.xor: 1},
+    stock: const {BuildTool.glassWedge: 1, BuildTool.xor: 1},
     materialMounts: {
       Cell(6, 1): MaterialMount(BuildTool.laser, fixed: true),
       Cell(8, 1): MaterialMount(BuildTool.glassWedge),
@@ -63,6 +63,7 @@ List<MazeSheet> get _materialWorkshops => [
       Cell(13, 2): MaterialMount(BuildTool.detector, fixed: true),
     },
     fixtures: const [
+      FiberReceiver(Cell(5, 1), 1, FiberPart.copy),
       FiberReceiver(Cell(13, 3), 0, FiberPart.dock),
       FiberReceiver(Cell(15, 0), 0, FiberPart.dock),
       FiberReceiver(Cell(3, 2), 3, FiberPart.invert),

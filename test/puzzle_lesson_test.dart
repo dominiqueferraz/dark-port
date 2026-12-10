@@ -78,7 +78,7 @@ void main() {
           ]);
         }
         final expectedPartLesson = switch (sheet.title) {
-          'Return Crossing' => PuzzleLesson.printedInvert,
+          'First Write' => PuzzleLesson.printedInvert,
           'Change Bit' => PuzzleLesson.invert,
           'First Light' => PuzzleLesson.fixedDetector,
           'Catch Point' => PuzzleLesson.detector,

@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/board_paint.dart';
+import 'support/expanded_final_state_builds.dart';
+import 'support/maze_replay.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,21 +23,12 @@ void main() {
     ) async {
       final sheet = MazeSheet.atSlot(6);
       await openSheet(t, sheet, style);
-      await t.tap(find.byKey(const ValueKey('tool-clock')));
-      await t.pump();
-      final mount = find.byKey(const ValueKey('fit-6-2'));
-      await t.tap(mount);
-      await t.pump();
-      const plateCell = Cell(2, 3);
-      final carriedClock = find.byKey(const ValueKey('fit-2-3'));
-      await t.tap(carriedClock);
-      await t.pump();
-      await t.tap(carriedClock);
-      await t.pump();
-      await t.tap(carriedClock);
-      await t.pump();
-
-      final layout = MazeBoardLayout(sheet);
+      final build = expandedFinalStateBuilds[sheet.progressId]!.first;
+      for (final action in build.fits) {
+        await replayFit(t, action);
+      }
+      const plateCell = Cell(15, 5);
+      final layout = MazeBoardLayout(sheet, plate: sheet.east);
       final center = layout.plateOrigin + layout.rim.center;
       final clockOffset = layout.point(plateCell) - center;
       final turnedClockOffset = Offset(-clockOffset.dy, clockOffset.dx);
@@ -94,7 +87,9 @@ void main() {
     testWidgets('${style.name} sets the triangle beside a crowded corner', (
       t,
     ) async {
-      final sheet = MazeSheet.atSlot(12);
+      final sheet = puzzleSet.sheets.singleWhere(
+        (sheet) => sheet.progressId == 'bit-wheel',
+      );
       await openSheet(t, sheet, style);
       final layout = MazeBoardLayout(sheet);
       final corner = layout.plateOrigin + layout.rim.outerRect.topLeft;
@@ -106,7 +101,9 @@ void main() {
     testWidgets('${style.name} backs the one-cell plate letters at the rim', (
       t,
     ) async {
-      final sheet = slidingPlates.sheets[14];
+      final sheet = slidingPlates.sheets.singleWhere(
+        (sheet) => sheet.progressId == 'rail-berth-ledger',
+      );
       await openSheet(t, sheet, style);
       await t.tap(find.byKey(const ValueKey('tool-read')));
       await t.pump();

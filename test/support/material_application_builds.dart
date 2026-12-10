@@ -8,7 +8,6 @@ const materialApplicationBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.mirror, Cell(6, 2), 1),
-        (BuildTool.mirror, Cell(6, 0), 1),
         (BuildTool.invert, Cell(2, 2), 1),
       ],
       junctions: [],

@@ -14,14 +14,14 @@ final finalStateBuilds = <String, ReplayRoute>{
     stars: 9,
   ),
   'branch-quarter-shift': (
-    fits: branchBuilds[10][2],
+    fits: branchBuilds[12][2],
     junctions: [],
     beats: 70,
     stars: 9,
   ),
   'radio-last-broadcast': radioBuilds[26][2],
-  'memory-quiet-reference': memoryBuilds[8][2],
-  'rail-berth-ledger': railBuilds[14][3],
+  'memory-quiet-reference': memoryBuilds[9][2],
+  'rail-berth-ledger': railBuilds[15][3],
   for (final entry in expandedFinalStateBuilds.entries)
     entry.key: entry.value.first,
 };

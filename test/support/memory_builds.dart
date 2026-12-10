@@ -77,6 +77,15 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
     ),
   ],
   [
+    (fits: _held, junctions: [], beats: 10, stars: 5),
+    (
+      fits: [..._held, (BuildTool.read, Cell(1, 2), 1), (BuildTool.junction, Cell(2, 0), 3)],
+      junctions: [],
+      beats: 8,
+      stars: 3,
+    ),
+  ],
+  [
     (
       fits: [..._dispatch, (BuildTool.junction, Cell(16, 4), 3)],
       junctions: [(Cell(3, 2), 1)],
@@ -89,7 +98,8 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
     for (final route in radioBuilds[3])
       (
         fits: [
-          ...route.fits,
+          for (final fit in route.fits)
+            if (fit.$1 != BuildTool.omniAntenna) fit,
           (BuildTool.write, Cell(8, 4), 1),
           (BuildTool.read, Cell(8, 2), 1),
         ],
@@ -109,7 +119,7 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
   ],
   [
     for (final clearRegister in [false, true])
-      for (final route in radioBuilds[23])
+      for (final route in radioBuilds[24])
         (
           fits: [
             ...route.fits,
@@ -125,98 +135,7 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
           stars: route.stars | (clearRegister ? 8 : 0),
         ),
   ],
-  for (final halfAdder in [false, true])
-    [
-      for (final short in [true, false])
-        (
-          fits: [
-            (BuildTool.toggle, Cell(5, 2), 1),
-            (BuildTool.invert, Cell(3, 4), 2),
-            if (short)
-              (BuildTool.elbow, Cell(6, 2), 2)
-            else
-              (BuildTool.straight, Cell(6, 2), 1),
-            if (halfAdder) ...[
-              (BuildTool.and, Cell(14, 4), 1),
-              (BuildTool.xor, Cell(16, 0), 1),
-            ] else
-              (BuildTool.or, Cell(14, 0), 1),
-          ],
-          junctions: [(Cell(10, 0), 2)],
-          beats: (halfAdder ? 87 : 80) + (short ? 0 : 4),
-          stars: short ? 3 : 5,
-        ),
-    ],
-  // Pilot Loop
-  [
-    for (final short in [true, false])
-      (
-        fits: [
-          (BuildTool.write, Cell(1, 5), 1),
-          (BuildTool.read, Cell(6, 0), 2),
-          (BuildTool.clock, Cell(3, 2), 2),
-          if (short)
-            (BuildTool.straight, Cell(8, 8), 2)
-          else
-            (BuildTool.elbow, Cell(8, 8), 4),
-        ],
-        junctions: [],
-        beats: short ? 39 : 47,
-        stars: short ? 3 : 5,
-      ),
-  ],
-  // Witness Pair
-  [
-    for (final short in [true, false])
-      (
-        fits: [
-          (BuildTool.copy, Cell(2, 5), 4),
-          (BuildTool.clock, Cell(2, 4), 1),
-          (BuildTool.read, Cell(4, 5), 1),
-          (BuildTool.xor, Cell(12, 8), 2),
-          if (short)
-            (BuildTool.elbow, Cell(2, 2), 1)
-          else
-            (BuildTool.straight, Cell(2, 2), 2),
-        ],
-        junctions: [],
-        beats: short ? 22 : 26,
-        stars: short ? 3 : 5,
-      ),
-  ],
-  // Twin Aerials
-  [
-    for (final short in [true, false])
-      (
-        fits: [
-          (BuildTool.elbow, Cell(1, 2), short ? 3 : 2),
-          (BuildTool.elbow, Cell(3, 2), short ? 4 : 1),
-          (BuildTool.elbow, Cell(13, 5), short ? 4 : 3),
-          (BuildTool.directionalAntenna, Cell(4, 2), 2),
-          (BuildTool.xor, Cell(12, 3), 1),
-          (BuildTool.read, Cell(9, 0), 1),
-          (BuildTool.elbow, Cell(9, 5), short ? 3 : 2),
-        ],
-        junctions: [],
-        beats: short ? 23 : 36,
-        stars: short ? 3 : 13,
-      ),
-  ],
-  // Watch Change
-  [
-    for (final short in [true, false])
-      (
-        fits: [
-          (BuildTool.write, Cell(1, 6), 1),
-          (BuildTool.clock, Cell(7, 3), 2),
-          (BuildTool.read, Cell(5, 6), 1),
-          if (short) (BuildTool.junction, Cell(8, 3), 3),
-        ],
-        junctions: [],
-        beats: short ? 29 : 39,
-        stars: short ? 3 : 5,
-      ),
-  ],
+  _sampleReportBuilds(false),
   // Running Difference
   [
     for (final short in [true, false])
@@ -237,6 +156,83 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
         beats: short ? 106 : 122,
         stars: short ? 3 : 5,
       ),
+  ],
+  _sampleReportBuilds(true),
+  // Pilot Loop
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.write, Cell(1, 5), 1),
+          (BuildTool.read, Cell(6, 0), 2),
+          (BuildTool.clock, Cell(3, 2), 2),
+          if (short)
+            (BuildTool.straight, Cell(8, 8), 2)
+          else
+            (BuildTool.elbow, Cell(8, 8), 4),
+        ],
+        junctions: [],
+        beats: short ? 39 : 47,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Watch Change
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.write, Cell(1, 6), 1),
+          (BuildTool.clock, Cell(7, 3), 2),
+          (BuildTool.read, Cell(5, 6), 1),
+          if (short) (BuildTool.junction, Cell(8, 3), 3),
+        ],
+        junctions: [],
+        beats: short ? 29 : 39,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Witness Pair
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.copy, Cell(2, 5), 4),
+          (BuildTool.clock, Cell(2, 4), 1),
+          (BuildTool.xor, Cell(12, 8), 2),
+          if (short)
+            (BuildTool.elbow, Cell(2, 2), 1)
+          else
+            (BuildTool.straight, Cell(2, 2), 2),
+        ],
+        junctions: [],
+        beats: short ? 22 : 26,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Twin Aerials
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.elbow, Cell(1, 2), short ? 3 : 2),
+          (BuildTool.elbow, Cell(3, 2), short ? 4 : 1),
+          (BuildTool.elbow, Cell(13, 5), short ? 4 : 3),
+          (BuildTool.directionalAntenna, Cell(4, 2), 2),
+          (BuildTool.elbow, Cell(9, 5), short ? 3 : 2),
+        ],
+        junctions: [],
+        beats: short ? 23 : 36,
+        stars: short ? 3 : 13,
+      ),
+  ],
+  [
+    (fits: [..._reports, (BuildTool.read, Cell(5, 0), 1)], junctions: [], beats: 19, stars: 5),
+    (
+      fits: [..._reports, (BuildTool.read, Cell(4, 1), 2), (BuildTool.junction, Cell(7, 0), 3)],
+      junctions: [],
+      beats: 15,
+      stars: 3,
+    ),
   ],
   // Relief Watch
   [
@@ -271,6 +267,30 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
         ],
         junctions: [],
         beats: short ? 62 : 66,
+        stars: short ? 3 : 5,
+      ),
+  ],
+  // Split Verdict
+  [
+    for (final short in [true, false])
+      (
+        fits: [
+          (BuildTool.clock, Cell(7, 5), 1),
+          (BuildTool.clock, Cell(7, 4), 1),
+          (BuildTool.toggle, Cell(7, 3), 4),
+          (BuildTool.xor, Cell(7, 1), 4),
+          if (short) ...[
+            (BuildTool.junction, Cell(11, 12), 3),
+            (BuildTool.copy, Cell(2, 10), 2),
+            (BuildTool.read, Cell(10, 14), 1),
+          ] else ...[
+            (BuildTool.junction, Cell(11, 12), 2),
+            (BuildTool.copy, Cell(2, 10), 4),
+            (BuildTool.read, Cell(10, 6), 1),
+          ],
+        ],
+        junctions: [],
+        beats: short ? 43 : 49,
         stars: short ? 3 : 5,
       ),
   ],
@@ -319,30 +339,6 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
         stars: short ? 3 : 5,
       ),
   ],
-  // Split Verdict
-  [
-    for (final short in [true, false])
-      (
-        fits: [
-          (BuildTool.clock, Cell(7, 5), 1),
-          (BuildTool.clock, Cell(7, 4), 1),
-          (BuildTool.toggle, Cell(7, 3), 4),
-          (BuildTool.xor, Cell(7, 1), 4),
-          if (short) ...[
-            (BuildTool.junction, Cell(11, 12), 3),
-            (BuildTool.copy, Cell(2, 10), 2),
-            (BuildTool.read, Cell(10, 14), 1),
-          ] else ...[
-            (BuildTool.junction, Cell(11, 12), 2),
-            (BuildTool.copy, Cell(2, 10), 4),
-            (BuildTool.read, Cell(10, 6), 1),
-          ],
-        ],
-        junctions: [],
-        beats: short ? 43 : 49,
-        stars: short ? 3 : 5,
-      ),
-  ],
   // Exchange Register
   [
     for (final short in [true, false])
@@ -362,24 +358,6 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
         beats: short ? 95 : 101,
         stars: short ? 3 : 5,
       ),
-  ],
-  [
-    (fits: _held, junctions: [], beats: 10, stars: 5),
-    (
-      fits: [..._held, (BuildTool.read, Cell(1, 2), 1), (BuildTool.junction, Cell(2, 0), 3)],
-      junctions: [],
-      beats: 8,
-      stars: 3,
-    ),
-  ],
-  [
-    (fits: [..._reports, (BuildTool.read, Cell(5, 0), 1)], junctions: [], beats: 19, stars: 5),
-    (
-      fits: [..._reports, (BuildTool.read, Cell(4, 1), 2), (BuildTool.junction, Cell(7, 0), 3)],
-      junctions: [],
-      beats: 15,
-      stars: 3,
-    ),
   ],
   [
     for (final route in radioBuilds[radioLinks.finale.slot - 1].take(2))
@@ -403,6 +381,28 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
   ],
 ];
 
+List<ReplayRoute> _sampleReportBuilds(bool halfAdder) => [
+  for (final short in [true, false])
+    (
+      fits: [
+        (BuildTool.toggle, Cell(5, 2), 1),
+        (BuildTool.invert, Cell(3, 4), 2),
+        if (short)
+          (BuildTool.elbow, Cell(6, 2), 2)
+        else
+          (BuildTool.straight, Cell(6, 2), 1),
+        if (halfAdder) ...[
+          (BuildTool.and, Cell(14, 4), 1),
+          (BuildTool.xor, Cell(16, 0), 1),
+        ] else
+          (BuildTool.or, Cell(14, 0), 1),
+      ],
+      junctions: [(Cell(10, 0), 2)],
+      beats: (halfAdder ? 87 : 80) + (short ? 0 : 4),
+      stars: short ? 3 : 5,
+    ),
+];
+
 const _oneBehind = [
   (BuildTool.copy, Cell(4, 2), 2),
   (BuildTool.write, Cell(5, 2), 1),
@@ -412,7 +412,6 @@ const _oneBehind = [
 const _dispatch = [
   (BuildTool.write, Cell(1, 2), 1),
   (BuildTool.read, Cell(6, 2), 1),
-  (BuildTool.sorter, Cell(7, 2), 1),
 ];
 
 const _held = [
@@ -430,21 +429,25 @@ final memoryBuilds = [
   // Dispatch Matrix
   [
     withPassages(
-      _memoryCampaignBuilds[5].first,
-      passage([(7, 2), (7, 4), (10, 4)]),
+      _memoryCampaignBuilds[6].first,
+      [(BuildTool.sorter, Cell(7, 2), 1), ...passage([(7, 2), (7, 4), (10, 4)])],
     ),
     withPassages(
-      _memoryCampaignBuilds[5].last,
-      passage([(7, 2), (7, 3), (9, 3), (9, 4), (10, 4)]),
+      _memoryCampaignBuilds[6].last,
+      [(BuildTool.sorter, Cell(7, 2), 1), ...passage([(7, 2), (7, 3), (9, 3), (9, 4), (10, 4)])],
     ),
   ],
   // Operand Weave
   [
-    withPassages(_memoryCampaignBuilds[13].first, [
+    withPassages(_memoryCampaignBuilds[16].first, [
+      (BuildTool.xor, Cell(12, 3), 1),
+      (BuildTool.read, Cell(9, 0), 1),
       ...passage([(9, 0), (12, 0), (12, 3)]),
       ...passage([(9, 3), (12, 3)]),
     ]),
-    withPassages(_memoryCampaignBuilds[13].last, [
+    withPassages(_memoryCampaignBuilds[16].last, [
+      (BuildTool.xor, Cell(12, 3), 1),
+      (BuildTool.read, Cell(9, 0), 1),
       ...passage([
         (9, 0),
         (10, 0),
@@ -459,11 +462,11 @@ final memoryBuilds = [
   ],
   // Feedback Grid
   [
-    withPassages(_memoryCampaignBuilds[15].first, [
+    withPassages(_memoryCampaignBuilds[11].first, [
       ...passage([(6, 0), (10, 0)]),
       ...passage([(6, 2), (10, 2)]),
     ]),
-    withPassages(_memoryCampaignBuilds[15].last, [
+    withPassages(_memoryCampaignBuilds[11].last, [
       ...passage([(6, 0), (7, 0), (7, 1), (9, 1), (9, 0), (10, 0)]),
       ...passage([(6, 2), (10, 2)]),
     ], extraBeats: 2),
