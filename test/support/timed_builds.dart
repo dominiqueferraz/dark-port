@@ -93,4 +93,58 @@ const timedBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
+  [
+    (
+      fits: [
+        (BuildTool.transceiver, Cell(4, 2), 1),
+        (BuildTool.shutter, Cell(11, 4), 1),
+      ],
+      junctions: [(Cell(4, 4), 2), (Cell(2, 2), 2)],
+      beats: 14,
+      stars: 3,
+    ),
+    (
+      fits: [
+        (BuildTool.delayCoil, Cell(8, 2), 1),
+        (BuildTool.shutter, Cell(11, 4), 2),
+      ],
+      junctions: [(Cell(4, 4), 1), (Cell(2, 2), 1)],
+      beats: 17,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [(BuildTool.delayCoil, Cell(8, 5), 1)],
+      junctions: [],
+      beats: 15,
+      stars: 3,
+    ),
+    (
+      fits: [(BuildTool.delayCoil, Cell(11, 4), 1)],
+      junctions: [(Cell(9, 3), 1)],
+      beats: 45,
+      stars: 5,
+    ),
+  ],
+  [
+    (
+      fits: [
+        (BuildTool.delayCoil, Cell(3, 4), 1),
+        (BuildTool.shutter, Cell(5, 5), 2),
+      ],
+      junctions: [(Cell(4, 2), 1)],
+      beats: 19,
+      stars: 3,
+    ),
+    (
+      fits: [
+        (BuildTool.delayCoil, Cell(5, 2), 1),
+        (BuildTool.shutter, Cell(5, 5), 1),
+      ],
+      junctions: [(Cell(4, 2), 2)],
+      beats: 22,
+      stars: 5,
+    ),
+  ],
 ];

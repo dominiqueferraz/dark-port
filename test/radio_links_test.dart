@@ -15,7 +15,7 @@ void main() {
       ]);
       expect(
         allMazeSheets.map((sheet) => sheet.progressId).toSet(),
-        hasLength(136),
+        hasLength(139),
       );
     },
   );

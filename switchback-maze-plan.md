@@ -1,6 +1,6 @@
 # Switchback maze plan
 
-Fiber Foundations contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates adds 16 sheets, from First Slide through Receipt Handoff. Timed Passages opens with six playable sheets, from Open Beat through Clear Air. Groups 7 and 8 are proposals.
+Fiber Foundations contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates adds 16 sheets, from First Slide through Receipt Handoff. Timed Passages opens with 9 playable sheets, from Open Beat through Second Through. Groups 7 and 8 are proposals.
 
 ## Fiber maze groups
 
@@ -312,11 +312,11 @@ Receipt Handoff (5.16) unlocks Timed Passages. The first pair teaches timing on 
 | **6.4 · Meet in the Middle** | Turn B3 toward the lower approach and aim Copy south at D5. Pair D6 straight to pass the lower bit through F7 and match the delay at F5. The original reaches the side inlet of SYNC on beat 12 and R1 lights on beat 15. Take the upper T1 loop and aim Copy east instead. The original now carries T1 into the rear inlet on beat 20 and delivers on beat 23. Taking the D6 bypass around F7 makes the rear bit arrive alone one beat before its partner on either build. |
 | **6.5 · Catch Up** | Feed both inner leads and coil the carrier at F3. The copy trips the plate on beat 7, one beat before the carrier enters H3. SYNC pairs the two 1s on beat 18 for a 21-beat delivery. For T1, pair E3 west–north and C4 north–west. Write saves 1 on beat 5 and Read restores the inverted copy on beat 6, as in **4.2 Saved Bit**. The plate moves on beat 10, SYNC fires on 21, and the loose coil at N8 lets the token pass the even shutter on 24 and reach R1 on 25. |
 | **6.6 · Clear Air** | Reuse **3.5 Shared Channel**, **2.3 Read the Bit** and **5.7 Switch Timing**. Fit the nearer lower transmitter and put the coil at E1. RX hears 1 then 0 on beats 9 and 10. Without that coil the two transmissions cancel at RX on beat 9. The Sorter sends 0 across the upper stop to trip the plate and 1 through the even lower shutter. The moving shutter passes 0 and 1 on odd beats 15 and 19, and OUT finishes on 26. Take the T1 branch to the farther printed transmitter for a 29-beat delivery. RX hears 0 then 1 on beats 9 and 12. Set the lower shutter to odd and the moving shutter to even for beats 14 and 22. |
+| **6.7 · Two Ways Home** | Reuse **3.6 Across the Gap**. The fitted transmitter at E3 reaches SYNC in time for the direct fiber on beat 12. The odd exit shutter permits delivery on 14. For T1, take the outer fiber and send the copy to the printed transmitter at E1. Coil the RX lead at I3. The token-bearing original and its tokenless partner meet on 15 and deliver on 17 through the even shutter. Skipping the RX coil leaves one arrival on 14 and the other on 15. |
+| **6.8 · Late Transfer** | Reuse **5.7 Switch Timing**. Coil the carrier at I6 so it enters the lower stop on beat 10 and delivers on 15. For T1, send the carrier across the upper stop first and move the coil to the switch lead at L5. The switch fires on 10, just as the carrier clears the upper rim. It returns across the lower stop and delivers on 45. Removing the coil leaves an empty crossing on the short build and trips an occupied plate on the long build. |
+| **6.9 · Second Through** | Return to **2.2 Next Exit**. On the inner route, delay the copy twice. The original enters the even shutter on beat 8, takes Toggle’s straight exit and reaches NOT. The copy follows on 10, takes the side exit and completes OUT on 19. On the T1 loop, coil the original and set the shutter to odd. The copy now enters first on 9 and the token carrier follows on 13. OUT completes on 22. Removing the loose coil from the short build stops the copy at the shutter on beat 9. |
 
-| Next sheets | Planned routing decision |
-| --- | --- |
-| **6.7 · Two Ways Home** | Reuse the radio hop from **3.6 Across the Gap** to feed the far inlet of a coincidence gate. Its sibling takes fiber and carries the token. Choose the carrier's T1 loop and delay the radio branch to match, or collect T1 on the final fiber and align the shorter approaches. |
-| **6.8 · Late Transfer** | Reuse **5.7 Switch Timing**. On the direct build, coil the delivery bit before the lower stop so the copy can move the empty plate into place. On the T1 return, send the carrier across the upper stop first and coil the switch lead until the carrier clears the rim. Both builds must cross at the lower stop and pass the exit shutter. Replay an early switch with the upper deck occupied and an early arrival at the empty lower stop. |
+[Timed Passages reference builds](test/support/timed_builds.dart)
 
 ## Proposed Group 7 · Phase Links
 
@@ -375,7 +375,7 @@ The variety review traced 241 reference builds across all 113 campaign sheets an
 
 ## Implementation and playtest order
 
-All 136 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
+All 139 campaign sheets have automated launch-to-result replays. The rim checks cover the opening layout, every reference build and every combination of moving parts. Change of Shift sends a pulse to another source’s receiver when A starts half a turn away. On Borrowed Turn the unclocked insert sends a 1 to the slot reserved for 0. Tests remove an essential piece from each build, trace reachable blind branches and check all sixteen orientation pairs on Return Crossing and Coupled Return.
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 

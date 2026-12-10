@@ -1,4 +1,11 @@
 {
+  "Two Ways Home": "Dois caminhos de volta",
+  "Bring the radio bit and the fiber bit to SYNC together.": "Faça o bit do rádio e o da fibra chegarem juntos à porta SYNC.",
+  "The radio sends the digit without its token. Follow the fiber carrier and set the exit shutter for their meeting.": "O rádio transmite o dígito. A ficha fica na fibra. Siga o bit que leva a ficha e ajuste o obturador de saída para o pulso em que os dois bits se encontram.",
+  "Late Transfer": "Transferência tardia",
+  "Shift the plate in time to cross its lower stop and light R1.": "Mova a placa a tempo de atravessá-la na posição inferior e acender R1.",
+  "Second Through": "Quem passa em segundo",
+  "Pass the same shutter twice and use Toggle to record {pattern}.": "Passe duas vezes pelo mesmo obturador e use o alternador para registrar {pattern}.",
   "Coincidence gate": "Porta de coincidência",
   "SYNC releases one 1 when exactly one 1 enters from behind the arrow and one from the side on the same beat. The output carries their tokens. Each beat starts with empty inlets. The two digits show arrivals on this beat. A cross marks multiple arrivals at one inlet.": "A porta SYNC emite um único 1 quando recebe exatamente um 1 por trás da seta e outro pela lateral no mesmo pulso. A saída leva as fichas dos dois bits. As entradas ficam vazias no início de cada pulso. Os dois dígitos mostram o que chegou no pulso atual. Uma cruz indica várias chegadas à mesma entrada.",
   "SYNC needs one 1 at each inlet on the same beat.": "A porta SYNC precisa receber um 1 em cada entrada no mesmo pulso.",

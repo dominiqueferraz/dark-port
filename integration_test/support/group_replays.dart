@@ -96,10 +96,15 @@ void replayGroup({
           }
           if (group.number == 3 && index == 2) await capture('3.3-coverage');
           if (group == timedPassages && routeIndex == 1) {
-            await capture('${sheet.number}-token-build');
+            await capture('${sheet.number}-${sheet.coverageStar ? 'coverage' : 'token'}-build');
           }
           if ((sheet.progressId == 'radio-remote-turn' || group.number == 5 || group == timedPassages) && routeIndex == 0) {
             await capture('${sheet.number}-build');
+          }
+          // Longer Timed Passages combine multiple deliveries and return trips.
+          if (group == timedPassages && sheet.slot >= 7) {
+            await tap(find.byTooltip('Playback speed 1×'));
+            await tap(find.byTooltip('Playback speed 2×'));
           }
           await tester.tap(find.byTooltip('Play'));
           final result = find.byKey(const ValueKey('maze-delivery-result'));
