@@ -1,10 +1,10 @@
 # Switchback maze plan
 
-Fiber Foundations contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates adds 16 sheets, from First Slide through Receipt Handoff. Timed Passages has 21 playable sheets, from Open Beat through Final Window. Groups 7 and 8 are proposals.
+Fiber Foundations contains 29 playable sheets, from First Fiber through Last Collection. Branching Passages adds 16, from One Arrow through Spiral Relay. Radio Links adds 27 sheets, from Listening Post through Last Broadcast. Route Memory adds 25 sheets, from Initial Value through Final Dispatch. Sliding Plates adds 16 sheets, from First Slide through Receipt Handoff. Timed Passages has 21 playable sheets, from Open Beat through Final Window. Phase Links is proposed for Group 7.
 
 ## Fiber maze groups
 
-Group 1 teaches straight and elbow fittings, one clocked plate, and crossing pairings in 1.1–1.4. Second Pass and Return Crossing combine those decisions. Later sheets introduce NOT, terminals, Copy, inserts and numbered sources on small boards before reusing them in larger builds. Group 2 teaches switching by arrival order and digit. Group 3 teaches radio links so later groups can use them for triggers and timed deliveries. Group 4 teaches one-bit memory and two-input logic. Group 5 carries pulses between fixed leads on rails. Group 6 combines timed passages and pulse pairs. Group 7 adds two phase lanes per radio channel. Group 8 introduces quantum optics and sends detector reports over radio.
+Group 1 teaches straight and elbow fittings, one clocked plate, and crossing pairings in 1.1–1.4. Second Pass and Return Crossing combine those decisions. Later sheets introduce NOT, terminals, Copy, inserts and numbered sources on small boards before reusing them in larger builds. Group 2 teaches switching by arrival order and digit. Group 3 teaches radio links so later groups can use them for triggers and timed deliveries. Group 4 teaches one-bit memory and two-input logic. Group 5 carries pulses between fixed leads on rails. Group 6 folds the former Group 7, Paired Pulses, into Timed Passages. After the shutter and coil lessons, Copy clocks a moving plate in 6.3 and feeds the two inlets of SYNC in 6.4. The proposed Phase Links group builds on Group 3 radio by adding two lanes per channel.
 
 From .6 onward in each group with predecessors, record the earlier sheet and the connection, clock input or arrival it changes on each new sheet. Vary the callback across the group. When a layout admits a longer win and a shortcut, replay both with the group's mechanic and a meaningful earlier callback. Set par after measuring the gain.
 
@@ -347,32 +347,6 @@ A phase-selectable transceiver sends or listens on **I** or **Q**. These are two
 | **7.5 · Four Bits Across** | Send two I/Q pairs on channels A and B on one beat. Pair the fiber crossings so each recovered bit reaches the intended display contact. The short and outer routes require different assignments of the bits to the four links. |
 | **7.6 · In Step** | Reuse the coil from **6.2 One Beat Later** and the gate from **6.4 Meet in the Middle**. Bring two `1`s over A on I and Q and feed the gate from separate RX stations. Add a coil on the early lead for the direct route, or use matched outer leads and collect T1 after reception. A one-beat miss leaves the gate silent. Putting both TX stations on one lane loses the pair at the receivers. |
 
-## Proposed Group 8 · Quantum Optics
-
-Start with ideal single-photon interference. Add entangled pairs once the player can read a detector and trace a classical report. Show paths, phase settings and detectors on the puzzle board. The measurement panel shows predicted probabilities, with individual trials available in playback. Award stars for the circuit and successful report delivery using the predicted distribution. Sample counts can vary between runs.
-
-| Component | Proposed rule |
-| --- | --- |
-| **50/50 beam splitter** | A photon entering alone has two possible paths. A second splitter can recombine their amplitudes. One detector records the photon in each lossless trial. |
-| **Phase plate** | Adds either 0 or 180° of phase on one arm. With the two arms matched, the 180° shift changes which output receives the photon. Use the same travel time through both settings. |
-| **Path marker** | Marks the two possible paths with distinguishable states while the photon continues. The ideal output loses interference and the two detectors each have a 50% probability. |
-| **Entangled-pair source and analysers** | The source emits a prepared pair with one photon for each station. Set each analyser to `Z` or `X`. Each local result is 50/50. For the prepared Φ⁺ pair, matching settings give matching bits and mixed settings give four equally likely pairs. |
-| **Detector and comparison terminal** | A detector records a photon or the analyser's outcome and emits a classical bit. Radio Links carries that bit after detection. The comparison terminal pairs delivered bits by station and trial, shown as labels in the measurement panel. |
-
-Physics references for the ideal rules and limits. [Single-photon interferometer](https://npl.washington.edu/AV/altvw101.html) · [Path information](https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Quantum_Tutorials_(Rioux)/01:_Quantum_Fundamentals/1.50:_Using_the_Mach-Zehnder_Interferometer_to_Illustrate_the_Impact_of_Which-way_Information) · [Bell-pair correlations](https://bernevig.lab.princeton.edu/teaching/phy505-week05.pdf#page=14)
-
-| Sheet | Routing decision |
-| --- | --- |
-| **8.1 · One Photon** | Complete both paths from one beam splitter to the detectors. Read the 50/50 prediction and watch a single click in each trial. |
-| **8.2 · Recombine** | Join the matched arms at a second beam splitter so only the bright output reports a hit. The open two-path build produces the 50/50 result from 8.1. |
-| **8.3 · Swap the Output** | Fit a phase plate on one arm to make the other detector click on every ideal trial. |
-| **8.4 · Mark the Path** | Record which path was taken and recover equal output probabilities. Compare the two phase settings with the marker present. |
-| **8.5 · Paired Signal** | Choose matching analyser settings and compare complete pairs of reports. Each individual stream still reads 50/50. Try mixed settings and read the four joint probabilities. |
-| **8.6 · Light the Remote Clock** | Choose the detector with the phase plate, then reuse **3.4 Two Channels** to deliver its classical trigger to the correct plate. An antenna on the wrong channel loses the trigger even with the phase set correctly. |
-| **8.7 · Match the Reports** | Set both analysers to the requested basis and bring both classical reports from each trial to the comparison terminal. Reuse **3.5 Shared Channel** to separate calls in time with a longer fiber lead or a coil from **6.2 One Beat Later**. Reuse **7.2 Same Beat** to send both reports together on A using I and Q. The terminal matches trial identifiers regardless of arrival order. The comparison appears once both reports arrive. |
-
-Verify that interference moves the bright output when phase changes, that path marking restores the 50/50 split, and that the pair's local predictions remain 50/50 for either remote setting. Require both delivered reports for each comparison and include missed reports in the delivery check. Avoid using lucky samples to satisfy a target.
-
 ## Reuse across groups
 
 The variety review traced 241 reference builds across all 113 campaign sheets and Double Spiral. It compared the traveled legs, repeated circuits and the roles of devices on each route.
@@ -391,7 +365,9 @@ All 151 campaign sheets have automated launch-to-result replays. The rim checks 
 
 For an unaided player session, ask players to trace the crossing, identify the approach that picks up the token and point to the receiving port before the first turn. Watch what they change after Rewind.
 
-**Prototype later parts one teaching pair at a time.** In Group 6, resolve both pulse arrivals using the plate orientations at the start of that beat, then apply clock commands for the next beat. Replay a synchronized pair and a one-beat miss in either processing order. Include held coil pulses and shutter parity in loop detection. Rewind clears pending pulses and restores the opening beat and retained settings. In Group 7, replay all four pairs (`00`, `01`, `10`, `11`), a silent lane, two calls colliding on I while Q decodes, and separate receivers decoding the same lane through distinct coverage. Include the lane in in-flight radio state. In Group 8, prototype the interferometer before testing paired detector reports across radio links.
+The [Timed Passages opening replays](test/timed_passages_test.dart) check shutter beats, held pulses and paired arrivals. The [later campaign replays](test/timed_campaign_test.dart) follow both builds through Final Window. In 6.7, removing the coil from the radio return sends the two 1s into SYNC on consecutive beats. In 6.19, moving a coil ahead of Write brings both bits to SYNC together, but the gate reads 1 and 0. For changes to beat processing, replay a synchronized pair and a one-beat miss in both processing orders. Both pulses use the opening plate orientations for that beat. Check that loop detection includes held pulses and shutter parity, and that Rewind clears pending pulses and restores the opening beat and fitted settings.
+
+For the proposed Phase Links group, replay all four digit pairs (`00`, `01`, `10`, `11`), a silent lane, two calls colliding on I while Q decodes, and separate receivers decoding the same lane through distinct coverage. Include the lane in in-flight radio state.
 
 For future sheets, sketch two winning builds and a near miss before fixing the layout. Replay each launch through the player controls and record the next rim connection after a decisive turn. Keep the PRD, Parts guide and lesson text current.
 

@@ -108,6 +108,8 @@ In Stop Check (5.20), two test bits cross both sliding plates through a shared p
 
 ## Timed Passages
 
+Group 6 combines single-pulse timing and paired-pulse routing across 21 sheets. The opening five progress from admitting one bit on the correct beat to synchronizing two branches. Final Window (6.21) closes the playable campaign.
+
 Open Beat (6.1) gives the player one shutter and two gaps. It aligns with the socket. Tap the fitted shutter to choose odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. Both digits can pass from either direction. An arrival on the opposite parity ends the run at the shutter. The direct lead reaches its gap on beat 5 and earns Short Passage. The upper loop reaches its gap on beat 6 and carries T1 to the other inlet of R1.
 
 One Beat Later (6.2) introduces the delay coil. Every arriving pulse spends one extra beat in the coil and retains its digit and tokens. A coil on a turning plate carries the held bit and its outgoing direction with it. A loose coil on the short lead changes the arrival at the printed even shutter from beat 7 to beat 8. The outer return collects T1 and uses its printed coil to pass the shutter on beat 12. Rewind restores beat zero and clears held pulses while retaining the build.
@@ -130,11 +132,9 @@ Double Mooring (6.16) sends a held bit north or south on a turning plate, then b
 
 The three Full Coverage sheets have different timing failures. In Last Impression (6.19) two bits can arrive together carrying the wrong values. Double Watch (6.20) uses two 2×2 decks. Lowering the first deck puts its shutter on the return fiber and its Copy on the next crossing. The 0 then lowers the second deck so the returning 1 passes through its coil twice. The two writes to OUT arrive one beat apart. Final Window (6.21) combines the radio, memory and sliding dispatch from 5.16 with a two-arm SYNC launch. Changing the upper Copy placement swaps which arm needs a coil. Changing the return route swaps which delivery needs the other coil. [Timed Passages lessons and builds](switchback-maze-plan.md#group-6--timed-passages)
 
-## Proposed campaign groups
+## Proposed Group 7 · Phase Links
 
-**7 · Phase Links.** A phase-selectable transceiver uses I or Q on its printed radio channel. Aim and lane are separate settings. A receiver decodes one matching call within mutual coverage on the next beat and the recovered bit enters fiber on the following beat. Calls sharing one lane can collide at a receiver while the other lane delivers. The group builds from two simultaneous bits on channel A to four using I and Q on channels A and B. Show the lane beside the channel and on the moving bit. [Phase Links lessons](switchback-maze-plan.md#proposed-group-7--phase-links)
-
-**8 · Quantum Optics.** Begin with single-photon interference, then use entangled pairs and send the resulting classical detector reports to a comparison terminal. Phase Links lets two reports from a trial share a radio channel and arrive on the same beat. [Quantum Optics lessons](switchback-maze-plan.md#proposed-group-8--quantum-optics)
+A phase-selectable transceiver uses I or Q on its printed radio channel. Aim and lane are separate settings. A receiver decodes one matching call within mutual coverage on the next beat and the recovered bit enters fiber on the following beat. Calls sharing one lane can collide at a receiver while the other lane delivers. The group builds from two simultaneous bits on channel A to four using I and Q on channels A and B. Show the lane beside the channel and on the moving bit. [Phase Links lessons](switchback-maze-plan.md#proposed-group-7--phase-links)
 
 ## Final-state stars
 
