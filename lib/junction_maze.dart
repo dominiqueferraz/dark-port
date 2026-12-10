@@ -442,7 +442,7 @@ class MazePlate {
       p.x == 0 || p.y == 0 || p.x == side - 1 || p.y == side - 1);
 
   double get rimInset => rotates && side > 3 && !_hasRimSockets ? 1 : 0;
-  double get rimPadding => side == 1 && railOffset != null ? .43 : .55;
+  double get rimPadding => side == 1 && railOffset != null ? .455 : .55;
   static const rimRadius = .23;
   static const contactClearance = .20;
 

@@ -157,6 +157,45 @@ class MazeBoardLayout {
     return RRect.fromRectAndRadius(surface, const Radius.circular(MazePlate.rimRadius));
   }
 
+  late final Offset bearingCorner = _bearingCorner();
+
+  Offset _bearingCorner() {
+    final inset = plate.rimInset.toInt();
+    final local = Cell(inset, inset);
+    final corner = plate.origin + local;
+    if (!plate.sockets.contains(local) &&
+        !sheet.fixedReaders.containsKey(corner) &&
+        !_clipTools.any((tool) => _launch.canFit(corner, tool))) {
+      return rim.outerRect.topLeft + const Offset(.18, .18);
+    }
+    // Leave the corner fitting clear. On a two-cell plate the letter uses
+    // the top gap, so the triangle uses the corresponding gap at the left.
+    return plate.side == 2
+        ? Offset(rim.left + .145, .40)
+        : Offset(inset + .40, rim.top + .145);
+  }
+
+  double get _nameColumn => plate.side - 1.5 - plate.rimInset;
+
+  double get nameTabScale => switch (plate.side) {
+    1 => .78,
+    2 => .88,
+    _ => 1,
+  };
+
+  Rect get clockMark => Rect.fromCenter(
+    center: Offset(_nameColumn, rim.top),
+    width: .44 * nameTabScale,
+    height: .40 * nameTabScale,
+  );
+
+  static const insertRadius = 1.48;
+  static final insertMark = Rect.fromCenter(
+    center: Offset(.49, -math.sqrt(insertRadius * insertRadius - .49 * .49)),
+    width: .38,
+    height: .36,
+  );
+
   late final _sweep = plate.sweepRadius;
   final _contactReaches = <double, double>{};
 
@@ -564,13 +603,25 @@ class MazeBoardLayout {
           _clipTools.any((tool) => _launch.canFit(cell, tool))) cell,
   };
 
-  // Print the rail address on the upper rim, between ports on a larger
-  // deck. The marking travels with the deck and has its own reserved space.
+  // Anchor tabs between the top ports. One-cell decks have a single
+  // fiber across the middle and use the lower edge.
   Rect? get railMark {
-    if (plate.railOffset == null || !sheet.hasSeveralRails) return null;
+    final space = _railMarkSpace;
+    if (space == null) return null;
     return Rect.fromCenter(
-      center: Offset(plate.side == 1 ? 0 : .5, rim.top - .025),
-      width: .40, height: .30,
+      center: space.center,
+      width: space.width * nameTabScale,
+      height: space.height * nameTabScale,
+    );
+  }
+
+  Rect? get _railMarkSpace {
+    if (plate.railOffset == null || !sheet.hasSeveralRails) return null;
+    final compact = plate.side == 1;
+    return Rect.fromCenter(
+      center: compact ? Offset(0, rim.bottom) : Offset(_nameColumn, rim.top),
+      width: compact ? .65 : .50,
+      height: compact ? .36 : .38,
     );
   }
 
@@ -582,7 +633,8 @@ class MazeBoardLayout {
     final plate = sheet.plateIndex(cell);
     final local = plate < 0 ? cell : cell - sheet.plates[plate].origin;
     final rotor = sheet.rotorCells[(plate: plate, local: local)];
-    final mark = plate < 0 ? null : forPlate(sheet.plates[plate]).railMark;
+    // Keep fitting faces and previews at their established size.
+    final mark = plate < 0 ? null : forPlate(sheet.plates[plate])._railMarkSpace;
     if (mark != null) {
       final p = localPoint(local);
       final dx = math.max(mark.left - p.dx, p.dx - mark.right);
@@ -711,7 +763,10 @@ class MazeBoardLayout {
         radius: reach + contactRadius + .04,
       );
     }
-    return drawing.rim.outerRect.shift(drawing.plateOrigin).inflate(.17);
+    final surface = drawing.rim.outerRect;
+    final mark = drawing.railMark;
+    final bounds = mark == null ? surface : surface.expandToInclude(mark);
+    return bounds.shift(drawing.plateOrigin).inflate(.17);
   }
 
   late final _rimTips = <FiberTip>{
@@ -796,7 +851,12 @@ class MazeBoardLayout {
       2 => Offset(bounds.right, port.dy),
       _ => Offset(port.dx, bounds.bottom),
     };
-    return Rect.fromCenter(center: center, width: .70, height: .70);
+    final opening = plate.rotates ? .38 : .25;
+    return Rect.fromCenter(
+      center: center,
+      width: inward.isEven ? .70 : opening,
+      height: inward.isEven ? opening : .70,
+    );
   }
 
   /// The turntable's fiber tips meet the stationary leads beyond the swept rim.

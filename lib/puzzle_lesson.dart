@@ -64,11 +64,11 @@ enum PuzzleLesson {
   ),
   sliding(
     'Sliding plate',
-    'The solid plate slides to the outlined stop. All bits advance one cell before the switch moves the plate. Time the signal so the plate is empty at that moment. Rewind returns it to its starting stop.',
+    'The solid plate slides to the outlined stop. All bits advance one cell before the switch moves the plate. Time the signal so the plate is empty at that moment. Rewind returns it to its starting stop. When several plates slide, match each switch to the letter on the plate’s rim tab.',
   ),
   rotating(
     'Rotating plate',
-    'Fitted pieces turn with the plate. At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The small triangle near the rim turns with the plate or disc and shows its orientation.',
+    'Fitted pieces turn with the plate. At every quarter-turn, dots meet on both sides of the rim. Trace the passage from the inlet to its exit or to a crossbar marking a blind end. The small triangle inside the rim turns with the plate or disc and shows its orientation. On sheets with several targets, match CLK to the letter on the rim tab. The tab turns with the plate or disc and the letter stays upright.',
   ),
   insert(
     'Turning inserts',
@@ -189,7 +189,7 @@ enum PuzzleLesson {
     fixedFrame when page.contains(elbow) =>
       'The plate stays still. Fit the elbow and tap it to connect neighboring ends.',
     rotating when page.contains(clock) =>
-      'Fit CLK on a straight fiber. A 1 from either end turns the plate 90° in the direction shown. Tap CLK to change the turn. Watch the triangle on the plate. Reach the outside joint after the turn finishes.',
+      'Fit CLK on a straight fiber. A 1 from either end turns the plate 90° in the direction shown. Tap CLK to change the turn. Watch the triangle inside the rim. Reach the outside joint after the turn finishes.',
     sliding when page.contains(tripSwitch) =>
       'Fit a trip switch on a straight fiber. Either bit sends the solid plate to the outlined stop. The plate must be empty when it moves.',
     shutter => 'Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.',

@@ -197,7 +197,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
       final plate = sheet.plates.firstWhere((p) => p.rotates == moving && p.railOffset == null);
       final drawing = layout.forPlate(plate);
       final rim = drawing.rim.outerRect;
-      final point = moving ? rim.topLeft + const Offset(.20, .20) : rim.topCenter;
+      final point = moving
+          ? drawing.bearingCorner + const Offset(.06, .06)
+          : rim.topCenter;
       return box.localToGlobal(grid.project(drawing.plateOrigin + point));
     }
     final cell = switch (lesson) {
@@ -1137,6 +1139,21 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }
 }
 
+Paint _plateFace(SheetStyle sheet, RRect rim, {required bool compact}) {
+  if (!sheet.usesEnamel) return Paint()..color = SheetStyle.fiberPlate;
+  if (compact) return Paint()..color = SheetStyle.enamelCompactPlateFace;
+  return Paint()..shader = SheetStyle.enamelPlateFace.createShader(rim.outerRect);
+}
+
+void _paintPlateBearing(Canvas canvas, Offset corner, double side, Color ink) {
+  final triangle = Path()
+    ..moveTo(corner.dx, corner.dy)
+    ..relativeLineTo(side, 0)
+    ..relativeLineTo(-side, side)
+    ..close();
+  canvas.drawPath(triangle, Paint()..color = ink);
+}
+
 const editHistoryRule =
     'Undo reverses the last build edit. Redo restores it. Erase returns all parts to the tray and resets junctions, even during playback. Undo can restore an erased build.';
 const fitAndTurnRule =
@@ -2007,7 +2024,8 @@ class _FiberDrawing extends CustomPainter {
       );
       Offset centerOf(Cell cell) =>
           onPlate ? layout.localPoint(cell) : layout.point(cell);
-      if (!sheet.usesEnamel) shadow(strands);
+      final showShadow = !sheet.usesEnamel && (!onPlate || drawing.plate.side > 2);
+      if (showShadow) shadow(strands);
       drawStrands(strands);
       // A transverse cap marks the closed end at the simulation's stopping cell.
       final cap = Paint()
@@ -2042,7 +2060,7 @@ class _FiberDrawing extends CustomPainter {
             passagePath ?? (onPlate ? drawing.plateLanePath : layout.lanePath);
         final bridge = pathFor(e.key, e.value.last);
         // The bridge sleeve occludes the lower fiber at this joint.
-        if (!sheet.usesEnamel) shadow(bridge);
+        if (showShadow) shadow(bridge);
         canvas.drawPath(
           bridge,
           Paint()
@@ -2056,32 +2074,23 @@ class _FiberDrawing extends CustomPainter {
     }
 
     void drawPlate(RRect plateRect, MazeBoardLayout drawing) {
-      final face = Paint()..color = SheetStyle.fiberPlate;
-      if (sheet.usesEnamel) {
-        face.shader = SheetStyle.enamelPlateFace.createShader(plateRect.outerRect);
-      }
+      final compact = drawing.plate.side <= 2;
+      final face = _plateFace(sheet, plateRect, compact: compact);
       canvas.drawRRect(plateRect, face);
       canvas.save();
       for (final opening in drawing.rimOpenings) {
         canvas.clipRect(opening, clipOp: ui.ClipOp.difference);
       }
-      if (sheet.usesEnamel) {
-        canvas.drawRRect(
-          plateRect.deflate(.115),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = .035
-            ..color = SheetStyle.enamelInsertFace,
-        );
-      }
+      final width = sheet.usesEnamel || compact ? math.max(.07, 1 / u) : .045;
       canvas.drawRRect(
-        sheet.usesEnamel ? plateRect.deflate(.05) : plateRect,
+        sheet.usesEnamel || compact ? plateRect.deflate(width / 2) : plateRect,
         pen
           ..style = PaintingStyle.stroke
           ..color = sheet.usesEnamel
               ? SheetStyle.enamelPlateRim
-              : drawing.plate.rotates ? fittingInk : sheet.fineRule
-          ..strokeWidth = sheet.usesEnamel ? .10 : .045,
+              : drawing.plate.rotates ? fittingInk
+              : compact ? SheetStyle.fittingInk : sheet.fineRule
+          ..strokeWidth = width,
       );
       canvas.restore();
     }
@@ -2107,46 +2116,48 @@ class _FiberDrawing extends CustomPainter {
       canvas.restore();
     }
 
-    void orientationMark(
-      Offset corner,
+    void plateLetter(
       int target,
-      double turns, {
-      Offset labelOffset = const Offset(.43, .10),
+      Rect bounds, {
+      double turns = 0,
+      double size = .44,
     }) {
-      const side = .21;
-      final mark = Path()
-        ..moveTo(corner.dx, corner.dy)
-        ..relativeLineTo(side, 0)
-        ..relativeLineTo(-side, side)
-        ..close();
-      canvas.drawPath(
-        mark,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = .035
-          ..color = SheetStyle.mazeIvory,
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(bounds, const Radius.circular(.09)),
+        Paint()..color = sheet.usesEnamel ? sheet.ink : SheetStyle.fittingInk,
       );
-      final color = fittingInk;
-      canvas.drawPath(mark, Paint()..color = color);
-      if (board.clockTargets.length > 1) {
-        canvas.save();
-        final label = corner + labelOffset;
-        canvas.translate(label.dx, label.dy);
-        canvas.rotate(-turns * math.pi / 2);
-        lettering(
-          board.targetMark(target),
-          Offset.zero,
-          .28,
-          sheet.usesEnamel ? ink : SheetStyle.mazeIvory,
-        );
-        canvas.restore();
-      }
+      final letter = TextPainter(
+        text: TextSpan(
+          text: board.targetMark(target),
+          style: TextStyle(
+            fontSize: size * u,
+            fontWeight: FontWeight.w800,
+            color: SheetStyle.mazeIvory,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final width = (bounds.width - .065) * u;
+      final baseline = letter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+      canvas.save();
+      canvas.translate(bounds.center.dx, bounds.center.dy);
+      canvas.rotate(-turns * math.pi / 2);
+      canvas.scale(math.min(1, width / letter.width) / u, 1 / u);
+      // Center these capital letters by their visible height.
+      letter.paint(canvas, Offset(-letter.width / 2, size * u * .35 - baseline));
+      canvas.restore();
+      letter.dispose();
     }
 
-    void targetBadge(int target, Offset center, {Size size = const Size(.57, .56)}) {
+    void targetBadge(Cell cell) {
+      const size = Size(.57, .56);
       canvas.save();
+      final center = layout.point(cell);
       canvas.translate(center.dx, center.dy);
+      final owner = board.plateIndex(cell);
+      if (owner >= 0 && layout.forPlate(board.plates[owner]).railMark != null) {
+        canvas.scale(layout.faceScale(cell, size.width / 2, 1));
+      }
       final badge = RRect.fromRectAndRadius(
         Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height),
         const Radius.circular(.10),
@@ -2159,7 +2170,12 @@ class _FiberDrawing extends CustomPainter {
           ..strokeWidth = .04
           ..color = ink,
       );
-      lettering(board.targetMark(target), Offset.zero, size.height * .86, ink);
+      lettering(
+        board.targetMark(run.switchTargetAt(cell)),
+        Offset.zero,
+        size.height * .86,
+        ink,
+      );
       canvas.restore();
     }
 
@@ -2174,7 +2190,10 @@ class _FiberDrawing extends CustomPainter {
       Path pathFor(FiberLane lane) => owner < 0
           ? layout.lanePath(cell, lane)
           : drawing.plateLanePath(local, lane);
-      if (lanes.length == 1 && !sheet.usesEnamel) shadow(pathFor(lanes.single));
+      if (lanes.length == 1 && !sheet.usesEnamel &&
+          (owner < 0 || drawing.plate.side > 2)) {
+        shadow(pathFor(lanes.single));
+      }
       _paintRoutingPiece(canvas, sheet, center, lanes, pathFor,
           faceScale: layout.faceScale(cell, .505, 1));
     }
@@ -2346,9 +2365,11 @@ class _FiberDrawing extends CustomPainter {
       canvas.save();
       if (plate.railOffset case final offset?) {
         final travel = drawing.railTravel;
+        final shift = travel * angle(index);
         final rim = drawing.rim.shift(drawing.plateOrigin);
         final guide = Paint()..color = sheet.fineRule..style = PaintingStyle.stroke..strokeWidth = .055;
         for (final stop in [Offset.zero, travel]) {
+          if (stop == shift) continue;
           canvas.save();
           for (final opening in drawing.rimOpenings) {
             canvas.clipRect(opening.shift(drawing.plateOrigin + stop), clipOp: ui.ClipOp.difference);
@@ -2361,46 +2382,25 @@ class _FiberDrawing extends CustomPainter {
           final start = middle + across * (sign * math.max(.27, radius * .76));
           canvas.drawLine(start, start + travel, guide);
         }
-        final shift = travel * angle(index);
         canvas.translate(shift.dx, shift.dy);
       }
       canvas.translate(middle.dx, middle.dy);
       if (plate.rotates) canvas.rotate(angle(index) * math.pi / 2);
       canvas.translate(-radius, -radius);
       drawPlate(drawing.rim, drawing);
-      // Keep the bearing inside the rounded rim and clear of the corner lanes.
       if (plate.rotates) {
-        orientationMark(
-          drawing.rim.outerRect.topLeft + const Offset(.11, .11),
-          index,
-          angle(index),
-        );
+        _paintPlateBearing(canvas, drawing.bearingCorner, .21, fittingInk);
+        if (board.clockTargets.length > 1) {
+          plateLetter(
+            index,
+            drawing.clockMark,
+            turns: angle(index),
+            size: .44 * drawing.nameTabScale,
+          );
+        }
       }
       for (final local in plate.sockets) {
         drawSocket(plate.origin + local, drawing.localPoint(local));
-      }
-      if (!plate.rotates) {
-        for (final e in plate.fixedPlate.entries) {
-          for (final lane in e.value) {
-            for (final d in [lane.a, lane.b]) {
-              if (d < 0 || plate.contains(e.key + headings[d] + plate.origin)) {
-                continue;
-              }
-              final v = vec(d),
-                  start = drawing.localPoint(e.key) + v * .02,
-                  end = drawing.localPoint(e.key) + v * .27;
-              canvas.drawLine(
-                start,
-                end,
-                pen
-                  ..color = sheet.fineRule
-                  ..strokeCap = StrokeCap.butt
-                  ..strokeWidth = .36,
-              );
-            }
-          }
-        }
-        pen.strokeCap = StrokeCap.round;
       }
       drawField(index, drawing, printed, innerStrands);
       for (final (i, rotor) in board.rotors.indexed) {
@@ -2411,14 +2411,14 @@ class _FiberDrawing extends CustomPainter {
         canvas.translate(axle.dx, axle.dy);
         canvas.drawCircle(
           Offset.zero,
-          1.48,
+          MazeBoardLayout.insertRadius,
           pen
             ..style = PaintingStyle.fill
             ..color = sheet.usesEnamel ? SheetStyle.enamelInsertFace : const Color(0xff536775),
         );
         canvas.drawCircle(
           Offset.zero,
-          1.48,
+          MazeBoardLayout.insertRadius,
           pen
             ..style = PaintingStyle.stroke
             ..strokeWidth = .07
@@ -2437,13 +2437,16 @@ class _FiberDrawing extends CustomPainter {
           return fiberPassage(center, a, b);
         }
 
-        // Print between the two upper leads, inside the disc's outline.
-        orientationMark(
-          const Offset(-.58, -1.28),
-          target,
-          (plate.rotates ? angle(index) : 0) + angle(target),
-          labelOffset: const Offset(.31, .24),
-        );
+        // Leave space on either side of the middle lead for the two marks.
+        _paintPlateBearing(canvas, const Offset(-.62, -1.20), .21, fittingInk);
+        if (board.clockTargets.length > 1) {
+          plateLetter(
+            target,
+            MazeBoardLayout.insertMark,
+            turns: (plate.rotates ? angle(index) : 0) + angle(target),
+            size: .40,
+          );
+        }
         final strands = rotor.pattern.fibers;
         fibers(
           strands,
@@ -2462,7 +2465,11 @@ class _FiberDrawing extends CustomPainter {
         drawContact(tip, plateJoint(tip) - drawing.plateOrigin);
       }
       if (drawing.railMark case final mark?) {
-        targetBadge(index, mark.center, size: mark.size);
+        plateLetter(
+          index,
+          mark,
+          size: (plate.side == 1 ? .40 : .44) * drawing.nameTabScale,
+        );
       }
       canvas.restore();
     }
@@ -2626,7 +2633,7 @@ class _FiberDrawing extends CustomPainter {
           if (selected == BuildTool.clock && run.readerAt(p) != null) continue;
           if (selected == BuildTool.tripSwitch && board.hasSeveralRails) {
             if (run.readerAt(p) == null) {
-              targetBadge(run.switchTargetAt(p), layout.point(p));
+              targetBadge(p);
             }
             continue;
           }

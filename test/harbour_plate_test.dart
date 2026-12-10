@@ -14,7 +14,7 @@ double contrast(Color a, Color b) {
 
 void main() {
   testWidgets(
-    'Harbour decks stand out from the field and their cobalt routes',
+    'Harbour decks have one dark rim and stand out from their cobalt routes',
     (tester) async {
       final sheet = timedPassages.sheets[19];
       const style = SheetStyle.harbourEnamel;
@@ -33,7 +33,13 @@ void main() {
           deck,
           deck.plateOrigin + Offset(.05, deck.rim.top + .05),
         );
+        final insideRim = await sampleBoard(
+          tester,
+          deck,
+          deck.plateOrigin + Offset(.05, deck.rim.top + .115),
+        );
         expect(contrast(rim, style.paper), greaterThanOrEqualTo(4.5));
+        expect(contrast(insideRim, face), lessThan(1.3));
         expect(contrast(face, style.paper), greaterThanOrEqualTo(1.9));
         expect(contrast(face, style.beam), greaterThanOrEqualTo(3));
       }

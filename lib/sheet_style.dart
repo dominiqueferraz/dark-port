@@ -132,7 +132,8 @@ class SheetStyle {
     end: Alignment.bottomRight,
     colors: [Color(0xff94b8ac), Color(0xff80a599)],
   );
-  static const enamelPlateRim = Color(0xff305956);
+  static const enamelCompactPlateFace = Color(0xff93b5a6);
+  static const enamelPlateRim = Color(0xff254846);
   static const enamelInsertFace = Color(0xffdde5df);
 
   static const harbourEnamel = SheetStyle(

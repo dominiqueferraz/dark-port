@@ -178,6 +178,15 @@ void main() {
             }
           }
           rims.add((swept, radius));
+          if (plate.rotates && sheet.clockTargets.length > 1) {
+            final tab = drawing.clockMark;
+            final corners = [
+              tab.topLeft, tab.topRight, tab.bottomLeft, tab.bottomRight,
+            ];
+            if (corners.any((corner) => (corner - drawing.rim.center).distance > radius)) {
+              problems.add('${sheet.number} clock tab $i extends beyond the plate sweep');
+            }
+          }
           if (drawing.railMark case final mark?) {
             final label = mark.shift(drawing.plateOrigin).inflate(.02);
             final labelSweep = label.expandToInclude(

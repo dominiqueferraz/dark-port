@@ -155,8 +155,6 @@ class _LessonExample extends StatelessWidget {
         size: 30,
         junctionSetting: setting,
       ),
-      PuzzleLesson.sliding when !context.sheet.usesEnamel =>
-        const Icon(Icons.swap_vert, size: 30),
       PuzzleLesson.sliding || PuzzleLesson.fixedFrame => CustomPaint(
         size: const Size.square(30),
         painter: _PlateSymbol(lesson, context.sheet),
@@ -350,24 +348,37 @@ class _PlateSymbol extends CustomPainter {
           ..strokeWidth = 1,
       );
     }
-    if (sheet.usesEnamel) {
+    if (lesson == PuzzleLesson.sliding) {
+      canvas.drawRRect(plate, _plateFace(sheet, plate, compact: true));
       canvas.drawRRect(
-        plate,
-        Paint()..shader = SheetStyle.enamelPlateFace.createShader(plate.outerRect),
+        plate.deflate(.5),
+        pen
+          ..color = sheet.usesEnamel ? SheetStyle.enamelPlateRim : SheetStyle.fittingInk
+          ..strokeWidth = 1,
       );
+      final center = plate.center;
+      final across = Offset(plate.width / 2 + 2, 0);
+      canvas.drawLine(
+        center - across,
+        center + across,
+        Paint()
+          ..color = sheet.usesEnamel ? sheet.beam : SheetStyle.fiberRedCore
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+      );
+      return;
+    }
+    if (sheet.usesEnamel) {
+      canvas.drawRRect(plate, _plateFace(sheet, plate, compact: false));
       pen.color = SheetStyle.enamelPlateRim;
     }
     canvas.drawRRect(plate, pen);
     if (lesson == PuzzleLesson.rotating) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(5, 5)
-          ..relativeLineTo(8, 0)
-          ..relativeLineTo(-8, 8)
-          ..close(),
-        pen
-          ..color = sheet.controlInk
-          ..style = PaintingStyle.fill,
+      _paintPlateBearing(
+        canvas,
+        plate.outerRect.topLeft + const Offset(5, 5),
+        7,
+        sheet.rimInk,
       );
     }
   }

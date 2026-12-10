@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/maze_board_layout.dart';
@@ -40,10 +42,26 @@ void main() {
       const letterOffset = Offset(.18 * .90, 0);
       final clockInk = Colors.white;
       final corner =
-          layout.rim.outerRect.topLeft +
-          const Offset(.17, .17) -
-          layout.rim.center;
+          layout.bearingCorner + const Offset(.06, .06) - layout.rim.center;
       final turned = Offset(-corner.dy, corner.dx);
+      (double, double) tabAngles() {
+        final board = find.byKey(const ValueKey('maze-fibers'));
+        final canvas = TestRecordingCanvas();
+        t.widget<CustomPaint>(board).painter!.paint(canvas, t.getSize(board));
+        final calls = canvas.invocations.map((entry) => entry.invocation).toList();
+        final tab = calls.indexWhere(
+          (call) => call.memberName == #drawRRect &&
+              (call.positionalArguments.first as RRect).outerRect == layout.clockMark,
+        );
+        expect(tab, greaterThan(0));
+        final carrier = calls.take(tab).lastWhere((call) => call.memberName == #rotate);
+        final lettering = calls.skip(tab + 1).firstWhere((call) => call.memberName == #rotate);
+        return (
+          carrier.positionalArguments.first as double,
+          lettering.positionalArguments.first as double,
+        );
+      }
+
       Future<Color> sample(Offset offset) =>
           sampleBoard(t, layout, center + offset);
       Future<bool> hasInk(Offset offset, Color color) async {
@@ -55,14 +73,10 @@ void main() {
       }
 
       expect(await hasInk(corner, ink), isTrue);
-      // Both legs of the triangle end before the first row or column of fibers.
-      for (final clearance in [
-        const Offset(.02, .22),
-        const Offset(.22, .02),
-      ]) {
-        expect(await hasInk(corner + clearance, ink), isFalse);
-      }
+      // Leave visible face between the rounded rim and the inset corner.
+      expect(await hasInk(corner - const Offset(.11, .11), ink), isFalse);
       expect(await hasInk(turned, ink), isFalse);
+      expect(tabAngles(), (0.0, 0.0));
       expect(await hasInk(clockOffset + letterOffset, clockInk), isTrue);
       await t.tap(find.byTooltip('Play'));
       await t.pump();
@@ -71,9 +85,62 @@ void main() {
       }
       expect(await hasInk(turned, ink), isTrue);
       expect(await hasInk(corner, ink), isFalse);
+      expect(tabAngles(), (math.pi / 2, -math.pi / 2));
       expect(await hasInk(turnedClockOffset + letterOffset, clockInk), isTrue);
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
+    });
+
+    testWidgets('${style.name} sets the triangle beside a crowded corner', (
+      t,
+    ) async {
+      final sheet = MazeSheet.atSlot(12);
+      await openSheet(t, sheet, style);
+      final layout = MazeBoardLayout(sheet);
+      final corner = layout.plateOrigin + layout.rim.outerRect.topLeft;
+      final triangle = layout.plateOrigin + layout.bearingCorner;
+      expect(triangle.dx - corner.dx, greaterThan(.55));
+      expect(await sampleBoard(t, layout, triangle + const Offset(.06, .06)), ink);
+    });
+
+    testWidgets('${style.name} backs the one-cell plate letters at the rim', (
+      t,
+    ) async {
+      final sheet = slidingPlates.sheets[14];
+      await openSheet(t, sheet, style);
+      await t.tap(find.byKey(const ValueKey('tool-read')));
+      await t.pump();
+      final layout = MazeBoardLayout(sheet);
+      final plaque = style.usesEnamel ? style.ink : SheetStyle.fittingInk;
+      final board = find.byKey(const ValueKey('maze-fibers'));
+      final canvas = TestRecordingCanvas();
+      t.widget<CustomPaint>(board).painter!.paint(canvas, t.getSize(board));
+      final plaques = [
+        for (final entry in canvas.invocations)
+          if (entry.invocation.memberName == #drawRRect &&
+              (entry.invocation.positionalArguments[1] as Paint)
+                      .color
+                      .toARGB32() ==
+                  plaque.toARGB32())
+            (entry.invocation.positionalArguments[0] as RRect).outerRect,
+      ];
+      for (final plate in sheet.plates) {
+        final drawing = layout.forPlate(plate);
+        final mark = drawing.railMark!;
+        expect(mark.center.dy, closeTo(drawing.rim.bottom, .001));
+        expect(mark.top, lessThan(drawing.rim.bottom));
+        expect(mark.bottom, greaterThan(drawing.rim.bottom));
+        expect(plaques, contains(mark));
+        final besideFiber = await sampleBoard(
+          t,
+          layout,
+          drawing.plateOrigin + const Offset(.17, .15),
+        );
+        final face = style.usesEnamel
+            ? SheetStyle.enamelCompactPlateFace
+            : SheetStyle.fiberPlate;
+        expect(besideFiber.toARGB32(), face.toARGB32());
+      }
     });
 
     testWidgets('${style.name} keeps the disc mark between its fibers', (
@@ -84,7 +151,7 @@ void main() {
       final layout = MazeBoardLayout(sheet);
       final rotor = sheet.rotors.single;
       final axle = layout.plateOrigin + layout.localPoint(rotor.center);
-      final print = axle + const Offset(-.58, -1.28);
+      final print = axle + const Offset(-.62, -1.20);
 
       expect(await sampleBoard(t, layout, print + const Offset(.07, .07)), ink);
       expect(await sampleBoard(t, layout, print + const Offset(.15, .02)), ink);
