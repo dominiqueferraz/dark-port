@@ -35,7 +35,7 @@ class _GameShellState extends State<GameShell> {
   List<PuzzleLesson> introductions = [];
 
   Set<PuzzleLesson> get discovered => {
-    for (final sheet in allMazeSheets)
+    for (final sheet in [...allMazeSheets, ...materialsLab.sheets])
       if (opened.contains(sheet.progressId) ||
           (stars[sheet.progressId] ?? 0) & 1 != 0)
         ...PuzzleLesson.forSheet(sheet),
@@ -60,7 +60,7 @@ class _GameShellState extends State<GameShell> {
     // Explicit acknowledgments resume even a partially read introduction.
     // Stars-only saves predate component tips for fixed frames.
     if (acknowledged.isNotEmpty) return;
-    for (final sheet in allMazeSheets) {
+    for (final sheet in [...allMazeSheets, ...materialsLab.sheets]) {
       if ((stars[sheet.progressId] ?? 0) & 1 != 0) {
         acknowledged.addAll(
           PuzzleLesson.forSheet(sheet)
@@ -170,9 +170,10 @@ class _GameShellState extends State<GameShell> {
       final sheet = current;
       final Widget page;
       if (sheet != null) {
-        final nextIndex = allMazeSheets.indexOf(sheet) + 1;
-        final next = nextIndex < allMazeSheets.length
-            ? allMazeSheets[nextIndex]
+        final sequence = sheet.group == materialsLab.number ? materialsLab.sheets : allMazeSheets;
+        final nextIndex = sequence.indexOf(sheet) + 1;
+        final next = nextIndex < sequence.length
+            ? sequence[nextIndex]
             : null;
         page = JunctionMazeRoom(
           key: ValueKey(sheet.number),

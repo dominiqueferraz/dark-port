@@ -94,6 +94,7 @@ class _LessonExample extends StatelessWidget {
     PuzzleLesson.write => 2,
     PuzzleLesson.rotating || PuzzleLesson.insert => 4,
     PuzzleLesson.delayCoil || PuzzleLesson.tripSwitch || PuzzleLesson.transceiver || PuzzleLesson.omniAntenna => 1,
+    _ when lesson.tool?.material == true => lesson.tool!.tilts ? 2 : 1,
     _ when lesson.tool != null => 4,
     _ => 1,
   };
@@ -121,6 +122,7 @@ class _LessonExample extends StatelessWidget {
     PuzzleLesson.rotating || PuzzleLesson.insert => '${turns * 90}°',
     PuzzleLesson.shutter => setting == 0 ? 'Odd beats' : 'Even beats',
     PuzzleLesson.delayCoil || PuzzleLesson.tripSwitch => '',
+    _ when lesson.tool?.material == true => lesson.tool!.tilts ? ['Ⅰ', 'Ⅱ'][setting] : '',
     _ when lesson.tool != null => ['→', '↓', '←', '↑'][turns],
     _ => '',
   };

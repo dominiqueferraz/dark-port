@@ -57,7 +57,7 @@ void main() {
       final discovered = <PuzzleLesson>{};
       final seen = <PuzzleLesson>{};
       var pageCount = 0;
-      for (final sheet in allMazeSheets) {
+      for (final sheet in [...allMazeSheets, ...materialsLab.sheets]) {
         final lessons = PuzzleLesson.forSheet(sheet).difference(discovered);
         if (lessons.isEmpty) continue;
         discovered.addAll(lessons);
@@ -137,7 +137,7 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      expect(pageCount, 28);
+      expect(pageCount, 34);
       expect(discovered, containsAll(PuzzleLesson.values));
       expect(
         seen.intersection({

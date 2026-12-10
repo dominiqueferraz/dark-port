@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('outside hardware clears the entire plate sweep on every sheet', () {
     final problems = <String>[];
-    for (final sheet in [...allMazeSheets, doubleSpiral]) {
+    for (final sheet in [...allMazeSheets, ...materialsLab.sheets, doubleSpiral]) {
       final run = JunctionMaze(sheet: sheet);
       final numbered = {
         for (final d in sheet.dispatches) ...[d.source, d.sink],
@@ -18,6 +18,8 @@ void main() {
         ...numbered,
         ...sheet.fixedReaders.keys,
         ...sheet.radioMounts.keys,
+        ...sheet.materialMounts.keys,
+        ...sheet.opticalPosts,
         ...sheet.switchSites.keys,
         ...sheet.outsideSockets,
         ...sheet.junctions.keys,
@@ -50,11 +52,21 @@ void main() {
                 : numbered.contains(cell)
                 ? const Size(1.86, 1.40) * scale
                 : const Size(1.28, 1.28) * scale;
-            final face = Rect.fromCenter(
+            var face = Rect.fromCenter(
               center: at,
               width: size.width,
               height: size.height,
             );
+            final material = sheet.materialMounts[cell];
+            if (material != null) {
+              final vertices = [
+                for (final tilt in [0, 1]) ...materialFace(material.tool, tilt),
+              ];
+              if (vertices.isNotEmpty) {
+                final bounds = (Path()..addPolygon(vertices, true)).getBounds().inflate(.04);
+                face = bounds.shift(at);
+              }
+            }
             final dx = math.max(
               0.0,
               math.max(bounds.left - face.right, face.left - bounds.right),

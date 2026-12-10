@@ -8,6 +8,8 @@ import 'group_builds.dart';
 // Enumerate distinct launch states. A straight has only two distinct bearings,
 // and rotating an omnidirectional antenna never changes its coverage.
 int fittingSettings(BuildTool tool, MazeSheet sheet, Cell at) => switch (tool) {
+  BuildTool.laser || BuildTool.detector || BuildTool.copperScreen => 1,
+  BuildTool.mirror || BuildTool.glassBlock || BuildTool.glassWedge => 2,
   BuildTool.tripSwitch => sheet.railTargets.length,
   BuildTool.transceiver || BuildTool.omniAntenna => 1,
   BuildTool.straight || BuildTool.shutter => 2,

@@ -1,6 +1,11 @@
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Rect;
+
 import 'maze_grid.dart' show Cell, headings;
 
 part 'puzzle_set.dart';
+part 'material_optics.dart';
+part 'materials_lab.dart';
 part 'branching_passages.dart';
 part 'dense_maze.dart';
 part 'campaign_finales.dart';
@@ -190,12 +195,23 @@ enum BuildTool {
   and('AND'),
   or('OR'),
   invert('NOT'),
+  laser('Pulsed laser'),
+  detector('Beam detector'),
+  mirror('Mirror'),
+  glassBlock('Glass block'),
+  glassWedge('Glass wedge'),
+  copperScreen('Copper screen'),
   transceiver('Transceiver'),
   omniAntenna('Omnidirectional antenna'),
   directionalAntenna('Directional antenna');
 
   const BuildTool(this.label);
   final String label;
+  bool get material => switch (this) {
+    laser || detector || mirror || glassBlock || glassWedge || copperScreen => true,
+    _ => false,
+  };
+  bool get tilts => this == mirror || this == glassBlock || this == glassWedge;
   bool get routing => this == turn || this == toggle || this == sorter;
   bool get radio =>
       this == transceiver || this == omniAntenna || this == directionalAntenna;
@@ -204,6 +220,12 @@ enum BuildTool {
   bool get fitsPlateSocket => this == invert || memoryClip || gate;
   bool get fourHeadings => routing || gate || this == copy;
   String get rule => switch (this) {
+    laser => 'Fit the laser at a launch mount. A fiber bit entering its back sends the same digit along the sight line.',
+    detector => 'Fit the detector at a catch mount. The first detector on the beam launches the recovered digit onto its fiber on the next beat.',
+    mirror => 'Fit the mirror on a marked mount. Tap it to turn its diagonal face. The beam reflects at the same angle that it arrives.',
+    glassBlock => 'Tap the fitted block to reverse its tilt. The beam bends at both parallel faces and emerges parallel to its original path, shifted to one side.',
+    glassWedge => 'Tap the fitted wedge to reverse its tilt. Its two faces bend the outgoing beam toward the thick edge. The farther it travels, the farther it moves sideways.',
+    copperScreen => 'Fit the mesh between radio stations to block their line of sight. A bit on fiber can pass through the mesh. Two calls arriving together at one RX collide.',
     straight => 'Joins opposite fiber ends. Tap the fitted piece to turn it.',
     elbow => 'Joins adjacent fiber ends through a quarter turn. Tap the fitted piece to turn it.',
     junction => 'Fit a crossing where four fiber ends meet. It starts with two straight passages. On the board, tap the fitted crossing to switch between the three pairings.',
@@ -264,6 +286,7 @@ const junctionPassages = <List<FiberLane>>[
 class MazeBuild {
   final tiles = <PlateSocket, List<FiberLane>>{};
   final readers = <Cell, FiberReceiver>{};
+  final materialSettings = <Cell, int>{};
   final radioFittings = <Cell, int>{};
   final junctionSettings = <Cell, int>{};
   BuildTool? toolAt(PlateSocket? cell) {
@@ -278,6 +301,7 @@ class MazeBuild {
   MazeBuild(this.sheet);
 
   bool get hasEdits =>
+      materialSettings.isNotEmpty ||
       tiles.isNotEmpty ||
       readers.isNotEmpty ||
       radioFittings.isNotEmpty ||
@@ -285,6 +309,9 @@ class MazeBuild {
 
   int remaining(BuildTool tool) {
     final stock = sheet.stock[tool] ?? 0;
+    if (tool.material) {
+      return stock - materialSettings.keys.where((p) => sheet.materialMounts[p]!.tool == tool).length;
+    }
     if (tool.radio) {
       return stock -
           radioFittings.keys
@@ -309,6 +336,7 @@ class MazeBuild {
     ..junctionSettings.addAll(junctionSettings)
     ..tiles.addAll(tiles)
     ..readers.addAll(readers)
+    ..materialSettings.addAll(materialSettings)
     ..radioFittings.addAll(radioFittings);
 }
 
@@ -550,6 +578,8 @@ class MazeSheet {
     required this.height,
     required this.source,
     this.sourceHeading = 0,
+    this.opticalPosts = const {},
+    this.materialMounts = const {},
     this.radioMounts = const {},
     required this.outside,
     required this.fixtures,
@@ -569,6 +599,8 @@ class MazeSheet {
     this.displayPrerequisites = const {},
     this.clipMountRule,
   });
+  final Set<Cell> opticalPosts;
+  final Map<Cell, MaterialMount> materialMounts;
   final int group, slot;
   final int? parBeats;
 
@@ -596,7 +628,7 @@ class MazeSheet {
       : const [1, 2, 4];
   int get allStars => finalStateStar == 8 ? 15 : 7;
   int earnedStars(int marks) => starBits.where((bit) => marks & bit != 0).length;
-  String get number => '$group.$slot';
+  String get number => group == 0 ? 'M.$slot' : '$group.$slot';
   // Completion follows this layout when its displayed slot changes.
   final String progressId;
   final String title, objective;
@@ -773,6 +805,7 @@ class MazePulse {
   int tokens = 0;
   int? incoming;
   bool heldInCoil = false;
+  bool emitting = false;
 }
 
 // The launch cell identifies the fitting even when a plate carries it.
@@ -904,7 +937,9 @@ class JunctionMaze {
     return p;
   }
 
-  BuildTool? fittedToolAt(Cell p) => build.radioFittings.containsKey(p)
+  BuildTool? fittedToolAt(Cell p) => build.materialSettings.containsKey(p)
+      ? sheet.materialMounts[p]!.tool
+      : build.radioFittings.containsKey(p)
       ? sheet.radioMounts[p]!.tool
       : build.readers[p]?.part.clipTool ?? build.toolAt(sheet.socketAt(p));
 
@@ -967,6 +1002,11 @@ class JunctionMaze {
     bool available() =>
         (movingFrom != null && fittedToolAt(movingFrom) == tool) ||
         build.remaining(tool) > 0;
+    final mount = sheet.materialMounts[p];
+    if (mount != null || tool.material) {
+      return mount != null && !mount.fixed && mount.tool == tool &&
+          (build.materialSettings.containsKey(p) || available());
+    }
     final radio = sheet.radioMounts[p];
     if (radio != null || tool.radio) {
       return radio?.tool == tool &&
@@ -1028,6 +1068,12 @@ class JunctionMaze {
     ClockEdit clockEdit = ClockEdit.cycleSettings,
   }) {
     if (!canFit(p, tool)) return false;
+    if (tool.material) {
+      final old = build.materialSettings[p];
+      if (old != null && !tool.tilts) return false;
+      build.materialSettings[p] = old == null ? 0 : 1 - old;
+      return true;
+    }
     if (tool.radio) {
       final old = build.radioFittings[p];
       build.radioFittings[p] =
@@ -1105,6 +1151,11 @@ class JunctionMaze {
   bool dropFitting(Cell from, Cell? to) {
     final tool = fittedToolAt(from);
     if (!canBuild || tool == null || from == to) return false;
+    if (tool.material) {
+      final setting = build.materialSettings.remove(from)!;
+      if (to != null && canFit(to, tool)) build.materialSettings[to] = setting;
+      return true;
+    }
     if (tool.radio) {
       final aim = build.radioFittings.remove(from)!;
       if (to != null &&
@@ -1258,8 +1309,11 @@ class JunctionMaze {
         (earnedBonus ? 4 : 0) | stateStar;
   }
 
+  final beamFlights = <({BeamTrace trace, MazePulse pulse})>[];
+
   void step() {
     if (ending != null) return;
+    beamFlights.clear();
     activatedFittings.clear();
     _syncArrivals.clear();
     if (beat == 0) activatedFittings.add(sheet.source);
@@ -1310,6 +1364,23 @@ class JunctionMaze {
     for (final pulse in pulses) {
       _focus = pulse;
       pulse.incoming = null;
+      if (pulse.emitting) {
+        final trace = traceBeam(pulse.position);
+        beamFlights.add((trace: trace, pulse: pulse));
+        pulse.emitting = false;
+        advanced = true;
+        final detector = trace.detector;
+        if (detector == null) {
+          ending = MazeEnding.beamMiss;
+          break;
+        }
+        pulse.position = detector;
+        pulse.heading = sheet.materialMounts[detector]!.heading;
+        pulse.tokens = 0;
+        activatedFittings.add(detector);
+        survivors.add(pulse);
+        continue;
+      }
       if (pulse.heldInCoil) {
         pulse.heldInCoil = false;
         survivors.add(pulse);
@@ -1345,6 +1416,19 @@ class JunctionMaze {
       }
       pulse.position = next;
       var exit = lane.a == entry ? lane.b : lane.a;
+      final material = sheet.materialMounts[next];
+      if (material?.tool == BuildTool.laser) {
+        if (!materialInstalled(next) || material!.heading != heading) {
+          pulse.position = next - headings[heading];
+          openJoint = next;
+          ending = MazeEnding.openEnd;
+          break;
+        }
+        activatedFittings.add(next);
+        pulse.emitting = true;
+        survivors.add(pulse);
+        continue;
+      }
       final radio = sheet.radioMounts[next];
       if (radio != null) {
         if (!radio.transmits || radio.heading != heading) {
@@ -1556,6 +1640,7 @@ class JunctionMaze {
       state.write('/H${entry.key}:${entry.value}');
     }
     for (final p in pulses) {
+      if (p.emitting) state.write('/laser');
       if (p.heldInCoil) state.write('/held');
       state.write(
         '/${p.position.x},${p.position.y},${p.heading},${p.digit},${p.tokens}',
@@ -1734,6 +1819,7 @@ class JunctionMaze {
 }
 
 enum MazeEnding {
+  beamMiss('The beam missed every detector.'),
   closedShutter('The bit reached the shutter on a closed beat.'),
   occupiedPlate('A bit is still on the sliding plate. Trip the switch after it clears the rim.'),
   missedCoincidence('SYNC needs one 1 at each inlet on the same beat.'),

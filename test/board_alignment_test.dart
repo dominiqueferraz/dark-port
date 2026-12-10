@@ -56,7 +56,7 @@ void main() {
     final flagged = <String, List<String>>{};
     final infoBounds = <Size, Rect>{};
     for (final style in SheetStyle.playerThemes) {
-      for (final sheet in {...allMazeSheets, doubleSpiral}) {
+      for (final sheet in {...allMazeSheets, ...materialsLab.sheets, doubleSpiral}) {
         for (final (size, insets) in viewports) {
           await tester.binding.setSurfaceSize(size);
           await tester.pumpWidget(

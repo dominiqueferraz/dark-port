@@ -101,6 +101,12 @@ enum PuzzleLesson {
   xor.tool(BuildTool.xor),
   and.tool(BuildTool.and),
   or.tool(BuildTool.or),
+  laser.tool(BuildTool.laser),
+  detector.tool(BuildTool.detector),
+  mirror.tool(BuildTool.mirror),
+  glassBlock.tool(BuildTool.glassBlock),
+  glassWedge.tool(BuildTool.glassWedge),
+  copperScreen.tool(BuildTool.copperScreen),
   transceiver.tool(BuildTool.transceiver),
   omniAntenna.tool(BuildTool.omniAntenna),
   directionalAntenna.tool(BuildTool.directionalAntenna),
@@ -187,6 +193,7 @@ enum PuzzleLesson {
         forTool(tool)
       else
         values.firstWhere((lesson) => lesson.terminal == fixture.part),
+    for (final mount in sheet.materialMounts.values) forTool(mount.tool),
     for (final tool in sheet.stock.keys) forTool(tool),
     if (sheet.radioMounts.isNotEmpty) ...{
       transceiver,

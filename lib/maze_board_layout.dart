@@ -314,8 +314,11 @@ class MazeBoardLayout {
     return localPoint(cell) * _radioPitch;
   }
 
+  Offset materialPoint(Offset cell) => sheet.radioMounts.isEmpty ? cell : cell * _radioPitch;
+
   Offset _project(Cell cell) {
     if (sheet.radioMounts.isNotEmpty) return _radioPoint(cell);
+    if (sheet.materialMounts.isNotEmpty) return localPoint(cell);
     // Both stops share a uniform pitch so the plate meets the fixed leads.
     if (_railGrid) {
       return localPoint(cell) + Offset(
@@ -680,6 +683,7 @@ class MazeBoardLayout {
       if (p.railOffset != null) _plateBounds(forPlate(p)).shift(forPlate(p).railTravel),
     for (final cell in {
       ...sheet.outside.keys,
+      ...sheet.materialMounts.keys,
       ...sheet.outsideSockets,
       ...sheet.junctions.keys.where((p) => !sheet.onPlate(p)),
       sheet.source,

@@ -61,6 +61,10 @@ Launch with `flutter run --flavor DarkPort --dart-define=DENSE_MAZE=true -d <dev
 
 Double Spiral sends one bit into a 13 × 7 board with two clock-driven discs. Copy splits it between the discs. The duplicate turns B for the returning carrier, then becomes the 0 needed at the dock. Two bits share the central Sorter and reach the receivers through one Toggle. Full Coverage visits all 91 cells in 63 beats. A crossing shortens delivery to 57 beats. To replay both builds on a simulator, run `flutter test --flavor DarkPort --dart-define=DENSE_MAZE=true -d <device-id> integration_test/dense_maze_test.dart`.
 
+## Materials Lab
+
+Choose **Play → Materials Lab** in the standard build. All six sheets are open for playtesting. The Parts guide explains the laser, detector, mirror, glass block, glass wedge and copper screen. Run `flutter test --flavor DarkPort -d <device-id> integration_test/materials_lab_test.dart` to replay both routes on every sheet in both themes.
+
 ## Archive for iPhone and iPad
 
 Open `ios/DarkPort.xcworkspace` in Xcode. Device builds use automatic development signing with the team in `ios/Flutter/Signing.xcconfig`. To select a different team locally, set `DEVELOPMENT_TEAM` in the ignored `ios/Flutter/Signing.local.xcconfig`.

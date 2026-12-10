@@ -86,6 +86,7 @@ extension MazeRadio on JunctionMaze {
       final delta = entry.key - cell;
       final peer = antennaAt(entry.key);
       if (peer != null &&
+          (sheet.materialMounts.isEmpty || screenHit(cell, entry.key) == null) &&
           antenna.covers(delta, aimAt(cell)) &&
           peer.covers(cell - entry.key, aimAt(entry.key))) {
         yield entry.key;

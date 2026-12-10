@@ -17,7 +17,7 @@ import 'landscape.dart';
 
 void replayGroup({
   required MazeGroup group,
-  required MazeGroup previous,
+  MazeGroup? previous,
   required List<List<ReplayRoute>> routes,
   required String capturePrefix,
   required bool captureBoards,
@@ -33,7 +33,7 @@ void replayGroup({
       final store = MazeStore(
         locate: () async => File('${dir.path}/progress.json'),
       );
-      await store.write({previous.finale.progressId: 1});
+      if (previous != null) await store.write({previous.finale.progressId: 1});
       final settings = SettingsStore(
         locate: () async => File('${dir.path}/settings.json'),
       );
@@ -95,6 +95,7 @@ void replayGroup({
             }
           }
           if (group.number == 3 && index == 2) await capture('3.3-coverage');
+          if (group == materialsLab) await capture('${sheet.number}-route-${routeIndex + 1}');
           if (group == timedPassages && routeIndex == 1) {
             await capture('${sheet.number}-${sheet.coverageStar ? 'coverage' : 'token'}-build');
           }

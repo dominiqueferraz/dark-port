@@ -130,6 +130,21 @@ Double Mooring (6.16) sends a held bit north or south on a turning plate, then b
 
 The three Full Coverage sheets have different timing failures. In Last Impression (6.19) two bits can arrive together carrying the wrong values. Double Watch (6.20) uses two 2×2 decks. Lowering the first deck puts its shutter on the return fiber and its Copy on the next crossing. The 0 then lowers the second deck so the returning 1 passes through its coil twice. The two writes to OUT arrive one beat apart. Final Window (6.21) combines the radio, memory and sliding dispatch from 5.16 with a two-arm SYNC launch. Changing the upper Copy placement swaps which arm needs a coil. Changing the return route swaps which delivery needs the other coil. [Timed Passages lessons and builds](switchback-maze-plan.md#group-6--timed-passages)
 
+## Materials Lab
+
+Open Play → Materials Lab to try six independent sheets. Each starts with one loose component. Build mode draws the laser sight line through the installed materials to the first detector, opaque post or edge of the board. Play sends a visible digit, including 0, across the gap in one beat. The detector launches it onto its fiber on the following beat with no carried tokens. A dotted radio line ends at installed copper mesh. Fiber through that same cell still carries bits.
+
+| Sheet | Short Passage | Token Run |
+| --- | --- | --- |
+| M.1 · First Light | Send the source to the upper laser for a 7-beat delivery. | Feed the lower laser. Its detector reaches T1 before R1 in 13 beats. |
+| M.2 · Catch Point | Catch the 0 at the near detector and deliver to R0 in 8 beats. | Catch it farther along the beam. The outer fiber inverts it for T1 and restores 0 for R0 in 14 beats. |
+| M.3 · Around the Corner | Fit the mirror at the near mount to reach the upper detector and R1 in 5 beats. | The far mount reflects the beam to a second detector on the 17-beat token loop. Reversing the mirror sends the beam past both detectors. |
+| M.4 · Side Step | The block shifts the beam above the post. The upper detector clocks the plate for the north inlet and R1 in 13 beats. | Reverse the tilt. The parallel exit clears the post below, and the token-bearing bit enters the unturned plate from the south in 15 beats. |
+| M.5 · Across the Fan | Aim the wedge toward the upper detector for R1 in 5 beats. | The opposite tilt changes the outgoing angle and reaches the lower detector on the 13-beat token return. |
+| M.6 · Listening Screen | Shield the lower TX. RX hears 1 and the straight junction delivers it in 11 beats. | Shield the upper TX. Route the recovered 0 through fiber in the occupied mesh cell, then through NOT and T1 for delivery in 23 beats. |
+
+The mirror's diagonal determines reflection. Glass uses a refractive index of 1.6 against air. The block has parallel faces and shifts the outgoing ray sideways. The wedge has angled faces and changes its direction. Both settle in two visible tilt positions. Listening Screen reuses the Copy split from 1.14 Carbon Copy and same-channel interference from 3.24 Quiet Crossing. Moving only the screen exchanges the decoded digit and sends the wrong bit to R1.
+
 ## Proposed campaign groups
 
 **7 · Phase Links.** A phase-selectable transceiver uses I or Q on its printed radio channel. Aim and lane are separate settings. A receiver decodes one matching call within mutual coverage on the next beat and the recovered bit enters fiber on the following beat. Calls sharing one lane can collide at a receiver while the other lane delivers. The group builds from two simultaneous bits on channel A to four using I and Q on channels A and B. Show the lane beside the channel and on the moving bit. [Phase Links lessons](switchback-maze-plan.md#proposed-group-7--phase-links)

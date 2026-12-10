@@ -13,6 +13,7 @@ typedef MazeProgress = ({
 });
 
 MazeSheet? prerequisiteFor(MazeSheet sheet) {
+  if (sheet.group == materialsLab.number) return null;
   if (sheet.slot > 1) return mazeGroups[sheet.group - 1].sheets[sheet.slot - 2];
   return sheet.group == 1 ? null : mazeGroups[sheet.group - 2].finale;
 }
@@ -37,6 +38,7 @@ bool isMazeSheetOpen(
   Map<String, int> stars,
   Set<String> unlocked,
 ) {
+  if (sheet.group == materialsLab.number) return true;
   final prior = prerequisiteFor(sheet);
   return (stars[sheet.progressId] ?? 0) & 1 != 0 ||
       unlocked.contains(sheet.progressId) ||

@@ -174,7 +174,7 @@ void main() {
     'new tray mechanics use small builds and Token Bend teaches the fixed plate in one tip',
     () {
       final learned = <PuzzleLesson>{};
-      for (final sheet in allMazeSheets) {
+      for (final sheet in [...allMazeSheets, ...materialsLab.sheets]) {
         final lessons = PuzzleLesson.forSheet(sheet);
         final newLessons = lessons.difference(learned);
         if (sheet.progressId == 'token-bend') {
