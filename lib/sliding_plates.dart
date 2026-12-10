@@ -545,7 +545,7 @@ final _railApplications = [
     ],
     coverageStar: true,
   ),
-  _dispatchFinale(memory: true, rail: true),
+  _dispatchFinale(group: 5),
 ];
 
 final stopCheck = _chart(

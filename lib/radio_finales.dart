@@ -74,20 +74,33 @@ final _radioFinales = [
     frames: const [(Cell(5, 2), 2, false)],
     heading: 3,
   ),
-  _dispatchFinale(memory: false),
+  _dispatchFinale(group: 3),
 ];
 
-MazeSheet _dispatchFinale({required bool memory, bool rail = false}) {
-  // The memory finale restores the receiver network after comparing three
-  // pairs on the two new rows above its original launch point.
-  Cell at(int x, int y) => Cell(x, y + (memory ? 2 : 0));
+MazeSheet _dispatchFinale({required int group}) {
+  final (slot, progressId, title) = switch (group) {
+    3 => (27, 'radio-last-broadcast', 'Last Broadcast'),
+    4 => (25, 'memory-final-dispatch', 'Final Dispatch'),
+    5 => (16, 'rail-port-authority', 'Receipt Handoff'),
+    6 => (21, 'timed-final-window', 'Final Window'),
+    _ => throw ArgumentError.value(group, 'group'),
+  };
+  final memory = group >= 4;
+  final rail = group >= 5;
+  final timed = group == 6;
+
+  // Each later finale extends the original dispatch field at its launch edge.
+  // Timed Passages adds a two-arm synchronizer ahead of the memory registers.
+  Cell memoryCell(int x, int y) => Cell(x, y + (timed ? 3 : 0));
+  Cell at(int x, int y) => memoryCell(x, y + (memory ? 2 : 0));
   return _chart(
-    group: rail ? 5 : memory ? 4 : 3,
-    slot: rail ? 16 : memory ? 25 : 27,
+    group: group,
+    slot: slot,
     routeGoal: MazeRouteGoal.shortPassage,
-    progressId: rail ? 'rail-port-authority' : memory ? 'memory-final-dispatch' : 'radio-last-broadcast',
-    title: rail ? 'Receipt Handoff' : memory ? 'Final Dispatch' : 'Last Broadcast',
-    objective: rail
+    progressId: progressId,
+    title: title,
+    clipMountRule: timed ? 'Choose a crossing for the upper Copy. The sliding plate serves both deliveries.' : null,
+    objective: timed ? 'Open SYNC to start the dispatch. Register 0 at B0 before the token reaches A1.' : rail
         ? 'Use the same sliding plate for the token-bearing bit and the radio reply. Register 0 at B0 and carry the token to A1.'
         : 'Register a radio-delivered 0 at B0 and carry the token by fiber to A1.',
     finalStateGoal: memory
@@ -97,25 +110,30 @@ MazeSheet _dispatchFinale({required bool memory, bool rail = false}) {
             'Deliver with the West plate triangle at the upper-right corner.',
             bearings: {0: 1},
           ),
-    parBeats: memory ? 108 : 74,
+    parBeats: timed ? 147 : memory ? 108 : 74,
     rows: [
-      if (memory) ...['┌─────+───+───+─┐', '└──╴┌─┴───┴───┴─┘'],
+      if (timed) ...['┌+───+──────────┐', '│└───┴──────────┤', '└─╴┌────────────┘'],
+      if (memory) ...[
+        timed ? '┌──+──+───+───+─┐' : '┌─────+───+───+─┐',
+        timed ? '└──┘┌─┴───┴───┴─┘' : '└──╴┌─┴───┴───┴─┘',
+      ],
       memory ? '┌┐┌─┤┌┐┌┐┌─┐┌╴╷┌┐' : '┌┐┌─┐┌┐┌┐┌─┐┌╴╷┌┐',
       '└ba┐│oo*v*─┘│┌aa┘',
       '┌aab┘└...│┌┐│└a┘╷',
       '└ax+┬┬.A.+┘│└─+╴│',
-      '┌aba┘│...*─┘╷┌┘┌┘',
-      rail ? '│└xx┐│└*┐├┬─a┘┐└┐' : '│└xx┐│└*┐├┬─a┘┌+┐',
+      timed ? '┌aba┘i...*─┘╷┌┘┌┘' : '┌aba┘│...*─┘╷┌┘┌┘',
+      timed ? '│└xx┐│└+┐├┬─a┘┐└┐' : rail ? '│└xx┐│└*┐├┬─a┘┐└┐' : '│└xx┐│└*┐├┬─a┘┌+┐',
       rail ? '└─┘└┘└─┘└┘└─┘╵└─┘' : '└─┘└┘└─┘└┘└─┘╶┘└┘',
     ],
-    source: memory ? const Cell(3, 1) : at(4, 0),
+    source: timed ? const Cell(2, 2) : memory ? const Cell(3, 1) : at(4, 0),
     stock: {
+      if (timed) ...{BuildTool.shutter: 1, BuildTool.delayCoil: 2},
       if (rail) BuildTool.tripSwitch: 1,
       if (memory) ...{BuildTool.write: 1, BuildTool.read: 1, BuildTool.xor: 1, BuildTool.and: 1, BuildTool.or: 1},
       BuildTool.straight: 1,
       BuildTool.elbow: 1,
       BuildTool.junction: 2,
-      BuildTool.copy: 1,
+      BuildTool.copy: timed ? 2 : 1,
       BuildTool.invert: 1,
       BuildTool.turn: 2,
       BuildTool.toggle: 1,
@@ -137,13 +155,22 @@ MazeSheet _dispatchFinale({required bool memory, bool rail = false}) {
       at(16, 2): RadioMount.rx('A', 1),
     },
     fixtures: [
-      if (memory) ...const [
-        FiberReceiver(Cell(2, 0), 0, FiberPart.invert),
-        FiberReceiver(Cell(6, 0), 1, FiberPart.copy),
-        FiberReceiver(Cell(10, 0), 1, FiberPart.copy),
-        FiberReceiver(Cell(14, 0), 1, FiberPart.copy),
-        FiberReceiver(Cell(15, 0), 0, FiberPart.invert),
-        FiberReceiver(Cell(4, 2), 2, FiberPart.turn),
+      if (timed) ...[
+        const FiberReceiver(Cell(2, 1), 0, FiberPart.delayCoil),
+        const FiberReceiver(Cell(3, 1), 0, FiberPart.delayCoil),
+        const FiberReceiver(Cell(5, 1), 0, FiberPart.turn),
+        const FiberReceiver(Cell(10, 0), 0, FiberPart.delayCoil),
+        const FiberReceiver(Cell(16, 1), 1, FiberPart.coincidence),
+        FiberReceiver(at(6, 6), 0, FiberPart.shutter),
+        FiberReceiver(at(12, 1), 1, FiberPart.shutter, opensOnOdd: false),
+      ],
+      if (memory) ...[
+        FiberReceiver(memoryCell(2, 0), 0, FiberPart.invert),
+        FiberReceiver(memoryCell(6, 0), 1, FiberPart.copy),
+        FiberReceiver(memoryCell(10, 0), 1, FiberPart.copy),
+        FiberReceiver(memoryCell(14, 0), 1, FiberPart.copy),
+        FiberReceiver(memoryCell(15, 0), 0, FiberPart.invert),
+        FiberReceiver(memoryCell(4, 2), 2, FiberPart.turn),
       ],
       FiberReceiver(at(4, 1), 3, FiberPart.clock),
       FiberReceiver(at(9, 2), 1, FiberPart.token),
@@ -154,7 +181,7 @@ MazeSheet _dispatchFinale({required bool memory, bool rail = false}) {
     coverageStar: true,
     frames: [
       (at(1, 2), 2, true),
-      (at(6, 2), 3, false),
+      timed ? (at(4, 2), 5, false) : (at(6, 2), 3, false),
       if (rail) (at(13, 4), 1, false),
     ],
     rails: rail ? {2: const Cell(0, 1)} : const {},

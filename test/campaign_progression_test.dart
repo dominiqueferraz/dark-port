@@ -18,7 +18,13 @@ ReplayRoute coverageRoute(MazeSheet sheet) => radioBuilds[sheet.slot - 1]
     .reduce((a, b) => a.beats < b.beats ? a : b);
 
 JunctionMaze fullRoute(MazeSheet sheet) {
-  if (sheet.group == 6) return assembleRoute(sheet, timedBuilds[sheet.slot - 1].first);
+  if (sheet.group == 6) {
+    final routes = timedBuilds[sheet.slot - 1];
+    final route = sheet.coverageStar
+        ? routes.firstWhere((route) => route.stars & 4 != 0)
+        : routes.first;
+    return assembleRoute(sheet, route);
+  }
   if (sheet.group == 5) return assembleRoute(sheet, railBuilds[sheet.slot - 1].first);
   if (sheet.group == 4) return assembleRoute(sheet, memoryBuilds[sheet.slot - 1].first);
   if (sheet.group == 3) {
@@ -409,8 +415,6 @@ void main() {
         expect(layouts.skip(1).any((cells) => !setEquals(cells, layouts.first)), isTrue);
       });
     }
-    // Timed Passages currently contains its opening lessons.
-    if (group == timedPassages) continue;
     for (final sheet in group.sheets.skip(group.finale.slot - 3).take(3)) {
       test('${sheet.number} delivers across every cell of the rectangle', () {
         expect(sheet.coverageStar, isTrue);
@@ -472,12 +476,16 @@ void main() {
           ))
             ...sheet.stock.keys,
         };
-        final fits = finale.group == 1
-            ? routes[finale.slot]!.first.fits
-            : finale.group == 2
-            ? branchBuilds[finale.slot - 1].first
-            : finale.group == 5 ? railBuilds[finale.slot - 1].first.fits
-            : finale.group == 4 ? memoryBuilds[finale.slot - 1].first.fits : coverageRoute(finale).fits;
+        final fits = switch (finale.group) {
+          1 => routes[finale.slot]!.first.fits,
+          2 => branchBuilds[finale.slot - 1].first,
+          3 => coverageRoute(finale).fits,
+          4 => memoryBuilds[finale.slot - 1].first.fits,
+          5 => railBuilds[finale.slot - 1].first.fits,
+          6 => timedBuilds[finale.slot - 1]
+              .firstWhere((route) => route.stars & 4 != 0).fits,
+          _ => throw StateError('Missing finale build for group ${finale.group}'),
+        };
         expect(fits.map((f) => f.$1).toSet(), taught);
         for (final tool in taught) {
           final miss = JunctionMaze.fromBuild(run.build);

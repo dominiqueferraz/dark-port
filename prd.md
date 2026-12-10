@@ -1,6 +1,6 @@
 # Dark Port
 
-Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three or four stars each. Lock icons mark unavailable cards. Press and hold a locked card to see its prerequisite, which is also available to screen readers. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. Completing 5.16 unlocks Timed Passages. The six group cards track 93, 61, 96, 101, 64 and 54 stars. A delivery unlocks the next sheet. Next opens the following sheet in campaign order when it is unlocked, including across group boundaries. The control is disabled while that sheet is locked and on the final sheet. The grid in the puzzle toolbar returns to the current group. The registers lead back from the group to Endless Mode and then the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
+Dark Port is an offline landscape puzzle game for iPhone and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Group cards show artwork and total stars. Opening a group shows its numbered sheets with three or four stars each. Lock icons mark unavailable cards. Press and hold a locked card to see its prerequisite, which is also available to screen readers. Completing 1.29 unlocks Branching Passages. Completing 2.16 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. Completing 5.16 unlocks Timed Passages. The six group cards track 93, 61, 96, 101, 64 and 63 stars. A delivery unlocks the next sheet. Next opens the following sheet in campaign order when it is unlocked, including across group boundaries. The control is disabled while that sheet is locked and on the final sheet. The grid in the puzzle toolbar returns to the current group. The registers lead back from the group to Endless Mode and then the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
 
 ## How to play
 
@@ -126,7 +126,9 @@ Held Bearing (6.10) turns a loaded XOR and exposes its side inlet to a returning
 
 Counterfoil (6.13) uses Toggle to assign the memory write and dock receipt to different bits. Travelling Axle (6.14) brings the same coil back into play after its insert turns and its frame slides. In Turn the Inlet (6.15), two bits enter AND through the same physical contact. The turn between arrivals determines which inlet stores the first bit and which branch receives the result.
 
-Double Mooring (6.16) sends a held bit north or south on a turning plate, then brings a sliding shutter to the chosen exit. Aperture (6.17) uses one timed write to set the four physical inputs of a hex display. Sample Window (6.18) instead serializes four bits at OUT. Taking the token branch lets the radio overtake the writer. Two inverters exchange their output roles while preserving the stored value for the two readers. [Timed Passages lessons and builds](switchback-maze-plan.md#group-6--timed-passages)
+Double Mooring (6.16) sends a held bit north or south on a turning plate, then brings a sliding shutter to the chosen exit. Aperture (6.17) uses one timed write to set the four physical inputs of a hex display. Sample Window (6.18) instead serializes four bits at OUT. Taking the token branch lets the radio overtake the writer. Two inverters exchange their output roles while preserving the stored value for the two readers.
+
+The three Full Coverage sheets have different timing failures. In Last Impression (6.19) two bits can arrive together carrying the wrong values. In Double Watch (6.20), a travelling coil holds the same bit at two different stops so the two writes to OUT arrive one beat apart. Final Window (6.21) combines the radio, memory and sliding dispatch from 5.16 with a two-arm SYNC launch. Changing the upper Copy placement swaps which arm needs a coil. Changing the return route swaps which delivery needs the other coil. [Timed Passages lessons and builds](switchback-maze-plan.md#group-6--timed-passages)
 
 ## Proposed campaign groups
 
@@ -136,7 +138,7 @@ Double Mooring (6.16) sends a held bit north or south on a turning plate, then b
 
 ## Final-state stars
 
-Twenty-five of the 148 campaign sheets offer a fourth star. Award it from the board state when a successful delivery ends. It can depend on a plate bearing, the Toggle’s next exit, the value held in M or a sliding plate’s stop. Tap the stars beside the title to read the target in Solution Stars. The fourth star is optional for campaign progression. [Final-state reference routes](switchback-maze-plan.md#final-state-stars)
+Twenty-five of the 151 campaign sheets offer a fourth star. Award it from the board state when a successful delivery ends. It can depend on a plate bearing, the Toggle’s next exit, the value held in M or a sliding plate’s stop. Tap the stars beside the title to read the target in Solution Stars. The fourth star is optional for campaign progression. [Final-state reference routes](switchback-maze-plan.md#final-state-stars)
 
 ## Construction plates
 

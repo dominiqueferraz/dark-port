@@ -766,7 +766,7 @@ final _memorySheets = [
       FiberReceiver(Cell(0, 1), 2, FiberPart.receiver),
     ],
   ),
-  _dispatchFinale(memory: true),
+  _dispatchFinale(group: 4),
 ];
 
 // The left return sends the same four operand pairs to both benches. The

@@ -225,7 +225,9 @@ void main() {
           if (run.activatedFittings.contains(const Cell(8, 4))) {
             arrivals.add((run.beat, run.gateReading(const Cell(8, 4))));
           }
-          for (final clock in run.clockReads) turns.add((run.beat, clock.turn));
+          for (final clock in run.clockReads) {
+            turns.add((run.beat, clock.turn));
+          }
         }
         expect(
           arrivals,
@@ -306,8 +308,9 @@ void main() {
           final filled = run.outputFilled;
           run.step();
           for (final p in run.pulses) {
-            if ({const Cell(5, 6), const Cell(4, 8)}.contains(p.position))
+            if ({const Cell(5, 6), const Cell(4, 8)}.contains(p.position)) {
               samples.add((run.beat, p.digit));
+            }
           }
           if (run.outputFilled > filled) output.add(run.beat);
         }
@@ -330,6 +333,107 @@ void main() {
       expect(late.dropFitting(const Cell(4, 7), const Cell(5, 8)), isTrue);
       play(late);
       expect((late.ending, late.outputFilled), (MazeEnding.wrongOutput, 3));
+    },
+  );
+
+  test(
+    'Last Impression needs the right value as well as equal travel times',
+    () {
+      final sheet = timedPassages.sheets.singleWhere(
+        (s) => s.progressId == 'timed-last-impression',
+      );
+      for (final (i, route) in timedBuilds[sheet.slot - 1].indexed) {
+        final run = assembleRoute(sheet, route);
+        final visited = {sheet.source};
+        while (run.ending == null && run.beat < 50) {
+          final travelers = [...run.pulses];
+          run.step();
+          for (final p in travelers) {
+            visited.add(p.position);
+          }
+        }
+        expect(visited.length, i == 0 ? 60 : 80);
+        expect(run.collectedTokens.length, i + 1);
+        final wrong = assembleRoute(sheet, route);
+        expect(wrong.dropFitting(const Cell(9, 6), const Cell(6, 7)), isTrue);
+        play(wrong);
+        expect(
+          (wrong.beat, wrong.ending, wrong.gateReading(const Cell(8, 4))),
+          (i == 0 ? 31 : 42, MazeEnding.missedCoincidence, '1 0'),
+        );
+      }
+    },
+  );
+
+  test(
+    'Double Watch uses the same coil twice to serialize the OUT arrivals',
+    () {
+      final sheet = timedPassages.sheets[19];
+      const coil = Cell(6, 2);
+      const out = Cell(1, 5);
+      for (final (index, route) in timedBuilds[19].indexed) {
+        final run = assembleRoute(sheet, route);
+        final visited = {sheet.source};
+        final holds = <(int, Cell)>[];
+        final writes = <int>[];
+        while (run.ending == null && run.beat < 60) {
+          final previous = run.outputFilled;
+          run.step();
+          visited.addAll(run.pulses.map((pulse) => pulse.position));
+          if (run.outputFilled != previous) {
+            writes.add(run.beat);
+            visited.add(out);
+          }
+          if (run.activatedFittings.contains(coil)) {
+            holds.add((run.beat, run.fittingPosition(coil)));
+          }
+        }
+        final offset = 10 * index;
+        expect(holds, [(21 + offset, coil), (33 + offset, const Cell(6, 3))]);
+        expect(writes, [42 + offset, 43 + offset]);
+        expect(visited.length, index == 0 ? 62 : sheet.width * sheet.height);
+      }
+      final single = assembleRoute(sheet, timedBuilds[19].first);
+      expect(single.dropFitting(coil, const Cell(5, 2)), isTrue);
+      play(single);
+      expect((single.ending, single.beat), (MazeEnding.outputBusy, 42));
+      final early = assembleRoute(sheet, timedBuilds[19].first);
+      expect(early.dropFitting(coil, null), isTrue);
+      play(early);
+      expect((early.ending, early.beat), (MazeEnding.wrongOutput, 41));
+    },
+  );
+
+  test(
+    'Final Window changes both the SYNC arm and which dispatched bit must wait',
+    () {
+      final sheet = timedPassages.sheets.firstWhere(
+        (s) => s.progressId == 'timed-final-window',
+      );
+      for (final (i, route) in timedBuilds[sheet.slot - 1].indexed) {
+        final run = assembleRoute(sheet, route);
+        final readings = <(Cell, int)>[];
+        const checkpoints = [Cell(16, 1), Cell(5, 9), Cell(6, 11), Cell(12, 6)];
+        while (run.ending == null && run.beat <= route.beats) {
+          run.step();
+          for (final cell in checkpoints) {
+            if (run.activatedFittings.contains(cell)) {
+              readings.add((cell, run.beat));
+            }
+          }
+        }
+        expect(readings.map((r) => r.$1), checkpoints);
+        expect(
+          readings.map((r) => r.$2),
+          i == 0 ? [22, 89, 93, 130] : [23, 108, 111, 152],
+        );
+        expect(run.dockReceipt?.beat, i == 0 ? 144 : 166);
+        expect((run.ending, run.beat), (MazeEnding.recovered, route.beats));
+      }
+      final miss = assembleRoute(sheet, timedBuilds[sheet.slot - 1].last);
+      expect(miss.dropFitting(const Cell(12, 7), null), isTrue);
+      play(miss);
+      expect((miss.ending, miss.beat), (MazeEnding.closedShutter, 151));
     },
   );
 }
