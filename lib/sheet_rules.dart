@@ -78,8 +78,10 @@ class SheetPanelFrame extends CustomPainter {
       ..lineTo(rect.left, rect.bottom)
       ..lineTo(rect.left, rect.top + cornerCut)
       ..close();
-    final paint = Paint()..color = ink.withValues(alpha: .035);
-    canvas.drawPath(outline, paint);
+    final paint = Paint();
+    if (!sheet.usesFiberConsole) {
+      canvas.drawPath(outline, paint..color = ink.withValues(alpha: .035));
+    }
     paint
       ..style = PaintingStyle.stroke
       ..strokeWidth = .8

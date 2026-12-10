@@ -221,6 +221,21 @@ void main() {
             tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
             style.usesEnamel ? SheetStyle.mazeIvory : Colors.white,
           );
+          if (size == viewports.first.$1) {
+            final board = find.byKey(const ValueKey('maze-fibers'));
+            final canvas = TestRecordingCanvas();
+            tester.widget<CustomPaint>(board).painter!.paint(
+              canvas,
+              tester.getSize(board),
+            );
+            final background = canvas.invocations.firstWhere(
+              (entry) => entry.invocation.memberName == #drawColor,
+            );
+            expect(
+              background.invocation.positionalArguments.first,
+              style.usesEnamel ? SheetStyle.mazeIvory : Colors.white,
+            );
+          }
           expect(console.left - pane.right, closeTo(8, .01));
           expect(console.right, screen.right - insets.right);
           expect(

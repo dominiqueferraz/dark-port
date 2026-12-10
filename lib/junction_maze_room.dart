@@ -856,7 +856,6 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     ];
     final console = PuzzleConsole(
       titleAccent: SheetStyle.fiberPlate,
-      boardColor: SheetStyle.mazeIvory,
       title: context.t(widget.sheet.title),
       titleMark: end != null && end.won
           ? Semantics(
@@ -918,11 +917,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
           }
           final size = box.biggest;
           // Frame the opening sheet even when resizing mid-run or at a result.
-          final fitKey = (size, context.sheet);
+          final fitKey = (size, sheet);
           if (artworkFitKey != fitKey) {
             artworkFitKey = fitKey;
-            final opening = _FiberDrawing.opening(layout, context.sheet);
-            artworkFit = measureBoardArtwork(opening, size).then(
+            final opening = _FiberDrawing.opening(layout, sheet);
+            artworkFit = measureBoardArtwork(opening, size, sheet.paper).then(
               (bounds) => bounds == null
                   ? Offset.zero
                   : size.center(Offset.zero) - bounds.center,
@@ -1971,7 +1970,7 @@ class _FiberDrawing extends CustomPainter {
     canvas.clipRect(Offset.zero & size);
     final ink = sheet.usesEnamel ? sheet.ink : Colors.black;
     final targetInk = sheet.signalInk;
-    canvas.drawColor(SheetStyle.mazeIvory, BlendMode.srcOver);
+    canvas.drawColor(sheet.paper, BlendMode.srcOver);
 
     canvas.translate(
       grid.project(Offset.zero).dx,

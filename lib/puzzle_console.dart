@@ -176,7 +176,6 @@ class PuzzleConsole extends StatelessWidget {
   const PuzzleConsole({
     super.key,
     required this.board,
-    this.boardColor,
     required this.header,
     required this.objective,
     required this.title,
@@ -191,7 +190,6 @@ class PuzzleConsole extends StatelessWidget {
   });
   final String title;
   final Widget? titleMark;
-  final Color? boardColor;
   final Widget? status;
   final Color titleAccent;
   final math.Point<int>? lessonTarget;
@@ -205,9 +203,8 @@ class PuzzleConsole extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
-    final boardSurface = boardColor ?? sheet.paper;
     return Scaffold(
-      backgroundColor: sheet.usesEnamel ? boardSurface : Colors.white,
+      backgroundColor: sheet.paper,
       body: LayoutBuilder(
         builder: (context, bounds) {
           final insets = MediaQuery.paddingOf(context);
@@ -228,15 +225,15 @@ class PuzzleConsole extends StatelessWidget {
             0.0,
             math.max(insets.top, insets.bottom) - frameInset,
           );
-          Widget frame(Color surface, Widget child) => sheet.usesEnamel
+          Widget frame(Widget child) => sheet.usesEnamel
               ? ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: CustomPaint(
                     foregroundPainter: const EnamelSignRim(),
-                    child: ColoredBox(color: surface, child: child),
+                    child: child,
                   ),
                 )
-              : ColoredBox(color: surface, child: child);
+              : child;
           return Padding(
             padding: EdgeInsets.symmetric(vertical: frameInset),
             child: Row(
@@ -245,7 +242,6 @@ class PuzzleConsole extends StatelessWidget {
                 SizedBox(width: insets.left),
                 Expanded(
                   child: frame(
-                    boardSurface,
                     Padding(
                       key: const ValueKey('board-pane'),
                       // Keep the artwork centered above the home indicator.
@@ -264,7 +260,6 @@ class PuzzleConsole extends StatelessWidget {
                   key: const ValueKey('puzzle-info'),
                   width: width,
                   child: frame(
-                    sheet.paper,
                     DecoratedBox(
                       position: DecorationPosition.foreground,
                       decoration: BoxDecoration(

@@ -3,12 +3,13 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'sheet_style.dart';
-
 /// Measure the board's visible components without the surrounding paper or UI.
-Future<Rect?> measureBoardArtwork(CustomPainter painter, Size size) async {
+Future<Rect?> measureBoardArtwork(
+  CustomPainter painter,
+  Size size,
+  Color background,
+) async {
   if (size.isEmpty) return null;
-  const background = SheetStyle.mazeIvory;
   final rgb = background.toARGB32();
   final red = (rgb >> 16) & 255;
   final green = (rgb >> 8) & 255;

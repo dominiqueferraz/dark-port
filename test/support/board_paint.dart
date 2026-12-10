@@ -83,8 +83,9 @@ Future<Rect> paintedBoardBounds(WidgetTester tester) async {
   final board = find.byKey(const ValueKey('maze-fibers'));
   final box = tester.renderObject<RenderBox>(board);
   final painter = tester.widget<CustomPaint>(board).painter!;
+  final background = tester.element(board).sheet.paper;
   final bounds = await tester.runAsync(
-    () => measureBoardArtwork(painter, box.size),
+    () => measureBoardArtwork(painter, box.size, background),
   );
   expect(bounds, isNotNull, reason: 'No board artwork found');
   return Rect.fromPoints(
