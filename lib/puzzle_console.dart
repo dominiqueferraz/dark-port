@@ -290,17 +290,17 @@ class PuzzleConsole extends StatelessWidget {
   }
 
   Widget _info(BuildContext context, double height) {
-    // Compact vertical gaps keep long objectives and wrapped patterns in view.
+    // On short panels the headings supply the section spacing, leaving
+    // room for wrapped OUT digits and a full row of scrollable parts.
     final compact = height < 360;
-    final gap = compact ? 4.0 : 8.0;
-    final sectionGap = context.sheet.usesEnamel && height < 320 ? 2.0 : gap;
+    final sectionGap = compact ? 0.0 : 8.0;
     final trayHeadingHeight = MediaQuery.textScalerOf(context).scale(20) + 8;
     final trayTopGap = compact ? 6.0 : 8.0;
-    final firstPartCenter = trayHeadingHeight + trayTopGap + PartsTray.tileHeight / 2;
+    final minTrayHeight = trayHeadingHeight + PartsTray.tileHeight;
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: _panelPadding,
-        vertical: compact ? 4 : _panelPadding,
+        vertical: compact ? 2 : _panelPadding,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -314,10 +314,10 @@ class PuzzleConsole extends StatelessWidget {
                 children: [
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                      // Leave the first tray row tappable before scrolling.
+                      // Reserve a full scrollable row beneath the fixed heading.
                       maxHeight: math.max(
                         0,
-                        available.maxHeight - sectionGap - firstPartCenter - 1,
+                        available.maxHeight - sectionGap - minTrayHeight,
                       ),
                     ),
                     child: SingleChildScrollView(
@@ -350,23 +350,23 @@ class PuzzleConsole extends StatelessWidget {
                     key: trayRegionKey,
                     child: Align(
                       alignment: Alignment.topCenter,
-                      child: SingleChildScrollView(
+                      child: Column(
                         key: const ValueKey('tray-frame'),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SheetSectionLabel(
-                              context.t('Tray'),
-                              inventory: true,
-                              accent: SheetStyle.fittingInk,
-                            ),
-                            Padding(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SheetSectionLabel(
+                            context.t('Tray'),
+                            inventory: true,
+                            accent: SheetStyle.fittingInk,
+                          ),
+                          Flexible(
+                            child: SingleChildScrollView(
                               padding: EdgeInsets.only(top: trayTopGap, bottom: 7),
                               child: tray,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

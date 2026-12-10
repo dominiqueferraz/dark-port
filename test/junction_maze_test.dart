@@ -664,7 +664,8 @@ void main() {
                   : 'Display $mark goal ${hexDigit(target)}',
             );
           }
-          final tray = t.getRect(find.byKey(const ValueKey('tray-frame')));
+          final trayFrame = find.byKey(const ValueKey('tray-frame'));
+          final tray = t.getRect(trayFrame);
           expect(tray.left, header.left);
           expect(tray.right, header.right);
           expect(info.right - tray.right, tray.left - info.left);
@@ -733,10 +734,11 @@ void main() {
           // Even a short inventory uses the same four-column grid.
           final firstTileRect = t.getRect(tiles.first);
           final trayHeading = find.descendant(
-            of: find.byKey(const ValueKey('tray-frame')),
+            of: trayFrame,
             matching: find.byType(SheetSectionLabel),
           );
-          expect(firstTileRect.top - t.getRect(trayHeading).bottom, closeTo(6, .01));
+          final headingRect = t.getRect(trayHeading);
+          expect(firstTileRect.top - headingRect.bottom, closeTo(6, .01));
           expect(firstTileRect.width, closeTo((tray.width - 12) / columns, .01));
           expect(firstTileRect.width, greaterThanOrEqualTo(44));
           expect(centers.take(columns).map((p) => p.dy).toSet(), hasLength(1));
@@ -762,6 +764,7 @@ void main() {
             }
             final tile = find.byKey(ValueKey('tool-${tool.name}'));
             await checkVisible(tile);
+            expect(t.getRect(trayHeading), headingRect);
             final shape = t.widget<TextButton>(tile).style!.shape!.resolve({});
             expect(shape!.side.style, BorderStyle.none);
             final size = t.getSize(tile);
@@ -803,6 +806,7 @@ void main() {
           }
           for (final tile in tiles.where((tile) => tile.evaluate().isNotEmpty)) {
             await checkVisible(tile);
+            expect(t.getTopLeft(trayHeading), t.getTopLeft(trayFrame));
             final button = t.widget<TextButton>(tile);
             expect(button.onPressed, isNull);
             expect(button.onLongPress, isNull);
