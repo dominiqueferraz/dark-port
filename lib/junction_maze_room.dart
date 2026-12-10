@@ -99,7 +99,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   late final baseLayout = MazeBoardLayout(widget.sheet);
   late var layout = baseLayout;
   Size? fittedSize;
-  Object? artworkFitKey;
+  (Size, SheetStyle)? artworkFitKey;
   Future<Offset>? artworkFit;
   Offset artworkOffset = Offset.zero;
   final lessonArtworkOffset = ValueNotifier(Offset.zero);
@@ -996,33 +996,16 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             currentStrands.clear();
           }
           final size = box.biggest;
-          _FiberDrawing painter({required bool measuring}) => _FiberDrawing(
-            run,
-            layout,
-            previousAngles,
-            angles,
-            travel,
-            measuring || reduceMotion,
-            measuring ? null : fittingPulses,
-            previousStrands,
-            currentStrands,
-            context.sheet,
-            activeTool,
-            dragging?.from,
-            measuring ? null : inspectedRadio,
-            revision,
-            contacts,
-            measuring ? Offset.zero : artworkOffset,
-          );
-          final canFitArtwork =
-              dragging == null && (run.canBuild || end != null);
-          // Measure only settled boards. Keep the same projection through a run.
-          final fitKey = (size, context.sheet, run, revision, activeTool, end);
-          if (canFitArtwork && artworkFitKey != fitKey) {
+          // Frame the opening sheet even when resizing mid-run or at a result.
+          final fitKey = (size, context.sheet);
+          if (artworkFitKey != fitKey) {
             artworkFitKey = fitKey;
-            artworkFit = measureBoardArtwork(painter(measuring: true), size)
-                .then((bounds) =>
-                    bounds == null ? Offset.zero : size.center(Offset.zero) - bounds.center);
+            final opening = _FiberDrawing.opening(layout, context.sheet);
+            artworkFit = measureBoardArtwork(opening, size).then(
+              (bounds) => bounds == null
+                  ? Offset.zero
+                  : size.center(Offset.zero) - bounds.center,
+            );
           }
           Widget fittedBoard(_FiberGrid grid) => Stack(
             key: boardKey,
@@ -1030,7 +1013,24 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             children: [
               CustomPaint(
                 key: const ValueKey('maze-fibers'),
-                painter: painter(measuring: false),
+                painter: _FiberDrawing(
+                  run,
+                  layout,
+                  previousAngles,
+                  angles,
+                  travel,
+                  reduceMotion,
+                  fittingPulses,
+                  previousStrands,
+                  currentStrands,
+                  context.sheet,
+                  activeTool,
+                  dragging?.from,
+                  inspectedRadio,
+                  revision,
+                  contacts,
+                  artworkOffset,
+                ),
               ),
               if (end != null && !end.won)
                 AnimatedBuilder(
@@ -1161,7 +1161,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             key: const ValueKey('board-artwork-fit'),
             future: artworkFit,
             builder: (context, snapshot) {
-              if (canFitArtwork &&
+              if (dragging == null &&
                   BoardViewport.isAtFit(context) &&
                   snapshot.hasData &&
                   snapshot.connectionState == ConnectionState.done &&
@@ -1241,7 +1241,7 @@ const editHistoryRule =
 const fitAndTurnRule =
     'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The part floats just above your finger. Release when the part is centered on the spot. To turn a fitted part, tap it with the same tool selected or hold it. During playback, a faint outline marks empty fiber sockets, fitted straights, elbows and crossings. Fitted fibers take the color of the line.';
 const boardGestureRule =
-    'Spread two fingers to zoom in. Pinch them together to fit and center the board. Drag the background to pan while zoomed in.';
+    'Spread two fingers to zoom in. Pinch them together to return to Fit. The board stays in place as you build and play. Drag the background to pan while zoomed in.';
 const moveFittingRule =
     'Drag a fitted piece or clip to a compatible spot to move it. Drop it anywhere it cannot fit to return it to the tray.';
 const fittingSignalRule =
@@ -2022,6 +2022,29 @@ class _FiberDrawing extends CustomPainter {
             travel,
         ]),
       );
+
+  factory _FiberDrawing.opening(MazeBoardLayout layout, SheetStyle style) {
+    final opening = JunctionMaze(sheet: layout.sheet);
+    return _FiberDrawing(
+      opening,
+      layout,
+      opening.rotations,
+      opening.rotations,
+      const AlwaysStoppedAnimation(1.0),
+      true,
+      null,
+      const {},
+      const {},
+      style,
+      layout.sheet.initialTool,
+      null,
+      null,
+      0,
+      rotationContacts(opening.build),
+      Offset.zero,
+    );
+  }
+
   final _FittingPulses? fittingPulses;
   final JunctionMaze run;
   final MazeBoardLayout layout;

@@ -256,6 +256,7 @@ void main() {
               ),
             ),
           );
+          await settleArtworkFit(t);
           final tray = find.byKey(ValueKey('tool-${tool.name}'));
           final icon = t
               .widget<CustomPaint>(

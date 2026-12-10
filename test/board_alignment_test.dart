@@ -12,35 +12,101 @@ import 'support/maze_replay.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Fit recenters settled artwork and preserves a zoomed edit', (
+  for (final style in SheetStyle.playerThemes) {
+    for (final slot in [2, 3]) {
+      final sheet = MazeSheet.atSlot(slot);
+      testWidgets('${sheet.title} keeps its position on both routes in ${style.name}', (
+        tester,
+      ) async {
+        await openSheet(tester, sheet, style);
+        await settleArtworkFit(tester);
+        final board = find.byKey(const ValueKey('maze-fibers'));
+
+        // Use a stationary board point in screen coordinates to include the camera.
+        Offset anchor() => tester.renderObject<RenderBox>(board).localToGlobal(
+          boardPaintProjection(tester)(Offset.zero),
+        );
+        final opening = anchor();
+        for (final route in routes[slot]!) {
+          final cell = route.fits.single.$2;
+          final socket = find.byKey(ValueKey('fit-${cell.x}-${cell.y}'));
+          final openingSocket = tester.getCenter(socket);
+          for (final action in route.fits) {
+            await replayFit(tester, action);
+          }
+          await settleArtworkFit(tester);
+          expect(anchor(), opening, reason: 'after fitting the route');
+          expect(tester.getCenter(socket), openingSocket);
+
+          await tester.tap(find.byTooltip('Play'));
+          await tester.pump();
+          await tester.pump(JunctionMazeRoom.beatDurationFor(sheet));
+          expect(anchor(), opening, reason: 'during playback');
+          await tester.pump(JunctionMazeRoom.beatDurationFor(sheet) * route.beats);
+          expect(find.byKey(const ValueKey('maze-delivery-result')), findsOneWidget);
+          await tester.pumpAndSettle();
+          await settleArtworkFit(tester);
+          expect(anchor(), opening, reason: 'at delivery on the ${route.beats}-beat route');
+
+          await tester.tap(find.byTooltip('Rewind'));
+          await tester.pump();
+          await settleArtworkFit(tester);
+          expect(anchor(), opening, reason: 'on rewind');
+          await tester.tap(find.byTooltip('Erase'));
+          await tester.pump();
+          await settleArtworkFit(tester);
+          expect(anchor(), opening, reason: 'after erasing');
+        }
+      });
+    }
+  }
+
+  testWidgets('A zoomed edit keeps its position and pinching back restores Fit', (
     tester,
   ) async {
     final sheet = MazeSheet.atSlot(2);
-    final route = routes[2]!.first;
     await openSheet(tester, sheet, SheetStyle.fiberConsole);
     await settleArtworkFit(tester);
     final viewport = tester.getRect(find.byKey(const ValueKey('playing-area')));
-    final openingOrigin = boardPaintProjection(tester)(Offset.zero);
-
+    final socket = find.byKey(const ValueKey('fit-0-1'));
+    final opening = tester.getCenter(socket);
     await pinchBoard(tester, viewport.center, fromRadius: 40, toRadius: 48);
-    for (final action in route.fits) {
-      await replayFit(tester, action);
-    }
+    final zoomed = tester.getCenter(socket);
+    expect(zoomed, isNot(opening));
+    await replayFit(tester, routes[2]!.first.fits.single);
     await settleArtworkFit(tester);
-    expect(boardPaintProjection(tester)(Offset.zero), openingOrigin);
-
+    expect(tester.getCenter(socket), zoomed);
     await pinchBoard(tester, viewport.center, fromRadius: 64, toRadius: 20);
+    await settleArtworkFit(tester);
+    expect(tester.getCenter(socket), opening);
+  });
+
+  testWidgets('Resizing at delivery uses the opening board at the new size', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final sheet = MazeSheet.atSlot(2);
+    final route = routes[2]!.first;
+    const resized = Size(844, 390);
+    await tester.binding.setSurfaceSize(resized);
+    await openSheet(tester, sheet, SheetStyle.fiberConsole);
+    await settleArtworkFit(tester);
+    final opening = boardPaintProjection(tester)(Offset.zero);
+
+    await tester.binding.setSurfaceSize(const Size(568, 320));
+    await tester.pump();
+    await settleArtworkFit(tester);
+    expect(boardPaintProjection(tester)(Offset.zero), isNot(opening));
+    await replayFit(tester, route.fits.single);
     await tester.tap(find.byTooltip('Play'));
     await tester.pump();
     await tester.pump(JunctionMazeRoom.beatDurationFor(sheet) * route.beats);
     expect(find.byKey(const ValueKey('maze-delivery-result')), findsOneWidget);
-    await tester.pumpAndSettle(); // Let the receiver’s delivery pulse finish.
-    await settleArtworkFit(tester);
 
-    final pane = tester.getRect(find.byKey(const ValueKey('board-pane')));
-    final offset = (await paintedBoardBounds(tester)).center - pane.center;
-    expect(offset.dx, closeTo(0, 2));
-    expect(offset.dy, closeTo(0, 2));
+    await tester.binding.setSurfaceSize(resized);
+    await tester.pump();
+    await settleArtworkFit(tester);
+    expect(boardPaintProjection(tester)(Offset.zero), opening);
   });
 
   testWidgets('Visible puzzle bounds center at Fit', (
@@ -103,6 +169,21 @@ void main() {
           final safe = insets.deflateRect(screen).intersect(pane);
           expect(artwork.intersect(safe), artwork,
               reason: '${sheet.title} in ${style.name} extends beyond the safe board pane');
+          if (size == viewports.first.$1) {
+            final origin = boardPaintProjection(tester)(Offset.zero);
+            await tester.tap(find.byTooltip('Play'));
+            await tester.pump();
+            await settleArtworkFit(tester);
+            expect(find.byTooltip('Play'), findsNothing);
+            expect(boardPaintProjection(tester)(Offset.zero), origin,
+                reason: '${sheet.number} shifted on launch in ${style.name}');
+            await tester.tap(find.byTooltip('Rewind'));
+            await tester.pump();
+            await settleArtworkFit(tester);
+            expect(find.byTooltip('Play'), findsOneWidget);
+            expect(boardPaintProjection(tester)(Offset.zero), origin,
+                reason: '${sheet.number} shifted on rewind in ${style.name}');
+          }
           if (offset.dx.abs() > tolerance || offset.dy.abs() > tolerance) {
             final label = '${sheet.number} ${sheet.title}';
             flagged
