@@ -106,9 +106,9 @@ void main() {
     }
     expect(legal, {'A2', 'A3', 'B4', 'C4', 'D2', 'F4', 'D5', 'G5', 'E6', 'F6'});
     expect(wins, {
-      for (final mark in ['A2', 'A3', 'B4', 'C4']) (mark, true): (10, 3),
+      for (final mark in ['A2', 'A3', 'B4']) (mark, true): (10, 3),
       for (final mark in ['F4', 'G5', 'E6', 'F6']) (mark, false): (30, 5),
-      ('D5', false): (20, 5),
+      for (final mark in ['C4', 'D5']) (mark, false): (20, 1),
     });
   });
 

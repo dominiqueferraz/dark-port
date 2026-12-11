@@ -189,7 +189,7 @@ enum PuzzleLesson {
     fixedFrame when page.contains(elbow) =>
       'The plate stays still. Fit the elbow and tap it to connect neighboring ends.',
     rotating when page.contains(clock) =>
-      'Fit CLK on any free straight fiber. A 1 from either end turns the plate 90°. Tap CLK to reverse the turn. The fiber between the rim and the contact dot turns with the plate. Reach the dot after the turn finishes.',
+      'Fit CLK on any free straight fiber. A 1 from either end turns the plate 90°. Tap CLK to reverse the turn. The bit follows the fiber as the plate turns. Reach the contact dot after the turn finishes to exit.',
     sliding when page.contains(tripSwitch) =>
       'Fit a trip switch on a straight fiber. Either bit sends the solid plate to the outlined stop. The plate must be empty when it moves.',
     shutter => 'Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.',

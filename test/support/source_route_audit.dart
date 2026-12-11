@@ -148,6 +148,29 @@ bool _movedContact(JunctionMaze run, Cell world) {
           0;
 }
 
+// Check the pose on the same fiber before and after a clock command. This
+// also applies when a second clock turns the one the bit just passed through.
+List<String> checkClockCarry(JunctionMaze run) {
+  final clockHeadings = {
+    for (final clock in [...run.sheet.fixtures, ...run.build.readers.values])
+      if (clock.part == FiberPart.clock) clock.at: run.fittingHeading(clock),
+  };
+  run.step();
+  if (run.ending != null) return [];
+  return [
+    for (final contact in run.fittingContacts)
+      if (clockHeadings[contact.at] case final before?)
+        if (contact.pulse case final pulse? when run.pulses.contains(pulse))
+          if (run.fittingPosition(contact.at) case final position)
+            if (run.readerAt(position) case final clock?)
+              if (pulse.position != position ||
+                  pulse.heading != (contact.heading! + clock.heading - before) % 4)
+                'Beat ${run.beat}: CLK ${cellLabel(contact.at)} carried 1 to '
+                '${cellLabel(position)}, but the bit was at ${cellLabel(pulse.position)} '
+                'heading ${pulse.heading}.',
+  ];
+}
+
 class _Replay {
   final JunctionMaze run;
   late final int sites;
@@ -297,7 +320,10 @@ class _Replay {
           ];
         }
       }
-      run.step();
+      final clockFaults = checkClockCarry(run);
+      if (clockFaults.isNotEmpty) {
+        throw StateError('${sheet.title}: ${clockFaults.join(" ")}');
+      }
       if (firstTransmission == null) {
         final waves = run.outgoingRadio.toList();
         final launches = [

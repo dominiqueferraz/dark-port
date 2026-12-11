@@ -9,11 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/board_paint.dart';
+import 'support/final_state_builds.dart';
 import 'support/group_builds.dart';
 import 'support/material_builds.dart';
 import 'support/maze_replay.dart';
 import 'support/rail_builds.dart';
-import 'support/timed_builds.dart';
 
 Offset paintedBitPosition(WidgetTester tester, {bool carriesToken = false}) {
   final board = find.byKey(const ValueKey('maze-fibers'));
@@ -330,84 +330,108 @@ void main() {
       );
     }
 
-    testWidgets(
-      '${style.name} delivers through the longer in-plate Quarter Turn exit at 1×, 2× and 4×',
-      (t) async {
-        final sheet = MazeSheet.atSlot(3);
-        final layout = MazeBoardLayout(sheet);
-        const fit = (BuildTool.clock, Cell(2, 3), 1);
-        final run = fitPieces(sheet, [fit]);
-        final reads = <(int, Cell, int)>[];
-        while (run.ending == null && run.beat < 20) {
-          run.step();
-          for (final read in run.clockReads) {
-            reads.add((run.beat, read.pulse.position, read.turn));
-          }
-        }
-        expect(reads, [(5, const Cell(2, 3), 1), (7, const Cell(3, 2), 1)]);
-        expect(run.beat, 10);
-        expect(run.ending, MazeEnding.lit);
-
-        final deliveryFrames = <int>[];
-        for (final speed in [1, 2, 4]) {
-          await t.pumpWidget(const SizedBox.shrink());
-          await openSheet(t, sheet, style, reduceMotion: false);
+    testWidgets('${style.name} carries the moving bit along West at every speed', (t) async {
+      final sheet = MazeSheet.atSlot(6);
+      final layout = MazeBoardLayout(sheet);
+      final clock = layout.point(const Cell(3, 3));
+      final axis = layout.plateOrigin + layout.rim.center;
+      final build = finalStateBuilds[sheet.progressId]!;
+      final deliveryFrames = <int>[];
+      for (final speed in [1, 2, 4]) {
+        await t.pumpWidget(const SizedBox.shrink());
+        await openSheet(t, sheet, style, reduceMotion: false);
+        for (final fit in build.fits) {
           await replayFit(t, fit);
-          await settleArtworkFit(t);
-          await setPlaybackSpeed(t, speed);
-          await t.tap(find.byTooltip('Play'));
-          await t.pump();
-          final frameDuration = Duration(milliseconds: 4 ~/ speed);
-          final replay = find.byTooltip('Play Again');
-          var movedDuringTurn = false;
-          var sawClockApproach = false;
-          var frames = 0;
-          for (; frames < 600 && replay.evaluate().isEmpty; frames++) {
-            if (find.text('Beat 5').evaluate().isNotEmpty) {
-              final position = paintedBitPosition(t);
-              final angle = paintedPlateBearing(t);
-              final clock = layout.point(const Cell(2, 3));
-              final tip = layout.joint(const Cell(2, 3), const Cell(3, 3), rotatingTip: true);
-              if (position.dx < clock.dx - .015) {
-                sawClockApproach = true;
-                expect(angle, 0);
-              }
-              if (position.dx > clock.dx + .02 && position.dx < tip.dx - .02 && angle > .01) {
-                movedDuringTurn = true;
-              }
-            }
-            await t.pump(frameDuration);
-          }
-          expect(replay, findsOneWidget);
-          expect(sawClockApproach, isTrue);
-          expect(movedDuringTurn, isTrue);
-          expect(find.byKey(const ValueKey('maze-delivery-result')), findsOneWidget);
-          deliveryFrames.add(frames);
-          await t.tap(find.byTooltip('Rewind'));
-          await t.pump();
         }
-        expect(deliveryFrames.reduce(math.max) - deliveryFrames.reduce(math.min), lessThanOrEqualTo(1));
-      },
-    );
+        await settleArtworkFit(t);
+        await setPlaybackSpeed(t, speed);
+        await t.tap(find.byTooltip('Play'));
+        await t.pump();
+        final frameDuration = Duration(milliseconds: 4 ~/ speed);
+        final replay = find.byTooltip('Play Again');
+        var movedDuringTurn = false;
+        var sawClockApproach = false;
+        var frames = 0;
+        for (; frames < 1800 && replay.evaluate().isEmpty; frames++) {
+          if (find.text('Beat 3').evaluate().isNotEmpty) {
+            final position = paintedBitPosition(t);
+            final angle = paintedPlateBearing(t);
+            final relative = position - axis;
+            final unturned = axis + Offset.fromDirection(relative.direction - angle, relative.distance);
+            if (angle == 0 && position.dx < clock.dx - .015) {
+              sawClockApproach = true;
+            }
+            if (angle > .025) {
+              expect(unturned.dy, closeTo(clock.dy, .01));
+              expect(unturned.dx, greaterThan(clock.dx));
+              movedDuringTurn = true;
+            }
+          }
+          await t.pump(frameDuration);
+        }
+        expect(replay, findsOneWidget);
+        expect(sawClockApproach, isTrue);
+        expect(movedDuringTurn, isTrue);
+        expect(find.byKey(const ValueKey('maze-delivery-result')), findsOneWidget);
+        deliveryFrames.add(frames);
+      }
+      expect(deliveryFrames.reduce(math.max) - deliveryFrames.reduce(math.min), lessThanOrEqualTo(1));
+    });
 
     testWidgets('${style.name} keeps the held bit on the turning coil', (t) async {
       final sheet = timedPassages.sheets[2];
       final layout = MazeBoardLayout(sheet);
+      const coil = Cell(8, 3);
+      final run = fitPieces(sheet, [(BuildTool.delayCoil, coil, 1)]);
+      for (var beat = 0; beat < 7; beat++) {
+        run.step();
+      }
+      expect(run.pulses.first.heldInCoil, isTrue);
+
       await openSheet(t, sheet, style, reduceMotion: false);
-      await replayFit(t, timedBuilds[2].first.fits.single);
+      await replayFit(t, (BuildTool.delayCoil, coil, 1));
       await settleArtworkFit(t);
       await t.tap(find.byTooltip('Play'));
       await t.pump();
-      final beat = JunctionMazeRoom.beatDurationFor(sheet);
-      await pumpToBeat(t, 6);
-      await t.pump(beat * .75);
-      expect(find.text('Beat 6'), findsOneWidget);
+      await pumpToBeat(t, 8);
+      await t.pump(JunctionMazeRoom.beatDurationFor(sheet) * .2);
+      expect(find.text('Beat 8'), findsOneWidget);
       final bearing = paintedPlateBearing(t);
       expect(bearing, inExclusiveRange(0, math.pi / 2));
-      // The bit starts one cell west of the axle and rides the turning plate.
+      // The held bit is still one cell east of the axle in the plate's frame.
       final axis = layout.point(const Cell(7, 3));
-      final badge = axis + Offset.fromDirection(bearing - math.pi);
-      expect(await sampleBoard(t, layout, badge + const Offset(-.185, 0)), style.signalInk);
+      final badge = axis + Offset.fromDirection(bearing);
+      final board = find.byKey(const ValueKey('maze-fibers'));
+      final canvas = TestRecordingCanvas();
+      t.widget<CustomPaint>(board).painter!.paint(canvas, t.getSize(board));
+      final projection = boardPaintProjection(t);
+      final expected = projection(badge);
+      var transform = Matrix4.identity();
+      final stack = <Matrix4>[];
+      final centers = <Offset>[];
+      for (final entry in canvas.invocations) {
+        final call = entry.invocation;
+        final args = call.positionalArguments;
+        switch (call.memberName) {
+          case #save:
+          case #saveLayer:
+            stack.add(transform.clone());
+          case #restore:
+            transform = stack.removeLast();
+          case #translate:
+            transform.translateByDouble(args[0] as double, args[1] as double, 0, 1);
+          case #rotate:
+            transform.rotateZ(args[0] as double);
+          case #scale:
+            final x = args[0] as double;
+            transform.scaleByDouble(x, args[1] as double? ?? x, 1, 1);
+          case #drawCircle:
+            if (args[1] == .20) {
+              centers.add(MatrixUtils.transformPoint(transform, args[0] as Offset));
+            }
+        }
+      }
+      expect(centers, contains(predicate<Offset>((point) => (point - expected).distance < 1)));
       await t.tap(find.byTooltip('Rewind'));
       await t.pump();
     });

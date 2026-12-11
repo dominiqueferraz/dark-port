@@ -3019,7 +3019,7 @@ class _FiberDrawing extends CustomPainter {
         final pos = onCarrier
             ? Offset.zero
             : head ?? (stoppedAtTip
-                ? previous.pointAt(previous.length)
+                ? _travelHead(previous, previous.length, progress)
                 : layout.point(pulse.position));
         final contact = playbackBeat.strands[pulse]?.contactTimeOnStrand;
         final signal = contact != null && playbackBeat.elapsed(progress) < contact
@@ -3056,6 +3056,12 @@ class _FiberDrawing extends CustomPainter {
     canvas.restore();
   }
 
+  Offset _travelHead(MazeTravelStrand strand, double distance, double progress) {
+    final point = strand.pointAt(distance);
+    final frame = strand.transformAt(playbackBeat, progress, reduceMotion);
+    return frame == null ? point : MatrixUtils.transformPoint(frame, point);
+  }
+
   Offset _drawTravelLight(
     Canvas canvas,
     MazeTravelStrand strand,
@@ -3063,8 +3069,19 @@ class _FiberDrawing extends CustomPainter {
     double progress,
   ) {
     final distance = strand.distanceAt(playbackBeat.elapsed(progress));
-    final head = strand.pointAt(distance);
+    final frame = strand.transformAt(playbackBeat, progress, reduceMotion);
+    final rawHead = strand.pointAt(distance);
+    final head = frame == null ? rawHead : MatrixUtils.transformPoint(frame, rawHead);
     if (sheet.usesEnamel) return head;
+    final previousFrame = previous?.transformAt(playbackBeat, progress, reduceMotion);
+
+    void trail(Path path, Matrix4? transform, Paint paint) {
+      if (transform == null) {
+        canvas.drawPath(path, paint);
+      } else {
+        canvas.drawPath(path.transform(transform.storage), paint);
+      }
+    }
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -3075,12 +3092,13 @@ class _FiberDrawing extends CustomPainter {
         ..strokeWidth = width
         ..color = color;
       if (start < 0 && previous != null) {
-        canvas.drawPath(
+        trail(
           previous.extractPath(previous.length + start, previous.length),
+          previousFrame,
           pen,
         );
       }
-      canvas.drawPath(strand.extractPath(math.max(0, start), distance), pen);
+      trail(strand.extractPath(math.max(0, start), distance), frame, pen);
     }
 
     final light = sheet.isDark ? sheet.signalInk : const Color(0xffff5145);

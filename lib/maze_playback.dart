@@ -11,6 +11,7 @@ import 'maze_grid.dart';
 
 typedef FittingPulse = ({Cell at, double phase});
 typedef TravelSignal = ({int digit, int tokens});
+typedef _StrandAxis = ({int target, Offset center, int bearing});
 
 /// Drawing state for one simulation beat, including when the bit reaches each
 /// fitting on its drawn path.
@@ -88,7 +89,29 @@ class MazePlaybackBeat {
         launch.extendWithPath(path, Offset.zero);
         path = launch;
       }
-      return MazeTravelStrand(path, duration);
+      final owner = run.plateAt(cell);
+      final axes = <_StrandAxis>[];
+      if (owner >= 0) {
+        final plate = run.sheet.plates[owner];
+        if (plate.rotates) {
+          final drawing = layout.forPlate(plate);
+          axes.add((
+            target: owner,
+            center: drawing.plateOrigin + drawing.rim.center,
+            bearing: run.rotations[owner],
+          ));
+        }
+        final local = run.localCell(cell, owner);
+        if (run.sheet.rotorCells[(plate: owner, local: local)] case final insert?) {
+          final target = run.sheet.plates.length + insert;
+          axes.add((
+            target: target,
+            center: layout.point(run.worldCell(run.sheet.rotors[insert].center, owner)),
+            bearing: run.rotations[target],
+          ));
+        }
+      }
+      return MazeTravelStrand(path, duration, axes);
     }
 
     final strands = <MazePulse, MazeTravelStrand>{};
@@ -163,7 +186,7 @@ class MazePlaybackBeat {
                 run.ending != null) {
               time = clock ? .5 : strand.duration;
             } else {
-              time = strand.contactTime(layout.point(contact.position));
+              time = strand.contactTime(layout.point(pulse.position));
             }
         }
       }
@@ -253,10 +276,11 @@ class MazeTravelStrand {
     1,
   ).storage;
 
-  MazeTravelStrand(Path path, this.duration)
+  MazeTravelStrand(Path path, this.duration, this._axes)
     : _metric = path.transform(_up).computeMetrics().first;
   final PathMetric _metric;
   final double duration;
+  final List<_StrandAxis> _axes;
   double get length => _metric.length / _scale;
 
   Offset pointAt(double distance) =>
@@ -315,6 +339,21 @@ class MazeTravelStrand {
       }
     }
     return after;
+  }
+
+  Matrix4? transformAt(MazePlaybackBeat beat, double progress, bool reduceMotion) {
+    if (_axes.isEmpty) return null;
+    Matrix4? transform;
+    for (final axis in _axes) {
+      final turns = beat.bearing(axis.target, progress, reduceMotion: reduceMotion) -
+          axis.bearing;
+      if (turns % 4 == 0) continue;
+      (transform ??= Matrix4.identity())
+        ..translateByDouble(axis.center.dx, axis.center.dy, 0, 1)
+        ..rotateZ(turns * math.pi / 2)
+        ..translateByDouble(-axis.center.dx, -axis.center.dy, 0, 1);
+    }
+    return transform;
   }
 
   Path extractPath(double from, double to) =>

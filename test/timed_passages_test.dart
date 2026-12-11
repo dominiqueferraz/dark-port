@@ -244,40 +244,24 @@ void main() {
       for (final (index, route) in timedBuilds[2].indexed) {
         final run = assembleRoute(sheet, route);
         final carrier = run.pulses.single;
-        final clockBeat = index == 0 ? 6 : 7;
+        final clockBeat = index == 0 ? 7 : 8;
         while (run.ending == null && run.beat < clockBeat - 1) {
           run.step();
         }
-        if (index == 0) {
-          expect(
-            (carrier.position, carrier.heldInCoil),
-            (const Cell(6, 3), true),
-          );
-        } else {
-          expect(
-            (carrier.position, carrier.heldInCoil),
-            (const Cell(7, 3), false),
-          );
-        }
+        expect(carrier.position, index == 0 ? const Cell(6, 3) : const Cell(8, 3));
         run.step();
         expect(run.clockReads.single.turn, 1);
-        expect(run.turns, 1);
-        expect((
-          carrier.position,
-          carrier.heading,
-        ), index == 0 ? (const Cell(7, 2), 1) : (const Cell(8, 3), 0));
+        expect((carrier.position, carrier.heading),
+            index == 0 ? (const Cell(7, 3), 1) : (const Cell(9, 3), 0));
         run.step();
-        expect(
-          carrier.position,
-          index == 0 ? const Cell(7, 3) : const Cell(9, 3),
-        );
+        expect(carrier.position, index == 0 ? const Cell(7, 4) : const Cell(10, 3));
         play(run);
         expect(carrier.tokens, index);
       }
     },
   );
 
-  test('Two Shutters stops a mistimed pulse at each of its three checks', () {
+  test('Two Shutters rejects early, undelayed and bypass builds', () {
     final sheet = timedPassages.sheets[2];
     // Delaying both branches makes the carrier late at the entrance shutter.
     final earlyCoil = fitPieces(sheet, [
@@ -289,12 +273,12 @@ void main() {
       (MazeEnding.closedShutter, 4, const Cell(4, 3)),
     );
 
-    // With neither pulse held, the plate closes its east passage under the bit.
+    // Without the loose coil the carrier rides the turn and arrives one beat early.
     final noCoil = JunctionMaze(sheet: sheet);
     play(noCoil);
     expect(
-      (noCoil.ending, noCoil.turns, noCoil.openJoint),
-      (MazeEnding.openEnd, 1, const Cell(8, 3)),
+      (noCoil.ending, noCoil.beat, noCoil.position),
+      (MazeEnding.closedShutter, 9, const Cell(7, 6)),
     );
 
     // The clock now fires in time for the outer route, but its bypass skips

@@ -118,21 +118,38 @@ void main() {
     },
   );
 
-  test('Held Bearing turns XOR after sampling the rear on the token build', () {
-    final sheet = timedPassages.sheets.singleWhere(
-      (s) => s.progressId == 'timed-held-bearing',
-    );
-    final run = assembleRoute(sheet, timedBuilds[sheet.slot - 1].last);
-    while (run.ending == null && run.beat < 10) {
-      run.step();
+  test('Held Bearing turns a loaded XOR or carries T1 into its rear inlet', () {
+    final sheet = timedPassages.sheets[9];
+    const gate = Cell(8, 3);
+    for (final (index, route) in timedBuilds[9].indexed) {
+      final run = assembleRoute(sheet, route);
+      final samples = <(int, String)>[];
+      while (run.ending == null) {
+        run.step();
+        if (run.activatedFittings.contains(gate)) {
+          samples.add((run.beat, run.gateReading(gate)));
+        }
+        if (run.clockReads.isNotEmpty) {
+          expect(run.gateReading(gate), index == 0 ? '1 ·' : '· ·');
+          if (index == 1) {
+            final carrier = run.pulses.singleWhere((p) => p.tokens == 1);
+            expect((carrier.position, carrier.heading), (const Cell(8, 2), 1));
+          }
+        }
+      }
+      expect(samples, index == 0 ? [(8, '1 ·'), (20, '· ·')] : [(12, '1 ·'), (21, '· ·')]);
     }
-    expect(run.gateReading(const Cell(8, 3)), '1 ·');
-    expect(run.rotations.first, 1);
-    final early = assembleRoute(sheet, timedBuilds[sheet.slot - 1].last);
+    final lateCarrier = assembleRoute(sheet, timedBuilds[9].first);
+    expect(lateCarrier.fit(const Cell(3, 3), BuildTool.delayCoil), isTrue);
+    play(lateCarrier);
+    expect(
+      (lateCarrier.ending, lateCarrier.beat, lateCarrier.position),
+      (MazeEnding.closedShutter, 8, const Cell(7, 3)),
+    );
+    final early = assembleRoute(sheet, timedBuilds[9].last);
     expect(early.dropFitting(const Cell(3, 6), null), isTrue);
     play(early);
-    expect(early.ending, MazeEnding.gateBusy);
-    expect(early.gateReading(const Cell(8, 3)), '· 1');
+    expect((early.ending, early.beat, early.gateReading(gate)), (MazeEnding.gateBusy, 20, '· 1'));
   });
 
   test('Escrow preserves the identity of the bit that earned the receipt', () {
@@ -214,6 +231,20 @@ void main() {
         }
       }
       expect(coilReads, [(6, coil), (21, const Cell(8, 3))]);
+      for (final (index, route) in timedBuilds[13].skip(1).indexed) {
+        final run = assembleRoute(sheet, route);
+        final reads = <(int, Cell)>[];
+        while (run.ending == null) {
+          run.step();
+          for (final clock in run.clockReads) {
+            reads.add((run.beat, clock.at));
+          }
+        }
+        expect(reads, index == 0
+            ? [(7, const Cell(3, 9)), (9, const Cell(4, 10))]
+            : [(9, const Cell(7, 9)), (9, const Cell(4, 10))]);
+        expect(run.collectedTokens.length, index);
+      }
       final miss = assembleRoute(sheet, timedBuilds[13].last);
       reverseClock(miss, const Cell(7, 9));
       play(miss);
@@ -248,7 +279,8 @@ void main() {
       final early = assembleRoute(sheet, timedBuilds[sheet.slot - 1].first);
       expect(early.dropFitting(const Cell(3, 7), null), isTrue);
       play(early);
-      expect(early.ending, MazeEnding.gateBusy);
+      expect((early.ending, early.beat, early.position),
+          (MazeEnding.closedShutter, 25, const Cell(10, 1)));
     },
   );
 

@@ -242,7 +242,7 @@ enum BuildTool {
     shutter => 'Fit the shutter in a gap or on a straight fiber. Tap it to select odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. A bit passes from either side if its arrival beat matches. A printed shutter keeps its setting.',
     delayCoil => 'Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay. If the plate turns during the hold, the coil carries the bit and turns its exit with it.',
     tripSwitch => 'Fit the switch on any free straight fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, tap the fitted switch to choose the plate shown by its letter.',
-    clock => 'Fit CLK on any free straight fiber. A 1 from either end turns the target 90° in the direction shown. A 0 passes through. Tap to cycle through both turns for each available target. A wired site keeps its assigned target. On a moving plate, the fiber turns as far out as the contact dot. A bit stalls if it reaches that joint before the turn finishes.',
+    clock => 'Fit CLK on any free straight fiber. A 1 from either end turns the target 90° in the direction shown. A 0 passes through. Tap to cycle through both turns for each available target. A wired site keeps its assigned target. A bit follows the fiber as it turns, all the way to the contact dot. It can exit onto the fixed lead once the turn finishes and the fibers meet.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
@@ -943,15 +943,15 @@ class JunctionMaze {
     return worldCell(local, index);
   }
 
-  int fittingHeading(FiberReceiver reader) {
-    final index = sheet.plateIndex(reader.at);
-    if (index < 0) return reader.heading;
-    final local = reader.at - sheet.plates[index].origin;
+  int fittingHeading(FiberReceiver reader) =>
+      (reader.heading + fiberTurns(reader.at)) % 4;
+
+  int fiberTurns(Cell launch) {
+    final index = sheet.plateIndex(launch);
+    if (index < 0) return 0;
+    final local = launch - sheet.plates[index].origin;
     final rotor = sheet.rotorCells[(plate: index, local: local)];
-    return (reader.heading +
-            rotations[index] +
-            (rotor == null ? 0 : _insertTravel(rotor))) %
-        4;
+    return rotations[index] + (rotor == null ? 0 : _insertTravel(rotor));
   }
 
   FiberReceiver? readerAt(Cell p) {
@@ -1727,15 +1727,6 @@ class JunctionMaze {
       }
     }
     if (!advanced) beat--;
-    // A pulse inside a coil travels with its fitting while another bit clocks it.
-    final turningCoils = <(MazePulse, FiberReceiver)>[
-      if (clockReads.any((read) => read.turn != 0))
-        for (final pulse in survivors)
-          if (pulse.heldInCoil || pulse.incoming == null)
-            if (readerAt(pulse.position) case final coil?
-                when coil.part == FiberPart.delayCoil)
-              (pulse, coil),
-    ];
     final netTurns = <int, int>{};
     for (final read in clockReads) {
       if (read.turn != 0 &&
@@ -1745,6 +1736,15 @@ class JunctionMaze {
             ifAbsent: () => read.turn);
       }
     }
+    pulses = [...survivors, ...copies, ...received];
+    // Keep each bit on the same piece of fiber as the board changes bearing.
+    final carried = <(MazePulse, Cell, int)>[
+      if (netTurns.values.any((turn) => turn != 0))
+        for (final pulse in pulses)
+          if (plateAt(pulse.position) case final owner when owner >= 0)
+            if (launchCellAt(pulse.position, owner) case final launch)
+              (pulse, launch, fiberTurns(launch)),
+    ];
     for (final entry in netTurns.entries) {
       final target = entry.key;
       final delta = entry.value;
@@ -1759,13 +1759,14 @@ class JunctionMaze {
         target: target, from: from, to: to, starts: starts, ends: starts + delta.abs(),
       ));
     }
-    for (final (pulse, before) in turningCoils) {
-      pulse.position = fittingPosition(before.at);
-      final turn = readerAt(pulse.position)!.heading - before.heading;
+    for (final (pulse, launch, before) in carried) {
+      final turn = fiberTurns(launch) - before;
+      pulse.position = fittingPosition(launch);
       pulse.heading = (pulse.heading + turn) % 4;
-      if (turn != 0) pulse.incoming = null;
+      if (pulse.incoming case final incoming?) {
+        pulse.incoming = (incoming + turn) % 4;
+      }
     }
-    pulses = [...survivors, ...copies, ...received];
     if (ending != null) trippedPlates.clear();
     if (trippedPlates.isNotEmpty) _moveTrippedPlates();
     _advanceWorld();

@@ -120,7 +120,12 @@ void main() {
                       inputs[pulse],
                     );
                   }
-                  final center = layout.point(contact.position);
+                  // A surviving bit's strand uses the final bearing as its
+                  // drawing frame, then animates back to the contact bearing.
+                  final finalFrame = playback.strands.containsKey(pulse);
+                  final center = layout.point(
+                    finalFrame ? run.fittingPosition(contact.at) : contact.position,
+                  );
                   final closest = events
                       .map(
                         (e) =>

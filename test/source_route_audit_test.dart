@@ -6,6 +6,8 @@ import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/final_state_builds.dart';
+import 'support/maze_replay.dart';
 import 'support/reference_builds.dart';
 import 'support/material_straight_reviews.dart';
 import 'support/source_route_audit.dart';
@@ -13,6 +15,14 @@ import 'support/source_route_audit.dart';
 // Each entry acknowledges one measured outcome. A new lead, a different
 // distance, or a cheaper winning build requires a fresh design review.
 const reviewed = <String, Map<String, String>>{
+  'return-crossing': {
+    'faster/1': 'A counterclockwise command at D3 returns the bit through West in 16 beats and earns Delivery.',
+    'fewer-sites/1/1/16': 'The West-only build leaves East untouched and cannot earn East Half Turn.',
+    'fewer-sites/3/2/38': 'With B4 and K7 the bit takes the lower return but leaves East at its opening bearing. The two-clock build earns East Half Turn.',
+  },
+  'sealed-circuit': {
+    'fewer-sites/5/2/53': 'NOT at F5 earns the receipt before the B2 clock carries the bit toward T1. Four fittings give the 37-beat par route.',
+  },
   'branch-home-signal': {
     'interchangeable-run/J11–N11':
         'The clock positions share a return. The 78-beat reference uses the loose NOT twice. The 82-beat reference restores the 1 with the printed NOT at L3.',
@@ -57,7 +67,6 @@ const reviewed = <String, Map<String, String>>{
 // a future change also rewrites the reference builds to take the shortcut.
 const protectedDeliveries = {
   'second-pass': 54,
-  'return-crossing': 66,
   'branch-return-drill': 62,
   'rim-circuit': 23,
   'last-collection': 66,
@@ -81,6 +90,43 @@ Future<SourceRouteAudit> _isolatedAudit(
 );
 
 void main() {
+  test('Return Crossing carries the bit with the West clock at D4', () {
+    final sheet = MazeSheet.atSlot(6);
+    final run = assembleRoute(sheet, finalStateBuilds[sheet.progressId]!);
+    for (var beat = 0; beat < 3; beat++) {
+      expect(checkClockCarry(run), isEmpty);
+    }
+    expect((run.position, run.heading), (const Cell(4, 4), 1));
+    run.step();
+    expect((run.position, run.ending), (const Cell(4, 5), null));
+    play(run);
+    expect((run.beat, run.solutionStars), (38, 11));
+  });
+
+  test('Return Crossing can leave East untouched and deliver directly', () {
+    final sheet = MazeSheet.atSlot(6);
+    final run = fitPieces(sheet, [
+      (BuildTool.clock, const Cell(1, 3), 1),
+      (BuildTool.clock, const Cell(2, 3), 1),
+    ]);
+    play(run);
+    expect((run.beat, run.solutionStars), (6, 1));
+    expect(run.rotations, [2, 0]);
+
+    final singleClock = fitPieces(sheet, [(BuildTool.clock, const Cell(3, 2), 2)]);
+    play(singleClock);
+    expect((singleClock.beat, singleClock.solutionStars), (16, 1));
+    expect(singleClock.rotations[1], 0);
+
+    final lowerReturn = fitPieces(sheet, [
+      (BuildTool.clock, const Cell(1, 3), 1),
+      (BuildTool.junction, const Cell(10, 6), 2),
+    ]);
+    play(lowerReturn);
+    expect((lowerReturn.beat, lowerReturn.solutionStars), (38, 3));
+    expect(lowerReturn.rotations[1], 0);
+  });
+
   test('the returning 0 shifts Reply Crossing before B0 takes its receipt', () {
     final sheet = allMazeSheets.singleWhere((s) => s.progressId == 'rail-reply-crossing');
     final builds = referenceBuilds(sheet).toList();
@@ -316,6 +362,9 @@ void main() {
   const sites = int.fromEnvironment('ROUTE_AUDIT_SITES', defaultValue: 2);
   const beats = int.fromEnvironment('ROUTE_AUDIT_BEATS', defaultValue: 640);
   const pulses = int.fromEnvironment('ROUTE_AUDIT_PULSES', defaultValue: 256);
+  // Held Bearing's former all-stars shortcut changed a junction and two fittings.
+  int siteLimitFor(MazeSheet sheet) =>
+      sheet.progressId == 'timed-held-bearing' ? 3 : sites;
   final results = <String, SourceRouteAudit>{};
   if (parallel) {
     setUpAll(() async {
@@ -327,7 +376,7 @@ void main() {
           results[sheet.progressId] = await _isolatedAudit(
             sheet,
             builds,
-            sites,
+            siteLimitFor(sheet),
             beats,
             pulses,
           );
@@ -336,7 +385,7 @@ void main() {
 
       final workers = min(Platform.numberOfProcessors, sheets.length);
       stdout.writeln(
-        'Route audit: $workers workers, $sites edited cells, $beats beats, $pulses live pulses.',
+        'Route audit: $workers workers, $sites default edited cells, $beats beats, $pulses live pulses.',
       );
       await Future.wait(List.generate(workers, (_) => worker()));
     });
@@ -366,7 +415,7 @@ void main() {
           SourceRouteAudit(
             sheet,
             referenceBuilds(sheet),
-            siteLimit: sites,
+            siteLimit: siteLimitFor(sheet),
             beatLimit: beats,
             pulseLimit: pulses,
           );

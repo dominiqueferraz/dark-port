@@ -401,10 +401,19 @@ void main() {
       expect(run.dockReceipt!.beat, lessThan(run.beat));
     }
 
-    // Both shortcuts feed the archive too early at West's printed pairing.
     final short = radioBuilds[sheet.slot - 1].singleWhere(
       (r) => r.beats == sheet.parBeats,
     );
+    // On the short pairing, a clock on the coverage lead turns the insert
+    // on the carrier's passage and sends the wrong bit to the dock.
+    final lateClock = assembleRoute(sheet, short);
+    expect(lateClock.dropFitting(const Cell(3, 0), const Cell(0, 5)), isTrue);
+    play(lateClock);
+    expect((lateClock.ending, lateClock.position, lateClock.beat),
+        (MazeEnding.wrongDock, const Cell(13, 6), 54));
+    expect(lateClock.dockReceipt, isNull);
+
+    // Both shortcuts feed the archive too early at West's printed pairing.
     final early = fitPieces(sheet, short.fits);
     play(early);
     expect(early.ending, MazeEnding.locked);

@@ -96,6 +96,27 @@ void main() {
     );
   }
 
+  test('Sealed Circuit trades the four-site par for a two-site insert ride', () {
+    final par = assemble(28, routes[28]!.last);
+    play(par);
+    expect((par.beat, par.solutionStars), (37, 3));
+    final ride = fitPieces(MazeSheet.atSlot(28), [
+      (BuildTool.invert, const Cell(5, 4), 1),
+      (BuildTool.clock, const Cell(1, 1), 1),
+    ]);
+    while (ride.beat < 36 && ride.ending == null) {
+      ride.step();
+    }
+    expect(ride.dockReceipt, (beat: 2, token: false));
+    expect(ride.clockReads.single.turn, 1);
+    expect(ride.position, const Cell(3, 1));
+    expect(ride.token, isFalse);
+    play(ride);
+    expect(ride.collectedTokens, {const Cell(0, 0)});
+    expect((ride.ending, ride.beat, ride.solutionStars),
+        (MazeEnding.recovered, 53, 5));
+  });
+
   test('collecting T1 on a 125-beat exchange earns Token Run and West Half Turn', () {
     final run = assemble(12, routes[12]!.first);
     expect(run.dropFitting(const Cell(8, 7), const Cell(6, 2)), isTrue);
@@ -572,8 +593,8 @@ void main() {
     run.step();
     expect(run.rotations, [1]);
     expect(run.ending, isNull);
-    expect(run.pulses.last.position, const Cell(10, 3));
-    expect(run.pulses.last.heading, 3); // The original bend, before the turn.
+    expect(run.pulses.last.position, const Cell(14, 1));
+    expect(run.pulses.last.heading, 0); // The original bend, rotated with the plate.
   });
 
   test('the feedback routes revisit one physical OUT for all three digits', () {
@@ -866,9 +887,9 @@ void main() {
           if (!run.ending!.won) continue;
           expect(run.build.remaining(BuildTool.clock), 0);
           expect(run.build.remaining(BuildTool.junction), 0);
-          expect(clocks, run.solutionStars & 8 != 0 ? [0, 1, 1, 0] : [0, 1, 0]);
+          expect(clocks, [0, 1, 0]);
           expect(crossings, run.token ? [(6, 0), (5, 2)] : [(5, 0), (6, 2)]);
-          expect(run.beat, 66);
+          expect(run.beat, isIn([54, 66]));
           wins.update(
             (near, far, run.token),
             (count) => count + 1,
@@ -882,7 +903,7 @@ void main() {
   });
 
   test('a clock at Return Crossing F4 fires before the west joint is clear', () {
-    const clock = Cell(5, 3), joint = Cell(6, 3);
+    const clock = Cell(5, 3), joint = Cell(4, 7);
     for (final useFarCrossing in [false, true]) {
       final run = JunctionMaze(sheet: MazeSheet.atSlot(6));
       expect(run.fit(clock, BuildTool.clock), isTrue);
@@ -897,7 +918,7 @@ void main() {
       expect(play(run), [(0, 1)]);
       expect(
         (run.ending, run.position, run.openJoint, run.beat, run.digit),
-        (MazeEnding.openEnd, clock, joint, 5, 1),
+        (MazeEnding.openEnd, const Cell(4, 6), joint, 5, 1),
       );
     }
   });

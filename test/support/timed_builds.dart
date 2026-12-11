@@ -168,7 +168,7 @@ const timedBuilds = <List<ReplayRoute>>[
     ),
     (
       fits: [
-        (BuildTool.clock, Cell(6, 6), 1),
+        (BuildTool.clock, Cell(7, 6), 1),
         (BuildTool.shutter, Cell(8, 7), 1),
         (BuildTool.delayCoil, Cell(3, 6), 1),
       ],
@@ -242,10 +242,16 @@ const timedBuilds = <List<ReplayRoute>>[
       ],
       junctions: [],
       beats: 26,
+      stars: 1,
+    ),
+    (
+      fits: [(BuildTool.delayCoil, Cell(3, 7), 1), (BuildTool.clock, Cell(3, 9), 2)],
+      junctions: [],
+      beats: 24,
       stars: 3,
     ),
     (
-      fits: [(BuildTool.clock, Cell(7, 9), 2)],
+      fits: [(BuildTool.clock, Cell(7, 9), 2), (BuildTool.delayCoil, Cell(3, 9), 1)],
       junctions: [],
       beats: 32,
       stars: 5,
@@ -274,12 +280,11 @@ const timedBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [
-        (BuildTool.clock, Cell(3, 7), 1),
-        (BuildTool.delayCoil, Cell(6, 4), 1),
-        (BuildTool.shutter, Cell(13, 2), 2),
+        (BuildTool.clock, Cell(6, 4), 1),
+        (BuildTool.shutter, Cell(13, 2), 1),
       ],
       junctions: [],
-      beats: 19,
+      beats: 18,
       stars: 3,
     ),
     (

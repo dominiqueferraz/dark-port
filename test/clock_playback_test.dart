@@ -146,7 +146,7 @@ void main() {
       }
       expect(run.ending, MazeEnding.openEnd);
       expect(run.beat, 2);
-      expect(run.openJoint, const Cell(3, 1));
+      expect(run.openJoint, const Cell(2, 2));
       expect(run.worldTime, greaterThan(run.clockTurns.single.ends));
 
       await t.pumpWidget(const SizedBox.shrink());
@@ -160,7 +160,7 @@ void main() {
         await t.pump(Duration(milliseconds: 4 ~/ speed));
       }
       expect(marker, findsOneWidget);
-      expect(t.widget<Semantics>(marker).properties.label, 'Open joint at D2.');
+      expect(t.widget<Semantics>(marker).properties.label, 'Open joint at C3.');
       expect(find.byTooltip('Play Again'), findsOneWidget);
       await t.pump(const Duration(seconds: 1));
       expect(
@@ -172,6 +172,17 @@ void main() {
       arrivals.add(frames);
     }
     expect(arrivals.toSet(), hasLength(1));
+  });
+
+  test('the rotated bit exits when the contact is made at the end of the turn', () {
+    final run = JunctionMaze(sheet: _shortExit(minimumContactReach: 1));
+    run.step();
+    run.step();
+    final contact = run.clockTurns.single.ends;
+    expect(run.worldTime, contact);
+    run.step();
+    expect(run.ending, MazeEnding.lit);
+    expect(run.position, const Cell(2, 2));
   });
 
   test('two aligned clocks extend one turn across the beat boundary', () {
@@ -259,7 +270,7 @@ Offset _fromClock(
       layout.point(read.pulse.position);
 }
 
-MazeSheet _shortExit() => MazeSheet(
+MazeSheet _shortExit({double minimumContactReach = 0}) => MazeSheet(
   slot: 1,
   parBeats: 3,
   progressId: 'short-clock-exit',
@@ -273,12 +284,13 @@ MazeSheet _shortExit() => MazeSheet(
   outside: {
     Cell(0, 1): [(a: 0, b: -1)],
     Cell(1, 1): [(a: 0, b: 2)],
-    Cell(3, 1): [(a: 2, b: -1)],
+    Cell(2, 2): [(a: 3, b: -1)],
   },
   west: MazePlate(
     origin: Cell(2, 1),
     side: 1,
     rotates: true,
+    minimumContactReach: minimumContactReach,
     fixedPlate: {
       Cell(0, 0): [(a: 0, b: 2)],
     },
@@ -286,7 +298,7 @@ MazeSheet _shortExit() => MazeSheet(
   ),
   fixtures: const [
     FiberReceiver(Cell(2, 1), 0, FiberPart.clock, clockTarget: 0),
-    FiberReceiver(Cell(3, 1), 0, FiberPart.receiver),
+    FiberReceiver(Cell(2, 2), 1, FiberPart.receiver),
   ],
   stock: const {},
 );

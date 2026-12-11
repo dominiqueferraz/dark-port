@@ -595,6 +595,7 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
     (
       fits: [
         ..._lastBroadcast,
+        (BuildTool.clock, Cell(0, 5), 1),
         (BuildTool.straight, Cell(5, 1), 2),
         (BuildTool.elbow, Cell(6, 1), 4),
       ],
@@ -605,6 +606,7 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
     (
       fits: [
         ..._lastBroadcast,
+        (BuildTool.clock, Cell(3, 0), 1),
         ..._broadcastCut,
         (BuildTool.junction, Cell(9, 1), 3),
       ],
@@ -613,7 +615,7 @@ const _radioCampaignBuilds = <List<ReplayRoute>>[
       stars: 3,
     ),
     (
-      fits: [..._lastBroadcast, ..._broadcastCut],
+      fits: [..._lastBroadcast, (BuildTool.clock, Cell(0, 5), 1), ..._broadcastCut],
       junctions: [(Cell(14, 1), 1)],
       beats: 94,
       stars: 9,
@@ -628,7 +630,6 @@ const _broadcastCut = <FitAction>[
 
 const _lastBroadcast = <FitAction>[
   (BuildTool.copy, Cell(3, 3), 2),
-  (BuildTool.clock, Cell(0, 5), 1),
   (BuildTool.invert, Cell(1, 6), 1),
   (BuildTool.turn, Cell(4, 3), 1),
   (BuildTool.sorter, Cell(5, 3), 1),

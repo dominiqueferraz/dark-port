@@ -27,6 +27,7 @@ JunctionMaze testPlate({bool slides = false}) => JunctionMaze(
       railOffset: slides ? const Cell(0, 1) : null,
       sockets: {Cell(0, 1), Cell(1, 1)},
       fixedPlate: {
+        Cell(0, 0): [(a: 1, b: 3)],
         Cell(2, 0): [(a: 0, b: 2)],
       },
     ),
@@ -154,11 +155,13 @@ void main() {
       expect(run.fit(socket, BuildTool.and), isTrue);
       run.pulses = [
         MazePulse(const Cell(1, 2), 0, 1),
-        MazePulse(const Cell(5, 1), 2, 1),
+        MazePulse(const Cell(2, 0), 1, 1),
         MazePulse(const Cell(6, 1), 0, 1),
       ];
       run.step();
       expect(run.rotations.single, 1);
+      final sideInput = run.pulses.first;
+      expect((sideInput.position, sideInput.heading), (const Cell(4, 1), 2));
       const turned = Cell(3, 1);
       expect(run.readerAt(turned)!.heading, 1);
       expect(run.gateReading(socket), '1 ·');

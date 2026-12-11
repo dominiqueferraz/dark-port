@@ -441,7 +441,7 @@ final _radioSheets = [
       '..........╶────╴....',
       '......┌┐........┌─┐.',
       '......││........│.│.',
-      '..╶┐.╶b┴─╴....┌─o─┴╴',
+      '..╶┐.╶b┴╴.....┌─o─┴╴',
       '...│..│...╷...└┐....',
       '╶──+──a───b───┐└╴...',
       '...│..│...│...│.....',
@@ -450,6 +450,7 @@ final _radioSheets = [
     ],
     frames: const [(Cell(13, 4), 3, true)],
     source: const Cell(0, 5),
+    clipMountRule: 'Match G4 to the sending A transmitter. The relay must clock the plate before the token carrier enters.',
     stock: const {
       BuildTool.copy: 1,
       BuildTool.transceiver: 1,
@@ -460,7 +461,7 @@ final _radioSheets = [
       Cell(2, 3): RadioMount.tx('A', 2),
       Cell(5, 7): RadioMount.tx('A', 3),
       Cell(5, 3): RadioMount.rx('A', 0),
-      Cell(9, 3): RadioMount.tx('B', 0),
+      Cell(8, 3): RadioMount.tx('B', 0),
       Cell(10, 0): RadioMount.rx('B', 0, tool: BuildTool.transceiver),
     },
     fixtures: const [

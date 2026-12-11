@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/board_paint.dart';
-import 'support/expanded_final_state_builds.dart';
+import 'support/group_builds.dart';
 import 'support/maze_replay.dart';
 
 void main() {
@@ -23,11 +23,10 @@ void main() {
     ) async {
       final sheet = MazeSheet.atSlot(6);
       await openSheet(t, sheet, style);
-      final build = expandedFinalStateBuilds[sheet.progressId]!.first;
-      for (final action in build.fits) {
-        await replayFit(t, action);
-      }
       const plateCell = Cell(15, 5);
+      for (final (tool, cell, taps) in routes[6]!.first.fits) {
+        await replayFit(t, (tool, cell == const Cell(15, 3) ? plateCell : cell, taps));
+      }
       final layout = MazeBoardLayout(sheet, plate: sheet.east);
       final center = layout.plateOrigin + layout.rim.center;
       final clockOffset = layout.point(plateCell) - center;

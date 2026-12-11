@@ -105,9 +105,15 @@ void main() {
       expect(run.turnJunction(const Cell(4, 6)), isTrue);
       expect(run.turnJunction(const Cell(6, 6)), isTrue);
       expect(run.turnJunction(const Cell(6, 6)), isTrue);
-      expect(play(run), [(0, 1)]);
-      expect(run.ending, MazeEnding.openEnd);
-      expect(run.openJoint, const Cell(9, 7));
+      while (run.beat < 9 && run.ending == null) {
+        run.step();
+      }
+      expect(run.clockReads.single.turn, 1);
+      expect((run.position, run.heading), (const Cell(9, 6), 2));
+      play(run);
+      expect((run.ending, run.position, run.beat),
+          (MazeEnding.openEnd, const Cell(0, 6), 18));
+      expect(run.dockReceipt, (beat: 11, token: false));
     },
   );
 

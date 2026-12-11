@@ -85,8 +85,8 @@ void main() {
     },
   );
 
-  test('the East clock rides the plate and reads again at the offset outlet', () {
-    for (final (near, far, stars) in [(0, 3, 11), (1, 1, 13)]) {
+  test('the East clock carries the bit onto its rotated outlet', () {
+    for (final (near, far, stars) in [(0, 3, 3), (1, 1, 5)]) {
       final run = fitPieces(puzzleSet.sheets[5], [
         (BuildTool.clock, const Cell(6, 2), 1),
         (BuildTool.clock, const Cell(15, 5), 1),
@@ -100,8 +100,8 @@ void main() {
           eastReads.add(run.position);
         }
       }
-      expect(eastReads, [const Cell(15, 5), const Cell(14, 8)]);
-      expect((run.beat, run.solutionStars), (66, stars));
+      expect(eastReads, [const Cell(14, 8)]);
+      expect((run.beat, run.solutionStars), (54, stars));
     }
   });
 
@@ -137,8 +137,8 @@ void main() {
       (3, [(const Cell(4, 3), 1)], [(const Cell(4, 3), 0)]),
       (
         13,
-        [(const Cell(5, 7), 1), (const Cell(9, 3), 1)],
-        [(const Cell(2, 3), 0), (const Cell(9, 3), 1)],
+        [(const Cell(5, 7), 1), (const Cell(8, 3), 1)],
+        [(const Cell(2, 3), 0), (const Cell(8, 3), 1)],
       ),
       (
         15,
@@ -152,6 +152,13 @@ void main() {
         final calls = <(Cell, int)>[];
         while (run.ending == null && run.beat <= route.beats) {
           run.step();
+          if (slot == 13 && run.clockReads.isNotEmpty) {
+            // Both relays turn the plate before the token carrier enters N6.
+            final carrier = run.pulses.singleWhere((p) => p.tokens == 1);
+            expect((run.beat, carrier.position), index == 0
+                ? (15, const Cell(11, 5))
+                : (16, const Cell(12, 5)));
+          }
           calls.addAll(
             run.outgoingRadio.map((wave) => (wave.from, wave.digit)),
           );
