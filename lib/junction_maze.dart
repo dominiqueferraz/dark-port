@@ -479,11 +479,6 @@ class MazePlate {
 }
 
 enum MazeRouteGoal {
-  southInlet(
-    'South Inlet',
-    'Deliver 0 to R0 through its south inlet.',
-    passage: (Cell(2, 0), 3),
-  ),
   lowerRead(
     'Lower Read',
     'Take the lower fiber and fill OUT.',

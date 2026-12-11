@@ -362,9 +362,12 @@ void main() {
   const sites = int.fromEnvironment('ROUTE_AUDIT_SITES', defaultValue: 2);
   const beats = int.fromEnvironment('ROUTE_AUDIT_BEATS', defaultValue: 640);
   const pulses = int.fromEnvironment('ROUTE_AUDIT_PULSES', defaultValue: 256);
-  // Held Bearing's former all-stars shortcut changed a junction and two fittings.
-  int siteLimitFor(MazeSheet sheet) =>
-      sheet.progressId == 'timed-held-bearing' ? 3 : sites;
+  // Include the complete builds for these sheets.
+  int siteLimitFor(MazeSheet sheet) => switch (sheet.progressId) {
+    'dock-receipt' => 4,
+    'change-bit' || 'timed-held-bearing' => max(3, sites),
+    _ => sites,
+  };
   final results = <String, SourceRouteAudit>{};
   if (parallel) {
     setUpAll(() async {

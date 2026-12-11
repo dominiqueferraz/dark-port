@@ -9,8 +9,8 @@ First Fiber teaches building and playback in one bubble. Later tips introduce ne
 | 1.1–1.4 · First lessons | Join a straight, route an elbow past T1 through the first fixed plate, clock one small plate, then pair four fiber ends. The first three give you one fitting. Four Ends asks you to pair two crossings. |
 | 1.5 · Second Pass | Fit the return and clock the rotating plate twice. The perimeter passage also picks up a token. |
 | 1.6 · Return Crossing | Fit one crossing and two clocks on marked West and East mounts. Choose which track to use first. The printed clock turns West again on the way home. |
-| 1.7 · Change Bit | Aim NOT to deliver 0 to R0. The lower route reaches its south inlet. The east route collects T1 before inversion. |
-| 1.8 · Dock Receipt | Aim NOT to register 0 at B0 and restore 1 on the way to R1. |
+| 1.7 · Change Bit | Aim NOT to register 0 at B0 and deliver it to R0. On the upper route, collect T1 before flipping the bit. |
+| 1.8 · Return to One | Fit the crossing to choose the approach to a 3×3 plate. Restore 1 after B0 to power CLK, then match the direction of the turn to the approach. |
 | 1.9 · Switchback | Wire the open passages on the 7×7 turntable. The inner elbow and crossing are already installed. Aim the NOT clips to register a 0 at B0 and deliver a 1 to R1. |
 | 1.10 · First Write | Pair two crossings to bring the same pulse through OUT twice. A printed NOT makes the second write 0. |
 | 1.11 · Bit Wheel | Close the remaining gap in the 5×5 plate with the straight or NOT. The same CLK holds after 0 and turns after 1 so OUT can receive its last digit. |

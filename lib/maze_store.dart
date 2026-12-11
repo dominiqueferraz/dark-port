@@ -79,15 +79,25 @@ class MazeStore {
         },
       );
     }
-    if (saved is! Map || !const {2, 3, 4, 5, 6, 7}.contains(saved['version'])) {
+    if (saved is! Map || !const {2, 3, 4, 5, 6, 7, 8}.contains(saved['version'])) {
       throw const FormatException('Unknown maze progress format');
     }
     final version = saved['version'] as int;
     final stars = Map<String, int>.from(saved['stars'] as Map);
     if (version < 7) {
-      // These sheets replaced their old T1 route star with a different route.
-      for (final id in ['change-bit', 'memory-initial-value']) {
-        if (stars[id] case final marks?) stars[id] = marks & ~2;
+      // Initial Value replaced its old T1 route star with a different route.
+      if (stars['memory-initial-value'] case final marks?) {
+        stars['memory-initial-value'] = marks & ~2;
+      }
+    }
+    if (version < 8) {
+      // The old south-inlet star and the two Dock Receipt bonuses score
+      // different routes on the revised boards. Keep Delivery on both.
+      if (stars['change-bit'] case final marks?) {
+        stars['change-bit'] = marks & ~2;
+      }
+      if (stars['dock-receipt'] case final marks?) {
+        stars['dock-receipt'] = marks & 1;
       }
     }
     final opened = Set<String>.from(saved['opened'] as List? ?? []);
@@ -188,7 +198,7 @@ class MazeStore {
     Set<String> unlocked = const {},
   }) {
     final snapshot = jsonEncode({
-      'version': 7,
+      'version': 8,
       'unlocked': unlocked.toList(),
       'stars': stars,
       'opened': opened.toList(),

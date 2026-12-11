@@ -155,46 +155,51 @@ const routes = <int, List<MazeRoute>>{
     ),
   ],
   7: [
-    // Change Bit
+    // Stamp the dock with 0 on the straight approach.
     (
-      fits: [(BuildTool.invert, Cell(3, 0), 2)],
+      fits: [(BuildTool.invert, Cell(3, 1), 1)],
       junctions: [],
       beats: 9,
-      bends: 2,
-      stars: 5,
+      bends: 1,
+      stars: 3,
       ending: MazeEnding.lit,
     ),
+    // Collect T1 as a 1, then flip it before returning to the dock.
     (
-      fits: [(BuildTool.invert, Cell(1, 2), 1)],
-      junctions: [(Cell(1, 1), 2)],
-      beats: 7,
-      bends: 3,
-      stars: 3,
+      fits: [(BuildTool.invert, Cell(5, 0), 1)],
+      junctions: [(Cell(2, 1), 1), (Cell(6, 1), 2)],
+      beats: 11,
+      bends: 5,
+      stars: 5,
       ending: MazeEnding.lit,
     ),
   ],
   8: [
-    // Take the direct approach to B0.
+    // Restore 1 and turn the plate clockwise for the south contact.
     (
       fits: [
-        (BuildTool.invert, Cell(6, 1), 1),
-        (BuildTool.invert, Cell(8, 2), 1),
+        (BuildTool.invert, Cell(1, 6), 1),
+        (BuildTool.invert, Cell(5, 6), 1),
+        (BuildTool.clock, Cell(6, 6), 1),
+        (BuildTool.junction, Cell(4, 6), 1),
       ],
       junctions: [],
-      beats: 12,
+      beats: 14,
       bends: 2,
       stars: 3,
       ending: MazeEnding.lit,
     ),
-    // Take the north loop, pick up T1, then invert on the same dock lead.
+    // Restore 1 for the counterclockwise turn and collect T1 on the west lead.
     (
       fits: [
-        (BuildTool.invert, Cell(6, 1), 1),
-        (BuildTool.invert, Cell(7, 3), 2),
+        (BuildTool.invert, Cell(1, 6), 1),
+        (BuildTool.invert, Cell(4, 5), 2),
+        (BuildTool.clock, Cell(4, 4), 2),
+        (BuildTool.junction, Cell(4, 6), 2),
       ],
-      junctions: [(Cell(2, 1), 1)],
-      beats: 22,
-      bends: 8,
+      junctions: [],
+      beats: 20,
+      bends: 5,
       stars: 5,
       ending: MazeEnding.lit,
     ),

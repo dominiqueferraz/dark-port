@@ -311,7 +311,13 @@ void main() {
 
   for (final sheet in puzzleSet.sheets) {
     test('${sheet.number} has usable contacts, route choices and blind passages', () {
-      final openConstruction = routes[sheet.slot]!.length > 1 && sheet.stock.length > 1 && !sheet.coverageStar;
+      // Return to One has one crossing socket. Its two routes are constrained
+      // by the clocked plate contacts rather than open fiber construction.
+      final openConstruction =
+          routes[sheet.slot]!.length > 1 &&
+          sheet.stock.length > 1 &&
+          !sheet.coverageStar &&
+          sheet.progressId != 'dock-receipt';
       final paths = <String>{};
       var blind = false;
       for (final route in routes[sheet.slot]!) {

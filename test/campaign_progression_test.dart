@@ -286,17 +286,10 @@ void main() {
             0,
           ),
           'change-bit': (
-            [(Cell(3, 1), 1)],
+            [(Cell(3, 1), 2)],
             [],
-            MazeEnding.lit,
+            MazeEnding.wrongReceiver,
             9,
-            1,
-          ),
-          'dock-receipt': (
-            [(Cell(1, 1), 1), (Cell(6, 1), 1)],
-            [],
-            MazeEnding.missingReceipt,
-            12,
             0,
           ),
           'first-write': (

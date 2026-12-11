@@ -27,7 +27,7 @@ void main() {
       ('1.5', 'Second Pass', 'second-pass'),
       ('1.6', 'Return Crossing', 'return-crossing'),
       ('1.7', 'Change Bit', 'change-bit'),
-      ('1.8', 'Dock Receipt', 'dock-receipt'),
+      ('1.8', 'Return to One', 'dock-receipt'),
       ('1.9', 'Switchback', '1.8'),
       ('1.10', 'First Write', 'first-write'),
       ('1.11', 'Bit Wheel', 'bit-wheel'),
@@ -81,7 +81,7 @@ void main() {
           expect(edit.dropFitting(actions.fits.first.$2, null), isTrue);
           play(edit);
           expect(edit.ending, switch (run.sheet.progressId) {
-            'change-bit' || 'dock-receipt' => MazeEnding.wrongReceiver,
+            'change-bit' => MazeEnding.wrongReceiver,
             'two-arrivals' => MazeEnding.outputShort,
             'archive-receipt' => MazeEnding.locked,
             'sealed-circuit' => MazeEnding.missingToken,
@@ -137,22 +137,61 @@ void main() {
     expect((run.beat, run.outputFilled, run.solutionStars), (25, 2, 0));
   });
 
-  test('Dock Receipt trades the short route for the token loop', () {
-    for (final (route, receiptBeat, token) in [
-      (routes[8]!.first, 7, false),
-      (routes[8]!.last, 17, true),
+  test('Change Bit needs the upper NOT to bring the token to B0', () {
+    final short = assemble(7, routes[7]!.first);
+    play(short);
+    expect(short.dockReceipt, (beat: 7, token: false));
+
+    final token = assemble(7, routes[7]!.last);
+    play(token);
+    expect(token.dockReceipt, (beat: 9, token: true));
+    expect((token.digit, token.ending), (0, MazeEnding.lit));
+
+    final reused = assemble(7, routes[7]!.last);
+    expect(reused.dropFitting(const Cell(5, 0), const Cell(3, 1)), isTrue);
+    play(reused);
+    expect(reused.collectedTokens, {const Cell(3, 0)});
+    expect(reused.dockReceipt, isNull);
+    expect((reused.digit, reused.ending), (1, MazeEnding.wrongReceiver));
+  });
+
+  test('Return to One needs a different powered turn for each approach', () {
+    for (final (route, turn, entry, heading, token) in [
+      (routes[8]!.first, 1, const Cell(8, 4), 0, false),
+      (routes[8]!.last, -1, const Cell(7, 3), 1, true),
     ]) {
       final run = assemble(8, route);
+      final clock = route.fits[2].$2;
+      while (run.position != clock && run.ending == null) {
+        run.step();
+      }
+      expect(run.dockReceipt, (beat: 3, token: false));
+      expect(run.clockReads.single.input, 1);
+      expect(run.clockReads.single.turn, turn);
+      while (run.position != entry && run.ending == null) {
+        run.step();
+      }
+      expect((run.position, run.digit, run.ending), (entry, 1, null));
       play(run);
-      expect(run.dockReceipt, (beat: receiptBeat, token: token));
-      expect(run.digit, 1);
+      expect((run.digit, run.heading, run.token), (1, heading, token));
+
+      final unpowered = assemble(8, route);
+      expect(unpowered.fit(route.fits[1].$2, BuildTool.invert), isTrue);
+      while (unpowered.position != clock && unpowered.ending == null) {
+        unpowered.step();
+      }
+      expect(unpowered.clockReads.single.input, 0);
+      expect(unpowered.rotations, [0]);
+      play(unpowered);
+      expect((unpowered.position, unpowered.openJoint, unpowered.ending),
+          (entry, null, MazeEnding.openEnd));
 
       final reversed = assemble(8, route);
-      final returnInverter = route.fits.last.$2;
-      expect(reversed.fit(returnInverter, BuildTool.invert), isTrue);
+      reverseClock(reversed, clock);
       play(reversed);
       expect(reversed.dockReceipt, run.dockReceipt);
-      expect((reversed.digit, reversed.ending), (0, MazeEnding.wrongReceiver));
+      expect((reversed.position, reversed.openJoint), (entry, null));
+      expect((reversed.digit, reversed.ending), (1, MazeEnding.openEnd));
     }
   });
 

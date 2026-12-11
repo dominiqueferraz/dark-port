@@ -177,13 +177,15 @@ void main() {
     }
   });
 
-  test('only the replaced T1 route stars need to be earned again', () async {
+  test('only the revised route stars need to be earned again', () async {
     final directory = await Directory.systemTemp.createTemp('route-stars-');
     addTearDown(() => directory.delete(recursive: true));
     final file = File('${directory.path}/maze.json');
     final store = MazeStore(locate: () async => file);
     const previous = {
       'change-bit': 7,
+      'dock-receipt': 7,
+      '1.8': 7, // Switchback's legacy ID.
       'memory-initial-value': 3,
       'coupled-return': 15,
       'first-fiber': 7,
@@ -192,7 +194,15 @@ void main() {
     expect(await store.load(), {
       ...previous,
       'change-bit': 5,
+      'dock-receipt': 1,
       'memory-initial-value': 1,
+    });
+
+    await file.writeAsString(jsonEncode({'version': 7, 'stars': previous}));
+    expect(await store.load(), {
+      ...previous,
+      'change-bit': 5,
+      'dock-receipt': 1,
     });
 
     await store.write(previous);

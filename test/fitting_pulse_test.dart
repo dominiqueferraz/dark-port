@@ -192,23 +192,23 @@ void main() {
     visit(first: false);
   });
 
-  test('Change Bit pulses NOT and R0 only on the beats that act', () {
+  test('Change Bit pulses NOT, B0 and R0 only on the beats that act', () {
     final sheet = MazeSheet.atSlot(7);
     final layout = MazeBoardLayout(sheet);
-    const not = Cell(3, 0), receiver = Cell(2, 0);
+    const not = Cell(3, 1), dock = Cell(7, 1), receiver = Cell(8, 2);
     for (final aligned in [true, false]) {
       final run = fitPieces(sheet, [
-        (BuildTool.invert, not, aligned ? 2 : 1),
+        (BuildTool.invert, not, aligned ? 1 : 2),
       ]);
       final pulses = <(int, Cell)>[];
       while (run.ending == null) {
         final beat = MazePlaybackBeat.advance(run, layout, reduceMotion: false);
         pulses.addAll([
           for (final event in beat.fittingPulses)
-            if (event.at == not || event.at == receiver) (run.beat, event.at),
+            if ({not, dock, receiver}.contains(event.at)) (run.beat, event.at),
         ]);
       }
-      expect(pulses, aligned ? [(8, not), (9, receiver)] : isEmpty);
+      expect(pulses, aligned ? [(3, not), (7, dock), (9, receiver)] : isEmpty);
       expect(run.ending, aligned ? MazeEnding.lit : MazeEnding.wrongReceiver);
     }
   });

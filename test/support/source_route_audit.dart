@@ -34,8 +34,8 @@ class SmallBuildSearch {
     if (beatLimit < 1 || pulseLimit < 1) {
       throw ArgumentError('Audit limits must be positive.');
     }
-    if (siteLimit < 1 || siteLimit > 3) throw RangeError.range(siteLimit, 1, 3);
-    final seen = <(int, int, int)>{};
+    if (siteLimit < 1 || siteLimit > 4) throw RangeError.range(siteLimit, 1, 4);
+    final seen = <(int, int, int, int)>{};
     final ids = <RouteEdit, int>{};
     void search(MazeBuild build, List<RouteEdit> edits) {
       launches++;
@@ -80,7 +80,8 @@ class SmallBuildSearch {
           if (!seen.add((
             sorted[0],
             sorted[1],
-            sorted.length == 3 ? sorted[2] : 0,
+            sorted.elementAtOrNull(2) ?? 0,
+            sorted.elementAtOrNull(3) ?? 0,
           ))) {
             return;
           }
@@ -694,6 +695,43 @@ class SourceRouteAudit {
           signalChoices.add(
             'builds 1 and ${index + 2}: $key ${a.join(",")} / ${b.join(",")}',
           );
+        }
+      }
+    }
+    // A token detour should change where a stationary NOT lesson reads its bit.
+    // Reuse the first build's clips with the other build's junction settings.
+    if (sheet.stock.keys.singleOrNull == BuildTool.invert &&
+        sheet.has(FiberPart.dock) &&
+        sheet.plates.every((p) => !p.rotates && p.railOffset == null)) {
+      for (final alternative in references.skip(1)) {
+        final original = references.first.run;
+        final target = alternative.run;
+        if (original.dockReceipt?.token == target.dockReceipt?.token ||
+            original.position != target.position ||
+            original.heading != target.heading) {
+          continue;
+        }
+        final trial = JunctionMaze.fromBuild(original.build);
+        trial.build.junctionSettings
+          ..clear()
+          ..addAll(target.build.junctionSettings);
+        final replay = _Replay(
+          trial,
+          configuredJunctions,
+          commonFiber,
+          requireDelivery: false,
+        );
+        if (trial.ending == target.ending &&
+            trial.solutionStars == target.solutionStars &&
+            replay.signals.length == alternative.signals.length &&
+            alternative.signals.entries.every(
+              (e) => listEquals(e.value, replay.signals[e.key]),
+            )) {
+          findings['reused-not-clips'] =
+              'Both routes can use NOT at '
+              '${trial.build.readers.keys.map(cellLabel).join(" and ")}. '
+              'Changing just the junctions earns the other route’s awards '
+              'and reaches the same receiver inlet.';
         }
       }
     }
