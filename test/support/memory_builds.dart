@@ -14,9 +14,9 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
     (
-      fits: [(BuildTool.read, Cell(1, 2), 1)],
-      junctions: [(Cell(6, 2), 1)],
-      beats: 13,
+      fits: [(BuildTool.read, Cell(2, 4), 1)],
+      junctions: [(Cell(1, 2), 2), (Cell(6, 2), 1)],
+      beats: 17,
       stars: 3,
     ),
   ],

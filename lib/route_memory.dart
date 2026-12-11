@@ -9,9 +9,15 @@ final _memorySheets = [
     title: 'Initial Value',
     objective: orderedOutputObjective,
     outputTarget: const [0, 1],
-    routeGoal: MazeRouteGoal.zeroAtToken,
-    frames: const [(Cell(0, 1), 2, false)],
-    rows: const ['....┌─┐.', '....│.│.', '╶───┴─x╴', '......╵.'],
+    routeGoal: MazeRouteGoal.lowerRead,
+    frames: const [],
+    rows: const [
+      '....┌─┐.',
+      '.╷..│.│.',
+      '╶x──✚─x╴',
+      '.│..│.╵.',
+      '.└──┘...',
+    ],
     source: const Cell(0, 2),
     heading: 0,
     stock: const {BuildTool.read: 1},
@@ -21,6 +27,8 @@ final _memorySheets = [
       FiberReceiver(Cell(2, 2), 0, FiberPart.token),
       FiberReceiver(Cell(5, 0), 2, FiberPart.invert),
     ],
+    clipMountRule:
+        'Fit Read on the lower route for Lower Read. For Token Run, collect T1 before reading M.',
   ),
   _chart(
     group: 4,

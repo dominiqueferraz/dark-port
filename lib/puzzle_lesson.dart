@@ -33,7 +33,7 @@ enum PuzzleLesson {
   ),
   token(
     'T1 · Token',
-    'The arrow points into the square T1 face. The first 1 to enter from that side picks up the token. T1 pulses and stays lit. A square around a moving digit marks its token. For Token Run, collect every token and complete the delivery.',
+    'The arrow points into the square T1 face. The first 1 to enter from that side picks up the token. T1 pulses and stays lit. A 0 on the fiber passes through without lighting T1. A square around a moving digit marks its token. For Token Run, collect every token and complete the delivery.',
     terminal: FiberPart.token,
   ),
   output(

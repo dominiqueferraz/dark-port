@@ -117,12 +117,12 @@ void main() {
         (MazeEnding.recovered, 53, 5));
   });
 
-  test('collecting T1 on a 125-beat exchange earns Token Run and West Half Turn', () {
+  test('Coupled Return can earn Short Passage, Token Run and West Half Turn together', () {
     final run = assemble(12, routes[12]!.first);
     expect(run.dropFitting(const Cell(8, 7), const Cell(6, 2)), isTrue);
     play(run);
     expect(run.ending, MazeEnding.outputFull);
-    expect((run.beat, run.solutionStars), (125, 13));
+    expect((run.beat, run.solutionStars), (125, 15));
   });
 
   test('the 25-beat Relay Copies shortcut misses the final inlet', () {
@@ -1055,12 +1055,12 @@ void main() {
 
   test('small sheets leave visible fiber between a station and a loose clip', () {
     for (final (sheet, tool, token, clip, returnLead) in [
-      (routeMemory.sheets[0], BuildTool.read, const Cell(2, 2), const Cell(1, 2), const Cell(5, 0)),
+      (routeMemory.sheets[0], BuildTool.read, const Cell(2, 2), const Cell(2, 4), const Cell(5, 0)),
       (routeMemory.sheets[1], BuildTool.write, const Cell(6, 0), const Cell(5, 0), const Cell(6, 4)),
     ]) {
       final layout = MazeBoardLayout(sheet);
       expect(JunctionMaze(sheet: sheet).canFit(clip, tool), isTrue);
-      expect(layout.point(token).dx - layout.point(clip).dx, greaterThan(1.25));
+      expect((layout.point(token) - layout.point(clip)).distance, greaterThan(1.25));
       expect((layout.point(returnLead).dy - layout.point(token).dy).abs(), greaterThanOrEqualTo(2));
     }
 
@@ -1385,6 +1385,13 @@ void main() {
             await t.pump(beat * (actions.beats + 1));
             expect(wins, 1, reason: '${sheet.number} build ${i + 1}');
             expect(stars, findsOneWidget);
+            if (sheet.progressId == 'coupled-return') {
+              await t.tap(stars);
+              await t.pumpAndSettle();
+              expect(find.text('Delivered in ${actions.beats} beats'), findsOneWidget);
+              await t.tap(find.byTooltip('Close'));
+              await t.pumpAndSettle();
+            }
             final readout = find.byType(OutputReadout);
             if (sheet.outputTarget.isNotEmpty) {
               expect(t.widget<OutputReadout>(readout).filled, sheet.outputTarget.length);

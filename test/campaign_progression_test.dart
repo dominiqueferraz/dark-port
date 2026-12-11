@@ -117,12 +117,15 @@ void main() {
       final fastest = runs.map((r) => r.beat).reduce((a, b) => a < b ? a : b);
       // A one-edit shortcut can collect more than either documented build.
       // Once a run passes the fastest reference time it cannot be a shortcut.
+      // Coupled Return allows its par and token pickup on the same build.
+      final sharesParAndToken = sheet.progressId == 'coupled-return';
       for (final reference in runs) {
         for (final run in [reference].followedBy(routeEdits(reference.build))) {
           while (run.ending == null && run.beat < fastest) {
             run.step();
           }
-          if (run.beat <= fastest) {
+          final knownSharedPar = sharesParAndToken && run.beat == sheet.parBeats;
+          if (run.beat <= fastest && !knownSharedPar) {
             expect(run.solutionStars & 7, isNot(7), reason: sheet.title);
           }
         }
@@ -283,11 +286,11 @@ void main() {
             0,
           ),
           'change-bit': (
-            [(Cell(2, 1), 1)],
-            [(Cell(1, 1), 2)],
+            [(Cell(3, 1), 1)],
+            [],
             MazeEnding.lit,
-            7,
-            3,
+            9,
+            1,
           ),
           'dock-receipt': (
             [(Cell(1, 1), 1), (Cell(6, 1), 1)],

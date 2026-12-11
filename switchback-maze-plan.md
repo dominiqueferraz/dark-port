@@ -36,7 +36,7 @@ A new tray mechanic uses a single tray tool. Token Bend introduces its fixed pla
 | 1.4 · Four Ends | Fit both crossings at C2 and G3. Pair G3 for the direct return or the outer token loop. | — | 13 / 17 |
 | 1.5 · Second Pass | Follow the bends out of the plate and clock it on two visits to the same clip. Swap the straight and elbow between the two return sockets to take the perimeter and collect T1 before delivering to R1. | 42% | 42 / 54 |
 | 1.6 · Return Crossing | Fit one crossing and two clocks on marked mounts. Pair I7 and K7 for the lower westbound route or visit T1 eastbound. West turns again at the fixed L10 clock. A mismatched pairing catches the 1 at O8 on beat 38. East CLK at P4 opens the passage from N5 to O9. Reversing it sends the 1 to the capped Q7 outlet on beat 47. West can also carry the bit onto the lower approach. Clock B4 and C4 for a six-beat direct delivery, or use B4 and K7 for a 38-beat Lower Return that leaves East untouched. D4 and F4 add East Half Turn. | 39% | 66 / 66 / 38 |
-| 1.7 · Change Bit | Fit NOT before T1 to pass it as a 0, or beyond T1 to pick up the token as a 1. Both deliver 0 to R0. | — | 7 / 7 |
+| 1.7 · Change Bit | Fit NOT on the lower route and enter R0 from the south, or carry 1 through T1 and fit NOT on the return from the east. | — | 7 / 9 |
 | 1.8 · Dock Receipt | Keep the junction straight for par or take the north loop through T1. Aim NOT before B0 and fit another after it. The return restores 1 for R1. | — | 12 / 22 |
 | 1.9 · Switchback | Build the open passages around the installed elbow at E4 and adjustable crossing at E5. Choose a direct delivery, collect the token before or after B0, or turn the plate to reach the lower loop. | 44% | 23 / 35 / 43 / 49 |
 | 1.10 · First Write | Pair the two fitted crossings for the direct lap or T1 detour. OUT records 1 on the first pass. The printed NOT gives the return a 0. | — | 20 / 24 |
@@ -72,7 +72,7 @@ Relay’s feedback build sends the southbound duplicate through the left CLK, th
 
 Bit Wheel uses the return CLK on both routes. The direct build writes 0, 1, 1 at beats 27, 57 and 73. The two passes through CLK read 0 at beat 28 and turn clockwise on 1 at beat 58. The outer return collects T1 and writes at beats 29, 61 and 79. It holds at beat 30 and turns at beat 62. Reversing the clock sends the last 1 through the printed NOT on the plate’s fixed straight. It flips to 0 at beat 64 on the direct return or beat 68 on the token return, and OUT rejects it.
 
-On Coupled Return, the same transfer station writes 1 at beats 13 and 43. The short build writes 0 at 125. The other build wires different passages on both plates and places NOT past T1. It collects the token and writes 0 at 127. Short Exchange requires passing T1 as a 0 and leaving its token in place within the 125-beat limit. Reversing either clock spoils delivery on both builds.
+On Coupled Return, the same transfer station writes 1 at beats 13 and 43. The short build writes 0 at 125. The other build wires different passages on both plates and places NOT past T1. It collects the token and writes 0 at 127. Short Passage requires 125 beats or fewer. The 125-beat build can also earn Token Run by collecting T1 before inversion. Reversing either clock spoils delivery on both builds.
 
 In Return Crossing, F4 can hold CLK. If it clocks West on the way out, the 1 reaches the G4 contact before the turn finishes and stalls on beat 5. The two 66-beat reference builds clock West from the stationary upper lead, then use their crossing pairings to choose the westbound lower return or collect T1 eastbound.
 
@@ -176,7 +176,7 @@ Read and Write share M. Change Detector, Permission and Either High introduce on
 
 | Sheet | Decision and earlier lesson | Beats |
 | --- | --- | ---: |
-| 4.1 · Initial Value | Use Read to supply 0 before OUT. Putting it before or after T1 changes which digit T1 sees. The return bypasses Read and restores 1 for the final write. | 13 / 13 |
+| 4.1 · Initial Value | Use Read to supply 0 before OUT. The lower fiber bypasses T1 and earns Lower Read. The eastbound fiber collects T1 before Read. The return bypasses Read and restores 1 for the final write. | 13 / 17 |
 | 4.2 · Saved Bit | Save the outgoing 1 before NOT. Choose the direct lead or the upper T1 branch. Both routes invert before B0 and restore the 1 on the return. | 20 / 24 |
 | 4.3 · Change Detector | Feed XOR a changed 0 and a copy restored to 1. Route the copy through Read on the middle lead or around the upper Read and T1. | 10 / 12 |
 | 4.4 · Permission | Deliver two ones to AND. Route the saved permission through the upper Read for par or through the second Read and lower token loop. | 12 / 16 |

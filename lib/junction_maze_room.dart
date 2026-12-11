@@ -330,10 +330,16 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     final goal = widget.sheet.routeGoal;
     final stateGoal = widget.sheet.finalStateGoal;
     final stateStar = widget.sheet.finalStateStar;
+    final timedGoal = widget.sheet.parBeats != null ||
+        goal.beatLimit != null ||
+        widget.sheet.bonusGoal?.beatLimit != null;
     showDialog<void>(
       context: context,
       builder: (context) => DraftingAlertDialog(
         title: context.t('Solution stars'),
+        caption: timedGoal && run.ending?.won == true
+            ? context.t('Delivered in {beats} beats', {'beats': run.beat})
+            : null,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -158,17 +158,17 @@ const routes = <int, List<MazeRoute>>{
     // Change Bit
     (
       fits: [(BuildTool.invert, Cell(3, 0), 2)],
-      junctions: [(Cell(1, 1), 2)],
-      beats: 7,
+      junctions: [],
+      beats: 9,
       bends: 2,
       stars: 5,
       ending: MazeEnding.lit,
     ),
     (
-      fits: [(BuildTool.invert, Cell(2, 1), 1)],
+      fits: [(BuildTool.invert, Cell(1, 2), 1)],
       junctions: [(Cell(1, 1), 2)],
       beats: 7,
-      bends: 2,
+      bends: 3,
       stars: 3,
       ending: MazeEnding.lit,
     ),

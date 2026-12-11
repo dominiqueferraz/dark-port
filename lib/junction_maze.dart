@@ -479,9 +479,15 @@ class MazePlate {
 }
 
 enum MazeRouteGoal {
-  zeroAtToken(
-    'Zero at T1',
-    'Send 0 through T1 in its marked direction and complete the delivery.',
+  southInlet(
+    'South Inlet',
+    'Deliver 0 to R0 through its south inlet.',
+    passage: (Cell(2, 0), 3),
+  ),
+  lowerRead(
+    'Lower Read',
+    'Take the lower fiber and fill OUT.',
+    passage: (Cell(2, 4), 0),
   ),
   separateReturn(
     'Separate Return',
@@ -526,11 +532,6 @@ enum MazeRouteGoal {
     'Short Circuit',
     'Fill OUT in 73 beats or fewer.',
     beatLimit: 73,
-  ),
-  shortExchange(
-    'Short Exchange',
-    'Pass T1 as 0, leave its token in place and fill OUT in 125 beats or fewer.',
-    beatLimit: 125,
   ),
   lowerPassage(
     'Lower Passage',
@@ -1390,10 +1391,6 @@ class JunctionMaze {
     MazeRouteGoal.outboundDock => dockReceipt?.token == false,
     MazeRouteGoal.relayDelivery =>
       _lastWriteHeading == 2 && beat <= goal.beatLimit!,
-    MazeRouteGoal.shortExchange =>
-      _traveledGoals.contains(MazeRouteGoal.zeroAtToken) &&
-          collectedTokens.isEmpty &&
-          beat <= goal.beatLimit!,
     MazeRouteGoal.shortPassage => beat <= sheet.parBeats!,
     _ when goal.beatLimit != null => beat <= goal.beatLimit!,
     _ => _traveledGoals.contains(goal),
@@ -1956,9 +1953,6 @@ class JunctionMaze {
           _activate(device.at, pulse);
           pulse.digit = 1 - digit;
         case FiberPart.token:
-          if (digit == 0) {
-            _traveledGoals.add(MazeRouteGoal.zeroAtToken);
-          }
           if (device.accepts(heading, digit) && collectedTokens.add(device.at)) {
             _activate(device.at, pulse);
             pulse.tokens++;

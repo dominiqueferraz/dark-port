@@ -37,7 +37,7 @@ const expandedFinalStateBuilds = <String, List<ReplayRoute>>{
       ],
       junctions: [],
       beats: 125,
-      stars: 13,
+      stars: 15,
     ),
     (
       fits: [

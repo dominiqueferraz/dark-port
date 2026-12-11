@@ -383,10 +383,6 @@ class _Replay {
           case FiberPart.token:
             if (run.activatedFittings.contains(device.at)) {
               record('T1 ${cellLabel(device.at)}', 'collected');
-            } else if (digit == 0 &&
-                (sheet.routeGoal == MazeRouteGoal.zeroAtToken ||
-                    sheet.routeGoal == MazeRouteGoal.shortExchange)) {
-              record('T1 ${cellLabel(device.at)}', 'read 0');
             }
           case FiberPart.dock:
             if (run.dockReceipt?.beat == run.beat &&
@@ -654,6 +650,15 @@ class SourceRouteAudit {
       for (final run in launches)
         _Replay(run, configuredJunctions, commonFiber),
     ];
+    for (final goal in [sheet.routeGoal, ?sheet.bonusGoal]) {
+      if (goal.passage case (final at, final heading)) {
+        final station = sheet.fixedReaders[at];
+        if (station?.part != FiberPart.token || !station!.reads(heading)) continue;
+        findings['unconfirmed-token-passage'] =
+            '${goal.title} scores a passage at T1 separately from its pickup. '
+            'Choose a visible fiber passage or let Token Run credit the pickup.';
+      }
+    }
     for (final cells in _longPlacementRuns(opening)) {
       final ends = '${cellLabel(cells.first)}–${cellLabel(cells.last)}';
       placementRuns.add('$ends: ${cells.length} plain positions');

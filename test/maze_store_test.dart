@@ -177,6 +177,28 @@ void main() {
     }
   });
 
+  test('only the replaced T1 route stars need to be earned again', () async {
+    final directory = await Directory.systemTemp.createTemp('route-stars-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/maze.json');
+    final store = MazeStore(locate: () async => file);
+    const previous = {
+      'change-bit': 7,
+      'memory-initial-value': 3,
+      'coupled-return': 15,
+      'first-fiber': 7,
+    };
+    await file.writeAsString(jsonEncode({'version': 6, 'stars': previous}));
+    expect(await store.load(), {
+      ...previous,
+      'change-bit': 5,
+      'memory-initial-value': 1,
+    });
+
+    await store.write(previous);
+    expect(await store.load(), previous);
+  });
+
   test(
     'completions survive relaunch and reset independently of older saves',
     () async {

@@ -198,16 +198,16 @@ void main() {
     expect(coupled.dropFitting(const Cell(3, 9), eastSocket), isTrue);
     final sheet = radioLinks.sheets[27];
     final relay = assembleRoute(sheet, radioBuilds[27].last);
-    for (final (run, at, beats, heading) in [
-      (coupled, eastSocket, 125, 0),
-      (relay, const Cell(12, 2), 26, 3),
+    for (final (run, at, beats, heading, stars) in [
+      (coupled, eastSocket, 125, 0, 7),
+      (relay, const Cell(12, 2), 26, 3, 5),
     ]) {
       for (var n = 0; n < 4 && run.readerAt(at)?.heading != heading; n++) {
         expect(run.fit(at, BuildTool.invert), isTrue);
       }
       expect(run.readerAt(at)?.heading, heading);
       play(run);
-      expect((run.beat, run.solutionStars), (beats, 5));
+      expect((run.beat, run.solutionStars), (beats, stars));
     }
   });
 }

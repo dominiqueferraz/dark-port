@@ -79,11 +79,17 @@ class MazeStore {
         },
       );
     }
-    if (saved is! Map || !const {2, 3, 4, 5, 6}.contains(saved['version'])) {
+    if (saved is! Map || !const {2, 3, 4, 5, 6, 7}.contains(saved['version'])) {
       throw const FormatException('Unknown maze progress format');
     }
     final version = saved['version'] as int;
     final stars = Map<String, int>.from(saved['stars'] as Map);
+    if (version < 7) {
+      // These sheets replaced their old T1 route star with a different route.
+      for (final id in ['change-bit', 'memory-initial-value']) {
+        if (stars[id] case final marks?) stars[id] = marks & ~2;
+      }
+    }
     final opened = Set<String>.from(saved['opened'] as List? ?? []);
     return (
       stars: stars,
@@ -182,7 +188,7 @@ class MazeStore {
     Set<String> unlocked = const {},
   }) {
     final snapshot = jsonEncode({
-      'version': 6,
+      'version': 7,
       'unlocked': unlocked.toList(),
       'stars': stars,
       'opened': opened.toList(),

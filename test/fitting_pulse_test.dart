@@ -199,7 +199,6 @@ void main() {
     for (final aligned in [true, false]) {
       final run = fitPieces(sheet, [
         (BuildTool.invert, not, aligned ? 2 : 1),
-        (BuildTool.junction, const Cell(1, 1), 2),
       ]);
       final pulses = <(int, Cell)>[];
       while (run.ending == null) {
@@ -209,7 +208,7 @@ void main() {
             if (event.at == not || event.at == receiver) (run.beat, event.at),
         ]);
       }
-      expect(pulses, aligned ? [(6, not), (7, receiver)] : isEmpty);
+      expect(pulses, aligned ? [(8, not), (9, receiver)] : isEmpty);
       expect(run.ending, aligned ? MazeEnding.lit : MazeEnding.wrongReceiver);
     }
   });
