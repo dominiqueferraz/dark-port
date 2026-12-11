@@ -12,6 +12,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../test/support/expanded_final_state_builds.dart';
+import '../../test/support/board_paint.dart' show setPlaybackSpeed;
 import '../../test/support/maze_replay.dart';
 import 'landscape.dart';
 
@@ -109,8 +110,7 @@ void replayGroup({
           }
           // Later sheets combine multiple deliveries and return trips.
           if ((group == timedPassages || group == materialsLab) && sheet.slot >= 7) {
-            await tap(find.byTooltip('Playback speed 1×'));
-            await tap(find.byTooltip('Playback speed 2×'));
+            await setPlaybackSpeed(tester, 4);
           }
           await tester.tap(find.byTooltip('Play'));
           final result = find.byKey(const ValueKey('maze-delivery-result'));

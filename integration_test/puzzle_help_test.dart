@@ -127,9 +127,12 @@ void main() {
         await tap(find.byKey(const ValueKey('fit-0-1')));
       }
       await tap(find.byTooltip('Playback speed 1×'));
+      await capture('speed-menu');
+      await tap(find.widgetWithText(MenuItemButton, '2×'));
       expect(find.widgetWithText(IconButton, '2×'), findsOneWidget);
       await capture('speed-2x');
       await tap(find.byTooltip('Playback speed 2×'));
+      await tap(find.widgetWithText(MenuItemButton, '4×'));
       expect(find.widgetWithText(IconButton, '4×'), findsOneWidget);
       await capture('speed-4x');
       await tester.tap(find.byTooltip('Play'));

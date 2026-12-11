@@ -123,19 +123,21 @@ Future<void> pumpToBeat(WidgetTester tester, int beat, {int speed = 1}) async {
 }
 
 Future<void> setPlaybackSpeed(WidgetTester tester, num speed) async {
-  const cycle = [
-    (1, '1×'),
-    (2, '2×'),
-    (4, '4×'),
-    (0.25, '¼×'),
-    (0.5, '½×'),
-  ];
-  final target = cycle.indexWhere((option) => option.$1 == speed);
-  expect(target, greaterThanOrEqualTo(0));
-  for (final (_, label) in cycle.take(target)) {
-    await tester.tap(find.byTooltip('Playback speed $label'));
-    await tester.pump();
-  }
+  final label = switch (speed) {
+    0.25 => '¼×',
+    0.5 => '½×',
+    _ => '$speed×',
+  };
+  final button = find.byWidgetPredicate(
+    (widget) =>
+        widget is IconButton &&
+        (widget.tooltip?.startsWith('Playback speed ') ?? false),
+  );
+  await tester.tap(button);
+  await tester.pump();
+  await tester.tap(find.widgetWithText(MenuItemButton, label));
+  await tester.pump(); // MenuAnchor applies the selection after this frame.
+  await tester.pump();
 }
 
 Iterable<Offset> paintedHalos(WidgetTester tester, SheetStyle style) sync* {

@@ -103,13 +103,17 @@ class PuzzleNavigation extends StatelessWidget {
   );
 }
 
-List<IconButton> puzzleTools(
+typedef PuzzleTools = ({IconButton play, List<Widget> actions});
+
+final _playbackSpeeds = {0.25: '¼', 0.5: '½', 1: '1', 2: '2', 4: '4'};
+
+PuzzleTools puzzleTools(
   BuildContext context, {
   required VoidCallback? onPlay,
   String playLabel = 'Play',
   Widget playIcon = const SheetIcon(SheetGlyph.play),
   required num playbackSpeed,
-  required VoidCallback onCyclePlaybackSpeed,
+  required ValueChanged<num> onPlaybackSpeedChanged,
   required VoidCallback? onRewind,
   required VoidCallback? onUndo,
   required VoidCallback? onRedo,
@@ -128,19 +132,19 @@ List<IconButton> puzzleTools(
     color: primary && action != null ? context.sheet.onAccent : color,
     icon: icon,
   );
-  IconButton speedButton() {
-    final sheet = context.sheet;
-    final adjusted = playbackSpeed != 1;
-    final multiplier = switch (playbackSpeed) {
-      0.25 => '¼',
-      0.5 => '½',
-      _ => '$playbackSpeed',
-    };
-    final accent = sheet.signalInk;
-    return IconButton(
+  final sheet = context.sheet;
+  final multiplier = _playbackSpeeds[playbackSpeed]!;
+  final speedButton = MenuAnchor(
+    consumeOutsideTap: true,
+    semanticLabel: context.t('Playback speed'),
+    style: MenuStyle(
+      backgroundColor: WidgetStatePropertyAll(sheet.paper),
+      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
+    builder: (context, menu, _) => IconButton(
       tooltip: context.t('Playback speed {speed}×', {'speed': multiplier}),
       padding: EdgeInsets.zero,
-      onPressed: onCyclePlaybackSpeed,
+      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       icon: ExcludeSemantics(
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -150,22 +154,43 @@ List<IconButton> puzzleTools(
               17,
               spacing: 0,
               weight: FontWeight.w600,
-              color: adjusted ? accent : color ?? sheet.ink,
+              color: playbackSpeed == 1 ? color ?? sheet.ink : sheet.signalInk,
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+    menuChildren: [
+      for (final entry in _playbackSpeeds.entries)
+        Semantics(
+          selected: entry.key == playbackSpeed,
+          child: MenuItemButton(
+            onPressed: () => onPlaybackSpeedChanged(entry.key),
+            leadingIcon: SizedBox.square(
+              dimension: 20,
+              child: entry.key == playbackSpeed
+                  ? Icon(Icons.check, size: 20, color: sheet.controlInk)
+                  : null,
+            ),
+            child: Text(
+              '${entry.value}×',
+              style: draftingLettering(17, color: sheet.ink),
+            ),
+          ),
+        ),
+    ],
+  );
 
-  return [
-    button(playLabel, playIcon, onPlay, primary: true),
-    speedButton(),
-    button('Rewind', const SheetIcon(SheetGlyph.reset), onRewind),
-    button('Undo', const SheetIcon(SheetGlyph.undo), onUndo),
-    button('Redo', const SheetIcon(SheetGlyph.redo), onRedo),
-    button('Erase', const SheetIcon(SheetGlyph.erase), onErase),
-  ];
+  return (
+    play: button(playLabel, playIcon, onPlay, primary: true),
+    actions: [
+      speedButton,
+      button('Rewind', const SheetIcon(SheetGlyph.reset), onRewind),
+      button('Undo', const SheetIcon(SheetGlyph.undo), onUndo),
+      button('Redo', const SheetIcon(SheetGlyph.redo), onRedo),
+      button('Erase', const SheetIcon(SheetGlyph.erase), onErase),
+    ],
+  );
 }
 
 class PuzzleConsole extends StatelessWidget {
@@ -192,7 +217,7 @@ class PuzzleConsole extends StatelessWidget {
   final Widget board;
   final Widget header, tray;
   final Widget objective;
-  final List<IconButton> tools;
+  final PuzzleTools tools;
 
   @override
   Widget build(BuildContext context) {
@@ -208,8 +233,8 @@ class PuzzleConsole extends StatelessWidget {
           // Reserve room for the speed button and editing controls.
           final toolbarWidth =
               2 * (consoleButtonSize.width + _panelPadding) +
-              36 * (tools.length - 2) +
-              _toolbarDivider.width * (tools.length - 1);
+              36 * (tools.actions.length - 1) +
+              _toolbarDivider.width * tools.actions.length;
           final width = math.min(
             safeWidth * .50,
             math.max(toolbarWidth, safeWidth / 3),
@@ -377,7 +402,7 @@ class PuzzleConsole extends StatelessWidget {
 
 class _ToolStrip extends StatelessWidget {
   const _ToolStrip({required this.tools});
-  final List<IconButton> tools;
+  final PuzzleTools tools;
 
   @override
   Widget build(BuildContext context) {
@@ -404,22 +429,24 @@ class _ToolStrip extends StatelessWidget {
                       DecoratedBox(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: tools.first.onPressed == null
+                          color: tools.play.onPressed == null
                               ? sheet.ink.withValues(alpha: .08)
                               : playColor,
                         ),
                         child: const SizedBox.square(dimension: 30),
                       ),
-                      Positioned.fill(child: tools.first),
+                      Positioned.fill(child: tools.play),
                     ],
                   ),
                 ),
-                for (final button in tools.sublist(1, tools.length - 1)) ...[
+                for (final button in tools.actions.take(
+                  tools.actions.length - 1,
+                )) ...[
                   _toolbarDivider,
                   Expanded(child: button),
                 ],
                 _toolbarDivider,
-                SizedBox(width: edge, child: tools.last),
+                SizedBox(width: edge, child: tools.actions.last),
               ],
             );
           },

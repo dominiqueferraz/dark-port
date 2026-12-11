@@ -548,7 +548,7 @@
   "Play and Pause": "Jogar e pausar",
   "Playback speed {speed}×": "Velocidade da reprodução {speed}×",
   "Playback speed": "Velocidade da reprodução",
-  "Tap the multiplier beside Play to cycle through 1×, 2×, 4×, ¼× and ½×. The whole board changes speed and beat counts stay the same.": "Toque no multiplicador ao lado de Jogar para percorrer as velocidades 1×, 2×, 4×, ¼× e ½×. A velocidade muda no tabuleiro inteiro e o número de batidas continua igual.",
+  "Tap the multiplier beside Play to choose ¼×, ½×, 1×, 2× or 4×. The whole board changes speed and beat counts stay the same.": "Toque no multiplicador ao lado de Jogar para escolher ¼×, ½×, 1×, 2× ou 4×. A velocidade muda no tabuleiro inteiro e o número de batidas continua igual.",
   "Each fiber cell takes one beat. A bit crosses a short strand in less time than a long one. Longer puzzles play at a quicker pace. Plates turn or slide within a beat. Pause holds the current motion, and Play resumes it.": "Cada célula de fibra conta como um pulso. O bit leva menos tempo para percorrer um trecho curto do que um longo. Os desafios mais longos têm um ritmo mais rápido. As placas giram ou deslizam durante um pulso. Pausar interrompe o movimento, e Jogar o retoma.",
   "After a run, tap Play Again to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.": "Após o percurso, toque em Rejogar para repetir a mesma montagem. Toque em Voltar ao início para editar com as peças no lugar.",
   "Undo, Redo and Erase": "Desfazer, Refazer e Apagar",

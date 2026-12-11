@@ -491,6 +491,21 @@ void main() {
         final play = find.byTooltip('Play');
         await t.tap(speedButton('1×'));
         await t.pump();
+        final options = [
+          for (final label in ['¼×', '½×', '1×', '2×', '4×'])
+            find.widgetWithText(MenuItemButton, label),
+        ];
+        for (final option in options) {
+          expect(option, findsOneWidget);
+        }
+        expect(options.map((option) => t.getCenter(option).dy), isSorted<num>());
+        expect(
+          find.descendant(of: options[2], matching: find.byIcon(Icons.check)),
+          findsOneWidget,
+        );
+        await t.tap(options[3]);
+        await t.pump();
+        await t.pump();
         expect(speedButton('2×'), findsOneWidget);
         expect(play, findsOneWidget);
         await t.tap(play);
@@ -507,15 +522,14 @@ void main() {
         }
 
         await expectTravel(2);
-        for (final (label, nextLabel, nextSpeed) in [
-          ('2×', '4×', 4),
-          ('4×', '¼×', 0.25),
-          ('¼×', '½×', 0.5),
-          ('½×', '1×', 1),
+        for (final (nextLabel, nextSpeed) in [
+          ('4×', 4),
+          ('¼×', 0.25),
+          ('½×', 0.5),
+          ('1×', 1),
         ]) {
           final before = paintedBitPosition(t);
-          await t.tap(speedButton(label));
-          await t.pump();
+          await setPlaybackSpeed(t, nextSpeed);
           expect(speedButton(nextLabel), findsOneWidget);
           expect(paintedBitPosition(t), before);
           await expectTravel(nextSpeed);

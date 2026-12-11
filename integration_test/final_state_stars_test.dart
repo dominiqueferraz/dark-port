@@ -11,6 +11,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/maze_replay.dart';
+import '../test/support/board_paint.dart' show setPlaybackSpeed;
 import '../test/support/final_state_builds.dart';
 import 'support/landscape.dart';
 
@@ -108,8 +109,7 @@ void main() {
             await tap(find.byKey(ValueKey('junction-${cell.x}-${cell.y}')));
           }
         }
-        await tap(find.byTooltip('Playback speed 1×'));
-        await tap(find.byTooltip('Playback speed 2×'));
+        await setPlaybackSpeed(tester, 4);
         await tester.tap(find.byTooltip('Play'));
         final result = find.byKey(const ValueKey('maze-delivery-result'));
         final deadline = DateTime.now().add(const Duration(seconds: 24));
