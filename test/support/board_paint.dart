@@ -128,16 +128,13 @@ Future<void> setPlaybackSpeed(WidgetTester tester, num speed) async {
     0.5 => '½×',
     _ => '$speed×',
   };
-  final button = find.byWidgetPredicate(
-    (widget) =>
-        widget is IconButton &&
-        (widget.tooltip?.startsWith('Playback speed ') ?? false),
-  );
-  await tester.tap(button);
-  await tester.pump();
-  await tester.tap(find.widgetWithText(MenuItemButton, label));
-  await tester.pump(); // MenuAnchor applies the selection after this frame.
-  await tester.pump();
+  final target = find.widgetWithText(IconButton, label);
+  final button = find.byTooltip(RegExp('^Playback speed '));
+  for (var tap = 0; tap < 4 && target.evaluate().isEmpty; tap++) {
+    await tester.tap(button);
+    await tester.pump();
+  }
+  expect(target, findsOneWidget);
 }
 
 Iterable<Offset> paintedHalos(WidgetTester tester, SheetStyle style) sync* {

@@ -105,7 +105,7 @@ class PuzzleNavigation extends StatelessWidget {
 
 typedef PuzzleTools = ({IconButton play, List<Widget> actions});
 
-final _playbackSpeeds = {0.25: '¼', 0.5: '½', 1: '1', 2: '2', 4: '4'};
+const _playbackSpeeds = [(0.25, '¼'), (0.5, '½'), (1, '1'), (2, '2'), (4, '4')];
 
 PuzzleTools puzzleTools(
   BuildContext context, {
@@ -133,52 +133,29 @@ PuzzleTools puzzleTools(
     icon: icon,
   );
   final sheet = context.sheet;
-  final multiplier = _playbackSpeeds[playbackSpeed]!;
-  final speedButton = MenuAnchor(
-    consumeOutsideTap: true,
-    semanticLabel: context.t('Playback speed'),
-    style: MenuStyle(
-      backgroundColor: WidgetStatePropertyAll(sheet.paper),
-      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-    ),
-    builder: (context, menu, _) => IconButton(
-      tooltip: context.t('Playback speed {speed}×', {'speed': multiplier}),
-      padding: EdgeInsets.zero,
-      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-      icon: ExcludeSemantics(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            '$multiplier×',
-            style: draftingLettering(
-              17,
-              spacing: 0,
-              weight: FontWeight.w600,
-              color: playbackSpeed == 1 ? color ?? sheet.ink : sheet.signalInk,
-            ),
+  final index = _playbackSpeeds.indexWhere((entry) => entry.$1 == playbackSpeed);
+  final multiplier = _playbackSpeeds[index].$2;
+  final speedButton = IconButton(
+    tooltip: context.t('Playback speed {speed}×', {'speed': multiplier}),
+    padding: EdgeInsets.zero,
+    onPressed: () {
+      final next = (index + 1) % _playbackSpeeds.length;
+      onPlaybackSpeedChanged(_playbackSpeeds[next].$1);
+    },
+    icon: ExcludeSemantics(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          '$multiplier×',
+          style: draftingLettering(
+            17,
+            spacing: 0,
+            weight: FontWeight.w600,
+            color: playbackSpeed == 1 ? color ?? sheet.ink : sheet.signalInk,
           ),
         ),
       ),
     ),
-    menuChildren: [
-      for (final entry in _playbackSpeeds.entries)
-        Semantics(
-          selected: entry.key == playbackSpeed,
-          child: MenuItemButton(
-            onPressed: () => onPlaybackSpeedChanged(entry.key),
-            leadingIcon: SizedBox.square(
-              dimension: 20,
-              child: entry.key == playbackSpeed
-                  ? Icon(Icons.check, size: 20, color: sheet.controlInk)
-                  : null,
-            ),
-            child: Text(
-              '${entry.value}×',
-              style: draftingLettering(17, color: sheet.ink),
-            ),
-          ),
-        ),
-    ],
   );
 
   return (
