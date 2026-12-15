@@ -1069,7 +1069,7 @@ void main() {
         t.getSemantics(lockedGroup).value,
         'Locked. Complete 1.29 Last Collection to unlock',
       );
-      expect(find.text('Complete 1.29'), findsOneWidget);
+      expect(find.text('Complete 1.29'), findsNothing);
       expect(groupHint, findsOneWidget);
       await t.ensureVisible(groupHint);
       await t.longPress(groupHint);
@@ -1082,11 +1082,11 @@ void main() {
         'Locked. Complete 1.5 Second Pass to unlock',
       );
       expect(find.text('SHEET'), findsNothing);
-      expect(find.text('Complete 1.5'), findsOneWidget);
+      expect(find.text('Complete 1.5'), findsNothing);
       expect(find.byTooltip('Complete 1.5 Second Pass to unlock'), findsOneWidget);
       await picker(true, {'second-pass': 3});
       expect(t.getSemantics(locked).value, contains('Start'));
-      expect(find.text('Complete 1.5'), findsNothing);
+      expect(find.byTooltip('Complete 1.5 Second Pass to unlock'), findsNothing);
       expect(
         t.getSemantics(find.bySemanticsLabel('1.5. Second Pass')).value,
         contains('2 of 3 Solution Stars'),

@@ -81,26 +81,15 @@ void main() {
       await store.write({first.progressId: 1});
       await launch();
 
-      void expectLocked(
-        Finder card,
-        String requiredNumber,
-        String requirement,
-      ) {
+      void expectLocked(Finder card, String requirement) {
         expect(
           find
               .descendant(of: card, matching: find.text('LOCKED'))
               .hitTestable(),
           findsOneWidget,
         );
-        expect(
-          find
-              .descendant(
-                of: card,
-                matching: find.text('Complete $requiredNumber'),
-              )
-              .hitTestable(),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Complete '), findsNothing);
+        expect(find.byTooltip(requirement), findsOneWidget);
         expect(tester.widget<InkWell>(card).onTap, isNull);
         final semantics = find.ancestor(
           of: card,
@@ -114,7 +103,7 @@ void main() {
         expect(properties.onTap, isNull);
       }
 
-      expectLocked(group2, finale.number, group2Hint);
+      expectLocked(group2, group2Hint);
       await capture('groups-spaced');
       if (const bool.fromEnvironment('CAPTURE_CAMPAIGN_LOCKS')) {
         await tester.ensureVisible(
@@ -139,7 +128,6 @@ void main() {
       expect(tester.widget<InkWell>(openLevel).onTap, isNotNull);
       expectLocked(
         lockedLevel,
-        second.number,
         'Complete ${second.number} ${second.title} to unlock',
       );
       await capture('levels');

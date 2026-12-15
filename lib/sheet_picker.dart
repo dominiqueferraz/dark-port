@@ -437,17 +437,6 @@ class _SheetPickerState extends State<SheetPicker> {
                     ],
                   ),
                 ),
-                if (prerequisite != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(3, 3, 3, 0),
-                    child: Text(
-                      context.t('Complete {sheet}', {
-                        'sheet': prerequisite.number,
-                      }),
-                      textAlign: TextAlign.center,
-                      style: draftingLettering(12, color: sheet.faint),
-                    ),
-                  ),
               ],
             ),
           ),
