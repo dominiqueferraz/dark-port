@@ -78,6 +78,7 @@ void main() {
       }
 
       await launch();
+      await capture('home');
       await tap(find.text('How to play'));
       expect(find.text('Parts'), findsNothing);
       expect(find.text('Terminals'), findsNothing);

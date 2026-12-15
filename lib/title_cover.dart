@@ -81,41 +81,35 @@ class TitleCover extends StatelessWidget {
           ('How to play', SheetGlyph.help, onHelp),
           ('Settings', SheetGlyph.settings, onSettings),
         ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SizedBox(
-              width: double.infinity,
-              child: CustomPaint(
-                painter: icon == SheetGlyph.play
-                    ? SheetPanelFrame(sheet)
-                    : SheetRule(sheet, bottomOnly: true),
-                child: OutlinedButton(
-                  onPressed: action,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: sheet.controlInk,
-                    iconColor: sheet.controlInk,
-                    side: BorderSide.none,
-                    shape: const RoundedRectangleBorder(),
-                    minimumSize: const Size(44, 48),
-                  ),
-                  child: Row(
-                    children: [
-                      SheetIcon(icon),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          context.t(label),
-                          style: draftingLettering(
-                            16,
-                            color: sheet.isDark ? sheet.ink : null,
-                            spacing: .6,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
+          CustomPaint(
+            painter: icon == SheetGlyph.play
+                ? SheetPanelFrame(sheet)
+                : SheetRule(sheet, bottomOnly: true),
+            child: OutlinedButton(
+              onPressed: action,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: sheet.controlInk,
+                iconColor: sheet.controlInk,
+                side: BorderSide.none,
+                shape: const RoundedRectangleBorder(),
+                minimumSize: const Size(44, kMinInteractiveDimension),
+              ),
+              child: Row(
+                children: [
+                  SheetIcon(icon),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      context.t(label),
+                      style: draftingLettering(
+                        16,
+                        color: sheet.isDark ? sheet.ink : null,
+                        spacing: .6,
+                        weight: FontWeight.w600,
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -135,7 +129,6 @@ class TitleCover extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Align(
-                      alignment: const Alignment(0, -.5),
                       widthFactor: 1,
                       heightFactor: 1,
                       child: Text(

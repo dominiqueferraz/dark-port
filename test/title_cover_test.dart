@@ -89,6 +89,37 @@ void main() {
     }
   });
 
+  testWidgets('home labels are centered between evenly spaced rules', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final size in [const Size(667, 320), const Size(932, 430)]) {
+      await tester.binding.setSurfaceSize(size);
+      for (final style in SheetStyle.playerThemes) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SheetLook(
+              choice: SheetLookChoice(style: style),
+              child: TitleCover(onPlay: () {}, onHelp: () {}, onSettings: () {}),
+            ),
+          ),
+        );
+        final play = tester.getRect(find.widgetWithText(OutlinedButton, 'Play'));
+        var top = play.top;
+        for (final label in ['Play', 'How to play', 'Settings', 'About']) {
+          final text = find.text(label);
+          expect(tester.getCenter(text).dy, closeTo(top + play.height / 2, .01),
+              reason: '$label on ${style.name} at $size');
+          top += play.height;
+          if (label != 'About') {
+            final row = tester.getRect(find.widgetWithText(OutlinedButton, label));
+            expect(row.bottom, closeTo(top, .01));
+          }
+        }
+      }
+    }
+  });
+
   testWidgets(
     'large translated help keeps topics reachable and each page scrollable',
     (tester) async {
@@ -184,7 +215,7 @@ void main() {
       final bounds = tester.getRect(target);
       expect(find.byType(OutlinedButton), findsNWidgets(3));
       expect(bounds.shortestSide, greaterThanOrEqualTo(48));
-      expect(bounds.top, greaterThan(tester.getRect(settings).bottom));
+      expect(bounds.top, tester.getRect(settings).bottom);
       expect(bounds.right, tester.getRect(settings).right);
       await tester.tapAt(bounds.bottomRight - const Offset(4, 4));
       await tester.pumpAndSettle();
