@@ -12,12 +12,22 @@ class PartsTray extends StatelessWidget {
     super.key,
     required this.stock,
     required this.parts,
-    this.scrollDirection = Axis.vertical,
+    required this.belowBoard,
   });
-  final Axis scrollDirection;
+  final bool belowBoard;
   final Iterable<int> stock;
   final List<Widget> parts;
   static const tileHeight = 44.0;
+  static const _gap = 2.0;
+  static const _inset = 3.0;
+  static const _maxRows = 3;
+
+  /// Leave enough room for the full opening inventory at 44 points per tile.
+  static double minimumLowerWidth(int count) =>
+      2 * _inset +
+      ((count + _maxRows - 1) ~/ _maxRows) * (tileHeight + _gap) -
+      _gap;
+
   static const glyphSize = 22.0;
   static const tilePadding = 2.0;
   static const countGap = 2.0;
@@ -29,8 +39,6 @@ class PartsTray extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      const gap = 2.0;
-      const inset = 3.0;
       final scaler = MediaQuery.textScalerOf(context);
       final digits = stock.fold(0, math.max<int>).toString().length;
       // Allow half an em for each condensed count character, including ×.
@@ -39,51 +47,47 @@ class PartsTray extends StatelessWidget {
         tileHeight,
         2 * tilePadding + glyphSize + countGap + countWidth,
       );
-      final horizontal = scrollDirection == Axis.horizontal;
-      final available = box.maxWidth - 2 * inset + gap;
-      final visible = (available / (minWidth + gap)).floor().clamp(1, 4);
-      // Show part of the next column when a long tray can scroll sideways.
-      // Base its pitch on the original inventory so edits never resize a tile.
-      final overflow = horizontal && stock.length > 2 * visible;
-      final columns = horizontal
-          ? math.max(visible, (parts.length + 1) ~/ 2)
-          : visible;
-      final pitch = overflow
-          ? math.max(minWidth + gap, available / (visible + .4))
-          : available / visible;
+      final available = box.maxWidth - 2 * _inset + _gap;
+      final capacity = (available / (minWidth + _gap)).floor();
+      final twoRows = (stock.length + 1) ~/ 2;
+      // Balance a crowded lower tray over three rows. The console reserves
+      // space for full touch targets even when enlarged counts need to fit.
+      final columns = belowBoard
+          ? math.max(
+              4,
+              twoRows <= capacity
+                  ? twoRows
+                  : (stock.length + _maxRows - 1) ~/ _maxRows,
+            )
+          : capacity.clamp(1, 4);
+      final grid = Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: belowBoard ? 1 : _gap,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (parts.isEmpty) const SizedBox(height: 34),
+          for (var i = 0; i < parts.length; i += columns)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _inset),
+              child: Row(
+                spacing: _gap,
+                children: [
+                  for (var j = 0; j < columns; j++)
+                    Expanded(
+                      child: i + j < parts.length
+                          ? parts[i + j]
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+      if (belowBoard) return grid;
       return SingleChildScrollView(
-        scrollDirection: scrollDirection,
         primary: false,
-        padding: EdgeInsets.only(bottom: horizontal ? 0 : 7),
-        child: SizedBox(
-          width: horizontal ? pitch * columns - gap + 2 * inset : box.maxWidth,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Keep a shallow drop target when the last tile leaves the tray.
-              if (parts.isEmpty) const SizedBox(height: 34),
-              for (var i = 0; i < parts.length; i += columns)
-                Padding(
-                  padding: EdgeInsets.only(
-                    left: inset,
-                    right: inset,
-                    bottom: i + columns < parts.length ? gap : 0,
-                  ),
-                  child: Row(
-                    spacing: gap,
-                    children: [
-                      for (var j = 0; j < columns; j++)
-                        Expanded(
-                          child: i + j < parts.length
-                              ? parts[i + j]
-                              : const SizedBox.shrink(),
-                        ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
+        padding: const EdgeInsets.only(bottom: 7),
+        child: grid,
       );
     },
   );

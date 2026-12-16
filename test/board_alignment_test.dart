@@ -232,6 +232,15 @@ void main() {
             expect(console.top - pane.bottom, closeTo(8, .01));
             expect(console.left, pane.left);
             expect(console.right, pane.right);
+            final tray = tester.getRect(find.byKey(const ValueKey('tray-frame')));
+            final toolbar = tester.getRect(find.byKey(const ValueKey('edit-toolbar-frame')));
+            expect(tray.bottom, lessThanOrEqualTo(toolbar.top));
+            for (final tool in sheet.stock.keys) {
+              final tile = tester.getRect(find.byKey(ValueKey('tool-${tool.name}')));
+              final reason = '${sheet.number} ${tool.name} at $size in ${style.id}';
+              expect(tray.intersect(tile), tile, reason: reason);
+              expect(tile.shortestSide, greaterThanOrEqualTo(44), reason: reason);
+            }
           } else {
             expect(pane.top, screen.top + frameInset);
             expect(pane.bottom, screen.bottom - frameInset);

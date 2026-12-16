@@ -97,39 +97,52 @@ void main() {
   );
 
   testWidgets(
-    'a long lower tray scrolls sideways with large text and fixed controls',
+    'long lower trays show the full stock without scrolling at every text size',
     (t) async {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
-      final sheet = allMazeSheets.singleWhere((s) => s.number == '5.20');
-      for (final size in [folded, unfolded, tablet]) {
-        resize(t, size);
-        await showSheet(t, sheet, SheetStyle.harbourEnamel, scale: 1.5);
-        final tray = find.byType(PartsTray);
-        expect(t.widget<PartsTray>(tray).scrollDirection, Axis.horizontal);
-        final playButton = t.getRect(find.byTooltip('Play'));
-        final panel = t.getRect(keyed('puzzle-info'));
-        final first = keyed('tool-${sheet.stock.keys.first.name}');
-        final last = keyed('tool-${sheet.stock.keys.last.name}');
-        // Resizing preserves the offset from the previous swipe.
-        await t.ensureVisible(first);
-        await t.pumpAndSettle();
-        expect(first.hitTestable(), findsOneWidget, reason: '$size');
-        expect(last.hitTestable(), findsNothing);
-        await t.drag(first, const Offset(-800, 0));
-        await t.pumpAndSettle();
-        expect(last.hitTestable(), findsOneWidget);
-        expect(keyed('part-drag-preview'), findsNothing);
-        for (final tool in sheet.stock.keys) {
-          final tile = keyed('tool-${tool.name}');
-          await t.ensureVisible(tile);
-          await t.pumpAndSettle();
-          expect(tile.hitTestable(), findsOneWidget);
-          final rect = t.getRect(tile);
-          expect(panel.contains(rect.center), isTrue);
-          expect(rect.bottom, lessThan(playButton.top));
+      for (final sheet in allMazeSheets.where((s) => s.stock.length > 8)) {
+        for (final size in [folded, unfolded, tablet]) {
+          resize(t, size);
+          for (final scale in GameTextSize.values) {
+            for (final style in SheetStyle.playerThemes) {
+              await showSheet(t, sheet, style, scale: scale.factor);
+              final tray = find.byType(PartsTray);
+              final lower = t.widget<PartsTray>(tray).belowBoard;
+              final reason = '${sheet.number} $size $scale ${style.id}';
+              if (sheet.number == '5.20') expect(lower, isTrue, reason: reason);
+              if (!lower) continue;
+              expect(
+                find.descendant(of: tray, matching: find.byType(Scrollable)),
+                findsNothing,
+              );
+              final bounds = t.getRect(tray);
+              final controls = t.getRect(keyed('edit-toolbar-frame'));
+              final header = t.getRect(find.byType(PuzzleNavigation));
+              expect(header.width, greaterThanOrEqualTo(235.75));
+              expect(bounds.left, controls.left);
+              expect(bounds.right, controls.right);
+              expect(bounds.bottom, lessThanOrEqualTo(controls.top));
+              final rows = <double>{};
+              for (final tool in sheet.stock.keys) {
+                final tile = keyed('tool-${tool.name}');
+                expect(tile.hitTestable(), findsOneWidget, reason: reason);
+                final rect = t.getRect(tile);
+                expect(bounds.intersect(rect), rect, reason: reason);
+                expect(
+                  rect.shortestSide,
+                  greaterThanOrEqualTo(44),
+                  reason: reason,
+                );
+                rows.add(rect.top);
+              }
+              expect(rows.length, lessThanOrEqualTo(3));
+              if (sheet.number == '5.20') {
+                expect(rows.length, size == tablet ? 2 : 3, reason: reason);
+              }
+            }
+          }
         }
-        expect(t.getRect(find.byTooltip('Play')), playButton);
       }
     },
   );
@@ -183,13 +196,13 @@ void main() {
           // A short window switches the running board to a side tray.
           await changeSize(const Size(852, 393));
           expect(
-            t.widget<PartsTray>(find.byType(PartsTray)).scrollDirection,
-            Axis.vertical,
+            t.widget<PartsTray>(find.byType(PartsTray)).belowBoard,
+            isFalse,
           );
           await changeSize(unfolded);
           expect(
-            t.widget<PartsTray>(find.byType(PartsTray)).scrollDirection,
-            Axis.horizontal,
+            t.widget<PartsTray>(find.byType(PartsTray)).belowBoard,
+            isTrue,
           );
           await t.pump(beat * expectedBeats);
           final result = keyed('maze-delivery-result');

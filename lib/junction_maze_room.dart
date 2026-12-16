@@ -736,7 +736,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     );
   }
 
-  Widget _trayTile(BuildContext context, BuildTool tool, Axis scrollDirection) {
+  Widget _trayTile(BuildContext context, BuildTool tool, bool belowBoard) {
     final sheet = context.sheet;
     final enabled = run.canBuild;
     final chosen = enabled && activeTool == tool;
@@ -793,10 +793,10 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ),
       ),
     );
-    // Swiping along the tray scrolls. Dragging toward the board picks up a part.
+    // Only the side tray needs to reserve vertical swipes for scrolling.
     return _draggablePart(
       tool: tool,
-      affinity: scrollDirection == Axis.horizontal ? Axis.vertical : Axis.horizontal,
+      affinity: belowBoard ? null : Axis.horizontal,
       child: tile,
     );
   }
@@ -1095,14 +1095,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         },
       ),
       objective: PuzzleObjective(run),
-      trayBuilder: (scrollDirection) => PartsTray(
-        scrollDirection: scrollDirection,
-        stock: widget.sheet.stock.values,
-        parts: [
-          for (final tool in widget.sheet.stock.keys)
-            if (run.build.remaining(tool) > 0) _trayTile(context, tool, scrollDirection),
-        ],
-      ),
+      stock: widget.sheet.stock.values,
+      partBuilder: (belowBoard) => [
+        for (final tool in widget.sheet.stock.keys)
+          if (run.build.remaining(tool) > 0) _trayTile(context, tool, belowBoard),
+      ],
       tools: puzzleTools(
         context,
         onPlay: play,
@@ -1202,7 +1199,7 @@ const playbackSpeedRule =
 const playAgainRule =
     'After a run, tap Play Again to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.';
 const trayRule =
-    'The tray sits beside or below the board. Swipe up or down in a side tray, or sideways in a lower tray. Drag a part toward the board to place it. Hold it for its rule. Used-up parts disappear. During playback the rest dim. Tap Rewind to use them again.';
+    'Below the board, the tray shows all parts at once. In a side tray, swipe up or down to see more. Drag a part onto the board to place it. Hold it for its rule. Used-up parts disappear. During playback the rest dim. Tap Rewind to use them again.';
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. CLK applies turns for the next beat. Opposite turns on the same target cancel.';
 const clockTargetRule =

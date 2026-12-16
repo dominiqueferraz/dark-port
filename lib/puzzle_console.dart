@@ -184,7 +184,8 @@ class PuzzleConsole extends StatelessWidget {
     required this.title,
     this.titleMark,
     this.status,
-    required this.trayBuilder,
+    required this.stock,
+    required this.partBuilder,
     this.lessonTarget,
     this.cellCenter,
     this.trayRegionKey,
@@ -200,7 +201,8 @@ class PuzzleConsole extends StatelessWidget {
   /// Natural board dimensions, before extending any stationary leads.
   final Size fieldSize;
   final Widget Function({required bool limitSpacing}) boardBuilder;
-  final Widget Function(Axis scrollDirection) trayBuilder;
+  final Iterable<int> stock;
+  final List<Widget> Function(bool belowBoard) partBuilder;
   final Widget header;
   final Widget objective;
   final PuzzleTools tools;
@@ -237,11 +239,14 @@ class PuzzleConsole extends StatelessWidget {
           final top = math.max(insets.top, frameInset);
           final bottom = math.max(insets.bottom, frameInset);
           final height = bounds.maxHeight - top - bottom;
+          final minTrayWidth = PartsTray.minimumLowerWidth(stock.length);
+          final columnSpace = safeWidth - 2 * _panelPadding - dividerWidth;
+          final minToolbar = toolbarWidth - 2 * _panelPadding;
           final adaptive =
               bounds.maxHeight >= 450 &&
               height >= 400 &&
-              safeWidth >= 2 * toolbarWidth + dividerWidth;
-          // Allow a two-line objective above three terminal readings. Keep two
+              columnSpace >= minToolbar + math.max(minToolbar, minTrayWidth);
+          // Allow a two-line objective above three terminal readings. Keep three
           // tray rows and the playback strip visible even with enlarged labels.
           final textExtra = math.max(
             0.0,
@@ -274,6 +279,7 @@ class PuzzleConsole extends StatelessWidget {
             below: below,
             height: below ? panelHeight : safeHeight - 2 * frameInset,
             dividerWidth: dividerWidth,
+            trayWidth: math.max(columnSpace / 2, minTrayWidth),
           );
           final rule = BorderSide(color: sheet.fineRule);
           return Padding(
@@ -347,6 +353,7 @@ class PuzzleConsole extends StatelessWidget {
     required bool below,
     required double height,
     required double dividerWidth,
+    required double trayWidth,
   }) {
     final compact = height < 360;
     final sectionGap = compact ? 0.0 : 8.0;
@@ -392,7 +399,11 @@ class PuzzleConsole extends StatelessWidget {
             ),
             SizedBox(height: controlGap),
             Flexible(
-              child: trayBuilder(below ? Axis.horizontal : Axis.vertical),
+              child: PartsTray(
+                belowBoard: below,
+                stock: stock,
+                parts: partBuilder(below),
+              ),
             ),
           ],
         ),
@@ -425,7 +436,8 @@ class PuzzleConsole extends StatelessWidget {
                   thickness: 1,
                   color: context.sheet.fineRule,
                 ),
-                Expanded(
+                SizedBox(
+                  width: trayWidth,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [inventory, controls],

@@ -100,7 +100,7 @@ MazeSheet _dispatchFinale({required int group, bool replyCrossing = false}) {
         ? 'Choose which trip-switch lead moves the rail for the returning radio bit. The token needs the same rail.'
         : null,
     objective: switch (group) {
-      5 => 'Use the same sliding plate for the token-bearing bit and the radio reply. Register 0 at B0 and carry the token to A1.',
+      5 => 'Use one plate for T1 and the radio reply. Log 0 at B0. Take T1 to A1.',
       _ => 'Register a radio-delivered 0 at B0 and carry the token by fiber to A1.',
     },
     finalStateGoal: group >= 4
