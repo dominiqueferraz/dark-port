@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:material_ui/material_ui.dart';
 
 import 'drafting_controls.dart';
@@ -38,9 +39,12 @@ class SheetPicker extends StatefulWidget {
 class _SheetPickerState extends State<SheetPicker> {
   final scroll = ScrollController();
   final focusKey = GlobalKey();
-  @override
-  void initState() {
-    super.initState();
+  (Size, double, MazeSheet)? _focusedLayout;
+
+  void _revealFocusOnResize(Size size, double scale, MazeSheet focus) {
+    final layout = (size, scale, focus);
+    if (_focusedLayout == layout) return;
+    _focusedLayout = layout;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = focusKey.currentContext;
       if (target != null) Scrollable.ensureVisible(target, alignment: .5);
@@ -99,14 +103,19 @@ class _SheetPickerState extends State<SheetPicker> {
                     1.0,
                     MediaQuery.textScalerOf(context).scale(13) / 13,
                   );
-                  if (!widget.inGroup &&
-                      box.maxWidth >= 680 &&
-                      box.maxHeight >= 450) {
-                    return _groupRows(context, box, scale);
+                  if (widget.inGroup) {
+                    _revealFocusOnResize(box.biggest, scale, focus);
                   }
-                  final side = (widget.inGroup
-                      ? (box.maxHeight < 350 ? 68.0 : 84.0)
-                      : 116.0) * scale;
+                  if (box.maxWidth >= 680 && box.maxHeight >= 450) {
+                    return widget.inGroup
+                        ? _puzzlePath(context, box, scale, levels, focus, next)
+                        : _groupRows(context, box, scale);
+                  }
+                  final side =
+                      (widget.inGroup
+                          ? (box.maxHeight < 350 ? 68.0 : 84.0)
+                          : 116.0) *
+                      scale;
                   final height = math.max(box.maxHeight, side + 120 * scale);
                   return SingleChildScrollView(
                     child: Scrollbar(
@@ -164,14 +173,83 @@ class _SheetPickerState extends State<SheetPicker> {
     );
   }
 
+  Widget _puzzlePath(
+    BuildContext context,
+    BoxConstraints box,
+    double scale,
+    List<MazeSheet> levels,
+    MazeSheet focus,
+    MazeSheet? next,
+  ) {
+    // Reserve space outside the captions for the two bends.
+    const gutter = 28.0;
+    final available = box.maxWidth - 2 * gutter;
+    final preferred = levels.length <= 21 ? 7 : 8;
+    final columns = (available / (86 * scale)).floor().clamp(2, preferred);
+    final rows = (levels.length / columns).ceil();
+    final stride = math.min(144 * scale, available / columns);
+    final side = math
+        .min(stride - 22, box.maxHeight / rows - 56 * scale)
+        .clamp(68 * scale, 100 * scale);
+    final gap = box.maxHeight > 640 ? 26.0 : 16.0;
+
+    Widget pathRow(int index) {
+      final reverse = index.isOdd;
+      final entries = levels.skip(index * columns).take(columns);
+      return CustomPaint(
+        painter: _PuzzlePathRow(
+          context.sheet,
+          y: side / 2,
+          reverse: reverse,
+          first: index == 0,
+          last: index == rows - 1,
+          endInset: (columns - entries.length) * stride / 2,
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(bottom: index == rows - 1 ? 0 : gap),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            textDirection: reverse ? TextDirection.rtl : TextDirection.ltr,
+            children: [
+              for (final level in entries)
+                SizedBox(
+                  key: level == focus ? focusKey : null,
+                  width: stride,
+                  child: _sheetCard(context, level, side, level == next),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return CustomPaint(
+      painter: _RegisterGrid(context.sheet),
+      child: Center(
+        child: SizedBox(
+          width: columns * stride + 2 * gutter,
+          child: FocusTraversalGroup(
+            policy: WidgetOrderTraversalPolicy(),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [for (var i = 0; i < rows; i++) pathRow(i)],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _groupRows(BuildContext context, BoxConstraints box, double scale) {
     final columns = (mazeGroups.length + 1) ~/ 2;
     // Allow two lines of caption per card and a quarter-card gap between rows.
     final availableHeight = box.maxHeight - 2 * (7 + 36 * scale) - 24;
-    final side = math.min(
-      (box.maxWidth - 32) / columns - 36,
-      availableHeight / 2.25,
-    ).clamp(116.0, 204.0);
+    final side = math
+        .min((box.maxWidth - 32) / columns - 36, availableHeight / 2.25)
+        .clamp(116.0, 204.0);
     Widget row(Iterable<MazeGroup> groups) => _registerRow(
       context,
       side: side,
@@ -299,6 +377,7 @@ class _SheetPickerState extends State<SheetPicker> {
       key: ValueKey('open-${level.progressId}'),
       title: title,
       number: level.number,
+      order: level.slot,
       status: status,
       prerequisite: unlocked ? null : prerequisiteFor(level),
       starLabel: context.t('{earned} of {total} Solution Stars', {
@@ -330,6 +409,7 @@ class _SheetPickerState extends State<SheetPicker> {
     bool large = false,
     required String title,
     required String number,
+    int? order,
     required String status,
     required MazeSheet? prerequisite,
     required String starLabel,
@@ -347,6 +427,7 @@ class _SheetPickerState extends State<SheetPicker> {
           });
     return Semantics(
       button: true,
+      sortKey: order == null ? null : OrdinalSortKey(order.toDouble()),
       enabled: !locked,
       label: scene == null
           ? '$number. $title'
@@ -482,7 +563,11 @@ class _SheetPickerState extends State<SheetPicker> {
                         child: Text(
                           title.toUpperCase(),
                           textAlign: TextAlign.center,
-                          style: draftingLettering(large ? 15 : 12, spacing: .5),
+                          style: draftingLettering(
+                            large ? 15 : 12,
+                            color: sheet.ink,
+                            spacing: .5,
+                          ),
                         ),
                       ),
                       if (complete) const SheetCompletionTick(size: 14),
@@ -534,4 +619,77 @@ class _RegisterLine extends CustomPainter {
   @override
   bool shouldRepaint(_RegisterLine old) =>
       sheet != old.sheet || y != old.y || inset != old.inset;
+}
+
+/// Each row draws up to the next row's top edge. Using the laid-out height
+/// keeps the turns joined even when translated captions wrap differently.
+class _PuzzlePathRow extends CustomPainter {
+  const _PuzzlePathRow(
+    this.sheet, {
+    required this.y,
+    required this.reverse,
+    required this.first,
+    required this.last,
+    required this.endInset,
+  });
+
+  final SheetStyle sheet;
+  final double y, endInset;
+  final bool reverse, first, last;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    if (reverse) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    const edge = 10.0, radius = 18.0;
+    final exit = size.width - edge - endInset;
+    final ink = Paint()
+      ..color = sheet.ink
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    final line = Path();
+    if (first) {
+      line.moveTo(edge, y);
+    } else {
+      line
+        ..moveTo(edge, 0)
+        ..lineTo(edge, y - radius)
+        ..quadraticBezierTo(edge, y, edge + radius, y);
+    }
+    if (last) {
+      line.lineTo(exit - 5, y);
+    } else {
+      line
+        ..lineTo(exit - radius, y)
+        ..quadraticBezierTo(exit, y, exit, y + radius)
+        ..lineTo(exit, size.height);
+    }
+    canvas.drawPath(line, ink);
+    if (first) {
+      canvas.drawCircle(Offset(edge, y), 5, Paint()..color = sheet.ink);
+    }
+    if (last) {
+      canvas.drawCircle(Offset(exit, y), 5, ink);
+    } else {
+      final mid = y + size.height / 2;
+      final arrow = Path()
+        ..moveTo(exit - 5, mid - 3)
+        ..lineTo(exit, mid + 3)
+        ..lineTo(exit + 5, mid - 3);
+      canvas.drawPath(arrow, ink..strokeCap = StrokeCap.round);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PuzzlePathRow old) =>
+      old.sheet != sheet ||
+      old.y != y ||
+      old.reverse != reverse ||
+      old.first != first ||
+      old.last != last ||
+      old.endInset != endInset;
 }
