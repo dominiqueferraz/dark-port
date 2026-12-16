@@ -118,7 +118,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   Expanded(
                     child: TabBarView(
-                      children: [for (final (_, page) in tabs) page],
+                      children: [
+                        for (final (_, page) in tabs)
+                          Align(
+                            alignment: Alignment.topCenter,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 520),
+                              child: page,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ],
@@ -319,80 +328,75 @@ class _ThemeChoices extends StatelessWidget {
     primary: false,
     padding: const EdgeInsets.symmetric(vertical: 12),
     children: [
-      Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            spacing: 14,
-            children: [
-              _SettingsRow(
-                label: context.t('Appearance'),
-                control: SegmentedButton<ThemeMode>(
-                  expandedInsets: EdgeInsets.zero,
-                  segments: [
-                    for (final (mode, label) in [
-                      (ThemeMode.system, 'System'),
-                      (ThemeMode.light, 'Light'),
-                      (ThemeMode.dark, 'Dark'),
-                    ])
-                      ButtonSegment(value: mode, label: Text(context.t(label))),
-                  ],
-                  selected: {look.appearance},
-                  showSelectedIcon: false,
-                  style: SegmentedButton.styleFrom(
-                    textStyle: draftingControlLettering,
-                    foregroundColor: context.sheet.ink,
-                    selectedForegroundColor: context.sheet.paper,
-                    selectedBackgroundColor: context.sheet.controlInk,
-                    shape: const RoundedRectangleBorder(),
-                    side: BorderSide(color: context.sheet.fineRule, width: .9),
-                    minimumSize: const Size(0, kMinInteractiveDimension),
-                  ),
-                  onSelectionChanged: onChanged == null
-                      ? null
-                      : (modes) =>
-                            onChanged!(look.copyWith(appearance: modes.single)),
-                ),
+      Column(
+        spacing: 14,
+        children: [
+          _SettingsRow(
+            label: context.t('Appearance'),
+            control: SegmentedButton<ThemeMode>(
+              expandedInsets: EdgeInsets.zero,
+              segments: [
+                for (final (mode, label) in [
+                  (ThemeMode.system, 'System'),
+                  (ThemeMode.light, 'Light'),
+                  (ThemeMode.dark, 'Dark'),
+                ])
+                  ButtonSegment(value: mode, label: Text(context.t(label))),
+              ],
+              selected: {look.appearance},
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                textStyle: draftingControlLettering,
+                foregroundColor: context.sheet.ink,
+                selectedForegroundColor: context.sheet.paper,
+                selectedBackgroundColor: context.sheet.controlInk,
+                shape: const RoundedRectangleBorder(),
+                side: BorderSide(color: context.sheet.fineRule, width: .9),
+                minimumSize: const Size(0, kMinInteractiveDimension),
               ),
-              _SettingsRow(
-                label: context.t('Theme'),
-                labelTopPadding: _ThemeCard.padding,
-                control: LayoutBuilder(
-                  builder: (context, constraints) {
-                    const gap = 12.0;
-                    final minWidth = MediaQuery.textScalerOf(context)
-                        .scale(180);
-                    final twoAcross =
-                        constraints.maxWidth >= 2 * minWidth + gap;
-                    final width = twoAcross
-                        ? (constraints.maxWidth - gap) / 2
-                        : constraints.maxWidth;
-                    return Wrap(
-                      spacing: gap,
-                      runSpacing: gap,
-                      children: [
-                        for (final theme in SheetStyle.playerThemes)
-                          SizedBox(
-                            width: width,
-                            child: _ThemeCard(
-                              theme: theme.playerPalette(
-                                context.sheet.brightness,
-                              ),
-                              selected: look.style.playerTheme == theme,
-                              onTap: onChanged == null
-                                  ? null
-                                  : () =>
-                                        onChanged!(look.copyWith(style: theme)),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
+              onSelectionChanged: onChanged == null
+                  ? null
+                  : (modes) =>
+                        onChanged!(look.copyWith(appearance: modes.single)),
+            ),
           ),
-        ),
+          _SettingsRow(
+            label: context.t('Theme'),
+            labelTopPadding: _ThemeCard.padding,
+            control: LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 12.0;
+                final minWidth = MediaQuery.textScalerOf(context)
+                    .scale(180);
+                final twoAcross =
+                    constraints.maxWidth >= 2 * minWidth + gap;
+                final width = twoAcross
+                    ? (constraints.maxWidth - gap) / 2
+                    : constraints.maxWidth;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final theme in SheetStyle.playerThemes)
+                      SizedBox(
+                        width: width,
+                        child: _ThemeCard(
+                          theme: theme.playerPalette(
+                            context.sheet.brightness,
+                          ),
+                          selected: look.style.playerTheme == theme,
+                          onTap: onChanged == null
+                              ? null
+                              : () =>
+                                    onChanged!(look.copyWith(style: theme)),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
       ),
     ],
   );

@@ -108,7 +108,6 @@ class _SheetPickerState extends State<SheetPicker> {
                   final stride = (!widget.inGroup ? 148 : 116) * scale,
                       margin = 18 * scale;
                   final height = math.max(box.maxHeight, side + 120 * scale);
-                  final top = (height - side - 44 * scale) * .44;
                   return SingleChildScrollView(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(minHeight: height),
@@ -120,46 +119,46 @@ class _SheetPickerState extends State<SheetPicker> {
                           controller: scroll,
                           scrollDirection: Axis.horizontal,
                           child: ConstrainedBox(
-                            constraints: BoxConstraints(minWidth: box.maxWidth),
+                            constraints: BoxConstraints(
+                              minWidth: box.maxWidth,
+                              minHeight: height,
+                            ),
                             child: CustomPaint(
-                              painter: _RegisterLine(
-                                context.sheet,
-                                top + side / 2,
-                                margin,
-                              ),
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  margin,
-                                  top,
-                                  margin,
-                                  0,
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (!widget.inGroup)
-                                      for (final item in mazeGroups)
-                                        SizedBox(
-                                          width: stride,
-                                          child: _groupCard(
-                                            context,
-                                            side,
-                                            item,
-                                          ),
-                                        )
-                                    else
-                                      for (final level in levels)
-                                        SizedBox(
-                                          key: level == focus ? focusKey : null,
-                                          width: stride,
-                                          child: _sheetCard(
-                                            context,
-                                            level,
-                                            side,
-                                            level == next,
-                                          ),
-                                        ),
-                                  ],
+                              painter: _RegisterGrid(context.sheet),
+                              child: Center(
+                                child: CustomPaint(
+                                  painter: _RegisterLine(context.sheet, side / 2, margin),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: margin),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        if (!widget.inGroup)
+                                          for (final item in mazeGroups)
+                                            SizedBox(
+                                              width: stride,
+                                              child: _groupCard(
+                                                context,
+                                                side,
+                                                item,
+                                              ),
+                                            )
+                                        else
+                                          for (final level in levels)
+                                            SizedBox(
+                                              key: level == focus ? focusKey : null,
+                                              width: stride,
+                                              child: _sheetCard(
+                                                context,
+                                                level,
+                                                side,
+                                                level == next,
+                                              ),
+                                            ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -446,10 +445,10 @@ class _SheetPickerState extends State<SheetPicker> {
   }
 }
 
-class _RegisterLine extends CustomPainter {
-  const _RegisterLine(this.sheet, this.y, this.inset);
+class _RegisterGrid extends CustomPainter {
+  const _RegisterGrid(this.sheet);
   final SheetStyle sheet;
-  final double y, inset;
+
   @override
   void paint(Canvas canvas, Size size) {
     final ink = Paint()..color = sheet.grid.withValues(alpha: .7);
@@ -458,8 +457,20 @@ class _RegisterLine extends CustomPainter {
         canvas.drawCircle(Offset(x, row), .8, ink);
       }
     }
+  }
+
+  @override
+  bool shouldRepaint(_RegisterGrid old) => sheet != old.sheet;
+}
+
+class _RegisterLine extends CustomPainter {
+  const _RegisterLine(this.sheet, this.y, this.inset);
+  final SheetStyle sheet;
+  final double y, inset;
+  @override
+  void paint(Canvas canvas, Size size) {
     final start = Offset(inset, y), end = Offset(size.width - inset, y);
-    ink
+    final ink = Paint()
       ..color = sheet.ink
       ..strokeWidth = 1.4;
     canvas.drawLine(start, end, ink);

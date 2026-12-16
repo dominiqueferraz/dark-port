@@ -56,6 +56,22 @@ Future<Rect> _sampleInk(WidgetTester tester, Finder sample) async {
 }
 
 void main() {
+  testWidgets('wide settings tabs use the same centered column', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final size in const [Size(951, 669), Size(1210, 834)]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpWidget(MaterialApp(
+        home: SettingsScreen(onResetProgress: () async => true),
+      ));
+      for (final tab in ['General', 'Themes', 'Audio', 'Progress']) {
+        await _tap(tester, find.text(tab));
+        final page = tester.getRect(find.byKey(PageStorageKey(tab)));
+        expect(page.center.dx, closeTo(size.width / 2, 1), reason: tab);
+        expect(page.width, 520, reason: tab);
+      }
+    }
+  });
+
   testWidgets('settings tabs share label and control lanes', (tester) async {
     await tester.binding.setSurfaceSize(const Size(667, 375));
     addTearDown(() => tester.binding.setSurfaceSize(null));

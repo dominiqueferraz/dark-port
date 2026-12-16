@@ -11,6 +11,61 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('the register centers cards and scrolls on narrow screens', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final style in SheetStyle.playerPalettes) {
+      for (final size in const [
+        Size(1210, 834),
+        Size(1366, 1024),
+        Size(951, 669),
+        Size(678, 466),
+      ]) {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SheetLook(
+              choice: SheetLookChoice(style: style),
+              child: SheetPicker(
+                key: ValueKey(style),
+                stars: const {},
+                inGroup: false,
+                onBack: () {},
+                onOpen: (_) {},
+                onGroup: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final first = find.byKey(const ValueKey('group-1'));
+        final last = find.byKey(ValueKey('group-${mazeGroups.length}'));
+        final row = tester.getRect(first).expandToInclude(tester.getRect(last));
+        final viewport = tester.getRect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is SingleChildScrollView &&
+                widget.scrollDirection == Axis.horizontal,
+          ),
+        );
+        expect(row.center.dy, closeTo(viewport.center.dy, 1));
+        if (row.width <= viewport.width) {
+          expect(row.center.dx, closeTo(size.width / 2, 1));
+          expect(viewport.contains(row.topLeft), isTrue);
+          expect(viewport.contains(row.bottomRight), isTrue);
+        } else {
+          expect(first.hitTestable(), findsOneWidget);
+          await tester.ensureVisible(last);
+          await tester.pumpAndSettle();
+          expect(last.hitTestable(), findsOneWidget);
+          await tester.ensureVisible(first);
+          await tester.pumpAndSettle();
+        }
+      }
+    }
+  });
+
   testWidgets('group cards and headers use distinct artwork for each theme', (
     tester,
   ) async {

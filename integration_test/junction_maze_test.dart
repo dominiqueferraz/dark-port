@@ -122,7 +122,7 @@ void main() {
         find.byTooltip('Complete ${secondPass.number} Second Pass to unlock'),
         findsOneWidget,
       );
-      expect(find.text('Complete ${secondPass.number}'), findsOneWidget);
+      expect(find.text('Complete ${secondPass.number}'), findsNothing);
       expect(
         tester
             .widget<InkWell>(find.byKey(const ValueKey('open-return-crossing')))

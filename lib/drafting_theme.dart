@@ -66,17 +66,8 @@ class DraftingSheetFrame extends CustomPainter {
   /// Inner edge of the heavy frame line, measured from the sheet's edge.
   static const frameEdge = 5.8;
 
-  /// Paper kept clear on each side of the info panel in a lesson sheet:
-  /// between the drawing and the panel, and between the panel and frame.
-  static const panelGap = 14.0;
-
-  /// Space between the heavy frame line and a sheet's contents.
-  static const contentPadding = EdgeInsets.fromLTRB(
-    13,
-    13,
-    frameEdge + panelGap,
-    13,
-  );
+  /// Keep menu contents centered inside the frame.
+  static const contentPadding = EdgeInsets.all(13);
 
   @override
   void paint(Canvas canvas, Size size) {
