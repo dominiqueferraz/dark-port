@@ -716,6 +716,13 @@ void main() {
             }
           }
           var previousRight = footer.left;
+          final speed = t.getRect(find.byTooltip('Playback speed 1×'));
+          expect(speed.width, greaterThanOrEqualTo(35));
+          expect(speed.top - footer.top, 4);
+          expect(speed.bottom, footer.bottom);
+          for (var i = 0; i < 5; i++) {
+            expect(t.getCenter(bottomRules.at(i)).dy, speed.center.dy);
+          }
           for (final label in [
             'Play',
             'Playback speed 1×',
@@ -728,7 +735,13 @@ void main() {
               (w) => w is IconButton && w.tooltip == label,
             ));
             expect(button.left, greaterThanOrEqualTo(previousRight - .01));
-            expect(button.width, greaterThanOrEqualTo(35));
+            if (label == 'Play') {
+              expect(button.width, greaterThanOrEqualTo(56));
+              expect(button.right, lessThan(speed.left));
+            } else {
+              expect(button.width, closeTo(speed.width, .01));
+            }
+            expect(button.center.dy, speed.center.dy);
             expect(button.height, consoleButtonSize.height);
             previousRight = button.right;
           }
@@ -759,14 +772,6 @@ void main() {
           expect(find.byTooltip('Home'), findsNothing);
           expect(info.bottom - footer.bottom, header.top - info.top);
           expect(footer.top, greaterThan(header.bottom));
-          expect(
-            t.getCenter(find.byTooltip('Play')).dx,
-            t.getCenter(find.byTooltip('Back to group')).dx,
-          );
-          expect(
-            t.getCenter(find.byTooltip('Erase')).dx,
-            t.getCenter(find.byTooltip('Settings')).dx,
-          );
           final objective = find.text(
             sheet.objective
                 .replaceAll('{pattern}', 'these bits')
@@ -932,12 +937,12 @@ void main() {
             of: tiles.first,
             matching: find.byType(SingleChildScrollView),
           );
-          expect(t.getRect(inventoryViewport).top - headingRect.bottom, closeTo(6, .01));
-          expect(firstTileRect.top - headingRect.bottom, closeTo(6, .01));
+          expect(t.getRect(inventoryViewport).top - headingRect.bottom, closeTo(4, .01));
+          expect(firstTileRect.top - headingRect.bottom, closeTo(4, .01));
           final titleHeading = find.byKey(const ValueKey('puzzle-title'));
           final trayText = find.descendant(of: trayHeading, matching: find.text('Tray'));
           final trayGap = t.getRect(trayHeading).bottom - t.getRect(trayText).bottom;
-          expect(trayGap, closeTo(4, .01), reason: sheet.number);
+          expect(trayGap, closeTo(3, .01), reason: sheet.number);
           expect(
             t.getRect(titleHeading).bottom - title.bottom,
             closeTo(trayGap, .01),
@@ -969,7 +974,7 @@ void main() {
             final tile = find.byKey(ValueKey('tool-${tool.name}'));
             await checkVisible(tile);
             expect(t.getRect(trayHeading), headingRect);
-            expect(t.getRect(tile).top - headingRect.bottom, greaterThanOrEqualTo(5.99));
+            expect(t.getRect(tile).top - headingRect.bottom, greaterThanOrEqualTo(3.99));
             final shape = t.widget<TextButton>(tile).style!.shape!.resolve({});
             expect(shape!.side.style, BorderStyle.none);
             final size = t.getSize(tile);

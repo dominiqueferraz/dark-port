@@ -53,8 +53,13 @@ void main() {
           );
         }
 
-        await tester.tap(find.byTooltip('Play'));
+        final playTarget = tester.getRect(find.byTooltip('Play'));
+        final toolbar = tester.getRect(find.byKey(const ValueKey('edit-toolbar-frame')));
+        expect(playTarget.top - toolbar.top, 8);
+        expect(playTarget.width, greaterThanOrEqualTo(56));
+        await tester.tapAt(playTarget.centerRight - const Offset(1, 0));
         await tester.pump();
+        expect(find.byTooltip('Playback speed 1×'), findsOneWidget);
         final beat = JunctionMazeRoom.beatDurationFor(sheet);
         await tester.pump(beat);
         expect(anchor(), opening, reason: 'during playback');

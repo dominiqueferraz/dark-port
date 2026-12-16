@@ -1103,8 +1103,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
             ? 'Play Again'
             : 'Play',
         playIcon: playing
-            ? const Icon(Icons.pause, size: 20)
-            : const SheetIcon(SheetGlyph.play),
+            ? const Icon(Icons.pause, size: 24)
+            : const SheetIcon(SheetGlyph.play, size: 24),
         playbackSpeed: playbackSpeed,
         onPlaybackSpeedChanged: (speed) =>
             setState(() => playbackSpeed = speed),
@@ -1189,7 +1189,7 @@ const moveFittingRule =
 const fittingSignalRule =
     'Watch for a brief outline as the bit reaches a fitting and it acts. NOT pulses when it flips the bit. CLK pulses when a 1 commands a turn. TX pulses when it sends, RX when it captures a call, and DET when the beam reaches its lens. Delivery stations pulse when they accept an arrival.';
 const playbackSpeedRule =
-    'Tap the multiplier beside Play to cycle through 1×, 2×, 4×, ¼× and ½×. The whole board changes speed and beat counts stay the same.';
+    'Tap the multiplier to the right of the round Play button to cycle through 1×, 2×, 4×, ¼× and ½×. The whole board changes speed and beat counts stay the same.';
 const playAgainRule =
     'After a run, tap Play Again to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.';
 const trayRule =

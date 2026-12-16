@@ -17,11 +17,8 @@ const _navigationButtonCount = 4;
 const _panelPadding = 6.0;
 const _paneGap = 8.0;
 
-// The outer playback controls share the navigation's edge widths.
-double _edgeButtonWidth(double width) => math.min(
-  (width - _sheetNumberWidth) / _navigationButtonCount - _toolbarDivider.width,
-  consoleButtonSize.width,
-);
+// With 232 points for buttons, Play gets 56 and each other control gets 35.
+const _minButtonRowWidth = 232.0;
 
 class PuzzleNavigation extends StatelessWidget {
   const PuzzleNavigation({
@@ -40,7 +37,11 @@ class PuzzleNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final cellWidth = _edgeButtonWidth(box.maxWidth);
+      final cellWidth = math.min(
+        (box.maxWidth - _sheetNumberWidth) / _navigationButtonCount -
+            _toolbarDivider.width,
+        consoleButtonSize.width,
+      );
       Widget headerButton(
         String label,
         SheetGlyph icon,
@@ -111,7 +112,7 @@ PuzzleTools puzzleTools(
   BuildContext context, {
   required VoidCallback? onPlay,
   String playLabel = 'Play',
-  Widget playIcon = const SheetIcon(SheetGlyph.play),
+  required Widget playIcon,
   required num playbackSpeed,
   required ValueChanged<num> onPlaybackSpeedChanged,
   required VoidCallback? onRewind,
@@ -137,7 +138,8 @@ PuzzleTools puzzleTools(
   final multiplier = _playbackSpeeds[index].$2;
   final speedButton = IconButton(
     tooltip: context.t('Playback speed {speed}×', {'speed': multiplier}),
-    padding: EdgeInsets.zero,
+    // Lift the multiplier's printed digits onto the icons' center line.
+    padding: const EdgeInsets.only(bottom: 2),
     onPressed: () {
       final next = (index + 1) % _playbackSpeeds.length;
       onPlaybackSpeedChanged(_playbackSpeeds[next].$1);
@@ -209,8 +211,8 @@ class PuzzleConsole extends StatelessWidget {
           final safeWidth = bounds.maxWidth - insets.horizontal;
           // Reserve room for the speed button and editing controls.
           final toolbarWidth =
-              2 * (consoleButtonSize.width + _panelPadding) +
-              36 * (tools.actions.length - 1) +
+              2 * _panelPadding +
+              _minButtonRowWidth +
               _toolbarDivider.width * tools.actions.length;
           final width = math.min(
             safeWidth * .50,
@@ -291,11 +293,13 @@ class PuzzleConsole extends StatelessWidget {
     // room for wrapped OUT digits and a full row of scrollable parts.
     final compact = height < 360;
     final sectionGap = compact ? 0.0 : 8.0;
-    final headingPadding = EdgeInsets.fromLTRB(8, compact ? 0 : 4, 8, 4);
+    final headingPadding = compact
+        ? const EdgeInsets.fromLTRB(8, 0, 8, 3)
+        : const EdgeInsets.fromLTRB(8, 4, 8, 4);
     final trayHeadingHeight =
         MediaQuery.textScalerOf(context).scale(20) + headingPadding.vertical;
-    final trayTopGap = compact ? 6.0 : 8.0;
-    final minTrayHeight = trayHeadingHeight + trayTopGap + PartsTray.tileHeight;
+    final controlGap = compact ? 4.0 : 8.0;
+    final minTrayHeight = trayHeadingHeight + controlGap + PartsTray.tileHeight;
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: _panelPadding,
@@ -332,7 +336,7 @@ class PuzzleConsole extends StatelessWidget {
                             trailing: status,
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 3, 8, 0),
+                            padding: EdgeInsets.fromLTRB(8, compact ? 2 : 3, 8, 0),
                             child: objective,
                           ),
                         ],
@@ -354,7 +358,7 @@ class PuzzleConsole extends StatelessWidget {
                             inventory: true,
                             padding: headingPadding,
                           ),
-                          SizedBox(height: trayTopGap),
+                          SizedBox(height: controlGap),
                           Flexible(
                             child: SingleChildScrollView(
                               padding: const EdgeInsets.only(bottom: 7),
@@ -369,8 +373,7 @@ class PuzzleConsole extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(height: sectionGap),
-          _ToolStrip(tools: tools),
+          _ToolStrip(tools: tools, topGap: controlGap),
         ],
       ),
     );
@@ -378,8 +381,9 @@ class PuzzleConsole extends StatelessWidget {
 }
 
 class _ToolStrip extends StatelessWidget {
-  const _ToolStrip({required this.tools});
+  const _ToolStrip({required this.tools, required this.topGap});
   final PuzzleTools tools;
+  final double topGap;
 
   @override
   Widget build(BuildContext context) {
@@ -390,43 +394,37 @@ class _ToolStrip extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: sheet.fineRule)),
       ),
-      child: SizedBox(
-        height: consoleButtonSize.height,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final edge = _edgeButtonWidth(box.maxWidth);
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: edge,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: tools.play.onPressed == null
-                              ? sheet.ink.withValues(alpha: .08)
-                              : playColor,
-                        ),
-                        child: const SizedBox.square(dimension: 30),
+      child: Padding(
+        padding: EdgeInsets.only(top: topGap),
+        child: SizedBox(
+          height: consoleButtonSize.height,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 8,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: tools.play.onPressed == null
+                            ? sheet.ink.withValues(alpha: .08)
+                            : playColor,
                       ),
-                      Positioned.fill(child: tools.play),
-                    ],
-                  ),
+                      child: const SizedBox.square(dimension: 36),
+                    ),
+                    Positioned.fill(child: tools.play),
+                  ],
                 ),
-                for (final button in tools.actions.take(
-                  tools.actions.length - 1,
-                )) ...[
-                  _toolbarDivider,
-                  Expanded(child: button),
-                ],
+              ),
+              for (final button in tools.actions) ...[
                 _toolbarDivider,
-                SizedBox(width: edge, child: tools.actions.last),
+                Expanded(flex: 5, child: button),
               ],
-            );
-          },
+            ],
+          ),
         ),
       ),
     );

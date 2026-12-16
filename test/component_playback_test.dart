@@ -503,6 +503,41 @@ void main() {
       );
     }
 
+    testWidgets('${style.name} keeps side taps on Play away from speed', (t) async {
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      for (final size in [const Size(568, 320), const Size(950, 430)]) {
+        await t.binding.setSurfaceSize(size);
+        await t.pumpWidget(const SizedBox.shrink());
+        await openSheet(t, MazeSheet.atSlot(1), style);
+        await replayFit(t, routes[1]!.first.fits.single);
+        final play = t.getRect(find.byTooltip('Play'));
+        final speed = t.getRect(find.byTooltip('Playback speed 1×'));
+        final edge = play.centerRight - const Offset(1, 0);
+
+        Future<void> tapPlay(Offset point, String next) async {
+          await t.tapAt(point);
+          await t.pump();
+          expect(find.byTooltip('Playback speed 1×'), findsOneWidget);
+          expect(t.getRect(find.byTooltip(next)), play);
+        }
+
+        // This spot used to be inside the multiplier's tap target.
+        await tapPlay(play.centerLeft + const Offset(50, 0), 'Pause');
+        await tapPlay(edge, 'Play');
+        await tapPlay(play.centerLeft + const Offset(1, 0), 'Pause');
+        await t.pump(const Duration(seconds: 10));
+        expect(t.getRect(find.byTooltip('Play Again')), play);
+        await tapPlay(edge, 'Pause');
+
+        await t.tapAt(speed.centerLeft + const Offset(1, 0));
+        await t.pump();
+        expect(t.getRect(find.byTooltip('Playback speed 2×')), speed);
+        expect(t.getRect(find.byTooltip('Pause')), play);
+        await t.tap(find.byTooltip('Rewind'));
+        await t.pump();
+      }
+    });
+
     testWidgets(
       '${style.name} applies every speed to the current playback beat',
       (t) async {

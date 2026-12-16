@@ -147,6 +147,8 @@ class _SheetIconDrawing extends CustomPainter {
           ..cubicTo(21.5, 9.4, 21.5, 19.2, 13.8, 19.2)
           ..lineTo(10.5, 19.2);
       case SheetGlyph.erase:
+        // Center the eraser and its baseline (y = 2.6…20) in the 24-unit box.
+        canvas.translate(0, .7);
         path
           ..moveTo(3.4, 13)
           ..lineTo(13.8, 2.6)

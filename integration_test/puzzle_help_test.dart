@@ -133,7 +133,11 @@ void main() {
       await tap(find.byTooltip('Playback speed 2×'));
       expect(find.widgetWithText(IconButton, '4×'), findsOneWidget);
       await capture('speed-4x');
-      await tester.tap(find.byTooltip('Play'));
+      final play = tester.getRect(find.byTooltip('Play'));
+      await tester.tapAt(play.centerRight - const Offset(2, 0));
+      await tester.pump();
+      expect(tester.getRect(find.byTooltip('Pause')), play);
+      expect(find.byTooltip('Playback speed 4×'), findsOneWidget);
       final delivery = find.byKey(const ValueKey('maze-delivery-result'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
       while (delivery.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
