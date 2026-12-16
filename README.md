@@ -56,13 +56,25 @@ Twenty-five existing sheets award a fourth star for the board state at delivery.
 
 Run `flutter pub get` and `flutter devices` from this directory. With an iPhone connected and Developer Mode enabled, sign in to the developer team in Xcode Settings → Accounts and run `flutter run --flavor DarkPort -d <device-id>`. The iOS bundle ID and Android application ID are both `group.kleinfour.games.darkport`.
 
-Use the same command for a booted iOS simulator. For Android, run `flutter run -d <device-id>`.
+Use the same command for a booted iOS simulator.
+
+## Play on Android
+
+Install Android Studio. In SDK Manager, install the Android SDK and **Android SDK Command-line Tools (latest)**. Run `flutter doctor -v` to check the toolchain.
+
+In Android Studio, install the Flutter plugin and its Dart dependency. Choose **File → Open** and select the checkout folder containing `pubspec.yaml`. Select an Android device and run `lib/main.dart`. Open the `android/` subfolder separately only for native Android and Gradle work.
+
+Flutter writes the local SDK locations to the ignored `android/local.properties`. Keep the Android Gradle plugin and Kotlin versions in `android/settings.gradle.kts` and the Gradle version in `android/gradle/wrapper/gradle-wrapper.properties`.
+
+Run `flutter pub get`, then `flutter devices`. Use `flutter emulators` to find an existing virtual device if needed. Run `flutter run -d <android-device-id>` or build a debug APK with `flutter build apk --debug`. The APK is in `build/app/outputs/flutter-apk/app-debug.apk`. Android uses the default build without the iOS scheme. Release signing still uses the debug key for local testing.
+
+Run `flutter test -d <android-device-id> integration_test/launch_test.dart` to check startup with the device's real save directory. The progress and settings stores use the platform's application support directory through `lib/platform/game_files.dart`. Use `flutter test -d <android-device-id> integration_test/dense_maze_test.dart` for a two-theme gameplay check with temporary saves. Only iOS needs `--flavor DarkPort`.
 
 ## Double Spiral
 
 Open **Play → Branching Passages → 2.21 Double Spiral** after completing Turning Loom (2.20). Previously earned Double Spiral stars count toward Branching Passages.
 
-Double Spiral sends one bit into a 13 × 7 board with two clock-driven discs. Copy splits it between the discs. The duplicate turns B for the returning carrier, then becomes the 0 needed at the dock. Two bits share the central Sorter and reach the receivers through one Toggle. Full Coverage visits all 91 cells in 63 beats. A crossing shortens delivery to 57 beats. To replay both builds on a simulator, run `flutter test --flavor DarkPort -d <device-id> integration_test/dense_maze_test.dart`.
+Double Spiral sends one bit into a 13 × 7 board with two clock-driven discs. Copy splits it between the discs. The duplicate turns B for the returning carrier, then becomes the 0 needed at the dock. Two bits share the central Sorter and reach the receivers through one Toggle. Full Coverage visits all 91 cells in 63 beats. A crossing shortens delivery to 57 beats. To replay both builds on an iOS simulator, run `flutter test --flavor DarkPort -d <device-id> integration_test/dense_maze_test.dart`. For Android, use the [Android walkthrough](#play-on-android).
 
 ## Archive for iPhone and iPad
 

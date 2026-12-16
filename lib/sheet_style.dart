@@ -4,11 +4,11 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, PointMode;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'audio_settings.dart';
 import 'localization.dart';
 import 'part_symbols.dart';
+import 'platform/game_files.dart';
 
 /// The surface and inks used across the drawn screens.
 class SheetStyle {
@@ -555,15 +555,10 @@ extension SheetLookContext on BuildContext {
 /// Saves preferences on the device, next to the game save.
 class SettingsStore {
   SettingsStore({Future<File> Function()? locate})
-    : _locate = locate ?? _settingsFile;
+    : _locate = locate ?? settingsFile;
 
   final Future<File> Function() _locate;
   Future<void> _pending = Future.value();
-
-  static Future<File> _settingsFile() async {
-    final directory = await getApplicationSupportDirectory();
-    return File('${directory.path}/settings.json');
-  }
 
   /// The saved preferences, or defaults if nothing usable is saved.
   Future<SheetLookChoice> load() async {

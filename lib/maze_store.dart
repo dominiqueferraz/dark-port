@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path_provider/path_provider.dart';
-
 import 'junction_maze.dart';
+import 'platform/game_files.dart';
 
 typedef MazeProgress = ({
   Map<String, int> stars,
@@ -47,11 +46,9 @@ bool isMazeSheetOpen(
 
 class MazeStore {
   MazeStore({Future<File> Function()? locate})
-    : _locate = locate ?? _defaultFile;
+    : _locate = locate ?? progressFile;
   final Future<File> Function() _locate;
   Future<void> _pending = Future.value();
-  static Future<File> _defaultFile() async =>
-      File('${(await getApplicationSupportDirectory()).path}/maze-v1.json');
   Future<Map<String, int>> load() async => (await loadProgress()).stars;
 
   Future<MazeProgress> loadProgress() async {

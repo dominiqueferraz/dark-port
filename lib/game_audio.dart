@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'audio_settings.dart';
+import 'platform/game_audio_session.dart';
 
 enum BoardCue {
   place,
@@ -123,15 +125,7 @@ class _GameAudioState extends State<GameAudio> {
 
   Future<AudioSession> _configureSession() async {
     final session = await AudioSession.instance;
-    await session.configure(
-      const AudioSessionConfiguration(
-        avAudioSessionCategory: AVAudioSessionCategory.ambient,
-        androidAudioAttributes: AndroidAudioAttributes(
-          contentType: AndroidAudioContentType.music,
-          usage: AndroidAudioUsage.game,
-        ),
-      ),
-    );
+    await session.configure(gameAudioSession(defaultTargetPlatform));
     _interruptions = session.interruptionEventStream.listen((event) {
       _interrupted = event.begin;
       _enqueue(_sync);

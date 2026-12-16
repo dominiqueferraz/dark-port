@@ -107,8 +107,12 @@ void main() {
               of: find.byKey(const ValueKey('tray-frame')),
               matching: find.byType(SheetSectionLabel),
             );
-            final clearance = tester.getTopLeft(tile).dy - tester.getBottomLeft(heading).dy;
-            expect(clearance, greaterThanOrEqualTo(5.99));
+            final toolbar = find.byKey(const ValueKey('edit-toolbar-frame'));
+            final gap = tester.getSize(toolbar).height - consoleButtonSize.height;
+            expect(gap, anyOf(closeTo(4, .01), closeTo(8, .01)));
+            final clearance =
+                tester.getTopLeft(tile).dy - tester.getBottomLeft(heading).dy;
+            expect(clearance, closeTo(gap, .01));
             await capture('drag');
           }
           await drag.up();
