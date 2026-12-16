@@ -31,7 +31,7 @@ class HowToPlay extends StatelessWidget {
       'Board': [
         const HelpEntry(
           title: 'Endless Mode',
-          description: 'Choose Play, open a group, then choose a numbered puzzle. Press and hold a locked card to see which puzzle unlocks it. Tap the grid in the puzzle toolbar to return to the group.',
+          description: 'Choose Play. On larger screens, the groups run from left to right in two rows. Open a group and choose a numbered puzzle. Press and hold a locked card to see which puzzle unlocks it. Tap the grid in the puzzle toolbar to return to the group.',
         ),
         const HelpEntry(
           title: 'Solution stars',

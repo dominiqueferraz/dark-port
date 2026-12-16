@@ -11,20 +11,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('the register centers cards and scrolls on narrow screens', (
+  testWidgets('Endless Mode reflows between two centered rows and one strip', (
     tester,
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     for (final style in SheetStyle.playerPalettes) {
-      for (final size in const [
-        Size(1210, 834),
-        Size(1366, 1024),
-        Size(951, 669),
-        Size(678, 466),
+      for (final (size, insets, wide) in const [
+        (Size(1210, 834), EdgeInsets.fromLTRB(0, 24, 0, 20), true),
+        (Size(1366, 1024), EdgeInsets.zero, true),
+        (Size(800, 600), EdgeInsets.zero, true),
+        (Size(678, 466), EdgeInsets.fromLTRB(62, 0, 62, 21), false),
+        (Size(951, 669), EdgeInsets.fromLTRB(55, 0, 55, 21), true),
+        (Size(950, 430), EdgeInsets.fromLTRB(58, 0, 22, 18), false),
+        (Size(1366, 400), EdgeInsets.zero, false),
       ]) {
         await tester.binding.setSurfaceSize(size);
         await tester.pumpWidget(
           MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(padding: insets),
+              child: child!,
+            ),
             home: SheetLook(
               choice: SheetLookChoice(style: style),
               child: SheetPicker(
@@ -39,29 +46,132 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final first = find.byKey(const ValueKey('group-1'));
-        final last = find.byKey(ValueKey('group-${mazeGroups.length}'));
-        final row = tester.getRect(first).expandToInclude(tester.getRect(last));
-        final viewport = tester.getRect(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is SingleChildScrollView &&
-                widget.scrollDirection == Axis.horizontal,
-          ),
+        final cards = [
+          for (final group in mazeGroups)
+            find.byKey(ValueKey('group-${group.number}')),
+        ];
+        final bounds = cards.map(tester.getRect).toList();
+        final area = tester.getRect(find.byKey(const ValueKey('register')));
+        final horizontal = find.byWidgetPredicate(
+          (w) => w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
         );
-        expect(row.center.dy, closeTo(viewport.center.dy, 1));
-        if (row.width <= viewport.width) {
-          expect(row.center.dx, closeTo(size.width / 2, 1));
-          expect(viewport.contains(row.topLeft), isTrue);
-          expect(viewport.contains(row.bottomRight), isTrue);
+        final rows = wide ? [bounds.take(4), bounds.skip(4)] : [bounds];
+        for (final row in rows) {
+          final rect = row.reduce((a, b) => a.expandToInclude(b));
+          expect(row.map((r) => r.top).toSet(), hasLength(1));
+          for (var i = 1; i < row.length; i++) {
+            expect(
+              row.elementAt(i).left,
+              greaterThanOrEqualTo(row.elementAt(i - 1).right),
+            );
+          }
+          if (rect.width <= area.width) {
+            expect(rect.center.dx, closeTo(area.center.dx, 1));
+          }
+        }
+        if (wide) {
+          expect(horizontal, findsNothing);
+          expect(bounds[4].top, greaterThan(bounds[3].bottom));
+          for (final card in cards) {
+            expect(card.hitTestable(), findsOneWidget);
+            final rect = tester.getRect(card);
+            expect(area.intersect(rect), rect, reason: '$style at $size');
+          }
         } else {
-          expect(first.hitTestable(), findsOneWidget);
-          await tester.ensureVisible(last);
+          expect(horizontal, findsOneWidget);
+          expect(cards.first.hitTestable(), findsOneWidget);
+          await tester.ensureVisible(cards.last);
           await tester.pumpAndSettle();
-          expect(last.hitTestable(), findsOneWidget);
-          await tester.ensureVisible(first);
+          expect(cards.last.hitTestable(), findsOneWidget);
+          await tester.ensureVisible(cards.first);
           await tester.pumpAndSettle();
         }
+        final content = bounds.reduce((a, b) => a.expandToInclude(b));
+        expect(content.center.dy, closeTo(area.center.dy, 1));
+      }
+    }
+  });
+
+  testWidgets('the second row keeps its lock hint and opens unlocked groups', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(951, 669));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    int? selected;
+    final group = mazeGroups.last;
+    final prior = mazeGroups[mazeGroups.length - 2].finale;
+    final last = find.byKey(ValueKey('group-${group.number}'));
+    for (final unlocked in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SheetPicker(
+            stars: {if (unlocked) prior.progressId: 1},
+            inGroup: false,
+            onBack: () {},
+            onOpen: (_) {},
+            onGroup: (number) => selected = number,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(last);
+      expect(selected, unlocked ? group.number : null);
+      if (!unlocked) {
+        await tester.longPress(last);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Complete ${prior.number} ${prior.title} to unlock'),
+          findsOneWidget,
+        );
+      }
+    }
+  });
+
+  testWidgets('large translated group captions stay below the artwork', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(951, 669));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final locale in const [Locale('pt', 'BR'), Locale('es')]) {
+      final strings = await tester.runAsync(() => GameStrings.delegate.load(locale));
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(locale),
+          locale: locale,
+          supportedLocales: GameLanguage.supportedLocales,
+          localizationsDelegates: const [
+            GameStrings.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: const EdgeInsets.fromLTRB(55, 0, 55, 21),
+              textScaler: const TextScaler.linear(1.5),
+            ),
+            child: child!,
+          ),
+          home: SheetPicker(
+            stars: {
+              for (final group in mazeGroups)
+                for (final level in group.sheets) level.progressId: 1,
+            },
+            inGroup: false,
+            onBack: () {},
+            onOpen: (_) {},
+            onGroup: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final group in mazeGroups) {
+        final card = find.byKey(ValueKey('group-${group.number}'));
+        final title = find.text(strings!.translate(group.title).toUpperCase());
+        await tester.ensureVisible(card);
+        await tester.pumpAndSettle();
+        expect(title.hitTestable(), findsOneWidget);
+        final art = find.descendant(of: card, matching: find.byType(Image));
+        expect(tester.getBottomLeft(art).dy, lessThan(tester.getTopLeft(title).dy));
       }
     }
   });

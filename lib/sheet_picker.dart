@@ -93,73 +93,61 @@ class _SheetPickerState extends State<SheetPicker> {
             const SizedBox(height: 12),
             Expanded(
               child: LayoutBuilder(
+                key: const ValueKey('register'),
                 builder: (context, box) {
                   final scale = math.max(
                     1.0,
                     MediaQuery.textScalerOf(context).scale(13) / 13,
                   );
-                  final side =
-                      (!widget.inGroup
-                          ? 116
-                          : box.maxHeight < 350
-                          ? 68
-                          : 84) *
-                      scale;
-                  final stride = (!widget.inGroup ? 148 : 116) * scale,
-                      margin = 18 * scale;
+                  if (!widget.inGroup &&
+                      box.maxWidth >= 680 &&
+                      box.maxHeight >= 450) {
+                    return _groupRows(context, box, scale);
+                  }
+                  final side = (widget.inGroup
+                      ? (box.maxHeight < 350 ? 68.0 : 84.0)
+                      : 116.0) * scale;
                   final height = math.max(box.maxHeight, side + 120 * scale);
                   return SingleChildScrollView(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: height),
-                      child: Scrollbar(
+                    child: Scrollbar(
+                      controller: scroll,
+                      thumbVisibility: true,
+                      interactive: true,
+                      child: SingleChildScrollView(
                         controller: scroll,
-                        thumbVisibility: true,
-                        interactive: true,
-                        child: SingleChildScrollView(
-                          controller: scroll,
-                          scrollDirection: Axis.horizontal,
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minWidth: box.maxWidth,
-                              minHeight: height,
-                            ),
-                            child: CustomPaint(
-                              painter: _RegisterGrid(context.sheet),
-                              child: Center(
-                                child: CustomPaint(
-                                  painter: _RegisterLine(context.sheet, side / 2, margin),
-                                  child: Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: margin),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        if (!widget.inGroup)
-                                          for (final item in mazeGroups)
-                                            SizedBox(
-                                              width: stride,
-                                              child: _groupCard(
-                                                context,
-                                                side,
-                                                item,
-                                              ),
-                                            )
-                                        else
-                                          for (final level in levels)
-                                            SizedBox(
-                                              key: level == focus ? focusKey : null,
-                                              width: stride,
-                                              child: _sheetCard(
-                                                context,
-                                                level,
-                                                side,
-                                                level == next,
-                                              ),
-                                            ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                        scrollDirection: Axis.horizontal,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minWidth: box.maxWidth,
+                            minHeight: height,
+                          ),
+                          child: CustomPaint(
+                            painter: _RegisterGrid(context.sheet),
+                            child: Center(
+                              child: _registerRow(
+                                context,
+                                side: side,
+                                margin: 18 * scale,
+                                cards: [
+                                  if (!widget.inGroup)
+                                    for (final item in mazeGroups)
+                                      SizedBox(
+                                        width: 148 * scale,
+                                        child: _groupCard(context, side, item),
+                                      )
+                                  else
+                                    for (final level in levels)
+                                      SizedBox(
+                                        key: level == focus ? focusKey : null,
+                                        width: 116 * scale,
+                                        child: _sheetCard(
+                                          context,
+                                          level,
+                                          side,
+                                          level == next,
+                                        ),
+                                      ),
+                                ],
                               ),
                             ),
                           ),
@@ -176,6 +164,61 @@ class _SheetPickerState extends State<SheetPicker> {
     );
   }
 
+  Widget _groupRows(BuildContext context, BoxConstraints box, double scale) {
+    final columns = (mazeGroups.length + 1) ~/ 2;
+    // Allow two lines of caption per card and a quarter-card gap between rows.
+    final availableHeight = box.maxHeight - 2 * (7 + 36 * scale) - 24;
+    final side = math.min(
+      (box.maxWidth - 32) / columns - 36,
+      availableHeight / 2.25,
+    ).clamp(116.0, 204.0);
+    Widget row(Iterable<MazeGroup> groups) => _registerRow(
+      context,
+      side: side,
+      margin: 12,
+      cards: [
+        for (final item in groups)
+          SizedBox(
+            width: side + 36,
+            child: _groupCard(context, side, item, large: true),
+          ),
+      ],
+    );
+
+    return CustomPaint(
+      painter: _RegisterGrid(context.sheet),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: side / 4,
+            children: [
+              row(mazeGroups.take(columns)),
+              row(mazeGroups.skip(columns)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _registerRow(
+    BuildContext context, {
+    required double side,
+    required double margin,
+    required List<Widget> cards,
+  }) => CustomPaint(
+    painter: _RegisterLine(context.sheet, side / 2, margin),
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: margin),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: cards,
+      ),
+    ),
+  );
+
   int _marks(MazeSheet sheet) => widget.stars[sheet.progressId] ?? 0;
 
   Widget _groupIllustration(BuildContext context, MazeGroup group) {
@@ -187,7 +230,12 @@ class _SheetPickerState extends State<SheetPicker> {
     );
   }
 
-  Widget _groupCard(BuildContext context, double side, MazeGroup group) {
+  Widget _groupCard(
+    BuildContext context,
+    double side,
+    MazeGroup group, {
+    bool large = false,
+  }) {
     final members = group.sheets;
     final done = members.where((s) => _marks(s) & 1 != 0).length;
     final unlocked = isMazeGroupOpen(group, widget.stars, widget.unlocked);
@@ -201,6 +249,7 @@ class _SheetPickerState extends State<SheetPicker> {
       side: side,
       key: ValueKey('group-${group.number}'),
       scene: _groupIllustration(context, group),
+      large: large,
       title: context.t(group.title),
       number: '${group.number}',
       status: context.t(unlocked ? 'Open' : 'Locked'),
@@ -278,6 +327,7 @@ class _SheetPickerState extends State<SheetPicker> {
     required double side,
     required Key key,
     Widget? scene,
+    bool large = false,
     required String title,
     required String number,
     required String status,
@@ -365,7 +415,10 @@ class _SheetPickerState extends State<SheetPicker> {
                         ),
                       Expanded(
                         child: scene != null
-                            ? Opacity(opacity: locked ? .4 : 1, child: scene)
+                            ? Opacity(
+                                opacity: locked ? (large ? .62 : .4) : 1,
+                                child: scene,
+                              )
                             : Center(
                                 child: Text(
                                   number,
@@ -380,7 +433,7 @@ class _SheetPickerState extends State<SheetPicker> {
                                 ),
                               ),
                       ),
-                      if (scene != null) const SizedBox(height: 8),
+                      if (scene != null) SizedBox(height: large ? 12 : 8),
                       if (locked)
                         Container(
                           width: double.infinity,
@@ -429,7 +482,7 @@ class _SheetPickerState extends State<SheetPicker> {
                         child: Text(
                           title.toUpperCase(),
                           textAlign: TextAlign.center,
-                          style: draftingLettering(12, spacing: .5),
+                          style: draftingLettering(large ? 15 : 12, spacing: .5),
                         ),
                       ),
                       if (complete) const SheetCompletionTick(size: 14),
