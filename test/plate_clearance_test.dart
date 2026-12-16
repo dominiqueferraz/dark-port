@@ -5,6 +5,8 @@ import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/maze_board_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/fit_viewports.dart';
+
 void main() {
   test('outside hardware clears the entire plate sweep on every sheet', () {
     final problems = <String>[];
@@ -28,8 +30,11 @@ void main() {
         for (final p in sheet.outside.keys)
           if (sheet.stock.keys.any((tool) => run.canFit(p, tool))) p,
       };
-      for (final viewport in [const Size(350, 240), const Size(540, 310)]) {
-        final layout = MazeBoardLayout(sheet).fittedTo(viewport);
+      for (final (viewport, limitSpacing) in fitViewports) {
+        final layout = MazeBoardLayout(sheet).fittedTo(
+          viewport,
+          limitSpacing: limitSpacing,
+        );
         final pitch = math.min(
           viewport.width / layout.field.width,
           viewport.height / layout.field.height,

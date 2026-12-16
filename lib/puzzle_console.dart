@@ -134,7 +134,9 @@ PuzzleTools puzzleTools(
     icon: icon,
   );
   final sheet = context.sheet;
-  final index = _playbackSpeeds.indexWhere((entry) => entry.$1 == playbackSpeed);
+  final index = _playbackSpeeds.indexWhere(
+    (entry) => entry.$1 == playbackSpeed,
+  );
   final multiplier = _playbackSpeeds[index].$2;
   final speedButton = IconButton(
     tooltip: context.t('Playback speed {speed}×', {'speed': multiplier}),
@@ -175,13 +177,14 @@ PuzzleTools puzzleTools(
 class PuzzleConsole extends StatelessWidget {
   const PuzzleConsole({
     super.key,
-    required this.board,
+    required this.fieldSize,
+    required this.boardBuilder,
     required this.header,
     required this.objective,
     required this.title,
     this.titleMark,
     this.status,
-    required this.tray,
+    required this.trayBuilder,
     this.lessonTarget,
     this.cellCenter,
     this.trayRegionKey,
@@ -193,8 +196,12 @@ class PuzzleConsole extends StatelessWidget {
   final math.Point<int>? lessonTarget;
   final Offset Function(Size, math.Point<int>)? cellCenter;
   final Key? trayRegionKey;
-  final Widget board;
-  final Widget header, tray;
+
+  /// Natural board dimensions, before extending any stationary leads.
+  final Size fieldSize;
+  final Widget Function({required bool limitSpacing}) boardBuilder;
+  final Widget Function(Axis scrollDirection) trayBuilder;
+  final Widget header;
   final Widget objective;
   final PuzzleTools tools;
 
@@ -223,6 +230,36 @@ class PuzzleConsole extends StatelessWidget {
             0.0,
             math.max(insets.top, insets.bottom) - frameInset,
           );
+          // Compare cell pitch at Fit, using the same safe areas and frame
+          // clearances as the panes below. Ignore edits, zoom and current stock.
+          const dividerWidth = 18.0;
+          const boardInset = 3.0;
+          final top = math.max(insets.top, frameInset);
+          final bottom = math.max(insets.bottom, frameInset);
+          final height = bounds.maxHeight - top - bottom;
+          final adaptive =
+              bounds.maxHeight >= 450 &&
+              height >= 400 &&
+              safeWidth >= 2 * toolbarWidth + dividerWidth;
+          // Allow a two-line objective above three terminal readings. Keep two
+          // tray rows and the playback strip visible even with enlarged labels.
+          final textExtra = math.max(
+            0.0,
+            MediaQuery.textScalerOf(context).scale(20) - 20,
+          );
+          final panelHeight = 224.0 + textExtra;
+          double pitch(double w, double h) =>
+              math.min(w / fieldSize.width, h / fieldSize.height);
+          final below =
+              adaptive &&
+              pitch(
+                    safeWidth - 2 * boardInset,
+                    height - panelHeight - _paneGap - 2 * boardInset,
+                  ) >
+                  pitch(
+                    safeWidth - width - _paneGap,
+                    bounds.maxHeight - 2 * (boardPadding + frameInset),
+                  );
           Widget frame(Widget child) => sheet.usesEnamel
               ? ClipRRect(
                   borderRadius: BorderRadius.circular(12),
@@ -232,54 +269,71 @@ class PuzzleConsole extends StatelessWidget {
                   ),
                 )
               : child;
+          final info = _info(
+            context,
+            below: below,
+            height: below ? panelHeight : safeHeight - 2 * frameInset,
+            dividerWidth: dividerWidth,
+          );
+          final rule = BorderSide(color: sheet.fineRule);
           return Padding(
-            padding: EdgeInsets.symmetric(vertical: frameInset),
-            child: Row(
+            padding: EdgeInsets.fromLTRB(
+              insets.left,
+              below ? top : frameInset,
+              insets.right,
+              below ? bottom : frameInset,
+            ),
+            child: Flex(
+              direction: below ? Axis.vertical : Axis.horizontal,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(width: insets.left),
                 Expanded(
                   child: frame(
                     Padding(
                       key: const ValueKey('board-pane'),
-                      // Keep the artwork centered above the home indicator.
-                      padding: EdgeInsets.symmetric(vertical: boardPadding),
+                      padding: below
+                          ? const EdgeInsets.all(boardInset)
+                          : EdgeInsets.symmetric(vertical: boardPadding),
                       child: BoardViewport(
                         key: const ValueKey('playing-area'),
                         lessonTarget: lessonTarget,
                         cellCenter: cellCenter,
-                        board: board,
+                        board: boardBuilder(limitSpacing: adaptive),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: _paneGap),
+                const SizedBox.square(dimension: _paneGap),
                 SizedBox(
                   key: const ValueKey('puzzle-info'),
-                  width: width,
+                  width: below ? null : width,
+                  height: below ? panelHeight : null,
                   child: frame(
                     DecoratedBox(
                       position: DecorationPosition.foreground,
                       decoration: BoxDecoration(
                         border: sheet.usesEnamel
                             ? null
-                            : Border(left: BorderSide(color: sheet.fineRule)),
+                            : below
+                            ? Border(top: rule)
+                            : Border(left: rule),
                       ),
                       child: ColoredBox(
                         color: sheet.paper,
-                        child: SafeArea(
-                          left: false,
-                          right: false,
-                          child: DefaultTextStyle.merge(
-                            style: TextStyle(color: sheet.ink),
-                            child: _info(context, safeHeight - 2 * frameInset),
-                          ),
+                        child: DefaultTextStyle.merge(
+                          style: TextStyle(color: sheet.ink),
+                          child: below
+                              ? info
+                              : SafeArea(
+                                  left: false,
+                                  right: false,
+                                  child: info,
+                                ),
                         ),
                       ),
                     ),
                   ),
                 ),
-                SizedBox(width: insets.right),
               ],
             ),
           );
@@ -288,94 +342,126 @@ class PuzzleConsole extends StatelessWidget {
     );
   }
 
-  Widget _info(BuildContext context, double height) {
-    // On short panels the headings supply the section spacing, leaving
-    // room for wrapped OUT digits and a full row of scrollable parts.
+  Widget _info(
+    BuildContext context, {
+    required bool below,
+    required double height,
+    required double dividerWidth,
+  }) {
     final compact = height < 360;
     final sectionGap = compact ? 0.0 : 8.0;
-    final headingPadding = compact
+    final headingPadding = below
+        ? const EdgeInsets.fromLTRB(8, 2, 8, 3)
+        : compact
         ? const EdgeInsets.fromLTRB(8, 0, 8, 3)
         : const EdgeInsets.fromLTRB(8, 4, 8, 4);
+    final controlGap = compact ? 4.0 : 8.0;
+    final goals = SingleChildScrollView(
+      key: const ValueKey('puzzle-objective-scroll'),
+      primary: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetSectionLabel(
+            title,
+            key: const ValueKey('puzzle-title'),
+            padding: headingPadding.copyWith(right: 7),
+            labelMark: titleMark,
+            trailing: status,
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(8, compact && !below ? 2 : 3, 8, 0),
+            child: objective,
+          ),
+        ],
+      ),
+    );
+    final inventory = Expanded(
+      key: trayRegionKey,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Column(
+          key: const ValueKey('tray-frame'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetSectionLabel(
+              context.t('Tray'),
+              inventory: true,
+              padding: headingPadding,
+            ),
+            SizedBox(height: controlGap),
+            Flexible(
+              child: trayBuilder(below ? Axis.horizontal : Axis.vertical),
+            ),
+          ],
+        ),
+      ),
+    );
+    final controls = _ToolStrip(tools: tools, topGap: controlGap);
     final trayHeadingHeight =
         MediaQuery.textScalerOf(context).scale(20) + headingPadding.vertical;
-    final controlGap = compact ? 4.0 : 8.0;
     final minTrayHeight = trayHeadingHeight + controlGap + PartsTray.tileHeight;
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: _panelPadding,
-        vertical: compact ? 2 : _panelPadding,
+        vertical: compact && !below ? 2 : _panelPadding,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          SizedBox(height: sectionGap),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, available) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      // Reserve a full scrollable row beneath the fixed heading.
-                      maxHeight: math.max(
-                        0,
-                        available.maxHeight - sectionGap - minTrayHeight,
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      key: const ValueKey('puzzle-objective-scroll'),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SheetSectionLabel(
-                            title,
-                            key: const ValueKey('puzzle-title'),
-                            padding: headingPadding.copyWith(right: 7),
-                            labelMark: titleMark,
-                            trailing: status,
-                          ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(8, compact ? 2 : 3, 8, 0),
-                            child: objective,
-                          ),
-                        ],
-                      ),
-                    ),
+      child: below
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      header,
+                      Expanded(child: goals),
+                    ],
                   ),
-                  SizedBox(height: sectionGap),
-                  Expanded(
-                    key: trayRegionKey,
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Column(
-                        key: const ValueKey('tray-frame'),
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SheetSectionLabel(
-                            context.t('Tray'),
-                            inventory: true,
-                            padding: headingPadding,
-                          ),
-                          SizedBox(height: controlGap),
-                          Flexible(
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.only(bottom: 7),
-                              child: tray,
+                ),
+                VerticalDivider(
+                  width: dividerWidth,
+                  thickness: 1,
+                  color: context.sheet.fineRule,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [inventory, controls],
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                SizedBox(height: sectionGap),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, available) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ConstrainedBox(
+                          // Reserve a full scrollable row beneath the fixed heading.
+                          constraints: BoxConstraints(
+                            maxHeight: math.max(
+                              0,
+                              available.maxHeight - sectionGap - minTrayHeight,
                             ),
                           ),
-                        ],
-                      ),
+                          child: goals,
+                        ),
+                        SizedBox(height: sectionGap),
+                        inventory,
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+                controls,
+              ],
             ),
-          ),
-          _ToolStrip(tools: tools, topGap: controlGap),
-        ],
-      ),
     );
   }
 }

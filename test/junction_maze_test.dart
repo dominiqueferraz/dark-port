@@ -532,7 +532,10 @@ void main() {
           final safe = insets.deflateRect(Offset.zero & size);
           expect(view.intersect(safe), view, reason: reason);
           expect(view.center, pane.center, reason: reason);
-          final layout = MazeBoardLayout(sheet).fittedTo(view.size);
+          final layout = MazeBoardLayout(sheet).fittedTo(
+            view.size,
+            limitSpacing: size.height >= 450,
+          );
           final first = mounts.first;
           final last = mounts.last;
           Offset target(Cell cell) => t.getCenter(
@@ -550,13 +553,22 @@ void main() {
             find.byKey(const ValueKey('edit-toolbar-frame')),
           );
           final header = t.getRect(find.byType(PuzzleNavigation));
-          expect(
-            footer.bottom,
-            closeTo(size.height - insets.bottom - header.top + insets.top, .01),
-            reason: reason,
-          );
-          expect(footer.left, header.left);
-          expect(footer.right, header.right);
+          final info = t.getRect(find.byKey(const ValueKey('puzzle-info')));
+          if (info.top >= pane.bottom) {
+            expect(footer.left, greaterThan(header.right), reason: reason);
+            expect(footer.right, info.right - 6, reason: reason);
+            expect(footer.bottom, info.bottom - 6, reason: reason);
+            expect(header.left, info.left + 6, reason: reason);
+            expect(header.top, info.top + 6, reason: reason);
+          } else {
+            expect(
+              footer.bottom,
+              closeTo(size.height - insets.bottom - header.top + insets.top, .01),
+              reason: reason,
+            );
+            expect(footer.left, header.left);
+            expect(footer.right, header.right);
+          }
 
           if (size == viewports.first.$1) {
             final tile = find.byKey(ValueKey('tool-${sheet.initialTool.name}'));
@@ -613,7 +625,7 @@ void main() {
     }
   });
 
-  testWidgets('Double Spiral fills the usable pane on resize at Fit', (
+  testWidgets('Double Spiral adapts its pane and limits extra lead spacing at Fit', (
     t,
   ) async {
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -621,6 +633,8 @@ void main() {
     for (final size in [
       const Size(950, 430),
       const Size(1024, 768),
+      const Size(678, 466),
+      const Size(951, 669),
       const Size(1200, 350),
     ]) {
       await t.binding.setSurfaceSize(size);
@@ -638,14 +652,31 @@ void main() {
       final pane = t.getRect(find.byKey(const ValueKey('board-pane')));
       final view = t.getRect(find.byKey(const ValueKey('playing-area')));
       expect(view.center, pane.center);
-      expect(view.width, closeTo(pane.width, .01));
-      expect(view.height, closeTo(pane.height - 2 * insets.bottom, .01));
+      final info = t.getRect(find.byKey(const ValueKey('puzzle-info')));
+      final adaptive = size.height >= 450;
+      expect(info.top >= pane.bottom, adaptive);
+      if (adaptive) {
+        expect(view, pane.deflate(3));
+        expect(info.width, pane.width);
+      } else {
+        expect(view.width, closeTo(pane.width, .01));
+        expect(view.height, closeTo(pane.height - 2 * insets.bottom, .01));
+      }
       final disc = t.getRect(find.byKey(const ValueKey('rotor-A')));
       expect(disc.width, closeTo(disc.height, .01));
       final pitch = disc.width / 3;
-      final layout = MazeBoardLayout(doubleSpiral).fittedTo(view.size);
-      expect(layout.field.width * pitch, closeTo(view.width, .01));
-      expect(layout.field.height * pitch, closeTo(view.height, .01));
+      final layout = MazeBoardLayout(doubleSpiral).fittedTo(
+        view.size,
+        limitSpacing: adaptive,
+      );
+      if (adaptive) {
+        expect(layout.leadSpacing.longestSide, lessThanOrEqualTo(.4));
+        expect(layout.field.width * pitch, lessThanOrEqualTo(view.width + .01));
+        expect(layout.field.height * pitch, closeTo(view.height, .01));
+      } else {
+        expect(layout.field.width * pitch, closeTo(view.width, .01));
+        expect(layout.field.height * pitch, closeTo(view.height, .01));
+      }
 
       final project = boardPaintProjection(t);
       for (final cell in doubleSpiral.crossingMounts) {

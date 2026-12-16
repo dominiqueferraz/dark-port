@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/sheet_style.dart';
@@ -186,6 +188,8 @@ void main() {
       (Size(874, 402), EdgeInsets.fromLTRB(62, 0, 62, 21), 8.0),
       (Size(950, 430), EdgeInsets.fromLTRB(22, 0, 58, 18), 8.0),
       (Size(1024, 768), EdgeInsets.fromLTRB(0, 24, 58, 0), 8.0),
+      (Size(678, 466), EdgeInsets.fromLTRB(62, 0, 62, 21), 8.0),
+      (Size(951, 669), EdgeInsets.fromLTRB(55, 0, 55, 21), 8.0),
     ];
     const tolerance = 2.0;
     final flagged = <String, List<String>>{};
@@ -220,10 +224,26 @@ void main() {
           final pane = tester.getRect(find.byKey(const ValueKey('board-pane')));
           expect(pane.left, screen.left + insets.left);
           final frameInset = style.usesEnamel ? enamelInset : 0.0;
-          expect(pane.top, screen.top + frameInset);
-          expect(pane.bottom, screen.bottom - frameInset);
-          expect(console.top, pane.top);
-          expect(console.bottom, pane.bottom);
+          final below = console.top >= pane.bottom;
+          if (below) {
+            expect(size.height, greaterThanOrEqualTo(450));
+            expect(pane.top, screen.top + math.max(insets.top, frameInset));
+            expect(console.bottom, screen.bottom - math.max(insets.bottom, frameInset));
+            expect(console.top - pane.bottom, closeTo(8, .01));
+            expect(console.left, pane.left);
+            expect(console.right, pane.right);
+          } else {
+            expect(pane.top, screen.top + frameInset);
+            expect(pane.bottom, screen.bottom - frameInset);
+            expect(console.top, pane.top);
+            expect(console.bottom, pane.bottom);
+            expect(console.left - pane.right, closeTo(8, .01));
+            expect(
+              console.width,
+              infoWidths.putIfAbsent(size, () => console.width),
+              reason: 'Side console width should be stable across puzzles.',
+            );
+          }
           expect(
             tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
             style.boardPaper,
@@ -243,13 +263,7 @@ void main() {
               style.boardPaper,
             );
           }
-          expect(console.left - pane.right, closeTo(8, .01));
           expect(console.right, screen.right - insets.right);
-          expect(
-            console.width,
-            infoWidths.putIfAbsent(size, () => console.width),
-            reason: 'The info panel width must match in every theme and puzzle.',
-          );
           final artwork = await paintedBoardBounds(tester);
           final offset = artwork.center - pane.center;
           final safe = insets.deflateRect(screen).intersect(pane);

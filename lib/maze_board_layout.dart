@@ -100,7 +100,7 @@ class MazeBoardLayout {
 
   /// Distribute spare room across the steps between stationary cells and
   /// plate edges. The grid within each plate stays square at every bearing.
-  MazeBoardLayout fittedTo(Size viewport) {
+  MazeBoardLayout fittedTo(Size viewport, {bool limitSpacing = false}) {
     if (!sheet.fillPlayingArea || viewport.isEmpty || _spacedGrid) {
       return this;
     }
@@ -113,7 +113,11 @@ class MazeBoardLayout {
           cells -
           1 -
           spans.fold(0, (total, span) => total + span.end - span.start - 1);
-      return steps > 0 ? math.max(0.0, spare) / steps : 0.0;
+      if (steps <= 0) return 0;
+      final extra = math.max(0.0, spare) / steps;
+      // On tall displays a handful of leads can otherwise absorb several
+      // extra cells each. Leave the rest as equal margins around the board.
+      return limitSpacing ? math.min(.4, extra) : extra;
     }
 
     return MazeBoardLayout(

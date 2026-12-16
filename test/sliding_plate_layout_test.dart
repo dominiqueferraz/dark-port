@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/board_paint.dart';
+import 'support/fit_viewports.dart';
 import 'support/maze_replay.dart';
 import 'support/rail_builds.dart';
 import 'support/timed_builds.dart';
@@ -67,8 +68,11 @@ void main() {
     test(
       '${sheet.number} keeps the fitted hardware clear at both rail stops',
       () {
-        for (final size in [const Size(350, 240), const Size(540, 310)]) {
-          final layout = MazeBoardLayout(sheet).fittedTo(size);
+        for (final (size, limitSpacing) in fitViewports) {
+          final layout = MazeBoardLayout(sheet).fittedTo(
+            size,
+            limitSpacing: limitSpacing,
+          );
           final pitch = math.min(
             size.width / layout.field.width,
             size.height / layout.field.height,

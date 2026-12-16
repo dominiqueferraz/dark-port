@@ -8,7 +8,13 @@ import 'sheet_style.dart';
 
 /// Measure against the initial inventory so returning parts keep the same column widths.
 class PartsTray extends StatelessWidget {
-  const PartsTray({super.key, required this.stock, required this.parts});
+  const PartsTray({
+    super.key,
+    required this.stock,
+    required this.parts,
+    this.scrollDirection = Axis.vertical,
+  });
+  final Axis scrollDirection;
   final Iterable<int> stock;
   final List<Widget> parts;
   static const tileHeight = 44.0;
@@ -33,34 +39,51 @@ class PartsTray extends StatelessWidget {
         tileHeight,
         2 * tilePadding + glyphSize + countGap + countWidth,
       );
-      final columns = ((box.maxWidth - 2 * inset + gap) / (minWidth + gap))
-          .floor()
-          .clamp(1, 4);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Keep a shallow drop target when the last tile leaves the tray.
-          if (parts.isEmpty) const SizedBox(height: 34),
-          for (var i = 0; i < parts.length; i += columns)
-            Padding(
-              padding: EdgeInsets.only(
-                left: inset,
-                right: inset,
-                bottom: i + columns < parts.length ? gap : 0,
-              ),
-              child: Row(
-                spacing: gap,
-                children: [
-                  for (var j = 0; j < columns; j++)
-                    Expanded(
-                      child: i + j < parts.length
-                          ? parts[i + j]
-                          : const SizedBox.shrink(),
-                    ),
-                ],
-              ),
-            ),
-        ],
+      final horizontal = scrollDirection == Axis.horizontal;
+      final available = box.maxWidth - 2 * inset + gap;
+      final visible = (available / (minWidth + gap)).floor().clamp(1, 4);
+      // Show part of the next column when a long tray can scroll sideways.
+      // Base its pitch on the original inventory so edits never resize a tile.
+      final overflow = horizontal && stock.length > 2 * visible;
+      final columns = horizontal
+          ? math.max(visible, (parts.length + 1) ~/ 2)
+          : visible;
+      final pitch = overflow
+          ? math.max(minWidth + gap, available / (visible + .4))
+          : available / visible;
+      return SingleChildScrollView(
+        scrollDirection: scrollDirection,
+        primary: false,
+        padding: EdgeInsets.only(bottom: horizontal ? 0 : 7),
+        child: SizedBox(
+          width: horizontal ? pitch * columns - gap + 2 * inset : box.maxWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Keep a shallow drop target when the last tile leaves the tray.
+              if (parts.isEmpty) const SizedBox(height: 34),
+              for (var i = 0; i < parts.length; i += columns)
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: inset,
+                    right: inset,
+                    bottom: i + columns < parts.length ? gap : 0,
+                  ),
+                  child: Row(
+                    spacing: gap,
+                    children: [
+                      for (var j = 0; j < columns; j++)
+                        Expanded(
+                          child: i + j < parts.length
+                              ? parts[i + j]
+                              : const SizedBox.shrink(),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       );
     },
   );
@@ -107,7 +130,11 @@ class TrayPartFace extends StatelessWidget {
                 child: Text(
                   '×$count',
                   style: PartsTray.countStyle.copyWith(
-                    color: enamelSelection ? sheet.paper : enabled ? ink : sheet.faint,
+                    color: enamelSelection
+                        ? sheet.paper
+                        : enabled
+                        ? ink
+                        : sheet.faint,
                   ),
                 ),
               ),

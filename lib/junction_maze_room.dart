@@ -99,8 +99,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   final redoBuilds = <MazeBuild>[];
   late final baseLayout = MazeBoardLayout(widget.sheet);
   late var layout = baseLayout;
-  Size? fittedSize;
-  (Size, SheetStyle)? artworkFitKey;
+  (Size, bool)? fittedSize;
+  (Size, SheetStyle, MazeBoardLayout)? artworkFitKey;
   Future<Offset>? artworkFit;
   Offset artworkOffset = Offset.zero;
   bool openingFitReady = false;
@@ -509,6 +509,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     required BuildTool tool,
     required Widget child,
     Cell? from,
+    Axis? affinity,
     int quarterTurns = 0,
     int junctionSetting = 0,
   }) {
@@ -516,8 +517,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     return Draggable<_PartDrag>(
       data: part,
       maxSimultaneousDrags: run.canBuild && dragging == null ? 1 : 0,
-      // Leave vertical swipes available to the scrollable tray.
-      affinity: from == null ? Axis.horizontal : null,
+      affinity: affinity,
       dragAnchorStrategy: (_, _, position) {
         dragGeometry = _dragGeometryFor(tool);
         dragPosition.value = position;
@@ -736,7 +736,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     );
   }
 
-  Widget _trayTile(BuildContext context, BuildTool tool) {
+  Widget _trayTile(BuildContext context, BuildTool tool, Axis scrollDirection) {
     final sheet = context.sheet;
     final enabled = run.canBuild;
     final chosen = enabled && activeTool == tool;
@@ -793,7 +793,12 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ),
       ),
     );
-    return _draggablePart(tool: tool, child: tile);
+    // Swiping along the tray scrolls. Dragging toward the board picks up a part.
+    return _draggablePart(
+      tool: tool,
+      affinity: scrollDirection == Axis.horizontal ? Axis.vertical : Axis.horizontal,
+      child: tile,
+    );
   }
 
   String _hexStatus(BuildContext context, Cell at) {
@@ -835,11 +840,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         : context.t(end.message);
     final sheet = context.sheet;
     final accent = sheet.controlInk;
-    final stockTiles = [
-      for (final tool in widget.sheet.stock.keys)
-        if (run.build.remaining(tool) > 0) _trayTile(context, tool),
-    ];
     final console = PuzzleConsole(
+      fieldSize: baseLayout.field.size,
       title: context.t(widget.sheet.title),
       titleMark: end != null && end.won
           ? Semantics(
@@ -891,19 +893,19 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                 widget.onSettings!();
               },
       ),
-      board: LayoutBuilder(
+      boardBuilder: ({required limitSpacing}) => LayoutBuilder(
         builder: (context, box) {
           final size = box.biggest;
           if (size.isEmpty) return const SizedBox.expand();
-          if (widget.sheet.fillPlayingArea && fittedSize != size) {
-            fittedSize = size;
-            layout = baseLayout.fittedTo(size);
+          if (widget.sheet.fillPlayingArea && fittedSize != (size, limitSpacing)) {
+            fittedSize = (size, limitSpacing);
+            layout = baseLayout.fittedTo(size, limitSpacing: limitSpacing);
             previousStrands.clear();
             playbackBeat.strands.clear();
             playbackBeat.approaches.clear();
           }
           // Frame the opening sheet even when resizing mid-run or at a result.
-          final fitKey = (size, sheet);
+          final fitKey = (size, sheet, layout);
           if (artworkFitKey != fitKey) {
             artworkFitKey = fitKey;
             final opening = _FiberDrawing.opening(layout, sheet);
@@ -1093,7 +1095,14 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         },
       ),
       objective: PuzzleObjective(run),
-      tray: PartsTray(stock: widget.sheet.stock.values, parts: stockTiles),
+      trayBuilder: (scrollDirection) => PartsTray(
+        scrollDirection: scrollDirection,
+        stock: widget.sheet.stock.values,
+        parts: [
+          for (final tool in widget.sheet.stock.keys)
+            if (run.build.remaining(tool) > 0) _trayTile(context, tool, scrollDirection),
+        ],
+      ),
       tools: puzzleTools(
         context,
         onPlay: play,
@@ -1193,7 +1202,7 @@ const playbackSpeedRule =
 const playAgainRule =
     'After a run, tap Play Again to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.';
 const trayRule =
-    'Scroll the parts below the fixed Tray heading. Each row shows up to four parts with their remaining counts. While editing, hold it to see the part name and rule. Used-up parts disappear. Unused parts stay visible and dimmed during playback. Tap Rewind to use them again.';
+    'The tray sits beside or below the board. Swipe up or down in a side tray, or sideways in a lower tray. Drag a part toward the board to place it. Hold it for its rule. Used-up parts disappear. During playback the rest dim. Tap Rewind to use them again.';
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. CLK applies turns for the next beat. Opposite turns on the same target cancel.';
 const clockTargetRule =

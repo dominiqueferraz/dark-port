@@ -6,6 +6,8 @@ import 'package:dark_port/maze_board_layout.dart';
 import 'package:dark_port/maze_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/fit_viewports.dart';
+
 typedef _Site = ({
   Cell cell,
   int plate,
@@ -80,8 +82,11 @@ void main() {
     final problems = <String>{};
     for (final sheet in allMazeSheets) {
       final run = JunctionMaze(sheet: sheet);
-      for (final viewport in [const Size(350, 240), const Size(540, 310)]) {
-        final layout = MazeBoardLayout(sheet).fittedTo(viewport);
+      for (final (viewport, limitSpacing) in fitViewports) {
+        final layout = MazeBoardLayout(sheet).fittedTo(
+          viewport,
+          limitSpacing: limitSpacing,
+        );
         final pitch = math.min(
           viewport.width / layout.field.width,
           viewport.height / layout.field.height,
