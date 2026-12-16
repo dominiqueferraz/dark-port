@@ -14,9 +14,13 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def history_path():
+def shared_build_dir():
     common_dir = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
-    return common_dir.parent / "build/ios/archive-history.jsonl"
+    return common_dir.parent / "build"
+
+
+def test_history_path():
+    return shared_build_dir() / "test-history.jsonl"
 
 
 def now():
@@ -31,21 +35,31 @@ def record(history, details, status, **extra):
         stream.write(json.dumps(row) + "\n")
 
 
-def archive_baseline(history, saved_number):
-    highest_build = saved_number
-    test_builds = 0
-    counted_test_builds = 0
-    # Open in append mode with read access so the first archive and the first
-    # test can share the same lock even if the history does not exist yet.
+def entries(history):
+    # Take a consistent snapshot even if the first writer is just starting.
     with history.open("a+", encoding="utf-8") as stream:
         fcntl.flock(stream, fcntl.LOCK_SH)
         stream.seek(0)
         for line in stream:
-            entry = json.loads(line)
-            if entry["status"] == "test-compiled":
-                test_builds += 1
-            elif entry["status"] == "passed":
-                highest_build = max(highest_build, entry["build"])
-                counted_test_builds = max(counted_test_builds, entry.get("test_builds_through", 0))
+            yield json.loads(line)
 
-    return highest_build, test_builds, test_builds - counted_test_builds
+
+def archive_baseline(history, tests, saved_number):
+    highest_build = saved_number
+    # Keep each log's counter independent so older worktrees can still archive.
+    through = {
+        "test_builds_through": 0,
+        "shared_test_builds_through": sum(row["status"] == "test-compiled" for row in entries(tests)),
+    }
+    counted = dict.fromkeys(through, 0)
+    for entry in entries(history):
+        # Older worktrees recorded test compilations in the archive log.
+        if entry["status"] == "test-compiled":
+            through["test_builds_through"] += 1
+        elif entry["status"] == "passed":
+            highest_build = max(highest_build, entry["build"])
+            for key in through:
+                counted[key] = max(counted[key], entry.get(key, 0))
+
+    pending = sum(through[key] - counted[key] for key in through)
+    return highest_build, through, pending

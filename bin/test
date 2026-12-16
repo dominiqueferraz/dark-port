@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 
-from build_history import ROOT, history_path, record
+from build_history import ROOT, record, test_history_path
 
 
 # Flutter's compiler requests and commands, and native compiler tasks.
@@ -21,7 +21,7 @@ COMPILATION = re.compile(
 
 
 def main():
-    history = history_path()
+    history = test_history_path()
     flutter = os.environ.get("FLUTTER", "flutter")
     command = [flutter, "--verbose", "test", *sys.argv[1:]]
     compiled = False

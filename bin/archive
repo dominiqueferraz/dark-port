@@ -12,7 +12,7 @@ import sys
 from tempfile import NamedTemporaryFile
 from time import monotonic
 
-from build_history import ROOT, archive_baseline, git, history_path, now, record
+from build_history import ROOT, archive_baseline, git, now, record, shared_build_dir, test_history_path
 
 PUBSPEC = ROOT / "pubspec.yaml"
 VERSION_LINE = re.compile(r"(?m)^version: (\d+\.\d+\.\d+)\+([1-9]\d*)$")
@@ -104,7 +104,7 @@ def archive_app(args, history):
     original_version = pubspec_version(PUBSPEC.read_text(encoding="utf-8"))
     saved_version, saved_number = original_version
     version = next_version(saved_version, args)
-    baseline, test_builds, pending_tests = archive_baseline(history, saved_number)
+    baseline, through, pending_tests = archive_baseline(history, test_history_path(), saved_number)
     number = args.build_number if args.build_number is not None else baseline + pending_tests + 1
 
     if args.bump in ("major", "minor"):
@@ -142,7 +142,7 @@ def archive_app(args, history):
 
     if args.build_number is None or args.save_version:
         # Leave compilations recorded after the number was chosen for the next archive.
-        details["test_builds_through"] = test_builds
+        details.update(through)
     record(history, details, "passed", elapsed_seconds=round(monotonic() - started))
     print(f"Verified archive: {archive}", flush=True)
     if args.save_version or (args.version is None and args.build_number is None):
@@ -154,7 +154,7 @@ def archive_app(args, history):
 
 def main():
     args = parse_args()
-    history = history_path()
+    history = shared_build_dir() / "ios/archive-history.jsonl"
     history.parent.mkdir(parents=True, exist_ok=True)
     with history.with_suffix(".lock").open("a", encoding="utf-8") as lock:
         try:
