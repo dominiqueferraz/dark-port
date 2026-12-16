@@ -66,7 +66,7 @@ In Android Studio, install the Flutter plugin and its Dart dependency. Choose **
 
 Flutter writes the local SDK locations to the ignored `android/local.properties`. Keep the Android Gradle plugin and Kotlin versions in `android/settings.gradle.kts` and the Gradle version in `android/gradle/wrapper/gradle-wrapper.properties`.
 
-Run `flutter pub get`, then `flutter devices`. Use `flutter emulators` to find an existing virtual device if needed. Run `flutter run -d <android-device-id>` or build a debug APK with `flutter build apk --debug`. The APK is in `build/app/outputs/flutter-apk/app-debug.apk`. Android uses the default build without the iOS scheme. Release signing still uses the debug key for local testing.
+Run `flutter pub get`, then `flutter devices`. Use `flutter emulators` to find an existing virtual device if needed. Run `flutter run -d <android-device-id>` or build a debug APK with `bin/storage apk`. The APK is in `build/app/outputs/flutter-apk/app-debug.apk`. Android uses the default build without the iOS scheme. Release signing still uses the debug key for local testing.
 
 Run `flutter test -d <android-device-id> integration_test/launch_test.dart` to check startup with the device's real save directory. The progress and settings stores use the platform's application support directory through `lib/platform/game_files.dart`. Use `flutter test -d <android-device-id> integration_test/dense_maze_test.dart` for a two-theme gameplay check with temporary saves. Only iOS needs `--flavor DarkPort`.
 
@@ -78,11 +78,25 @@ Open **Play → Branching Passages → 2.21 Double Spiral** after completing Tur
 
 Double Spiral sends one bit into a 13 × 7 board with two clock-driven discs. Copy splits it between the discs. The duplicate turns B for the returning carrier, then becomes the 0 needed at the dock. Two bits share the central Sorter and reach the receivers through one Toggle. Full Coverage visits all 91 cells in 63 beats. A crossing shortens delivery to 57 beats. To replay both builds on an iOS simulator, run `flutter test --flavor DarkPort -d <device-id> integration_test/dense_maze_test.dart`. For Android, use the [Android walkthrough](#play-on-android).
 
+## Local storage
+
+Include one screenshot of each completed app feature or visible fix in the final response. Show the running app and keep the image accessible after worktree cleanup. Leave bulk capture flags off. Save other visualisations only when explicitly requested or strictly necessary.
+
+If a check needs temporary files, run `bin/storage capture -- COMMAND`. It runs in a fresh working directory with `CAPTURE_DIR` and `TMPDIR` pointing there. Use absolute paths for tools outside that directory. Inspect the results within the command. The directory is removed on success or failure. Files on devices and writes to other locations are outside its scope.
+
+For a feature screenshot, choose a new subdirectory under the task’s writable output directory outside the checkout. Use `bin/storage capture --keep NAME DESTINATION -- COMMAND`. The command must create the named file in the temporary directory. Only explicitly named PNG, JPG and WebP files are copied to a new destination outside the checkout. Keep originals and baselines separate.
+
+Use `bin/storage apk` for ARM64 or add `--target android-x64` for x86-64. It keeps the installable `build/app/outputs/flutter-apk/app-debug.apk`. After a verified build in Git, it removes idle generated debug native libraries and an identical Gradle APK when safe. Use `--keep-intermediates` for incremental debugging. Use normal Flutter commands for releases and multi-architecture checks.
+
+The Gradle wrapper uses the binary distribution. Xcode archive intermediates are temporary. The verified archive and build history survive cleanup.
+
+Preview checkout-specific caches and Xcode intermediates with `bin/storage clean`. Inspect the list and run `bin/storage clean --apply` only while idle. Cleanup uses Git and `lsof`. Storage commands warn below 75 GiB free.
+
 ## Archive for iPhone and iPad
 
 Open `ios/DarkPort.xcworkspace` in Xcode. Device builds use automatic development signing with the team in `ios/Flutter/Signing.xcconfig`. To select a different team locally, set `DEVELOPMENT_TEAM` in the ignored `ios/Flutter/Signing.local.xcconfig`.
 
-Run `bin/archive` from the checkout. It builds and verifies a development-signed release archive in `build/ios/archives/`. Use `--open` to open it in Organizer for App Store Connect distribution. The main checkout's `build/ios/archive-history.jsonl` records iOS archive attempts. Across worktrees, `bin/test` records compilations in `build/test-history.jsonl`. Archive numbering still counts older test entries in the iOS log.
+Run `bin/archive` from the checkout. It builds and verifies a development-signed release archive in `~/Developer/GameArtifacts/group.kleinfour.games.darkport/archives/`. Use `--open` to open it in Organizer for App Store Connect distribution. The main checkout's `build/ios/archive-history.jsonl` records iOS archive attempts. Across worktrees, `bin/test` records compilations in `build/test-history.jsonl`. Archive numbering still counts older test entries in the iOS log.
 
 The next build number is the highest saved or successfully archived number, plus one for each `bin/test` run with newly observed compilation, plus one for the archive itself. An archive with an automatic build number or `--save-version` marks those test builds as counted after verification. Successful automatic increments update `pubspec.yaml`. Use `--major`, `--minor`, or `--patch` to increment the release version. Explicit `--version` and `--build-number` overrides persist only with `--save-version`.
 

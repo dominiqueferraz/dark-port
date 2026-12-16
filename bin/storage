@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Local mobile builds, review captures and conservative cache cleanup."""
+
+import argparse
+import filecmp
+import os
+from pathlib import Path
+import plistlib
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+DERIVED = Path.home() / "Library/Developer/Xcode/DerivedData"
+CACHES = (
+    "build/test_cache", "build/unit_test_assets", ".dart_tool/flutter_build",
+    ".dart_tool/flutter-tool", ".dart_tool/hooks_runner",
+    "build/ios/iphonesimulator", "build/ios/Debug-*-iphonesimulator",
+    "build/ios/archive-derived/Build/Intermediates.noindex",
+    "build/app/intermediates/merged_native_libs/debug",
+    "build/app/intermediates/stripped_native_libs/debug",
+    "build/app/intermediates/compressed_assets/debug",
+    "build/app/intermediates/dex/debug",
+)
+PROTECTED = {".git", "art", "recovery", "evidence", "archives", "screenshots",
+             "sourcepackages", "design-review", "verification"}
+SUFFIXES = {".xcarchive", ".dsym", ".ipa", ".aab", ".jks", ".keystore",
+            ".p12", ".pem", ".mobileprovision", ".symbols", ".xcresult",
+            ".apk", ".mov", ".mp4", ".psd", ".sketch", ".pdf", ".zip"}
+
+
+def git(*args):
+    return subprocess.check_output(["git", "--no-optional-locks", *args], cwd=ROOT)
+
+
+def candidates():
+    if Path(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip())).resolve() != ROOT:
+        raise ValueError("Run from a project checkout")
+    for pattern in CACHES:
+        for path in sorted(ROOT.glob(pattern)):
+            if path.is_dir() and path.resolve() == path:
+                if ignored(path):
+                    yield path
+    workspaces = {p for p in (ROOT / "ios").glob("*.xcworkspace")
+                  if p.resolve() == p and (p / "contents.xcworkspacedata").is_file()}
+    for info in DERIVED.glob("*/info.plist"):
+        if info.resolve() != info:
+            continue
+        try:
+            data = plistlib.loads(info.read_bytes())
+        except (OSError, plistlib.InvalidFileException):
+            continue
+        workspace = data.get("WorkspacePath") if isinstance(data, dict) else None
+        if isinstance(workspace, str) and Path(workspace).is_absolute() and Path(workspace).resolve() in workspaces:
+            path = info.parent / "Build/Intermediates.noindex"
+            if path.is_dir() and path.resolve() == path:
+                yield path
+
+
+def snapshot(path):
+    entries = {}
+    device = ROOT.stat().st_dev
+
+    def visit(p):
+        meta = p.lstat()
+        if (meta.st_uid != os.getuid() or meta.st_dev != device
+                or p.name.lower() in PROTECTED or p.suffix.lower() in SUFFIXES
+                or not (stat.S_ISDIR(meta.st_mode) or stat.S_ISREG(meta.st_mode))):
+            raise ValueError(f"Protected or unexpected entry: {p}")
+        entries[p] = (meta.st_ino, meta.st_ctime_ns, meta.st_blocks)
+        if stat.S_ISDIR(meta.st_mode):
+            for child in p.iterdir():
+                visit(child)
+
+    visit(path)
+    return entries
+
+
+def open_files():
+    result = subprocess.run(["lsof", "-nP", "-Fn"], capture_output=True, check=True)
+    if result.stderr or not result.stdout:
+        raise ValueError("Unable to check open files reliably")
+    return {os.fsdecode(line[1:]) for line in result.stdout.splitlines() if line.startswith(b"n/")}
+
+
+def busy(path, opened):
+    return any(name == str(path) or name.startswith(str(path) + "/") for name in opened)
+
+
+def clean(apply):
+    head = git("rev-parse", "HEAD").strip()
+    plan = {}
+    for path in candidates():
+        try:
+            entries = snapshot(path)
+        except (OSError, ValueError) as error:
+            print("Skip", error)
+            continue
+        if len(entries) > 1:
+            plan[path] = entries
+    total = 0
+    if apply and plan:
+        opened = open_files()
+        current = set(candidates())
+        if any(name.startswith(str(ROOT) + "/") for name in opened):
+            raise ValueError("Close active files in this checkout before cleanup")
+        if head != git("rev-parse", "HEAD").strip():
+            raise ValueError("Checkout changed")
+    for path, entries in plan.items():
+        size = sum(row[2] for row in entries.values()) / 2048
+        if apply:
+            scope = path if ROOT in path.parents else path.parent.parent
+            if (path not in current or busy(scope, opened) or path.resolve() != path
+                    or snapshot(path) != entries):
+                print("Skip busy or changed", path)
+                continue
+            shutil.rmtree(path)
+        total += size
+        print(f"{'Removed' if apply else 'Candidate'} {size:.1f} MiB  {path}")
+    print(f"{total:.1f} MiB {'removed' if apply else 'estimated before open-file checks (dry run)'}")
+
+
+def capture(keep, command):
+    destination = None
+    if keep:
+        if not command or command[0] == "--":
+            raise ValueError("Supply a new output directory after --keep")
+        destination = Path(command[0]).absolute()
+        command = command[1:]
+        if destination.exists() or destination.is_symlink():
+            raise ValueError("Supply a new output directory")
+        if ROOT == destination.resolve() or ROOT in destination.resolve().parents:
+            raise ValueError("Preserve final captures outside the checkout")
+        if any(name != Path(name).name or Path(name).suffix.lower() not in {".png", ".jpg", ".webp"}
+               for name in keep):
+            raise ValueError("Keep only named PNG, JPG or WebP files directly in CAPTURE_DIR")
+    if not command or command[0] != "--" or len(command) < 2:
+        raise ValueError("Use -- followed by a command")
+    with tempfile.TemporaryDirectory(prefix="mobile-captures-") as folder:
+        scratch = Path(folder)
+        env = dict(os.environ, CAPTURE_DIR=folder, TMPDIR=folder)
+        subprocess.run(command[1:], cwd=scratch, env=env, check=True)
+        if not keep:
+            return
+        for name in keep:
+            source = scratch / name
+            if source.is_symlink() or not source.is_file() or not source.stat().st_size:
+                raise ValueError(f"Missing or unsafe capture: {name}")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=destination.parent) as staging:
+            output = Path(staging) / "selected"
+            output.mkdir()
+            for name in keep:
+                shutil.copy2(scratch / name, output / name)
+                if not filecmp.cmp(scratch / name, output / name, shallow=False):
+                    raise ValueError(f"Capture copy failed: {name}")
+            output.rename(destination)
+        for name in keep:
+            print(destination / name)
+
+
+def ignored(path):
+    rel = str(path.relative_to(ROOT))
+    return (not git("ls-files", "--", rel) and subprocess.run(
+        ["git", "check-ignore", "-q", "--", rel], cwd=ROOT,
+    ).returncode == 0)
+
+
+def trim_debug():
+    app = ROOT / "build/app"
+    output = app / "outputs/flutter-apk/app-debug.apk"
+    duplicate = app / "outputs/apk/debug/app-debug.apk"
+    if not output.is_file() or output.resolve() != output or not (ROOT / ".git").exists():
+        return
+    with zipfile.ZipFile(output) as apk:
+        if not any(n.endswith("/libflutter.so") for n in apk.namelist()) or apk.testzip():
+            return
+    final = output.stat()
+    plan = {}
+    for kind in ("merged_native_libs", "stripped_native_libs"):
+        path = app / "intermediates" / kind / "debug"
+        if path.resolve() != path or not path.is_dir() or not ignored(path):
+            continue
+        files = snapshot(path)
+        if any(p.name == "libflutter.so" for p in files) and all(
+            p.is_dir() or p.suffix == ".so" for p in files
+        ):
+            plan[path] = files
+    if (duplicate.is_file() and duplicate.resolve() == duplicate and ignored(duplicate)
+            and filecmp.cmp(output, duplicate, shallow=False)):
+        plan[duplicate] = duplicate.stat()
+    if not plan:
+        return
+    opened = open_files()
+    if busy(app, opened) or output.stat() != final:
+        print("Preserved active or changed Android outputs", file=sys.stderr)
+        return
+    for path, before in plan.items():
+        if path.resolve() != path or not ignored(path):
+            continue
+        if path == duplicate:
+            if duplicate.stat() == before and filecmp.cmp(output, duplicate, shallow=False):
+                duplicate.unlink()
+        elif snapshot(path) == before:
+            shutil.rmtree(path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    apk = commands.add_parser("apk", help="Build a local debug APK for one architecture")
+    apk.add_argument("--target", choices=["android-arm64", "android-arm", "android-x64"],
+                     default="android-arm64")
+    apk.add_argument("--keep-intermediates", action="store_true", help="Keep debug intermediates")
+    review = commands.add_parser("capture", help="Run a capture command in disposable scratch")
+    review.add_argument("--keep", action="append", metavar="FILE",
+                        help="Export only this file. Supply a new directory before -- COMMAND.")
+    review.add_argument("command", nargs=argparse.REMAINDER)
+    caches = commands.add_parser("clean", help="Preview this checkout's generated caches")
+    caches.add_argument("--apply", action="store_true", help="Remove verified caches while idle")
+    args = parser.parse_args()
+    free = shutil.disk_usage(ROOT).free / 2**30
+    if free < 75:
+        print(f"Low disk space: {free:.1f} GiB free (target 75 GiB)", file=sys.stderr)
+    if args.action == "clean":
+        clean(args.apply)
+    elif args.action == "capture":
+        capture(args.keep, args.command)
+    else:
+        launcher = ROOT / "bin/flutter"
+        flutter = str(launcher) if launcher.is_file() else os.environ.get("FLUTTER", "flutter")
+        subprocess.run([flutter, "build", "apk", "--debug", f"--target-platform={args.target}"],
+                       cwd=ROOT, check=True)
+        if not args.keep_intermediates:
+            try:
+                trim_debug()
+            except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
+                print(f"Skipped debug cleanup: {error}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        sys.exit(f"Storage command failed: {error}")

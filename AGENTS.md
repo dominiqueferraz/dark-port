@@ -1,8 +1,6 @@
 # Project instructions
 
 - Respond in English unless the user asks for another language.
-- Check existing simulators before starting one. Prefer a compatible simulator that is already booted, then boot an existing compatible simulator if needed. Create a simulator only when no suitable one exists.
-- Always capture a screenshot of every completed fix or feature and show it inline in the final response.
 - Treat requests about a puzzle component as applying wherever that component appears, even when the request names a single puzzle. Refactor shared behavior and presentation so the component works consistently across puzzles.
 - When changing a puzzle component, update the affected documentation and in-game help in the same change, including the PRD, Parts guide, and lesson instructions where applicable.
 - Apply the [shared puzzle layout](prd.md#shared-puzzle-layout) across all puzzle groups and themes. Reuse the puzzle console, board viewport, and tray, and cover layout changes in the all-puzzle checks.
@@ -17,6 +15,15 @@
 - Use slots .1–.5 to teach the group’s defining mechanics. Starting at .6 in a group with predecessors, require a meaningful [callback](prd.md#2--callbacks) to an earlier group in every new or redesigned puzzle. Record which earlier sheet taught it and where it affects the solve.
 - Vary the earlier part or rule, the group it comes from and the decision it changes. Count elements that materially affect a winning route.
 - Where the layout supports distinct approaches, keep a longer completion route and let an additional earlier part simplify it. Both routes must use the current group’s insight and an earlier-group callback. Replay both routes and offer par for a verified efficiency gain.
+
+## Local storage
+
+- Use `bin/storage apk` for local ARM64 debug APKs. Keep cross-architecture checks and releases on their normal build commands.
+- Share a pool of test simulators and emulators across games. Leave the user's playtest device free. Reuse the same compatible test device across runs, preferring one already booted and idle. Boot an existing one in the background before creating another. Create one only if none is suitable. Avoid simultaneous tests on one device. Shut down only devices you started and only when idle. Preserve saved games.
+- For each completed app feature or visible fix, include one clear, legible screenshot from the running app inline in the final response. Show the change in use. Keep the image accessible after worktree cleanup. Use the writable output directory provided for the task when available.
+- Leave bulk capture flags off. Only save additional visualisations when explicitly requested or strictly necessary. Report tooling-only changes in text. Preserve existing linked files and regression baselines.
+- If a file is essential for a check, run the check in disposable scratch with `bin/storage capture -- COMMAND`. Clean up device-side copies as well. Do not persist intermediate frames, videos, HTML reports, galleries, contact sheets or ZIP files unless they are required deliverables. Reference shared artwork once instead of embedding it in every page.
+- Keep original art, recovery files, signed archives, symbols and build history safe outside disposable directories. Use existing writable locations for routine checks. Skip optional cleanup if it would need extra access. Preview caches with `bin/storage clean` before retiring a checkout. Run `bin/storage clean --apply` only on an idle checkout after inspecting the candidates. Check ignored and untracked files before removing a worktree. Never clear a whole build tree or shared cache indiscriminately.
 
 ## Commits
 

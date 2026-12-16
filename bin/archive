@@ -9,7 +9,7 @@ import plistlib
 import re
 import subprocess
 import sys
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import monotonic
 
 from build_history import ROOT, archive_baseline, git, now, record, shared_build_dir, test_history_path
@@ -117,7 +117,8 @@ def archive_app(args, history):
             return
 
     stamp = now().strftime("%Y%m%dT%H%M%S%fZ")
-    archive = ROOT / "build/ios/archives" / stamp / "DarkPort.xcarchive"
+    archives = Path.home() / "Developer/GameArtifacts/group.kleinfour.games.darkport/archives"
+    archive = archives / stamp / "DarkPort.xcarchive"
     archive.parent.mkdir(parents=True)
     details = {"version": version, "build": number, "commit": git("rev-parse", "HEAD"),
                "archive": str(archive), "dirty": bool(git("status", "--porcelain"))}
@@ -129,10 +130,11 @@ def archive_app(args, history):
         run([flutter, "build", "ios", "--release", "--config-only", "--flavor", "DarkPort",
              f"--build-name={version}", f"--build-number={number}"])
         print("Archiving DarkPort with automatic development signing", flush=True)
-        run(["xcodebuild", "-quiet", "-workspace", "ios/DarkPort.xcworkspace", "-scheme", "DarkPort",
-             "-destination", "generic/platform=iOS",
-             "-derivedDataPath", str(ROOT / "build/ios/archive-derived"),
-             "-archivePath", str(archive), "-allowProvisioningUpdates", "archive"])
+        with TemporaryDirectory(prefix="game-archive-") as derived:
+            run(["xcodebuild", "-quiet", "-workspace", "ios/DarkPort.xcworkspace", "-scheme", "DarkPort",
+                 "-destination", "generic/platform=iOS",
+                 "-derivedDataPath", derived,
+                 "-archivePath", str(archive), "-allowProvisioningUpdates", "archive"])
         verify_archive(archive, version, number)
         if git("rev-parse", "HEAD") != details["commit"]:
             raise ValueError("HEAD changed during archiving. The archive was retained.")
