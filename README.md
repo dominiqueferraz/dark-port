@@ -70,6 +70,8 @@ Run `flutter pub get`, then `flutter devices`. Use `flutter emulators` to find a
 
 Run `flutter test -d <android-device-id> integration_test/launch_test.dart` to check startup with the device's real save directory. The progress and settings stores use the platform's application support directory through `lib/platform/game_files.dart`. Use `flutter test -d <android-device-id> integration_test/dense_maze_test.dart` for a two-theme gameplay check with temporary saves. Only iOS needs `--flavor DarkPort`.
 
+Check both themes at Fit after launch and after returning from the Android home screen. The status bar should stay hidden until you swipe down from the top. System navigation remains available.
+
 ## Double Spiral
 
 Open **Play → Branching Passages → 2.21 Double Spiral** after completing Turning Loom (2.20). Previously earned Double Spiral stars count toward Branching Passages.
