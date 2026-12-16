@@ -1385,9 +1385,10 @@ void main() {
         ),
         findsOneWidget,
       );
+      final cardBox = find.descendant(of: first, matching: find.byType(Ink));
       expect(
-        t.getRect(cardTick).left,
-        greaterThan(t.getRect(find.text('SECOND PASS')).right),
+        t.getTopLeft(cardTick),
+        t.getTopLeft(cardBox) + const Offset(6, 6),
       );
       await tap(first);
       await waitForPuzzleOpening(t);

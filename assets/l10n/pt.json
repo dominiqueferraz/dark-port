@@ -563,7 +563,7 @@
   "T1 · Token": "T1 · Ficha",
   "A1 · Archive": "A1 · Arquivo",
   "End of a run": "Fim da execução",
-  "A white check in a green circle follows the title after a successful delivery. It stays there when you reopen the puzzle. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.": "Uma marca de verificação branca em um círculo verde aparece depois do título após uma entrega bem-sucedida. Ela continua visível ao reabrir o desafio. Uma conexão aberta, uma entrega recusada ou um ciclo que repete todo o estado do tabuleiro encerra a execução. Toque no marcador de falha para rebobinar e editar sua montagem.",
+  "A white check in a green circle marks the top left of completed puzzle and group cards. It stays beside the puzzle title when you reopen it. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.": "Um visto branco em um círculo verde marca o canto superior esquerdo dos cartões de desafios e grupos concluídos. Ao reabrir o desafio, o visto continua ao lado do título. Uma conexão aberta, uma entrega recusada ou um ciclo que repete todo o estado do tabuleiro encerra a execução. Toque no marcador de falha para rebobinar e editar sua montagem.",
   "Back along the strand": "De volta pela fibra",
   "Late pickup": "Coleta tardia",
   "One clock twice": "Duas passagens pelo CLK",

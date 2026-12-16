@@ -401,6 +401,31 @@ class _SheetPickerState extends State<SheetPicker> {
     );
   }
 
+  Widget _puzzleNumber(BuildContext context, String number, Color color) {
+    const fontSize = 21.0;
+    final em = MediaQuery.textScalerOf(context).scale(fontSize);
+    // DINish Condensed digits span 707 of 1024 font units above the baseline.
+    // Center that span in the square, independent of the line's descenders.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        height: em,
+        child: Baseline(
+          baseline: em / 2 + em * 353.5 / 1024,
+          baselineType: TextBaseline.alphabetic,
+          child: Text(
+            number,
+            maxLines: 1,
+            style: draftingLettering(
+              fontSize,
+              color: color,
+            ).copyWith(height: 1),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _card(
     BuildContext context, {
     required double side,
@@ -420,6 +445,65 @@ class _SheetPickerState extends State<SheetPicker> {
   }) {
     final sheet = context.sheet;
     final locked = open == null;
+    final borderWidth = current ? 2.0 : 1.0;
+    const cornerSize = 14.0;
+    final header = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox.square(
+          dimension: cornerSize,
+          child: complete ? const SheetCompletionTick(size: cornerSize) : null,
+        ),
+        if (scene != null)
+          Text(
+            number,
+            style: draftingLettering(9, color: sheet.faint, spacing: .5),
+          ),
+        SizedBox.square(
+          dimension: cornerSize,
+          child: locked
+              ? null
+              : IconTheme.merge(
+                  data: IconThemeData(
+                    color: complete ? sheet.stamp : sheet.ink,
+                  ),
+                  child: scene == null
+                      ? const SheetIcon(SheetGlyph.play, size: 13)
+                      : const Icon(Icons.arrow_forward, size: 13),
+                ),
+        ),
+      ],
+    );
+    final footer = locked
+        ? Container(
+            width: double.infinity,
+            color: sheet.faint,
+            padding: EdgeInsets.symmetric(
+              horizontal: 3,
+              vertical: scene == null ? 1 : 3,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 3,
+                children: [
+                  Icon(Icons.lock_outline, size: 12, color: sheet.paper),
+                  Text(
+                    status.toUpperCase(),
+                    style: draftingLettering(
+                      11,
+                      color: sheet.paper,
+                      spacing: .4,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        : awards;
     final hint = prerequisite == null
         ? null
         : context.t('Complete {sheet} to unlock', {
@@ -464,114 +548,61 @@ class _SheetPickerState extends State<SheetPicker> {
                         : sheet.paper,
                     border: Border.all(
                       color: locked ? sheet.faint : sheet.ink,
-                      width: current ? 2 : 1,
+                      width: borderWidth,
                     ),
                   ),
-                  padding: const EdgeInsets.all(5),
-                  child: Column(
-                    children: [
-                      if (scene != null || !locked)
-                        Row(
+                  // Ink adds the border to its padding. Keep the content fixed
+                  // when the heavier outline moves to the next card.
+                  padding: EdgeInsets.all(6 - borderWidth),
+                  child: scene == null
+                      ? Stack(
+                          alignment: Alignment.center,
                           children: [
-                            if (scene != null)
-                              Text(
-                                number,
-                                style: draftingLettering(
-                                  9,
-                                  color: sheet.faint,
-                                  spacing: .5,
-                                ),
-                              ),
-                            const Spacer(),
                             if (!locked)
-                              IconTheme.merge(
-                                data: IconThemeData(
-                                  color: complete ? sheet.stamp : sheet.ink,
-                                ),
-                                child: scene == null
-                                    ? const SheetIcon(SheetGlyph.play, size: 13)
-                                    : const Icon(Icons.arrow_forward, size: 13),
+                              Align(
+                                alignment: Alignment.topCenter,
+                                child: header,
                               ),
+                            _puzzleNumber(
+                              context,
+                              number,
+                              complete
+                                  ? sheet.stamp
+                                  : locked
+                                  ? sheet.faint
+                                  : sheet.ink,
+                            ),
+                            Align(
+                              alignment: Alignment.bottomCenter,
+                              child: footer,
+                            ),
                           ],
-                        ),
-                      Expanded(
-                        child: scene != null
-                            ? Opacity(
+                        )
+                      : Column(
+                          children: [
+                            header,
+                            Expanded(
+                              child: Opacity(
                                 opacity: locked ? (large ? .62 : .4) : 1,
                                 child: scene,
-                              )
-                            : Center(
-                                child: Text(
-                                  number,
-                                  style: draftingLettering(
-                                    24,
-                                    color: complete
-                                        ? sheet.stamp
-                                        : locked
-                                        ? sheet.faint
-                                        : sheet.ink,
-                                  ),
-                                ),
                               ),
-                      ),
-                      if (scene != null) SizedBox(height: large ? 12 : 8),
-                      if (locked)
-                        Container(
-                          width: double.infinity,
-                          color: sheet.faint,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 3,
-                            vertical: 3,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 3,
-                              children: [
-                                Icon(
-                                  Icons.lock_outline,
-                                  size: 12,
-                                  color: sheet.paper,
-                                ),
-                                Text(
-                                  status.toUpperCase(),
-                                  style: draftingLettering(
-                                    11,
-                                    color: sheet.paper,
-                                    spacing: .4,
-                                    weight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
                             ),
-                          ),
-                        )
-                      else
-                        awards,
-                    ],
-                  ),
+                            SizedBox(height: large ? 12 : 8),
+                            footer,
+                          ],
+                        ),
                 ),
                 const SizedBox(height: 7),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 3,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title.toUpperCase(),
-                          textAlign: TextAlign.center,
-                          style: draftingLettering(
-                            large ? 15 : 12,
-                            color: sheet.ink,
-                            spacing: .5,
-                          ),
-                        ),
-                      ),
-                      if (complete) const SheetCompletionTick(size: 14),
-                    ],
+                  child: Text(
+                    title.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: draftingLettering(
+                      large ? 15 : 12,
+                      color: sheet.ink,
+                      spacing: .5,
+                    ),
                   ),
                 ),
               ],

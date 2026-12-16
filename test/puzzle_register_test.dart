@@ -1,7 +1,11 @@
+import 'dart:ui' as ui;
+
+import 'package:dark_port/drafting_controls.dart' show SheetCompletionTick;
 import 'package:dark_port/junction_maze.dart'
     show MazeGroup, MazeSheet, mazeGroups;
 import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/sheet_style.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart'
     show FontLoader, LogicalKeyboardKey, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +18,8 @@ Widget register(
   MazeGroup group, {
   SheetStyle style = SheetStyle.fallback,
   double scale = 1,
+  bool inGroup = true,
+  int completed = 10,
   MazeSheet? focus,
   ValueChanged<MazeSheet>? onOpen,
 }) => MaterialApp(
@@ -26,13 +32,13 @@ Widget register(
     surface: style,
     child: SheetPicker(
       key: ValueKey(group.number),
-      inGroup: true,
+      inGroup: inGroup,
       groupNumber: group.number,
       focus: focus,
       stars: {
         for (final prior in mazeGroups.take(group.number - 1))
           prior.finale.progressId: 1,
-        for (final level in group.sheets.take(10)) level.progressId: 7,
+        for (final level in group.sheets.take(completed)) level.progressId: 7,
       },
       onOpen: onOpen ?? (_) {},
       onBack: () {},
@@ -47,6 +53,162 @@ void main() {
     final font = FontLoader('DINish Condensed')
       ..addFont(rootBundle.load('assets/drafting/DINishCondensed-Medium.ttf'));
     await font.load();
+  });
+
+  testWidgets(
+    'completion marks the box without shifting numbers, art or captions',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final group = mazeGroups.first;
+      final puzzle = group.sheets[5];
+      for (final (size, scale) in const [
+        (Size(852, 393), 1.0),
+        (Size(678, 466), 1.5),
+        (Size(951, 669), 1.0),
+        (Size(1210, 834), 1.5),
+      ]) {
+        tester.view.physicalSize = size;
+        for (final inGroup in [false, true]) {
+          final target = inGroup
+              ? card(puzzle)
+              : find.byKey(const ValueKey('group-1'));
+          Finder inside(Finder finder) =>
+              find.descendant(of: target, matching: finder);
+          final tick = inside(find.byType(SheetCompletionTick));
+          final box = inside(find.byType(Ink));
+          final number = inside(find.text(inGroup ? puzzle.number : '1'));
+          final caption = inside(
+            find.text((inGroup ? puzzle.title : group.title).toUpperCase()),
+          );
+          final content = [
+            number,
+            caption,
+            if (!inGroup) inside(find.byType(Image)),
+          ];
+          Future<void> show(int completed) async {
+            await tester.pumpWidget(
+              register(
+                group,
+                scale: scale,
+                inGroup: inGroup,
+                completed: completed,
+                focus: inGroup ? puzzle : null,
+              ),
+            );
+            await tester.pumpAndSettle();
+          }
+
+          if (inGroup) {
+            await show(puzzle.slot - 2);
+            expect(tester.getCenter(number).dx, tester.getCenter(box).dx);
+            expect(
+              tester.getBottomLeft(number).dy,
+              lessThan(tester.getTopLeft(inside(find.text('LOCKED'))).dy),
+            );
+          }
+          final count = inGroup ? puzzle.slot : group.sheets.length;
+          await show(count - 1);
+          expect(tick, findsNothing);
+          if (inGroup) {
+            expect(tester.getCenter(number).dx, tester.getCenter(box).dx);
+            expect(tester.widget<Text>(number).style!.fontSize, 21);
+          }
+          // Compare within the card, even when the register scrolls to the next puzzle.
+          List<Rect> positions() => content
+              .map(
+                (child) => tester.getRect(child).shift(-tester.getTopLeft(box)),
+              )
+              .toList();
+          final before = positions();
+          await show(count);
+          expect(tick, findsOneWidget);
+          expect(
+            tester.getTopLeft(tick),
+            tester.getTopLeft(box) + const Offset(6, 6),
+          );
+          expect(positions(), before);
+          expect(
+            tester.getCenter(caption).dx,
+            closeTo(tester.getCenter(box).dx, .01),
+          );
+        }
+      }
+    },
+  );
+
+  testWidgets('visible puzzle numbers stay centered with stars or a lock', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(951, 669);
+    addTearDown(tester.view.reset);
+    final group = mazeGroups.first;
+    for (final scale in [1.0, 1.5]) {
+      for (final style in [
+        SheetStyle.harbourEnamel,
+        SheetStyle.fiberConsoleDark,
+      ]) {
+        final boundary = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundary,
+            child: register(
+              group,
+              style: style,
+              scale: scale,
+              focus: group.sheets[10],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // Two completed cards, the next playable puzzle and a locked one.
+        final boxes = {
+          for (final level in group.sheets.skip(8).take(4))
+            level.number: tester.getRect(
+              find.descendant(of: card(level), matching: find.byType(Ink)),
+            ),
+        };
+        final surface = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(boundary),
+        );
+        await tester.runAsync(() async {
+          const ratio = 4.0;
+          final image = await surface.toImage(pixelRatio: ratio);
+          try {
+            final bytes = (await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            ))!;
+            for (final entry in boxes.entries) {
+              final center = entry.value.center * ratio;
+              // Only sample the number between the corner icons and the footer.
+              final band = Rect.fromCenter(
+                center: center,
+                width: (entry.value.width - 16) * ratio,
+                height: 21 * scale * ratio,
+              );
+              Rect? ink;
+              for (var y = band.top.round(); y < band.bottom.round(); y++) {
+                for (var x = band.left.round(); x < band.right.round(); x++) {
+                  final green = bytes.getUint8((y * image.width + x) * 4 + 1);
+                  if (style.isDark ? green < 128 : green > 145) continue;
+                  final pixel = Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1);
+                  ink = ink?.expandToInclude(pixel) ?? pixel;
+                }
+              }
+              expect(ink, isNotNull);
+              final delta = (ink!.center - center) / ratio;
+              final reason =
+                  '${style.id} ${entry.key} at scale $scale, offset $delta';
+              expect(delta.dx.abs(), lessThanOrEqualTo(.5), reason: reason);
+              expect(delta.dy.abs(), lessThanOrEqualTo(.5), reason: reason);
+            }
+          } finally {
+            image.dispose();
+          }
+        });
+      }
+    }
   });
 
   testWidgets('each group winds through centered rows on Duo and tablet', (

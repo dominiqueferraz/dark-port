@@ -65,7 +65,7 @@ class HowToPlay extends StatelessWidget {
         ),
         const HelpEntry(
           title: 'End of a run',
-          description: 'A white check in a green circle follows the title after a successful delivery. It stays there when you reopen the puzzle. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
+          description: 'A white check in a green circle marks the top left of completed puzzle and group cards. It stays beside the puzzle title when you reopen it. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
         ),
         for (final lesson in lessons)
           if (lesson.illustratedTool == null &&
