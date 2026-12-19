@@ -5,6 +5,50 @@ import 'package:dark_port/maze_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('an elbow tries both connected bearings before open joints', () {
+    const socket = Cell(1, 1);
+    final sheet = MazeSheet(
+      slot: 0,
+      routeGoal: MazeRouteGoal.shortPassage,
+      progressId: 'elbow-fit',
+      title: 'Elbow fit',
+      objective: '',
+      initialTool: BuildTool.elbow,
+      width: 3,
+      height: 2,
+      source: const Cell(0, 1),
+      outside: {
+        Cell(0, 1): [(a: 0, b: -1)],
+        Cell(2, 1): [(a: 2, b: -1)],
+        Cell(1, 0): [(a: 1, b: -1)],
+      },
+      fixtures: const [
+        FiberReceiver(Cell(1, 0), 3, FiberPart.receiver),
+      ],
+      stock: const {BuildTool.elbow: 1},
+      west: const MazePlate.field(),
+      outsideSockets: {socket},
+    );
+    final run = JunctionMaze(sheet: sheet);
+    for (final (bearing, next) in [
+      (2, const Cell(1, 0)),
+      (3, null),
+      (0, null),
+      (1, const Cell(1, 2)),
+      (2, const Cell(1, 0)),
+    ]) {
+      expect(run.fit(socket, BuildTool.elbow, preferConnected: true), isTrue);
+      expect(run.lanesAt(socket), [BuildTool.elbow.laneAt(bearing)]);
+      final replay = JunctionMaze.fromBuild(run.build);
+      replay.step();
+      if (next == null) {
+        expect(replay.openJoint, socket);
+      } else {
+        expect(replay.position + headings[replay.heading], next);
+      }
+    }
+  });
+
   test('every campaign cell accepts its compatible tray parts', () {
     final failures = <String>[];
     final checkedTools = <BuildTool>{};

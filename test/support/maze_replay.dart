@@ -1,6 +1,8 @@
 import 'package:dark_port/junction_maze.dart';
+import 'package:dark_port/junction_maze_room.dart' show JunctionMazeRoom, clipDirectionNames;
 import 'package:dark_port/maze_grid.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Semantics;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'group_builds.dart';
@@ -79,6 +81,24 @@ Future<void> replayFit(
     await tester.pump();
     await tester.tap(target);
     await tester.pump();
+  }
+  final headingCount = tool.fiberOrientationNames.length;
+  final board = find.ancestor(of: target, matching: find.byType(JunctionMazeRoom));
+  final isSocketComponent = tool.fitsPlateSocket &&
+      tester.widget<JunctionMazeRoom>(board).sheet.isComponentSocket(cell);
+  if (headingCount > 0 || isSocketComponent) {
+    // References record clockwise steps from east. On-screen taps favor
+    // connected bearings, so replay the recorded orientation by its value.
+    final part = find.ancestor(of: target, matching: find.byType(Semantics)).first;
+    String? value() => tester.widget<Semantics>(part).properties.value;
+    final names = headingCount > 0 ? tool.fiberOrientationNames : clipDirectionNames;
+    final expected = names[(taps - 1) % names.length];
+    for (var i = 0; i < names.length && value() != expected; i++) {
+      await tester.tap(target);
+      await tester.pump();
+    }
+    expect(value(), expected, reason: '$tool orientation at $cell');
+    return;
   }
   for (var i = 1; i < taps; i++) {
     await tester.tap(target);

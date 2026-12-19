@@ -8,7 +8,7 @@ const terminalSignalsRule =
 enum PuzzleLesson {
   introduction(
     'How to play',
-    'Drag the Straight from the tray toward the board. Line it up with the gap above your finger. Release, then tap it to turn. Tap the square junction to change the route. Tap Play and follow the digit. R1 lights on delivery. Rewind to edit.',
+    'Drag the Straight from the tray toward the board. Line it up with the gap above your finger. Release to connect the fiber. Tap the piece to try its other orientation. Tap the square junction to change the route. Tap Play and follow the digit. R1 lights on delivery. Rewind to edit.',
   ),
   source('Source', 'The source sends its marked bit along the arrow.'),
   receiver(
@@ -187,7 +187,7 @@ enum PuzzleLesson {
 
   static String introRule(List<PuzzleLesson> page) => switch (page.first) {
     fixedFrame when page.contains(elbow) =>
-      'The plate stays still. Fit the elbow and tap it to connect neighboring ends.',
+      'The plate stays still. Fit the elbow to join neighboring ends. Tap it to try the other orientations.',
     rotating when page.contains(clock) =>
       'Fit CLK on any free straight fiber. A 1 from either end turns the plate 90°. Tap CLK to reverse the turn. The bit follows the fiber as the plate turns. Reach the contact dot after the turn finishes to exit.',
     sliding when page.contains(tripSwitch) =>

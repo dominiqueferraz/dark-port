@@ -438,7 +438,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   }) => setState(() {
     final fitted = run.fittedToolAt(cell);
     final previous = run.build.copy();
-    if (run.fit(cell, tool, clockEdit: clockEdit)) {
+    if (run.fit(cell, tool, clockEdit: clockEdit, preferConnected: true)) {
       if (!tool.radio || previous.radioFittings[cell] != run.build.radioFittings[cell]) {
         rememberEdit(previous);
       }
@@ -586,6 +586,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         ? fitted!
         : activeTool;
     final lanes = run.build.tiles[widget.sheet.socketAt(cell)];
+    final orientations = fitted?.fiberOrientationNames ?? const <String>[];
     final pairing = fitted == BuildTool.junction
         ? run.junctionSetting(cell)
         : null;
@@ -627,6 +628,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
               ),
               (final clip?, _) => context.t(clipDirectionNames[clip.heading]),
               (_, final setting?) => context.t(junctionSettingNames[setting]),
+              _ when lanes?.length == 1 && orientations.isNotEmpty =>
+                context.t(orientations[lanes!.single.a % orientations.length]),
               _ => null,
             },
       customSemanticsActions: fitted == null
@@ -762,6 +765,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     content: LessonEntry(
                       PuzzleLesson.forTool(tool),
                       showTitle: false,
+                      maze: widget.sheet,
                     ),
                   ),
                 );
@@ -1187,7 +1191,7 @@ void _paintPlateBearing(Canvas canvas, Offset corner, double side, Color ink) {
 const editHistoryRule =
     'Undo reverses the last build edit. Redo restores it. Erase returns all parts to the tray and resets junctions, even during playback. Undo can restore an erased build.';
 const fitAndTurnRule =
-    'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The part floats just above your finger. Release when the part is centered on the spot. To turn a fitted part, tap it with the same tool selected or hold it. During playback, a faint outline marks empty fiber sockets, fitted straights, elbows and crossings. Fitted fibers take the color of the line.';
+    'Select a tray part to see where it fits. On a plate, each socket can hold a fiber piece or a matching component from the tray. Drag the part there or tap the spot. The part floats just above your finger. Release when the part is centered on the spot. To turn a fitted part, tap it with the same tool selected or hold it. Fiber pieces and socket-mounted components try the orientations that join the most neighboring leads first. Keep tapping to reach the remaining orientations. During playback, a faint outline marks empty fiber sockets, fitted straights, elbows and crossings. Fitted fibers take the color of the line.';
 const boardGestureRule =
     'Spread two fingers to zoom in. Pinch them together to return to Fit. The board opens at Fit and stays in place as you build and play. Drag the background to pan while zoomed in.';
 const moveFittingRule =
@@ -1199,7 +1203,7 @@ const playbackSpeedRule =
 const playAgainRule =
     'After a run, tap Play Again to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.';
 const trayRule =
-    'Below the board, the tray shows all parts at once. In a side tray, swipe up or down to see more. Drag a part onto the board to place it. Hold it for its rule. Used-up parts disappear. During playback the rest dim. Tap Rewind to use them again.';
+    'Below the board, the tray shows all parts at once. In a side tray, swipe up or down to see more. Drag a part onto the board to place it. Hold it to see its rule and all settings together. Used-up parts disappear. During playback the rest dim. Tap Rewind to use them again.';
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. CLK applies turns for the next beat. Opposite turns on the same target cancel.';
 const clockTargetRule =
@@ -1225,7 +1229,7 @@ class MazePartRules extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (final lesson in PuzzleLesson.forSheet(sheet))
-        if (lesson != PuzzleLesson.introduction) LessonEntry(lesson),
+        if (lesson != PuzzleLesson.introduction) LessonEntry(lesson, maze: sheet),
       if (sheet.railTargets.isNotEmpty && sheet.hexTargets.isNotEmpty)
         const HelpEntry(
           title: 'Plate readout',
@@ -1293,8 +1297,9 @@ class MazeToolIcon extends StatelessWidget {
     this.nextRight = false,
     this.opensOnOdd = true,
     this.clockMark,
+    this.counterclockwise = false,
   });
-  final bool nextRight, opensOnOdd;
+  final bool nextRight, opensOnOdd, counterclockwise;
   final SheetStyle? style;
   final BuildTool tool;
   final double size;
@@ -1313,6 +1318,7 @@ class MazeToolIcon extends StatelessWidget {
           nextRight,
           opensOnOdd: opensOnOdd,
           clockMark: clockMark,
+          counterclockwise: counterclockwise,
         ),
       ),
     ),
@@ -1355,6 +1361,7 @@ class _ToolDrawing extends CustomPainter {
         heading,
         nextRight: nextRight,
         opensOnOdd: opensOnOdd,
+        stateLabel: tool == BuildTool.tripSwitch ? clockMark : null,
         clockMark: clockMark,
         counterclockwise: counterclockwise,
       );

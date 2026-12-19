@@ -9,6 +9,41 @@ import 'package:material_ui/material_ui.dart';
 import 'support/board_paint.dart' show settleArtworkFit;
 
 void main() {
+  testWidgets('part settings show every Toggle state and both clock turns', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                LessonEntry(PuzzleLesson.toggle),
+                LessonEntry(PuzzleLesson.clock),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    Iterable<MazeToolIcon> symbols(BuildTool tool) =>
+        tester.widgetList<MazeToolIcon>(find.byType(MazeToolIcon))
+            .where((icon) => icon.tool == tool);
+    expect(
+      symbols(BuildTool.toggle).map((icon) => (icon.heading, icon.nextRight)),
+      [
+        for (var heading = 0; heading < 4; heading++) ...[
+          (heading, false),
+          (heading, true),
+        ],
+      ],
+    );
+    expect(
+      symbols(BuildTool.clock).map((icon) => icon.counterclockwise),
+      [false, true],
+    );
+    expect(find.byType(TextButton), findsNothing);
+  });
 
   testWidgets(
     'taps on the board advance tips without installing the selected part',

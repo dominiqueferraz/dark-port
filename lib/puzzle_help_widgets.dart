@@ -2,83 +2,100 @@ part of 'junction_maze_room.dart';
 
 const _darkRailStopRule = 'The dashed outline marks the empty rail stop.';
 
-class LessonEntry extends StatefulWidget {
-  const LessonEntry(this.lesson, {super.key, this.showTitle = true});
+class LessonEntry extends StatelessWidget {
+  const LessonEntry(this.lesson, {super.key, this.showTitle = true, this.maze});
   final PuzzleLesson lesson;
   final bool showTitle;
-
-  @override
-  State<LessonEntry> createState() => _LessonEntryState();
-}
-
-class _LessonEntryState extends State<LessonEntry> {
-  int setting = 0;
-  bool nextRight = false;
+  final MazeSheet? maze;
 
   @override
   Widget build(BuildContext context) {
-    final lesson = widget.lesson;
-    final tool = lesson.tool;
-    final symbol = _LessonExample(
-      lesson,
-      setting: setting,
-      nextRight: nextRight,
-    );
-    final count = symbol.count;
-    void advance() => setState(() => setting = (setting + 1) % count);
-    final hint = context.t('Try next setting');
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (count > 1)
-            IconButton(tooltip: hint, onPressed: advance, icon: symbol)
-          else
-            SizedBox(width: 48, height: 44, child: Center(child: symbol)),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.showTitle)
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      context.t(lesson.title),
-                      style: draftingLettering(
-                        16,
-                        weight: FontWeight.w700,
-                        color: context.sheet.isDark
-                            ? context.sheet.headingInk
-                            : context.sheet.controlInk,
-                      ),
+    final sheet = context.sheet;
+    final clockTargets = maze?.clockTargets ?? const <int>[];
+    final railTargets = maze?.railTargets ?? const <int>[];
+    final Iterable<String?> targetMarks = switch (lesson) {
+      PuzzleLesson.clock when clockTargets.length > 1 =>
+        clockTargets.map(maze!.targetMark),
+      PuzzleLesson.tripSwitch when railTargets.length > 1 =>
+        railTargets.map(maze!.targetMark),
+      _ => const <String?>[null],
+    };
+    final examples = [
+      for (final mark in targetMarks)
+        for (var setting = 0; setting < _LessonExample.settingCount(lesson); setting++)
+          for (final nextRight in lesson == PuzzleLesson.toggle
+              ? const [false, true]
+              : const [false])
+            _LessonExample(lesson, setting: setting, nextRight: nextRight, mark: mark),
+    ];
+    final preview = examples.length > 1
+        ? Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final example in examples)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: sheet.fineRule),
+                    borderRadius: BorderRadius.circular(sheet.usesEnamel ? 4 : 0),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        example,
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            example.caption(context),
+                            style: draftingLettering(13, color: sheet.ink),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                Text(context.t(lesson.rule)),
-                if (lesson == PuzzleLesson.sliding && context.sheet.isDark)
-                  Text(context.t(_darkRailStopRule)),
-                if (count > 1)
-                  TextButton(
-                    onPressed: advance,
-                    child: Text('$hint · ${context.t(symbol.stateName)}'),
-                  ),
-                if (tool == BuildTool.toggle)
-                  TextButton(
-                    onPressed: () => setState(() => nextRight = !nextRight),
-                    child: Text(
-                      context.t(
-                        nextRight
-                            ? 'Pass a bit · next exit turns right'
-                            : 'Pass a bit · next exit straight',
-                      ),
-                    ),
-                  ),
-              ],
+                ),
+            ],
+          )
+        : null;
+    final description = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showTitle)
+          Semantics(
+            header: true,
+            child: Text(
+              context.t(lesson.title),
+              style: draftingLettering(
+                16,
+                weight: FontWeight.w700,
+                color: sheet.isDark ? sheet.headingInk : sheet.controlInk,
+              ),
             ),
           ),
-        ],
-      ),
+        Text(context.t(lesson.rule)),
+        if (lesson == PuzzleLesson.sliding && sheet.isDark)
+          Text(context.t(_darkRailStopRule)),
+        if (preview != null) ...[const SizedBox(height: 8), preview],
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: preview != null
+          ? description
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 42,
+                  height: 40,
+                  child: Center(child: examples.single),
+                ),
+                const SizedBox(width: 6),
+                Expanded(child: description),
+              ],
+            ),
     );
   }
 }
@@ -89,21 +106,20 @@ class _LessonExample extends StatelessWidget {
     this.setting = 0,
     this.nextRight = false,
     this.fixedHeading,
+    this.mark,
   });
   final PuzzleLesson lesson;
   final int setting;
   final bool nextRight;
   final int? fixedHeading;
+  final String? mark;
 
-  int get count => switch (lesson) {
+  static int settingCount(PuzzleLesson lesson) => switch (lesson) {
     PuzzleLesson.fixedJunction ||
     PuzzleLesson.crossing => junctionPassages.length,
     PuzzleLesson.shutter ||
     PuzzleLesson.straight ||
-    PuzzleLesson.clock ||
-    PuzzleLesson.invert ||
-    PuzzleLesson.read ||
-    PuzzleLesson.write => 2,
+    PuzzleLesson.clock => 2,
     PuzzleLesson.rotating || PuzzleLesson.insert => 4,
     PuzzleLesson.delayCoil || PuzzleLesson.tripSwitch || PuzzleLesson.transceiver || PuzzleLesson.omniAntenna => 1,
     _ when lesson.tool?.material == true => lesson.tool!.tilts ? 2 : 1,
@@ -112,32 +128,37 @@ class _LessonExample extends StatelessWidget {
   };
   bool get junction =>
       lesson.tool == BuildTool.junction || lesson == PuzzleLesson.fixedJunction;
-  int get turns =>
-      lesson.tool == BuildTool.clock ||
-      lesson.tool == BuildTool.invert ||
-      lesson.tool?.memoryClip == true
-      ? setting * 2
-      : setting;
+  int get turns => switch (lesson) {
+    PuzzleLesson.clock || PuzzleLesson.shutter => 0,
+    _ => setting,
+  };
   String get stateName => switch (lesson) {
     PuzzleLesson.fixedJunction || PuzzleLesson.crossing => [
       'East–west and north–south',
       'East–south and west–north',
       'East–north and west–south',
     ][setting],
-    PuzzleLesson.straight => ['East–west', 'North–south'][setting],
-    PuzzleLesson.elbow => [
-      'East–south',
-      'South–west',
-      'West–north',
-      'North–east',
-    ][setting],
+    PuzzleLesson.straight || PuzzleLesson.elbow =>
+      lesson.tool!.fiberOrientationNames[setting],
     PuzzleLesson.rotating || PuzzleLesson.insert => '${turns * 90}°',
     PuzzleLesson.shutter => setting == 0 ? 'Odd beats' : 'Even beats',
+    PuzzleLesson.clock => setting == 0 ? 'Clockwise' : 'Counterclockwise',
     PuzzleLesson.delayCoil || PuzzleLesson.tripSwitch => '',
     _ when lesson.tool?.material == true => lesson.tool!.tilts ? ['Ⅰ', 'Ⅱ'][setting] : '',
     _ when lesson.tool != null => ['→', '↓', '←', '↑'][turns],
     _ => '',
   };
+  String caption(BuildContext context) {
+    if (lesson == PuzzleLesson.toggle) {
+      return '${context.t(stateName)} · ${context.t(tipLabel)}';
+    }
+    if (mark == null) return context.t(tipLabel);
+    if (lesson == PuzzleLesson.tripSwitch) {
+      return context.t('Moves plate {mark}', {'mark': mark!});
+    }
+    return '$mark · ${context.t(tipLabel)}';
+  }
+
   String get tipLabel {
     if (lesson == PuzzleLesson.toggle) {
       return nextRight ? 'Right turn' : 'Straight';
@@ -177,10 +198,12 @@ class _LessonExample extends StatelessWidget {
       _ when tool != null => MazeToolIcon(
         tool,
         size: 30,
-        heading: fixedHeading ?? (junction || lesson == PuzzleLesson.shutter ? 0 : turns),
+        heading: fixedHeading ?? (junction ? 0 : turns),
         opensOnOdd: setting == 0,
         junctionSetting: junction ? setting : 0,
         nextRight: nextRight,
+        counterclockwise: lesson == PuzzleLesson.clock && setting == 1,
+        clockMark: mark,
       ),
       _ => TerminalBadge(lesson.terminal!),
     };

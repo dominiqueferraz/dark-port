@@ -246,13 +246,19 @@ enum BuildTool {
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
-    write => 'Write saves the passing bit in M and lets it continue. Aim the arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat. M keeps its value between sources. In a plate socket, it supplies its own straight fiber. Tap to turn it a quarter turn.',
-    read => 'Read replaces the passing bit with the value in M when the pulse follows the arrow. Read uses the value at the start of the beat. Rewind resets M to 0. In a plate socket, it supplies its own straight fiber. Tap to turn it a quarter turn.',
-    xor => 'XOR sends 1 if exactly one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
+    write => 'Write saves the passing bit in M and lets it continue. Aim the arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat. M keeps its value between sources. In a plate socket, it supplies its own straight fiber. Tap to change its orientation.',
+    read => 'Read replaces the passing bit with the value in M when the pulse follows the arrow. Read uses the value at the start of the beat. Rewind resets M to 0. In a plate socket, it supplies its own straight fiber. Tap to change its orientation.',
+    xor => 'XOR sends 1 if exactly one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to turn all three ports together.',
     coincidence => 'SYNC releases one 1 when exactly one 1 enters from behind the arrow and one from the side on the same beat. The output carries their tokens. Each beat starts with empty inlets. The two digits show arrivals on this beat. A cross marks multiple arrivals at one inlet.',
-    and => 'AND sends 1 if both inputs are 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
-    or => 'OR sends 1 if at least one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to rotate all three ports.',
-    invert => 'NOT flips a bit that follows the arrow. When fitted on a straight fiber, tap it to reverse the arrow. When fitted in a plate socket, it supplies its own straight fiber and turns a quarter turn per tap. It moves with the plate.',
+    and => 'AND sends 1 if both inputs are 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to turn all three ports together.',
+    or => 'OR sends 1 if at least one input is 1, otherwise 0. Feed one bit from behind the arrow and one from the side. The two digits show rear and side inputs. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to turn all three ports together.',
+    invert => 'NOT flips a bit that follows the arrow. When fitted on a straight fiber, tap it to reverse the arrow. When fitted in a plate socket, it supplies its own straight fiber and changes orientation when tapped. It moves with the plate.',
+  };
+
+  List<String> get fiberOrientationNames => switch (this) {
+    straight => const ['East–west', 'North–south'],
+    elbow => const ['East–south', 'South–west', 'West–north', 'North–east'],
+    _ => const [],
   };
 
   FiberLane laneAt(int direction) => switch (this) {
@@ -1146,6 +1152,7 @@ class JunctionMaze {
     Cell p,
     BuildTool tool, {
     ClockEdit clockEdit = ClockEdit.cycleSettings,
+    bool preferConnected = false,
   }) {
     if (!canFit(p, tool)) return false;
     if (tool.material) {
@@ -1172,7 +1179,15 @@ class JunctionMaze {
       build.tiles[socket!] = junctionPassages[next];
     } else if (tool.part == null) {
       final old = build.tiles[socket]?.singleOrNull;
-      final direction = build.toolAt(socket) == tool ? (old!.a + 1) % 4 : 0;
+      final current = build.toolAt(socket) == tool ? old!.a : null;
+      final direction = preferConnected
+          ? _nextConnectedHeading(
+              p,
+              tool.fiberOrientationNames.length,
+              current,
+              (heading) => [tool.laneAt(heading)],
+            )
+          : current == null ? 0 : (current + 1) % 4;
       build.tiles[socket!] = [tool.laneAt(direction)];
     } else {
       final part = tool.part!, old = build.readers[p];
@@ -1227,12 +1242,52 @@ class JunctionMaze {
       }
       if (socketComponent) build.tiles.remove(socket);
       final turnsFreely = tool.fourHeadings || socketComponent;
-      final heading = old?.part != part
+      final current = old?.part == part ? old!.heading : null;
+      final heading = preferConnected && socketComponent
+          ? _nextConnectedHeading(
+              p,
+              4,
+              current,
+              (heading) => FiberReceiver(p, heading, part).socketLanes,
+            )
+          : current == null
           ? (turnsFreely ? 0 : lanesAt(p)!.single.a % 2)
-          : (old!.heading + (turnsFreely ? 1 : 2)) % 4;
+          : (current + (turnsFreely ? 1 : 2)) % 4;
       build.readers[p] = FiberReceiver(p, heading, part);
     }
     return true;
+  }
+
+  // Order bearings by the number of open ports in the launch drawing.
+  // Keep the ordinary clockwise order for ties and every bearing reachable.
+  int _nextConnectedHeading(
+    Cell cell,
+    int count,
+    int? current,
+    List<FiberLane> Function(int heading) passages,
+  ) {
+    final connected = {
+      for (final (side, delta) in headings.indexed)
+        if (lanesAt(cell + delta)?.any((lane) {
+          final opposite = (side + 2) % 4;
+          return lane.a == opposite || lane.b == opposite;
+        }) ?? false)
+          side,
+    };
+    final bearings = List.generate(count, (index) => index);
+    final openPorts = [
+      for (final heading in bearings)
+        passages(heading)
+            .expand((lane) => [lane.a, lane.b])
+            .where((side) => side >= 0 && !connected.contains(side))
+            .length,
+    ];
+    bearings.sort((a, b) {
+      final byFit = openPorts[a].compareTo(openPorts[b]);
+      return byFit == 0 ? a.compareTo(b) : byFit;
+    });
+    final previous = current == null ? -1 : bearings.indexOf(current % count);
+    return bearings[(previous + 1) % count];
   }
 
   /// A valid drop moves the installed fitting. Any other destination returns it

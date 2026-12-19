@@ -18,7 +18,6 @@ import 'junction_maze_room.dart'
 import 'puzzle_lesson.dart';
 import 'localization.dart';
 import 'sheet_style.dart';
-import 'sheet_icons.dart';
 
 class HowToPlay extends StatelessWidget {
   const HowToPlay({super.key, required this.lessons});
@@ -77,7 +76,6 @@ class HowToPlay extends StatelessWidget {
       'Controls': [
         const HelpEntry(
           title: 'Next puzzle',
-          leading: SheetIcon(SheetGlyph.next),
           description:
               'Tap the right arrow beside the puzzle number to open the next puzzle once it is unlocked.',
         ),

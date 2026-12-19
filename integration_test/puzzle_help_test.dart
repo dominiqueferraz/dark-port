@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:dark_port/drafting_controls.dart' show HelpEntry;
 import 'package:dark_port/junction_maze.dart';
 import 'package:dark_port/junction_maze_room.dart';
 import 'package:dark_port/main.dart';
@@ -17,7 +18,7 @@ import 'support/landscape.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   for (final style in SheetStyle.playerThemes) {
-    testWidgets('discover parts and try Crossing in ${style.name}', (
+    testWidgets('discover parts and view settings in ${style.name}', (
       tester,
     ) async {
       await useLandscape(tester);
@@ -33,17 +34,24 @@ void main() {
 
       final boundary = GlobalKey();
       Future<void> capture(String name) async {
-        if (!const bool.fromEnvironment('CAPTURE_PUZZLE_HELP')) return;
+        const captureSettings = bool.fromEnvironment('CAPTURE_PART_SETTINGS');
+        const captureAll = bool.fromEnvironment('CAPTURE_PUZZLE_HELP');
+        if (!captureAll &&
+            !(captureSettings && style == SheetStyle.playerThemes.first &&
+                const {'elbow-settings', 'elbow-fit', 'guide-settings', 'guide-controls'}.contains(name))) {
+          return;
+        }
         final box =
             boundary.currentContext!.findRenderObject()!
                 as RenderRepaintBoundary;
         final image = await box.toImage(pixelRatio: 2);
         try {
           final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-          await File('${Directory.systemTemp.path}/help-${style.id}-$name.png')
-              .writeAsBytes(
-                png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
-              );
+          final path = '${Directory.systemTemp.path}/help-${style.id}-$name.png';
+          final pending = await File('$path.pending').writeAsBytes(
+            png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+          );
+          await pending.rename(path);
         } finally {
           image.dispose();
         }
@@ -124,8 +132,32 @@ void main() {
       await capture('fixed-plate');
       await tap(bubble);
       expect(bubble, findsNothing);
-      for (var turn = 0; turn < 4; turn++) {
-        await tap(find.byKey(const ValueKey('fit-0-1')));
+      final elbow = find.byKey(const ValueKey('tool-elbow'));
+      await tester.longPress(elbow);
+      await tester.pumpAndSettle();
+      for (final name in BuildTool.elbow.fiberOrientationNames) {
+        expect(find.text(name), findsOneWidget);
+      }
+      expect(find.textContaining('Try next setting'), findsNothing);
+      await capture('elbow-settings');
+      await tap(find.byTooltip('Close'));
+
+      final socket = find.byKey(const ValueKey('fit-0-1'));
+      String? orientation() => tester.widget<Semantics>(
+        find.ancestor(of: socket, matching: find.byType(Semantics)).first,
+      ).properties.value;
+      await tap(socket);
+      expect(orientation(), 'East–south');
+      await capture('elbow-fit');
+      for (final expected in [
+        'North–east',
+        'South–west',
+        'West–north',
+        'East–south',
+        'North–east',
+      ]) {
+        await tap(socket);
+        expect(orientation(), expected);
       }
       await tap(find.byTooltip('Playback speed 1×'));
       expect(find.widgetWithText(IconButton, '2×'), findsOneWidget);
@@ -157,6 +189,17 @@ void main() {
         acknowledged: learned.acknowledged,
       );
       await launch();
+      await tap(find.text('How to play'));
+      await tap(find.text('Controls'));
+      final next = find.widgetWithText(HelpEntry, 'Next puzzle');
+      expect(tester.widget<HelpEntry>(next).leading, isNull);
+      await capture('guide-controls');
+      await tap(find.text('Parts'));
+      for (final name in BuildTool.elbow.fiberOrientationNames) {
+        expect(find.text(name), findsOneWidget);
+      }
+      await capture('guide-settings');
+      await tap(find.byTooltip('Close'));
       await enter('quarter-turn');
       expect(
         find.descendant(of: bubble, matching: find.text('Rotating plate')),
