@@ -70,6 +70,12 @@ flutter:
     - assets/stations/fiber-console.webp
     - assets/stations/harbour-enamel.webp
     - assets/audio/five_steps.m4a
+    - assets/audio/forked_bough.m4a
+    - assets/audio/carrier_dust_chorus.m4a
+    - assets/audio/return_echo.m4a
+    - assets/audio/long_arc.m4a
+    - assets/audio/borrowed_beat.m4a
+    - assets/audio/annealing.m4a
     - assets/audio/place.wav
     - assets/audio/turn.wav
     - assets/audio/disconnect.wav

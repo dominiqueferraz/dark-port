@@ -351,6 +351,7 @@ class MazeGroup {
     this.number,
     this.title,
     this.illustrationId,
+    this.musicFile,
     List<MazeSheet> campaign, [
     List<MazeSheet> construction = const [],
     List<MazeSheet> practice = const [],
@@ -359,7 +360,7 @@ class MazeGroup {
        sheets = List.unmodifiable([...campaign, ...construction, ...practice]);
 
   final int number;
-  final String title, illustrationId;
+  final String title, illustrationId, musicFile;
   final MazeSheet finale;
   final List<MazeSheet> construction, sheets;
 }
@@ -368,12 +369,14 @@ final puzzleSet = MazeGroup(
   1,
   'Fiber Foundations',
   'puzzle-set',
+  'five_steps.m4a',
   _sheets,
 );
 final branchingPassages = MazeGroup(
   2,
   'Branching Passages',
   'branching-passages',
+  'forked_bough.m4a',
   _branchingSheets,
   _branchConstruction,
   [doubleSpiral],
@@ -382,6 +385,7 @@ final radioLinks = MazeGroup(
   3,
   'Radio Links',
   'radio-links',
+  'carrier_dust_chorus.m4a',
   _radioSheets,
   _radioConstruction,
 );
@@ -389,19 +393,29 @@ final routeMemory = MazeGroup(
   4,
   'Route Memory',
   'route-memory',
+  'return_echo.m4a',
   _memorySheets,
   _memoryConstruction,
   [hexReadout, storedPattern, twinTotals, radioReadouts],
 );
-final slidingPlates = MazeGroup(5, 'Sliding Plates', 'sliding-plates', [
-  _railSheet(returnTrip: false),
-  _railSheet(returnTrip: true),
-  ..._railApplications,
-], const [], [stopCheck]);
+final slidingPlates = MazeGroup(
+  5,
+  'Sliding Plates',
+  'sliding-plates',
+  'long_arc.m4a',
+  [
+    _railSheet(returnTrip: false),
+    _railSheet(returnTrip: true),
+    ..._railApplications,
+  ],
+  const [],
+  [stopCheck],
+);
 final timedPassages = MazeGroup(
   6,
   'Timed Passages',
   'timed-passages',
+  'borrowed_beat.m4a',
   _timedSheets,
 );
 final mazeGroups = [

@@ -5,6 +5,7 @@ final materialsLab = MazeGroup(
   7,
   'Materials Lab',
   'materials-lab',
+  'annealing.m4a',
   [
     _materialSheet(
       1,

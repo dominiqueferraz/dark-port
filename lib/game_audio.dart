@@ -20,12 +20,13 @@ enum BoardCue {
 class GameAudio extends StatefulWidget {
   const GameAudio({
     super.key,
-    required this.onBoard,
+    required this.musicFile,
     required this.settings,
     required this.child,
   });
 
-  final bool onBoard;
+  /// Null outside the board or when all game audio is disabled.
+  final String? musicFile;
   final AudioSettings settings;
   final Widget child;
 
@@ -43,12 +44,13 @@ class _GameAudioState extends State<GameAudio> {
   bool _focused = false;
   bool _interrupted = false;
   AudioPlayer? _music;
+  String? _loadedFile;
   final _effects = <BoardCue, AudioPlayer>{};
   Future<void> _pending = Future.value();
 
   bool get _onBoard =>
       mounted &&
-      widget.onBoard &&
+      widget.musicFile != null &&
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
   bool get _wantsAudio =>
@@ -65,13 +67,13 @@ class _GameAudioState extends State<GameAudio> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onStateChange: (_) => _enqueue(_sync));
-    if (widget.onBoard) _enqueue(_sync);
+    if (widget.musicFile != null) _enqueue(_sync);
   }
 
   @override
   void didUpdateWidget(GameAudio oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.onBoard != oldWidget.onBoard ||
+    if (widget.musicFile != oldWidget.musicFile ||
         widget.settings != oldWidget.settings) {
       _enqueue(_sync);
     }
@@ -86,11 +88,20 @@ class _GameAudioState extends State<GameAudio> {
   }
 
   Future<void> _sync() async {
-    if (_musicGain > 0 && await _activate()) {
-      final music = _music ??= await _load('five_steps.m4a', loop: true);
-      if (_musicGain > 0) {
+    final file = widget.musicFile;
+    if (file != null && file != _loadedFile) {
+      final previous = _music;
+      _music = null;
+      _loadedFile = null;
+      await previous?.dispose();
+    }
+    if (file != null && _musicGain > 0 && await _activate()) {
+      if (!mounted || widget.musicFile != file) return;
+      final music = _music ??= await _load(file, loop: true);
+      _loadedFile = file;
+      if (_musicGain > 0 && widget.musicFile == file) {
         if (music.volume != _musicGain) await music.setVolume(_musicGain);
-        if (_musicGain > 0) _start(music);
+        if (_musicGain > 0 && widget.musicFile == file) _start(music);
       }
     }
     if (_musicGain == 0) await _music?.pause();

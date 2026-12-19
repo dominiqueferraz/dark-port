@@ -1,4 +1,4 @@
-"""Render Dark Port's four original puzzle scores with Python, NumPy and FFmpeg."""
+"""Render Dark Port's original puzzle scores with Python, NumPy and FFmpeg."""
 
 from pathlib import Path
 import subprocess
@@ -227,9 +227,219 @@ def antennas(mix):
             place(mix, start, gain * .78 ** pulse * sound, pan)
 
 
-def render(score, title, seconds, peak):
+def vector(note, length, bend=0):
+    # Each oscillator locks to pitch from a different direction. Sweep the
+    # modulation index back up as the note breaks into shorter packets.
+    t = timeline(length)
+    u = t / length
+    phase = TAU / RATE * np.cumsum(pitch(note + bend * np.exp(-24 * t)))
+    index = .35 + 1.1 * np.exp(-10 * t) + .9 * np.sin(np.pi * u) ** 4
+    carrier = np.sin(phase + index * np.sin(2 * phase + .35 * np.sin(phase * .5)))
+    carrier += .28 * np.sin(phase * 1.006 + index * np.sin(phase))
+    pulses = .58 + .42 * np.cos(TAU * (4 * t + 5 * t ** 2))
+    return carrier * gate(t, .016, .18) * np.exp(-2.6 * u) * (1 - u + u * pulses)
+
+
+def branching(mix):
+    # The lower sequencer sends a three-note query. Its answer arrives on
+    # the opposite channel, with the frequency sweep inverted.
+    step = .375
+    roots = (45, 41, 48, 43, 45, 50, 41, 43, 50, 48, 41, 40, 45, 41, 43, 40)
+    calls = [(59, 60, 67), (59, 64, 69), (55, 62, 66), (57, 59, 64)]
+    replies = [(69, 67, 64), (64, 60, 57), (67, 72, 69), (62, 59, 55)]
+    for phrase, root in enumerate(roots):
+        start = 12 * step * phrase
+        middle = 8 <= phrase < 12
+        left = .68 if middle else .32
+        for offset, interval in [(0, 0), (3, 7), (6, 12), (10, 7)]:
+            if phrase in (7, 11, 15) and offset > 3:
+                continue
+            place(mix, start + offset * step, .39 * vector(root + interval, 1.65, -2))
+        # Send a burst of eight notes back across the stereo field.
+        if phrase % 4 in (0, 2):
+            for j, interval in enumerate((19, 26, 24, 31, 26, 19, 14, 24)):
+                at = start + (3.5 + j / 4) * step
+                tone = vector(root + interval, .24, 3 if j % 2 else -3)
+                place(mix, at, .106 * tone, .2 + .6 * j / 7)
+                place(mix, at + .5625, .041 * tone, .8 - .6 * j / 7)
+        call = calls[phrase % 4]
+        reply = replies[(phrase + phrase // 4) % 4]
+        if root == 40:
+            reply = (64, 59, 57)
+        if phrase >= 12:
+            call = call[::-1]
+        for i, note in enumerate(call):
+            offset = 2 * i if middle else (0, 1, 3)[i]
+            place(mix, start + offset * step, .27 * vector(note, 1.22, 7), left)
+        if phrase in (3, 11):
+            continue
+        for i, note in enumerate(reply):
+            offset = (4.5, 7.5, 10.5) if middle else (5, 6, 9)
+            place(mix, start + offset[i] * step, .22 * vector(note, 1.48, -5), 1 - left)
+        if phrase in (4, 5, 6, 13, 14):
+            for i, note in enumerate(call):
+                place(mix, start + (7 + 2 * i) * step, .12 * vector(note, .86, 12), left)
+
+
+def warp(note, length, step):
+    # Pulse-width modulation and a moving resonant peak locked to the clock.
+    t = timeline(length)
+    u = t / length
+    phase = TAU * pitch(note) * t
+    cycle = np.cos(TAU * t / step)
+    width = .31 + .17 * np.sin(TAU * (u + .15 * cycle))
+    cutoff = 1.4 + 5 * np.exp(-6 * u) + 1.2 * cycle
+    wave = np.sin(phase)
+    for n in range(2, 10):
+        resonance = np.exp(-.5 * ((n - cutoff) / 1.25) ** 2)
+        wave += (.12 + resonance) * np.sin(n * np.pi * width) * np.sin(n * phase) / np.sqrt(n)
+    return np.tanh(wave) * gate(t, .024, .092) * (.74 + .26 * cycle)
+
+
+def chronos(note, length):
+    # A pitch ribbon slows to a stop, then drops an octave at release.
+    t = timeline(length)
+    u = t / length
+    slide = -5 * np.exp(-22 * t) - 12 * u ** 16
+    phase = TAU / RATE * np.cumsum(pitch(note + slide))
+    scan = np.sin(TAU * (16 * t - 7 * t * u))
+    tone = np.sin(phase + .68 * np.sin(phase + 2.4 * scan))
+    return tone * gate(t, .04, .13) * (.71 + .29 * scan)
+
+
+def timed(mix):
+    # A four-pulse clock cycles across 7/8. Every fourth bar the two
+    # coincide, triggering a reverse sweep into the next downbeat.
+    step = 2 / 7
+    t = timeline(.145)
+    tick = np.sin(TAU * (220 * t + 21 * (1 - np.exp(-30 * t))))
+    tick *= gate(t, .005, .06) * np.exp(-24 * t)
+    for bar in range(0, 32, 4):
+        reverse = chronos(50, 3 * step)[::-1]
+        place(mix, bar * 2 - 3 * step, .115 * reverse, .67)
+    for i in range(224):
+        if 84 <= i < 112 or 168 <= i < 196:
+            continue
+        place(mix, step * i, (.19 if i % 4 == 0 else .055) * tick,
+              .34 if i % 4 == 0 else .61)
+    tune = [
+        [(0, 62, 3), (4, 65, 2), (6, 69, 5), (12, 67, 2)],
+        [(0, 64, 5), (7, 62, 2), (9, 60, 3)],
+        [(0, 57, 2), (2, 60, 2), (4, 62, 6), (11, 65, 3)],
+        [(0, 64, 4), (6, 60, 5)],
+    ]
+    for phrase, root in enumerate((38, 45, 41, 43, 38, 36, 41, 45,
+                                   46, 48, 41, 43, 38, 45, 41, 36)):
+        start = phrase * 14 * step
+        for offset in (0, 7):
+            place(mix, start + offset * step, .26 * warp(root, 1.88, step), .46)
+            if phrase not in (6, 7, 12, 13):
+                for pos, interval in ((2, 12), (4, 7)):
+                    place(mix, start + (offset + pos) * step,
+                          .16 * warp(root + interval, .37, step), .31)
+        for offset, note, duration in tune[phrase % 4]:
+            if phrase in (5, 11) and offset > 4:
+                break
+            when = start + (offset - (1 if phrase >= 12 else 0)) * step
+            place(mix, when, .19 * chronos(note, duration * step), .63)
+            if 8 <= phrase < 12:
+                place(mix, when + 2 * step, .09 * chronos(note - 12, duration * step), .33)
+
+
+def field(note, length, depth):
+    # Detuned plasma pad. The two sidebands move away from the centre
+    # frequency and then converge as the field collapses.
+    t = timeline(length)
+    u = t / length
+    phase = TAU * pitch(note) * t
+    spread = (1.5 + 6 * depth) * length * np.sin(np.pi * u) ** 2
+    carrier = np.sin(phase) + .39 * np.sin(phase * 1.004 + spread)
+    carrier += .32 * np.sin(phase * .997 - spread)
+    carrier += .24 * np.sin(2 * phase + 2 * np.sin(spread))
+    return carrier * np.sin(np.pi * u) ** 1.3
+
+
+def ion_trail(mix, start, root, direction):
+    # Octave-spaced glissandi fade in and out by register. The rising
+    # sweeps reverse direction halfway through the loop.
+    t = timeline(10)
+    sweep = direction * (t / 10 + .038 * np.sin(TAU * t / 10))
+    for octave in range(-2, 4):
+        note = root + 12 * (octave + sweep)
+        phase = TAU / RATE * np.cumsum(pitch(note))
+        window = np.exp(-.5 * ((note - 62) / 10) ** 2)
+        ring = np.sin(phase + .47 * np.sin(phase * 1.5))
+        sound = ring * window * gate(t, 1.2, 1.6)
+        place(mix, start, .066 * sound, .23 if octave % 2 else .77)
+
+
+def interference(mix, start, note, spacing, intervals, sweep):
+    # The field recedes as a stray carrier cuts in. Its fragments move
+    # across the stereo image, with a missing pulse in the longer bursts.
+    duration = sum(spacing) + .42
+    t = timeline(duration)
+    first = round((start - .12) * RATE)
+    mix[first:first + len(t)] *= (1 - .38 * gate(t, .15, .32))[:, None]
+    for j, interval in enumerate(intervals):
+        if interval is None:
+            continue
+        length = .28 if j == len(intervals) - 1 else .76 * spacing[j]
+        t = timeline(length)
+        u = t / length
+        phase = TAU / RATE * np.cumsum(pitch(note + interval + sweep * u ** 2))
+        signal = np.sin(phase + 1.15 * np.sin(phase * 1.51 + 5 * u))
+        signal *= np.sin(np.pi * u) ** .8 * (.76 + .24 * np.cos(TAU * 23 * t))
+        pan = .24 + .52 * j / (len(intervals) - 1)
+        when = start + sum(spacing[:j])
+        place(mix, when, .135 * signal, pan if sweep > 0 else 1 - pan)
+        place(mix, when + .31, .032 * signal[::-1], .5)
+
+
+def materials(mix):
+    # Suspended chords drift over a rising and falling ion trail.
+    chords = [(40, 59, 66, 67), (36, 55, 62, 64), (43, 59, 62, 69),
+              (38, 57, 64, 66), (45, 60, 64, 71), (40, 59, 67, 71),
+              (36, 55, 64, 69), (38, 57, 62, 64)]
+    for i, (bass, low, mid, high) in enumerate(chords):
+        start = 10 * i
+        depth = min(i, 8 - i) / 4
+        ion_trail(mix, start - 1, bass, 1 if i < 4 else -1)
+        place(mix, start - 3.5, .28 * field(bass, 12, 0), .47)
+        place(mix, start - 3, .16 * field(low, 4, depth)[::-1], .68)
+        place(mix, start - 1, .24 * field(low, 8, depth), .32)
+        # Compress the figure into a flutter, leave a gap at the turn,
+        # then let the inverted figure stretch back to its opening tempo.
+        phrases = [
+            [(1.4, mid, 5), (2.1, high, 5), (4.9, low, 5)],
+            [(2.8, mid, 4), (4.2, high, 2), (4.9, mid, 1.4), (6.3, low, 3)],
+            [(.7, low, 4), (2.1, mid, 3), (4.9, high, 5)],
+            [(1.4, mid, 3), (2.1, high, 2), (2.8, mid, 1.4),
+             (3.5, high, 1), (3.85, mid, .7), (4.2, low, 2.8)],
+            [(2.8, high, 6), (5.6, low, 4)],
+            [(1.4, high, 2), (2.1, mid, 3), (2.8, high, 4), (5.6, low, 4)],
+            [(.7, high, 4), (3.5, mid, 5), (4.9, low, 5)],
+            [(1.4, high, 5), (2.1, mid, 5), (4.9, low, 5)],
+        ]
+        for j, (offset, note, length) in enumerate(phrases[i]):
+            place(mix, start + offset, .16 * field(note, length, depth), .65 - .14 * (j % 3))
+            if i in (2, 3, 4, 6) and j < 3:
+                place(mix, start + 8.8 - offset * .5,
+                      .075 * field(note + 12, 2.6, depth), .3 + .18 * j)
+
+    interference(mix, 8.1, 66, (.24, .15), (0, 7, 0), 5)
+    interference(mix, 24.6, 69, (.35, .21, .14, .1), (0, -7, None, -2, -7), -9)
+    interference(mix, 39.4, 57, (.11, .13, .17, .24, .36), (0, 12, 7, None, 12, 0), 12)
+    interference(mix, 63.2, 64, (.18, .18, .36), (7, 0, None, -9), -5)
+
+
+def render(score, title, seconds, peak, *, taper=False):
     mix = np.zeros((RATE * seconds, 2))
     score(mix)
+    if taper:
+        # AAC edge transients on sustained tails can click at the join.
+        ramp = np.sin(np.linspace(0, np.pi / 2, RATE // 200))[:, None] ** 2
+        mix[:len(ramp)] *= ramp
+        mix[-len(ramp):] *= ramp[::-1]
     pcm = np.rint(mix * (peak * 32767 / np.max(np.abs(mix)))).astype("<i2")
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE),
@@ -241,6 +451,9 @@ def render(score, title, seconds, peak):
 if __name__ == "__main__":
     # Percussive hits need extra peak headroom for similar perceived volume.
     render(routing, "five_steps", 60, .38)
-    render(feedback, "return_echo", 64, .72)
+    render(feedback, "return_echo", 64, .72, taper=True)
     render(reach, "long_arc", 80, .38)
     render(antennas, "carrier_dust_chorus", 72, .55)
+    render(branching, "forked_bough", 72, .45, taper=True)
+    render(timed, "borrowed_beat", 64, .45, taper=True)
+    render(materials, "annealing", 80, .525, taper=True)

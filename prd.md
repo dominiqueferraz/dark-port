@@ -2,6 +2,20 @@
 
 Dark Port is an offline landscape puzzle game for iPhone, iPad and Android. The title opens Play, How to play, Settings and About. Play opens the Endless Mode group register. Center the cards and their captions in the space below the register header. When the space below the header is at least 680 points wide and 450 points tall, show the seven groups in two centered rows, four above three. Read left to right across each row. Give the illustrations and captions more space and allow vertical scrolling for enlarged text. In the same space, connect the numbered puzzles in each group along a continuous path. Start at the top left and alternate direction at each rounded turn, with an arrow pointing down to the next row. Fit up to seven puzzles per row in groups of 21 or fewer and eight in longer groups. Center the last row, even when it is short. Keep keyboard and screen reader order numeric. Allow fewer columns and vertical scrolling with larger text, keeping the current puzzle in view when resizing. In smaller windows both registers use one horizontally scrolling row. Group cards show artwork and open groups show their total stars. Opening a group shows its numbered sheets, with three or four stars on each playable card. Locked group and puzzle cards use a padlock and a Locked band. Group cards leave space between the artwork and the status row. Place the completion tick inside the top-left corner of every completed puzzle or group card. Center group numbers between the two corner icons. Center the visible digits of the 21-point puzzle number on the whole square. Use the same baseline for every card in a row, regardless of the stars or lock band below it. Keep the number, artwork and caption in place when the tick appears. Keep the area below each title clear. Press and hold a locked card to see the number and name of the puzzle that unlocks it. Screen readers announce both the number and name. Completing 1.29 unlocks Branching Passages. Completing 2.17 unlocks Radio Links. Completing 3.27 unlocks Route Memory. Completing 4.25 unlocks Sliding Plates. Completing 5.20 unlocks Timed Passages. Completing 6.21 unlocks Materials Lab. The seven group cards track 93, 67, 96, 101, 67, 63 and 63 stars. A delivery unlocks the next sheet. Next opens the following sheet in campaign order when it is unlocked, including across group boundaries. The control is disabled while that sheet is locked and on the final sheet. The grid in the puzzle toolbar returns to the current group. The registers lead back from the group to Endless Mode and then the title. Settings can reset completed puzzles independently of appearance, audio and language preferences. Reset feedback appears below the button so the button and its label stay in place.
 
+## Board music
+
+Each group has one looping score. Moving between sheets in the same group keeps the music playing. Leaving the board pauses it. Opening a different group starts its score from the beginning. Music and effects keep their separate settings.
+
+| Group | Score |
+| --- | --- |
+| Fiber Foundations | Five Steps |
+| Branching Passages | Forked Bough |
+| Radio Links | Carrier Dust Chorus |
+| Route Memory | Return Echo |
+| Sliding Plates | Long Arc |
+| Timed Passages | Borrowed Beat |
+| Materials Lab | Annealing |
+
 ## How to play
 
 First Fiber (1.1) uses one bubble to show how to fit and turn a straight, change the junction, and use Play and Rewind. Token Bend (1.2) pairs the fixed plate with the elbow. Quarter Turn (1.3) pairs CLK with the rotating plate and points to its orientation triangle. First Slide (5.1) pairs the trip switch with the sliding plate. The Parts guide covers sources, basic receivers, tokens, sockets, plain crossings, crossing mounts, radio coverage, optical fittings and copper screens. The Crossing and Toggle tips show all three pairings and both exits respectively. Tap anywhere to advance or close a tip.

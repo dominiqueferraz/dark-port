@@ -228,7 +228,9 @@ class _GameShellState extends State<GameShell> {
           if (!popped) back();
         },
         child: GameAudio(
-          onBoard: sheet != null && widget.audioEnabled,
+          musicFile: sheet != null && widget.audioEnabled
+              ? mazeGroups[sheet.group - 1].musicFile
+              : null,
           settings: SheetLook.of(context).audio,
           child: page,
         ),
