@@ -16,7 +16,7 @@ final finalStateBuilds = <String, ReplayRoute>{
   'branch-quarter-shift': (
     fits: branchBuilds[12][2],
     junctions: [],
-    beats: 70,
+    beats: 75,
     stars: 9,
   ),
   'radio-last-broadcast': radioBuilds[26][2],

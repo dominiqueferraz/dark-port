@@ -285,13 +285,14 @@ void main() {
           }
         }
       }
-      expect(reads, [(1, 1), (0, 1), (1, 0), (0, 0)]);
+      expect(reads, [(1, 1), (0, 1), if (route.beats == 36) (1, 0), (0, 0)]);
       expect(run.ending, MazeEnding.outputFull);
       expect(run.rotations, [1, 1]);
       final rewind = JunctionMaze.fromBuild(run.build);
       expect(rewind.rotations, [0, 0]);
       expect(rewind.worldCell(insert.center, insert.plate), start);
-      for (final clock in run.sheet.clockSites!.keys) {
+      for (final (tool, clock, _) in route.fits) {
+        if (tool != BuildTool.clock) continue;
         final miss = JunctionMaze.fromBuild(run.build);
         expect(miss.dropFitting(clock, null), isTrue);
         play(miss);
@@ -506,6 +507,7 @@ void main() {
 
   test('Relay can divert just the second copy through one token station', () {
     final run = assemble(15, routes[15]![3]);
+    expect(run.fit(const Cell(3, 6), BuildTool.straight), isTrue);
     expect(run.dropFitting(const Cell(5, 7), const Cell(5, 6)), isTrue);
     expect(run.turnJunction(const Cell(2, 6)), isTrue);
     expect(run.dropFitting(const Cell(4, 10), const Cell(4, 9)), isTrue);
@@ -699,7 +701,7 @@ void main() {
           final run = assemble(slot, route);
           reverseClock(run, at);
           if (slot == 11) {
-            final printed = run.sheet.fixtures.singleWhere((f) => f.part == FiberPart.invert);
+            final printed = run.sheet.fixedReaders[const Cell(6, 2)]!;
             final flips = <(int, int)>[];
             while (run.ending == null && run.beat < 250) {
               final incoming = run.digit;
@@ -874,10 +876,10 @@ void main() {
     },
   );
 
-  test('Return Crossing wired builds need three pieces and working track pairings', () {
+  test('Return Crossing exterior wired builds need three pieces and working track pairings', () {
     final sheet = MazeSheet.atSlot(6);
     final empty = JunctionMaze(sheet: sheet);
-    final sites = sheet.clockSites!.keys.toList();
+    final sites = sheet.clockSites!.keys.where((at) => !sheet.west.contains(at)).toList();
     expect(sheet.stock, {BuildTool.junction: 1, BuildTool.clock: 2});
     expect(sheet.junctions, {const Cell(8, 6): 0});
     expect(sheet.fixedReaders[const Cell(11, 9)]?.part, FiberPart.clock);

@@ -143,7 +143,7 @@ void main() {
       (
         15,
         [(const Cell(5, 2), 1), (const Cell(5, 6), 0), (const Cell(5, 6), 1)],
-        [(const Cell(5, 2), 1), (const Cell(5, 6), 0), (const Cell(5, 6), 1)],
+        [(const Cell(5, 2), 1), (const Cell(5, 6), 0), (const Cell(4, 7), 1)],
       ),
     ]) {
       final sheet = radioLinks.sheets[slot - 1];

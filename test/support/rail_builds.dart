@@ -52,31 +52,24 @@ final _storedTransferBuilds = <ReplayRoute>[
   ),
 ];
 
-final _waitingInputBuilds = <ReplayRoute>[
-  (
-    fits: [
-      (BuildTool.copy, Cell(2, 2), 4),
-      (BuildTool.tripSwitch, Cell(7, 5), 1),
-      (BuildTool.xor, Cell(8, 4), 2),
-      (BuildTool.read, Cell(5, 0), 1),
-      (BuildTool.junction, Cell(8, 2), 3),
-    ],
-    junctions: [],
-    beats: 23,
-    stars: 3,
-  ),
-  (
-    fits: [
-      (BuildTool.copy, Cell(2, 2), 4),
-      (BuildTool.tripSwitch, Cell(7, 5), 1),
-      (BuildTool.xor, Cell(8, 4), 2),
-      (BuildTool.read, Cell(10, 0), 2),
-    ],
-    junctions: [],
-    beats: 29,
-    stars: 5,
-  ),
+List<ReplayRoute> _gateBuilds({required bool ferry}) => [
+  for (final short in [true, false])
+    (
+      fits: [
+        (BuildTool.copy, Cell(2, 2), 4),
+        (BuildTool.tripSwitch, Cell(7, 5), 1),
+        (ferry ? BuildTool.and : BuildTool.xor, Cell(8, 4), 2),
+        if (ferry) (BuildTool.write, Cell(3, 0), 1)
+        else if (short) (BuildTool.read, Cell(5, 0), 1),
+        if (short) (BuildTool.junction, Cell(8, 2), 3),
+      ],
+      junctions: [],
+      beats: short ? 23 : 29,
+      stars: short ? 3 : 5,
+    ),
 ];
+
+final _ferryBuilds = _gateBuilds(ferry: true);
 
 final railBuilds = <List<ReplayRoute>>[
   [
@@ -107,7 +100,10 @@ final railBuilds = <List<ReplayRoute>>[
       stars: 5,
     ),
   ],
-  _sideSlipBuilds,
+  [
+    _sideSlipBuilds.first,
+    withPassages(_sideSlipBuilds.last, [(BuildTool.invert, Cell(11, 3), 4)]),
+  ],
   // Call Ahead
   [
     (
@@ -122,7 +118,6 @@ final railBuilds = <List<ReplayRoute>>[
     ),
     (
       fits: [
-        (BuildTool.clock, Cell(6, 3), 1),
         (BuildTool.tripSwitch, Cell(1, 6), 1),
       ],
       junctions: [],
@@ -135,8 +130,8 @@ final railBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.tripSwitch, Cell(1, 2), 1),
-        (BuildTool.tripSwitch, Cell(6, 3), 1),
-        (BuildTool.junction, Cell(13, 1), 2),
+        (BuildTool.tripSwitch, Cell(5, 1), 1),
+        (BuildTool.junction, Cell(6, 2), 3),
       ],
       junctions: [],
       beats: 22,
@@ -145,10 +140,9 @@ final railBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.tripSwitch, Cell(1, 2), 1),
-        (BuildTool.tripSwitch, Cell(6, 3), 1),
       ],
       junctions: [],
-      beats: 32,
+      beats: 30,
       stars: 5,
     ),
   ],
@@ -180,20 +174,25 @@ final railBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.copy, Cell(2, 3), 4),
-        (BuildTool.tripSwitch, Cell(5, 0), 1),
-        (BuildTool.junction, Cell(5, 3), 3),
+        (BuildTool.invert, Cell(8, 6), 1),
+        (BuildTool.tripSwitch, Cell(7, 0), 1),
+        (BuildTool.tripSwitch, Cell(6, 3), 1),
+        (BuildTool.junction, Cell(7, 3), 3),
       ],
       junctions: [],
-      beats: 15,
+      beats: 21,
       stars: 3,
     ),
     (
       fits: [
         (BuildTool.copy, Cell(2, 3), 4),
-        (BuildTool.tripSwitch, Cell(8, 1), 1),
+        (BuildTool.tripSwitch, Cell(11, 1), 1),
+        (BuildTool.tripSwitch, Cell(3, 0), 1),
+        (BuildTool.write, Cell(0, 2), 1),
+        (BuildTool.invert, Cell(6, 3), 1),
       ],
       junctions: [],
-      beats: 21,
+      beats: 33,
       stars: 5,
     ),
   ],
@@ -201,6 +200,7 @@ final railBuilds = <List<ReplayRoute>>[
     for (final route in _storedTransferBuilds)
       (
         fits: [
+          if (route.stars == 3) (BuildTool.invert, Cell(11, 3), 1),
           for (final fit in route.fits)
             if (fit.$1 != BuildTool.read && fit.$1 != BuildTool.sorter) fit,
         ],
@@ -227,6 +227,7 @@ final railBuilds = <List<ReplayRoute>>[
         (BuildTool.copy, Cell(2, 3), 4),
         (BuildTool.directionalAntenna, Cell(6, 0), 3),
         (BuildTool.tripSwitch, Cell(8, 1), 1),
+        (BuildTool.write, Cell(3, 3), 1),
       ],
       junctions: [],
       beats: 29,
@@ -237,23 +238,25 @@ final railBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [
-        (BuildTool.tripSwitch, Cell(4, 3), 1),
-        (BuildTool.toggle, Cell(3, 2), 1),
-        (BuildTool.invert, Cell(6, 7), 2),
-        (BuildTool.junction, Cell(8, 5), 3),
+        (BuildTool.tripSwitch, Cell(6, 3), 1),
+        (BuildTool.toggle, Cell(5, 2), 1),
+        (BuildTool.turn, Cell(1, 2), 1),
+        (BuildTool.invert, Cell(8, 7), 2),
+        (BuildTool.junction, Cell(10, 5), 3),
       ],
       junctions: [],
-      beats: 29,
+      beats: 35,
       stars: 3,
     ),
     (
       fits: [
-        (BuildTool.tripSwitch, Cell(4, 3), 1),
-        (BuildTool.toggle, Cell(3, 2), 1),
-        (BuildTool.invert, Cell(6, 7), 2),
+        (BuildTool.tripSwitch, Cell(6, 3), 1),
+        (BuildTool.toggle, Cell(5, 2), 1),
+        (BuildTool.turn, Cell(1, 2), 1),
+        (BuildTool.write, Cell(6, 4), 1),
       ],
       junctions: [],
-      beats: 39,
+      beats: 45,
       stars: 5,
     ),
   ],
@@ -261,19 +264,27 @@ final railBuilds = <List<ReplayRoute>>[
   [
     withPassages(
       _sideSlipBuilds.first,
-      passage([(2, 1), (2, 4), (4, 4)]),
+      [
+        ...passage([(2, 1), (2, 3)]),
+        ...passage([(2, 3), (2, 4), (4, 4)]),
+        (BuildTool.invert, Cell(11, 3), 2),
+      ],
     ),
     withPassages(
       _sideSlipBuilds.last,
-      passage([(2, 1), (2, 2), (3, 2), (3, 4), (4, 4)]),
+      [
+        ...passage([(2, 1), (2, 2), (3, 2), (3, 4), (4, 4)]),
+        (BuildTool.invert, Cell(11, 3), 2),
+      ],
     ),
   ],
-  _waitingInputBuilds,
+  _gateBuilds(ferry: false),
   // Opposing Traffic
   [
     (
       fits: [
         (BuildTool.tripSwitch, Cell(1, 4), 1),
+        (BuildTool.write, Cell(5, 3), 1),
         (BuildTool.tripSwitch, Cell(6, 5), 1),
         (BuildTool.invert, Cell(7, 6), 2),
         (BuildTool.junction, Cell(13, 3), 2),
@@ -285,8 +296,8 @@ final railBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.tripSwitch, Cell(1, 4), 1),
+        (BuildTool.write, Cell(5, 3), 1),
         (BuildTool.tripSwitch, Cell(6, 5), 1),
-        (BuildTool.invert, Cell(7, 6), 2),
       ],
       junctions: [],
       beats: 74,
@@ -324,19 +335,23 @@ final railBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.invert, Cell(1, 0), 1),
+        (BuildTool.write, Cell(5, 0), 1),
+        (BuildTool.tripSwitch, Cell(7, 0), 1),
       ],
       junctions: [],
-      beats: 17,
+      beats: 21,
       stars: 5,
     ),
     (
       fits: [
         (BuildTool.invert, Cell(1, 0), 1),
-        (BuildTool.tripSwitch, Cell(5, 0), 1),
-        (BuildTool.junction, Cell(6, 0), 3),
+        (BuildTool.write, Cell(5, 0), 1),
+        (BuildTool.tripSwitch, Cell(7, 0), 1),
+        (BuildTool.tripSwitch, Cell(4, 1), 1),
+        (BuildTool.junction, Cell(8, 0), 3),
       ],
       junctions: [],
-      beats: 13,
+      beats: 17,
       stars: 3,
     ),
   ],
@@ -355,7 +370,8 @@ final railBuilds = <List<ReplayRoute>>[
           }, 1),
           (BuildTool.tripSwitch, Cell(2, 1), 1),
           (BuildTool.read, Cell(5, 2), 1),
-          if (short) (BuildTool.junction, Cell(8, 0), 3),
+          if (short) (BuildTool.junction, Cell(8, 0), 3)
+          else (BuildTool.invert, Cell(6, 0), 1),
         ],
         junctions: <(Cell, int)>[],
         beats: short ? 26 : 30,
@@ -364,16 +380,22 @@ final railBuilds = <List<ReplayRoute>>[
   ],
   // Waiting Ferry
   [
-    withPassages(_waitingInputBuilds.first, passage([(3, 2), (7, 2)])),
-    withPassages(_waitingInputBuilds.last, [
+    withPassages(_ferryBuilds.first, passage([(3, 2), (7, 2)])),
+    withPassages(_ferryBuilds.last, [
       ...passage([(3, 2), (4, 2), (4, 3), (5, 3)]),
       ...passage([(5, 3), (6, 3), (6, 2), (7, 2)]),
     ], extraBeats: 4),
   ],
   // Double Transfer
   [
-    withPassages(_storedTransferBuilds.first, [
-      ...passage([(1, 1), (5, 1)]),
+    withPassages((
+      fits: _storedTransferBuilds.first.fits.where((f) => f.$1 != BuildTool.write).toList(),
+      junctions: [],
+      beats: 25,
+      stars: 3,
+    ), [
+      ...passage([(1, 1), (3, 1)]),
+      ...passage([(3, 1), (5, 1)]),
       ...passage([(7, 1), (11, 1)]),
     ]),
     withPassages(_storedTransferBuilds.last, [

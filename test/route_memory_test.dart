@@ -117,12 +117,12 @@ void main() {
     }
     // Swapping the gates in Two Reports makes the stored 0 veto the final 1.
     final run = assembleRoute(routeMemory.sheets[17], memoryBuilds[17].first);
-    for (final cell in [const Cell(3, 1), const Cell(6, 1)]) {
+    for (final cell in [const Cell(5, 1), const Cell(8, 1)]) {
       expect(run.dropFitting(cell, null), isTrue);
     }
     for (var i = 0; i < 3; i++) {
-      expect(run.fit(const Cell(3, 1), BuildTool.and), isTrue);
-      expect(run.fit(const Cell(6, 1), BuildTool.or), isTrue);
+      expect(run.fit(const Cell(5, 1), BuildTool.and), isTrue);
+      expect(run.fit(const Cell(8, 1), BuildTool.or), isTrue);
     }
     play(run);
     expect(run.ending, MazeEnding.wrongReceiver);

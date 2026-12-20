@@ -64,7 +64,7 @@ enum PuzzleLesson {
   ),
   sliding(
     'Sliding plate',
-    'The solid plate slides to the outlined stop. All bits advance one cell before the switch moves the plate. Time the signal so the plate is empty at that moment. Rewind returns it to its starting stop. When several plates slide, match each switch to the letter on the plate’s rim tab.',
+    'The solid plate slides to the outlined stop. All bits advance one cell before the switch moves the plate. Time the signal so the plate is empty at that moment. Rewind returns it to its starting stop. When several plates slide, match each switch to the letter on the plate’s rim tab. You can change the letter on a fitted switch. A printed switch keeps its letter.',
   ),
   rotating(
     'Rotating plate',
@@ -189,7 +189,7 @@ enum PuzzleLesson {
     fixedFrame when page.contains(elbow) =>
       'The plate stays still. Fit the elbow to join neighboring ends. Tap it to try the other orientations.',
     rotating when page.contains(clock) =>
-      'Fit CLK on any free straight fiber. A 1 from either end turns the plate 90°. Tap CLK to reverse the turn. The bit follows the fiber as the plate turns. Reach the contact dot after the turn finishes to exit.',
+      'Fit CLK on any free straight fiber. A 1 from either end turns the plate 90°. Tap CLK to reverse the turn. At a wired site the target stays fixed. The bit follows the fiber as the plate turns. Reach the contact dot after the turn finishes to exit.',
     sliding when page.contains(tripSwitch) =>
       'Fit a trip switch on a straight fiber. Either bit sends the solid plate to the outlined stop. The plate must be empty when it moves.',
     shutter => 'Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.',

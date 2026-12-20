@@ -352,10 +352,11 @@ final _sheets = [
       FiberReceiver(Cell(0, 5), 2, FiberPart.receiver),
     ],
     clipMountRule:
-        'Fit one CLK for West and one for East. The fixed CLK on the lower '
+        'B4, C4, E4 and D3 drive East from inside West. The fixed CLK on the lower '
         'return turns West again. Pair the crossings to choose which track '
         'reaches East first.',
     driveSites: {
+      Cell(1, 3): 1, Cell(2, 3): 1, Cell(4, 3): 1, Cell(3, 2): 1,
       Cell(6, 1): 0, Cell(6, 2): 0,
       Cell(14, 3): 1, Cell(15, 3): 1, Cell(15, 5): 1,
       Cell(8, 7): 1,
@@ -499,16 +500,17 @@ final _sheets = [
     stock: const {
       BuildTool.straight: 1,
       BuildTool.clock: 1,
-      BuildTool.invert: 1,
+      BuildTool.invert: 2,
     },
     fixtures: const [
+      FiberReceiver(Cell(1, 4), 3, FiberPart.invert),
       FiberReceiver(Cell(6, 2), 2, FiberPart.invert),
       FiberReceiver(Cell(1, 2), 3, FiberPart.output),
       FiberReceiver(Cell(0, 4), 3, FiberPart.token),
     ],
     driveSites: {Cell(1, 1): 0},
     usesWiredClockMounts: true,
-    clipMountRule: 'Try CLK on the return immediately after OUT.',
+    clipMountRule: 'The inner lead flips every lap, including the last. Check which side of OUT needs the extra NOT and which laps still need to pass through E3.',
     outputTarget: const [0, 1, 1],
   ),
   _chart(
@@ -517,6 +519,7 @@ final _sheets = [
     parBeats: 125,
     progressId: 'coupled-return',
     title: 'Coupled Return',
+    clipMountRule: 'I7 and I8 drive East. Check the second OUT digit before choosing how to return through West.',
     objective: orderedOutputObjective,
     frames: const [(Cell(1, 1), 6, true), (Cell(7, 8), 5, true)],
     rows: const [
@@ -553,6 +556,7 @@ final _sheets = [
       FiberReceiver(Cell(4, 10), 1, FiberPart.token),
     ],
     // The short transfer drives East. The stepped return drives West.
+    usesWiredClockMounts: true,
     driveSites: {
       Cell(8, 6): 1,
       Cell(8, 7): 1,
@@ -631,16 +635,18 @@ final _sheets = [
     ),
     progressId: 'relay-copies',
     title: 'Relay Copies',
+    clipMountRule: 'Trace the two returns before spending your straights. '
+        'D7 connects the lower loop. I3 feeds the upper loop back into I4.',
     objective: 'Fill OUT with {pattern}. Send the last digit in from the east.',
     frames: const [(Cell(10, 1), 7, true)],
     rows: const [
       '.....┌┐.....┌─┐...',
       '..┌──++─┐.┌─+─┘...',
-      '..│..││.│.│┌o┌╴...',
+      '..│..││.o.│┌o┌╴...',
       '┌─+──x+─x─┘o╴o───┐',
       '│.│..││.│..│┌oo┐.│',
       '│╷│..││.│┌┐└+oo+─┘',
-      '│ox──++─┘││.ooo╵..',
+      '│oxo─++─┘││.ooo╵..',
       '│││┌─+┘..│└─+─┐...',
       '││││.│...└──┘.│...',
       '└┘└+─O────────┘...',
@@ -861,6 +867,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.earlyShift,
     progressId: 'change-of-shift',
     title: 'Change of Shift',
+    clipMountRule: 'S2 needs one turn from S1. The token loop supplies its own turn and changes the digit before R1.',
     objective: 'Deliver S1 and S2 to their assigned receivers.',
     frames: const [(Cell(3, 3), 5, false)],
     insertPatterns: const [InsertPattern.highOutlet],
@@ -878,8 +885,11 @@ final _sheets = [
     ],
     source: const Cell(2, 5),
     heading: 0,
-    stock: const {BuildTool.junction: 1, BuildTool.clock: 1},
+    stock: const {BuildTool.junction: 1, BuildTool.clock: 1, BuildTool.invert: 1},
     fixtures: const [
+      FiberReceiver(Cell(6, 0), 0, FiberPart.clock, clockTarget: 1),
+      FiberReceiver(Cell(7, 1), 2, FiberPart.invert),
+      FiberReceiver(Cell(6, 1), 0, FiberPart.invert),
       FiberReceiver(Cell(1, 1), 2, FiberPart.receiver),
       FiberReceiver(Cell(1, 6), 1, FiberPart.zeroReceiver),
       FiberReceiver(Cell(7, 0), 0, FiberPart.token),
@@ -969,11 +979,11 @@ final _sheets = [
       '.......│.┌─┐..',
       '..┌────+─+─+┐.',
       '..│....│.│.││.',
-      '..│╶╴╷┌┘.│.││.',
+      '..o╶╴╷┌┘.│.││.',
       '..│.....┐│.││.',
       '╶─+──.A.┘│╶┘│.',
       '..│.┌....│╷.│.',
-      '..│.└─┘└─┘└─o╴',
+      '..o.└─┘└─┘└─o╴',
       '..│..┌─┐....│.',
       '..└──+─+────┘.',
       '.....└─┘......',
@@ -983,10 +993,12 @@ final _sheets = [
     stock: const {
       BuildTool.junction: 1,
       BuildTool.copy: 1,
+      BuildTool.straight: 1,
       BuildTool.clock: 2,
       BuildTool.invert: 1,
     },
     fixtures: const [
+      FiberReceiver(Cell(6, 3), 0, FiberPart.clock, clockTarget: 1),
       FiberReceiver(Cell(5, 7), 0, FiberPart.invert),
       FiberReceiver(Cell(11, 9), 2, FiberPart.invert),
       FiberReceiver(Cell(5, 3), 0, FiberPart.token),
@@ -994,7 +1006,7 @@ final _sheets = [
     ],
     driveSites: {Cell(7, 2): 1, Cell(7, 1): 0},
     outputTarget: const [1, 0],
-    clipMountRule: 'Either fitted CLK can turn disc A or the whole plate. When the plate turns, it carries A and its current setting with it.',
+    clipMountRule: 'The plate carries disc A with it. The upper copy can turn A for the original before the plate moves. Check both bearings before the second write.',
   ),
   _chart(
     slot: 26,
@@ -1002,6 +1014,7 @@ final _sheets = [
     routeGoal: MazeRouteGoal.homeRun,
     progressId: 'return-passage',
     title: 'Return Passage',
+    clipMountRule: 'R1 above the East plate drives East. The upper West lead drives West. Follow the 0 from B0 before deciding where to restore 1.',
     objective: 'Register 0 at B0 and deliver 1 with the token to A1.',
     frames: const [
       (Cell(2, 3), 7, true),
@@ -1035,6 +1048,7 @@ final _sheets = [
       FiberReceiver(Cell(16, 2), 1, FiberPart.dock),
       FiberReceiver(Cell(18, 2), 3, FiberPart.token),
     ],
+    usesWiredClockMounts: true,
     driveSites: {Cell(5, 2): 0, Cell(17, 0): 1},
   ),
   ..._group1Finales,

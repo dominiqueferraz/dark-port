@@ -241,7 +241,7 @@ enum BuildTool {
     copy => 'The straight line on Copy carries the original bit. Its branch arrow shows where the duplicate goes. Fit it where two free straight fibers cross and aim its arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
     shutter => 'Fit the shutter in a gap or on a straight fiber. Tap it to select odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. A bit passes from either side if its arrival beat matches. A printed shutter keeps its setting.',
     delayCoil => 'Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay. If the plate turns during the hold, the coil carries the bit and turns its exit with it.',
-    tripSwitch => 'Fit the switch on any free straight fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, tap the fitted switch to choose the plate shown by its letter.',
+    tripSwitch => 'Fit the switch on any free straight fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, tap the fitted switch to choose the plate shown by its letter. A printed switch always moves the same plate.',
     clock => 'Fit CLK on any free straight fiber. A 1 from either end turns the target 90° in the direction shown. A 0 passes through. Tap to cycle through both turns for each available target. A wired site keeps its assigned target. A bit follows the fiber as it turns, all the way to the contact dot. It can exit onto the fixed lead once the turn finishes and the fibers meet.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
@@ -728,7 +728,7 @@ class MazeSheet {
   ];
   bool get hasSeveralRails => railTargets.length > 1;
   int initialSwitchTargetAt(Cell cell) =>
-      switchSites[cell] ?? railTargets.first;
+      fixedReaders[cell]?.switchTarget ?? switchSites[cell] ?? railTargets.first;
 
   String targetMark(int index) {
     if (index >= plates.length) {

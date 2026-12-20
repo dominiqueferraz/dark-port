@@ -7,21 +7,21 @@ const materialApplicationBuilds = <List<ReplayRoute>>[
   [
     (
       fits: [
-        (BuildTool.mirror, Cell(6, 2), 1),
+        (BuildTool.mirror, Cell(7, 2), 1),
         (BuildTool.invert, Cell(2, 2), 1),
       ],
       junctions: [],
-      beats: 10,
+      beats: 11,
       stars: 3,
     ),
     (
       fits: [
-        (BuildTool.mirror, Cell(6, 2), 2),
-        (BuildTool.mirror, Cell(6, 4), 2),
-        (BuildTool.invert, Cell(11, 4), 1),
+        (BuildTool.mirror, Cell(7, 2), 2),
+        (BuildTool.mirror, Cell(7, 4), 2),
+        (BuildTool.invert, Cell(12, 4), 1),
       ],
       junctions: [(Cell(1, 2), 1)],
-      beats: 20,
+      beats: 21,
       stars: 5,
     ),
   ],
@@ -89,6 +89,8 @@ const materialApplicationBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.glassWedge, Cell(5, 1), 2),
+        (BuildTool.copy, Cell(1, 1), 4),
+        (BuildTool.xor, Cell(13, 1), 1),
         (BuildTool.straight, Cell(12, 3), 2),
       ],
       junctions: [(Cell(2, 1), 2), (Cell(12, 5), 1)],
@@ -96,7 +98,11 @@ const materialApplicationBuilds = <List<ReplayRoute>>[
       stars: 3,
     ),
     (
-      fits: [(BuildTool.glassWedge, Cell(5, 1), 1)],
+      fits: [
+        (BuildTool.glassWedge, Cell(5, 1), 1),
+        (BuildTool.copy, Cell(1, 1), 4),
+        (BuildTool.xor, Cell(13, 1), 1),
+      ],
       junctions: [],
       beats: 23,
       stars: 5,

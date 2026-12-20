@@ -23,15 +23,15 @@ final materialBuilds = <List<ReplayRoute>>[
   ],
   [
     (
-      fits: [(BuildTool.detector, Cell(5, 3), 1)],
+      fits: [(BuildTool.detector, Cell(6, 3), 1)],
       junctions: [],
-      beats: 11,
+      beats: 12,
       stars: 3,
     ),
     (
-      fits: [(BuildTool.detector, Cell(9, 3), 1)],
+      fits: [(BuildTool.detector, Cell(10, 3), 1)],
       junctions: [(Cell(1, 1), 1)],
-      beats: 19,
+      beats: 20,
       stars: 5,
     ),
   ],
@@ -51,15 +51,15 @@ final materialBuilds = <List<ReplayRoute>>[
   ],
   [
     (
-      fits: [(BuildTool.glassBlock, Cell(5, 3), 2)],
+      fits: [(BuildTool.glassBlock, Cell(6, 3), 2)],
       junctions: [],
-      beats: 16,
+      beats: 17,
       stars: 3,
     ),
     (
-      fits: [(BuildTool.glassBlock, Cell(5, 3), 1)],
+      fits: [(BuildTool.glassBlock, Cell(6, 3), 1)],
       junctions: [(Cell(1, 3), 1)],
-      beats: 18,
+      beats: 19,
       stars: 5,
     ),
   ],

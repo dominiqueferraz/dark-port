@@ -185,7 +185,7 @@ void main() {
       expect(miss.dropFitting(const Cell(6, 3), null), isTrue);
       play(miss);
       expect(miss.hexInput(const Cell(7, 3), 1), isNull);
-      expect((miss.position, miss.digit), (const Cell(11, 1), 0));
+      expect((miss.position, miss.digit), (const Cell(12, 1), 0));
       expect(miss.ending, MazeEnding.openEnd);
     }
   });
@@ -232,7 +232,7 @@ void main() {
   });
 
   test('both radio routes read the new value of M after receiving a 1', () {
-    const displayA = Cell(5, 3), displayB = Cell(17, 3);
+    const displayA = Cell(6, 3), displayB = Cell(18, 3);
     for (final (index, route) in memoryBuilds[radioReadouts.slot - 1].indexed) {
       final run = assembleRoute(radioReadouts, route);
       final hops = <(int, RadioHop)>[];
@@ -242,15 +242,26 @@ void main() {
       }
       expect(hops, [
         (
-          index == 0 ? 13 : 15,
-          (from: Cell(7, index == 0 ? 7 : 5), to: const Cell(11, 7), digit: 1),
+          index == 0 ? 14 : 16,
+          (from: Cell(8, index == 0 ? 7 : 5), to: const Cell(11, 7), digit: 1),
         ),
       ]);
       expect((run.hexValue(displayA), run.hexValue(displayB)), (0xA, 4));
       expect(run.ending, MazeEnding.hexMatched);
 
+      // Reading immediately after RX looks equivalent, but the west
+      // display has not overwritten M yet. Both routes divert the stale 1.
+      final early = JunctionMaze.fromBuild(run.build);
+      const lead = Cell(11, 5);
+      expect(early.dropFitting(const Cell(12, 3), lead), isTrue);
+      expect(early.fit(lead, BuildTool.read), isTrue);
+      expect(early.readerAt(lead)!.heading, 3);
+      play(early);
+      expect((early.ending, early.position, early.digit, early.beat),
+          (MazeEnding.openEnd, const Cell(13, 4), 1, index == 0 ? 21 : 23));
+
       final stale = JunctionMaze.fromBuild(run.build);
-      expect(stale.dropFitting(const Cell(6, 3), null), isTrue);
+      expect(stale.dropFitting(const Cell(7, 3), null), isTrue);
       play(stale);
       expect(stale.hexValue(displayB), isNull);
       expect((stale.position, stale.digit), (const Cell(13, 4), 1));
@@ -261,10 +272,10 @@ void main() {
   test(
     'Radio Readouts locks Display B while A shows the wrong complete digit',
     () {
-      const a = Cell(5, 3), b = Cell(17, 3);
+      const a = Cell(6, 3), b = Cell(18, 3);
       for (final route in memoryBuilds[radioReadouts.slot - 1]) {
         final run = assembleRoute(radioReadouts, route);
-        expect(run.dropFitting(const Cell(4, 3), null), isTrue);
+        expect(run.dropFitting(const Cell(5, 3), null), isTrue);
         play(run);
         expect(run.hexValue(a), 0xB);
         expect(run.hexValue(b), isNull);
@@ -277,7 +288,7 @@ void main() {
   );
 
   test('Display A must meet its goal on an earlier beat to unlock B', () {
-    const a = Cell(5, 3), b = Cell(17, 3);
+    const a = Cell(6, 3), b = Cell(18, 3);
     JunctionMaze launch(Cell receiverLead) =>
         JunctionMaze(sheet: radioReadouts)
           ..pulses = [
@@ -286,11 +297,11 @@ void main() {
               MazePulse(a - headings[travel], travel, travel.isOdd ? 1 : 0),
           ];
 
-    final sameBeat = launch(const Cell(16, 3));
+    final sameBeat = launch(const Cell(17, 3));
     sameBeat.step();
     expect((sameBeat.ending, sameBeat.position), (MazeEnding.hexLocked, b));
 
-    final later = launch(const Cell(15, 3));
+    final later = launch(const Cell(16, 3));
     expect(later.displayLocked(b), isTrue);
     later.step();
     expect(later.hexValue(a), 0xA);

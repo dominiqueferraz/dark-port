@@ -93,8 +93,8 @@ const _expandedFinalStateGoals = <String, FinalStateGoal>{
   ),
   'rail-closing-time': FinalStateGoal(
     'Opening Stop',
-    'Deliver with the sliding plate at its opening stop.',
-    shiftedStops: {0: false},
+    'Deliver with both sliding plates at their opening stops.',
+    shiftedStops: {0: false, 1: false},
   ),
   'rail-port-authority': FinalStateGoal(
     'Insert Half Turn',

@@ -64,7 +64,7 @@ void main() {
     final sheet = timedPassages.sheets[7];
     for (final (index, route) in timedBuilds[7].indexed) {
       final run = assembleRoute(sheet, route);
-      expect(run.dropFitting(route.fits.single.$2, null), isTrue);
+      expect(run.dropFitting(route.fits.singleWhere((f) => f.$1 == BuildTool.delayCoil).$2, null), isTrue);
       play(run);
       expect(
         run.ending,
@@ -88,12 +88,12 @@ void main() {
           final arrivals = [...run.pulses];
           run.step();
           for (final pulse in arrivals) {
-            if (pulse.position == const Cell(3, 8)) {
+            if (pulse.position == const Cell(4, 10)) {
               writes.add((run.beat, pulse.incoming!, pulse.digit));
             }
           }
           for (final p in run.pulses.where(
-            (p) => p.position == const Cell(5, 5),
+            (p) => p.position == const Cell(6, 6),
           )) {
             calls.add((run.beat, identical(p, original), p.tokens));
           }
@@ -101,19 +101,19 @@ void main() {
         expect(
           calls,
           switch (i) {
-            0 => [(8, true, 0), (10, false, 0)],
-            1 => [(9, false, 0), (13, true, 1)],
-            _ => [(9, true, 0), (9, false, 0)],
+            0 => [(10, true, 0), (12, false, 0)],
+            1 => [(11, false, 0), (15, true, 1)],
+            _ => [(11, true, 0), (11, false, 0)],
           },
         );
-        if (i == 2) expect(writes, [(14, 2, 0), (18, 0, 1)]);
+        if (i == 2) expect(writes, [(17, 2, 0), (21, 0, 1)]);
       }
       final miss = assembleRoute(sheet, timedBuilds[sheet.slot - 1].first);
       expect(miss.dropFitting(const Cell(3, 4), null), isTrue);
       play(miss);
       expect(
         (miss.ending, miss.beat, miss.position),
-        (MazeEnding.closedShutter, 9, const Cell(5, 5)),
+        (MazeEnding.closedShutter, 11, const Cell(6, 6)),
       );
     },
   );
@@ -176,12 +176,15 @@ void main() {
     for (final (i, route) in timedBuilds[sheet.slot - 1].indexed) {
       final run = assembleRoute(sheet, route);
       final arrivals = <(int, String)>[];
+      final sync = <int>[];
       while (run.ending == null && run.beat <= route.beats) {
         run.step();
+        if (run.activatedFittings.contains(const Cell(9, 5))) sync.add(run.beat);
         if (run.activatedFittings.contains(const Cell(5, 5))) {
           arrivals.add((run.beat, run.gateReading(const Cell(5, 5))));
         }
       }
+      expect(sync, [i == 0 ? 13 : 16]);
       expect(
         arrivals,
         i == 0 ? [(8, '1 ·'), (9, '· ·')] : [(9, '· 1'), (12, '· ·')],
@@ -234,12 +237,15 @@ void main() {
       for (final (index, route) in timedBuilds[13].skip(1).indexed) {
         final run = assembleRoute(sheet, route);
         final reads = <(int, Cell)>[];
+        final slides = <int>[];
         while (run.ending == null) {
           run.step();
+          if (run.trippedPlates.contains(0)) slides.add(run.beat);
           for (final clock in run.clockReads) {
             reads.add((run.beat, clock.at));
           }
         }
+        expect(slides, [index == 0 ? 9 : 10]);
         expect(reads, index == 0
             ? [(7, const Cell(3, 9)), (9, const Cell(4, 10))]
             : [(9, const Cell(7, 9)), (9, const Cell(4, 10))]);
@@ -253,7 +259,7 @@ void main() {
   );
 
   test(
-    'Turn the Inlet assigns the same west contact to opposite AND inputs',
+    'Turn the Inlet assigns the same west contact to opposite gate inputs',
     () {
       final sheet = timedPassages.sheets.firstWhere(
         (s) => s.progressId == 'timed-turn-the-inlet',
@@ -356,8 +362,8 @@ void main() {
           }
           if (run.outputFilled > filled) output.add(run.beat);
         }
-        expect(samples, i == 0 ? [(9, 1), (11, 0)] : [(14, 1), (15, 0)]);
-        expect(output, i == 0 ? [12, 14, 19, 28] : [14, 16, 25, 32]);
+        expect(samples, i == 0 ? [(12, 1), (14, 0)] : [(17, 1), (18, 0)]);
+        expect(output, i == 0 ? [15, 17, 22, 31] : [17, 19, 28, 35]);
       }
       for (final (missing, accepted) in [
         (const Cell(3, 1), 0),

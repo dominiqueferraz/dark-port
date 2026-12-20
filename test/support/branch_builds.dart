@@ -172,23 +172,23 @@ const _branchCampaignBuilds = <List<List<FitAction>>>[
     // Quarter Shift
     [
       (BuildTool.toggle, Cell(4, 5), 1),
-      (BuildTool.clock, Cell(7, 5), 2),
+      (BuildTool.clock, Cell(8, 5), 2),
       (BuildTool.invert, Cell(4, 0), 2),
       (BuildTool.straight, Cell(5, 0), 1),
     ],
     [
       (BuildTool.toggle, Cell(4, 5), 1),
-      (BuildTool.clock, Cell(6, 6), 2),
+      (BuildTool.clock, Cell(7, 6), 2),
       (BuildTool.elbow, Cell(5, 0), 1),
     ],
     [
       (BuildTool.toggle, Cell(4, 5), 1),
-      (BuildTool.clock, Cell(7, 5), 2),
+      (BuildTool.clock, Cell(8, 5), 2),
       (BuildTool.straight, Cell(5, 0), 1),
     ],
     [
       (BuildTool.toggle, Cell(4, 5), 1),
-      (BuildTool.clock, Cell(6, 0), 2),
+      (BuildTool.clock, Cell(7, 0), 2),
       (BuildTool.elbow, Cell(5, 0), 1),
     ],
   ],
@@ -279,11 +279,16 @@ final branchBuilds = [
   // Open Return
   [
     [
-      ..._branchCampaignBuilds[3][0],
+      (BuildTool.toggle, Cell(5, 3), 1),
+      (BuildTool.elbow, Cell(6, 3), 3),
+      (BuildTool.elbow, Cell(6, 0), 2),
+      (BuildTool.invert, Cell(5, 4), 1),
       ...passage([(2, 0), (6, 0)]),
     ],
     [
-      ..._branchCampaignBuilds[3][1],
+      (BuildTool.toggle, Cell(5, 3), 1),
+      (BuildTool.straight, Cell(6, 3), 1),
+      (BuildTool.straight, Cell(6, 0), 1),
       ...passage([(2, 0), (3, 0), (3, 2), (4, 2)]),
       ...passage([(4, 2), (5, 2), (5, 0), (6, 0)]),
     ],
@@ -292,6 +297,7 @@ final branchBuilds = [
   [
     [
       ..._branchCampaignBuilds[9][0],
+      (BuildTool.invert, Cell(11, 2), 2),
       ...passage([(6, 4), (6, 7)]),
       ...passage([(7, 7), (9, 7)]),
       ...passage([(9, 7), (9, 4)]),
@@ -299,6 +305,7 @@ final branchBuilds = [
     ],
     [
       ..._branchCampaignBuilds[9][1],
+      (BuildTool.invert, Cell(6, 2), 2),
       ...passage([(6, 4), (6, 5), (7, 5), (7, 6), (6, 6), (6, 7)]),
       ...passage([(7, 7), (9, 7)]),
       ...passage([(9, 7), (9, 4)]),
@@ -308,15 +315,18 @@ final branchBuilds = [
   // Turning Loom
   [
     [
-      ..._branchCampaignBuilds[12][0],
-      (BuildTool.invert, Cell(5, 5), 1),
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.clock, Cell(7, 5), 2),
+      (BuildTool.invert, Cell(4, 0), 2),
+      (BuildTool.straight, Cell(5, 0), 1),
       (BuildTool.junction, Cell(10, 5), 2),
       ...passage([(10, 3), (10, 5)]),
       ...passage([(8, 5), (10, 5)]),
     ],
     [
-      ..._branchCampaignBuilds[12][1],
-      (BuildTool.invert, Cell(5, 5), 1),
+      (BuildTool.toggle, Cell(4, 5), 1),
+      (BuildTool.clock, Cell(6, 6), 2),
+      (BuildTool.elbow, Cell(5, 0), 1),
       ...passage([(8, 5), (9, 5), (9, 4), (10, 4), (10, 3)]),
     ],
   ],

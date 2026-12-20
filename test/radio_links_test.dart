@@ -120,18 +120,26 @@ void main() {
   test(
     'B turns the fitted north–south passage before A crosses it westbound',
     () {
-      for (final route in radioBuilds[9]) {
-        final run = assembleRoute(radioLinks.sheets[9], route);
-        final crossings = <(int, int, int)>[];
-        while (run.ending == null) {
-          run.step();
-          for (final pulse in run.pulses) {
-            if (pulse.position == const Cell(13, 11)) {
-              crossings.add((pulse.digit, pulse.heading, run.turns));
+      for (final slot in [10, 29]) {
+        final sheet = radioLinks.sheets[slot - 1];
+        for (final route in radioBuilds[slot - 1]) {
+          final run = assembleRoute(sheet, route);
+          final calls = <String, int>{};
+          final crossings = <(int, int, int)>[];
+          while (run.ending == null) {
+            run.step();
+            for (final wave in run.outgoingRadio) {
+              calls[sheet.radioMounts[wave.from]!.channel] = wave.digit;
+            }
+            for (final pulse in run.pulses) {
+              if (pulse.position == const Cell(13, 11)) {
+                crossings.add((pulse.digit, pulse.heading, run.turns));
+              }
             }
           }
+          expect(calls, {'A': slot == 10 ? 0 : 1, 'B': 1});
+          expect(crossings, [(1, 1, 0), (0, 2, 1)]);
         }
-        expect(crossings, [(1, 1, 0), (0, 2, 1)]);
       }
     },
   );
@@ -152,7 +160,7 @@ void main() {
       }
       expect(calls, [('A', 1), ('B', 0), ('A', 0)]);
       expect(clocks, [(10, 0, 0), (18, 1, 1), (24, 0, 1)]);
-      expect(run.dockReceipt?.beat, 20);
+      expect(run.dockReceipt?.beat, 22);
     }
   });
 

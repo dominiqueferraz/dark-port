@@ -44,6 +44,16 @@ void main() {
     );
   }
 
+  test('Middle Landing needs exactly one East switch before the transfer', () {
+    final sheet = slidingPlates.sheets[4];
+    final token = assembleRoute(sheet, railBuilds[4].last);
+    expect(token.switchTargetAt(const Cell(5, 3)), 1);
+    expect(token.fit(const Cell(5, 1), BuildTool.tripSwitch), isTrue);
+    play(token);
+    expect(token.shiftedPlates, {0});
+    expect((token.ending, token.openJoint), (MazeEnding.openEnd, const Cell(8, 4)));
+  });
+
   test('Stop Check sends both bits across both plates in either trip order', () {
     const display = Cell(20, 5);
     for (final (index, route) in railBuilds[stopCheck.slot - 1].indexed) {
@@ -97,10 +107,18 @@ void main() {
       (
         7,
         0,
-        const Cell(5, 0),
-        const Cell(8, 1),
+        const Cell(7, 0),
+        const Cell(11, 1),
         MazeEnding.openEnd,
-        const Cell(7, 6),
+        const Cell(9, 6),
+      ),
+      (
+        7,
+        1,
+        const Cell(11, 1),
+        const Cell(7, 0),
+        MazeEnding.occupiedPlate,
+        null,
       ),
       (
         9,
@@ -141,6 +159,40 @@ void main() {
     }
   });
 
+  test('Closing Time uses the return to move West only on the shortcut', () {
+    final sheet = slidingPlates.sheets[14];
+    for (final (index, route) in railBuilds[14].indexed) {
+      final run = assembleRoute(sheet, route);
+      final shifts = <(int, int)>[];
+      while (run.ending == null && run.beat < route.beats) {
+        run.step();
+        for (final plate in run.trippedPlates) {
+          shifts.add((run.beat, plate));
+        }
+      }
+      expect(shifts, [(7, 1), (index == 0 ? 9 : 13, 0)]);
+      expect(run.registerBit, 1);
+      expect(run.ending?.won, isTrue);
+
+      final unsaved = assembleRoute(sheet, route);
+      expect(unsaved.dropFitting(const Cell(5, 0), null), isTrue);
+      play(unsaved);
+      expect(unsaved.ending, MazeEnding.wrongReceiver);
+    }
+  });
+
+  test('Switch Timing needs memory for delivery and a separate 1 for T1', () {
+    JunctionMaze omit(Cell cell) {
+      final run = assembleRoute(slidingPlates.sheets[6], railBuilds[6].last);
+      expect(run.dropFitting(cell, null), isTrue);
+      play(run);
+      return run;
+    }
+
+    expect(omit(const Cell(0, 2)).ending, MazeEnding.wrongReceiver);
+    expect(omit(const Cell(6, 3)).solutionStars, 1);
+  });
+
   test(
     'the stored return needs the saved digit after the receipt',
     () {
@@ -149,6 +201,7 @@ void main() {
       for (var i = 0; i < 3; i++) {
         expect(shortcut.fit(const Cell(11, 1), BuildTool.junction), isTrue);
       }
+      expect(shortcut.fit(const Cell(11, 3), BuildTool.invert), isTrue);
       play(shortcut);
       expect(shortcut.ending, MazeEnding.wrongReceiver);
       expect(shortcut.registerBit, 0);
@@ -158,11 +211,11 @@ void main() {
         (s) => s.progressId == 'rail-double-transfer',
       );
       final earlyRead = assembleRoute(doubleTransfer, railBuilds[doubleTransfer.slot - 1].first);
-      expect(earlyRead.dropFitting(const Cell(1, 4), const Cell(7, 4)), isTrue);
+      expect(earlyRead.dropFitting(const Cell(1, 4), const Cell(11, 3)), isTrue);
       play(earlyRead);
       expect(
         (earlyRead.ending, earlyRead.openJoint),
-        (MazeEnding.openEnd, const Cell(8, 1)),
+        (MazeEnding.wrongReceiver, null),
       );
     },
   );

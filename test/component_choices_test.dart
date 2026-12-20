@@ -217,6 +217,49 @@ void main() {
           }
         }
       }
+      // A tempting branch must deliver when only the guard is removed.
+      final shortcut = switch (sheet.progressId) {
+        'change-of-shift' => (
+          const Cell(6, 1),
+          fitPieces(sheet, const [(BuildTool.junction, Cell(5, 1), 2)]),
+          30, 1,
+        ),
+        'timed-waiting-room' => (
+          const Cell(7, 4),
+          _assemble(sheet, const ([], [(Cell(2, 3), 1)])),
+          16, 3,
+        ),
+        'materials-reciprocity' => (
+          const Cell(1, 2),
+          _assemble(sheet, const ([
+            (BuildTool.glassBlock, Cell(4, 1), 1),
+            (BuildTool.mirror, Cell(6, 1), 1),
+            (BuildTool.turn, Cell(8, 2), 3),
+            (BuildTool.delayCoil, Cell(9, 0), 1),
+          ], [(Cell(8, 0), 2)])),
+          38, 5,
+        ),
+        'materials-afterimage' => (
+          const Cell(14, 6),
+          _assemble(sheet, const ([(BuildTool.detector, Cell(14, 4), 1)], [(Cell(1, 2), 2)])),
+          22, 3,
+        ),
+        _ => null,
+      };
+      if (shortcut != null) {
+        final (at, miss, beats, stars) = shortcut;
+        play(miss);
+        expect(miss.ending?.won, isFalse);
+        final guard = sheet.fixedReaders.remove(at)!;
+        try {
+          final bypass = JunctionMaze.fromBuild(miss.build);
+          play(bypass);
+          expect((bypass.beat, bypass.solutionStars), (beats, stars));
+        } finally {
+          sheet.fixedReaders[at] = guard;
+        }
+        readFixtures.add(at);
+      }
       // These inverters guard shortcuts. Removing one lets the build win
       // without clocking the corresponding plate or insert.
       final guard = switch (sheet.progressId) {

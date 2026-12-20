@@ -16,6 +16,14 @@ import 'support/rail_builds.dart';
 import 'support/timed_builds.dart';
 
 void main() {
+  test('Switch Timing keeps a full cell between the bend and the crossing', () {
+    final layout = MazeBoardLayout(slidingPlates.sheets[6]);
+    for (var y = 3; y < 6; y++) {
+      final pitch = layout.point(Cell(7, y + 1)).dy - layout.point(Cell(7, y)).dy;
+      expect(pitch, greaterThanOrEqualTo(1 - .001));
+    }
+  });
+
   for (final style in SheetStyle.playerPalettes) {
     testWidgets(
       'the token rides the first Double Transfer deck in ${style.id}',

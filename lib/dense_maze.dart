@@ -30,7 +30,7 @@ final doubleSpiral = _chart(
     BuildTool.junction: 1,
     BuildTool.copy: 1,
     BuildTool.invert: 1,
-    BuildTool.turn: 2,
+    BuildTool.turn: 1,
     BuildTool.toggle: 1,
     BuildTool.sorter: 1,
     BuildTool.clock: 1,
@@ -44,6 +44,7 @@ final doubleSpiral = _chart(
     Cell(12, 3): 3,
   },
   fixtures: const [
+    FiberReceiver(Cell(5, 3), 0, FiberPart.turn),
     FiberReceiver(Cell(3, 6), 2, FiberPart.clock),
     FiberReceiver(Cell(10, 2), 1, FiberPart.token),
     FiberReceiver(Cell(12, 5), 0, FiberPart.dock),

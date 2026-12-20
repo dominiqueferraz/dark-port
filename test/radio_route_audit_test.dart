@@ -79,13 +79,14 @@ void main() {
       (11, [('A', 1), ('A', 1)]),
       (12, [('A', 1), ('B', 0), ('A', 1), ('B', 1)]),
       (15, [('A', 1), ('B', 0), ('B', 1)]),
-      (20, [('A', 1), ('A', 0), ('A', 0), ('A', 1), ('A', 1)]),
+      (20, [('A', 0), ('A', 1), ('A', 1), ('A', 0), ('A', 0)]),
     ]) {
       final sheet = radioLinks.sheets[slot - 1];
       final transmitters = {
         for (final entry in sheet.radioMounts.entries)
           if (entry.value.transmits) entry.key,
       };
+      final used = <Cell>{};
       for (final route in radioBuilds[slot - 1]) {
         final run = assembleRoute(sheet, route);
         final hops = <RadioHop>[];
@@ -98,11 +99,26 @@ void main() {
         expect(run.solutionStars, route.stars, reason: sheet.title);
         expect(
           hops.map((hop) => (sheet.radioMounts[hop.from]!.channel, hop.digit)),
-          expected,
+          switch ((slot, route.beats)) {
+            (11, 41) => [('A', 1), ('A', 0)],
+            (15, 55) => [('A', 1), ('B', 0), ('A', 1)],
+            (20, 116) => [('A', 1), ('A', 0), ('A', 0), ('A', 1), ('A', 1)],
+            _ => expected,
+          },
           reason: sheet.title,
         );
-        expect(hops.map((hop) => hop.from).toSet(), transmitters);
+        final senders = hops.map((hop) => hop.from).toSet();
+        if (slot == 15) {
+          expect(senders, {
+            const Cell(5, 2), const Cell(5, 6),
+            if (route.beats == 55) const Cell(4, 7),
+          });
+        } else {
+          expect(senders, transmitters);
+        }
+        used.addAll(senders);
       }
+      expect(used, transmitters);
     }
   });
 

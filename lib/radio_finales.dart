@@ -118,7 +118,8 @@ MazeSheet _dispatchFinale({required int group, bool replyCrossing = false}) {
       ],
       memory ? '┌┐┌─┤┌┐┌┐┌─┐┌╴╷┌┐' : '┌┐┌─┐┌┐┌┐┌─┐┌╴╷┌┐',
       '└ba┐│oo*v*─┘│┌aa┘',
-      '┌aab┘└...│┌┐│└a┘╷',
+      // The entry uses this pairing before the split on every reference route.
+      '┌qab┘└...│┌┐│└a┘╷',
       '└ax+┬┬.A.+┘│└─+╴│',
       '┌aba┘│...*─┘╷┌┘┌┘',
       rail ? '│└xx┐│└*┐├┬─a┘┐└┐' : '│└xx┐│└*┐├┬─a┘┌+┐',

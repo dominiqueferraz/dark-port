@@ -6,6 +6,72 @@ import 'support/material_builds.dart';
 import 'support/maze_replay.dart';
 
 void main() {
+  test('Carrier Wave needs the screen to agree with the detector path', () {
+    final sheet = materialsLab.sheets[17];
+    for (final (i, route) in materialBuilds[17].indexed) {
+      final run = assembleRoute(sheet, route);
+      play(run);
+      expect(run.dockReceipt, (beat: i == 0 ? 12 : 31, token: i == 1));
+
+      final miss = assembleRoute(sheet, route);
+      expect(miss.dropFitting(const Cell(6, 4), const Cell(7, 2)), isTrue);
+      play(miss);
+      expect(miss.ending, MazeEnding.locked);
+      expect(miss.dockReceipt, isNull);
+    }
+    // Feed the lower transmitter instead. Its 1 still earns the receipt,
+    // but the upper token at G2 no longer sees a 1.
+    final other = assembleRoute(sheet, materialBuilds[17].last);
+    expect(other.dropFitting(const Cell(6, 4), const Cell(7, 2)), isTrue);
+    expect(other.turnJunction(const Cell(4, 1)), isTrue);
+    play(other);
+    expect(other.ending, MazeEnding.escorted);
+    expect(other.solutionStars, 1);
+  });
+
+  test('Latent Image needs the delay before the first shutter', () {
+    final sheet = materialsLab.sheets[18];
+    final route = materialBuilds[18].last;
+    final run = assembleRoute(sheet, route);
+    final shutters = <(int, Cell)>[];
+    while (run.ending == null && run.beat < route.beats) {
+      run.step();
+      for (final cell in run.activatedFittings) {
+        if (run.readerAt(cell)?.part == FiberPart.shutter) {
+          shutters.add((run.beat, cell));
+        }
+      }
+    }
+    expect(shutters, [(13, const Cell(5, 1)), (27, const Cell(6, 3))]);
+    expect(run.dockReceipt, (beat: 34, token: true));
+    final late = assembleRoute(sheet, route);
+    expect(late.dropFitting(const Cell(6, 0), const Cell(2, 1)), isTrue);
+    play(late);
+    expect((late.ending, late.position, late.beat),
+        (MazeEnding.closedShutter, const Cell(5, 1), 12));
+  });
+
+  test('Reciprocity can delay either launch to open the last shutter', () {
+    final sheet = materialsLab.sheets[19];
+    for (final (i, route) in materialBuilds[19].indexed) {
+      final run = assembleRoute(sheet, route);
+      final calls = <(int, int)>[];
+      while (run.ending == null && run.beat < route.beats) {
+        run.step();
+        for (final flight in run.beamFlights) {
+          calls.add((run.beat, flight.pulse.digit));
+        }
+      }
+      expect(calls, i == 0 ? [(5, 1), (16, 0)] : [(9, 1), (29, 0)]);
+      expect(run.registerBit, i);
+      final early = assembleRoute(sheet, route);
+      final coil = i == 0 ? const Cell(4, 2) : const Cell(9, 0);
+      expect(early.dropFitting(coil, null), isTrue);
+      play(early);
+      expect((early.ending, early.beat), (MazeEnding.closedShutter, i == 0 ? 24 : 36));
+    }
+  });
+
   test('Final Exposure pairs the sampled bit with the correct receipt', () {
     final sheet = materialsLab.finale;
     const upper = Cell(7, 3), lower = Cell(6, 4), gate = Cell(9, 3);
@@ -22,8 +88,8 @@ void main() {
         for (final hop in run.radioHops) {
           radioBits.add((hop.from, hop.to, hop.digit));
         }
-        if (index == 1 && run.beat == 51) expect(run.gateReading(gate), '1 ·');
-        if (index == 1 && run.beat == 63) {
+        if (index == 1 && run.beat == 47) expect(run.gateReading(gate), '1 ·');
+        if (index == 1 && run.beat == 59) {
           expect((run.position, run.digit), (gate, 1));
         }
       }
@@ -32,7 +98,7 @@ void main() {
         radioBits,
         index == 0 ? isEmpty : [(const Cell(0, 5), const Cell(3, 5), 0)],
       );
-      expect(run.dockReceipt, (beat: index == 0 ? 9 : 78, token: index != 0));
+      expect(run.dockReceipt, (beat: index == 0 ? 19 : 74, token: index != 0));
       expect(
         run.ending,
         index == 0 ? MazeEnding.recovered : MazeEnding.escorted,
@@ -43,16 +109,26 @@ void main() {
       play(mistimed);
       expect(
         (mistimed.ending, mistimed.position, mistimed.beat),
-        (MazeEnding.closedShutter, shutter, index == 0 ? 11 : 80),
+        (MazeEnding.closedShutter, shutter, index == 0 ? 21 : 76),
       );
     }
+
+    final wrongLaunch = assembleRoute(sheet, materialBuilds.last.first);
+    const launch = Cell(5, 0);
+    expect(wrongLaunch.dropFitting(launch, null), isTrue);
+    for (var i = 0; i < 3; i++) {
+      expect(wrongLaunch.fit(launch, BuildTool.and), isTrue);
+    }
+    play(wrongLaunch);
+    expect(wrongLaunch.ending!.won, isFalse);
+    expect(wrongLaunch.dockReceipt, isNull);
 
     final wrongOperand = assembleRoute(sheet, materialBuilds.last.last);
     expect(wrongOperand.dropFitting(const Cell(5, 5), null), isTrue);
     play(wrongOperand);
     expect(
       (wrongOperand.ending, wrongOperand.beat, wrongOperand.dockReceipt),
-      (MazeEnding.locked, 86, null),
+      (MazeEnding.locked, 82, null),
     );
   });
 
@@ -110,13 +186,13 @@ void main() {
       }
       expect(
         (run.position, run.digit, run.pulses.single.emitting),
-        (const Cell(2, 3), 0, true),
+        (const Cell(3, 3), 0, true),
       );
       run.step();
-      expect((run.position, run.digit), (const Cell(5, 3), 0));
+      expect((run.position, run.digit), (const Cell(6, 3), 0));
       expect(run.beamFlights.single.trace.detector, run.position);
       run.step();
-      expect((run.position, run.digit), (const Cell(5, 2), 0));
+      expect((run.position, run.digit), (const Cell(6, 2), 0));
     },
   );
   test(
@@ -176,7 +252,7 @@ void main() {
     for (final (i, route) in materialBuilds[15].indexed) {
       final run = assembleRoute(sheet, route);
       play(run);
-      expect(run.dockReceipt, (beat: i == 0 ? 9 : 23, token: i != 0));
+      expect(run.dockReceipt, (beat: i == 0 ? 10 : 23, token: i != 0));
       expect(run.ending, i == 0 ? MazeEnding.recovered : MazeEnding.escorted);
     }
   });
@@ -187,7 +263,7 @@ void main() {
         for (final (j, route) in materialBuilds[i].indexed) {
           final run = assembleRoute(materialsLab.sheets[i], route);
           final ray = run.traceBeam(
-            i == 3 ? const Cell(3, 3) : const Cell(4, 3),
+            const Cell(4, 3),
           );
           expect(ray.detector?.y, (i == 3) == (j == 0) ? 4 : 2);
           expect(ray.points.length, 4);

@@ -7,6 +7,25 @@ import 'support/maze_replay.dart';
 import 'support/memory_builds.dart';
 
 void main() {
+  test('Dispatch Matrix can restore 1 on either side of the radio gap', () {
+    final sheet = routeMemory.sheets[25];
+    for (final (index, rx, bit) in [
+      (0, const Cell(16, 4), 1),
+      (1, const Cell(15, 0), 0),
+    ]) {
+      final run = assembleRoute(sheet, memoryBuilds[25][index]);
+      final arrivals = <(Cell, int)>[];
+      while (run.ending == null && run.beat < memoryBuilds[25][index].beats) {
+        run.step();
+        for (final hop in run.radioHops) {
+          arrivals.add((hop.to, hop.digit));
+        }
+      }
+      expect(arrivals, [(rx, bit)]);
+      expect(run.ending?.won, isTrue);
+    }
+  });
+
   for (final sheet in routeMemory.sheets.take(5)) {
     test(
       '${sheet.number} requires a routing decision with any legal fitting',
@@ -64,7 +83,7 @@ void main() {
       expect(undocked.ending, MazeEnding.missingReceipt);
       final handoff = assembleRoute(
         routeMemory.sheets[7],
-        memoryBuilds[7].first,
+        memoryBuilds[7].last,
       );
       expect(handoff.dropFitting(const Cell(8, 4), null), isTrue);
       expect(handoff.fit(const Cell(9, 2), BuildTool.write), isTrue);
@@ -140,7 +159,7 @@ void main() {
       (
         12,
         BuildTool.write,
-        const Cell(9, 4),
+        const Cell(8, 4),
         const Cell(6, 4),
         1,
         MazeEnding.wrongOutput,
@@ -164,8 +183,8 @@ void main() {
       (
         21,
         BuildTool.read,
-        const Cell(10, 14),
-        const Cell(1, 10),
+        const Cell(10, 15),
+        const Cell(1, 11),
         1,
         MazeEnding.openEnd,
       ),
@@ -253,7 +272,7 @@ void main() {
         expect(onePlate.fit(const Cell(5, 0), BuildTool.clock), isTrue);
       }
       play(onePlate);
-      expect(onePlate.ending, MazeEnding.orbit);
+      expect(onePlate.ending, MazeEnding.openEnd);
 
       final swapped = shortRoute(22);
       const pilot = Cell(7, 1), carry = Cell(9, 5);
@@ -335,18 +354,21 @@ void main() {
 
   test('One Behind reports the old bit on each overwrite', () {
     final sheet = routeMemory.sheets[8];
-    for (final route in memoryBuilds[8]) {
+    for (final (index, route) in memoryBuilds[8].indexed) {
+      final sample = index == 0 ? const Cell(4, 3) : const Cell(7, 4);
       final run = assembleRoute(sheet, route);
       final writes = <int>[];
       final reads = <int>[];
       while (run.ending == null && run.beat <= route.beats) {
         final samples = run.pulses.any((p) =>
-            p.position + headings[p.heading] == const Cell(4, 3));
+            p.position + headings[p.heading] == sample);
         run.step();
-        if (samples) {
+        if (run.activatedFittings.contains(index == 0 ? const Cell(5, 2) : const Cell(7, 0))) {
           writes.add(run.registerBit);
+        }
+        if (samples) {
           reads.add(
-            run.pulses.singleWhere((p) => p.position == const Cell(4, 3)).digit,
+            run.pulses.singleWhere((p) => p.position == sample).digit,
           );
         }
       }
@@ -354,8 +376,13 @@ void main() {
       expect(reads, [0, 1, 1, 0, 0]);
       expect(run.ending, MazeEnding.outputFull);
       final late = assembleRoute(sheet, route);
-      expect(late.dropFitting(const Cell(4, 3), null), isTrue);
-      expect(late.fit(const Cell(5, 4), BuildTool.read), isTrue);
+      if (index == 0) {
+        expect(late.dropFitting(const Cell(4, 3), null), isTrue);
+        expect(late.fit(const Cell(5, 4), BuildTool.read), isTrue);
+      } else {
+        expect(late.dropFitting(const Cell(7, 0), null), isTrue);
+        expect(late.fit(const Cell(5, 2), BuildTool.write), isTrue);
+      }
       play(late);
       expect(late.ending, MazeEnding.wrongOutput);
     }

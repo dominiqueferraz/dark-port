@@ -288,18 +288,32 @@ class MazeBoardLayout {
         for (final origin in [p.origin, p.origin + p.railOffset!])
           (start: horizontal ? origin.x : origin.y, across: horizontal ? origin.y : origin.x, side: p.side),
     ];
+    const rimGap = .78;
     final shifts = List.filled(count, 0.0);
     for (var i = 1; i < count; i++) {
-      shifts[i] = shifts[i - 1];
+      shifts[i] += shifts[i - 1];
       final edge = stops.any((s) => i == s.start || i == s.start + s.side);
       final inside = stops.where((s) => i > s.start && i < s.start + s.side);
       // Where one rail ends alongside another, open room at its rim
       // without stretching the cells of the neighbouring rigid plate.
-      if (inside.isNotEmpty && (!edge || inside.any((s) =>
-          strip >= s.across && strip < s.across + s.side))) {
+      if (inside.isNotEmpty && !edge) continue;
+      final plate = inside.where((s) =>
+          strip >= s.across && strip < s.across + s.side).firstOrNull;
+      if (plate != null) {
+        // When both rims of a smaller stop fall inside a larger one,
+        // centre the rigid plate between them. Carry the remaining space
+        // past its far edge so the next approach keeps its full pitch.
+        final end = plate.start + plate.side;
+        if (stops.any((s) => s.start > plate.start && s.start + s.side < end &&
+            (i == s.start || i == s.start + s.side))) {
+          for (var j = plate.start; j <= i; j++) {
+            shifts[j] += rimGap / 2;
+          }
+          if (end < count) shifts[end] += rimGap / 2;
+        }
         continue;
       }
-      var gap = edge ? .78 : 0.0;
+      var gap = edge ? rimGap : 0.0;
       for (var j = 0; j < across; j++) {
         final a = horizontal ? Cell(i - 1, j) : Cell(j, i - 1);
         final b = horizontal ? Cell(i, j) : Cell(j, i);
