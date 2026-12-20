@@ -60,6 +60,17 @@ class SheetSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final sheet = context.sheet;
     final ink = inventory ? sheet.controlInk : sheet.headingInk;
+    final title = Text(
+      label,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: draftingLettering(
+        inventory ? 16 : 23,
+        color: ink,
+        spacing: inventory ? 1.1 : .2,
+        weight: FontWeight.w600,
+      ),
+    );
     return SheetBar(
       child: Padding(
         padding: EdgeInsets.only(left: padding.left, right: padding.right),
@@ -78,17 +89,9 @@ class SheetSectionLabel extends StatelessWidget {
                         const SizedBox(width: 5),
                       ],
                       Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: draftingLettering(
-                            inventory ? 16 : 23,
-                            color: ink,
-                            spacing: inventory ? 1.1 : .2,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
+                        child: inventory && trailing != null
+                            ? FittedBox(fit: BoxFit.scaleDown, child: title)
+                            : title,
                       ),
                       if (labelMark != null) ...[
                         const SizedBox(width: 4),
@@ -100,7 +103,7 @@ class SheetSectionLabel extends StatelessWidget {
               ),
               if (trailing != null)
                 ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: bounds.maxWidth * .45),
+                  constraints: BoxConstraints(maxWidth: bounds.maxWidth * (inventory ? .68 : .45)),
                   child: trailing!,
                 ),
             ],

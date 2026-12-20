@@ -121,6 +121,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   final travel = ValueNotifier(0.0);
   final fittingPulses = _FittingPulses();
   int nextFittingPulse = 0;
+  int furthestBeat = 0;
+  bool completionReported = false;
 
   Map<MazePulse, MazeTravelStrand> previousStrands = {};
   late final Ticker clock = createTicker(tickPlayback);
@@ -248,6 +250,8 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
   void restoreBuild(MazeBuild build) {
     stop();
     run = JunctionMaze.fromBuild(build);
+    furthestBeat = 0;
+    completionReported = false;
     inspectedRadio = null;
     contacts = rotationContacts(run.build);
     revision++;
@@ -276,7 +280,27 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
     GameAudio.play(context, BoardCue.disconnect);
   });
 
-  void advance() {
+  void reviewBeat(int target) {
+    if (playing || run.canBuild || target < 1 || target == run.beat ||
+        target > furthestBeat + (run.ending == null ? 1 : 0)) {
+      return;
+    }
+    setState(() {
+      stop();
+      travel.removeListener(radioAlarmAtCapture);
+      fittingPulses.clear();
+      // Recreate the signal from the fitted launch, without replaying cues
+      // or retaining a snapshot of every plate and pulse for each beat.
+      if (target < run.beat) run = JunctionMaze.fromBuild(run.build);
+      while (run.beat + 1 < target) {
+        run.step();
+      }
+      playbackBeat = MazePlaybackBeat.atRest(run);
+      advance(review: true);
+    });
+  }
+
+  void advance({bool review = false}) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     previousStrands = playbackBeat.strands;
     playbackBeat = MazePlaybackBeat.advance(
@@ -301,10 +325,20 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                   .map((strand) => strand.length)
                   .reduce(math.max)
         : normalBeatDuration * playbackBeat.duration;
-    nextFittingPulse = 0;
-    updatePlaybackFrame(Duration.zero);
-    if (run.ending != null) {
-      if (run.ending!.won) widget.onCompleted?.call(run.solutionStars);
+    furthestBeat = math.max(furthestBeat, run.beat);
+    if (review) {
+      nextFittingPulse = playbackBeat.fittingPulses.length;
+      elapsedInBeat = beatDuration;
+      travel.value = 1;
+    } else {
+      nextFittingPulse = 0;
+      updatePlaybackFrame(Duration.zero);
+    }
+    if (run.ending?.won == true && !completionReported) {
+      completionReported = true;
+      widget.onCompleted?.call(run.solutionStars);
+    }
+    if (!review && run.ending != null) {
       if (run.ending == MazeEnding.radioCollision &&
           !MediaQuery.disableAnimationsOf(context) &&
           !layout.radioArrivedAt(run, run.position, playbackBeat.opticalPhase(travel.value))) {
@@ -844,7 +878,11 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         : context.t(end.message);
     final sheet = context.sheet;
     final accent = sheet.controlInk;
+    final reviewing = !playing && run.beat > 0;
     final console = PuzzleConsole(
+      trayStatus: reviewing
+          ? BeatTimeline(beat: run.beat, last: furthestBeat, onSeek: reviewBeat)
+          : null,
       fieldSize: baseLayout.field.size,
       title: context.t(widget.sheet.title),
       titleMark: end != null && end.won
@@ -1119,6 +1157,9 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
         onPlaybackSpeedChanged: (speed) =>
             setState(() => playbackSpeed = speed),
         onRewind: run.canBuild ? null : () => setState(rewind),
+        reviewing: reviewing,
+        onPreviousBeat: run.beat > 1 ? () => reviewBeat(run.beat - 1) : null,
+        onNextBeat: end == null ? () => reviewBeat(run.beat + 1) : null,
         onUndo: run.canBuild && undoBuilds.isNotEmpty
             ? () => restoreEdit(undoBuilds, redoBuilds)
             : null,
@@ -1200,6 +1241,8 @@ const fittingSignalRule =
     'Watch for a brief outline as the bit reaches a fitting and it acts. NOT pulses when it flips the bit. CLK pulses when a 1 commands a turn. TX pulses when it sends, RX when it captures a call, and DET when the beam reaches its lens. Delivery stations pulse when they accept an arrival.';
 const playbackSpeedRule =
     'Tap the multiplier to the right of the round Play button to cycle through 1×, 2×, 4×, ¼× and ½×. The whole board changes speed and beat counts stay the same.';
+const reviewRule =
+    'Pause or finish a run to review it. Drag the slider to revisit a beat. Use the arrows to step back or advance one beat. Play continues from there. Rewind returns to editing.';
 const playAgainRule =
     'After a run, tap Play Again to launch the same build again. Tap Rewind to return to editing with your fitted parts in place.';
 const trayRule =
@@ -1268,6 +1311,7 @@ class MazePartRules extends StatelessWidget {
       const HelpEntry(title: 'Fitting signals', description: fittingSignalRule),
       const HelpEntry(title: 'Terminal signals', description: terminalSignalsRule),
       const HelpEntry(title: 'Playback speed', description: playbackSpeedRule),
+      const HelpEntry(title: 'Review beats', description: reviewRule),
       const HelpEntry(title: 'Play Again', description: playAgainRule),
       const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
