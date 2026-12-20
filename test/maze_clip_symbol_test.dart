@@ -214,6 +214,49 @@ void main() {
     }
   });
 
+  testWidgets('logic parts share a square face and have distinct circuit marks', (
+    t,
+  ) async {
+    for (final style in SheetStyle.playerThemes) {
+      final upright = <BuildTool, Set<int>>{};
+      for (var heading = 0; heading < 4; heading++) {
+        final marks = <Set<int>>[];
+        for (final tool in BuildTool.values.where(
+          (tool) => tool.gate || tool.memoryClip || tool == BuildTool.invert,
+        )) {
+          final icon = MazeToolIcon(tool, heading: heading, style: style);
+          await t.pumpWidget(MaterialApp(home: Center(child: icon)));
+          final drawing = t.widget<CustomPaint>(
+            find.descendant(of: find.byWidget(icon), matching: find.byType(CustomPaint)),
+          ).painter!;
+          final bitmap = (await t.runAsync(() => pixels(
+            (canvas) => drawing.paint(canvas, const Size.square(96)),
+          )))!;
+          int pixel(int x, int y) => bitmap.getUint32(4 * (96 * y + x));
+          for (final x in [17, 79]) {
+            for (final y in [17, 79]) {
+              expect(pixel(x, y), (style.fittingFaceInk.toARGB32() << 8 & 0xffffffff) | 255);
+            }
+          }
+          final mark = {
+            for (var y = 18; y < 78; y++)
+              for (var x = 18; x < 78; x++)
+                if (pixel(x, y) == 0xffffffff) 96 * y + x,
+          };
+          expect(mark.length, greaterThan(200));
+          for (final previous in marks) {
+            expect(mark.union(previous).difference(mark.intersection(previous)).length,
+                greaterThan(80), reason: '$tool facing $heading');
+          }
+          if (tool.memoryClip) {
+            expect(mark, upright.putIfAbsent(tool, () => mark));
+          }
+          marks.add(mark);
+        }
+      }
+    }
+  });
+
   testWidgets('the marked CLK face keeps its lettering and logo apart', (
     t,
   ) async {
@@ -274,13 +317,15 @@ void main() {
   testWidgets('installed clips show the tray face and direction mark at each heading', (
     t,
   ) async {
-    final sheet = MazeSheet.atSlot(9);
     for (final style in SheetStyle.playerThemes) {
-      for (final tool in [BuildTool.clock, BuildTool.invert]) {
-        for (final (cell, axis) in [
-          (const Cell(6, 0), 0),
-          (const Cell(5, 1), 1),
-        ]) {
+      for (final tool in [BuildTool.clock, BuildTool.invert, BuildTool.xor]) {
+        final sheet = tool.gate
+            ? allMazeSheets.singleWhere((s) => s.progressId == 'memory-change-detector')
+            : MazeSheet.atSlot(9);
+        final mounts = tool.gate
+            ? const [(Cell(6, 2), 0)]
+            : const [(Cell(6, 0), 0), (Cell(5, 1), 1)];
+        for (final (cell, axis) in mounts) {
           await t.pumpWidget(
             MaterialApp(
               home: SheetLook(
@@ -308,8 +353,9 @@ void main() {
           final board = find.byKey(const ValueKey('maze-fibers'));
           final center = t.getCenter(target) - t.getTopLeft(board);
           final pitch = t.getSize(target).width;
-          final side = pitch * MazeBoardLayout.deviceScale(pitch);
-          for (final facing in [axis, axis + 2]) {
+          final side = pitch * MazeBoardLayout(sheet).fittingScale(cell, pitch, tool.part);
+          final headings = tool.gate ? [0, 1, 2, 3] : [axis, axis + 2];
+          for (final facing in headings) {
             await t.tap(target);
             await t.pump();
             final drawing = t.widget<CustomPaint>(board).painter!;

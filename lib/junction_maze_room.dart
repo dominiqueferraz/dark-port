@@ -1405,7 +1405,7 @@ class _ToolDrawing extends CustomPainter {
         heading,
         nextRight: nextRight,
         opensOnOdd: opensOnOdd,
-        stateLabel: tool == BuildTool.tripSwitch ? clockMark : null,
+        switchMark: tool == BuildTool.tripSwitch ? clockMark : null,
         clockMark: clockMark,
         counterclockwise: counterclockwise,
       );
@@ -1496,7 +1496,7 @@ void _paintClip(
   SheetStyle sheet,
   int heading, {
   bool nextRight = false,
-  String? stateLabel,
+  String? switchMark,
   String? clockMark,
   bool counterclockwise = false,
   double carrierTurns = 0,
@@ -1536,10 +1536,10 @@ void _paintClip(
     canvas.drawRRect(body, pen);
     canvas.drawRRect(body, pen..color = ink..style = PaintingStyle.stroke..strokeWidth = .045);
     canvas.rotate(-heading * math.pi / 2);
-    if (stateLabel != null) {
+    if (switchMark != null) {
       canvas.save();
       canvas.scale(.01);
-      paintLettering(canvas, stateLabel, const Offset(21, 0),
+      paintLettering(canvas, switchMark, const Offset(21, 0),
           size: 37, color: ink, maxWidth: 38);
       canvas.restore();
       canvas.translate(-.16, 0);
@@ -1551,28 +1551,14 @@ void _paintClip(
     canvas.restore();
     return;
   }
-  if (tool.memoryClip || tool.gate) {
-    final ink = sheet.ink;
-    canvas.drawRRect(body, Paint()..color = sheet.fittingPaper);
-    canvas.drawRRect(body, Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .045);
-    _paintDirectionArrow(canvas, sheet, const Offset(.52, 0), 0, ink);
-    canvas.rotate(-heading * math.pi / 2);
-    canvas.scale(.01);
-    final name = switch (tool) {
-      BuildTool.write => 'W',
-      BuildTool.read => 'R',
-      BuildTool.coincidence => 'SYNC',
-      _ => tool.label,
-    };
-    paintLettering(canvas, name, Offset(0, stateLabel == null ? 0 : -13),
-        size: 39, color: ink, maxWidth: 74);
-    if (stateLabel != null) {
-      paintLettering(canvas, stateLabel, const Offset(0, 21),
-          size: 30, color: ink, maxWidth: 74);
+  if (tool == BuildTool.invert || tool.gate || tool.memoryClip) {
+    canvas.drawRRect(body, Paint()..color = sheet.fittingFaceInk);
+    _paintDirectionArrow(canvas, sheet, const Offset(.52, 0), 0, sheet.ink);
+    if (tool.memoryClip) {
+      // Only the outer arrow follows the fiber. Up always reads, down writes.
+      canvas.rotate(-(heading + carrierTurns) * math.pi / 2);
     }
+    _paintLogicMark(canvas, tool, sheet.onAccent);
     canvas.restore();
     return;
   }
@@ -1661,20 +1647,14 @@ void _paintClip(
     canvas.restore();
     return;
   }
-  final clock = tool == BuildTool.clock;
-  final markedClock = clock && clockMark != null;
+  final markedClock = clockMark != null;
   final slot = Rect.fromCenter(
     center: Offset.zero,
     width: markedClock ? .88 : .82,
     height: markedClock ? .88 : .74,
   );
-  // A marked face reads left to right at every fiber heading.
-  if (clock) canvas.rotate(-(heading + carrierTurns) * math.pi / 2);
-  (clock ? FittingFace.clock : FittingFace.inverter).paint(
-    canvas,
-    slot,
-    fill: sheet.fittingFaceInk,
-  );
+  canvas.rotate(-(heading + carrierTurns) * math.pi / 2);
+  FittingFace.clock.paint(canvas, slot, fill: sheet.fittingFaceInk);
 
   final mark = Paint()
     ..style = PaintingStyle.stroke
@@ -1682,59 +1662,111 @@ void _paintClip(
     ..strokeJoin = StrokeJoin.round
     ..strokeWidth = .065
     ..color = sheet.onAccent;
-  if (clock) {
+  canvas.save();
+  if (markedClock) {
+    canvas.translate(-.18, 0);
+    canvas.scale(.72);
+  }
+  // Mirror the curve and arrowhead for a counterclockwise turn.
+  if (counterclockwise) canvas.scale(-1, 1);
+  canvas.drawArc(
+    const Rect.fromLTWH(-.22, -.18, .36, .36),
+    math.pi * .48,
+    math.pi * 1.52,
+    false,
+    mark,
+  );
+  canvas.drawPath(
+    Path()..addPolygon(const [
+      Offset(.03, -.025),
+      Offset(.25, -.025),
+      Offset(.14, .145),
+    ], true),
+    Paint()..color = mark.color,
+  );
+  canvas.restore();
+  if (markedClock) {
     canvas.save();
-    if (markedClock) {
-      canvas.translate(-.18, 0);
-      canvas.scale(.72);
-    }
-    // Mirror the curve and arrowhead for a counterclockwise turn.
-    if (counterclockwise) canvas.scale(-1, 1);
-    canvas.drawArc(
-      const Rect.fromLTWH(-.22, -.18, .36, .36),
-      math.pi * .48,
-      math.pi * 1.52,
-      false,
-      mark,
-    );
-    canvas.drawPath(
-      Path()..addPolygon(const [
-        Offset(.03, -.025),
-        Offset(.25, -.025),
-        Offset(.14, .145),
-      ], true),
-      Paint()..color = mark.color,
+    canvas.translate(.18, 0);
+    canvas.scale(.01);
+    paintLettering(
+      canvas,
+      clockMark,
+      Offset.zero,
+      size: 36,
+      maxWidth: 25,
+      color: mark.color,
     );
     canvas.restore();
-    if (markedClock) {
-      canvas.save();
-      canvas.translate(.18, 0);
-      canvas.scale(.01);
-      paintLettering(
-        canvas,
-        clockMark,
-        Offset.zero,
-        size: 36,
-        maxWidth: 25,
-        color: mark.color,
-      );
-      canvas.restore();
-    }
-  } else {
-    canvas.drawPath(
-      Path()
-        ..moveTo(-.19, -.13)
-        ..lineTo(.045, 0)
-        ..lineTo(-.19, .13)
-        ..close(),
-      mark,
-    );
-    canvas.drawCircle(const Offset(.12, 0), .07, mark);
-  }
-  if (!clock) {
-    _paintDirectionArrow(canvas, sheet, const Offset(.50, 0), 0, sheet.ink);
   }
   canvas.restore();
+}
+
+void _paintLogicMark(Canvas canvas, BuildTool tool, Color color) {
+  final pen = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..strokeWidth = .062
+    ..color = color;
+  final path = Path();
+  switch (tool) {
+    case BuildTool.read:
+    case BuildTool.write:
+      final read = tool == BuildTool.read;
+      final tip = read ? -.24 : .065;
+      final wing = tip + (read ? .125 : -.125);
+      path
+        ..moveTo(-.225, .095)
+        ..lineTo(-.225, .225)
+        ..lineTo(.225, .225)
+        ..lineTo(.225, .095)
+        ..moveTo(0, read ? .065 : -.24)
+        ..lineTo(0, tip)
+        ..moveTo(-.125, wing)
+        ..lineTo(0, tip)
+        ..lineTo(.125, wing);
+    case BuildTool.invert:
+      path
+        ..moveTo(-.24, -.21)
+        ..lineTo(.07, 0)
+        ..lineTo(-.24, .21)
+        ..close();
+      canvas.drawCircle(const Offset(.155, 0), .085, pen);
+    case BuildTool.and:
+    case BuildTool.coincidence:
+      path
+        ..moveTo(-.24, -.215)
+        ..lineTo(.015, -.215)
+        ..arcToPoint(const Offset(.015, .215), radius: const Radius.circular(.215))
+        ..lineTo(-.24, .215)
+        ..close();
+      if (tool == BuildTool.coincidence) {
+        pen.strokeWidth = .054;
+        for (final y in [-.065, .065]) {
+          canvas.drawLine(Offset(-.105, y), Offset(.075, y), pen);
+        }
+      }
+    case BuildTool.or:
+    case BuildTool.xor:
+      final xor = tool == BuildTool.xor;
+      if (xor) {
+        pen.strokeWidth = .052;
+        path
+          ..moveTo(-.32, -.21)
+          ..quadraticBezierTo(-.14, 0, -.32, .21);
+      }
+      final back = xor ? -.18 : -.26;
+      path
+        ..moveTo(back, -.21)
+        ..quadraticBezierTo(.075, -.235, .255, 0)
+        ..quadraticBezierTo(.075, .235, back, .21)
+        ..quadraticBezierTo(back + .18, 0, back, -.21)
+        ..close();
+    default:
+      throw ArgumentError.value(tool);
+  }
+  canvas.drawPath(path, pen);
 }
 
 void _paintDirectionArrow(
@@ -3017,10 +3049,9 @@ class _FiberDrawing extends CustomPainter {
               : null,
           counterclockwise: !d.clockwise,
           carrierTurns: carrierTurns,
-          stateLabel: tool == BuildTool.tripSwitch && board.hasSeveralRails
+          switchMark: tool == BuildTool.tripSwitch && board.hasSeveralRails
               ? board.targetMark(run.switchTargetAt(d.at))
-              : tool.memoryClip ? 'M${run.registerBit}'
-              : tool.gate ? run.gateReading(d.at) : null,
+              : null,
         );
         canvas.restore();
         continue;

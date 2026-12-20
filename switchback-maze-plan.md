@@ -282,7 +282,7 @@ The original transmitter audit replayed the first 27 Radio Links sheets, seven R
 
 ## Group 4 · Route Memory
 
-Read and Write share M. Change Detector, Permission and Either High introduce one gate each. Read and Write show the stored digit while stepping. Held Comparison, Two Reports and Final Dispatch award Full Coverage. The shorter and longer builds below have been replayed through the engine. [Reference builds](test/support/memory_builds.dart)
+Read and Write share M. Change Detector, Permission and Either High introduce one gate each. Read points up out of the tray and Write points down into it. The outer arrow follows the fiber. Held Comparison, Two Reports and Final Dispatch award Full Coverage. The shorter and longer builds below have been replayed through the engine. [Reference builds](test/support/memory_builds.dart)
 
 | Sheet | Decision and earlier lesson | Beats |
 | --- | --- | ---: |
@@ -417,7 +417,7 @@ The following builds extend final-state awards to 25 campaign sheets. Each targe
 
 ## Group 6 · Timed Passages
 
-Receipt Handoff (5.20) unlocks Timed Passages. Open Beat teaches shutter parity with one pulse. One Beat Later lets a printed copy open the short passage while the player learns where to delay the other bit. Two Shutters asks the player to choose which branch waits as the plate turns. A **shutter** opens on either odd or even beats. A printed shutter has a fixed setting. Set a loose shutter before launch. A pulse arriving on a closed beat stops there. A **delay coil** adds one beat to each pulse's passage, preserving its digit and tokens. The **coincidence gate** (SYNC) emits one `1` when exactly one `1` arrives at each of its two inlets on the same beat. Arrivals expire at the end of that beat. A successful output carries the arriving tokens. Copy supplies the pair, with the original retaining its tokens as in 1.13. Show a shutter's open beat, a pulse held in a coil and both gate arrivals while stepping.
+Receipt Handoff (5.20) unlocks Timed Passages. Open Beat teaches shutter parity with one pulse. One Beat Later lets a printed copy open the short passage while the player learns where to delay the other bit. Two Shutters asks the player to choose which branch waits as the plate turns. A **shutter** opens on either odd or even beats. A printed shutter has a fixed setting. Set a loose shutter before launch. A pulse arriving on a closed beat stops there. A **delay coil** adds one beat to each pulse's passage, preserving its digit and tokens. The **coincidence gate** (SYNC) emits one `1` when exactly one `1` arrives at each of its two inlets on the same beat. Arrivals expire at the end of that beat. A successful output carries the arriving tokens. Copy supplies the pair, with the original retaining its tokens as in 1.13. Show a shutter's open beat and a pulse held in a coil while stepping.
 
 | Sheet | Verified builds |
 | --- | --- |

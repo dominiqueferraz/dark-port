@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 enum FittingFace {
   round(1),
   capsule(241 / 102),
-  clock(238 / 240),
-  inverter(241 / 116);
+  clock(238 / 240);
 
   const FittingFace(this.aspectRatio);
   final double aspectRatio;

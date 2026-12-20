@@ -218,7 +218,6 @@ void main() {
         for (final (part, ratio) in [
           (FittingFace.round, 1.0),
           (FittingFace.capsule, 241 / 102),
-          (FittingFace.inverter, 241 / 116),
           (FittingFace.clock, 238 / 240),
         ]) {
           final face = part.faceIn(slot);
