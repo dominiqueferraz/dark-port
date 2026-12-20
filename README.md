@@ -94,6 +94,10 @@ Preview checkout-specific caches and Xcode intermediates with `bin/storage clean
 
 ## Archive for iPhone and iPad
 
+The [soundtrack table](soundtrack.md) lists every playable level and its intended score. Check new levels against it and update the table when adding or moving levels. The archive checks use macOS AVFoundation to decode audio and reject empty or silent files.
+
+Before building, `bin/archive` runs `bin/check-archive` to check group scores, audio sessions, theme illustrations, lessons, routes and the README sheet count. Run it separately to diagnose failures without creating an archive or counting a test build. Extend `bin/check-archive` when adding release checks. Use `bin/archive --skip-checks` to bypass these checks for one build. Archive verification still runs.
+
 Open `ios/DarkPort.xcworkspace` in Xcode. Device builds use automatic development signing with the team in `ios/Flutter/Signing.xcconfig`. To select a different team locally, set `DEVELOPMENT_TEAM` in the ignored `ios/Flutter/Signing.local.xcconfig`.
 
 Run `bin/archive` from the checkout. It builds and verifies a development-signed release archive in `~/Developer/GameArtifacts/group.kleinfour.games.darkport/archives/`. Use `--open` to open it in Organizer for App Store Connect distribution. The main checkout's `build/ios/archive-history.jsonl` records iOS archive attempts. Across worktrees, `bin/test` records compilations in `build/test-history.jsonl`. Archive numbering still counts older test entries in the iOS log.

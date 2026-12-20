@@ -29,6 +29,8 @@ def parse_args():
                         help="Override the next build number, which includes pending test builds")
     parser.add_argument("--save-version", action="store_true", help="Save explicit overrides to pubspec.yaml")
     parser.add_argument("--open", action="store_true", help="Open the finished archive in Xcode Organizer")
+    parser.add_argument("--skip-checks", action="store_true",
+                        help="Skip bin/check-archive only. Archive verification still runs.")
     args = parser.parse_args()
     if args.version is not None and not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
         parser.error("--version requires three numeric components")
@@ -115,6 +117,12 @@ def archive_app(args, history):
         if answer.lower().strip() not in ("y", "yes"):
             print("Archive canceled.")
             return
+
+    if args.skip_checks:
+        print("Warning: skipping bin/check-archive.", file=sys.stderr)
+    else:
+        print("Running bin/check-archive (override with --skip-checks)", flush=True)
+        run([ROOT / "bin/check-archive"])
 
     stamp = now().strftime("%Y%m%dT%H%M%S%fZ")
     archives = Path.home() / "Developer/GameArtifacts/group.kleinfour.games.darkport/archives"
