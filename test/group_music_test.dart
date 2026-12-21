@@ -1,3 +1,6 @@
+@Tags(['archive'])
+library;
+
 import 'package:dark_port/junction_maze.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

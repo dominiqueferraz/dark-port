@@ -94,6 +94,7 @@ void main() {
         }
       }
     },
+    tags: 'archive',
   );
 
   testWidgets(
@@ -145,6 +146,7 @@ void main() {
         }
       }
     },
+    tags: 'archive',
   );
 
   for (final style in SheetStyle.playerThemes) {

@@ -91,7 +91,7 @@ void main() {
         expect(content.center.dy, closeTo(area.center.dy, 1));
       }
     }
-  });
+  }, tags: 'archive');
 
   testWidgets('the second row keeps its lock hint and opens unlocked groups', (
     tester,
@@ -126,7 +126,7 @@ void main() {
         );
       }
     }
-  });
+  }, tags: 'archive');
 
   testWidgets('large translated group captions stay below the artwork', (
     tester,
@@ -174,7 +174,7 @@ void main() {
         expect(tester.getBottomLeft(art).dy, lessThan(tester.getTopLeft(title).dy));
       }
     }
-  });
+  }, tags: 'archive');
 
   testWidgets('group cards and headers use distinct artwork for each theme', (
     tester,
@@ -232,7 +232,7 @@ void main() {
       }
     }
     expect(manifest.listAssets(), containsAll(illustrations));
-  });
+  }, tags: 'archive');
 
   testWidgets('the cover shows the selected station illustration', (
     tester,
@@ -252,7 +252,7 @@ void main() {
         'assets/stations/${style.id}.webp',
       );
     }
-  });
+  }, tags: 'archive');
 
   testWidgets('home labels are centered between evenly spaced rules', (
     tester,
@@ -283,7 +283,7 @@ void main() {
         }
       }
     }
-  });
+  }, tags: 'archive');
 
   testWidgets(
     'large translated help keeps topics reachable and each page scrollable',
@@ -356,6 +356,7 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     },
+    tags: 'archive',
   );
 
   testWidgets('About shows the running version and opens licenses', (

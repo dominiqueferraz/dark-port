@@ -40,12 +40,12 @@ void main() {
       orderedEquals(documented),
       reason: 'Check the music for each new or moved level and update soundtrack.md.',
     );
-  });
+  }, tags: 'archive');
 
   test('every board cue is bundled', () async {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     for (final cue in BoardCue.values) {
       expect(manifest.listAssets(), contains('assets/audio/${cue.name}.wav'));
     }
-  });
+  }, tags: 'archive');
 }

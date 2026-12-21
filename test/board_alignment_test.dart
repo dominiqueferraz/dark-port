@@ -179,8 +179,9 @@ void main() {
     expect(boardPaintProjection(tester)(Offset.zero), opening);
   });
 
-  testWidgets('Visible puzzle bounds start centered and stay at Fit', (
-    tester,
+  Future<void> checkScreenSizes(
+    WidgetTester tester,
+    Iterable<MazeSheet> sheets,
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     const viewports = [
@@ -195,7 +196,7 @@ void main() {
     final flagged = <String, List<String>>{};
     final infoWidths = <Size, double>{};
     for (final style in SheetStyle.playerPalettes) {
-      for (final sheet in allMazeSheets) {
+      for (final sheet in sheets) {
         for (final (size, insets, enamelInset) in viewports) {
           await tester.binding.setSurfaceSize(size);
           await tester.pumpWidget(
@@ -313,7 +314,17 @@ void main() {
           'Positive x is right and positive y is down.\n'
           '${flagged.entries.map((entry) => '${entry.key}: ${entry.value.join(', ')}').join('\n')}',
     );
-  });
+  }
+
+  testWidgets('Visible puzzle bounds start centered and stay at Fit', (
+    tester,
+  ) => checkScreenSizes(tester, allMazeSheets));
+
+  testWidgets(
+    'Every group finale fits across screen sizes',
+    (tester) => checkScreenSizes(tester, mazeGroups.map((group) => group.finale)),
+    tags: 'archive',
+  );
 }
 
 Offset _boardAnchor(WidgetTester tester) => tester

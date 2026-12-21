@@ -1,3 +1,6 @@
+@Tags(['archive'])
+library;
+
 import 'package:audio_session/audio_session.dart';
 import 'package:dark_port/platform/game_audio_session.dart';
 import 'package:flutter/foundation.dart';

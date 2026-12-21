@@ -211,6 +211,27 @@ void main() {
     }
   });
 
+  testWidgets('each sheet opens from its group as progress unlocks it', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(951, 669));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final ids = <String>{};
+    for (final group in mazeGroups) {
+      for (final (completed, sheet) in group.sheets.indexed) {
+        expect(ids.add(sheet.progressId), isTrue, reason: sheet.progressId);
+        MazeSheet? opened;
+        await tester.pumpWidget(
+          register(group, completed: completed, onOpen: (level) => opened = level),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(card(sheet));
+        await tester.pumpAndSettle();
+        expect(opened, same(sheet), reason: sheet.number);
+      }
+    }
+  }, tags: 'archive');
+
   testWidgets('each group winds through centered rows on Duo and tablet', (
     tester,
   ) async {
@@ -255,7 +276,7 @@ void main() {
         }
       }
     }
-  });
+  }, tags: 'archive');
 
   testWidgets('accessibility and Tab follow puzzle order around a turn', (
     tester,

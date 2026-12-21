@@ -96,7 +96,9 @@ Preview checkout-specific caches and Xcode intermediates with `bin/storage clean
 
 The [soundtrack table](soundtrack.md) lists every playable level and its intended score. Check new levels against it and update the table when adding or moving levels. The archive checks use macOS AVFoundation to decode audio and reject empty or silent files.
 
-Before building, `bin/archive` runs `bin/check-archive` to check group scores, audio sessions, theme illustrations, lessons, routes and the README sheet count. Run it separately to diagnose failures without creating an archive or counting a test build. Extend `bin/check-archive` when adding release checks. Use `bin/archive --skip-checks` to bypass these checks for one build. Archive verification still runs.
+Before building, `bin/archive` runs `bin/check-archive`. It checks bundled music and cues, audio sessions, theme artwork, access to every sheet from its group and screen sizing. The board sizing check covers each group finale in both themes, light and dark, at six viewport sizes. Run `bin/check-archive` separately to diagnose failures without creating an archive or counting a test build.
+
+Only Flutter tests tagged `archive` in the files listed by `bin/check-archive` run during preflight. Run `flutter test` for the full suite, including sizing for every sheet, route audits, solution replays, lessons and README checks. Use `bin/archive --skip-checks` to bypass these checks for one build. Archive verification still runs.
 
 Open `ios/DarkPort.xcworkspace` in Xcode. Device builds use automatic development signing with the team in `ios/Flutter/Signing.xcconfig`. To select a different team locally, set `DEVELOPMENT_TEAM` in the ignored `ios/Flutter/Signing.local.xcconfig`.
 
