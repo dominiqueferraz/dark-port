@@ -116,9 +116,6 @@ PuzzleTools puzzleTools(
   required num playbackSpeed,
   required ValueChanged<num> onPlaybackSpeedChanged,
   required VoidCallback? onRewind,
-  bool reviewing = false,
-  VoidCallback? onPreviousBeat,
-  VoidCallback? onNextBeat,
   required VoidCallback? onUndo,
   required VoidCallback? onRedo,
   required VoidCallback? onErase,
@@ -170,66 +167,11 @@ PuzzleTools puzzleTools(
     actions: [
       speedButton,
       button('Rewind', const SheetIcon(SheetGlyph.reset), onRewind),
-      if (reviewing) ...[
-        button('Previous beat', const Icon(Icons.skip_previous), onPreviousBeat),
-        button('Next beat', const Icon(Icons.skip_next), onNextBeat),
-      ] else ...[
-        button('Undo', const SheetIcon(SheetGlyph.undo), onUndo),
-        button('Redo', const SheetIcon(SheetGlyph.redo), onRedo),
-      ],
+      button('Undo', const SheetIcon(SheetGlyph.undo), onUndo),
+      button('Redo', const SheetIcon(SheetGlyph.redo), onRedo),
       button('Erase', const SheetIcon(SheetGlyph.erase), onErase),
     ],
   );
-}
-
-class BeatTimeline extends StatelessWidget {
-  static const height = 26.0;
-  const BeatTimeline({
-    super.key,
-    required this.beat,
-    required this.last,
-    required this.onSeek,
-  });
-
-  final int beat;
-  final int last;
-  final ValueChanged<int> onSeek;
-
-  @override
-  Widget build(BuildContext context) {
-    String label(int n) => context.t('Beat {n}', {'n': n});
-    final ink = context.sheet.controlInk;
-    return SizedBox(
-      height: height,
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              label: context.t('Review beats'),
-              child: Slider(
-                key: const ValueKey('beat-timeline'),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                activeColor: ink,
-                value: beat.toDouble(),
-                min: 1,
-                max: math.max(2, last).toDouble(),
-                divisions: math.max(1, last - 1),
-                semanticFormatterCallback: (value) => label(value.round()),
-                onChanged: last < 2 ? null : (value) => onSeek(value.round()),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 52,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(label(beat), style: draftingLettering(15, color: ink)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class PuzzleConsole extends StatelessWidget {
@@ -247,7 +189,6 @@ class PuzzleConsole extends StatelessWidget {
     this.lessonTarget,
     this.cellCenter,
     this.trayRegionKey,
-    this.trayStatus,
     required this.tools,
   });
   final String title;
@@ -264,7 +205,6 @@ class PuzzleConsole extends StatelessWidget {
   final List<Widget> Function(bool belowBoard) partBuilder;
   final Widget header;
   final Widget objective;
-  final Widget? trayStatus;
   final PuzzleTools tools;
 
   @override
@@ -455,7 +395,6 @@ class PuzzleConsole extends StatelessWidget {
             SheetSectionLabel(
               context.t('Tray'),
               inventory: true,
-              trailing: trayStatus,
               padding: headingPadding,
             ),
             SizedBox(height: controlGap),
@@ -471,10 +410,8 @@ class PuzzleConsole extends StatelessWidget {
       ),
     );
     final controls = _ToolStrip(tools: tools, topGap: controlGap);
-    final trayHeadingHeight = math.max(
-      MediaQuery.textScalerOf(context).scale(20) + headingPadding.vertical,
-      trayStatus == null ? 0.0 : BeatTimeline.height,
-    );
+    final trayHeadingHeight =
+        MediaQuery.textScalerOf(context).scale(20) + headingPadding.vertical;
     final minTrayHeight = trayHeadingHeight + controlGap + PartsTray.tileHeight;
     return Padding(
       padding: EdgeInsets.symmetric(

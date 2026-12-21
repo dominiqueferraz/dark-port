@@ -8,7 +8,7 @@ const terminalSignalsRule =
 enum PuzzleLesson {
   introduction(
     'How to play',
-    'Drag the Straight from the tray toward the board. Line it up with the gap above your finger. Release to connect the fiber. Tap the piece to try its other orientation. Tap the square junction to change the route. Tap Play and follow the digit. R1 lights on delivery. Pause to review each beat. Rewind to edit.',
+    'Drag the Straight from the tray toward the board. Line it up with the gap above your finger. Release to connect the fiber. Tap the piece to try its other orientation. Tap the square junction to change the route. Tap Play and follow the digit. R1 lights on delivery. Rewind to edit.',
   ),
   source('Source', 'The source sends its marked bit along the arrow.'),
   receiver(

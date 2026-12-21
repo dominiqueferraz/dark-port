@@ -192,6 +192,21 @@ void main() {
           await t.pump();
           await t.pump(beat * 3);
           await changeSize(folded);
+          void expectEditingControls() {
+            expect(find.byType(Slider), findsNothing);
+            for (final label in ['Undo', 'Redo']) {
+              final button = find.byWidgetPredicate(
+                (w) => w is IconButton && w.tooltip == label,
+              );
+              expect(t.widget<IconButton>(button).onPressed, isNull);
+            }
+          }
+
+          await t.tap(find.byTooltip('Pause'));
+          await t.pump();
+          expectEditingControls();
+          await t.tap(find.byTooltip('Play'));
+          await t.pump();
           await t.pump(beat * 3);
           // A short window switches the running board to a side tray.
           await changeSize(const Size(852, 393));
@@ -206,6 +221,7 @@ void main() {
           );
           await t.pump(beat * expectedBeats);
           final result = keyed('maze-delivery-result');
+          expectEditingControls();
           expect(
             t.widget<Semantics>(result).properties.label,
             MazeEnding.recovered.message,
