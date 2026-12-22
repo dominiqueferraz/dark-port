@@ -207,7 +207,6 @@ List<MazeSheet> get _materialFinales => [
     },
     fixtures: const [
       FiberReceiver(Cell(0, 1), 2, FiberPart.write),
-      FiberReceiver(Cell(1, 2), 1, FiberPart.invert),
       FiberReceiver(Cell(11, 0), 2, FiberPart.read),
       FiberReceiver(Cell(12, 1), 0, FiberPart.invert),
       FiberReceiver(Cell(7, 2), 2, FiberPart.receiver),

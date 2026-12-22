@@ -589,9 +589,10 @@ final _memorySheets = [
       BuildTool.elbow: 1,
     },
     fixtures: const [
+      FiberReceiver(Cell(3, 4), 3, FiberPart.invert),
+      FiberReceiver(Cell(4, 4), 0, FiberPart.invert),
       FiberReceiver(Cell(6, 8), 0, FiberPart.clock, clockTarget: 1),
       FiberReceiver(Cell(7, 8), 0, FiberPart.clock, clockTarget: 1),
-      FiberReceiver(Cell(3, 4), 2, FiberPart.invert),
       FiberReceiver(Cell(9, 8), 3, FiberPart.turn),
       FiberReceiver(Cell(7, 10), 0, FiberPart.token),
       FiberReceiver(Cell(1, 5), 0, FiberPart.turn),

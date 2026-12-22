@@ -1457,6 +1457,40 @@ void _paintClip(
   bool counterclockwise = false,
   double carrierTurns = 0,
   bool opensOnOdd = true,
+  FiberLane? passage,
+}) {
+  _paintClipFace(
+    canvas, tool, sheet, heading,
+    nextRight: nextRight,
+    switchMark: switchMark,
+    clockMark: clockMark,
+    counterclockwise: counterclockwise,
+    carrierTurns: carrierTurns,
+    opensOnOdd: opensOnOdd,
+  );
+  if (!tool.twoWayClip && tool != BuildTool.copy) return;
+  // Follow the fiber even when the face stays upright or the shutter
+  // sits on a bend. Copy's perpendicular strand carries the original.
+  final lane = passage ?? (a: heading, b: (heading + 2) % 4);
+  final sides = tool == BuildTool.copy
+      ? [(heading + 1) % 4, (heading + 3) % 4]
+      : [lane.a, lane.b];
+  for (final side in sides) {
+    _paintDirectionArrow(canvas, sheet, _point(headings[side]) * .55, side, sheet.ink, length: .145);
+  }
+}
+
+void _paintClipFace(
+  Canvas canvas,
+  BuildTool tool,
+  SheetStyle sheet,
+  int heading, {
+  required bool nextRight,
+  required String? switchMark,
+  required String? clockMark,
+  required bool counterclockwise,
+  required double carrierTurns,
+  required bool opensOnOdd,
 }) {
   canvas.save();
   canvas.rotate(heading * math.pi / 2);
@@ -1509,7 +1543,9 @@ void _paintClip(
   }
   if (tool == BuildTool.invert || tool.gate || tool.memoryClip) {
     canvas.drawRRect(body, Paint()..color = sheet.fittingFaceInk);
-    _paintDirectionArrow(canvas, sheet, const Offset(.52, 0), 0, sheet.ink);
+    // One-way clips mark their inlet, which also works on a bend.
+    final tip = tool.directionalClip ? -.34 : .52;
+    _paintDirectionArrow(canvas, sheet, Offset(tip, 0), 0, sheet.ink);
     if (tool.memoryClip) {
       // Only the outer arrow follows the fiber. Up always reads, down writes.
       canvas.rotate(-(heading + carrierTurns) * math.pi / 2);
@@ -1730,11 +1766,12 @@ void _paintDirectionArrow(
   SheetStyle sheet,
   Offset tip,
   int heading,
-  Color color,
-) {
+  Color color, {
+  double length = .18,
+}) {
   final forward = _point(headings[heading]);
   final side = Offset(-forward.dy, forward.dx) * .115;
-  final base = tip - forward * .18;
+  final base = tip - forward * length;
   final arrow = Path()..addPolygon([tip, base + side, base - side], true);
   canvas.drawPath(
     arrow,
@@ -3018,6 +3055,7 @@ class _FiberDrawing extends CustomPainter {
           sheet,
           d.heading,
           opensOnOdd: d.opensOnOdd,
+          passage: tool.twoWayClip ? run.clipPassage(d) : null,
           nextRight: run.turnedToggles.contains(d.at),
           clockMark: tool == BuildTool.clock
               ? run.clockMarkAt(run.fittingPosition(d.at))

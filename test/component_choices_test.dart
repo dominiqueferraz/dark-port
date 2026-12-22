@@ -220,17 +220,17 @@ void main() {
       // A tempting branch must deliver when only the guard is removed.
       final shortcut = switch (sheet.progressId) {
         'change-of-shift' => (
-          const Cell(6, 1),
+          const [Cell(7, 1)],
           fitPieces(sheet, const [(BuildTool.junction, Cell(5, 1), 2)]),
           30, 1,
         ),
         'timed-waiting-room' => (
-          const Cell(7, 4),
+          const [Cell(7, 4)],
           _assemble(sheet, const ([], [(Cell(2, 3), 1)])),
           16, 3,
         ),
         'materials-reciprocity' => (
-          const Cell(1, 2),
+          const [Cell(0, 1), Cell(12, 1)],
           _assemble(sheet, const ([
             (BuildTool.glassBlock, Cell(4, 1), 1),
             (BuildTool.mirror, Cell(6, 1), 1),
@@ -240,43 +240,45 @@ void main() {
           38, 5,
         ),
         'materials-afterimage' => (
-          const Cell(14, 6),
+          const [Cell(14, 6)],
           _assemble(sheet, const ([(BuildTool.detector, Cell(14, 4), 1)], [(Cell(1, 2), 2)])),
           22, 3,
         ),
         _ => null,
       };
       if (shortcut != null) {
-        final (at, miss, beats, stars) = shortcut;
+        final (guards, miss, beats, stars) = shortcut;
         play(miss);
         expect(miss.ending?.won, isFalse);
-        final guard = sheet.fixedReaders.remove(at)!;
+        final removed = [for (final at in guards) sheet.fixedReaders.remove(at)!];
         try {
           final bypass = JunctionMaze.fromBuild(miss.build);
           play(bypass);
           expect((bypass.beat, bypass.solutionStars), (beats, stars));
         } finally {
-          sheet.fixedReaders[at] = guard;
+          for (final guard in removed) {
+            sheet.fixedReaders[guard.at] = guard;
+          }
         }
-        readFixtures.add(at);
+        readFixtures.addAll(guards);
       }
-      // These inverters guard shortcuts. Removing one lets the build win
+      // These inverters guard shortcuts. Removing them lets the build win
       // without clocking the corresponding plate or insert.
       final guard = switch (sheet.progressId) {
-        'rim-circuit' => (0, const Cell(4, 2), const Cell(3, 3)),
-        'relay-copies' => (4, const Cell(2, 4), const Cell(13, 0)),
+        'rim-circuit' => (0, const Cell(4, 2), const [Cell(3, 3), Cell(2, 3)]),
+        'relay-copies' => (4, const Cell(2, 4), const [Cell(13, 0)]),
         _ => null,
       };
       if (guard != null) {
-        final (route, clock, inverter) = guard;
+        final (route, clock, inverters) = guard;
         final miss = _assemble(sheet, builds[route]);
         expect(miss.dropFitting(clock, null), isTrue);
         play(miss);
         expect(
           miss.ending,
-          sheet.outputTarget.isEmpty ? MazeEnding.wrongReceiver : MazeEnding.wrongOutput,
+          sheet.outputTarget.isEmpty ? MazeEnding.blockedPort : MazeEnding.wrongOutput,
         );
-        final fixture = sheet.fixedReaders.remove(inverter)!;
+        final fixtures = [for (final at in inverters) sheet.fixedReaders.remove(at)!];
         try {
           final bypass = JunctionMaze.fromBuild(miss.build);
           play(bypass);
@@ -285,9 +287,11 @@ void main() {
             sheet.outputTarget.isEmpty ? MazeEnding.lit : MazeEnding.outputFull,
           );
         } finally {
-          sheet.fixedReaders[inverter] = fixture;
+          for (final fixture in fixtures) {
+            sheet.fixedReaders[fixture.at] = fixture;
+          }
         }
-        readFixtures.add(inverter);
+        readFixtures.addAll(inverters);
       }
       expect(
         sheet.fixtures

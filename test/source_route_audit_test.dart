@@ -22,9 +22,6 @@ const reviewed = <String, Map<String, String>>{
     'fewer-sites/1/2/32': 'The D4 and I7 return misses T1, Lower Return and East Half Turn. See the paired crossing replay below.',
     'fewer-sites/3/2/38': 'With D4 and K7 the bit takes the lower return but leaves East at its opening bearing. The two-clock build earns East Half Turn.',
   },
-  'sealed-circuit': {
-    'fewer-sites/5/2/53': 'NOT at F5 earns the receipt before the B2 clock carries the bit toward T1. Four fittings give the 37-beat par route.',
-  },
   'branch-home-signal': {
     'interchangeable-run/J11–N11':
         'The clock positions share a return. The 78-beat reference uses the loose NOT twice. The 82-beat reference restores the 1 with the printed NOT at L3.',
@@ -71,11 +68,6 @@ const threeSiteReviews = {
   'twin-needles': {
     'fewer-sites/5/3/43': 'D3 and H5 drive the inserts. D2 supplies 0 at H1 on 10, before T1 on 34.',
     'fewer-sites/3/3/49': 'B4 and M3 reverse the order. T1 on 10, printed NOT on 23 and B0 on 40.',
-  },
-  'sealed-circuit': {
-    'faster/3': 'E3 feeds B3 on 13 and CLK on 18. The western token reaches A1 in 35 without coverage.',
-    'fewer-sites/3/3/35': 'The B2 insert ride uses the printed inversion instead of spending NOT at G4.',
-    'fewer-sites/1/3/43': 'Turning E2 instead delays that same CLK to 26 and loses par and coverage.',
   },
   'radio-offset-dial': {
     'fewer-sites/1/3/32': 'G6 turns the disc before the call. J5 receives 1 on 7 and S2 still needs the new bearing. Neither route star.',

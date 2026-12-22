@@ -478,7 +478,7 @@ final _doubleTransfer = _chart(
   slot: 18,
   progressId: 'rail-double-transfer',
   title: 'Double Transfer',
-  clipMountRule: 'The first plate can save 1 or collect T1. If the bit misses Write, find another place to save it before the return through NOT.',
+  clipMountRule: 'Save 1 before the return through NOT. Check which passages the bit crosses in both directions.',
   objective: 'Register 0 at B0 and restore the saved 1 for delivery.',
   routeGoal: MazeRouteGoal.shortPassage,
   parBeats: 25,
@@ -510,7 +510,6 @@ final _doubleTransfer = _chart(
     BuildTool.sorter: 1,
   },
   fixtures: const [
-    FiberReceiver(Cell(3, 1), 0, FiberPart.write),
     FiberReceiver(Cell(3, 2), 0, FiberPart.token),
     FiberReceiver(Cell(13, 0), 2, FiberPart.token),
     FiberReceiver(Cell(7, 4), 2, FiberPart.invert),

@@ -21,7 +21,8 @@ final _group1Finales = [
     stock: const {BuildTool.clock: 1, BuildTool.invert: 1},
     fixtures: const [
       FiberReceiver(Cell(2, 2), 0, FiberPart.dock),
-      FiberReceiver(Cell(3, 3), 0, FiberPart.invert),
+      FiberReceiver(Cell(3, 3), 1, FiberPart.invert),
+      FiberReceiver(Cell(2, 3), 2, FiberPart.invert),
       FiberReceiver(Cell(4, 0), 0, FiberPart.zeroReceiver),
     ],
     driveSites: {Cell(4, 2): 0, Cell(3, 1): 0},
@@ -50,7 +51,8 @@ final _group1Finales = [
       BuildTool.invert: 2,
     },
     fixtures: const [
-      FiberReceiver(Cell(1, 2), 2, FiberPart.invert),
+      FiberReceiver(Cell(1, 1), 1, FiberPart.invert),
+      FiberReceiver(Cell(2, 1), 3, FiberPart.invert),
       FiberReceiver(Cell(6, 0), 3, FiberPart.token),
       FiberReceiver(Cell(0, 0), 2, FiberPart.token),
       FiberReceiver(Cell(6, 4), 0, FiberPart.dock),

@@ -326,6 +326,17 @@ class _Replay {
       // before it takes another step, even when it faces the next source.
       if (requireDelivery) {
         for (final pulse in run.pulses) {
+          // Both the incoming heading and the clip ride any turn this beat.
+          final device = run.readerAt(pulse.position);
+          if (pulse.incoming != null &&
+              device != null &&
+              device.part.clipTool?.directionalClip == true &&
+              pulse.incoming != device.heading) {
+            throw StateError(
+              '${sheet.number} enters ${device.part.label} at '
+              '${cellLabel(device.at)} against its arrow on beat ${run.beat}',
+            );
+          }
           if (pulse.incoming != null && sheet.sourceCells.contains(pulse.position)) {
             throw StateError(
               '${sheet.title} routes a bit back into the source at '

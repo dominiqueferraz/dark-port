@@ -280,7 +280,7 @@ final _memoryCampaignBuilds = <List<ReplayRoute>>[
     for (final short in [true, false])
       (
         fits: [
-          (BuildTool.write, Cell(6, 2), 1),
+          (BuildTool.write, Cell(9, 2), 2),
           (BuildTool.read, Cell(6, 0), 2),
           (BuildTool.clock, Cell(5, 0), 1),
           (BuildTool.clock, Cell(3, 0), short ? 1 : 2),

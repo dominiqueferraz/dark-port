@@ -90,7 +90,7 @@ void main() {
     for (final (tool, at, _) in routes[12]!.first.fits) {
       if (tool == BuildTool.clock) run.dropFitting(at, null);
     }
-    const cell = Cell(7, 2), neighbor = Cell(6, 2);
+    const cell = Cell(7, 3), neighbor = Cell(6, 3);
     expect(run.sheet.initialClockTargetAt(neighbor), 0);
     for (var i = 0; i < 4; i++) {
       expect(run.fit(cell, BuildTool.clock), isTrue);
@@ -290,6 +290,8 @@ void main() {
               if ((Offset(i % 96 + .5, i ~/ 96 + .5) - const Offset(48, 48))
                           .distance <
                       42 &&
+                  // Exclude the white outlines on the two fiber arrows.
+                  (heading.isEven ? (i % 96 - 47.5).abs() : (i ~/ 96 - 47.5).abs()) < 37 &&
                   bitmap.getUint8(4 * i + 3) == 255 &&
                   [0, 1, 2].every((c) => bitmap.getUint8(4 * i + c) == rgb[c]))
                 i,
@@ -326,6 +328,15 @@ void main() {
             ? const [(Cell(6, 2), 0)]
             : const [(Cell(6, 0), 0), (Cell(5, 1), 1)];
         for (final (cell, axis) in mounts) {
+          // The face stays upright on vertical fiber. Only its tips turn.
+          CustomPainter? verticalClock;
+          if (tool == BuildTool.clock && axis == 1) {
+            final icon = MazeToolIcon(tool, heading: axis, style: style);
+            await t.pumpWidget(MaterialApp(home: Center(child: icon)));
+            verticalClock = t.widget<CustomPaint>(find.descendant(
+              of: find.byWidget(icon), matching: find.byType(CustomPaint),
+            )).painter!;
+          }
           await t.pumpWidget(
             MaterialApp(
               home: SheetLook(
@@ -339,7 +350,7 @@ void main() {
           );
           await settleArtworkFit(t);
           final tray = find.byKey(ValueKey('tool-${tool.name}'));
-          final icon = t
+          final trayPainter = t
               .widget<CustomPaint>(
                 find
                     .descendant(of: tray, matching: find.byType(CustomPaint))
@@ -369,7 +380,7 @@ void main() {
                   canvas.rotate(facing * math.pi / 2);
                 }
                 canvas.translate(-48, -48);
-                icon.paint(canvas, const Size.square(96));
+                (verticalClock ?? trayPainter).paint(canvas, const Size.square(96));
               });
               final installed = await pixels((canvas) {
                 canvas.translate(48, 48);

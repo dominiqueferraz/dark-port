@@ -25,13 +25,6 @@ const campaignStraightReviews = <String, Map<String, String>>{
     'source A2 → junction G2 | 6 steps | 0 bends | printed fiber | inputs: unused / 1':
         _archiveReceipt,
   },
-  // 1.20 Halfway Round
-  'halfway-round': {
-    'source A4 → Elbow D4 | 3 steps | 0 bends | printed fiber | inputs: 1 / unused':
-        _halfwayRound,
-    'source A4 → Straight D4 | 3 steps | 0 bends | printed fiber | inputs: unused / 1':
-        _halfwayRound,
-  },
   // 1.22 Change of Shift
   'change-of-shift': {
     'NOT E2 → R1 B2 | 3 steps | 0 bends | printed fiber | inputs: unused / 1': 'Only the second approach uses the printed inversion at H2. The exit through E2 restores 1 before B2.',
@@ -406,9 +399,6 @@ const _switchback =
 
 const _archiveReceipt =
     'Reach the dock before the pickup or carry the token through it. Either way E4 must supply the archive with 1.';
-
-const _halfwayRound =
-    'At D4 the elbow and straight send the launch to different plate contacts. The shared approach makes that comparison visible.';
 
 const _negativeSpace =
     'The two zeros split at D4. On the long path L7 supplies the final 1 from the south instead of the west.';

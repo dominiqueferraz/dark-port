@@ -284,9 +284,8 @@ final railBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.tripSwitch, Cell(1, 4), 1),
-        (BuildTool.write, Cell(5, 3), 1),
+        (BuildTool.write, Cell(1, 6), 2),
         (BuildTool.tripSwitch, Cell(6, 5), 1),
-        (BuildTool.invert, Cell(7, 6), 2),
         (BuildTool.junction, Cell(13, 3), 2),
       ],
       junctions: [],
@@ -296,8 +295,9 @@ final railBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.tripSwitch, Cell(1, 4), 1),
-        (BuildTool.write, Cell(5, 3), 1),
+        (BuildTool.write, Cell(1, 6), 2),
         (BuildTool.tripSwitch, Cell(6, 5), 1),
+        (BuildTool.elbow, Cell(16, 5), 3),
       ],
       junctions: [],
       beats: 74,
@@ -335,7 +335,7 @@ final railBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.invert, Cell(1, 0), 1),
-        (BuildTool.write, Cell(5, 0), 1),
+        (BuildTool.write, Cell(6, 0), 1),
         (BuildTool.tripSwitch, Cell(7, 0), 1),
       ],
       junctions: [],
@@ -345,7 +345,7 @@ final railBuilds = <List<ReplayRoute>>[
     (
       fits: [
         (BuildTool.invert, Cell(1, 0), 1),
-        (BuildTool.write, Cell(5, 0), 1),
+        (BuildTool.write, Cell(6, 0), 1),
         (BuildTool.tripSwitch, Cell(7, 0), 1),
         (BuildTool.tripSwitch, Cell(4, 1), 1),
         (BuildTool.junction, Cell(8, 0), 3),
@@ -389,7 +389,7 @@ final railBuilds = <List<ReplayRoute>>[
   // Double Transfer
   [
     withPassages((
-      fits: _storedTransferBuilds.first.fits.where((f) => f.$1 != BuildTool.write).toList(),
+      fits: _storedTransferBuilds.first.fits,
       junctions: [],
       beats: 25,
       stars: 3,

@@ -237,8 +237,8 @@ void main() {
           'memory-hex-readout': (
             [(Cell(6, 3), 1)],
             [(Cell(3, 5), 2)],
-            MazeEnding.wrongHex,
-            15,
+            MazeEnding.blockedPort,
+            14,
             0,
           ),
           'radio-listening-post': (
@@ -288,8 +288,8 @@ void main() {
           'change-bit': (
             [(Cell(3, 1), 2)],
             [],
-            MazeEnding.wrongReceiver,
-            9,
+            MazeEnding.blockedPort,
+            3,
             0,
           ),
           'first-write': (

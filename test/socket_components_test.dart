@@ -92,10 +92,14 @@ void main() {
         expect(run.fit(socket, tool), isTrue);
         run.pulses = [MazePulse(socket - headings[heading], heading, 1)];
         run.step();
-        expect(
-          run.pulses.single.digit,
-          heading == 0 && tool != BuildTool.write ? 0 : 1,
-        );
+        if (heading == 2) {
+          expect(run.ending, MazeEnding.blockedPort);
+          expect(run.activatedFittings, isNot(contains(socket)));
+          expect(run.pulses, isEmpty);
+        } else {
+          expect(run.ending, isNull);
+          expect(run.pulses.single.digit, tool != BuildTool.write ? 0 : 1);
+        }
         expect(
           run.registerBit,
           heading == 0 && tool == BuildTool.write ? 1 : 0,
@@ -193,13 +197,12 @@ void main() {
 
   test('socket NOT collects the tokens in Coupled Return and Relay Yard', () {
     final coupled = assemble(12, routes[12]!.first);
-    const eastSocket = Cell(9, 9);
-    expect(coupled.dropFitting(eastSocket, null), isTrue);
-    expect(coupled.dropFitting(const Cell(3, 9), eastSocket), isTrue);
+    const eastSocket = Cell(9, 10);
+    expect(coupled.fittedToolAt(eastSocket), BuildTool.invert);
     final sheet = radioLinks.sheets[27];
     final relay = assembleRoute(sheet, radioBuilds[27].last);
     for (final (run, at, beats, heading, stars) in [
-      (coupled, eastSocket, 125, 0, 7),
+      (coupled, eastSocket, 127, 0, 7),
       (relay, const Cell(12, 2), 26, 3, 5),
     ]) {
       for (var n = 0; n < 4 && run.readerAt(at)?.heading != heading; n++) {

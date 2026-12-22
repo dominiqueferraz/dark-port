@@ -175,7 +175,7 @@ void main() {
       expect(run.ending?.won, isTrue);
 
       final unsaved = assembleRoute(sheet, route);
-      expect(unsaved.dropFitting(const Cell(5, 0), null), isTrue);
+      expect(unsaved.dropFitting(const Cell(6, 0), null), isTrue);
       play(unsaved);
       expect(unsaved.ending, MazeEnding.wrongReceiver);
     }
@@ -212,6 +212,7 @@ void main() {
       );
       final earlyRead = assembleRoute(doubleTransfer, railBuilds[doubleTransfer.slot - 1].first);
       expect(earlyRead.dropFitting(const Cell(1, 4), const Cell(11, 3)), isTrue);
+      expect(earlyRead.fit(const Cell(11, 3), BuildTool.read), isTrue);
       play(earlyRead);
       expect(
         (earlyRead.ending, earlyRead.openJoint),

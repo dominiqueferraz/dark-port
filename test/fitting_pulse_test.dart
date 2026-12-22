@@ -227,7 +227,7 @@ void main() {
         ]);
       }
       expect(pulses, aligned ? [(3, not), (7, dock), (9, receiver)] : isEmpty);
-      expect(run.ending, aligned ? MazeEnding.lit : MazeEnding.wrongReceiver);
+      expect(run.ending, aligned ? MazeEnding.lit : MazeEnding.blockedPort);
     }
   });
 

@@ -485,8 +485,8 @@ class _ThemeCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           _sample(BuildTool.elbow, 6, 6),
-                          _sample(BuildTool.invert, 2.7, 0),
-                          _sample(BuildTool.clock, 4, 4),
+                          _sample(BuildTool.invert, 0, 2.7),
+                          _sample(BuildTool.clock, 0, 0),
                         ],
                       ),
                     ),

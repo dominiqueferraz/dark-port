@@ -100,7 +100,7 @@ enum PuzzleLesson {
   invert.tool(BuildTool.invert),
   printedInvert(
     'Printed NOT',
-    'The printed NOT pulses and flips a bit as it follows the arrow through the fitting. Its arrow stays fixed relative to the fiber, even when the plate turns.',
+    'The printed NOT pulses and flips a bit as it follows the arrow through the fitting. Its arrow stays fixed relative to the fiber, even when the plate turns. Entering against the arrow stops the run.',
     fixedTool: BuildTool.invert,
   ),
   copy.tool(BuildTool.copy),
@@ -192,7 +192,7 @@ enum PuzzleLesson {
     fixedFrame when page.contains(elbow) =>
       'The plate stays still. Fit the elbow to join neighboring ends. Tap it to try the other orientations.',
     rotating when page.contains(clock) =>
-      'Fit CLK on any free straight fiber. A 1 from either end turns the plate 90°. Tap CLK to reverse the turn. At a wired site the target stays fixed. The bit follows the fiber as the plate turns. Reach the contact dot after the turn finishes to exit.',
+      'Fit CLK on any free straight fiber. A 1 from either end turns the plate 90°. Tap CLK to reverse the turn. At a wired site the target stays fixed. The bit follows the fiber as the plate turns. Reach the contact dot after the turn finishes to exit. The two straight arrows show that bits can enter from either end.',
     sliding when page.contains(tripSwitch) =>
       'Fit a trip switch on a straight fiber. Either bit sends the solid plate to the outlined stop. The plate must be empty when it moves.',
     shutter => 'Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.',
@@ -204,7 +204,7 @@ enum PuzzleLesson {
     output =>
       'Send the digits to OUT in the order shown in the OUT row. Only one bit can arrive per beat.',
     dock => 'B0 registers the first 0 that follows its arrow.',
-    invert => 'Fit NOT and aim its arrow along the direction the bit travels. When the bit reaches NOT, the fitting pulses and changes 1 to 0 or 0 to 1.',
+    invert => 'Aim NOT along the fiber. It flips 1 to 0 or 0 to 1. Entering against the arrow stops the run.',
     _ => page.first.rule,
   };
 

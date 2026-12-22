@@ -84,8 +84,8 @@ void main() {
             'change-bit' => MazeEnding.wrongReceiver,
             'two-arrivals' => MazeEnding.outputShort,
             'archive-receipt' => MazeEnding.locked,
-            'sealed-circuit' => MazeEnding.missingToken,
-            'rim-circuit' => i == 0 ? MazeEnding.wrongReceiver : MazeEnding.missingReceipt,
+            'sealed-circuit' => MazeEnding.blockedPort,
+            'rim-circuit' => i == 0 ? MazeEnding.blockedPort : MazeEnding.missingReceipt,
             'last-collection' => i == 1 ? MazeEnding.wrongOutput : MazeEnding.openEnd,
             _ => MazeEnding.openEnd,
           });
@@ -96,33 +96,24 @@ void main() {
     );
   }
 
-  test('Sealed Circuit trades the four-site par for a two-site insert ride', () {
-    final par = assemble(28, routes[28]!.last);
-    play(par);
-    expect((par.beat, par.solutionStars), (37, 3));
-    final ride = fitPieces(MazeSheet.atSlot(28), [
-      (BuildTool.invert, const Cell(5, 4), 1),
-      (BuildTool.clock, const Cell(1, 1), 1),
-    ]);
-    while (ride.beat < 36 && ride.ending == null) {
-      ride.step();
+  test('Sealed Circuit blocks a reversed clock at the insert', () {
+    for (final route in routes[28]!) {
+      final run = assemble(28, route);
+      reverseClock(run, const Cell(3, 0));
+      play(run);
+      expect(run.ending, MazeEnding.blockedPort);
+      expect(run.solutionStars, 0);
     }
-    expect(ride.dockReceipt, (beat: 2, token: false));
-    expect(ride.clockReads.single.turn, 1);
-    expect(ride.position, const Cell(3, 1));
-    expect(ride.token, isFalse);
-    play(ride);
-    expect(ride.collectedTokens, {const Cell(0, 0)});
-    expect((ride.ending, ride.beat, ride.solutionStars),
-        (MazeEnding.recovered, 53, 5));
   });
 
   test('Coupled Return can earn Short Passage, Token Run and West Half Turn together', () {
     final run = assemble(12, routes[12]!.first);
-    expect(run.dropFitting(const Cell(8, 7), const Cell(6, 2)), isTrue);
+    expect(run.dropFitting(const Cell(8, 8), const Cell(3, 1)), isTrue);
+    expect(run.dropFitting(const Cell(9, 10), const Cell(4, 12)), isTrue);
+    expect(run.fit(const Cell(9, 10), BuildTool.straight), isTrue);
     play(run);
     expect(run.ending, MazeEnding.outputFull);
-    expect((run.beat, run.solutionStars), (125, 15));
+    expect((run.beat, run.solutionStars), (127, 15));
   });
 
   test('the 25-beat Relay Copies shortcut misses the final inlet', () {
@@ -176,7 +167,7 @@ void main() {
       expect((run.digit, run.heading, run.token), (1, heading, token));
 
       final unpowered = assemble(8, route);
-      expect(unpowered.fit(route.fits[1].$2, BuildTool.invert), isTrue);
+      expect(unpowered.dropFitting(route.fits[1].$2, null), isTrue);
       while (unpowered.position != clock && unpowered.ending == null) {
         unpowered.step();
       }
@@ -310,12 +301,12 @@ void main() {
   test('the new side contacts have reachable capped ends', () {
     for (final route in routes[12]!) {
       final run = assemble(12, route);
-      expect(run.turnJunction(const Cell(9, 13)), isTrue);
-      expect(run.turnJunction(const Cell(9, 13)), isTrue);
+      expect(run.turnJunction(const Cell(9, 14)), isTrue);
+      expect(run.turnJunction(const Cell(9, 14)), isTrue);
       play(run);
       expect(
         (run.beat, run.position, run.openJoint),
-        (101, const Cell(9, 14), null),
+        (103, const Cell(9, 15), null),
       );
       expect(run.ending, MazeEnding.openEnd);
     }
@@ -658,12 +649,12 @@ void main() {
           if (run.outputFilled < 3) expect(run.ending, isNull);
         }
         expect(run.ending, MazeEnding.outputFull);
-        const out = Cell(1, 2), transfer = Cell(8, 3);
+        const out = Cell(1, 2), transfer = Cell(8, 4);
         expect(writes, switch ((slot, i)) {
           (11, 0) => [(27, out, 0), (57, out, 1), (73, out, 1)],
           (11, _) => [(29, out, 0), (61, out, 1), (79, out, 1)],
-          (12, 0) => [(13, transfer, 1), (43, transfer, 1), (125, transfer, 0)],
-          _ => [(13, transfer, 1), (43, transfer, 1), (127, transfer, 0)],
+          (12, 0) => [(15, transfer, 1), (45, transfer, 1), (127, transfer, 0)],
+          _ => [(15, transfer, 1), (45, transfer, 1), (129, transfer, 0)],
         });
         expect(clocks, switch ((slot, i)) {
           (11, _) => [(0, 0), (0, 1)],
@@ -704,20 +695,11 @@ void main() {
         for (final (_, at, _) in route.fits.where((a) => a.$1 == BuildTool.clock)) {
           final run = assemble(slot, route);
           reverseClock(run, at);
+          play(run);
+          expect(run.ending, MazeEnding.blockedPort);
           if (slot == 11) {
-            final printed = run.sheet.fixedReaders[const Cell(6, 2)]!;
-            final flips = <(int, int)>[];
-            while (run.ending == null && run.beat < 250) {
-              final incoming = run.digit;
-              run.step();
-              if (run.activatedFittings.contains(printed.at)) {
-                flips.add((incoming, run.digit));
-              }
-            }
-            expect(flips, [(1, 0)]);
-            expect(run.ending, MazeEnding.wrongOutput);
-          } else {
-            play(run);
+            expect(run.position, run.fittingPosition(const Cell(6, 2)));
+            expect(run.outputFilled, 2);
           }
           expect(run.ending!.won, isFalse);
           expect(run.outputFilled, lessThan(3));
@@ -787,15 +769,15 @@ void main() {
   test('Switchback requires a dock receipt and the right delivery digit', () {
     final route = routes[9]!.first;
     final missingReceipt = assemble(9, route);
-    for (final (tool, at, _) in route.fits.where((a) => a.$1 == BuildTool.invert)) {
-      expect(missingReceipt.fit(at, tool), isTrue);
+    for (final (_, at, _) in route.fits.where((a) => a.$1 == BuildTool.invert)) {
+      expect(missingReceipt.dropFitting(at, null), isTrue);
     }
     play(missingReceipt);
     expect(missingReceipt.ending, MazeEnding.missingReceipt);
     expect(missingReceipt.solutionStars, 0);
 
     final wrongDigit = assemble(9, route);
-    expect(wrongDigit.fit(const Cell(11, 6), BuildTool.invert), isTrue);
+    expect(wrongDigit.dropFitting(const Cell(11, 6), null), isTrue);
     play(wrongDigit);
     expect(wrongDigit.ending, MazeEnding.wrongReceiver);
     expect(wrongDigit.solutionStars, 0);
@@ -819,6 +801,9 @@ void main() {
                 ..digit = bit;
               run.step();
               final reads = travel == facing;
+
+              expect(run.ending, !reads && tool == BuildTool.invert
+                  ? MazeEnding.blockedPort : null);
               expect(run.position, cell);
               expect(run.heading, travel);
               expect(
@@ -1344,6 +1329,8 @@ void main() {
                 final launch = plate.origin + local;
                 final lanes = sheet.junctions.containsKey(launch)
                     ? junctionPassages[run.junctionSetting(launch)]
+                    : sheet.isComponentSocket(launch) && run.build.readers.containsKey(launch)
+                    ? run.build.readers[launch]!.socketLanes
                     : run.build.tiles[(plate: i, local: local)] ??
                           plate.fixedPlate[local];
                 final rotation = run.rotations[i];

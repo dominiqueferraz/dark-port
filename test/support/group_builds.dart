@@ -316,7 +316,6 @@ const routes = <int, List<MazeRoute>>{
       fits: [
         (BuildTool.straight, Cell(4, 2), 1),
         (BuildTool.clock, Cell(1, 1), 1),
-        (BuildTool.invert, Cell(8, 3), 1),
         (BuildTool.invert, Cell(2, 5), 2),
       ],
       junctions: [(Cell(1, 3), 2), (Cell(1, 5), 2)],
@@ -329,7 +328,6 @@ const routes = <int, List<MazeRoute>>{
       fits: [
         (BuildTool.straight, Cell(4, 2), 1),
         (BuildTool.clock, Cell(1, 1), 1),
-        (BuildTool.invert, Cell(8, 3), 1),
       ],
       junctions: [],
       beats: 79,
@@ -337,10 +335,11 @@ const routes = <int, List<MazeRoute>>{
       stars: 5,
       ending: MazeEnding.outputFull,
     ),
-    // NOT can bridge the plate socket and replace the outer inverter.
+    // A NOT bridge needs a second inversion on the outer lead.
     (
       fits: [
         (BuildTool.invert, Cell(4, 2), 1),
+        (BuildTool.invert, Cell(8, 3), 1),
         (BuildTool.clock, Cell(1, 1), 1),
       ],
       junctions: [],
@@ -353,32 +352,30 @@ const routes = <int, List<MazeRoute>>{
   12: [
     (
       fits: [
-        (BuildTool.straight, Cell(4, 3), 2),
-        (BuildTool.straight, Cell(9, 9), 1),
-        (BuildTool.elbow, Cell(8, 9), 4),
-        (BuildTool.clock, Cell(8, 7), 1),
-        (BuildTool.invert, Cell(3, 9), 1),
+        (BuildTool.straight, Cell(4, 4), 2),
+        (BuildTool.invert, Cell(9, 10), 1),
+        (BuildTool.elbow, Cell(8, 10), 4),
+        (BuildTool.clock, Cell(8, 8), 1),
       ],
       junctions: [],
-      beats: 125,
-      bends: 48,
-      stars: 3,
+      beats: 127,
+      bends: 49,
+      stars: 7,
       ending: MazeEnding.outputFull,
     ),
     (
       fits: [
-        (BuildTool.elbow, Cell(2, 3), 4),
-        (BuildTool.straight, Cell(3, 3), 1),
-        (BuildTool.elbow, Cell(4, 3), 2),
-        (BuildTool.elbow, Cell(9, 9), 1),
-        (BuildTool.elbow, Cell(9, 10), 3),
-        (BuildTool.straight, Cell(8, 9), 2),
-        (BuildTool.clock, Cell(8, 7), 1),
-        (BuildTool.invert, Cell(4, 11), 1),
+        (BuildTool.elbow, Cell(2, 4), 4),
+        (BuildTool.straight, Cell(3, 4), 1),
+        (BuildTool.elbow, Cell(4, 4), 2),
+        (BuildTool.elbow, Cell(9, 10), 1),
+        (BuildTool.elbow, Cell(9, 11), 3),
+        (BuildTool.invert, Cell(8, 10), 2),
+        (BuildTool.clock, Cell(8, 8), 1),
       ],
-      junctions: [(Cell(2, 2), 1)],
-      beats: 127,
-      bends: 50,
+      junctions: [(Cell(2, 3), 1)],
+      beats: 129,
+      bends: 51,
       stars: 5,
       ending: MazeEnding.outputFull,
     ),
@@ -666,10 +663,10 @@ const routes = <int, List<MazeRoute>>{
   20: [
     (
       fits: [
-        (BuildTool.elbow, Cell(3, 3), 2),
-        (BuildTool.straight, Cell(7, 3), 1),
-        (BuildTool.clock, Cell(10, 4), 1),
-        (BuildTool.clock, Cell(5, 8), 1),
+        (BuildTool.elbow, Cell(3, 4), 2),
+        (BuildTool.straight, Cell(7, 4), 1),
+        (BuildTool.clock, Cell(10, 5), 1),
+        (BuildTool.clock, Cell(5, 9), 1),
       ],
       junctions: [],
       beats: 36,
@@ -679,13 +676,14 @@ const routes = <int, List<MazeRoute>>{
     ),
     (
       fits: [
-        (BuildTool.straight, Cell(3, 3), 1),
-        (BuildTool.elbow, Cell(7, 3), 4),
-        (BuildTool.clock, Cell(5, 8), 1),
+        (BuildTool.clock, Cell(1, 4), 2),
+        (BuildTool.clock, Cell(5, 0), 2),
+        (BuildTool.elbow, Cell(3, 4), 2),
+        (BuildTool.straight, Cell(7, 4), 1),
       ],
       junctions: [],
-      beats: 42,
-      bends: 14,
+      beats: 38,
+      bends: 10,
       stars: 5,
       ending: MazeEnding.lit,
     ),

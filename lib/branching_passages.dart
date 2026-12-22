@@ -500,7 +500,8 @@ final _branchingSheets = [
       BuildTool.junction: 2,
     },
     fixtures: const [
-      FiberReceiver(Cell(14, 4), 1, FiberPart.invert),
+      FiberReceiver(Cell(14, 4), 3, FiberPart.invert),
+      FiberReceiver(Cell(14, 5), 3, FiberPart.invert),
       FiberReceiver(Cell(8, 3), 0, FiberPart.turn),
       FiberReceiver(Cell(11, 6), 0, FiberPart.turn),
       FiberReceiver(Cell(10, 8), 0, FiberPart.token),

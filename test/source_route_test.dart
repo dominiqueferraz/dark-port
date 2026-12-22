@@ -20,9 +20,9 @@ void main() {
 
   test('the exit must have the right bearing, digit and dock receipt', () {
     final quarterTurn = fitPieces(MazeSheet.atSlot(20), [
-      (BuildTool.straight, const Cell(3, 3), 1),
-      (BuildTool.clock, const Cell(5, 8), 2),
-      (BuildTool.elbow, const Cell(7, 3), 3),
+      (BuildTool.straight, const Cell(3, 4), 1),
+      (BuildTool.clock, const Cell(5, 9), 2),
+      (BuildTool.elbow, const Cell(7, 4), 3),
     ]);
     play(quarterTurn);
     expect(
@@ -42,7 +42,7 @@ void main() {
     final run = assemble(28, routes[28]!.first);
     expect(run.turnJunction(const Cell(4, 2)), isTrue);
     play(run);
-    expect((run.ending, run.beat), (MazeEnding.recovered, 43));
+    expect((run.ending, run.beat), (MazeEnding.recovered, 51));
     expect(run.collectedTokens, {const Cell(6, 0)});
     final clockless = fitPieces(run.sheet, [
       (BuildTool.invert, const Cell(5, 4), 1),
@@ -50,7 +50,7 @@ void main() {
       (BuildTool.junction, const Cell(5, 2), 3),
     ]);
     play(clockless);
-    expect(clockless.ending, MazeEnding.wrongArchive);
+    expect(clockless.ending, MazeEnding.blockedPort);
   });
 
   test(

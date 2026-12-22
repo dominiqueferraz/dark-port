@@ -222,6 +222,9 @@ enum BuildTool {
   bool get radio =>
       this == transceiver || this == omniAntenna || this == directionalAntenna;
   bool get gate => this == xor || this == and || this == or || this == coincidence;
+  bool get directionalClip => this == invert || memoryClip;
+  bool get twoWayClip =>
+      this == clock || this == shutter || this == delayCoil || this == tripSwitch;
   bool get memoryClip => this == write || this == read;
   bool get fitsPlateSocket => this == invert || memoryClip || gate;
   bool get fourHeadings => routing || gate || this == copy;
@@ -240,19 +243,19 @@ enum BuildTool {
     sorter => 'Feed the back of the numbered fitting. Each bit takes one exit, straight for 0 or right for 1. Tap the fitted Sorter to rotate its ports.',
     copy => 'The straight line on Copy carries the original bit. Its branch arrow shows where the duplicate goes. Fit it where two free straight fibers cross and aim its arrow along the branch. Every bit crossing the arrow from either side sends a duplicate along it. The original continues with its tokens. A bit moving along the arrow’s axis passes through in either direction. Both bits move one cell per beat.',
     shutter => 'Fit the shutter in a gap or on a straight fiber. Tap it to select odd (1·3) or even (2·4) beats. Count the first step from the source as beat 1. A bit passes from either side if its arrival beat matches. A printed shutter keeps its setting.',
-    delayCoil => 'Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay. If the plate turns during the hold, the coil carries the bit and turns its exit with it.',
+    delayCoil => 'Fit the coil on a straight fiber. Each bit stays in the coil for one extra beat, then continues with its digit and tokens. A printed coil gives the same delay. If the plate turns during the hold, the coil carries the bit and turns its exit with it. The two straight arrows show that bits can enter from either end.',
     tripSwitch => 'Fit the switch on any free straight fiber. Either digit crossing from either direction sends the empty plate to its other stop. If a bit is still on the plate, the run stops. On a two-rail sheet, tap the fitted switch to choose the plate shown by its letter. A printed switch always moves the same plate.',
-    clock => 'Fit CLK on any free straight fiber. A 1 from either end turns the target 90° in the direction shown. A 0 passes through. Tap to cycle through both turns for each available target. A wired site keeps its assigned target. A bit follows the fiber as it turns, all the way to the contact dot. It can exit onto the fixed lead once the turn finishes and the fibers meet.',
+    clock => 'Fit CLK on any free straight fiber. A 1 from either end turns the target 90° in the direction shown. A 0 passes through. Tap to cycle through both turns for each available target. A wired site keeps its assigned target. A bit follows the fiber as it turns, all the way to the contact dot. It can exit onto the fixed lead once the turn finishes and the fibers meet. The two straight arrows show that bits can enter from either end.',
     transceiver => 'Fit a transceiver on a marked mount. Follow the fiber into TX, then look across the gap for RX on the same channel. The bubble expands from TX. When its edge reaches RX on the next beat, RX captures the digit. Its fiber can lead to another TX to relay the call. Token pickups still count, and every new pulse starts empty.',
     omniAntenna => 'An omnidirectional antenna covers four cells in every direction. Both antennas must reach each other on the same channel.',
     directionalAntenna => 'Tap the fitted antenna to aim it. It reaches seven cells within its sector. Its partner must also reach back on the same channel. At RX, aim the sector to select which transmitters it can hear.',
-    write => 'Write saves the passing bit in M and lets it continue. The inner arrow points down into the tray. Aim the outer arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat. M keeps its value between sources. In a plate socket, it supplies its own straight fiber. Tap to change its orientation.',
-    read => 'Read replaces the passing bit with the value in M when the pulse follows the outer arrow. The inner arrow points up out of the tray. Read uses the value at the start of the beat. Rewind resets M to 0. In a plate socket, it supplies its own straight fiber. Tap to change its orientation.',
+    write => 'Write saves the passing bit in M and lets it continue. The inner arrow points down into the tray. Aim the outer arrow along the fiber. M starts at 0. A write becomes visible to readers on the next beat. M keeps its value between sources. In a plate socket, it supplies its own straight fiber. Tap to change its orientation. Entering against the arrow stops the run.',
+    read => 'Read replaces the passing bit with the value in M when the pulse follows the outer arrow. The inner arrow points up out of the tray. Read uses the value at the start of the beat. Rewind resets M to 0. In a plate socket, it supplies its own straight fiber. Tap to change its orientation. Entering against the arrow stops the run.',
     xor => 'XOR sends 1 if exactly one input is 1, otherwise 0. Look for the extra curve behind the OR symbol. Feed one bit from behind the arrow and one from the side. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to turn all three ports together.',
     coincidence => 'SYNC releases one 1 when exactly one 1 enters from behind the arrow and one from the side on the same beat. Look for the equals sign inside the D. The output carries their tokens. Each beat starts with empty inlets.',
     and => 'AND sends 1 if both inputs are 1, otherwise 0. Look for the D shape. Feed one bit from behind the arrow and one from the side. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to turn all three ports together.',
     or => 'OR sends 1 if at least one input is 1, otherwise 0. Look for the pointed symbol with a curved back. Feed one bit from behind the arrow and one from the side. Each waits for its partner. The result carries their tokens and clears both inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to turn all three ports together.',
-    invert => 'NOT flips a bit that follows the arrow. Look for the triangle with a small circle. When fitted on a straight fiber, tap it to reverse the arrow. When fitted in a plate socket, it supplies its own straight fiber and changes orientation when tapped. It moves with the plate.',
+    invert => 'NOT flips a bit that follows the arrow. Look for the triangle with a small circle. When fitted on a straight fiber, tap it to reverse the arrow. When fitted in a plate socket, it supplies its own straight fiber and changes orientation when tapped. It moves with the plate. Entering against the arrow stops the run.',
   };
 
   List<String> get fiberOrientationNames => switch (this) {
@@ -967,6 +970,13 @@ class JunctionMaze {
       local = axle + _quarterTurn(local - axle, _insertTravel(rotor));
     }
     return worldCell(local, index);
+  }
+
+  // Unrotate the live lane for the painter, which already rides the plate.
+  FiberLane clipPassage(FiberReceiver reader) {
+    final lane = lanesAt(fittingPosition(reader.at))!.single;
+    final turns = fiberTurns(reader.at);
+    return (a: (lane.a - turns) % 4, b: (lane.b - turns) % 4);
   }
 
   int fittingHeading(FiberReceiver reader) =>
@@ -1695,7 +1705,10 @@ class JunctionMaze {
         _activate(device!.at, pulse);
         trippedPlates.add(switchTargetAt(device.at));
       }
-      if (device?.part == FiberPart.clock && !device!.reads(heading)) {
+      if (device != null &&
+          (device.part == FiberPart.clock ||
+              device.part.clipTool?.directionalClip == true) &&
+          !device.reads(heading)) {
         ending = MazeEnding.blockedPort;
         break;
       }
