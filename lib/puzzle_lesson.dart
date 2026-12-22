@@ -10,7 +10,10 @@ enum PuzzleLesson {
     'How to play',
     'Drag the Straight from the tray toward the board. Line it up with the gap above your finger. Release to connect the fiber. Tap the piece to try its other orientation. Tap the square junction to change the route. Tap Play and follow the digit. R1 lights on delivery. Rewind to edit.',
   ),
-  source('Source', 'The source sends its marked bit along the arrow.'),
+  source(
+    'Source',
+    'The source sends its bit along the arrows. No bit can enter it.',
+  ),
   receiver(
     'R1 · Receiver',
     'The round R1 receiver lights when a 1 enters along any inward arrow.',

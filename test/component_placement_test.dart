@@ -120,7 +120,8 @@ bool _compatible(JunctionMaze opening, Cell cell, BuildTool tool) {
   }
   final radio = sheet.radioMounts[cell];
   if (tool.radio || radio != null) return radio?.tool == tool;
-  if (cell == sheet.source ||
+  if (cell == sheet.launchJoin ||
+      cell == sheet.source ||
       sheet.dispatches.any((dispatch) => dispatch.source == cell) ||
       sheet.fixedReaders.containsKey(cell) ||
       sheet.junctions.containsKey(cell)) {

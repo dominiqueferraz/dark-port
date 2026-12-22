@@ -413,7 +413,8 @@ void main() {
       stock: const {},
       width: 3,
       height: 3,
-      source: const Cell(0, 0),
+      source: const Cell(0, -1),
+      launchJoin: const Cell(0, 0),
       west: const MazePlate.field(),
       outside: {
         Cell(0, 0): [(a: 1, b: 0)],

@@ -68,10 +68,10 @@ Set<Cell> connectedCells(MazeSheet sheet, Map<Cell, Set<int>> arrivals) {
   }
 
   if (sheet.dispatches.isEmpty) {
-    launch(sheet.source, sheet.sourceHeading);
+    launch(sheet.launchCell, sheet.sourceHeading);
   } else {
     for (final d in sheet.dispatches) {
-      launch(d.source, d.heading);
+      launch(d.source == sheet.source ? sheet.launchCell : d.source, d.heading);
     }
   }
   final seen = <(Cell, int, int)>{};

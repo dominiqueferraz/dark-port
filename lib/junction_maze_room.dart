@@ -2111,11 +2111,16 @@ class _FiberDrawing extends CustomPainter {
         );
       }
 
-      final crossings = map.entries.where(
-        (e) =>
-            e.value.length == 2 &&
-            e.value.every((lane) => lane.b == (lane.a + 2) % 4),
-      );
+      // A launch lead can also pass under an independent printed fiber.
+      final crossings = map.entries.where((e) {
+        if (!onPlate && board.launchJoin != null &&
+            e.key == board.source + headings[board.leadHeading] &&
+            e.key != board.launchJoin) {
+          return true;
+        }
+        return e.value.length == 2 &&
+            e.value.every((lane) => lane.b == (lane.a + 2) % 4);
+      });
       Offset centerOf(Cell cell) =>
           onPlate ? layout.localPoint(cell) : layout.point(cell);
       final showShadow = !sheet.isDark && !sheet.usesEnamel &&
@@ -2366,6 +2371,10 @@ class _FiberDrawing extends CustomPainter {
       Path strands,
     ) {
       final onPlate = index >= 0;
+      final join = board.launchJoin;
+      if (join != null && board.plateIndex(join) == index) {
+        strands.addPath(layout.sourceLead, onPlate ? -drawing.plateOrigin : Offset.zero);
+      }
       if (run.canBuild) {
         fibers(fixed, strands, onPlate, drawing);
         return;
@@ -2879,16 +2888,26 @@ class _FiberDrawing extends CustomPainter {
       );
       airborneBits.add((head, playbackBeat.departingSignals[entry.key]!.digit));
     }
+    if (board.launchJoin case final join?) {
+      final heading = board.sourceHeading;
+      final center = layout.point(join);
+      _paintDirectionArrow(canvas, sheet, center + vec(heading) * .26, heading, ink);
+    }
     final coloredSource = sheet.usesEnamel || sheet.isDark;
     final sourceFill = coloredSource ? targetInk : sheet.fittingPaper;
     final sourceInk = coloredSource ? sheet.paper : ink;
     if (board.dispatches.isEmpty) {
-      device(board.source, board.sourceHeading, sourceFill, sourceInk);
+      device(
+        board.source,
+        board.launchJoin == null ? board.sourceHeading : board.leadHeading,
+        sourceFill,
+        sourceInk,
+      );
     } else {
       for (final (i, dispatch) in board.dispatches.indexed) {
         device(
           dispatch.source,
-          dispatch.heading,
+          i == 0 && board.launchJoin != null ? board.leadHeading : dispatch.heading,
           sourceFill,
           sourceInk,
           dispatchNumber: i + 1,

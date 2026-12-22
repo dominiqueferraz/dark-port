@@ -968,6 +968,12 @@ class MazeBoardLayout {
     return port + outward * _contactReach(along);
   }
 
+  Path get sourceLead {
+    final start = point(sheet.source);
+    final end = point(sheet.launchCell);
+    return Path()..moveTo(start.dx, start.dy)..lineTo(end.dx, end.dy);
+  }
+
   Path plateLanePath(Cell local, FiberLane lane) => lanePath(
     plate.origin + local,
     lane,
@@ -991,7 +997,7 @@ class MazeBoardLayout {
     final onPlate = (run?.plateAt(cell) ?? sheet.plateIndex(cell)) >= 0;
     if (onPlate || (aligned(a) && aligned(b))) {
       // The two leads meet beneath the token, including when it sits on a bend.
-      if (token) {
+      if (token || cell == sheet.launchJoin) {
         return Path()
           ..moveTo(a.dx, a.dy)
           ..lineTo(center.dx, center.dy)
@@ -1028,7 +1034,7 @@ class MazeBoardLayout {
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 1; i < points.length - 1; i++) {
       final corner = points[i];
-      if (token && corner == center) {
+      if ((token || cell == sheet.launchJoin) && corner == center) {
         path.lineTo(center.dx, center.dy);
         continue;
       }

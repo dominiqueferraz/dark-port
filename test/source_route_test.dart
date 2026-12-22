@@ -8,6 +8,16 @@ import 'support/memory_builds.dart';
 import 'support/group_builds.dart';
 
 void main() {
+  test('a source blocks a returning bit even on a matching fiber', () {
+    final run = JunctionMaze(sheet: MazeSheet.atSlot(1))
+      ..position = const Cell(4, 1)
+      ..heading = 0;
+    run.step();
+    expect(run.ending, MazeEnding.openEnd);
+    expect(run.openJoint, run.sheet.source);
+    expect(run.position, const Cell(4, 1));
+  });
+
   test('the exit must have the right bearing, digit and dock receipt', () {
     final quarterTurn = fitPieces(MazeSheet.atSlot(20), [
       (BuildTool.straight, const Cell(3, 3), 1),

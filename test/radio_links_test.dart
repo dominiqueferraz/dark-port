@@ -99,7 +99,7 @@ void main() {
   });
 
   test(
-    'Remote Turn rejects the carrier when it reaches the plate too early',
+    'Remote Turn stops the early carrier before it reenters the source',
     () {
       final run = fitPieces(radioLinks.sheets[8], radioBuilds[8].last.fits);
       expect(run.turnJunction(const Cell(4, 6)), isTrue);
@@ -112,7 +112,8 @@ void main() {
       expect((run.position, run.heading), (const Cell(9, 6), 2));
       play(run);
       expect((run.ending, run.position, run.beat),
-          (MazeEnding.openEnd, const Cell(0, 6), 18));
+          (MazeEnding.openEnd, const Cell(1, 6), 17));
+      expect(run.openJoint, run.sheet.source);
       expect(run.dockReceipt, (beat: 11, token: false));
     },
   );

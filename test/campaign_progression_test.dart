@@ -468,7 +468,7 @@ void main() {
           return replay.solutionStars & 4 != 0;
         });
         final run = JunctionMaze.fromBuild(winner.build);
-        final visited = {sheet.source};
+        final visited = {sheet.launchCell};
         while (run.ending == null && run.beat < 2500) {
           // A collector consumes its arrival. Retain the arriving pulse to
           // count its last movement even when it leaves the live pulse list.

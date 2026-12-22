@@ -202,14 +202,18 @@ void main() {
     ]) {
       final run = assemble(10, route);
       final writes = <(int, int, bool)>[];
+      final returns = <(int, int)>[];
       while (run.ending == null && run.beat <= second) {
         final filled = run.outputFilled;
         run.step();
+        expect(run.position, isNot(run.sheet.source));
+        if (run.position == const Cell(1, 1)) returns.add((run.beat, run.digit));
         if (run.outputFilled > filled) {
           expect(run.position, run.sheet.outputStation!.at);
           writes.add((run.beat, run.digit, run.token));
         }
       }
+      expect(returns, [(token ? 18 : 16, 0)]);
       expect(writes, [(first, 1, token), (second, 0, token)]);
       expect(run.ending, MazeEnding.outputFull);
     }

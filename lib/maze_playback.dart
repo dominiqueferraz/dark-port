@@ -80,12 +80,15 @@ class MazePlaybackBeat {
       if (centerStarts.contains(pulse) ||
           (!departures.containsKey(pulse) &&
               centerStarts.any((parent) => departures[parent] == previous))) {
-        final launch = layout.lanePath(
+        var launch = layout.lanePath(
           previous,
           (a: -1, b: incoming),
           run: run,
           rotatingTip: run.plateAt(previous) >= 0,
         );
+        if (previous == run.sheet.launchJoin && run.beat == 1) {
+          launch = layout.sourceLead..extendWithPath(launch, Offset.zero);
+        }
         launch.extendWithPath(path, Offset.zero);
         path = launch;
       }

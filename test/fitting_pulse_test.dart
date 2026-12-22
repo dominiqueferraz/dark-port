@@ -15,6 +15,24 @@ import 'support/radio_builds.dart';
 import 'support/reference_builds.dart';
 
 void main() {
+  test('loop launches start at the source and follow the lead to the join', () {
+    for (final sheet in allMazeSheets.where((s) => s.launchJoin != null)) {
+      final layout = MazeBoardLayout(sheet);
+      final run = referenceBuilds(sheet).first;
+      final pulse = run.pulses.single;
+      final beat = MazePlaybackBeat.advance(run, layout, reduceMotion: false);
+      final strand = beat.strands[pulse]!;
+      final start = layout.point(sheet.source);
+      final join = layout.point(sheet.launchCell);
+      expect(sheet.leadHeading.isEven ? start.dy : start.dx,
+          closeTo(sheet.leadHeading.isEven ? join.dy : join.dx, .001),
+          reason: sheet.title);
+      expect((strand.pointAt(0) - start).distance, lessThan(.001), reason: sheet.title);
+      expect((strand.pointAt((join - start).distance) - join).distance,
+          lessThan(.001), reason: sheet.title);
+    }
+  });
+
   test(
     'every active fitting is scheduled on its reference route’s contact beat',
     () {

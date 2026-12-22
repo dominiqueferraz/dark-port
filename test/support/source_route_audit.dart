@@ -322,6 +322,18 @@ class _Replay {
         }
       }
       final clockFaults = checkClockCarry(run);
+      // Inspect actual arrivals. A dispatch can replace the previous pulse
+      // before it takes another step, even when it faces the next source.
+      if (requireDelivery) {
+        for (final pulse in run.pulses) {
+          if (pulse.incoming != null && sheet.sourceCells.contains(pulse.position)) {
+            throw StateError(
+              '${sheet.title} routes a bit back into the source at '
+              '${cellLabel(pulse.position)} on beat ${run.beat}',
+            );
+          }
+        }
+      }
       if (clockFaults.isNotEmpty) {
         throw StateError('${sheet.title}: ${clockFaults.join(" ")}');
       }

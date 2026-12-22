@@ -210,7 +210,8 @@ final _branchingSheets = [
       '.....│....│.',
       '.....└────┘.',
     ],
-    source: const Cell(7, 2),
+    source: const Cell(7, 1),
+    launchJoin: const Cell(7, 2),
     heading: 0,
     stock: const {
       BuildTool.sorter: 2,
@@ -245,7 +246,8 @@ final _branchingSheets = [
       '..│....│.',
       '..└────┘.',
     ],
-    source: const Cell(5, 4),
+    source: const Cell(5, 3),
+    launchJoin: const Cell(5, 4),
     heading: 0,
     stock: const {
       BuildTool.toggle: 1,

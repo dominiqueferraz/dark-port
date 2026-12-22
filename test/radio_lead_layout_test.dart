@@ -14,12 +14,19 @@ import 'support/board_paint.dart' show settleArtworkFit;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final radioSheets = allMazeSheets.where((s) => s.radioMounts.isNotEmpty);
-  test('aligned exterior elbows without T1 use the same curve as plate elbows', () {
+  test('plain aligned exterior elbows use the same curve as plate elbows', () {
     for (final sheet in {...allMazeSheets, doubleSpiral}) {
       final layout = MazeBoardLayout(sheet);
       for (final entry in sheet.outside.entries) {
         final cell = entry.key, center = layout.point(cell);
         if (sheet.fixedReaders[cell]?.part == FiberPart.token) continue;
+        if (cell == sheet.launchJoin) {
+          final path = layout.lanePath(cell, entry.value.single).computeMetrics().single;
+          final port = layout.joint(cell, cell + headings[entry.value.single.a]);
+          final join = path.getTangentForOffset((port - center).distance)!;
+          expect((join.position - center).distance, lessThan(.001), reason: sheet.title);
+          continue;
+        }
         for (final lane in entry.value) {
           if (lane.a < 0 || lane.b < 0 || lane.a.isEven == lane.b.isEven) {
             continue;

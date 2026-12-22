@@ -186,7 +186,8 @@ final _spiralRelay = _chart(
     '│││└┐│└*┐├┬╴',
     '└┘└─┘└─┘└┘└╴',
   ],
-  source: const Cell(2, 1),
+  source: const Cell(2, -1),
+  launchJoin: const Cell(2, 1),
   heading: 1,
   stock: const {
     BuildTool.straight: 1,

@@ -125,7 +125,8 @@ MazeSheet _dispatchFinale({required int group, bool replyCrossing = false}) {
       rail ? '│└xx┐│└*┐├┬─a┘┐└┐' : '│└xx┐│└*┐├┬─a┘┌+┐',
       rail ? '└─┘└┘└─┘└┘└─┘╵└─┘' : '└─┘└┘└─┘└┘└─┘╶┘└┘',
     ],
-    source: memory ? const Cell(3, 1) : at(4, 0),
+    source: memory ? const Cell(3, 1) : at(4, -1),
+    launchJoin: memory ? null : at(4, 0),
     stock: {
       if (rail) BuildTool.tripSwitch: 1,
       if (memory) ...{

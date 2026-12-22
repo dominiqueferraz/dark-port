@@ -530,7 +530,8 @@ final _memorySheets = [
       '.│.......',
       '.╵.......',
     ],
-    source: const Cell(2, 5),
+    source: const Cell(2, 4),
+    launchJoin: const Cell(2, 5),
     heading: 0,
     stock: const {
       BuildTool.clock: 1,
@@ -551,7 +552,7 @@ final _memorySheets = [
     driveSites: {Cell(5, 2): 1, Cell(2, 1): 1},
     insertPatterns: const [InsertPattern.highOutlet],
     dispatches: const [
-      (source: Cell(2, 5), heading: 0, digit: 1, sink: Cell(1, 1)),
+      (source: Cell(2, 4), heading: 0, digit: 1, sink: Cell(1, 1)),
       (source: Cell(6, 9), heading: 3, digit: 0, sink: Cell(1, 12)),
     ],
   ),

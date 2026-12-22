@@ -639,6 +639,7 @@ class MazeSheet {
     required this.width,
     required this.height,
     required this.source,
+    this.launchJoin,
     this.sourceHeading = 0,
     this.opticalPosts = const {},
     this.materialMounts = const {},
@@ -752,6 +753,15 @@ class MazeSheet {
   ];
   final Map<Cell, RadioMount> radioMounts;
   final Cell source;
+  // A short one-way lead can feed a loop at launch. Only the loop has
+  // incoming lanes. The source itself is never a destination.
+  final Cell? launchJoin;
+  Cell get launchCell => launchJoin ?? source;
+  late final sourceCells = {source, for (final d in dispatches) d.source};
+  int get leadHeading {
+    final delta = launchCell - source;
+    return delta.x > 0 ? 0 : delta.x < 0 ? 2 : delta.y > 0 ? 1 : 3;
+  }
   final FiberMap outside;
   final Set<Cell> outsideSockets;
   final MazePlate west;
@@ -1119,8 +1129,8 @@ class JunctionMaze {
     if (tool.fitsPlateSocket && sheet.isComponentSocket(p)) {
       return old?.part == tool.part || available();
     }
-    if (p == sheet.source ||
-        sheet.dispatches.any((d) => d.source == p) ||
+    if (p == sheet.launchJoin ||
+        sheet.sourceCells.contains(p) ||
         sheet.fixedReaders.containsKey(p) ||
         (old == null ? !available() : old.part != tool.part)) {
       return false;
@@ -1342,7 +1352,7 @@ class JunctionMaze {
 
   int beat = 0, sourceIndex = 0;
   late MazePulse _focus = MazePulse(
-    sheet.source,
+    sheet.launchCell,
     sheet.sourceHeading,
     sheet.dispatches.firstOrNull?.digit ?? 1,
   );
@@ -1629,6 +1639,7 @@ class JunctionMaze {
       final tooEarly = _leavesTurningCarrier(pulse, next);
       pulse.incoming = null;
       if (lane == null ||
+          sheet.sourceCells.contains(next) ||
           tooEarly ||
           (sheet.outsideSockets.contains(next) &&
               build.toolAt((plate: -1, local: next)) == null)) {
