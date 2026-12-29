@@ -179,25 +179,27 @@ void main() {
     expect(boardPaintProjection(tester)(Offset.zero), opening);
   });
 
+  const viewports = [
+    (Size(568, 320), EdgeInsets.zero, 3.0),
+    (Size(874, 402), EdgeInsets.fromLTRB(62, 0, 62, 21), 8.0),
+    (Size(950, 430), EdgeInsets.fromLTRB(22, 0, 58, 18), 8.0),
+    (Size(1024, 768), EdgeInsets.fromLTRB(0, 24, 58, 0), 8.0),
+    (Size(678, 466), EdgeInsets.fromLTRB(62, 0, 62, 21), 8.0),
+    (Size(951, 669), EdgeInsets.fromLTRB(55, 0, 55, 21), 8.0),
+  ];
+
   Future<void> checkScreenSizes(
     WidgetTester tester,
     Iterable<MazeSheet> sheets,
+    List<(Size, EdgeInsets, double)> sizes,
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    const viewports = [
-      (Size(568, 320), EdgeInsets.zero, 3.0),
-      (Size(874, 402), EdgeInsets.fromLTRB(62, 0, 62, 21), 8.0),
-      (Size(950, 430), EdgeInsets.fromLTRB(22, 0, 58, 18), 8.0),
-      (Size(1024, 768), EdgeInsets.fromLTRB(0, 24, 58, 0), 8.0),
-      (Size(678, 466), EdgeInsets.fromLTRB(62, 0, 62, 21), 8.0),
-      (Size(951, 669), EdgeInsets.fromLTRB(55, 0, 55, 21), 8.0),
-    ];
     const tolerance = 2.0;
     final flagged = <String, List<String>>{};
     final infoWidths = <Size, double>{};
     for (final style in SheetStyle.playerPalettes) {
       for (final sheet in sheets) {
-        for (final (size, insets, enamelInset) in viewports) {
+        for (final (size, insets, enamelInset) in sizes) {
           await tester.binding.setSurfaceSize(size);
           await tester.pumpWidget(
             MaterialApp(
@@ -316,13 +318,18 @@ void main() {
     );
   }
 
-  testWidgets('Visible puzzle bounds start centered and stay at Fit', (
-    tester,
-  ) => checkScreenSizes(tester, allMazeSheets));
+  // Keep every palette and sheet in each width comparison, with a separate
+  // test timeout for each viewport.
+  for (final viewport in viewports) {
+    testWidgets(
+      'Visible puzzle bounds start centered and stay at Fit on ${viewport.$1}',
+      (tester) => checkScreenSizes(tester, allMazeSheets, [viewport]),
+    );
+  }
 
   testWidgets(
     'Every group finale fits across screen sizes',
-    (tester) => checkScreenSizes(tester, mazeGroups.map((group) => group.finale)),
+    (tester) => checkScreenSizes(tester, mazeGroups.map((group) => group.finale), viewports),
     tags: 'archive',
   );
 }
