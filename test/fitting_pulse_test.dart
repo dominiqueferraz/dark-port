@@ -15,6 +15,31 @@ import 'support/radio_builds.dart';
 import 'support/reference_builds.dart';
 
 void main() {
+  for (final style in SheetStyle.playerPalettes) {
+    testWidgets('launch arrows sit on the join in ${style.id}', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(874, 402));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final sheet in allMazeSheets.where((s) => s.launchJoin != null)) {
+        await openSheet(tester, sheet, style);
+        final board = find.byKey(const ValueKey('maze-fibers'));
+        final size = tester.getSize(board);
+        final join = MazeBoardLayout(sheet).fittedTo(size).point(sheet.launchCell);
+        final canvas = TestRecordingCanvas();
+        tester.widget<CustomPaint>(board).painter!.paint(canvas, size);
+        // The launch arrow is drawn directly in board coordinates.
+        final heads = canvas.invocations
+            .map((entry) => entry.invocation)
+            .where((call) => call.memberName == #drawPath)
+            .map((call) => (call.positionalArguments.first as Path).getBounds())
+            .where((box) => (box.longestSide - .23).abs() < .001 &&
+                (box.shortestSide - .18).abs() < .001);
+        expect(heads.any((box) => (box.center - join).distance < .001),
+            isTrue, reason: sheet.number);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+  }
+
   test('loop launches start at the source and follow the lead to the join', () {
     for (final sheet in allMazeSheets.where((s) => s.launchJoin != null)) {
       final layout = MazeBoardLayout(sheet);

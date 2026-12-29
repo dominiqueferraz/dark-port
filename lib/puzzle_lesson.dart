@@ -12,7 +12,7 @@ enum PuzzleLesson {
   ),
   source(
     'Source',
-    'The source sends its bit along the arrows. No bit can enter it.',
+    'The source sends its bit along the arrows. At a loop, the arrow on the join shows which way the bit starts. No bit can enter the source.',
   ),
   receiver(
     'R1 · Receiver',
@@ -41,7 +41,7 @@ enum PuzzleLesson {
   ),
   output(
     'Output',
-    'Bring the bits to OUT in the order shown in the OUT row, one per beat. Follow the inlet arrows. An objective can name the inlet for the last digit. If the fiber continues beyond OUT, the pulse follows it. A wrong digit or two arrivals on the same beat ends the run.',
+    'Bring the bits to OUT in the order shown in the OUT row, one per beat. An arrow pointing into OUT marks a branch where the bit stops. An arrow pointing away shows where the bit continues. An objective can name the inlet for the last digit. A wrong digit or two arrivals on the same beat ends the run.',
     terminal: FiberPart.output,
   ),
   hexDisplay(
@@ -202,7 +202,7 @@ enum PuzzleLesson {
     transceiver =>
       'Trace the source to TX. Fit the transceiver at a marked station. Tap TX or RX to see which stations it can reach on its channel.',
     output =>
-      'Send the digits to OUT in the order shown in the OUT row. Only one bit can arrive per beat.',
+      'Send the digits to OUT in the order shown in the OUT row. Only one bit can arrive per beat. An inward arrow means the bit stops at OUT. An outward arrow means it continues.',
     dock => 'B0 registers the first 0 that follows its arrow.',
     invert => 'Aim NOT along the fiber. It flips 1 to 0 or 0 to 1. Entering against the arrow stops the run.',
     _ => page.first.rule,

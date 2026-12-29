@@ -2928,7 +2928,10 @@ class _FiberDrawing extends CustomPainter {
     if (board.launchJoin case final join?) {
       final heading = board.sourceHeading;
       final center = layout.point(join);
-      _paintDirectionArrow(canvas, sheet, center + vec(heading) * .26, heading, ink);
+      // Center the arrowhead on the join where the launch chooses its branch.
+      const length = .18;
+      final tip = center + vec(heading) * (length / 2);
+      _paintDirectionArrow(canvas, sheet, tip, heading, ink, length: length);
     }
     final coloredSource = sheet.usesEnamel || sheet.isDark;
     final sourceFill = coloredSource ? targetInk : sheet.fittingPaper;

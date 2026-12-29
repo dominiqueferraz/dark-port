@@ -25,6 +25,24 @@ void main() {
   });
 
   final sheets = allMazeSheets;
+  test('OUT arrows point inward exactly where the fiber ends', () {
+    for (final sheet in sheets) {
+      final out = sheet.outputStation;
+      if (out == null) continue;
+      final lanes = JunctionMaze(sheet: sheet).lanesAt(out.at)!;
+      final ends = lanes.where((lane) => lane.b == -1);
+      expect(
+        out.inlets,
+        unorderedEquals(ends.map((lane) => (lane.a + 2) % 4)),
+        reason: sheet.number,
+      );
+      if (out.inlets.isEmpty) {
+        expect([lanes.single.a, lanes.single.b], contains(out.heading),
+            reason: sheet.number);
+      }
+    }
+  });
+
   test('each physical OUT station has an ordered delivery pattern', () {
     for (final sheet in sheets) {
       expect(

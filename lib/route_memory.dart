@@ -217,7 +217,7 @@ final _memorySheets = [
       '..╵.│....',
       '....└─*─┐',
       '......│.│',
-      '╶─────┴─┘',
+      'O─────┴─┘',
     ],
     source: const Cell(2, 3),
     heading: 3,
@@ -235,7 +235,7 @@ final _memorySheets = [
       FiberReceiver(Cell(7, 4), 0, FiberPart.read),
       FiberReceiver(Cell(8, 5), 1, FiberPart.token),
       FiberReceiver(Cell(6, 6), 2, FiberPart.turn),
-      FiberReceiver(Cell(0, 6), 2, FiberPart.output),
+      FiberReceiver.collector(Cell(0, 6), [2]),
     ],
   ),
   _quietCrossing(memory: true),
@@ -253,7 +253,7 @@ final _memorySheets = [
     rows: const [
       '.....┌────┐..',
       '.....│....│..',
-      '....╶+────┴─╴',
+      '....╶+────┴─O',
       '.....│.......',
       '╶─┬──+────┬─┐',
       '..│..╵....│.│',
@@ -280,7 +280,7 @@ final _memorySheets = [
       FiberReceiver(Cell(10, 7), 2, FiberPart.turn),
       FiberReceiver(Cell(5, 4), 3, FiberPart.copy),
       FiberReceiver(Cell(4, 9), 2, FiberPart.invert),
-      FiberReceiver(Cell(12, 2), 0, FiberPart.output),
+      FiberReceiver.collector(Cell(12, 2), [0]),
       FiberReceiver(Cell(3, 7), 2, FiberPart.turn),
       FiberReceiver(Cell(5, 9), 2, FiberPart.token),
     ],
@@ -841,7 +841,7 @@ MazeSheet _sampleReports({required bool halfAdder}) => _chart(
           '.└────┴┘└──┘.....└─┘',
         ]
       : const [
-          '...┌─────+x┬──┬─╴',
+          '...┌─────+x┬──┬─O',
           '...│.....│││..│..',
           '╶┬─+─┬o┐┌┤││..│..',
           '.│...│││││└┘..│..',
@@ -875,7 +875,7 @@ MazeSheet _sampleReports({required bool halfAdder}) => _chart(
       FiberReceiver(Cell(12, 4), 3, FiberPart.copy),
       FiberReceiver.collector(Cell(19, 0), [0, 3]),
     ] else
-      const FiberReceiver(Cell(16, 0), 0, FiberPart.output),
+      const FiberReceiver.collector(Cell(16, 0), [0]),
   ],
   outputTarget: halfAdder ? const [0, 1, 1, 0, 0, 0, 1, 0] : const [1, 1, 0, 1],
 );

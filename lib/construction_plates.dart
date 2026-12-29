@@ -399,7 +399,7 @@ final _memoryConstruction = [
     rows: const [
       '.....┌─┐oo┐..',
       '.....│.o+o│..',
-      '....╶+─ooo┴─╴',
+      '....╶+─ooo┴─O',
       '.....│.......',
       '╶─┬──+────┬─┐',
       '..│..╵....│.│',
@@ -425,7 +425,7 @@ final _memoryConstruction = [
       FiberReceiver(Cell(10, 7), 2, FiberPart.turn),
       FiberReceiver(Cell(5, 4), 3, FiberPart.copy),
       FiberReceiver(Cell(4, 9), 2, FiberPart.invert),
-      FiberReceiver(Cell(12, 2), 0, FiberPart.output),
+      FiberReceiver.collector(Cell(12, 2), [0]),
       FiberReceiver(Cell(3, 7), 2, FiberPart.turn),
       FiberReceiver(Cell(5, 9), 2, FiberPart.token),
     ],

@@ -790,7 +790,7 @@ final _radioSheets = [
     par: 104,
     rows: const [
       '........╷..',
-      '.╶───┬──+─╴',
+      '.╶───┬──+─O',
       '..┌o─┤..│..',
       '┌─┴+╴│..╵..',
       '│..│.│.....',
@@ -813,7 +813,7 @@ final _radioSheets = [
       FiberReceiver(Cell(9, 1), 0, FiberPart.invert),
       FiberReceiver(Cell(3, 4), 1, FiberPart.invert),
       FiberReceiver(Cell(5, 1), 0, FiberPart.turn),
-      FiberReceiver(Cell(10, 1), 0, FiberPart.output),
+      FiberReceiver.collector(Cell(10, 1), [0]),
       FiberReceiver(Cell(5, 2), 3, FiberPart.turn),
       FiberReceiver(Cell(5, 5), 3, FiberPart.turn),
       FiberReceiver(Cell(4, 5), 0, FiberPart.token),
