@@ -295,18 +295,45 @@ class TerminalBadge extends StatelessWidget {
         ),
       );
     }
-    final slot = Offset.zero & terminalBadgeSize(part);
-    // The token outline is centered on the square face. Other badges draw
-    // their outlines inside the face.
-    final face = part == FiberPart.token ? slot : _terminalArt(part).faceIn(slot);
-    final paintedFace = part == FiberPart.token ? face.inflate(.045 / 2) : face;
     final targetHeight = height;
-    final pitch = targetHeight == null
-        ? scaler.scale(34)
-        : scaler.scale(targetHeight) / paintedFace.height;
-    final size = targetHeight == null
-        ? Size(pitch, pitch * (face.height + .06))
-        : paintedFace.size * pitch;
+    if (targetHeight != null) {
+      final side = scaler.scale(targetHeight);
+      final label = dispatchNumber == null
+          ? part?.label ?? '1'
+          : "${part == null ? 'S' : 'R'}$dispatchNumber";
+      final sheet = context.sheet;
+      final source = part == null && (sheet.usesEnamel || sheet.isDark);
+      final ink = source ? sheet.paper : sheet.boardInk;
+      final token = part == FiberPart.token;
+      final ratio = token ? 1.0 : _terminalArt(part).aspectRatio;
+      return ExcludeSemantics(
+        child: SizedBox(
+          width: side * ratio,
+          height: side,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Container(
+              width: side * ratio,
+              height: side,
+              // Keep the lettering independent of the border inset.
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(side * (token ? .12 : .5)),
+                border: Border.all(color: ink, width: side * .075),
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(side * (token ? .12 : .5)),
+                color: source ? sheet.signalInk : sheet.fittingPaper,
+              ),
+              child: GoalLettering(label, color: ink),
+            ),
+          ),
+        ),
+      );
+    }
+    final slot = Offset.zero & terminalBadgeSize(part);
+    final face = part == FiberPart.token ? slot : _terminalArt(part).faceIn(slot);
+    final pitch = scaler.scale(34);
+    final size = Size(pitch, pitch * (face.height + .06));
     return ExcludeSemantics(
       child: CustomPaint(
         size: size,

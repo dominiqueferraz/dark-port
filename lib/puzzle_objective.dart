@@ -8,6 +8,7 @@ import 'junction_maze.dart';
 import 'maze_grid.dart' show Cell;
 import 'localization.dart';
 import 'output_readout.dart';
+import 'sheet_icons.dart';
 import 'sheet_style.dart';
 import 'terminal_badge.dart';
 
@@ -16,6 +17,22 @@ int _receiverDigit(MazeSheet sheet, int index) =>
     sheet.fixedReaders[sheet.dispatches[index].sink]!.part == FiberPart.receiver
     ? 1
     : 0;
+
+class _DeliveryArrow extends StatelessWidget {
+  const _DeliveryArrow();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '→',
+    child: IconTheme.merge(
+      data: IconThemeData(color: context.sheet.ink),
+      child: SheetIcon(
+        SheetGlyph.next,
+        size: MediaQuery.textScalerOf(context).scale(15),
+      ),
+    ),
+  );
+}
 
 class StarObjective extends StatelessWidget {
   const StarObjective(this.text, {this.delivery, super.key});
@@ -64,7 +81,8 @@ class StarObjective extends StatelessWidget {
               children: [
                 Text('S${i + 1}'),
                 socket(dispatch.digit),
-                Text('→ R${i + 1}'),
+                const _DeliveryArrow(),
+                Text('R${i + 1}'),
                 socket(_receiverDigit(sheet, i)),
               ],
             ),
@@ -150,7 +168,7 @@ class PuzzleObjective extends StatelessWidget {
             ExcludeSemantics(
               child: PuzzleDigitSocket(dispatch.digit, filled: sent),
             ),
-            Text('→', style: style),
+            const _DeliveryArrow(),
             Semantics(
               label: context.t('R{n} requires {bit}', {
                 'n': i + 1,

@@ -2,7 +2,7 @@ import 'junction_maze.dart';
 import 'maze_grid.dart' show Cell;
 
 const terminalSignalsRule =
-    'The info panel shows the delivery goal and its progress. Read OUT from left to right. Single bits use circles. Sequences use touching squares. The marks fill as bits arrive. A display tile lights when it matches its target.';
+    'The info panel shows the delivery goal and its progress. Read OUT from left to right. On rows with an arrow, the bit before it leaves the source and the bit after it is the receiver’s target. Single bits use circles. Sequences use touching squares. The marks fill as bits arrive. A display tile lights when it matches its target.';
 
 const clockTurnRule = 'Tap CLK to reverse the turn.';
 const clockTargetRule = 'Match the letter on CLK to the plate or disc. Tap CLK to cycle through both directions for each target. Hold it to reverse the turn without changing targets. Wired sites keep their assigned target.';

@@ -76,7 +76,6 @@ class GoalBits extends StatelessWidget {
 
 class PuzzleDigitSocket extends StatelessWidget {
   static const double diameter = 20;
-  static const double _fontSize = 16;
 
   const PuzzleDigitSocket(
     this.digit, {
@@ -94,13 +93,6 @@ class PuzzleDigitSocket extends StatelessWidget {
     final fill = sheet.signalInk;
     final scaler = MediaQuery.textScalerOf(context);
     final size = scaler.scale(diameter);
-    final em = scaler.scale(_fontSize);
-
-    // DINish Condensed SemiBold uses 1024 units per em. Both bit glyphs
-    // centre 353.5 units above the baseline. The tabular 1 has 29 more
-    // units of bearing on the right than on the left.
-    final baseline = size / 2 + em * 353.5 / 1024;
-    final bearingOffset = digit == 1 ? em * 14.5 / 1024 : 0.0;
     return SizedBox.square(
       dimension: size,
       child: DecoratedBox(
@@ -111,27 +103,59 @@ class PuzzleDigitSocket extends StatelessWidget {
               gridBorder ??
               Border.all(color: filled ? fill : sheet.faint, width: 1.5),
         ),
-        child: Baseline(
-          baseline: baseline,
-          baselineType: TextBaseline.alphabetic,
-          child: Transform.translate(
-            offset: Offset(bearingOffset, 0),
-            child: SizedBox(
-              width: size,
-              child: Text(
-                '$digit',
-                textAlign: TextAlign.center,
-                style: draftingLettering(
-                  _fontSize,
-                  spacing: 0,
-                  weight: FontWeight.w600,
-                  color: filled ? sheet.paper : sheet.ink,
-                ).copyWith(
-                  height: 1,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
+        child: GoalLettering(
+          '$digit',
+          color: filled ? sheet.paper : sheet.ink,
+          // The previous cell owns the shared rule.
+          offset: Offset(
+            gridBorder?.left == BorderSide.none ? -.5 : 0,
+            gridBorder?.top == BorderSide.none ? -.5 : 0,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Align the visible capitals and figures across a whole objective row.
+class GoalLettering extends StatelessWidget {
+  const GoalLettering(
+    this.label, {
+    required this.color,
+    this.offset = Offset.zero,
+    super.key,
+  });
+
+  final String label;
+  final Color color;
+  final Offset offset;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = MediaQuery.textScalerOf(context)
+        .scale(PuzzleDigitSocket.diameter);
+    final em = side * .8;
+    // DINish Condensed SemiBold has 707-unit capitals on a 1024-unit em.
+    // Its proportional 1 has 21 more units of bearing on the right.
+    final bearing = label == '1' ? em * 10.5 / 1024 : 0.0;
+    return Transform.translate(
+      offset: offset + Offset(bearing, 0),
+      child: Baseline(
+        baseline: side / 2 + em * 353.5 / 1024,
+        baselineType: TextBaseline.alphabetic,
+        child: SizedBox(
+          width: double.infinity,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            softWrap: false,
+            textScaler: TextScaler.noScaling,
+            style: draftingLettering(
+              em,
+              spacing: 0,
+              weight: FontWeight.w600,
+              color: color,
+            ).copyWith(height: 1),
           ),
         ),
       ),
