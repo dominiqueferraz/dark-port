@@ -764,7 +764,7 @@ class _JunctionMazeRoomState extends State<JunctionMazeRoom>
                     title: context.t(tool.label),
                     content: LessonEntry(
                       PuzzleLesson.forTool(tool),
-                      showTitle: false,
+                      standalone: true,
                       maze: widget.sheet,
                     ),
                   ),
@@ -1206,8 +1206,6 @@ const trayRule =
     'Below the board, the tray shows all parts at once. In a side tray, swipe up or down to see more. Drag a part onto the board to place it. Hold it to see its rule and all settings together. Used-up parts disappear. During playback the rest dim. Tap Rewind to use them again.';
 const copyClockRule =
     'All pulses use the plate positions at the start of the beat. CLK applies turns for the next beat. Opposite turns on the same target cancel.';
-const clockTargetRule =
-    'Tap a fitted CLK to cycle through clockwise and counterclockwise turns for each target. Match the letter on CLK to its plate or disc. Hold CLK to change the turn without changing the target.';
 
 
 const clipDirectionNames = [
@@ -1226,10 +1224,13 @@ class MazePartRules extends StatelessWidget {
   final MazeSheet sheet;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (final lesson in PuzzleLesson.forSheet(sheet))
+  Widget build(BuildContext context) {
+    final lessons = PuzzleLesson.forSheet(sheet);
+    return Column(children: [
+      for (final lesson in lessons)
         if (lesson != PuzzleLesson.introduction) LessonEntry(lesson, maze: sheet),
+      if (lessons.any((lesson) => lesson.logicGate))
+        const HelpEntry(title: gateInputTitle, description: gateInputRule),
       if (sheet.railTargets.isNotEmpty && sheet.hexTargets.isNotEmpty)
         const HelpEntry(
           title: 'Plate readout',
@@ -1245,18 +1246,16 @@ class MazePartRules extends StatelessWidget {
           leading: SheetIcon(SheetGlyph.display),
         ),
       if (sheet.clipMountRule case final rule?)
-        _partSetup(rule)
-      else if (sheet.stock.containsKey(BuildTool.clock) &&
-          sheet.stock.containsKey(BuildTool.copy))
+        HelpEntry(
+          title: 'Part setup',
+          description: rule,
+          leading: MazeToolIcon(sheet.initialTool),
+        ),
+      if (lessons.contains(PuzzleLesson.clock) &&
+          lessons.contains(PuzzleLesson.copy))
         const HelpEntry(
-          title: 'Clock targets',
+          title: 'Simultaneous turns',
           description: copyClockRule,
-          leading: MazeToolIcon(BuildTool.clock),
-        )
-      else if (sheet.clockTargets.length > 1 && sheet.stock.containsKey(BuildTool.clock))
-        const HelpEntry(
-          title: 'Clock targets',
-          description: clockTargetRule,
           leading: MazeToolIcon(BuildTool.clock),
         ),
       const HelpEntry(title: 'Fit and turn', description: fitAndTurnRule),
@@ -1271,19 +1270,8 @@ class MazePartRules extends StatelessWidget {
       const HelpEntry(title: 'Play Again', description: playAgainRule),
       const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
       const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
-    ],
-  );
-  Widget _partSetup(String rule) {
-    final hasClocks = sheet.clockTargets.isNotEmpty;
-    final hasRails = sheet.railTargets.isNotEmpty;
-    final (title, tool) = switch ((hasClocks, hasRails)) {
-      (true, _) => ('Clock targets', BuildTool.clock),
-      (false, true) => ('Trip switch', BuildTool.tripSwitch),
-      _ => ('Part setup', sheet.initialTool),
-    };
-    return HelpEntry(title: title, description: rule, leading: MazeToolIcon(tool));
+    ]);
   }
-
 }
 
 class MazeToolIcon extends StatelessWidget {

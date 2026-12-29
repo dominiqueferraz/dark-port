@@ -188,6 +188,8 @@ The [decision audit](switchback-maze-plan.md#decisions-and-alternative-builds) c
 
 ## Shared puzzle layout
 
+Use the same part name and rule in the tray, Parts guide and How to play. Keep first-use tips focused on the action to try. Give each lesson one home in How to play, with radio channels and interference under Parts. In the Parts guide, put the sheet’s routing hint under Part setup. Show CLK target selection only when several targets are available. On sheets with Copy and CLK, explain simultaneous turns separately. Explain the shared inputs for AND, OR and XOR once per guide and include them in each standalone gate tip. Keep the same distinctions in English, Brazilian Portuguese and Spanish.
+
 Give plausible alternatives an observable consequence. A failed build can make the right beat with the wrong bit or earn the receipt before missing the receiver. Check these outcomes in the [decoy replays](switchback-maze-plan.md#decoys-with-observable-consequences).
 
 When consecutive fittings reveal the solution by their order, separate them with open fiber, a bend or a choice of mounting sites. In Afterimage the input junction and mirror determine which return can recover the saved bit. Open fiber separates every pair of operations along the signal path. The campaign audit checks every reference route for three or more adjacent operations on one pulse. It allows only the [six reviewed passages](switchback-maze-plan.md#space-between-operations) across five sheets where a returning bit or a different clock placement changes the solve.

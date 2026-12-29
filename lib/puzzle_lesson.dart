@@ -4,6 +4,11 @@ import 'maze_grid.dart' show Cell;
 const terminalSignalsRule =
     'The info panel shows the delivery goal and its progress. Read OUT from left to right. Single bits use circles. Sequences use touching squares. The marks fill as bits arrive. A display tile lights when it matches its target.';
 
+const clockTurnRule = 'Tap CLK to reverse the turn.';
+const clockTargetRule = 'Match the letter on CLK to the plate or disc. Tap CLK to cycle through both directions for each target. Hold it to reverse the turn without changing targets. Wired sites keep their assigned target.';
+const gateInputTitle = 'AND, OR and XOR inputs';
+const gateInputRule = 'Feed one bit from behind the arrow and one from the side. The first waits for the second. The result carries both sets of tokens and clears the inputs. In a plate socket, the side inlet is on the left as you face along the arrow. Tap to turn all three ports together.';
+
 /// A mechanic listed in the guides and, when useful, introduced on the board.
 enum PuzzleLesson {
   introduction(
@@ -12,7 +17,7 @@ enum PuzzleLesson {
   ),
   source(
     'Source',
-    'The source sends its bit along the arrows. At a loop, the arrow on the join shows which way the bit starts. No bit can enter the source.',
+    'Follow the arrows from the source. On a loop, the arrow at the join shows which way the bit starts. No bit can enter the source.',
   ),
   receiver(
     'R1 · Receiver',
@@ -41,7 +46,7 @@ enum PuzzleLesson {
   ),
   output(
     'Output',
-    'Bring the bits to OUT in the order shown in the OUT row, one per beat. An arrow pointing into OUT marks a branch where the bit stops. An arrow pointing away shows where the bit continues. An objective can name the inlet for the last digit. A wrong digit or two arrivals on the same beat ends the run.',
+    'Deliver the bits in the order shown in the OUT row. The run ends if a bit is wrong or two arrive on the same beat. An inward arrow marks a stop. An outward arrow marks a continuing path. Check the objective for a required final inlet.',
     terminal: FiberPart.output,
   ),
   hexDisplay(
@@ -75,7 +80,7 @@ enum PuzzleLesson {
   ),
   insert(
     'Turning inserts',
-    'A 1 entering CLK from either end turns the lettered disc in the direction shown. A 0 passes without turning the disc. Rewind restores the printed starting position.',
+    'Trace the fiber across the disc. When its plate turns, the disc moves with it. Aim CLK at the disc to turn it independently. Rewind restores its starting position.',
   ),
   fixedJunction(
     'Four-port junction',
@@ -145,6 +150,7 @@ enum PuzzleLesson {
   final BuildTool? tool;
   final BuildTool? fixedTool;
   BuildTool? get illustratedTool => tool ?? fixedTool;
+  bool get logicGate => this == and || this == or || this == xor;
   String get title => tool?.label ?? _title;
   String get rule => tool?.rule ?? _rule;
 
@@ -192,7 +198,7 @@ enum PuzzleLesson {
     fixedFrame when page.contains(elbow) =>
       'The plate stays still. Fit the elbow to join neighboring ends. Tap it to try the other orientations.',
     rotating when page.contains(clock) =>
-      'Fit CLK on any free straight fiber. A 1 from either end turns the plate 90°. Tap CLK to reverse the turn. At a wired site the target stays fixed. The bit follows the fiber as the plate turns. Reach the contact dot after the turn finishes to exit. The two straight arrows show that bits can enter from either end.',
+      'Fit CLK on a straight fiber. A 1 from either end turns the plate 90°. A 0 passes through. Tap CLK to reverse the turn. The bit can leave when the turn ends and the fibers line up.',
     sliding when page.contains(tripSwitch) =>
       'Fit a trip switch on a straight fiber. Either bit sends the solid plate to the outlined stop. The plate must be empty when it moves.',
     shutter => 'Choose a gap and fit the shutter. Count the steps to it. Tap the shutter for odd (1·3) or even (2·4) arrival beats.',
@@ -202,7 +208,7 @@ enum PuzzleLesson {
     transceiver =>
       'Trace the source to TX. Fit the transceiver at a marked station. Tap TX or RX to see which stations it can reach on its channel.',
     output =>
-      'Send the digits to OUT in the order shown in the OUT row. Only one bit can arrive per beat. An inward arrow means the bit stops at OUT. An outward arrow means it continues.',
+      'Follow the order shown in the OUT row. Deliver at most one bit per beat. At OUT, an inward arrow stops the bit and an outward arrow lets it continue.',
     dock => 'B0 registers the first 0 that follows its arrow.',
     invert => 'Aim NOT along the fiber. It flips 1 to 0 or 0 to 1. Entering against the arrow stops the run.',
     _ => page.first.rule,

@@ -3,9 +3,9 @@ part of 'junction_maze_room.dart';
 const _darkRailStopRule = 'The dashed outline marks the empty rail stop.';
 
 class LessonEntry extends StatelessWidget {
-  const LessonEntry(this.lesson, {super.key, this.showTitle = true, this.maze});
+  const LessonEntry(this.lesson, {super.key, this.standalone = false, this.maze});
   final PuzzleLesson lesson;
-  final bool showTitle;
+  final bool standalone;
   final MazeSheet? maze;
 
   @override
@@ -62,7 +62,7 @@ class LessonEntry extends StatelessWidget {
     final description = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (showTitle)
+        if (!standalone)
           Semantics(
             header: true,
             child: Text(
@@ -75,6 +75,11 @@ class LessonEntry extends StatelessWidget {
             ),
           ),
         Text(context.t(lesson.rule)),
+        if (lesson == PuzzleLesson.clock)
+          Text(context.t(maze == null || clockTargets.length > 1
+              ? clockTargetRule
+              : clockTurnRule)),
+        if (standalone && lesson.logicGate) Text(context.t(gateInputRule)),
         if (lesson == PuzzleLesson.sliding && sheet.isDark)
           Text(context.t(_darkRailStopRule)),
         if (preview != null) ...[const SizedBox(height: 8), preview],
@@ -267,6 +272,7 @@ class _LessonTip extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(context.t(PuzzleLesson.introRule(page))),
+        if (lesson.logicGate) Text(context.t(gateInputRule)),
         if (page.contains(PuzzleLesson.sliding) && context.sheet.isDark)
           Text(context.t(_darkRailStopRule)),
       ],

@@ -6,7 +6,6 @@ import 'junction_maze_room.dart'
     show
         FixedFiberIcon,
         LessonEntry,
-        clockTargetRule,
         boardGestureRule,
         fitAndTurnRule,
         fittingSignalRule,
@@ -26,6 +25,10 @@ class HowToPlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sheet = context.sheet;
+    bool isPart(PuzzleLesson lesson) =>
+        lesson.illustratedTool != null ||
+        lesson == PuzzleLesson.radioChannels ||
+        lesson == PuzzleLesson.interference;
     final pages = <String, List<Widget>>{
       'Board': [
         const HelpEntry(
@@ -67,7 +70,7 @@ class HowToPlay extends StatelessWidget {
           description: 'A white check in a green circle marks the top left of completed puzzle and group cards. It stays beside the puzzle title when you reopen it. An open joint, a rejected delivery or a loop that repeats the entire board state ends the run. Tap the failure marker to rewind and edit your build.',
         ),
         for (final lesson in lessons)
-          if (lesson.illustratedTool == null &&
+          if (!isPart(lesson) &&
               lesson.terminal == null &&
               lesson != PuzzleLesson.introduction &&
               lesson != PuzzleLesson.source)
@@ -79,8 +82,6 @@ class HowToPlay extends StatelessWidget {
           description:
               'Tap the right arrow beside the puzzle number to open the next puzzle once it is unlocked.',
         ),
-        if (lessons.contains(PuzzleLesson.clock))
-          const HelpEntry(title: 'Clock targets', description: clockTargetRule),
         const HelpEntry(title: 'Fit and turn', description: fitAndTurnRule),
         const HelpEntry(
           title: 'Move or remove a part',
@@ -102,13 +103,12 @@ class HowToPlay extends StatelessWidget {
         const HelpEntry(title: 'Undo, Redo and Erase', description: editHistoryRule),
         const HelpEntry(title: 'Zoom and pan', description: boardGestureRule),
       ],
-      if (lessons.any((l) => l.illustratedTool != null))
+      if (lessons.any(isPart))
         'Parts': [
+          if (lessons.any((lesson) => lesson.logicGate))
+            const HelpEntry(title: gateInputTitle, description: gateInputRule),
           for (final lesson in lessons)
-            if (lesson.illustratedTool != null ||
-                lesson == PuzzleLesson.radioChannels ||
-                lesson == PuzzleLesson.interference)
-              LessonEntry(lesson),
+            if (isPart(lesson)) LessonEntry(lesson),
         ],
       if (lessons.any((l) => l.terminal != null))
         'Terminals': [

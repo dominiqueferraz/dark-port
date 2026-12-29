@@ -438,7 +438,7 @@ final _timedSheets = [
     progressId: 'timed-counterfoil',
     title: 'Counterfoil',
     objective: 'Register 0 at B0 and synchronize both bits to open A1.',
-    clipMountRule: 'The first arrival at Toggle writes M. The second must register at B0 before Read restores its 1. Both restored and stored 1s must reach SYNC together.',
+    clipMountRule: 'The first bit through Toggle saves 1 in M. Send the second through B0 before Read restores 1. Both bits must reach SYNC on the same beat.',
     routeGoal: MazeRouteGoal.shortPassage,
     parBeats: 21,
     frames: const [(Cell(11, 5), 2, false)],

@@ -6,7 +6,7 @@ import 'package:dark_port/sheet_picker.dart';
 import 'package:dark_port/title_cover.dart';
 import 'package:dark_port/sheet_style.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show AssetManifest, appBuildName, appBuildNumber, rootBundle;
+import 'package:flutter/services.dart' show AssetManifest, FontLoader, appBuildName, appBuildNumber, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -288,6 +288,14 @@ void main() {
   testWidgets(
     'large translated help keeps topics reachable and each page scrollable',
     (tester) async {
+      // Use the game’s glyph widths when scrolling through enlarged translations.
+      await tester.runAsync(() async {
+        final font = FontLoader('DINish Condensed');
+        for (final weight in ['Regular', 'Medium', 'SemiBold']) {
+          font.addFont(rootBundle.load('assets/drafting/DINishCondensed-$weight.ttf'));
+        }
+        await font.load();
+      });
       await tester.binding.setSurfaceSize(const Size(667, 320));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       for (final (locale, endings, controls, parts, terminals) in [
